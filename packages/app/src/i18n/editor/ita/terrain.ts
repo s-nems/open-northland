@@ -38,6 +38,12 @@ export const terrain = {
     weather: 'Meteo',
   },
   tools: {
+    pointer: {
+      name: 'Puntatore',
+      tip: 'Il cursore normale: non dipinge nulla, un clic su un oggetto lo apre in «Oggetti»',
+      mouse: 'un clic su un oggetto lo apre in «Oggetti»',
+      note: 'Il puntatore non cambia nulla. Scegli uno strumento qui sopra per dipingere o modellare; Esc o il tasto destro torna qui.',
+    },
     ground: {
       name: 'Suolo',
       tip: "Dipinge il suolo scelto, anche sull'acqua",

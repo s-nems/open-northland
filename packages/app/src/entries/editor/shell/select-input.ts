@@ -152,7 +152,10 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
     if (!deps.active()) return;
     const dragging = drag !== null && drag.does !== 'drop';
     end(false);
-    if (deps.back(dragging)) event.preventDefault();
+    if (!deps.back(dragging)) return;
+    event.preventDefault();
+    // The key or the button was the tool's: the shell's own answer to it waits for the next press.
+    event.stopPropagation();
   };
   canvas.addEventListener('contextmenu', back, { signal });
   window.addEventListener(

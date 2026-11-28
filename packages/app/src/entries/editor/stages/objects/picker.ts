@@ -24,6 +24,8 @@ export interface PickerKinds<Entry extends PickerEntry> {
   readonly categoryOf: (entry: Entry) => ObjectCategory;
   /** Whether `entry` shows only with „Pokaż wszystkie”; a catalogue without such entries shows no switch. */
   readonly rarelyPlaced: (entry: Entry) => boolean;
+  /** Whether a chip chooses `entry` before the category's other entries. */
+  readonly leads: (entry: Entry) => boolean;
   /** The tiles of a category's `entries`, under headings where the category has parts. */
   readonly groups: (entries: readonly Entry[], category: ObjectCategory) => readonly TileGroup<Entry>[];
   readonly look: TileLook<Entry>;
@@ -50,7 +52,7 @@ export interface Picker<Entry> {
   remember(entry: Entry): void;
   /** Open `entry`'s category unless search is on, and scroll its tile into view. */
   reveal(entry: Entry): void;
-  /** The first entry of a category, which a chip chooses. */
+  /** The entry of a category a chip chooses: the first that leads, else its first. */
   firstOf(category: ObjectCategory): Entry | undefined;
   dispose(): void;
 }
@@ -224,7 +226,10 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     reveal(entry) {
       tiles.reveal(entry);
     },
-    firstOf: (id) => shownKinds().find((entry) => categoryOf(entry) === id),
+    firstOf(id) {
+      const shown = shownKinds().filter((entry) => categoryOf(entry) === id);
+      return shown.find(kinds.leads) ?? shown[0];
+    },
     dispose: () => tiles.dispose(),
   };
   return picker;

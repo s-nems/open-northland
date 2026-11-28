@@ -48,9 +48,9 @@ function inputNode(input: HintInput, words: EditorMessages['shell']['mouse']): H
 }
 
 /**
- * The status bar's line of what the mouse does now (UI.md "Mouse"): the left button's hint first, then
- * the keys of the stage's tool, then the hints that hold whatever the stage. The status bar decides
- * which of them fit.
+ * The status bar's line of what the mouse does now (UI.md "Mouse"): the tool armed with the way back to
+ * the pointer, the left button's hint, then the keys of the stage's tool, then the hints that hold
+ * whatever the stage. The status bar decides which of them fit.
  */
 export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   readonly element: HTMLElement;
@@ -61,14 +61,19 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   /** What the left button does now, null on a stage without a tool of its own, where a click opens the
    *  object under it in Obiekty; whether that changed the line. */
   setLeft(does: string | null): boolean;
+  /** The tool armed by its name, null for the pointer; whether that changed the line. */
+  setArmed(name: string | null): boolean;
   /** The hints of the stage's tool, which stand after the left button's; returns them in their order,
    *  the very nodes of the call before where the hints are the same. */
   setTool(hints: readonly ToolHint[]): readonly HTMLElement[];
 } {
   const line = element('p', 'editor-mouse');
   line.setAttribute('aria-live', 'polite');
-  const hintNode = (hint: ToolHint): { readonly node: HTMLElement; readonly does: HTMLElement } => {
-    const node = element('span', 'editor-mouse__hint');
+  const hintNode = (
+    hint: ToolHint,
+    className = 'editor-mouse__hint',
+  ): { readonly node: HTMLElement; readonly does: HTMLElement } => {
+    const node = element('span', className);
     for (const input of hint.inputs) node.append(inputNode(input, words));
     const does = element('span', '');
     write(does, hint.does);
@@ -77,7 +82,17 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   };
   const left = hintNode({ inputs: [{ mouse: 'left' }], does: words.opensObject });
   const constants = constantHints(words).map((hint) => hintNode(hint).node);
-  line.append(left.node, ...constants);
+  // The tool's name, then Esc and the right button, which give the pointer back.
+  const armed = element('span', 'editor-mouse__armed');
+  const armedName = element('b', 'editor-mouse__tool');
+  const back = hintNode(
+    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: words.escape }], does: words.toPointer },
+    'editor-mouse__back',
+  );
+  armed.append(armedName, back.node);
+  armed.hidden = true;
+  let armedNow: string | null = null;
+  line.append(armed, left.node, ...constants);
   let tool: readonly HTMLElement[] = [];
   let toolKey = '[]';
   return {
@@ -85,6 +100,13 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
     left: left.node,
     constants,
     setLeft: (does) => write(left.does, does ?? words.opensObject),
+    setArmed(name) {
+      if (name === armedNow) return false;
+      armedNow = name;
+      armed.hidden = name === null;
+      write(armedName, name ?? '');
+      return true;
+    },
     setTool(hints) {
       // The line is read out as it changes, so the same hints leave it untouched.
       const key = JSON.stringify(hints);

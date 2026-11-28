@@ -91,6 +91,7 @@ export const shell = {
     escape: 'Esc',
     cancels: '取消',
     opensObject: '在物件階段開啟所點的物件',
+    toPointer: '指標',
   },
   size: '大小：{width} × {height} {cells}（{hexWidth} × {hexHeight} {hexes}）',
   cells: { one: '地塊', few: '地塊', many: '地塊' },

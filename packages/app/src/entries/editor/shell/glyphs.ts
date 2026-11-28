@@ -10,6 +10,11 @@ export const SHELL_GLYPH = {
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5"/><circle cx="15.5" cy="9" r="1.5"/></svg>',
   sound:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  /* The plain pointer: an arrow cursor. */
+  pointer:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M6 3v16l4.4-4.2 3 6.7 2.7-1.2-3-6.6H19Z"/></svg>',
+  /* A cog with eight teeth round its hub. */
+  gear: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.2-1.1 2.4 2.4-1.1 2.2.9 1.7 2.4.5v3.4l-2.4.5-.9 1.7 1.1 2.2-2.4 2.4-2.2-1.1-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.2 1.1-2.4-2.4 1.1-2.2-.9-1.7L3 13.7v-3.4l2.4-.5.9-1.7-1.1-2.2 2.4-2.4 2.2 1.1 1.7-.9Z"/><circle cx="12" cy="12" r="3"/></svg>',
 } as const;
 
 /** Which part of the mouse a status-bar glyph lights. */

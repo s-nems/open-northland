@@ -97,6 +97,8 @@ export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey 
 export interface ShellKeyActions {
   readonly openPopover: () => { close(): void } | undefined;
   readonly armed: () => { close(): void; readonly continuous: boolean } | null;
+  /** Esc that nothing nearer took, pressed on `target`: the next rung of the ladder. */
+  readonly escape: (target: EventTarget | null) => void;
   readonly help: () => void;
   readonly save: () => void;
   readonly play: () => void;
@@ -118,8 +120,13 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
   }
   const open = actions.openPopover();
   if (key === 'escape') {
-    // A control that answered Esc itself, as a search field emptying its text, keeps it.
-    if (!event.defaultPrevented) (open ?? actions.armed())?.close();
+    // Esc undoes the innermost thing only: a control that answered it itself, as a search field emptying
+    // its text or a stroke taken back, keeps it; then a popover, a dialog or an armed pick closes; then
+    // the shell's ladder goes on.
+    if (event.defaultPrevented) return;
+    const inner = open ?? actions.armed();
+    if (inner === null || inner === undefined) actions.escape(event.target);
+    else inner.close();
     return;
   }
   event.preventDefault();

@@ -274,6 +274,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     (event) => {
       if (pick === null) return;
       event.preventDefault();
+      // The right button was the pick's: the shell's own answer to it waits for the next press.
+      event.stopPropagation();
       cancel();
     },
     { signal },

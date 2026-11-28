@@ -91,6 +91,7 @@ export const shell = {
     escape: 'Esc',
     cancels: '取消',
     opensObject: '在物体阶段打开所点的物体',
+    toPointer: '指针',
   },
   size: '大小：{width} × {height} {cells}（{hexWidth} × {hexHeight} {hexes}）',
   cells: { one: '地块', few: '地块', many: '地块' },

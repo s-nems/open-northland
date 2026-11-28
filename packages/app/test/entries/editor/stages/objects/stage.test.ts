@@ -29,16 +29,21 @@ const GROUNDS = groundTable({
     { type: 2, isWater: false, humanCanWalkOn: true },
   ],
 });
-const TREE = landscapeKinds({
+const TREES = landscapeKinds({
   landscape: [{ typeId: 4, id: 'tree', maxValency: 3, allowedOnEverything: true }],
-  landscapeGfx: [{ editName: 'beech 01', logicType: 4, maxValency: 3, frames: [0, 1, 2] }],
-}).get('beech 01');
+  landscapeGfx: [
+    { editName: 'beech 01', logicType: 4, maxValency: 3, frames: [0, 1, 2] },
+    { editName: 'beech 02', logicType: 4, maxValency: 3, frames: [0, 1, 2] },
+  ],
+});
+const TREE = TREES.get('beech 01');
+const SECOND_TREE = TREES.get('beech 02');
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
-/** „Postaw” and „Gumka” among the stage's tool tiles. */
+/** The pointer, „Postaw” and „Gumka” among the stage's tool tiles. */
+const POINTER_TOOL = 0;
 const PLACE_TOOL = 1;
-const SELECT_TOOL = 2;
-const ERASE_TOOL = 3;
+const ERASE_TOOL = 2;
 /** A meadow wide enough for a stroke's stamps to sow before it ends, and a stroke's seed. */
 const MEADOW_SIZE = 12;
 /** A meadow of 230 x 230 cells, whose every node holds a tree: more than a selection holds. */
@@ -86,7 +91,7 @@ async function openedStage(
   clipboard: ObjectClipboard = createObjectClipboard(),
   subMap: typeof SUB_MAP | null = null,
 ) {
-  if (TREE === undefined) throw new Error('no tree kind');
+  if (TREE === undefined || SECOND_TREE === undefined) throw new Error('no tree kind');
   const history = createHistory();
   const canvas = document.body.appendChild(document.createElement('canvas'));
   canvas.setPointerCapture = () => {};
@@ -108,6 +113,7 @@ async function openedStage(
     sowing: [] as (number | null)[],
     sown: [] as number[],
     ghosts: [] as (string | null)[],
+    tools: [] as (string | null)[],
   };
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
@@ -128,6 +134,19 @@ async function openedStage(
           bodyCells: 0,
           alike: null,
           search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
+        },
+        {
+          thing: 'landscape',
+          kind: SECOND_TREE,
+          label: 'Buk 2',
+          gameName: null,
+          level: { kind: 'growth' },
+          group: null,
+          rarelyPlaced: false,
+          size: null,
+          bodyCells: 0,
+          alike: null,
+          search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
         },
         { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
       ],
@@ -159,6 +178,7 @@ async function openedStage(
         seen.mouse.push(mouse?.left ?? null);
         seen.mouseKeys.push(mouse?.keys.length ?? 0);
       },
+      tool: (name) => seen.tools.push(name),
       reveal: (box) => seen.revealed.push(box),
       shownNodes: () => ({ x0: 0, x1: 99, y0: 0, y1: 99 }),
       ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
@@ -210,6 +230,21 @@ async function placingStage() {
   if (pick === null) throw new Error('the stage armed nothing');
   return { ...opened, pick };
 }
+
+/** Choose the catalogue's tile labelled `label`, „Postaw” taken up first. */
+function chooseTile(stage: HTMLElement, label: string): void {
+  stage.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+  [
+    ...stage.querySelectorAll<HTMLButtonElement>(
+      '.editor-objects__picker:not([hidden]) .editor-objects__tile',
+    ),
+  ]
+    .find((tile) => tile.querySelector('.editor-objects__label')?.textContent === label)
+    ?.click();
+}
+/** Which way „Postaw” places, as its switch shows it pressed. */
+const modeShown = (stage: HTMLElement): string | null =>
+  stage.querySelector('.editor-objects__block .on-segmented [aria-pressed="true"]')?.textContent ?? null;
 
 /** The fixture's node (0, 2) of its six-node rows, which holds nothing. */
 const STONE_NODE = 12;
@@ -433,7 +468,7 @@ describe('the Objects stage', () => {
       ['units'],
     );
     const { stage, history, seen, canvas } = await openedStage(model);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
     const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
     click(canvas, 1, 1);
     expect(props()?.querySelector('.editor-objects__title')?.textContent).toBe(
@@ -509,7 +544,7 @@ describe('the Objects stage', () => {
       ['units'],
     );
     const { stage, history, canvas } = await openedStage(model);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
     click(canvas, 5, 5);
     const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
     expect(props()?.querySelector('.editor-objects__crew')?.textContent).toBe(
@@ -641,7 +676,7 @@ describe('the Objects stage', () => {
     const pressed = () =>
       stage.element
         .querySelectorAll<HTMLButtonElement>('.editor-objects__tool')
-        [SELECT_TOOL]?.getAttribute('aria-pressed');
+        [POINTER_TOOL]?.getAttribute('aria-pressed');
     expect([pressed(), seen.mouse.at(-1)]).toEqual(['true', 'zaznacza']);
     stage.left();
     expect(seen.mouse.at(-1)).toBeNull();
@@ -651,7 +686,7 @@ describe('the Objects stage', () => {
   });
 
   it('keeps the keyboard on a tile chosen by keyboard', async () => {
-    const { stage } = await openedStage();
+    const { stage } = await placingStage();
     const tile = stage.element.querySelector<HTMLButtonElement>('.editor-objects__tile');
     if (tile === null) throw new Error('no tile');
     tile.focus();
@@ -660,10 +695,11 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('takes up „Postaw” with Alt + click on a placed kind from „Rozsiej”', async () => {
+  it('places singly the kind Alt + click takes while brushing', async () => {
     const { stage, canvas, pick, seen } = await placingStage();
     pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[0]?.click();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }));
+    expect(modeShown(stage.element)).toBe('Pędzlem');
     canvas.dispatchEvent(
       new MouseEvent('pointerup', {
         altKey: true,
@@ -686,7 +722,7 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('opens on „Rozsiej” and sows a stroke as one undo step, each ghost drawn once while it lasts', async () => {
+  it('opens on the pointer, brushes „Las” chosen from the mixes and sows a stroke as one undo step, each ghost drawn once while it lasts', async () => {
     // Every stroke draws from one seed, so its stamps sow the same things each run.
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
       if (array instanceof Uint32Array) array.fill(STROKE_SEED);
@@ -695,6 +731,14 @@ describe('the Objects stage', () => {
     const { stage, model, history, canvas, seen } = await openedStage(
       openGround(uniformGround(MEADOW_SIZE, MEADOW_SIZE, 'meadow green', 'meadow 01')).model,
     );
+    const pressed = () =>
+      stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.ariaPressed;
+    expect([
+      stage.element.querySelector('.editor-objects__tool[aria-pressed="true"]')?.textContent,
+      seen.tools.at(-1),
+    ]).toEqual(['Wskaźnik', null]);
+    chooseTile(stage.element, 'Las');
+    expect([modeShown(stage.element), seen.tools.at(-1), pressed()]).toEqual(['Pędzlem', 'Postaw', 'false']);
     stage.hover({ col: 1, row: 1 });
     expect(seen.ghosts.at(-1)).toMatch(/^około \d+ drzew/);
     press(canvas, 'pointerdown', 1, 1);
@@ -719,6 +763,7 @@ describe('the Objects stage', () => {
 
   it('takes back a stroke Esc cancels and sows nothing', async () => {
     const { stage, history, canvas, seen } = await openedStage();
+    chooseTile(stage.element, 'Las');
     press(canvas, 'pointerdown', 1, 1);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     press(canvas, 'pointerup', 1, 1, 0);
@@ -732,6 +777,7 @@ describe('the Objects stage', () => {
 
   it('says at the pointer and after the stroke why a click on water sows nothing', async () => {
     const { stage, history, canvas, seen } = await openedStage();
+    chooseTile(stage.element, 'Las');
     const narrower = stage.element.querySelector<HTMLInputElement>(
       '.editor-objects__scatter input[type="range"]',
     );
@@ -750,6 +796,97 @@ describe('the Objects stage', () => {
   });
 });
 
+/** A node of the meadow nothing stands on. */
+const OPEN_MEADOW = { col: 6, row: 6 };
+
+describe('placing singly and brushing with „Postaw”', () => {
+  const meadow = () => openGround(uniformGround(MEADOW_SIZE, MEADOW_SIZE, 'meadow green', 'meadow 01')).model;
+  const key = (pressed: string, shiftKey = false): void => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: pressed, shiftKey }));
+  };
+  const variantLine = (stage: HTMLElement) =>
+    stage.querySelector<HTMLElement>('.editor-objects__variant:not([hidden])')?.textContent ?? null;
+
+  it('places singly the variant of a preset the ground under the pointer offers, R stepping to the next', async () => {
+    const { stage, model, history, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Las');
+    key('p');
+    const { pick } = seen;
+    if (pick === null) throw new Error('single placing armed nothing');
+    expect(modeShown(stage.element)).toBe('Pojedynczo');
+    pick.hovering?.(OPEN_MEADOW, false);
+    expect([seen.mouse.at(-1), variantLine(stage.element)]).toEqual([
+      'stawia: Buk 1',
+      'Wariant 1 z 2: Buk 1. Następny: R.',
+    ]);
+    key('r');
+    expect(seen.mouse.at(-1)).toBe('stawia: Buk 2');
+    key('r', true);
+    key('r', true);
+    expect(seen.mouse.at(-1)).toBe('stawia: Buk 2');
+    pick.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
+    const { names, lanes } = model.main.terrain;
+    const node = OPEN_MEADOW.row * MEADOW_SIZE * 2 + OPEN_MEADOW.col;
+    expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 02');
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Buk 2' } });
+    stage.dispose();
+  });
+
+  it('steps a kind through the pictures of its family, the catalogue following, and says when it has one', async () => {
+    const { stage, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Buk 1');
+    expect(modeShown(stage.element)).toBe('Pojedynczo');
+    key('r');
+    const chosen = stage.element.querySelector(
+      '.editor-objects__tile[aria-selected="true"] .editor-objects__label',
+    );
+    expect([chosen?.textContent, seen.mouse.at(-1)]).toEqual(['Buk 2', 'stawia: Buk 2']);
+    [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')]
+      .find((chip) => chip.textContent === 'Ławice ryb')
+      ?.click();
+    key('r');
+    expect(seen.toasts.at(-1)).toBe('Ten obiekt ma jeden wariant.');
+    stage.dispose();
+  });
+
+  it('brushes one kind alone with B, and keeps a person to single placing, saying why', async () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
+      return array;
+    });
+    const { stage, model, canvas, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Buk 2');
+    key('b');
+    expect(modeShown(stage.element)).toBe('Pędzlem');
+    press(canvas, 'pointerdown', 1, 1);
+    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
+    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
+    const { names, lanes } = model.main.terrain;
+    const sown = new Set(
+      [...lanes.objectType].filter((type) => type !== NO_OBJECT).map((type) => names.objects[type]),
+    );
+    expect([...sown]).toEqual(['beech 02']);
+    const people = [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')].find(
+      (chip) => chip.textContent === 'Budynki i ludzie',
+    );
+    people?.click();
+    key('b');
+    expect([modeShown(stage.element), seen.toasts.at(-1)]).toEqual([
+      'Pojedynczo',
+      'Budynki i ludzi stawiasz tylko pojedynczo.',
+    ]);
+    stage.dispose();
+  });
+
+  it('puts an armed tool down for the pointer once, which names no tool', async () => {
+    const { stage, seen } = await placingStage();
+    expect([stage.putDown(), seen.tools.at(-1), stage.putDown()]).toEqual([true, null, false]);
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL]?.click();
+    expect([seen.tools.at(-1), stage.putDown(), seen.tools.at(-1)]).toEqual(['Gumka', true, null]);
+    stage.dispose();
+  });
+});
+
 /** The fixture's tree on node (2, 0), its stone on (3, 1) and an empty node (0, 2). */
 const TREE_AT = { col: 2, row: 0 };
 const STONE_AT = { col: 3, row: 1 };
@@ -760,7 +897,7 @@ const nodeOf = ({ col, row }: { col: number; row: number }) => row * NODE_WIDTH 
 /** The stage open with „Zaznacz” taken up. */
 async function selectingStage(...args: Parameters<typeof openedStage>) {
   const opened = await openedStage(...args);
-  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
   return opened;
 }
 const key = (key: string, modifiers: { ctrlKey?: boolean } = {}): void => {
@@ -1022,8 +1159,8 @@ describe('„Zaznacz” of the Objects stage', () => {
     const tool = () =>
       stage.element
         .querySelectorAll<HTMLButtonElement>('.editor-objects__tool')
-        [SELECT_TOOL]?.getAttribute('aria-pressed');
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+        [POINTER_TOOL]?.getAttribute('aria-pressed');
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
     click(canvas, TREE_AT.col, TREE_AT.row);
     key('c', { ctrlKey: true });
     stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();

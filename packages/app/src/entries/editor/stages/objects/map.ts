@@ -21,6 +21,9 @@ export interface ObjectsMap {
   nodeAt(clientX: number, clientY: number): Tile | null;
   /** What the tool does with the mouse and the keys now, or null once it is put down. */
   setMouse(mouse: ToolMouse | null): void;
+  /** The tool armed by its name, which the status bar shows with the way back to the pointer; null for
+   *  the pointer. */
+  tool(name: string | null): void;
   /** Bring the nodes of `box` into view when none of them shows. */
   reveal(box: NodeRange): void;
   /** The nodes the view shows now; null for none. */

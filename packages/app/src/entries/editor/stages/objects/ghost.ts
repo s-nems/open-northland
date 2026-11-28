@@ -106,8 +106,12 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     const old = body.texture;
     body.texture = textureOf(sprite) ?? Texture.EMPTY;
     if (old !== Texture.EMPTY) old.destroy(true);
+    // The body stands on the node's feet anchor as the map's layer draws the placed object: its frame's
+    // offset at the sprite's scale.
     const frame = sprite?.frames[0];
-    body.position.set(frame?.offsetX ?? 0, frame?.offsetY ?? 0);
+    const scale = sprite?.scale ?? 1;
+    body.scale.set(scale);
+    body.position.set((frame?.offsetX ?? 0) * scale, (frame?.offsetY ?? 0) * scale);
   };
   /** The word under the ghost: a refusal with its cross on a red edge, a note on a bronze one. */
   const drawBadge = (text: string | null, refused: boolean): void => {

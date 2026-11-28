@@ -26,6 +26,7 @@ import { isBuilding } from '../../../game/snapshot/index.js';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
+import { isTypingTarget } from '../../../hud/hotkeys.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
@@ -457,6 +458,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         toolMouse = mouse;
         showMouse();
       },
+      tool: (name) => status.setArmed(name),
       arm: (pick) => armed.arm(pick),
       materialAt: (node) => deps.world().hexNames.material(node.col, node.row),
       reveal(box) {
@@ -598,6 +600,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         toolMouse = mouse;
         showMouse();
       },
+      tool: (name) => status.setArmed(name),
       reveal(box) {
         if (!meetsView(box)) fitNodes(box);
       },
@@ -1333,6 +1336,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       players.openPopover() ??
       texts.openPopover(),
     armed: () => armed.current(),
+    escape(target) {
+      // A text field lets the keyboard go first, to the open stage's tab.
+      if (target instanceof HTMLElement && isTypingTarget(target)) {
+        tabs.focusSelected();
+        return;
+      }
+      putToolDown();
+    },
     help: toggleHelp,
     save() {
       commitTyping();
@@ -1347,10 +1358,30 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     mapPane: () => frame.togglePane(),
     held: () => hold.held,
   };
+  /** The open stage's armed tool goes down for the pointer; false where the pointer was chosen already
+   *  or the stage has no tools. */
+  function putToolDown(): boolean {
+    if (stage === 'terrain') return terrain.putDown();
+    if (stage === 'objects') return objects.putDown();
+    return false;
+  }
+  // The right button on the map that nothing nearer took, a stroke, a drag, a paste, a selection or a
+  // pick, puts the armed tool down: the inner answers stop it at their tool.
+  window.addEventListener(
+    'contextmenu',
+    (event) => {
+      if (event.target === deps.canvas && !hold.held && keys.openPopover() === undefined) putToolDown();
+    },
+    { signal: lifetime.signal },
+  );
   watchMapJumps(
     {
       canvas: deps.canvas,
-      jumps: () => JUMPING_STAGES.has(stage) && mapShown && keys.openPopover() === undefined,
+      // The stages without a tool of their own, and Teren while its pointer is chosen.
+      jumps: () =>
+        (JUMPING_STAGES.has(stage) || (stage === 'terrain' && terrain.pointing())) &&
+        mapShown &&
+        keys.openPopover() === undefined,
       picking: () => armed.current() !== null,
       spaceGrabs: () => camera.spaceGrabs(),
       thingAt(x, y, leastPx): Thing | null {

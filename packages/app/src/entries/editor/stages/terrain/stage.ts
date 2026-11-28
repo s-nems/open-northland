@@ -97,6 +97,9 @@ export interface TerrainMap {
   weather(view: WeatherOutlineView | null): void;
   /** What the tool does now, or null once the stage is left. */
   setMouse(mouse: ToolMouse | null): void;
+  /** The tool armed by its name, which the status bar shows with the way back to the pointer; null for
+   *  the pointer. */
+  tool(name: string | null): void;
   arm(pick: MapPick): void;
   /** The material the hex line names at a node, or null on a map it names no ground of. */
   materialAt(node: Tile): string | null;
@@ -153,6 +156,11 @@ export interface TerrainStage {
   armedChanged(): void;
   /** An undo or redo of a step of this stage ran: what it changed comes into view. */
   travelled(): void;
+  /** Whether the pointer is chosen, whose click on a thing opens it in Obiekty. */
+  pointing(): boolean;
+  /** Esc or the right button with nothing of the tool's own left to undo: an armed tool goes down for the
+   *  pointer. False where the pointer was chosen already. */
+  putDown(): boolean;
   dispose(): void;
 }
 
@@ -433,7 +441,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
   });
 
+  const pointerNote = element('p', 'editor-note');
+  write(pointerNote, words.tools.pointer.note);
   const sections: readonly { readonly node: HTMLElement; readonly tools: readonly ToolId[] }[] = [
+    { node: pointerNote, tools: ['pointer'] },
     { node: palette.element, tools: ['ground'] },
     { node: waterRow, tools: ['water'] },
     { node: tints.element, tools: ['tint'] },
@@ -453,6 +464,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   /** What the tool does with the mouse, as the status bar says it. */
   const mouseOf = (): ToolMouse => {
     const { tool } = options;
+    if (tool === 'pointer') return { left: words.tools.pointer.mouse, keys: [] };
     const brushSize: ToolHint = {
       inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
       does: tool === 'road' ? words.mouse.roadWidth : words.mouse.brushSize,
@@ -522,7 +534,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     const { tool } = options;
     // „Popraw pole” outlines whole cells, „Zaznacz” draws its own marks.
     const at =
-      open && !map.armed() && tool !== 'weather' && tool !== 'fix' && tool !== 'select' ? hovered : null;
+      open && !map.armed() && tool !== 'pointer' && tool !== 'weather' && tool !== 'fix' && tool !== 'select'
+        ? hovered
+        : null;
     // „Droga” outlines the hexes its stamp covers, a brush its ring round the vertex nearest the pointer.
     if (at !== null && tool === 'road') {
       const { nodes } = roadFootprint(options.roadWidth, terrain.width, terrain.height).stamp(at.col, at.row);
@@ -570,7 +584,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     fix.setShown(open && tool === 'fix');
     region.setShown(open && tool === 'select');
     map.roads(open && tool === 'road');
-    if (open) map.setMouse(mouseOf());
+    if (open) {
+      map.setMouse(mouseOf());
+      map.tool(tool === 'pointer' ? null : words.tools[tool].name);
+    }
     drawOutline();
   };
 
@@ -719,7 +736,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
     spaceGrabs: () => map.spaceGrabs(),
     paints: () =>
-      open && options.tool !== 'weather' && options.tool !== 'select' && !map.armed() && !deps.busy(),
+      open &&
+      options.tool !== 'pointer' &&
+      options.tool !== 'weather' &&
+      options.tool !== 'select' &&
+      !map.armed() &&
+      !deps.busy(),
     pick(at) {
       if (options.tool === 'fix') fix.choose(at);
       else pick(options.tool === 'road' ? { col: at.column, row: at.row } : nodeOfVertex(at));
@@ -757,7 +779,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if ((smaller || larger) && options.tool !== 'weather' && options.tool !== 'fix') {
+      if (
+        (smaller || larger) &&
+        options.tool !== 'pointer' &&
+        options.tool !== 'weather' &&
+        options.tool !== 'fix'
+      ) {
         event.preventDefault();
         choose(steppedSize(options, larger ? 1 : -1));
         return;
@@ -781,6 +808,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       open = next;
       if (!next) input.end();
       map.setMouse(next ? mouseOf() : null);
+      if (!next) map.tool(null);
       show();
     },
     hover(node) {
@@ -805,6 +833,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       const box = changed;
       changed = null;
       if (box !== null) map.reveal(box);
+    },
+    pointing: () => options.tool === 'pointer',
+    putDown() {
+      if (options.tool === 'pointer' || stroking) return false;
+      choose({ tool: 'pointer' });
+      return true;
     },
     dispose() {
       lifetime.abort();

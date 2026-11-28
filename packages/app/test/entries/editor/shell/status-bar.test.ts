@@ -163,4 +163,14 @@ describe('the status bar', () => {
     roomAfter(0);
     expect(said()).toEqual(['opens the clicked object in Objects', 'moves the view', 'zooms']);
   });
+
+  it('names the tool armed before what the buttons do, with the way back to the pointer, and none for the pointer', async () => {
+    const { bar } = await statusBar();
+    const armed = bar.element.querySelector<HTMLElement>('.editor-mouse__armed');
+    bar.setArmed('Place');
+    expect([armed?.hidden, armed?.textContent]).toEqual([false, 'PlaceRight button/Escpointer']);
+    expect(armed?.nextElementSibling?.classList.contains('editor-mouse__hint')).toBe(true);
+    bar.setArmed(null);
+    expect(armed?.hidden).toBe(true);
+  });
 });

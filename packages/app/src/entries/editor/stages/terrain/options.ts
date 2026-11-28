@@ -44,11 +44,11 @@ export function materialsOf(rules: GroundRules, tool: 'ground' | 'water'): reado
   return rules.materials.filter((material) => material.tool === tool).map((material) => material.name);
 }
 
-/** The options the stage opens with: „Podłoże” with `ground`, the palette's first, and the first water
- *  the content offers. */
+/** The options the stage opens with: the pointer, „Podłoże” with `ground`, the palette's first, and the
+ *  first water the content offers. */
 export function openingOptions(rules: GroundRules, ground: string): TerrainOptions {
   return {
-    tool: 'ground',
+    tool: 'pointer',
     ground,
     water: materialsOf(rules, 'water')[0] ?? '',
     size: BRUSH_SIZE.initial,

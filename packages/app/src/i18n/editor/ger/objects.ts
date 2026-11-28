@@ -5,12 +5,14 @@ export const objects = {
   summary: 'Bäume, Felsen, Vorkommen, Tiere, Fische, Gebäude und Menschen.',
   tools: {
     label: 'Werkzeuge',
-    scatter: 'Streuen',
-    scatterTip: 'Ein Strich setzt eine natürliche Gruppe: einen Wald, eine Pilzlichtung, eine Erzader.',
+    pointer: 'Zeiger',
+    pointerTip:
+      'Der normale Mauszeiger: wählt Objekte aus, um sie zu ändern, zu verschieben, zu kopieren oder zu entfernen.',
+    pointerKeys: 'Taste: {key} oder Esc',
     place: 'Setzen',
-    placeTip: 'Setzt pro Klick ein Objekt; das Werkzeug bleibt gewählt.',
-    select: 'Auswählen',
-    selectTip: 'Wählt Objekte aus, um sie zu ändern, zu verschieben, zu kopieren oder zu entfernen.',
+    placeTip:
+      'Setzt Objekte: einzeln, jedes genau dort, wo du klickst, oder mit dem Pinsel, der sie mit einem Strich verstreut.',
+    placeKeys: 'Tasten: {single} einzeln, {brush} mit dem Pinsel',
     erase: 'Radierer',
     eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Boden bleibt, wie er ist.',
     key: 'Taste: {key}',
@@ -56,6 +58,19 @@ export const objects = {
   fromCategories: 'Aus passenden Kategorien',
   onlyHidden: 'Zu „{query}“ passen nur ausgeblendete Grafiken, die man normalerweise nicht setzt.',
   catalogue: 'Objekte zum Setzen',
+  mode: {
+    label: 'Wie es setzt',
+    single: 'Einzeln',
+    singleTip: 'Jeder Klick setzt ein Objekt genau an diese Stelle. Taste: {key}',
+    brush: 'Mit dem Pinsel',
+    brushTip: 'Ein Strich verstreut Objekte unter dem Pinsel so, wie sie in der Natur wachsen. Taste: {key}',
+  },
+  mixes: 'Mischungen',
+  singles: 'Einzelne Arten',
+  variant: {
+    line: 'Variante {at} von {count}: {kind}. Nächste: {key}.',
+    one: 'Dieses Objekt hat nur eine Variante.',
+  },
   shoal: 'Fischschwarm',
   herdFits: '{placed} von {asked}',
   herdPartial: 'Nur {placed} von {asked} Tieren passen hin: Ringsum ist kein Platz mehr frei.',
@@ -101,8 +116,9 @@ export const objects = {
     cancelled: 'Radieren abgebrochen, nichts wurde entfernt.',
   },
   scatter: {
-    catalogue: 'Vorlagen zum Streuen',
-    ownedOff: 'Gebäude und Menschen setzt du einzeln, mit dem Werkzeug „Setzen“.',
+    ownedOff: 'Gebäude und Menschen setzt du nur einzeln.',
+    landOff: 'Der Pinsel sät nur an Land, und das steht nur auf Wasser: setze es einzeln.',
+    herds: { one: '{count} Herde', few: '{count} Herden', many: '{count} Herden' },
     presets: {
       forest: {
         label: 'Wald',
@@ -242,6 +258,8 @@ export const objects = {
     skippedBy: { unit: 'unter Menschen und Tieren', building: 'unter Gebäuden', road: 'auf der Straße' },
     grows: '{things} wachsen nicht {where}',
     lies: '{things} liegen nicht {where}',
+    kindGrows: '{thing} wächst nicht {where}',
+    kindLies: '{thing} liegt nicht {where}',
     where: {
       meadow: 'auf Wiese',
       snow: 'auf Schnee',
@@ -593,7 +611,7 @@ export const objects = {
     herdSizeRefused: 'Eine Herde hat {least} bis {most} Tiere.',
     shoalFishTip: 'Wie viele Fische der Schwarm hat, {least} bis {most}.',
     shoalFishRefused: 'Ein Schwarm hat {least} bis {most} Fische.',
-    note: 'Jeder Klick setzt ein weiteres. Alt + Klick übernimmt eine Art von der Karte. Esc wechselt zu „Auswählen“.',
+    note: 'Ein Klick setzt ein Objekt genau dorthin, wo du klickst. Alt + Klick übernimmt eine Art von der Karte.',
   },
   refusals: {
     outsideMap: 'außerhalb der Karte',
@@ -633,7 +651,7 @@ export const objects = {
     places: 'setzt: {kind}',
     refused: 'setzt nichts: {reason}',
     takes: 'übernimmt die Art',
-    toSelect: 'wechselt zu „Auswählen“',
+    variants: 'nächste oder vorige Variante',
     selects: 'wählt aus',
     deselects: 'hebt die Auswahl auf',
     removes: 'entfernt das Gewählte',

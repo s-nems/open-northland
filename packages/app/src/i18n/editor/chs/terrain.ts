@@ -38,6 +38,12 @@ export const terrain = {
     weather: '天气',
   },
   tools: {
+    pointer: {
+      name: '指针',
+      tip: '普通光标：不绘制任何东西，点击物体会在“物体”中打开它',
+      mouse: '点击物体会在“物体”中打开它',
+      note: '指针不会改变任何东西。在上方选择工具来绘制或塑形；Esc 或右键会回到这里。',
+    },
     ground: {
       name: '地面',
       tip: '绘制所选地面，水上也可以',

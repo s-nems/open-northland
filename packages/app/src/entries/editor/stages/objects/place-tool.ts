@@ -48,11 +48,13 @@ export type Taken =
       readonly owner: number | null;
     };
 
-/** What „Postaw” places now. */
+/** What one click of „Postaw” places on a node: the kind, its level and its owner, and why what the
+ *  author chose takes nothing there before the node's own rules ask, null where it takes this kind. */
 export interface Placing {
   readonly entry: CatalogueEntry;
   readonly level: number;
   readonly owner: number | null;
+  readonly refusal: string | null;
 }
 
 export interface PlaceToolDeps {
@@ -78,16 +80,18 @@ export interface PlaceToolDeps {
    *  resource's tint; null for a kind that is no deposit. */
   readonly amount: (placing: Placing) => GhostView['amount'];
   readonly toast: (text: string) => void;
-  readonly placing: () => Placing;
+  /** What a click on node `at` places, or with null what the ghost shows off the map. */
+  readonly placing: (at: Tile | null) => Placing;
+  /** The keys of what the author chose besides the tool's own, as the variants'. */
+  readonly keys: () => readonly ToolHint[];
   /** Alt + click took the object standing on a node. */
   readonly took: (taken: Taken) => void;
-  /** Esc or the right button put the tool down: „Zaznacz” takes over. */
+  /** Esc or the right button put the tool down: the pointer takes over. */
   readonly putDown: () => void;
 }
 
-/** The keys the mouse line names for „Postaw”, as the keyboard prints them. */
+/** The key the mouse line names for taking a kind, as the keyboard prints it. */
 const ALT_KEY = 'Alt';
-const ESC_KEY = 'Esc';
 
 type Unit = MapModel['main']['script']['units'][number];
 
@@ -116,12 +120,13 @@ export interface PlaceTool {
 }
 
 /**
- * „Postaw” (UI.md "Tools"): each click places one object of the chosen kind, level and owner as one
- * undo step and the tool stays armed; a spot the placement refuses, off the map too, shows the ghost
- * with a cross and the reason, naming what stands there, which also replaces the left button's hint, and
- * a click there places nothing. Alt + click takes the kind, level and owner of the object drawn
- * front-most under the pointer, and while Alt is held the hint says so. The ghost hides over the object
- * just placed until the pointer leaves its node or the history steps.
+ * „Postaw” placing singly (UI.md "Tools"): each click places one object of the chosen kind, level and
+ * owner on the node under the pointer as one undo step and the tool stays armed; a spot the placement
+ * refuses, off the map too, shows the ghost with a cross and the reason, naming what stands there, which
+ * also replaces the left button's hint, and a click there places nothing and says why. Alt + click takes
+ * the kind, level and owner of the object drawn front-most under the pointer, and while Alt is held the
+ * hint says so. The ghost hides over the object just placed until the pointer leaves its node or the
+ * history steps.
  */
 export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const { words, model, scope, map } = deps;
@@ -142,13 +147,9 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
     does: words.mouse.takes,
   };
-  const putDownKey: ToolHint = {
-    inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }],
-    does: words.mouse.toSelect,
-  };
   // While Alt is held the left button's hint says what Alt + click does already.
   const tellMouse = (left: string): void =>
-    map.setMouse({ left, keys: altHeld ? [putDownKey] : [takeKey, putDownKey] });
+    map.setMouse({ left, keys: altHeld ? deps.keys() : [takeKey, ...deps.keys()] });
 
   /** The nodes the units stand on, read again once the script changed. */
   let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;
@@ -209,6 +210,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** Why a click on `at` places nothing, naming what stands there; null where it places. */
   const refusalAt = (at: Tile, placing: Placing): string | null => {
     const { entry } = placing;
+    if (placing.refusal !== null) return placing.refusal;
     if (entry.thing === 'owned') {
       return ownedTrial(at, entry, placing.owner).refusal;
     }
@@ -249,7 +251,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   };
   const draw = (): void => {
     if (!armed) return;
-    const placing = deps.placing();
+    const placing = deps.placing(hover?.at ?? null);
     const { entry } = placing;
     const key = entry.thing === 'landscape' ? `${entry.kind.name}:${placing.level}` : '';
     if (key !== wanted) {
@@ -357,8 +359,12 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     );
   };
   const place = (at: Tile): void => {
-    const placing = deps.placing();
-    if (refusalAt(at, placing) !== null) return;
+    const placing = deps.placing(at);
+    const refusal = refusalAt(at, placing);
+    if (refusal !== null) {
+      refused(refusal);
+      return;
+    }
     ownEdit = true;
     try {
       if (!placeAt(at, placing)) return;
@@ -368,6 +374,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     placedAt = at;
     draw();
   };
+  /** A click that placed nothing says why, as the ghost said before it. */
+  const refused = (reason: string): void => deps.toast(formatMessage(words.scatter.nothing, { reason }));
   /** Take the landscape object drawn under the press, else the one on its node, else the node's shoal,
    *  else an animal standing there. */
   const take = (at: Tile, press: MapPress): void => {
@@ -436,7 +444,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         },
         picked(at, _size, press) {
           if (press.alt) take(at, press);
-          else if (hover?.offMap !== true) place(at);
+          else if (hover?.offMap === true) refused(words.refusals.outsideMap);
+          else place(at);
         },
         cancelled() {
           armed = false;

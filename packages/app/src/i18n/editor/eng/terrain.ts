@@ -36,6 +36,12 @@ export const terrain = {
     weather: 'Weather',
   },
   tools: {
+    pointer: {
+      name: 'Pointer',
+      tip: 'The plain cursor: paints nothing, a click on an object opens it in Objects',
+      mouse: 'a click on an object opens it in Objects',
+      note: 'The pointer changes nothing. Choose a tool above to paint or sculpt; Esc or the right button comes back here.',
+    },
     ground: {
       name: 'Ground',
       tip: 'Paints the chosen ground, on water too',

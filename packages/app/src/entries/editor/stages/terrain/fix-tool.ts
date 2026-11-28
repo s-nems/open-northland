@@ -248,6 +248,8 @@ export function createFixTool(deps: FixToolDeps): FixTool {
   const letGo = (event: Event): void => {
     if (!map.active() || chosen === null) return;
     event.preventDefault();
+    // The key or the button was the tool's: the shell's own answer to it waits for the next press.
+    event.stopPropagation();
     choose(null);
   };
   canvas.addEventListener('contextmenu', letGo, { signal });

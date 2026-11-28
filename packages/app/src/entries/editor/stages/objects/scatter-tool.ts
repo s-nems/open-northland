@@ -19,21 +19,21 @@ import type { MapObjectSprite } from '@open-northland/render';
 import { Rng } from '@open-northland/sim';
 import type { Texture } from 'pixi.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../brush/path.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
 import { FISH_TINT, PLAIN_TINT } from './amounts.js';
+import type { BrushSource } from './brush.js';
 import { textureOf } from './ghost.js';
 import type { ObjectsMap } from './map.js';
 import type { SownMark } from './marks.js';
-import type { PresetEntry } from './presets.js';
 
-/** What „Rozsiej” sows with now. */
+/** What the brush of „Postaw” sows with now. */
 export interface Sowing {
-  readonly entry: PresetEntry;
+  readonly source: BrushSource;
   readonly options: ScatterOptions;
 }
 
@@ -51,15 +51,15 @@ export interface ScatterToolDeps {
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
   readonly map: ObjectsMap;
   readonly sowing: () => Sowing;
-  /** Whether the stage is open with „Rozsiej” chosen, and nothing else holds the keys. */
+  /** Whether the stage is open with „Postaw” brushing, and nothing else holds the keys. */
   readonly scatters: () => boolean;
   readonly toast: (text: string) => void;
   /** A new seed for a stroke. */
   readonly seed: () => number;
 }
 
-/** „Rozsiej” on the map: the brush's outline and what a click sows under the pointer, and the strokes of
- *  the left button. */
+/** The brush of „Postaw” on the map: its outline and what a click sows under the pointer, and the
+ *  strokes of the left button. */
 export interface ScatterTool {
   /** The node under the pointer, or null off the map. */
   hover(node: Tile | null): void;
@@ -75,18 +75,14 @@ const ESC_KEY = 'Esc';
 /** What a stroke left out, named in this order. */
 const SKIPPED_ORDER: readonly SkippedBy[] = ['building', 'unit', 'road'];
 
-/** The words that say why `refusal` sows nothing for `entry`. */
+/** The words that say why `refusal` sows nothing of `source`. */
 export function scatterRefusalText(
   words: EditorMessages['objects'],
-  entry: PresetEntry,
+  source: BrushSource,
   refusal: ScatterRefusal | ScatterWriteRefusal,
 ): string {
   const { refusals, scatter } = words;
-  const grows = (where: string): string =>
-    formatMessage(entry.preset.category === 'trees' ? scatter.grows : scatter.lies, {
-      things: scatter.presets[entry.preset.id].things,
-      where,
-    });
+  const grows = (where: string): string => source.notOn(where);
   if (typeof refusal === 'string') {
     if (refusal === 'unitsFull') return formatMessage(refusals.unitsFull, { most: MAX_LONG_LIST_ENTRIES });
     return refusal === 'noFreeId' ? refusals.noFreeId : refusals.noFreeKind;
@@ -111,7 +107,7 @@ export function scatterRefusalText(
 }
 
 /**
- * „Rozsiej” (UI.md "Options"): under the pointer the brush's outline with what one click sows about, or
+ * The brush of „Postaw” (UI.md "Options"): under the pointer its outline with what one click sows about, or
  * why it sows nothing; a drag sows under the brush, its things shown as ghosts with their count at the
  * pointer, and the release writes them as one undo step. Esc and the right button take the stroke back
  * and sow nothing. Each stroke draws from a seed of its own.
@@ -138,27 +134,33 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   const pictures = new Map<string, SownMark['picture'] | 'loading'>();
 
   const shapeOf = (size: number): OutlineShape => brushOutlineShape({ size, shape: 'circle' });
-  const keys: readonly ToolHint[] = [
-    { inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }], does: words.mouse.brushSize },
-    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }], does: words.mouse.cancelsStroke },
-  ];
-  /** How many things `count` is, in the preset's words. */
-  const counted = (entry: PresetEntry, count: number): string =>
-    formatMessage(pluralForm(count, scatter.presets[entry.preset.id].count, tag), { count });
+  const sizeKeys: ToolHint = {
+    inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
+    does: words.mouse.brushSize,
+  };
+  const cancelKeys: ToolHint = {
+    inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }],
+    does: words.mouse.cancelsStroke,
+  };
+  // Esc and the right button cancel a stroke while one lasts, and else put the tool down, which the shell
+  // says.
+  const keys = (): readonly ToolHint[] => (stroke === null ? [sizeKeys] : [sizeKeys, cancelKeys]);
+  /** How many things `count` is, in the source's words. */
+  const counted = (source: BrushSource, count: number): string => source.counted(count, tag);
   /** What a click at `at` sows about, or why it sows nothing, read again only when something it reads
    *  changed. */
   const estimate = (
     at: OutlineCentre,
     sowing: Sowing,
   ): { readonly text: string; readonly refused: boolean } => {
-    const { entry, options } = sowing;
-    const key = `${at.hx},${at.hy}|${entry.preset.id}|${options.size}|${options.density}|${options.onlyWhereItGrows}|${[...options.parts].join(',')}|${model.generation}`;
+    const { source, options } = sowing;
+    const key = `${at.hx},${at.hy}|${source.key}|${options.size}|${options.density}|${options.onlyWhereItGrows}|${[...options.parts].join(',')}|${model.generation}`;
     if (estimated?.key === key) return estimated;
-    const { count, refusal } = scatterEstimate(scope, content, entry.preset, options, at);
+    const { count, refusal } = scatterEstimate(scope, content, source.sowing, options, at);
     estimated =
       refusal === null
-        ? { key, text: formatMessage(scatter.estimate, { things: counted(entry, count) }), refused: false }
-        : { key, text: scatterRefusalText(words, entry, refusal), refused: true };
+        ? { key, text: formatMessage(scatter.estimate, { things: counted(source, count) }), refused: false }
+        : { key, text: scatterRefusalText(words, source, refusal), refused: true };
     return estimated;
   };
   /** The ghost of a sown thing. */
@@ -207,7 +209,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
         ? null
         : stroke === null
           ? estimate(at, sowing)
-          : { text: counted(sowing.entry, stroke.scatter.count), refused: false };
+          : { text: counted(sowing.source, stroke.scatter.count), refused: false };
     const show = scatters && !map.armed() && at !== null;
     if (show || shown) map.outline(show ? at : null, shapeOf(sowing.options.size), said?.refused === true);
     shown = show;
@@ -218,10 +220,10 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       return;
     }
     ghosted = true;
-    const preset = sowing.entry.label;
+    const preset = sowing.source.label;
     if (at === null || said === null) {
       map.ghost(null);
-      map.setMouse({ left: formatMessage(words.mouse.scatters, { preset }), keys });
+      map.setMouse({ left: formatMessage(words.mouse.scatters, { preset }), keys: keys() });
       return;
     }
     map.ghost({
@@ -238,27 +240,27 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       left: said.refused
         ? formatMessage(words.mouse.scatterRefused, { reason: said.text })
         : formatMessage(words.mouse.scatters, { preset }),
-      keys,
+      keys: keys(),
     });
   };
   /** What a stroke left out where units, buildings or the road stand, in words; null for nothing. */
-  const skippedText = (entry: PresetEntry, skipped: ReadonlyMap<SkippedBy, number>): string | null => {
+  const skippedText = (source: BrushSource, skipped: ReadonlyMap<SkippedBy, number>): string | null => {
     const total = [...skipped.values()].reduce((sum, count) => sum + count, 0);
     if (total === 0) return null;
     const reasons = SKIPPED_ORDER.filter((by) => (skipped.get(by) ?? 0) > 0).map(
       (by) => scatter.skippedBy[by],
     );
     return formatMessage(scatter.skipped, {
-      things: counted(entry, total),
+      things: counted(source, total),
       reasons: reasons.join(deps.words.shell.listJoiner),
     });
   };
   const write = (sowing: Sowing, sown: readonly Sown[], count: number): void => {
-    const { entry } = sowing;
-    const name = { key: 'objects.steps.scatter', params: { preset: entry.label, count } };
+    const { source } = sowing;
+    const name = { key: 'objects.steps.scatter', params: { preset: source.label, count } };
     const refused = writeScatter(model, deps.history, scope.subMap, sown, { name, stage: 'objects' });
     if (refused !== null)
-      deps.toast(formatMessage(scatter.nothing, { reason: scatterRefusalText(words, entry, refused) }));
+      deps.toast(formatMessage(scatter.nothing, { reason: scatterRefusalText(words, source, refused) }));
   };
   const input = createBrushInput({
     canvas: map.canvas,
@@ -274,7 +276,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     begin() {
       const sowing = deps.sowing();
       const rng = new Rng(deps.seed());
-      const open = beginScatter(scope, content, sowing.entry.preset, sowing.options, () => rng.next());
+      const open = beginScatter(scope, content, sowing.source.sowing, sowing.options, () => rng.next());
       stroke = { sowing, scatter: open, ghosts: 0 };
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
       // narrow brush misses no node.
@@ -294,13 +296,13 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
               if (refusal !== null)
                 deps.toast(
                   formatMessage(scatter.nothing, {
-                    reason: scatterRefusalText(words, sowing.entry, refusal),
+                    reason: scatterRefusalText(words, sowing.source, refusal),
                   }),
                 );
               return;
             }
             write(sowing, sown, count);
-            const skipped = skippedText(sowing.entry, open.skipped);
+            const skipped = skippedText(sowing.source, open.skipped);
             if (skipped !== null) deps.toast(skipped);
           },
           cancel: close,

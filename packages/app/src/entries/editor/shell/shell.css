@@ -131,7 +131,8 @@
     .editor-popover,
     .editor-minimap,
     .editor-minimap__size,
-    .editor-mouse__hint
+    .editor-mouse__hint,
+    .editor-mouse__armed
   )[hidden] {
   display: none;
 }
@@ -738,10 +739,23 @@
   color: var(--text);
   white-space: nowrap;
 }
-.on-hud .editor-mouse__hint {
+.on-hud :is(.editor-mouse__hint, .editor-mouse__back) {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+/* The tool armed, set off from what its buttons do by a rule after it. */
+.on-hud .editor-mouse__armed {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding-right: 14px;
+  border-right: 1px solid var(--wood-lo);
+}
+.on-hud .editor-mouse__tool {
+  color: var(--bronze-hi);
+  font-weight: 700;
 }
 .on-hud .editor-mouse__key {
   display: inline-grid;

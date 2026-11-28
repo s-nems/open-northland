@@ -93,6 +93,7 @@ export const shell = {
     escape: 'Esc',
     cancels: 'annulla',
     opensObject: "apre l'oggetto cliccato in Oggetti",
+    toPointer: 'puntatore',
   },
   size: 'Dimensione: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'casella', few: 'caselle', many: 'caselle' },

@@ -62,7 +62,7 @@ const NO_OWNED: OwnedPlacing = {
 async function toolOver(
   arm?: (pick: MapPick) => void,
   release?: () => void,
-  placed?: { readonly entry: CatalogueEntry; readonly level: number },
+  placed?: { readonly entry: CatalogueEntry; readonly level: number; readonly refusal?: string },
 ) {
   if (ROCK === undefined) throw new Error('no rock kind');
   const words = (await loadEditorMessages('pol')).objects;
@@ -111,6 +111,7 @@ async function toolOver(
         seen.hints.push(mouse?.left ?? null);
         seen.keys = mouse?.keys.map((key) => key.does) ?? [];
       },
+      tool: () => {},
       reveal: () => {},
       shownNodes: () => null,
       ghost: (view) => seen.ghosts.push(view),
@@ -142,7 +143,8 @@ async function toolOver(
     labelOf: (name) => (name === 'tree 01' ? 'Drzewo 1' : name),
     amount: () => null,
     toast: (text: string) => seen.toasts.push(text),
-    placing: () => ({ ...(placed ?? { entry, level: 4 }), owner: null }),
+    placing: () => ({ entry, level: 4, ...placed, owner: null, refusal: placed?.refusal ?? null }),
+    keys: () => [{ inputs: [{ key: 'R' }], does: 'następny wariant' }],
     took: (taken) => seen.took.push(taken),
     putDown: () => {
       seen.putDowns++;
@@ -151,7 +153,7 @@ async function toolOver(
   return { tool, model, history, seen };
 }
 
-async function armedTool(placed?: { readonly entry: CatalogueEntry; readonly level: number }) {
+async function armedTool(placed?: Parameters<typeof toolOver>[2]) {
   const opened = await toolOver(undefined, undefined, placed);
   opened.tool.arm();
   const { pick } = opened.seen;
@@ -192,6 +194,11 @@ describe('the place tool', () => {
     pick.picked(TREE_NODE, 0, CLICK);
     pick.picked(BUILDING_NODE, 0, CLICK);
     expect([lanes.objectType[2], lanes.objectType[4]]).toEqual([0, NO_OBJECT]);
+    // A click that placed nothing says why, as the ghost did before it.
+    expect(seen.toasts.slice(-2)).toEqual([
+      'Nic tu nie stanęło: zajęte: Drzewo 1.',
+      'Nic tu nie stanęło: zajęte: Koszary.',
+    ]);
     history.undo();
     expect([lanes.objectType[0], history.nextUndo, seen.ghosts.at(-1)?.refusal]).toEqual([
       NO_OBJECT,
@@ -314,15 +321,15 @@ describe('the place tool', () => {
     document.body.replaceChildren();
   });
 
-  it('names its keys on the mouse line, says it takes the kind while Alt is held, and says nothing once put down', async () => {
+  it('names its keys and the choice’s on the mouse line, says it takes the kind while Alt is held, and says nothing once put down', async () => {
     const { pick, seen } = await armedTool();
     pick.hovering?.(FREE_NODE, false);
-    expect(seen.keys).toEqual(['pobiera rodzaj', 'przełącza na Zaznacz']);
+    expect(seen.keys).toEqual(['pobiera rodzaj', 'następny wariant']);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' }));
     expect([seen.hints.at(-1), seen.ghosts.at(-1), seen.keys]).toEqual([
       'pobiera rodzaj',
       null,
-      ['przełącza na Zaznacz'],
+      ['następny wariant'],
     ]);
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
     expect(seen.hints.at(-1)).toBe('stawia: Skała');
@@ -359,6 +366,27 @@ describe('the place tool', () => {
     tool.arm();
     expect(seen.ghosts.at(-1)).toBeNull();
     document.body.replaceChildren();
+  });
+
+  it('refuses where what was chosen takes nothing, before the node’s own rules, and off the map', async () => {
+    const { model, pick, seen } = await armedTool({
+      entry: DEER,
+      level: 1,
+      refusal: 'drzewa nie rosną w wodzie',
+    });
+    pick.hovering?.(FREE_NODE, false);
+    expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1)]).toEqual([
+      'drzewa nie rosną w wodzie',
+      'nic nie stawia: drzewa nie rosną w wodzie',
+    ]);
+    pick.picked(FREE_NODE, 0, CLICK);
+    expect(model.main.script.units.filter((unit) => unit.kind === 'animal')).toHaveLength(0);
+    pick.hovering?.({ col: -2, row: 0 }, true);
+    pick.picked({ col: -2, row: 0 }, 0, CLICK);
+    expect(seen.toasts.slice(-2)).toEqual([
+      'Nic tu nie stanęło: drzewa nie rosną w wodzie.',
+      'Nic tu nie stanęło: poza mapą.',
+    ]);
   });
 
   it('draws nothing more once disposed, as the stage ends', async () => {

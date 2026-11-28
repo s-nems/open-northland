@@ -34,6 +34,7 @@ import {
 } from '../../../../../src/entries/editor/stages/terrain/region/clipboard.js';
 import type { RegionOverlayView } from '../../../../../src/entries/editor/stages/terrain/region/region-overlay.js';
 import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
+import type { ToolId } from '../../../../../src/entries/editor/stages/terrain/tools.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
 
@@ -52,10 +53,10 @@ const TINT_TABLE = Array.from({ length: 256 }, (_, entry) =>
 
 /**
  * The stage open over a 12 x 12 meadow at height 20, with a pond in the cell (9, 9) and, at (10, 2),
- * rock that no tool paints. One client px is a node, so the vertex of the cell (c, r) is the client
- * point (2c + (r & 1), 2r).
+ * rock that no tool paints, with `tool` chosen. One client px is a node, so the vertex of the cell
+ * (c, r) is the client point (2c + (r & 1), 2r).
  */
-async function stage() {
+async function stage(tool: ToolId = 'ground') {
   const cells = Array.from({ length: WIDTH * WIDTH }, () => MEADOW);
   cells[9 * WIDTH + 9] = WATER;
   cells[2 * WIDTH + 10] = MOUNTAIN;
@@ -75,6 +76,7 @@ async function stage() {
     said: string[];
     cells: CellOutlineView | null;
     region: RegionOverlayView | null;
+    tool: string | null;
   } = {
     mouse: null,
     outline: null,
@@ -85,6 +87,7 @@ async function stage() {
     said: [],
     cells: null,
     region: null,
+    tool: null,
   };
   const clipboard = createRegionClipboard();
   const view = createTerrainStage({
@@ -122,6 +125,9 @@ async function stage() {
       setMouse: (mouse) => {
         seen.mouse = mouse;
       },
+      tool: (name) => {
+        seen.tool = name;
+      },
       arm: (pick) => {
         seen.pick = pick;
       },
@@ -144,6 +150,7 @@ async function stage() {
   });
   document.body.append(view.element);
   view.shown(true);
+  view.element.querySelector<HTMLButtonElement>(`[data-tool="${tool}"]`)?.click();
   const pointer = (type: string, column: number, row: number, init: MouseEventInit = {}) =>
     canvas.dispatchEvent(
       new MouseEvent(type, {
@@ -204,11 +211,21 @@ afterEach(() => {
 });
 
 describe('the Terrain stage', () => {
-  it("opens on „Podłoże” with the palette's first ground and says what the mouse does", async () => {
-    const { seen, chosenTool } = await stage();
-    expect(chosenTool()).toBe('ground');
-    expect(seen.mouse?.left).toBe('maluje podłoże');
+  it('opens on the pointer, which paints nothing, and puts a chosen tool down for it once', async () => {
+    const { view, seen, chosenTool, pointer, history } = await stage('pointer');
+    expect([chosenTool(), seen.mouse?.left, seen.tool]).toEqual([
+      'pointer',
+      'klik na obiekcie otwiera go w Obiektach',
+      null,
+    ]);
+    pointer('pointerdown', 3, 4);
+    pointer('pointerup', 3, 4, { buttons: 0 });
+    expect(history.nextUndo).toBeNull();
+    view.element.querySelector<HTMLButtonElement>('[data-tool="ground"]')?.click();
+    expect([seen.mouse?.left, seen.tool]).toEqual(['maluje podłoże', 'Podłoże']);
     expect(seen.mouse?.keys.map((hint) => hint.does)).toEqual(['pobiera podłoże', 'rozmiar pędzla']);
+    expect(view.putDown()).toBe(true);
+    expect([chosenTool(), seen.tool, view.putDown()]).toEqual(['pointer', null, false]);
   });
 
   it('paints a stroke as one undo step named after the tool and what it paints', async () => {
@@ -429,7 +446,7 @@ describe('the Terrain stage', () => {
     level?.focus();
     level?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
     const focused = document.activeElement;
-    expect(focused instanceof HTMLElement ? focused.dataset.tool : undefined).toBe('ground');
+    expect(focused instanceof HTMLElement ? focused.dataset.tool : undefined).toBe('pointer');
   });
 
   it('brings what an undone stroke changed into view', async () => {

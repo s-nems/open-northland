@@ -17,15 +17,29 @@ export interface ToolGrid {
 }
 
 /**
- * The stage's tools (UI.md "Teren"): tiles six to a row under the names of their groups, one tab stop
- * walked with the arrows, Home and End.
+ * The stage's tools (UI.md "Teren"): the pointer first, across the grid, then tiles six to a row under the
+ * names of their groups, one tab stop walked with the arrows, Home and End.
  */
 export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: ToolId) => void): ToolGrid {
   const grid = element('div', 'editor-tools');
   grid.setAttribute('role', 'toolbar');
   grid.setAttribute('aria-label', words.toolGrid);
   const tiles = new Map<ToolId, HTMLButtonElement>();
-  const lines: ToolId[][] = [];
+  const tileOf = (id: ToolId, className: string): HTMLButtonElement => {
+    const tile = button(className, TOOL_GLYPH[id]);
+    const name = element('span', '');
+    write(name, words.tools[id].name);
+    tile.append(name);
+    tile.dataset.tool = id;
+    const key = TOOL_LETTERS[id].toUpperCase();
+    setTip(tile, formatMessage(words.toolTip, { tip: words.tools[id].tip, key }));
+    tile.addEventListener('click', () => onPick(id));
+    tiles.set(id, tile);
+    return tile;
+  };
+  // The pointer, which paints nothing, takes a line of its own over the painting tools.
+  grid.append(tileOf('pointer', 'editor-tool editor-tool--pointer'));
+  const lines: ToolId[][] = [['pointer']];
   for (const row of TOOL_ROWS) {
     const labels = element('div', 'editor-tools__row');
     const line = element('div', 'editor-tools__row');
@@ -36,17 +50,8 @@ export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: 
       write(label, words.groups[group]);
       labels.append(label);
       for (const id of tools) {
-        const tile = button('editor-tool', TOOL_GLYPH[id]);
-        const name = element('span', '');
-        write(name, words.tools[id].name);
-        tile.append(name);
-        tile.dataset.tool = id;
-        const key = TOOL_LETTERS[id].toUpperCase();
-        setTip(tile, formatMessage(words.toolTip, { tip: words.tools[id].tip, key }));
-        tile.addEventListener('click', () => onPick(id));
-        tiles.set(id, tile);
         ids.push(id);
-        line.append(tile);
+        line.append(tileOf(id, 'editor-tool'));
       }
     }
     lines.push(ids);

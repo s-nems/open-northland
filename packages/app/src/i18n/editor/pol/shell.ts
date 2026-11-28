@@ -93,6 +93,7 @@ export const shell = {
     escape: 'Esc',
     cancels: 'anuluje',
     opensObject: 'otwiera kliknięty obiekt w Obiektach',
+    toPointer: 'wskaźnik',
   },
   size: 'Rozmiar: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'pole', few: 'pola', many: 'pól' },

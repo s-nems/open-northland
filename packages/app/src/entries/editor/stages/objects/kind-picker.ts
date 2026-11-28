@@ -1,4 +1,4 @@
-import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { OBJECT_CATEGORIES, type ObjectCategory, type ScatterPreset } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -6,6 +6,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { type CatalogueEntry, categoryOf, OWNED_KINDS, pictureOf, rarelyPlaced } from './catalogue.js';
 import { OTHER_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
+import type { PresetEntry } from './presets.js';
 import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';
 import type { TileLook } from './tiles.js';
 
@@ -21,29 +22,58 @@ export interface KindPictures {
   readonly fish: (frame: HTMLElement, boxPx: number) => void;
 }
 
-/** How „Postaw” lists the content's kinds: a chip for every category, „Inne” and „Budynki i ludzie”
- *  under their headings, and each kind's tile. */
-export function kindPickerKinds(
+/** What „Postaw” places: one kind of the content, or a preset's mix of kinds. */
+export type PlaceChoice = CatalogueEntry | PresetEntry;
+
+/** The category `choice` shows under. */
+export function choiceCategory(choice: PlaceChoice): ObjectCategory {
+  return choice.thing === 'preset' ? choice.preset.category : categoryOf(choice);
+}
+
+/**
+ * How „Postaw” lists what it places (UI.md "Catalogue"): a chip for every category; a category's presets
+ * under „Mieszanki” before its single kinds, „Inne” and „Budynki i ludzie” under their headings; each
+ * tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a preset
+ * while the brush is chosen, else a single kind.
+ */
+export function placePickerKinds(
   words: EditorMessages['objects'],
   pictures: KindPictures,
-): PickerKinds<CatalogueEntry> {
+  presetArt: (preset: ScatterPreset, image: HTMLImageElement) => Promise<boolean>,
+  brushing: () => boolean,
+): PickerKinds<PlaceChoice> {
+  const kindLook = kindTileLook(words, pictures, createObjectThumbs());
   return {
     chips: OBJECT_CATEGORIES.map((id) => ({ id, disabled: null })),
-    categoryOf,
-    rarelyPlaced,
+    categoryOf: choiceCategory,
+    rarelyPlaced: (choice) => choice.thing !== 'preset' && rarelyPlaced(choice),
+    leads: (choice) => (choice.thing === 'preset') === brushing(),
     groups(entries, category) {
+      const kinds = entries.filter((entry): entry is CatalogueEntry => entry.thing !== 'preset');
       if (category === 'owned')
         return OWNED_KINDS.map((kind) => ({
           heading: words.ownedGroups[kind],
-          entries: entries.filter((entry) => entry.thing === 'owned' && entry.kind === kind),
+          entries: kinds.filter((entry) => entry.thing === 'owned' && entry.kind === kind),
         }));
-      if (category !== 'other') return [{ heading: null, entries }];
-      return OTHER_GROUPS.map((group) => ({
-        heading: words.groups[group],
-        entries: entries.filter((entry) => entry.thing === 'landscape' && entry.group === group),
-      }));
+      if (category === 'other')
+        return OTHER_GROUPS.map((group) => ({
+          heading: words.groups[group],
+          entries: kinds.filter((entry) => entry.thing === 'landscape' && entry.group === group),
+        }));
+      const presets = entries.filter((entry) => entry.thing === 'preset');
+      if (presets.length === 0) return [{ heading: null, entries: kinds }];
+      return [
+        { heading: words.mixes, entries: presets },
+        { heading: words.singles, entries: kinds },
+      ];
     },
-    look: kindTileLook(words, pictures, createObjectThumbs()),
+    look: {
+      label: (choice) => choice.label,
+      tip: (choice) => (choice.thing === 'preset' ? `${choice.label}: ${choice.tip}` : kindLook.tip(choice)),
+      marks: (choice) => (choice.thing === 'preset' ? [] : kindLook.marks(choice)),
+      paint: (choice, image) =>
+        choice.thing === 'preset' ? presetArt(choice.preset, image) : kindLook.paint(choice, image),
+    },
   };
 }
 

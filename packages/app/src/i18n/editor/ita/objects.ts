@@ -5,12 +5,13 @@ export const objects = {
   summary: 'Alberi, rocce, giacimenti, animali, pesci, edifici e persone.',
   tools: {
     label: 'Strumenti',
-    scatter: 'Spargi',
-    scatterTip: 'Un tratto posa un gruppo naturale: un bosco, una radura di funghi, una vena di minerale.',
+    pointer: 'Puntatore',
+    pointerTip: 'Il cursore normale: seleziona gli oggetti per cambiarli, spostarli, copiarli o eliminarli.',
+    pointerKeys: 'Tasto: {key} o Esc',
     place: 'Posa',
-    placeTip: 'Posa un oggetto a ogni clic; lo strumento resta scelto.',
-    select: 'Seleziona',
-    selectTip: 'Seleziona gli oggetti per cambiarli, spostarli, copiarli o eliminarli.',
+    placeTip:
+      'Posa oggetti: uno alla volta, ciascuno esattamente dove clicchi, o con il pennello, che li sparge con un tratto.',
+    placeKeys: 'Tasti: {single} uno alla volta, {brush} con il pennello',
     erase: 'Gomma',
     eraseTip: "Toglie gli oggetti sotto il pennello. Il suolo resta com'è.",
     key: 'Tasto: {key}',
@@ -56,6 +57,19 @@ export const objects = {
   fromCategories: 'Dalle categorie corrispondenti',
   onlyHidden: 'Per «{query}» corrispondono solo grafiche nascoste, che di solito non si posano.',
   catalogue: 'Oggetti da posare',
+  mode: {
+    label: 'Come posa',
+    single: 'Uno alla volta',
+    singleTip: 'Ogni clic posa un oggetto esattamente in quel punto. Tasto: {key}',
+    brush: 'Con il pennello',
+    brushTip: 'Un tratto sparge gli oggetti sotto il pennello come crescono in natura. Tasto: {key}',
+  },
+  mixes: 'Miscele',
+  singles: 'Tipi singoli',
+  variant: {
+    line: 'Variante {at} di {count}: {kind}. Successiva: {key}.',
+    one: 'Questo oggetto ha una sola variante.',
+  },
   shoal: 'Banco di pesci',
   herdFits: '{placed} di {asked}',
   herdPartial: "Ci stanno solo {placed} animali su {asked}: intorno non c'è altro terreno libero.",
@@ -101,8 +115,9 @@ export const objects = {
     cancelled: 'Cancellazione interrotta, non è stato tolto nulla.',
   },
   scatter: {
-    catalogue: 'Modelli da spargere',
-    ownedOff: 'Edifici e persone si posano uno alla volta, con lo strumento «Posa».',
+    ownedOff: 'Edifici e persone si posano solo uno alla volta.',
+    landOff: "Il pennello semina solo sulla terra, e questo sta solo sull'acqua: posalo uno alla volta.",
+    herds: { one: '{count} branco', few: '{count} branchi', many: '{count} branchi' },
     presets: {
       forest: {
         label: 'Bosco',
@@ -241,6 +256,8 @@ export const objects = {
     skippedBy: { unit: 'sotto persone e animali', building: 'sotto gli edifici', road: 'sulla strada' },
     grows: '{things} non crescono {where}',
     lies: '{things} non stanno {where}',
+    kindGrows: '{thing} non cresce {where}',
+    kindLies: '{thing} non sta {where}',
     where: {
       meadow: 'sul prato',
       snow: 'sulla neve',
@@ -588,7 +605,7 @@ export const objects = {
     herdSizeRefused: 'Un branco ha da {least} a {most} animali.',
     shoalFishTip: 'Quanti pesci ha il banco, da {least} a {most}.',
     shoalFishRefused: 'Un banco ha da {least} a {most} pesci.',
-    note: 'Ogni clic ne posa un altro. Alt + clic prende un tipo dalla mappa. Esc passa a «Seleziona».',
+    note: 'Un clic posa un oggetto esattamente dove clicchi. Alt + clic prende un tipo dalla mappa.',
   },
   refusals: {
     outsideMap: 'fuori dalla mappa',
@@ -628,7 +645,7 @@ export const objects = {
     places: 'posa: {kind}',
     refused: 'non posa niente: {reason}',
     takes: 'prende il tipo',
-    toSelect: 'passa a «Seleziona»',
+    variants: 'variante successiva o precedente',
     selects: 'seleziona',
     deselects: 'deseleziona',
     removes: 'toglie il selezionato',

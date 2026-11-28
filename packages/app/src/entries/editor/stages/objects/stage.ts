@@ -6,6 +6,8 @@ import {
   freeNodes,
   type LandscapeKind,
   type LatticeNode,
+  type ScatterContent,
+  type ScatterRefusal,
   setSize,
 } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf, type ObjectMeasure } from '@open-northland/editor/players';
@@ -13,52 +15,73 @@ import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
+import { SHELL_GLYPH } from '../../shell/glyphs.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { letterOf } from '../../shell/keys.js';
+import type { ToolHint } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
+import { walkStripWithArrows } from '../../shell/strip-keys.js';
 import type { PlayerChoices } from '../players/choices.js';
 import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
+import { type BrushSource, kindBrush, presetBrush } from './brush.js';
 import {
   type CatalogueEntry,
   categoryOf,
   defaultLevel,
+  type HerdEntry,
   type LandscapeEntry,
   levelRange,
   rarelyPlaced,
+  type ShoalEntry,
 } from './catalogue.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
 import { createHiddenLine } from './hidden-line.js';
-import { kindPickerKinds } from './kind-picker.js';
+import { type PlaceChoice, placePickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { seatNaming } from './owned/placing.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createPicker } from './picker.js';
-import { createPlaceTool, type Taken } from './place-tool.js';
+import { createPlaceTool, type Placing, type Taken } from './place-tool.js';
+import { createPresetArt } from './preset-art.js';
+import { presetEntries } from './presets.js';
 import { createScatterBlock } from './scatter-block.js';
+import { scatterRefusalText } from './scatter-tool.js';
 import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
 import type { Thing } from './select/hit.js';
+import { familyVariants, presetVariantsAt } from './variants.js';
 import './objects.css';
 
-/** The stage's tools (UI.md "Tools"), in their order, with their letters. */
+/** The stage's tools (UI.md "Tools"), in their order, with their letters: the pointer first, which
+ *  selects. */
 const TOOLS = [
-  { id: 'scatter', key: 'B' },
+  { id: 'pointer', key: 'Q' },
   { id: 'place', key: 'P' },
-  { id: 'select', key: 'S' },
   { id: 'erase', key: 'E' },
 ] as const;
 type ToolId = (typeof TOOLS)[number]['id'];
+/** How „Postaw” places: one object a click, or a stroke of the brush. */
+const MODES = ['single', 'brush'] as const;
+type PlaceMode = (typeof MODES)[number];
+/** The letters that take up „Postaw” placing singly and brushing, and that step to the next variant (with
+ *  Shift, the one before). */
+const SINGLE_LETTER = 'p';
+const BRUSH_LETTER = 'b';
+const VARIANT_LETTER = 'r';
+const VARIANT_KEY = 'R';
+const SHIFT_KEY = 'Shift';
 const LEFT_BUTTON = 0;
 /** The keys that take the selection off the map (UI.md "Tools"), and the letters of the clipboard's
  *  keys with Ctrl or Cmd. */
@@ -152,16 +175,20 @@ export interface ObjectsStage {
   nameOf(thing: Thing): string;
   /** Back from Reguły, where a link of the properties led: the selection and the keyboard return. */
   returned(): void;
+  /** Esc or the right button with nothing of the tool's own left to undo: an armed tool goes down for the
+   *  pointer. False where the pointer was chosen already. */
+  putDown(): boolean;
   /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
   readonly amounts: AmountSource;
   dispose(): void;
 }
 
 /**
- * The Obiekty stage (UI.md "Obiekty"): the four tool tiles; for „Postaw” the catalogue of the content's
- * landscape objects, animals and the shoal with the options of the chosen kind, and for „Gumka” what it
- * takes off and its width. What the author chooses lives for the session; every placement and every
- * stroke is one undo step.
+ * The Obiekty stage (UI.md "Obiekty"): the pointer, which selects, „Postaw” and „Gumka”; for „Postaw” the
+ * catalogue of the presets and the content's kinds, how it places them, singly or with the brush, and
+ * the options of the choice, and for „Gumka” what it takes off and its width. Choosing a single kind
+ * places singly, a preset brushes; P and B switch. What the author chooses lives for the session; every
+ * placement and every stroke is one undo step.
  */
 export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const { model, scope, content } = deps;
@@ -188,14 +215,26 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       showThing: () => {},
       nameOf: () => '',
       returned: () => {},
+      putDown: () => false,
       amounts,
       dispose: () => {},
     };
+  const presets = presetEntries(words, content.speciesLabel);
+  const choices: readonly PlaceChoice[] = [...presets, ...catalogue];
+  const herdEntries = new Map(
+    catalogue.flatMap((entry): [string, HerdEntry][] =>
+      entry.thing === 'herd' ? [[entry.species, entry]] : [],
+    ),
+  );
+  const shoalEntry = catalogue.find((entry): entry is ShoalEntry => entry.thing === 'shoal');
 
   /** What the author chose, for the session. */
-  let tool: ToolId = 'scatter';
+  let tool: ToolId = 'pointer';
+  let mode: PlaceMode = 'single';
   let open = false;
-  let chosen: CatalogueEntry = first;
+  let chosen: PlaceChoice = first;
+  /** Which of a preset's variants single placing shows, counted round the ones a node offers. */
+  let variant = 0;
   /** The owner of a wall or a gate, null for „niczyje”, and of a unit. */
   let owner: number | null = null;
   let unitOwner: number | null = null;
@@ -232,14 +271,20 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const tile = button('on-button editor-objects__tool');
     const icon = element('span', 'editor-objects__art');
     icon.setAttribute('aria-hidden', 'true');
-    write(icon, key);
+    // The pointer shows as the cursor it gives back, the other tools by their letters.
+    if (id === 'pointer') icon.innerHTML = SHELL_GLYPH.pointer;
+    else write(icon, key);
     const label = element('span', '');
     write(label, words.tools[id]);
     tile.append(icon, label);
-    setTip(
-      tile,
-      joinSentences(deps.words.shell, [words.tools[`${id}Tip`], formatMessage(words.tools.key, { key })]),
-    );
+    const keys =
+      id === 'place'
+        ? formatMessage(words.tools.placeKeys, {
+            single: SINGLE_LETTER.toUpperCase(),
+            brush: BRUSH_LETTER.toUpperCase(),
+          })
+        : formatMessage(id === 'pointer' ? words.tools.pointerKeys : words.tools.key, { key });
+    setTip(tile, joinSentences(deps.words.shell, [words.tools[`${id}Tip`], keys]));
     tile.addEventListener('click', () => chooseTool(id));
     return { id, tile };
   });
@@ -248,27 +293,52 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
 
   // ---------- catalogue and options ----------
   const block = element('div', 'editor-objects__block');
+  const kinds = new Map<string, LandscapeKind>(
+    catalogue.flatMap((entry) =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind] as const] : [],
+    ),
+  );
   const picker = createPicker({
     words,
-    catalogue,
-    kinds: kindPickerKinds(words, {
-      sprite: content.sprite,
-      building: content.buildingPicture,
-      animal: content.animalPicture,
-      fish: content.fishPicture,
-    }),
+    catalogue: choices,
+    kinds: placePickerKinds(
+      words,
+      {
+        sprite: content.sprite,
+        building: content.buildingPicture,
+        animal: content.animalPicture,
+        fish: content.fishPicture,
+      },
+      createPresetArt({
+        sprite: content.sprite,
+        kinds,
+        animal: content.animalPicture,
+        fish: content.fishPicture,
+      }),
+      () => mode === 'brush',
+    ),
     label: words.catalogue,
     onChoose(entry, remembered) {
       if (remembered) picker.remember(entry);
       select(entry);
     },
   });
+  // „Pojedynczo” and „Pędzlem”, the way „Postaw” places, with the variant single placing shows.
+  const modeRow = element('div', 'editor-objects__field');
+  const modeCaption = element('span', 'editor-objects__caption');
+  write(modeCaption, words.mode.label);
+  const modes = createSegmented(MODES, words.mode.label, (next) => chooseMode(next));
+  const syncModeKeys = walkStripWithArrows(modes.element);
+  modeRow.append(modeCaption, modes.element);
+  const variantLine = element('p', 'editor-note editor-objects__variant');
+  variantLine.setAttribute('aria-live', 'polite');
   const options = createPlaceOptions({
     words,
     owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
     chestReward: content.chestReward,
+    // The options show only while a single kind is chosen.
     onLevel(level) {
-      keepLevel(chosen, level);
+      if (chosen.thing !== 'preset') keepLevel(chosen, level);
       show();
     },
     onOwner(next) {
@@ -282,13 +352,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     eraser = { ...eraser, ...next };
     show();
   });
-  block.append(picker.element, options.element, eraseOptions.element);
+  block.append(modeRow, picker.element, variantLine, options.element, eraseOptions.element);
   root.append(toolRow, block);
-  const kinds = new Map<string, LandscapeKind>(
-    catalogue.flatMap((entry) =>
-      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind] as const] : [],
-    ),
-  );
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
   const free = freeNodes(scope, (hx, hy) => deps.map.buildingAt(hx, hy) !== null);
@@ -304,6 +369,16 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     toast: deps.toast,
     keyboardBack: () => root.focus({ preventScroll: true }),
   });
+  const fishingEntry = presets.find((entry) => entry.preset.sows === 'shoals');
+  if (fishingEntry === undefined) throw new Error('objects stage: no fishing preset');
+  const fishing = presetBrush(fishingEntry, words, kinds);
+  /** What the brush sows of the choice; the reason a choice is placed singly only. */
+  const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } =>
+    choice.thing === 'preset'
+      ? presetBrush(choice, words, kinds)
+      : kindBrush(choice, levelOf(choice), words, fishing);
+  /** The brush of the choice; one placed singly only never brushes, so it stands for none. */
+  let brush: BrushSource = fishing;
   const scatter = createScatterBlock({
     words: deps.words,
     model,
@@ -314,14 +389,18 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     free,
     map: deps.map,
     toast: deps.toast,
-    scatters: () => open && tool === 'scatter' && !deps.busy(),
-    chose() {
-      show();
-      if (tool !== 'scatter') chooseTool('scatter');
-    },
+    source: () => brush,
+    scatters: () => open && tool === 'place' && mode === 'brush' && !deps.busy(),
+    chose: () => show(),
   });
-  block.prepend(scatter.picker);
   block.append(scatter.options);
+  /** What a stroke and a preset's variants read besides the map. */
+  const sowingContent: ScatterContent = {
+    grounds: content.grounds,
+    kinds,
+    free,
+    stands: deps.map.walkable,
+  };
   const ownedUnits = createOwnedUnits({
     words: deps.words,
     model,
@@ -360,6 +439,101 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   hidden.show(scope.script);
   root.append(foot.element);
 
+  /** The kinds single placing steps through on node `at`: a preset's that grow there, else the family of
+   *  the kind chosen; or why the preset takes none there. */
+  const variantsAt = (at: Tile | null): readonly CatalogueEntry[] | ScatterRefusal => {
+    if (chosen.thing !== 'preset') return familyVariants(catalogue, chosen);
+    return presetVariantsAt(
+      { scope, content: sowingContent, byName, herds: herdEntries, shoal: shoalEntry },
+      chosen,
+      scatter.optionsOf(brush),
+      at === null ? null : { hx: at.col, hy: at.row },
+    );
+  };
+  /** A preset's variants as the pointer's node last offered them, which a node something stands on keeps
+   *  showing, and the one shown. */
+  let shownVariants: readonly CatalogueEntry[] = [];
+  let shownVariant: CatalogueEntry | null = null;
+  /** What a click of single placing puts on node `at`, off the map with null. */
+  const placingAt = (at: Tile | null): Placing => {
+    if (chosen.thing !== 'preset')
+      return { entry: chosen, level: levelOf(chosen), owner: ownerFor(chosen), refusal: null };
+    const found = variantsAt(at);
+    let refusal: string | null = null;
+    if (!('reason' in found)) shownVariants = found;
+    // A node something stands on keeps the variants shown before, whose kind says what stands there.
+    else if (found.reason !== 'taken') refusal = scatterRefusalText(words, brush, found);
+    if (shownVariants.length === 0) shownVariants = variantsOffMap();
+    const entry = shownVariants[mod(variant, shownVariants.length)] ?? first;
+    if (entry !== shownVariant) {
+      shownVariant = entry;
+      showVariant();
+    }
+    return { entry, level: levelOf(entry), owner: null, refusal };
+  };
+  /** A preset's variants off the map, which the ghost shows until the pointer finds the map. */
+  const variantsOffMap = (): readonly CatalogueEntry[] => {
+    const found = variantsAt(null);
+    return 'reason' in found ? [] : found;
+  };
+  /** How many variants R steps through now. */
+  const variantCount = (): number => {
+    if (chosen.thing === 'preset') return shownVariants.length;
+    const found = variantsAt(null);
+    return 'reason' in found ? 1 : found.length;
+  };
+  /** R steps to the next variant, Shift + R to the one before: a preset's next kind shown, a kind's next
+   *  picture, which the catalogue shows chosen. */
+  const stepVariant = (by: 1 | -1): void => {
+    if (variantCount() < 2) {
+      deps.toast(words.variant.one);
+      return;
+    }
+    if (chosen.thing === 'preset') {
+      variant += by;
+      placeTool.refresh();
+      return;
+    }
+    const family = familyVariants(catalogue, chosen);
+    const next = family[mod(family.indexOf(chosen) + by, family.length)];
+    if (next === undefined) return;
+    chosen = next;
+    picker.reveal(next);
+    show();
+  };
+  /** The line under the options that names the variant shown and the key that steps it. */
+  const showVariant = (): void => {
+    const count = variantCount();
+    const shown = chosen.thing === 'preset' ? shownVariant : chosen;
+    const showing = tool === 'place' && mode === 'single' && count > 1 && shown !== null;
+    setHidden(variantLine, !showing);
+    if (!showing || shown === null) return;
+    const family = chosen.thing === 'preset' ? shownVariants : familyVariants(catalogue, chosen);
+    write(
+      variantLine,
+      formatMessage(words.variant.line, {
+        at: family.indexOf(shown) + 1,
+        count,
+        kind: shown.label,
+        key: VARIANT_KEY,
+      }),
+    );
+  };
+  const variantKeys = (): readonly ToolHint[] =>
+    variantCount() < 2
+      ? []
+      : [
+          {
+            inputs: [
+              { key: VARIANT_KEY },
+              { joint: '/' },
+              { key: SHIFT_KEY },
+              { joint: '+' },
+              { key: VARIANT_KEY },
+            ],
+            does: words.mouse.variants,
+          },
+        ];
   const placeTool = createPlaceTool({
     words,
     model,
@@ -380,7 +554,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         : null;
     },
     toast: deps.toast,
-    placing: () => ({ entry: chosen, level: levelOf(chosen), owner: ownerFor(chosen) }),
+    placing: placingAt,
+    keys: variantKeys,
     took(taken) {
       const entry = takenEntry(taken);
       if (entry === undefined) {
@@ -404,7 +579,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       picker.reveal(entry);
       deps.toast(formatMessage(words.picked, { kind: entry.label }));
     },
-    putDown: () => chooseTool('select'),
+    putDown: () => chooseTool('pointer'),
   });
 
   // ---------- „Zaznacz” ----------
@@ -423,7 +598,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     openGroup: deps.openGroup,
     openRule: deps.openRule,
     toast: deps.toast,
-    selects: () => open && tool === 'select' && !deps.busy(),
+    selects: () => open && tool === 'pointer' && !deps.busy(),
     open: () => open,
     panel: root,
   });
@@ -445,51 +620,93 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   function show(): void {
     for (const { id, tile } of toolTiles) setAttribute(tile, 'aria-pressed', String(id === tool));
     toolRoving.rest();
-    const armed = tool === 'place';
-    const erasing = tool === 'erase';
-    const scattering = tool === 'scatter';
-    const selecting = tool === 'select';
-    picker.element.hidden = erasing || scattering || selecting;
-    options.element.hidden = erasing || scattering || selecting;
-    eraseOptions.element.hidden = !erasing;
-    selectBlock.element.hidden = !selecting;
+    const placing = tool === 'place';
+    const single = placing && mode === 'single';
+    const brushing = placing && mode === 'brush';
+    const kind = chosen.thing === 'preset' ? null : chosen;
+    picker.element.hidden = !placing;
+    setHidden(modeRow, !placing);
+    // A herd's size holds while the brush sows herds of one species too.
+    options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
+    eraseOptions.element.hidden = tool !== 'erase';
+    selectBlock.element.hidden = tool !== 'pointer';
     selectTool.refresh();
-    picker.show(chosen, armed);
-    options.show(chosen, levelOf(chosen), ownerFor(chosen), true);
+    picker.show(chosen, placing);
+    const found = brushOf(chosen);
+    if (!('refusal' in found)) brush = found;
+    modes.update(
+      {
+        single: {
+          label: words.mode.single,
+          tooltip: formatMessage(words.mode.singleTip, { key: SINGLE_LETTER.toUpperCase() }),
+        },
+        brush:
+          'refusal' in found
+            ? { label: words.mode.brush, enabled: false, tooltip: found.refusal }
+            : {
+                label: words.mode.brush,
+                tooltip: formatMessage(words.mode.brushTip, { key: BRUSH_LETTER.toUpperCase() }),
+              },
+      },
+      mode,
+    );
+    syncModeKeys();
+    if (kind !== null) options.show(kind, levelOf(kind), ownerFor(kind), single);
     eraseOptions.show(eraser);
     placeTool.refresh();
     eraseTool.refresh();
-    scatter.show(scattering);
+    scatter.show(brushing);
+    showVariant();
     showShoals();
+    if (open) tellTool();
   }
-  /** While „Postaw” places the shoal or „Rozsiej” sows shoals, every shoal shows with its fish: the world
-   *  draws them only as fish swimming, which a shoal of few fish hardly shows. */
+  /** The status bar names the tool armed, the pointer none. */
+  function tellTool(): void {
+    deps.map.tool(tool === 'pointer' ? null : tool === 'place' ? words.tools.place : words.tools.erase);
+  }
+  /** While „Postaw” places the shoal or brushes shoals, every shoal shows with its fish: the world draws
+   *  them only as fish swimming, which a shoal of few fish hardly shows. */
   function showShoals(): void {
     const placing =
       open &&
-      ((tool === 'place' && chosen.thing === 'shoal') || (tool === 'scatter' && scatter.sowsShoals()));
+      tool === 'place' &&
+      ((mode === 'single' && chosen.thing === 'shoal') || (mode === 'brush' && scatter.sowsShoals()));
     deps.map.marks.shoals(placing ? scope.terrain.fish : null);
   }
   function chooseTool(id: ToolId): void {
     tool = id;
-    if (open && id !== 'place') placeTool.release();
+    if (open && !(id === 'place' && mode === 'single')) placeTool.release();
     show();
-    if (open && id === 'place') placeTool.arm();
+    if (id === 'place') picker.reveal(chosen);
+    if (open && id === 'place' && mode === 'single') placeTool.arm();
   }
-  /** Place `entry` from now on, with „Postaw” on the map. */
-  function select(entry: CatalogueEntry): void {
-    chosen = entry;
-    show();
-    if (tool !== 'place') chooseTool('place');
+  /** „Postaw” places from now on as `next` says, taken up; a choice placed singly only refuses the brush,
+   *  saying why. */
+  function chooseMode(next: PlaceMode): void {
+    const found = brushOf(chosen);
+    if (next === 'brush' && 'refusal' in found) {
+      deps.toast(found.refusal);
+      next = 'single';
+    }
+    mode = next;
+    chooseTool('place');
+  }
+  /** Place `choice` from now on with „Postaw”: a single kind singly, a preset with the brush. */
+  function select(choice: PlaceChoice): void {
+    chosen = choice;
+    variant = 0;
+    shownVariants = [];
+    shownVariant = null;
+    chooseMode(choice.thing === 'preset' ? 'brush' : 'single');
   }
 
   keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
-  // With „Rozsiej”, Alt + click takes the kind of the object under the pointer and takes up „Postaw”
-  // with it.
+  // While brushing, Alt + click takes the kind of the object under the pointer and places it singly.
   deps.map.canvas.addEventListener(
     'pointerup',
     (event) => {
-      if (!open || tool !== 'scatter' || !event.altKey || event.button !== LEFT_BUTTON) return;
+      if (!open || tool !== 'place' || mode !== 'brush' || !event.altKey || event.button !== LEFT_BUTTON)
+        return;
       const at = deps.map.nodeAt(event.clientX, event.clientY);
       if (at !== null) placeTool.takeAt(at, { alt: true, clientX: event.clientX, clientY: event.clientY });
     },
@@ -510,8 +727,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       // headquarters changes the owners „Postaw” offers, also while another stage is open.
       foot.changed(null);
       hidden.show(scope.script);
-      if (change.parts.some((part) => part === 'seats' || part === 'units'))
-        options.show(chosen, levelOf(chosen), ownerFor(chosen), true);
+      if (chosen.thing !== 'preset' && change.parts.some((part) => part === 'seats' || part === 'units'))
+        options.show(chosen, levelOf(chosen), ownerFor(chosen), tool === 'place' && mode === 'single');
       return;
     }
     if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
@@ -522,9 +739,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (change.kind === 'fish') showShoals();
   });
 
-  // The tool's letter, as UI.md "Keyboard" gives each tool one. `[` and `]` change the width of the brush
-  // of „Rozsiej” or „Gumka”. Ctrl + C copies the selection of „Zaznacz”, and Ctrl + V from any tool takes
-  // up „Zaznacz” and its paste.
+  // The tool's letter, as UI.md "Keyboard" gives each tool one, and P and B the way „Postaw” places. R
+  // steps the variant single placing shows. `[` and `]` change the width of the brush of „Postaw” or
+  // „Gumka”. Ctrl + C copies the selection of the pointer, and Ctrl + V from any tool takes up the pointer
+  // and its paste.
   window.addEventListener(
     'keydown',
     (event) => {
@@ -534,17 +752,18 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         if (event.shiftKey || event.repeat || (letter !== COPY_LETTER && letter !== PASTE_LETTER)) return;
         event.preventDefault();
         if (letter === PASTE_LETTER) {
-          if (tool !== 'select') chooseTool('select');
+          if (tool !== 'pointer') chooseTool('pointer');
           selectTool.paste();
-        } else if (tool === 'select') selectTool.copy();
+        } else if (tool === 'pointer') selectTool.copy();
         return;
       }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if ((tool === 'erase' || tool === 'scatter') && (smaller || larger)) {
+      const brushing = tool === 'place' && mode === 'brush';
+      if ((tool === 'erase' || brushing) && (smaller || larger)) {
         event.preventDefault();
         const step = larger ? BRUSH_SIZE.step : -BRUSH_SIZE.step;
-        if (tool === 'scatter') scatter.resize(step);
+        if (brushing) scatter.resize(step);
         else
           eraser = {
             ...eraser,
@@ -553,13 +772,23 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         show();
         return;
       }
-      if (tool === 'select' && setSize(selectTool.selected()) > 0 && REMOVE_KEYS.has(event.key)) {
+      if (tool === 'pointer' && setSize(selectTool.selected()) > 0 && REMOVE_KEYS.has(event.key)) {
         event.preventDefault();
         selectTool.remove();
         return;
       }
-      if (event.repeat) return;
       const letter = letterOf(event);
+      if (letter === VARIANT_LETTER && tool === 'place' && mode === 'single') {
+        event.preventDefault();
+        stepVariant(event.shiftKey ? -1 : 1);
+        return;
+      }
+      if (event.repeat || event.shiftKey) return;
+      if (letter === SINGLE_LETTER || letter === BRUSH_LETTER) {
+        event.preventDefault();
+        chooseMode(letter === BRUSH_LETTER ? 'brush' : 'single');
+        return;
+      }
       const found = TOOLS.find(({ key }) => key.toLowerCase() === letter);
       if (found === undefined) return;
       event.preventDefault();
@@ -576,9 +805,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       foot.shown(true);
       showShoals();
       selectTool.refresh();
-      if (tool === 'place') placeTool.arm();
+      if (tool === 'place' && mode === 'single') placeTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
-      else if (tool === 'scatter') scatter.refresh();
+      else if (tool === 'place') scatter.refresh();
+      tellTool();
     },
     left() {
       // Another stage opening while this one was not open leaves that stage's mouse line alone.
@@ -591,6 +821,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       eraseTool.refresh();
       scatter.refresh();
       deps.map.setMouse(null);
+      deps.map.tool(null);
     },
     hover(node) {
       eraseTool.hover(node);
@@ -601,13 +832,18 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       changed = null;
     },
     showThing(thing) {
-      if (tool !== 'select') chooseTool('select');
+      if (tool !== 'pointer') chooseTool('pointer');
       selectBlock.showThing(thing);
     },
     nameOf: (thing) => selectBlock.nameOf(thing),
     returned() {
-      if (tool !== 'select') chooseTool('select');
+      if (tool !== 'pointer') chooseTool('pointer');
       selectBlock.returned();
+    },
+    putDown() {
+      if (tool === 'pointer') return false;
+      chooseTool('pointer');
+      return true;
     },
     amounts,
     dispose() {
@@ -662,4 +898,9 @@ function ownerChoices(
       withoutStart:
         seat.type !== 'none' && headquartersOf(script.units, seat.seat, isHeadquarters) === undefined,
     }));
+}
+
+/** `value` counted round `count`, never below 0. */
+function mod(value: number, count: number): number {
+  return ((value % count) + count) % count;
 }

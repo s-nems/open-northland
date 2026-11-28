@@ -233,12 +233,15 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
   const cancel = (event: Event): void => {
     if (drag !== null) {
       event.preventDefault();
+      // The key or the button was the tool's: the shell's own answer to it waits for the next press.
+      event.stopPropagation();
       end(false);
       deps.cancelled();
       return;
     }
     if (!deps.draws() || deps.selected() === null) return;
     event.preventDefault();
+    event.stopPropagation();
     deps.select(null);
   };
   canvas.addEventListener('contextmenu', cancel, { signal });

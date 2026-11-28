@@ -92,6 +92,7 @@ export const shell = {
     escape: 'Esc',
     cancels: 'отменяет',
     opensObject: 'открывает объект по щелчку в «Объектах»',
+    toPointer: 'указатель',
   },
   size: 'Размер: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'клетка', few: 'клетки', many: 'клеток' },

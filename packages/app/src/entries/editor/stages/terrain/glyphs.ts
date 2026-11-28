@@ -1,3 +1,4 @@
+import { SHELL_GLYPH } from '../../shell/glyphs.js';
 import type { ToolId } from './tools.js';
 
 const glyph = (shapes: string): string =>
@@ -5,6 +6,7 @@ const glyph = (shapes: string): string =>
 
 /** The Terrain tools' line glyphs, in the stroke style of the HUD's `GLYPH` set (`hud/dom/icons.ts`). */
 export const TOOL_GLYPH: Readonly<Record<ToolId, string>> = {
+  pointer: SHELL_GLYPH.pointer,
   /* A brush laid over a patch of ground. */
   ground: glyph('<path d="M14.5 4.5 19.5 9.5 11 18H6v-5ZM12 7l5 5M3 21h18"/>'),
   /* A drop over two waves. */

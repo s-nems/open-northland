@@ -6,7 +6,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createSlider } from '../../controls/slider.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
-import type { PresetEntry } from './presets.js';
+import type { BrushSource } from './brush.js';
 
 /** The steps of „Gęstość” each word names (UI.md "Options"): 1 and 2 „rzadko”, 3 „średnio”, 4 and 5
  *  „gęsto”. */
@@ -15,14 +15,14 @@ const MEDIUM_AT = 3;
 
 export interface ScatterOptionsPanel {
   readonly element: HTMLElement;
-  /** Show the options of `entry` as they stand; `grows` says whether „Różny wiek” changes anything. */
-  show(entry: PresetEntry, options: ScatterOptions, grows: boolean): void;
+  /** Show the options of brushing `source` as they stand. */
+  show(source: BrushSource, options: ScatterOptions): void;
 }
 
 /**
- * The options of „Rozsiej” (UI.md "Options"): „Rozmiar pędzla”, „Gęstość” with its word, „Tylko tam, gdzie
- * to rośnie” for what grows, „Różny wiek” for plants that grow in stages, „Skład” for a preset of several
- * parts, at least one of which stays on.
+ * The options of „Postaw” brushing (UI.md "Options"): „Rozmiar pędzla”, „Gęstość” with its word, „Tylko
+ * tam, gdzie to rośnie” for what is known to grow somewhere, „Różny wiek” for plants that grow in stages,
+ * „Skład” for a preset of several parts, at least one of which stays on.
  */
 export function createScatterOptions(
   words: EditorMessages['objects'],
@@ -56,16 +56,16 @@ export function createScatterOptions(
   write(mixCaption, scatter.mix);
   mix.append(mixCaption);
   let parts: readonly HTMLButtonElement[] = [];
-  let partsOf: PresetEntry | null = null;
+  let partsOf: BrushSource | null = null;
   let held: ReadonlySet<number> = new Set();
   const roving = rovingGrid(mix, (): GridLines => [[...parts]]);
   root.append(size.element, density.element, onlyWhere.row, mixedAges.row, mix);
 
-  /** One chip a part, made again only when the preset changes. */
-  const showParts = (entry: PresetEntry): void => {
-    if (partsOf === entry) return;
-    partsOf = entry;
-    parts = entry.parts.map((label, at) => {
+  /** One chip a part, made again only when the source changes. */
+  const showParts = (source: BrushSource): void => {
+    if (partsOf?.key === source.key) return;
+    partsOf = source;
+    parts = source.parts.map((label, at) => {
       const chip = button('on-button editor-objects__filter');
       write(chip, label);
       chip.addEventListener('click', () => {
@@ -83,7 +83,7 @@ export function createScatterOptions(
   };
   return {
     element: root,
-    show(entry, options, grows) {
+    show(source, options) {
       size.show(options.size);
       const word =
         options.density <= SPARSE_TO
@@ -92,13 +92,12 @@ export function createScatterOptions(
             ? scatter.densityWords.medium
             : scatter.densityWords.dense;
       density.show(options.density, formatMessage(scatter.densityValue, { value: options.density, word }));
-      const { sows } = entry.preset;
-      setHidden(onlyWhere.row, sows !== 'landscape');
+      setHidden(onlyWhere.row, !source.habitat);
       onlyWhere.control.update(options.onlyWhereItGrows, true);
-      setHidden(mixedAges.row, !grows);
+      setHidden(mixedAges.row, !source.grows);
       mixedAges.control.update(options.mixedAges, true);
-      showParts(entry);
-      setHidden(mix, entry.parts.length < 2);
+      showParts(source);
+      setHidden(mix, source.parts.length < 2);
       held = options.parts;
       for (const [at, chip] of parts.entries()) {
         const on = options.parts.has(at);

@@ -152,6 +152,7 @@ describe('handleShellKey', () => {
               continuous,
             }
           : null,
+      escape: () => done.push('ladder'),
       help: () => done.push('help'),
       save: () => done.push('save'),
       play: () => done.push('play'),
@@ -217,11 +218,18 @@ describe('handleShellKey', () => {
     expect(armed.done).toEqual(['disarm']);
   });
 
+  it('undoes one thing a press with Esc, innermost first: the popover, the armed map, then the ladder', () => {
+    const { done, press } = shell(true, true);
+    for (let at = 0; at < 4; at++) press({ key: 'Escape', code: 'Escape' });
+    expect(done).toEqual(['close', 'disarm', 'ladder', 'ladder']);
+  });
+
   it('leaves an Esc a control answered itself, as a search field emptying its text, to it', () => {
     const { done, press } = shell(false, true);
     press({ key: 'Escape', code: 'Escape' }, true);
     expect(done).toEqual([]);
     press({ key: 'Escape', code: 'Escape' });
+    press({ key: 'Escape', code: 'Escape' }, true);
     expect(done).toEqual(['disarm']);
   });
 

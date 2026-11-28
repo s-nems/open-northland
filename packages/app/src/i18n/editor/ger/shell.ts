@@ -94,6 +94,7 @@ export const shell = {
     escape: 'Esc',
     cancels: 'bricht ab',
     opensObject: 'öffnet das angeklickte Objekt in Objekte',
+    toPointer: 'Zeiger',
   },
   size: 'Größe: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'Feld', few: 'Felder', many: 'Felder' },

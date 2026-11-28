@@ -218,6 +218,8 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     (event) => {
       if (open === null) return;
       event.preventDefault();
+      // The right button was the stroke's: the shell's own answer to it waits for the next press.
+      event.stopPropagation();
       end(null, true);
     },
     { signal },
