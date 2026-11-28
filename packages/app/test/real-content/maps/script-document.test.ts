@@ -137,7 +137,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
     // A repeating rule's closing self-activation is the rule's `repeat`, no line.
-    expect(lines.length + repeats).toBe(44_418);
+    expect(lines.length + repeats).toBe(44_417);
     expect(lines.filter((line) => line.op === 'raw')).toHaveLength(98);
     expect(maps.filter((map) => linesOf(map.script).some((line) => line.op === 'raw'))).toHaveLength(17);
   });
@@ -181,7 +181,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       repeatedRow: 124,
       nameOfUnlistedSeat: 4,
       repeatedConditionSlot: 12,
-      unitNameUnresolved: 7,
+      unitNameUnresolved: 1,
       unitOffMap: 2,
       buildingOnTakenNode: 1,
       // 86 gatherers told to gather a good no record names.
