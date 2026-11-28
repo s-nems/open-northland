@@ -7,6 +7,7 @@ import {
 } from '@open-northland/render';
 import { BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
+import { REFUSED_TINT } from '../../layers/lines.js';
 
 /** Where the ghost stands and what it says: the sprite the map's loader gives the chosen kind (null for a
  *  kind that draws no sprite), its node, the other nodes a herd takes, the ring of its owner's colour, the
@@ -26,7 +27,6 @@ export interface GhostView {
 /** The look of the ghost, after the game's own placement ghost. Editor design values. */
 const GHOST_ALPHA = 0.6;
 const REFUSED_ALPHA = 0.45;
-const REFUSED_TINT = 0xff6a5a;
 const UNTINTED = 0xffffff;
 const RING_RADIUS = { x: 15, y: 7.5 } as const;
 const RING_WIDTH = 2.5;

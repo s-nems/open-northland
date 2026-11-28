@@ -17,6 +17,9 @@ export function lineQuad(mesh: WashMesh, x0: number, y0: number, x1: number, y1:
 
 /** The dark line every two-tone line lies on. An editor design value. */
 const INK = 0x14110c;
+/** The light red of what a click would not place: a refused ghost's tint and a refused outline's line.
+ *  An editor design value. */
+export const REFUSED_TINT = 0xff6a5a;
 
 /** A two-tone line's light colour and the half widths of its two lines, in screen px. */
 export interface TwoToneStyle {

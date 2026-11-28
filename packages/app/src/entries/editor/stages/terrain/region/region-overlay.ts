@@ -13,7 +13,7 @@ import { type CellBox, cellNode } from '@open-northland/render/data';
 import { BitmapText, Container, Graphics, Mesh, MeshGeometry, type Texture } from 'pixi.js';
 import { type CellGrid, groundPoint } from '../../../layers/cells.js';
 import { paletteTexture } from '../../../layers/flat.js';
-import { createTwoToneLine } from '../../../layers/lines.js';
+import { createTwoToneLine, REFUSED_TINT } from '../../../layers/lines.js';
 
 /** What the region tool shows on the map: the selected cells with a word beside them, and the ghost
  *  of the clipboard where a click would put it, with what the click does or why it does nothing. */
@@ -46,7 +46,6 @@ const SELECTION_LINE = { light: 0xffe9a8, lightHalfPx: 1.25, inkHalfPx: 2.5 };
 const GHOST_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2 };
 const GHOST_ALPHA = 0.72;
 const REFUSED_ALPHA = 0.4;
-const REFUSED_TINT = 0xff6a5a;
 const UNTINTED = 0xffffff;
 const MARKER_HALF = { x: 6, y: 3.5 } as const;
 const OBJECT_MARK = 0x14110c;
