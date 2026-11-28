@@ -105,7 +105,6 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   body.className = 'main-menu__map-body';
   let repaint = (): void => undefined;
   const mapText = menuMapTextReader(() => repaint());
-  const tribeLabel = (tribe: number): string => mapText.tribeName(tribe);
   const listCol = document.createElement('div');
   listCol.className = 'main-menu__map-list-col';
   const tutorialIntro = document.createElement('div');
@@ -137,7 +136,6 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   previewCol.className = 'main-menu__map-preview-col';
   const card = createMapDetailsCard({
     translateText: mapText.text,
-    tribeName: tribeLabel,
     translateTarget: mapText.translateChoice,
     onTranslateTarget: mapText.setTranslateChoice,
     translateEnabled: mapText.enabled,

@@ -1,4 +1,3 @@
-import { loadGuiStrings } from '../../content/gui/gfx.js';
 import type { LocalizedMapString } from '../../game/map/strings.js';
 import type { Locale } from '../../i18n/index.js';
 import {
@@ -7,7 +6,6 @@ import {
   type TranslateChoice,
 } from '../../i18n/translate/mission-translate.js';
 import { sharedMapTextTranslator } from '../../i18n/translate/service.js';
-import { translatedTribeName } from '../../i18n/translate/tribe-name.js';
 import { menuSettings, onSettingsChange, updateSettings } from './settings/state.js';
 
 /** The translation surface a menu screen reads map-authored text through. */
@@ -19,7 +17,6 @@ export interface MenuMapTextReader {
   translateChoice(): TranslateChoice;
   /** Changes the shared choice, so the mission book and map descriptions stay in sync. */
   setTranslateChoice(choice: TranslateChoice): void;
-  tribeName(tribe: number | undefined): string;
   dispose(): void;
 }
 
@@ -27,7 +24,6 @@ export interface MenuMapTextReader {
 let shared: MissionTranslator | null = null;
 const settingsLifetime = new AbortController();
 const listeners = new Set<() => void>();
-let englishTribeNames: Readonly<Record<string, string>> = {};
 
 function targetLanguage(): Locale | null {
   const settings = menuSettings();
@@ -51,11 +47,6 @@ function translator(): MissionTranslator {
     enabled: () => menuSettings().mapTextTranslation,
     translator: sharedMapTextTranslator(),
     onChange: notify,
-  });
-  void loadGuiStrings('eng').then((strings) => {
-    if (strings === null) return;
-    englishTribeNames = strings.tribes ?? {};
-    notify();
   });
   onSettingsChange((settings) => {
     const nextTarget = targetLanguage();
@@ -93,14 +84,6 @@ export function menuMapTextReader(onChange: () => void): MenuMapTextReader {
     setTranslateChoice: (choice) => {
       void updateSettings({ missionBookLanguage: choice });
     },
-    tribeName: (tribe) =>
-      translatedTribeName(
-        tribe,
-        englishTribeNames[String(tribe)],
-        bridge.text,
-        targetLanguage(),
-        menuSettings().mapTextTranslation,
-      ),
     dispose: () => listeners.delete(onChange),
   };
 }

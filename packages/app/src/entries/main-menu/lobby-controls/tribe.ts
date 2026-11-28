@@ -23,9 +23,9 @@ function star(): SVGSVGElement {
 }
 
 /** A list entry's name, over a small starred line on the map's own civilization. */
-function caption(tribe: number, authored: number, nameOfTribe: (tribe: number) => string): HTMLElement {
+function caption(tribe: number, authored: number): HTMLElement {
   const root = node('span', 'lobby-tribe__caption');
-  root.append(node('span', 'lobby-tribe__name', nameOfTribe(tribe)));
+  root.append(node('span', 'lobby-tribe__name', tribeName(tribe)));
   if (tribe === authored) {
     const note = node('span', 'lobby-tribe__note');
     note.append(star(), messages().mainMenu.lobby.tribeMapDefault);
@@ -38,12 +38,7 @@ function caption(tribe: number, authored: number, nameOfTribe: (tribe: number) =
  * A seat's civilization picker, shared by the local lobby and a network room: the chosen
  * civilization's icon, opening a named list of all of them with the map's own starred.
  */
-export function tribePicker(
-  authored: number,
-  change: (tribe: number) => void,
-  className = '',
-  nameOfTribe: (tribe: number) => string = tribeName,
-) {
+export function tribePicker(authored: number, change: (tribe: number) => void, className = '') {
   const copy = messages().mainMenu.lobby;
   const root = node('div', `lobby-tribe ${className}`.trim());
   const label = node('span', 'lobby-tribe__label', copy.tribe);
@@ -66,7 +61,7 @@ export function tribePicker(
     const option = node('button', 'lobby-tribe__option');
     option.type = 'button';
     option.setAttribute('role', 'option');
-    option.append(tribeEmblem(tribe, EMBLEM_CLASS), caption(tribe, authored, nameOfTribe));
+    option.append(tribeEmblem(tribe, EMBLEM_CLASS), caption(tribe, authored));
     option.addEventListener('click', () => {
       menu.hidePopover();
       if (tribe !== current) change(tribe);
@@ -137,12 +132,12 @@ export function tribePicker(
         buttonEmblem = next;
       }
       current = tribe;
-      const name = nameOfTribe(tribe);
+      const name = tribeName(tribe);
       button.setAttribute('aria-label', `${copy.tribe}: ${name}`);
       button.title = `${
         tribe === authored
           ? `${name} (${copy.tribeMapDefault})`
-          : `${name}. ${formatMessage(copy.tribeMapChoice, { tribe: nameOfTribe(authored) })}.`
+          : `${name}. ${formatMessage(copy.tribeMapChoice, { tribe: tribeName(authored) })}.`
       }\n${copy.tribeTitle}`;
       button.disabled = disabled;
       if (disabled && menu.matches(':popover-open')) menu.hidePopover();

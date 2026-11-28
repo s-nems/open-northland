@@ -84,8 +84,10 @@ describe('createMissionTranslator', () => {
     bridge.dispose();
   });
 
-  it('translates the fallback title the book prints over its chapters', async () => {
-    const { translator } = stubTranslator(new Map([['Wyspy', 'Inseln']]));
+  it("keeps the map's name as authored and translates the fallback description", async () => {
+    const { translator } = stubTranslator(
+      new Map([['Wybrzeże pełne przygód.', 'Eine Küste voller Abenteuer.']]),
+    );
     const bridge = createMissionTranslator({
       target: () => 'ger',
       enabled: () => true,
@@ -95,7 +97,11 @@ describe('createMissionTranslator', () => {
     const reader = bridge.reader(polandReader());
     expect(reader.missionName).toBe('Wyspy');
     await tick();
-    expect(reader.missionName).toBe('Inseln');
+    // Names are left alone; the description the fallback page carries translates.
+    expect(reader.missionName).toBe('Wyspy');
+    expect(reader.page(null).blocks).toEqual([
+      { kind: 'text', style: 'body', text: 'Eine Küste voller Abenteuer.' },
+    ]);
     bridge.dispose();
   });
 
@@ -236,8 +242,8 @@ describe('createMissionTranslator over the live reader', () => {
   });
 });
 
-describe('createMissionTranslator seat names', () => {
-  it("translates a localized seat name once its batch lands and passes the reader's own as it is", async () => {
+describe('createMissionTranslator one-off texts', () => {
+  it("translates a localized text once its batch lands and passes the reader's own as it is", async () => {
     const { translator } = stubTranslator(new Map([['Wikingowie', 'Vikinger']]));
     const bridge = createMissionTranslator({
       target: () => 'ger',
@@ -245,7 +251,7 @@ describe('createMissionTranslator seat names', () => {
       translator,
       onChange: () => undefined,
     });
-    // A name the reader's own fallbacks answered is theirs by choice.
+    // A text the reader's own fallbacks answered is theirs by choice.
     expect(bridge.text({ text: 'Wikingowie', lang: null })).toBe('Wikingowie');
     expect(bridge.text({ text: 'Wikingowie', lang: 'pol' })).toBe('Wikingowie');
     await tick();
@@ -253,7 +259,7 @@ describe('createMissionTranslator seat names', () => {
     bridge.dispose();
   });
 
-  it('keeps the seat name in its own language while the option is off', async () => {
+  it('keeps a text in its own language while the option is off', async () => {
     const { translator } = stubTranslator(new Map([['Wikingowie', 'Vikinger']]));
     const bridge = createMissionTranslator({
       target: () => 'ger',
@@ -289,8 +295,8 @@ describe('createMissionTranslator target change', () => {
   it('retargets live: the new choice answers after its batch, and each target keeps its answer', async () => {
     const { translator, asked } = targetAwareTranslator(
       new Map([
-        ['ger:Wyspy', 'Inseln'],
-        ['eng:Wyspy', 'Isles'],
+        ['ger:Wybrzeże pełne przygód.', 'Eine Küste voller Abenteuer.'],
+        ['eng:Wybrzeże pełne przygód.', 'A coast full of adventures.'],
       ]),
     );
     const changes = vi.fn();
@@ -302,30 +308,36 @@ describe('createMissionTranslator target change', () => {
       onChange: changes,
     });
     const reader = bridge.reader(polandReader());
-    expect(reader.missionName).toBe('Wyspy');
+    const description = (): string => {
+      const block = reader.page(null).blocks[0];
+      return block?.kind === 'text' ? block.text : '';
+    };
+    expect(description()).toBe('Wybrzeże pełne przygód.');
     await tick();
-    expect(reader.missionName).toBe('Inseln');
+    expect(description()).toBe('Eine Küste voller Abenteuer.');
     const german = bridge.version();
 
     // The menu picked another language: the original shows at once, and the batch for it lands into
     // the new target's own cache.
     choice = 'eng';
-    expect(reader.missionName).toBe('Wyspy');
+    expect(description()).toBe('Wybrzeże pełne przygód.');
     expect(bridge.version()).toBe(german + 1);
     expect(changes).toHaveBeenCalled();
     await tick();
-    expect(reader.missionName).toBe('Isles');
+    expect(description()).toBe('A coast full of adventures.');
 
     // Back to German serves the kept answer without asking the engine again.
     choice = 'ger';
-    expect(reader.missionName).toBe('Inseln');
+    expect(description()).toBe('Eine Küste voller Abenteuer.');
     await tick();
     expect(asked()).toBe(2);
     bridge.dispose();
   });
 
   it("answers the original at once while the choice is the map's, and drops a pending batch", async () => {
-    const { translator, asked } = targetAwareTranslator(new Map([['ger:Wyspy', 'Inseln']]));
+    const { translator, asked } = targetAwareTranslator(
+      new Map([['ger:Wybrzeże pełne przygód.', 'Eine Küste voller Abenteuer.']]),
+    );
     const changes = vi.fn();
     let choice: 'ger' | 'original' = 'ger';
     const bridge = createMissionTranslator({
@@ -335,14 +347,18 @@ describe('createMissionTranslator target change', () => {
       onChange: changes,
     });
     const reader = bridge.reader(polandReader());
-    expect(reader.missionName).toBe('Wyspy');
+    const description = (): string => {
+      const block = reader.page(null).blocks[0];
+      return block?.kind === 'text' ? block.text : '';
+    };
+    expect(description()).toBe('Wybrzeże pełne przygód.');
     // The pick lands before the flush ran: the queued German batch is dropped, the page passes as
     // authored, and the open views learn of it through the bumped version.
     choice = 'original';
-    expect(reader.missionName).toBe('Wyspy');
+    expect(description()).toBe('Wybrzeże pełne przygód.');
     await tick();
     await tick();
-    expect(reader.missionName).toBe('Wyspy');
+    expect(description()).toBe('Wybrzeże pełne przygód.');
     expect(reader.page(1).proseLang).toBeUndefined();
     expect(asked()).toBe(0);
     expect(bridge.version()).toBeGreaterThan(0);

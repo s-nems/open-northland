@@ -7,10 +7,7 @@ import { menuMapTextReader } from '../../../src/entries/main-menu/map-text.js';
 import { messages, setActiveLocale } from '../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
-// The language-menu wiring does not need GUI string downloads or a device translation engine.
-vi.mock('../../../src/content/gui/gfx.js', () => ({
-  loadGuiStrings: async () => null,
-}));
+// The language-menu wiring does not need a device translation engine.
 vi.mock('../../../src/i18n/translate/service.js', () => ({
   sharedMapTextTranslator: () => ({ translate: async (texts: readonly string[]) => texts }),
 }));

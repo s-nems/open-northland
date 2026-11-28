@@ -5,10 +5,13 @@ import { bcp47Tag, type Locale } from '../index.js';
 import { readsForeign } from './pairs.js';
 
 /**
- * The bridge between a world's mission texts and the device translator: pages, goals and the map
- * name a map ships in a language the reader does not read are translated in place, once each. The
- * reader keeps answering the original text until a translation lands, so the book shows the map's
- * own words first and never blocks a game on the device's work.
+ * The bridge between a world's mission texts and the device translator: pages and goals a map ships
+ * in a language the reader does not read are translated in place, once each — the book's pages, the
+ * goal list, and the map description the fallback page carries. Names are left alone (tribes, seats,
+ * and the map's own name above the page titles): the engine reads them badly, and the locale
+ * catalogues already name the tribes. The reader keeps answering the original text until a
+ * translation lands, so the book shows the map's own words first and never blocks a game on the
+ * device's work.
  */
 
 /** The device translator the bridge works through; the app's service answers this shape. */
@@ -45,9 +48,9 @@ export interface MissionTranslator {
   textOf(
     lookup: (stringId: number) => LocalizedMapString | undefined,
   ): (stringId: number) => string | undefined;
-  /** Translates one localized map text in place — a seat's authored name, say — keeping the original
-   *  until the translation lands; a text the reader's own (non-English) fallbacks answered passes
-   *  as it is. */
+  /** Translates one localized map text in place — the map description a card shows — keeping the
+   *  original until the translation lands; a text the reader's own (non-English) fallbacks answered
+   *  passes as it is. */
   text(found: LocalizedMapString): string;
   /** Stops reading the translator; nothing queues on it afterwards. */
   dispose(): void;
@@ -186,7 +189,7 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
     },
     text: (found) => {
       const to = targetOf();
-      // A name the reader's own fallbacks answered is theirs by choice, not foreign text to translate.
+      // A text the reader's own fallbacks answered is theirs by choice, not foreign text to translate.
       if (found.lang === null || to === null || !deps.enabled() || !readsForeign(found.lang, to)) {
         return found.text;
       }
@@ -208,7 +211,9 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
         const from = found.lang;
         const cached = pages.get(found.blocks);
         if (cached !== undefined) return cached;
-        const title = found.title === '' ? '' : read(from, found.title, to);
+        // A null page is the fallback, whose title is the map's own name: it stays as authored, and
+        // only its description translates. A chapter page's title is prose the reader reads.
+        const title = page === null || found.title === '' ? found.title : read(from, found.title, to);
         const blocks = found.blocks.map((block) => {
           const text = textOfBlock(block);
           return text === null ? block : { ...block, text: read(from, text, to) };

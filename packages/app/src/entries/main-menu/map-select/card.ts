@@ -2,14 +2,7 @@ import { LANGUAGES } from '@open-northland/data';
 import { playerSwatchHex } from '../../../catalog/roster.js';
 import type { LocalizedMapString } from '../../../game/map/strings.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
-import {
-  bcp47Tag,
-  formatMessage,
-  isLocale,
-  tribeName as localizedTribeName,
-  messages,
-  pluralForm,
-} from '../../../i18n/index.js';
+import { bcp47Tag, formatMessage, isLocale, messages, pluralForm, tribeName } from '../../../i18n/index.js';
 import type { TranslateChoice } from '../../../i18n/translate/mission-translate.js';
 import { segControl } from '../../../view/settings/controls.js';
 import { mapItemLineup } from '../lineup/model.js';
@@ -105,21 +98,20 @@ export function narratorBadge(item: MapSelectItem): HTMLElement | null {
   return badge;
 }
 
-function seatChip(tribeId: number, colorId: number, nameOfTribe: (tribe: number) => string): HTMLElement {
+function seatChip(tribeId: number, colorId: number): HTMLElement {
   const chip = document.createElement('span');
   chip.className = 'main-menu__seat-chip';
   const dot = document.createElement('span');
   dot.className = 'main-menu__seat-dot';
   dot.style.background = playerSwatchHex(colorId);
   const tribe = document.createElement('span');
-  tribe.textContent = nameOfTribe(tribeId);
+  tribe.textContent = tribeName(tribeId);
   chip.append(dot, tribe);
   return chip;
 }
 
 export interface MapDetailsCardOptions {
   readonly translateText?: (found: LocalizedMapString) => string;
-  readonly tribeName?: (tribe: number) => string;
   readonly translateTarget?: () => TranslateChoice;
   readonly onTranslateTarget?: (choice: TranslateChoice) => void;
   /** Whether the map-text-translation option is on; off, the icon hides — off really means off. */
@@ -301,11 +293,7 @@ export function createMapDetailsCard(options: MapDetailsCardOptions = {}): MapDe
       narration.hidden = narrated === null;
       const showSeats = item.tutorialStep === undefined && item.seats.length > 0;
       seats.replaceChildren(
-        ...(showSeats
-          ? item.seats.map((seat) =>
-              seatChip(seat.tribeId, seat.colorId, options.tribeName ?? localizedTribeName),
-            )
-          : []),
+        ...(showSeats ? item.seats.map((seat) => seatChip(seat.tribeId, seat.colorId)) : []),
       );
       seats.hidden = !showSeats;
       const hasDescription =

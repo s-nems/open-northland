@@ -296,13 +296,10 @@ export interface GameViewDeps {
   readonly observerSeats?: readonly ObserverSeatEntry[];
   /** Owner slot to team-colour slot for player-coloured HUD bits. Default identity. */
   readonly playerColourOf?: (player: number) => number;
-  /** Owner slot to the seat's name in play (`seatNameMap`), which the HUD prefers over the slot id. */
+  /** Owner slot to the seat's name in play (`seatNameMap`), which the HUD prefers over the slot id.
+   *  Names stay as authored: machine-translated names read badly, so the diplomacy window, the stats
+   *  panel and the HUD all show the map's own. */
   readonly seatNameOf?: (player: number) => string | undefined;
-  /** Builds the seat names with the translator's per-text read handed in, so a map's authored seat
-   *  names (the tribes the diplomacy window lists) come out translated; it wins over `seatNameOf`. */
-  readonly seatNameSource?: (
-    translate: (found: LocalizedMapString) => string,
-  ) => (player: number) => string | undefined;
   /** A relayed session's nick of the person who played a seat, which the result's ranking prefers. */
   readonly playerNickOf?: (player: number) => string | undefined;
   /** A relayed session's nick of the person sitting a seat now, which the spectator's seat names lead with. */
@@ -675,31 +672,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       translator: sharedMapTextTranslator(),
       onChange: () => undefined,
     });
-    // The seat names and tribute titles the diplomacy window shows keep the option's own target: the
-    // reader's language, translated while the option is on.
-    const nameTranslator = createMissionTranslator({
-      target: () => lang,
-      enabled: () => mapTextTranslation,
-      translator: sharedMapTextTranslator(),
-      onChange: () => undefined,
-    });
     cleanup.push(() => {
       missionTranslator.dispose();
-      nameTranslator.dispose();
     });
-    // A map's strings carry their language, so foreign goal and info-line texts translate; a scene's
-    // summary strings are the app's own and read as authored.
+    // A map's strings carry their language, so the goal texts a map ships foreign translate; a
+    // scene's summary strings are the app's own and read as authored.
     const missionTextOf =
       deps.missionText !== undefined ? missionTranslator.textOf(deps.missionText) : mapText;
-    // The diplomacy window's own map strings (tribute titles) read through the names bridge, so the
-    // book's menu choice never changes what the diplomacy window reads.
-    const diplomacyTextOf =
-      deps.missionText !== undefined ? nameTranslator.textOf(deps.missionText) : mapText;
-    // The map's authored seat names (the tribes the diplomacy window and the stats panel name) read
-    // translated through the names bridge; a plain `seatNameOf` stands in when no source is offered.
-    const seatNameOf = deps.seatNameSource
-      ? deps.seatNameSource((found) => nameTranslator.text(found))
-      : deps.seatNameOf;
     const diplomacyRows = (): readonly DiplomacyPanelRow[] =>
       diplomacyPanelRows(diplomacyView, {
         localPlayer: viewerPlayer(),
@@ -707,14 +686,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         observer: viewer.wholeMap(),
         goodLabelOf: (goodType) => goodLabelByType.get(goodType),
         goodIdOf: (goodType) => goodIdByType.get(goodType),
-        // The window's tribute titles read translated like the rest of the map's foreign strings,
-        // on the reader's language as the seat names above; the book's menu choice never reaches here.
-        mapText: diplomacyTextOf,
+        ...(deps.mapText !== undefined ? { mapText: deps.mapText } : {}),
         tribeOf: seatTribeOf,
         canPay: !readOnly(),
         canDeclare: !readOnly(),
         ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-        ...(seatNameOf !== undefined ? { seatNameOf } : {}),
+        ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
         ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
       });
     const metSeats = (): readonly MetSeat[] =>
@@ -944,7 +921,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       modalOpen,
       escapeClaimed: () => escapeClaimed?.() === true,
-      ...(seatNameOf !== undefined ? { seatNameOf } : {}),
+      ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
       ...(mission !== undefined ? { mission } : {}),
       ...(deps.missionPictureUrl === undefined ? {} : { missionPictureUrl: deps.missionPictureUrl }),
       ...(soundDriver === null || deps.missionVoices === undefined
@@ -1061,7 +1038,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         sharedClock,
         scriptedEnding: scriptEndsVictory,
         ranking: () => host.matchRanking(),
-        ...(seatNameOf !== undefined ? { seatNameOf } : {}),
+        ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
         playerNickOf: deps.playerNickOf,
         hud: hudDom,
         onOpen: () => systemMenu?.close(),
@@ -1265,7 +1242,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           observer: viewer.wholeMap(),
           tribeOf: seatTribeOf,
           ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-          ...(seatNameOf !== undefined ? { seatNameOf } : {}),
+          ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
           ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
         }),
       snapshot: () => host.snapshot(),
@@ -1398,7 +1375,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       workStatus: answers.workStatus,
       diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
-      ...(seatNameOf !== undefined ? { seatNameOf } : {}),
+      ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
     });
     controlGroupMembers = controls.controlGroupMembers;
     toggleMapPing = controls.toggleMapPing;
@@ -1479,9 +1456,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         weatherParam(params),
         deps.ambientWeather ?? null,
       ),
-      mapText: missionTextOf,
-      // The info lines re-read when a translation lands, the way their tallies re-read on the tick.
-      mapTextVersion: missionTranslator.version,
+      // The info lines print through their `%d` placeholders, and a machine answer scrambles itself
+      // around them, so they stay the map's own words even while the book translates.
+      mapText,
       goodLabel: (typeId) => goodLabelByType.get(typeId),
       siegeRows: siege.infoRows,
       now: () => performance.now(),
@@ -1545,7 +1522,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // panel filters it out only because its own Production window already counts the herd.
     const hoverOwners: HoverOwnerContext = {
       viewer,
-      seatNameOf,
+      seatNameOf: deps.seatNameOf,
       diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
       playerColourOf: deps.playerColourOf,
     };

@@ -94,14 +94,12 @@ export function lobbyScreen(
   let played = item;
   let refreshTranslated = (): void => undefined;
   const mapText = menuMapTextReader(() => refreshTranslated());
-  const tribeLabel = (tribe: number): string => mapText.tribeName(tribe);
 
   const side = document.createElement('aside');
   side.className = 'main-menu__lobby-side';
-  // The card's translate icon picks what the slot names, tribe names and description read in.
+  // The card's translate icon picks what the map description reads in.
   const card = createMapDetailsCard({
     translateText: mapText.text,
-    tribeName: tribeLabel,
     translateTarget: mapText.translateChoice,
     onTranslateTarget: mapText.setTranslateChoice,
     translateEnabled: mapText.enabled,
@@ -203,40 +201,33 @@ export function lobbyScreen(
     const focused = document.activeElement;
     const key = refocus ?? (focused instanceof HTMLElement ? (focused.dataset.focus ?? null) : null);
     refocus = null;
-    const seats = localSeatElements(
-      played,
-      state,
-      pickerSlot,
-      {
-        togglePicker(player) {
-          pickerSlot = pickerSlot === player ? null : player;
-          renderSeats();
-        },
-        pickColor(player, color) {
-          const next = setSlotColor(state, player, color);
-          pickerSlot = null;
-          refocus = `chip:${player}`;
-          if (next !== null) update(next);
-          else renderSeats();
-        },
-        setMode(player, mode) {
-          update(setVacantMode(state, player, mode));
-        },
-        pickTribe(player, tribe) {
-          update(setSlotTribe(state, player, tribe));
-        },
-        pickDifficulty(player, difficulty) {
-          update(setSlotDifficulty(state, player, difficulty));
-        },
-        claim(player) {
-          pickerSlot = null;
-          refocus = `chip:${player}`;
-          update(claimSeat(state, player));
-        },
+    const seats = localSeatElements(played, state, pickerSlot, {
+      togglePicker(player) {
+        pickerSlot = pickerSlot === player ? null : player;
+        renderSeats();
       },
-      tribeLabel,
-      mapText.text,
-    );
+      pickColor(player, color) {
+        const next = setSlotColor(state, player, color);
+        pickerSlot = null;
+        refocus = `chip:${player}`;
+        if (next !== null) update(next);
+        else renderSeats();
+      },
+      setMode(player, mode) {
+        update(setVacantMode(state, player, mode));
+      },
+      pickTribe(player, tribe) {
+        update(setSlotTribe(state, player, tribe));
+      },
+      pickDifficulty(player, difficulty) {
+        update(setSlotDifficulty(state, player, difficulty));
+      },
+      claim(player) {
+        pickerSlot = null;
+        refocus = `chip:${player}`;
+        update(claimSeat(state, player));
+      },
+    });
     const rows: HTMLElement[] = [];
     const slotRows = lobbySlotRows(players, state);
     const byPlayer = new Map(slotRows.map((row) => [row.slot.player, row]));

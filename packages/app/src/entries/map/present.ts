@@ -289,10 +289,7 @@ export async function presentMapWorld(
     playerColourOf,
     seatTribeOf: (player) => playerTribe({ players: world.seatedPlayers }, player),
     tribes: world.tribes,
-    // The seat names build with the view's translating read handed in, so the map's authored tribe
-    // names translate like its mission texts; the composed labels (nick, level) wrap the result.
-    seatNameSource: (translate) =>
-      seatNameMap(session, script, currentLocale(), runtime.seatedNickOf, translate),
+    seatNameOf: seatNameMap(session, script, currentLocale(), runtime.seatedNickOf),
     rosterPlayers: script?.players.map((p) => p.player) ?? [],
     relationFlags: script?.relationFlags ?? [],
     ...terrainColourOption(world.terrain),
