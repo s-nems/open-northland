@@ -5,9 +5,11 @@ import {
   type MapScript,
   type TerrainEntities,
 } from '@open-northland/data';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { type EditorTerrain, IN_SET } from '@open-northland/editor/model';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
+import type { WorldSnapshot } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { diag } from '../../../diag/index.js';
 import type { PresentationPack } from '../../../presentation/pack.js';
@@ -22,10 +24,18 @@ import { createWeatherFeed } from '../../../view/weather-feed.js';
 import type { DrawnLandscape } from './landscape.js';
 import type { EditorWorld } from './world/build.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
+import { drawUnitEdits, joinUnits, type UnitJoin } from './world/unit-edits.js';
+
+type Unit = ScriptDocument['units'][number];
 
 /** A world of the map with the script it was built from, as the view's readers take it. */
 export interface ShownWorld {
   readonly world: EditorWorld;
+  /** What the view draws: the world's snapshot with the units the documents edited since its build
+   *  where they now stand ({@link drawUnitEdits}). */
+  readonly snapshot: WorldSnapshot;
+  /** The units {@link snapshot} draws by those edits rather than as the world placed them. */
+  readonly edited: ReadonlySet<UnitId>;
   /** The lowered script, null for a map drawn without one. */
   readonly script: MapScript | null;
   readonly entities: TerrainEntities | null;
@@ -37,16 +47,21 @@ export interface ShownWorld {
  * The editor world on the renderer. Each world the view is given replaces the one before: the authored
  * building bodies are joined to its entity ids, the landscape objects it draws itself or builds over
  * leave the static layer and the ones it frees come back, and the map's weather areas, tints and
- * ambient swarms are laid again from its script.
+ * ambient swarms are laid again from its script. Until the next world is built, the units the documents
+ * edit are drawn over the one shown where they now stand, so an edit shows on the next frame.
  */
 export interface DrawnWorld {
   shown(): ShownWorld;
-  /** Draw `world`, built from `request`, in place of the one shown. */
-  show(world: EditorWorld, request: EditorWorldRequest): void;
+  /** Draw `world`, built from `request` of the documents whose units were `units`, in place of the one
+   *  shown, with the units edited since. */
+  show(world: EditorWorld, request: EditorWorldRequest, units: readonly Unit[]): void;
+  /** The documents' units changed: the world shown draws them as they now stand. */
+  unitsChanged(): void;
   /** The tints of the cells of `box` changed in the map: they light the ground at once. */
   tintsChanged(box: CellBox): void;
-  /** Calls `listener` after every later world is shown; the returned function stops it. */
-  listen(listener: (shown: ShownWorld) => void): () => void;
+  /** Calls `listener` after every later world is shown, `rebuilt` for a world built anew and not for
+   *  units drawn anew over the same world; the returned function stops it. */
+  listen(listener: (shown: ShownWorld, rebuilt: boolean) => void): () => void;
   /** Whether the scene light of the first world can fall to a night. */
   canShowNight(): Promise<boolean>;
   dispose(): void;
@@ -62,6 +77,10 @@ export interface DrawnWorldDeps {
   readonly content: ContentSet | null;
   readonly pack: PresentationPack | null;
   readonly params: URLSearchParams;
+  /** The documents' units of the scope the view draws, as they stand. */
+  readonly units: () => readonly Unit[];
+  /** Those units lowered as a world is built from them, null where the content cannot lower them. */
+  readonly lowered: () => TerrainEntities | null;
 }
 
 type Light = Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'>;
@@ -85,6 +104,7 @@ export function createDrawnWorld(
   deps: DrawnWorldDeps,
   firstWorld: EditorWorld,
   firstRequest: EditorWorldRequest,
+  firstUnits: readonly Unit[],
 ): DrawnWorld {
   const { renderer, terrain, elevation, landscape, ir, pack, params } = deps;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
@@ -96,18 +116,20 @@ export function createDrawnWorld(
     dayNight: DEFAULT_DAY_NIGHT_MODE,
     dayNightShown: settings.dayNight,
   };
-  const listeners = new Set<(shown: ShownWorld) => void>();
+  const listeners = new Set<(shown: ShownWorld, rebuilt: boolean) => void>();
   let tints: ScriptTints | null = null;
   let ambient: readonly MapObjectSprite[] = [];
   /** Counts the worlds shown, so what an earlier one still loads is dropped. */
   let generation = 0;
   let disposed = false;
+  /** The world shown, and its entities joined to the units it was built from. */
+  let built: { readonly world: EditorWorld; readonly request: EditorWorldRequest; readonly join: UnitJoin };
   let current: ShownWorld;
 
   /** The nodes whose landscape objects the world draws itself or stands on. */
-  const bareNodes = ({ world, buildings }: ShownWorld): Set<number> => {
+  const bareNodes = ({ world, snapshot, buildings }: ShownWorld): Set<number> => {
     const bare = new Set<number>(world.pooledNodes);
-    forEachBareNode(world.snapshot, firstByTypeId(buildings), paintedRoads, nodeWidth, (hx, hy) => {
+    forEachBareNode(snapshot, firstByTypeId(buildings), paintedRoads, nodeWidth, (hx, hy) => {
       if (hx >= 0 && hy >= 0 && hx < nodeWidth && hy < nodeHeight) bare.add(hy * nodeWidth + hx);
     });
     return bare;
@@ -135,18 +157,47 @@ export function createDrawnWorld(
     renderer.addMapObjects(sprites);
   };
 
-  const show = (world: EditorWorld, { script, entities }: EditorWorldRequest): void => {
-    generation++;
-    const at = generation;
-    current = {
+  /** The world built and the documents' units as they stand. */
+  const withUnits = (): ShownWorld => {
+    const { world, request, join } = built;
+    const { snapshot, edited } = drawUnitEdits(join, deps.units());
+    return {
       world,
-      script,
-      entities,
+      snapshot,
+      edited,
+      script: request.script,
+      entities: request.entities,
       buildings: world.sandboxBuildings ?? deps.content?.buildings ?? [],
     };
+  };
+
+  /** Join the authored building bodies to the buildings `shown` draws. A building the documents edited
+   *  since the build stands where they now place it, so their units are lowered for it. */
+  const bindBodies = (shown: ShownWorld): void => {
+    const edited = deps.units().some((unit) => unit.kind === 'building' && shown.edited.has(unit.id));
+    const entities = edited ? deps.lowered() : shown.entities;
+    deps.bodies.bind(entities ?? undefined, shown.snapshot);
+  };
+
+  const showUnits = (): void => {
+    const next = withUnits();
+    if (next.snapshot === current.snapshot) return;
+    current = next;
+    bindBodies(current);
+    landscape.setBare(bareNodes(current));
+    for (const listener of listeners) listener(current, false);
+  };
+
+  const show = (world: EditorWorld, request: EditorWorldRequest, units: readonly Unit[]): void => {
+    const { script, entities } = request;
+    generation++;
+    const at = generation;
+    // A world drawn without its script placed none of its units.
+    built = { world, request, join: joinUnits(world.snapshot, script === null ? [] : units) };
+    current = withUnits();
     // Each world is built anew, so its road counters say nothing of the world drawn before.
     renderer.worldReplaced();
-    deps.bodies.bind(entities ?? undefined, world.snapshot);
+    bindBodies(current);
     landscape.setBare(bareNodes(current));
     // The map's own weather areas, as the match lays them at load; no script runs to write more. A
     // script that lost its last area lays none, so the areas of the world before go first.
@@ -162,14 +213,14 @@ export function createDrawnWorld(
     });
   };
 
-  current = { world: firstWorld, script: null, entities: null, buildings: [] };
-  show(firstWorld, firstRequest);
+  show(firstWorld, firstRequest, firstUnits);
   return {
     shown: () => current,
-    show(world, request) {
-      show(world, request);
-      for (const listener of listeners) listener(current);
+    show(world, request, units) {
+      show(world, request, units);
+      for (const listener of listeners) listener(current, true);
     },
+    unitsChanged: showUnits,
     tintsChanged: (box) => tints?.cellsChanged(terrain.lanes.tints, box),
     listen(listener) {
       listeners.add(listener);

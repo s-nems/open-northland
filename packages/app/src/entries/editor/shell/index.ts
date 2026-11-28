@@ -284,6 +284,9 @@ export interface EditorShell {
   worldStale(): void;
   /** The view shows another world: the hex layers and the hex line follow. */
   worldShown(): void;
+  /** The view draws the documents' units as they now stand over the world it shows: what reads the
+   *  world's entities follows, and what the hex line reads off the world still lags. */
+  unitsShown(): void;
   /** Whether the map shows: a wide stage's closed pane hides it, and then nothing draws it. */
   mapShown(): boolean;
   /** After each drawn frame: what follows the camera and the history. */
@@ -697,6 +700,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         colour: start.colour,
       })),
     );
+  }
+  /** What reads the world's entities and starts follows the world drawn. */
+  function followWorld(): void {
+    layers.changed('world');
+    armed.refresh();
+    showMinimapStarts();
+    players.worldShown();
   }
   /** Centre the view on node `(hx, hy)` unless it shows already. */
   function revealNode(hx: number, hy: number): void {
@@ -1451,11 +1461,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     worldStale: () => status.setWorldStale(true),
     worldShown() {
       status.setWorldStale(false);
-      layers.changed('world');
-      armed.refresh();
-      showMinimapStarts();
-      players.worldShown();
+      followWorld();
     },
+    unitsShown: followWorld,
     mapShown: () => mapShown,
     play: () => play.start(),
     showFix: () => void check.markFirstBlocking(),

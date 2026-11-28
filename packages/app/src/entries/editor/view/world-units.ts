@@ -20,7 +20,7 @@ export interface WorldUnits {
 }
 
 /** The kind of unit a world entity stands as, or null for an entity no unit places. */
-function kindOf(entity: SnapshotEntity): Unit['kind'] | null {
+export function unitKindOfEntity(entity: SnapshotEntity): Unit['kind'] | null {
   if (isBuilding(entity)) return 'building';
   if (isVehicle(entity)) return 'vehicle';
   if (isSignpost(entity)) return 'signpost';
@@ -35,7 +35,7 @@ export function unitEntitiesAt(world: WorldSnapshot, hx: number, hy: number): nu
   let count = 0;
   for (const entity of world.entities) {
     const position = positionOf(entity);
-    if (position === undefined || kindOf(entity) === null) continue;
+    if (position === undefined || unitKindOfEntity(entity) === null) continue;
     const node = nodeOfPosition(position.x, position.y);
     if (node.hx === hx && node.hy === hy) count++;
   }
@@ -64,7 +64,7 @@ export function createWorldUnits(units: () => readonly Unit[]): WorldUnits {
   return {
     unitOf(world, id) {
       const entity = entityById(world, id);
-      const kind = entity === undefined ? null : kindOf(entity);
+      const kind = entity === undefined ? null : unitKindOfEntity(entity);
       const position = entity === undefined ? undefined : positionOf(entity);
       if (kind === null || position === undefined) return null;
       const node = nodeOfPosition(position.x, position.y);

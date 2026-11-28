@@ -23,7 +23,7 @@ export interface UnitPreview {
    *  none. */
   hover(units: readonly Unit[] | null, refused: boolean): void;
   /** Hold `units`, which the edit just made put on their nodes, until a world the view draws has each of
-   *  them, or the documents no longer do. */
+   *  them, or draws them where they now stand, or the documents no longer have them. */
   hold(units: readonly Unit[]): void;
   /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
@@ -34,8 +34,11 @@ export interface UnitPreview {
 
 export interface UnitPreviewDeps {
   readonly renderer: Pick<WorldRenderer, 'updatePlacementGhost' | 'addViewMarks'>;
-  /** The worlds the view draws, each told once it is shown. */
-  readonly world: { listen(listener: (shown: Pick<ShownWorld, 'entities'>) => void): () => void };
+  /** The worlds the view draws: the one shown, and each told once it or its units are shown anew. */
+  readonly world: {
+    shown(): Pick<ShownWorld, 'edited'>;
+    listen(listener: (shown: Pick<ShownWorld, 'entities' | 'edited'>) => void): () => void;
+  };
   /** The documents' units as they stand. */
   readonly units: () => readonly Unit[];
   readonly cells: CellGrid;
@@ -132,7 +135,7 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
     });
   };
 
-  const release = (shown: Pick<ShownWorld, 'entities'>): void => {
+  const release = (shown: Pick<ShownWorld, 'entities' | 'edited'>): void => {
     if (held.length === 0) return;
     // A world drawn without its units holds none of them, and never will until the documents change.
     const inWorld = shown.entities === null ? null : worldKeys(shown.entities);
@@ -141,7 +144,9 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
     held =
       inWorld === null
         ? []
-        : held.filter((unit) => placed.has(standing(unit)) && !inWorld.has(unitKey(unit)));
+        : held.filter(
+            (unit) => placed.has(standing(unit)) && !inWorld.has(unitKey(unit)) && !shown.edited.has(unit.id),
+          );
     draw();
   };
   const stop = deps.world.listen(release);
@@ -153,7 +158,8 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
       draw();
     },
     hold(units) {
-      held = [...held, ...units];
+      const { edited } = deps.world.shown();
+      held = [...held, ...units.filter((unit) => !edited.has(unit.id))];
       draw();
     },
     frame: (view, scale) => marks.frame(view, scale),

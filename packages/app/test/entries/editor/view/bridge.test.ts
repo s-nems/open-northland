@@ -1,6 +1,6 @@
 import { groundTable, type ResultLine, type Rule } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import { type MapModel, movedTerrain, resizeFrame } from '@open-northland/editor/model';
+import { type MapModel, movedTerrain, resizeFrame, scopeOf } from '@open-northland/editor/model';
 import type { CellBox } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
@@ -21,7 +21,7 @@ function bridged() {
   const lags: number[] = [];
   /** Whether the newest world asked for left out its script. */
   let behind = false;
-  let whileColoursSettle = (): void => undefined;
+  let whileColoursSettle = (): void | Promise<void> => undefined;
   const box = ({ minCol, maxCol, minRow, maxRow }: CellBox) => `${minCol}..${maxCol} x ${minRow}..${maxRow}`;
   const colours: GroundColours = {
     patterns: [],
@@ -29,7 +29,7 @@ function bridged() {
     changed: (changed) => told.push(`colours ${box(changed)}`),
     settle: async () => {
       told.push('colours settled');
-      whileColoursSettle();
+      await whileColoursSettle();
       return null;
     },
   };
@@ -54,7 +54,10 @@ function bridged() {
     },
     colours,
     world: { request: () => told.push('world'), idle: () => Promise.resolve(), behind: () => behind },
-    drawn: { tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`) },
+    drawn: {
+      tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`),
+      unitsChanged: () => told.push('units'),
+    },
     onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),
     onGroundSettled: (settled) => told.push(`settled ${box(settled)}`),
@@ -66,8 +69,8 @@ function bridged() {
     bridge,
     told,
     lags,
-    /** Run `action` while the ground's colours are being settled. */
-    duringColours(action: () => void): void {
+    /** Run `action` while the ground's colours are being settled, which waits for what it returns. */
+    duringColours(action: () => void | Promise<void>): void {
       whileColoursSettle = action;
     },
     leaveScriptOut(): void {
@@ -187,7 +190,7 @@ describe('the bridge from the map model to the view', () => {
     model.setDocument(null, 'script', { ...model.main.script, units: [UNIT] }, ['units']);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world']);
+    expect(told).toEqual(['units', 'world']);
     told.length = 0;
     model.setDocument(null, 'script', { ...model.main.script, units: [{ ...UNIT, hx: 4 }] }, ['units']);
     const edit = model.editTerrain(null);
@@ -195,7 +198,7 @@ describe('the bridge from the map model to the view', () => {
     edit.finish(STEP);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world']);
+    expect(told).toEqual(['units', 'world']);
     told.length = 0;
     const shoal = model.editTerrain(null);
     shoal.addFish({ hx: 1, hy: 1, count: 3 });
@@ -203,6 +206,41 @@ describe('the bridge from the map model to the view', () => {
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual(['world']);
+  });
+
+  it('draws the units once at the end of an edit of many, before the next task, whatever an earlier end waits for', async () => {
+    const { model, bridge, told, duringColours } = bridged();
+    // An earlier edit's end still waits for the ground's colours.
+    raiseAndPaint(model);
+    let coloured = (): void => undefined;
+    const colours = new Promise<void>((resolve) => {
+      coloured = resolve;
+    });
+    duringColours(() => colours);
+    bridge.settle();
+    for (let hx = 0; hx < 3; hx++)
+      model.setDocument(null, 'script', { ...model.main.script, units: [{ ...UNIT, hx }] }, ['units']);
+    told.length = 0;
+    bridge.settle();
+    await Promise.resolve();
+    expect(told.filter((each) => each === 'units')).toEqual(['units']);
+    coloured();
+    await bridge.idle();
+    expect(told.filter((each) => each === 'units')).toEqual(['units']);
+  });
+
+  it('draws no units for a change of the rules, another scope’s units or a save between edits', async () => {
+    const { model, bridge, told } = bridged();
+    model.setDocument(null, 'script', { ...model.main.script, units: [UNIT] }, ['units']);
+    bridge.settle();
+    await bridge.idle();
+    told.length = 0;
+    model.setDocument(null, 'script', withRule(model, []), ['rules']);
+    model.setDocument(SUB_MAP, 'script', { ...scopeOf(model, SUB_MAP).script, units: [UNIT] }, ['units']);
+    model.setMeta({ ...model.meta }, []);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual([]);
   });
 
   it("lights the tints of one task's cells before the next task, and asks for the world at the end", async () => {

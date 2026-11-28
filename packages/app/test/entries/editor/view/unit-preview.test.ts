@@ -1,5 +1,5 @@
 import type { TerrainEntities } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { makeElevationField, type PlacementGhost } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import type { ShownWorld } from '../../../../src/entries/editor/view/drawn-world.js';
@@ -23,10 +23,12 @@ const WITH_HQ: TerrainEntities = { ...NONE, buildings: [{ name: 'hq', level: 0, 
 /** A preview whose renderer keeps the ghost it was given and whose world shows what the test says. */
 function previewed(documents: { units: readonly Unit[] }) {
   const ghosts: (PlacementGhost | null)[] = [];
-  let listener: (shown: Pick<ShownWorld, 'entities'>) => void = () => {};
+  let shown: Pick<ShownWorld, 'entities' | 'edited'> = { entities: NONE, edited: new Set() };
+  let listener: (shown: Pick<ShownWorld, 'entities' | 'edited'>) => void = () => {};
   const preview = createUnitPreview({
     renderer: { updatePlacementGhost: (ghost) => ghosts.push(ghost), addViewMarks: () => {} },
     world: {
+      shown: () => shown,
       listen: (next) => {
         listener = next;
         return () => {};
@@ -39,7 +41,10 @@ function previewed(documents: { units: readonly Unit[] }) {
     plotAt: () => undefined,
     ownerColour: () => 0xff0000,
   });
-  const show = (entities: TerrainEntities | null) => listener({ entities });
+  const show = (entities: TerrainEntities | null, edited: ReadonlySet<UnitId> = new Set()) => {
+    shown = { entities, edited };
+    listener(shown);
+  };
   return { preview, ghosts, show };
 }
 
@@ -58,6 +63,18 @@ describe('the units shown before the world has them', () => {
     // An undo took the building away before its world was built.
     documents.units = [];
     show(NONE);
+    expect(ghosts.at(-1)).toBeNull();
+  });
+
+  it('lets a held unit go once the world shown draws it where it now stands, and holds none it draws already', () => {
+    const documents = { units: [HQ, WOMAN] };
+    const { preview, ghosts, show } = previewed(documents);
+    preview.hold([HQ, WOMAN]);
+    show(NONE, new Set([HQ.id]));
+    expect(ghosts.at(-1)).toBeNull();
+    expect(preview.heldAt(WOMAN.hx, WOMAN.hy)).toBe(1);
+    preview.hold([HQ]);
+    expect(preview.heldAt(HQ.hx, HQ.hy)).toBe(0);
     expect(ghosts.at(-1)).toBeNull();
   });
 

@@ -24,8 +24,8 @@ export interface BridgeDeps {
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle' | 'behind'>;
-  /** The world drawn now, whose light the tints are. */
-  readonly drawn: Pick<DrawnWorld, 'tintsChanged'>;
+  /** The world drawn now, whose light the tints are and over which the units are drawn. */
+  readonly drawn: Pick<DrawnWorld, 'tintsChanged' | 'unitsChanged'>;
   /** The map changed in a way the world is built from, for the first time since the last build was
    *  asked: the world the view shows lags the map. */
   readonly onWorldStale: () => void;
@@ -45,9 +45,9 @@ export interface BridgeDeps {
  * Draws the changes of the main map or the sub-map a view shows without loading the map again. What one task changed is on
  * the renderer before the next frame: the scene lanes of each changed box, one region redraw for the
  * boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
- * an edit's end needs waits for {@link ModelBridge.settle}: the shore waves on moved ground or where a
- * wave came or went, the ground's colours, the tone of grounded buildings, and the world, which the sim
- * builds again from the documents as they then stand.
+ * an edit's end needs waits for {@link ModelBridge.settle}: the units where the documents put them, the
+ * shore waves on moved ground or where a wave came or went, the ground's colours, the tone of grounded
+ * buildings, and the world, which the sim builds again from the documents as they then stand.
  */
 export interface ModelBridge {
   /** An edit ended: a stroke, a dialog's change, an undo or a redo. */
@@ -87,6 +87,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let objectsSince: NodeBox | null = null;
   /** Whether the world is to be built again from the documents. */
   let stale = false;
+  /** Whether the script's units changed since the last edit's end. */
+  let unitsEdited = false;
   /** The script of the view's scope as the last change left it. */
   let script = scopeOf(model, deps.subMap).script;
   let settling: Promise<void> = Promise.resolve();
@@ -175,6 +177,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         const next = scopeOf(model, deps.subMap).script;
         // The world never runs a rule, so a change of the rules alone leaves it as it is.
         if (world.behind() || !drawsSameWorld(script, next)) lag();
+        if (next.units !== script.units) unitsEdited = true;
         script = next;
         return;
       }
@@ -215,8 +218,19 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     deps.onGroundSettled(drawn);
   };
 
+  /** Draw the units as the documents hold them, after the task that ended the edit and before the
+   *  next frame, whatever an earlier edit's end still waits for. */
+  const drawUnits = (): void => {
+    if (!unitsEdited) return;
+    unitsEdited = false;
+    queueMicrotask(() => {
+      if (!disposed) deps.drawn.unitsChanged();
+    });
+  };
+
   return {
     settle() {
+      drawUnits();
       settling = settling.then(settle).catch((error: unknown) => {
         diag.warn('content', `an edit's end was not drawn (${String(error)})`);
       });

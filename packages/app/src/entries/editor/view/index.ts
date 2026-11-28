@@ -368,7 +368,7 @@ function mountMapView(
   const shellWorldOf = (shown: ShownWorld): ShellWorld => {
     const { script } = scope;
     return {
-      snapshot: shown.world.snapshot,
+      snapshot: shown.snapshot,
       hexes: shown.world.hexes,
       groundEdges: shown.world.groundEdges,
       hexNames: createHexNames({ ...scene.hexNaming(shown), words, graphicLabel: objects.graphicLabel }),
@@ -527,9 +527,10 @@ function mountMapView(
     onPlay: (back) => leave(targetSearch(matchStartEntry(back))),
     onScope: (next, notice, landing) => showScope(next, notice, landing ?? null),
   });
-  const stopWorld = world.listen((shown) => {
+  const stopWorld = world.listen((shown, rebuilt) => {
     shellWorld = shellWorldOf(shown);
-    shell.worldShown();
+    if (rebuilt) shell.worldShown();
+    else shell.unitsShown();
   });
   // Once the shell is up, the session's edits settle this view.
   session.show({
@@ -537,7 +538,7 @@ function mountMapView(
     idle: bridge.idle,
     drawn: bridge.drawn,
     unitsAt: (hx, hy) => ({
-      entities: unitEntitiesAt(world.shown().world.snapshot, hx, hy),
+      entities: unitEntitiesAt(world.shown().snapshot, hx, hy),
       held: units.heldAt(hx, hy),
     }),
   });
@@ -604,7 +605,7 @@ function mountMapView(
     app,
     renderer,
     camera,
-    world: () => world.shown().world.snapshot,
+    world: () => world.shown().snapshot,
     signal: lifetime.signal,
     drawn: shell.mapShown,
     afterFrame: () => {

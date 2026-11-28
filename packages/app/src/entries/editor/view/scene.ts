@@ -1,5 +1,10 @@
 import { type ContentSet, HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundView, type LoweredScript, type SubMapId } from '@open-northland/data/map-format';
+import {
+  groundView,
+  type LoweredScript,
+  type ScriptDocument,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
@@ -101,6 +106,13 @@ function loweredScript(model: MapModel, subMap: SubMapId | null, ir: ContentIr):
   }
 }
 
+/** A world built in the worker, with the request it was built from and the documents' units then. */
+interface BuiltWorld {
+  readonly world: EditorWorld;
+  readonly request: EditorWorldRequest;
+  readonly units: readonly ScriptDocument['units'][number][];
+}
+
 /** The world of the documents of the main map or sub-map `subMap` as they stand, built off the main
  *  thread; `onLater` takes every world after the first. */
 function startWorld(
@@ -108,16 +120,18 @@ function startWorld(
   subMap: SubMapId | null,
   ir: ContentIr,
   content: ContentSet | null,
-  onLater: (world: EditorWorld, request: EditorWorldRequest) => void,
+  onLater: (built: BuiltWorld) => void,
 ): {
   readonly host: EditorWorldHost;
-  readonly first: Promise<{ world: EditorWorld; request: EditorWorldRequest }>;
+  readonly first: Promise<BuiltWorld>;
 } {
   const terrain = createTerrainOutbox(model, subMap);
+  /** The units of the documents each request was read from. */
+  const unitsOf = new WeakMap<EditorWorldRequest, BuiltWorld['units']>();
   let settled = false;
-  let resolve: (first: { world: EditorWorld; request: EditorWorldRequest }) => void = () => undefined;
+  let resolve: (first: BuiltWorld) => void = () => undefined;
   let reject: (error: Error) => void = () => undefined;
-  const first = new Promise<{ world: EditorWorld; request: EditorWorldRequest }>((onWorld, onError) => {
+  const first = new Promise<BuiltWorld>((onWorld, onError) => {
     resolve = onWorld;
     reject = onError;
   });
@@ -128,15 +142,18 @@ function startWorld(
     content,
     read() {
       const lowered = loweredScript(model, subMap, ir);
-      return {
+      const request = {
         terrain: terrain.take(),
         script: lowered?.script ?? null,
         entities: lowered?.entities ?? null,
       };
+      unitsOf.set(request, scopeOf(model, subMap).script.units);
+      return request;
     },
     onWorld(world, request) {
-      if (settled) onLater(world, request);
-      else resolve({ world, request });
+      const built = { world, request, units: unitsOf.get(request) ?? [] };
+      if (settled) onLater(built);
+      else resolve(built);
       settled = true;
     },
     onFailure(error) {
@@ -180,8 +197,8 @@ export async function buildMapScene(
   const content = realContent?.content ?? null;
   const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
-  const { host, first } = startWorld(model, subMap, ir, content, (world, request) =>
-    drawn?.show(world, request),
+  const { host, first } = startWorld(model, subMap, ir, content, ({ world, request, units }) =>
+    drawn?.show(world, request, units),
   );
   let built = false;
   try {
@@ -205,7 +222,10 @@ export async function buildMapScene(
       return null;
     }
     await boot.begin('world');
-    const [{ world, request }, strings] = await Promise.all([first, loadGuiStrings(localeParam(params))]);
+    const [{ world, request, units }, strings] = await Promise.all([
+      first,
+      loadGuiStrings(localeParam(params)),
+    ]);
     const scriptNow = () => (drawn === null ? request.script : drawn.shown().script);
     const renderer = await createWorldRenderer(app, params, bodies.sheet, (player) =>
       playerColour(scriptNow(), player),
@@ -254,9 +274,22 @@ export async function buildMapScene(
       diag.warn('content', `map objects unavailable, bare ground fallback: ${String(err)}`);
     }
     drawn = createDrawnWorld(
-      { renderer, terrain, elevation, landscape, bodies, ir, content, pack, params },
+      {
+        renderer,
+        terrain,
+        elevation,
+        landscape,
+        bodies,
+        ir,
+        content,
+        pack,
+        params,
+        units: () => scopeOf(model, subMap).script.units,
+        lowered: () => loweredScript(model, subMap, ir)?.entities ?? null,
+      },
       world,
       request,
+      units,
     );
     const materials = groundMaterials(ir);
     const naming = content ?? sandboxContent();
@@ -277,7 +310,7 @@ export async function buildMapScene(
       content: naming,
       uiString,
       hexNaming: (shown) => ({
-        world: shown.world.snapshot,
+        world: shown.snapshot,
         resourceGoods: shown.world.resourceGoods,
         resourceGraphics: shown.world.resourceGraphics,
         content: naming,
