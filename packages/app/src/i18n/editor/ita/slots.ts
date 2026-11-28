@@ -41,7 +41,7 @@ export const slots = {
   doneAtStart: {
     noConditions: 'non ha condizioni: il gioco la considera soddisfatta subito',
     noneOf: 'aspetta «nessuna delle condizioni»: il gioco la considera soddisfatta subito',
-    skipped: 'è saltata nel gioco: il gioco la considera soddisfatta subito',
+    skipped: 'è esclusa dalla partita: il gioco la considera soddisfatta subito',
   },
   openPlace: 'Mostra nella scheda Luoghi',
   openGroup: 'Mostra nella scheda Gruppi',
@@ -53,7 +53,7 @@ export const slots = {
   soundId: 'n. {id}',
   soundSilent: 'Nel gioco questo suono è muto: i dati non gli danno una registrazione.',
   textNote: 'Le traduzioni si aggiungono nella fase «Testi e file».',
-  presets: 'Insiemi pronti',
+  presets: 'Modelli pronti',
   timeNote:
     'Minuti e secondi, per esempio 10:00. Vanno bene anche i soli secondi (600). 0 vuol dire subito, al prossimo controllo delle regole.',
   rangeNote: 'In esagoni, come li contano le regole e «Posizione». Da 0 a {max}.',
