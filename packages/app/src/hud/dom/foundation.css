@@ -5638,6 +5638,11 @@ body.on-drag-scroll.on-drag-scroll-free * {
     inset 0 -2px 3px #0007,
     0 2px 3px #000a;
 }
+/* The button's own display beats the browser's [hidden] rule, as for the menu and the notice
+   below — without this, the icon would stand visible while the option hides it. */
+.on-hud .on-book__translate[hidden] {
+  display: none;
+}
 .on-hud .on-book__translate:hover,
 .on-hud .on-book__translate[aria-expanded="true"] {
   opacity: 1;
