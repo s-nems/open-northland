@@ -111,7 +111,7 @@ export const planWords = {
     modules: 'Cosa fa il computer da solo',
     moduleNames: {
       collectResources: 'risorse',
-      guideBuild: 'segnavia',
+      guideBuild: 'cartelli indicatori',
       homeExpansion: 'case',
       houseBuild: 'costruzione',
       houseUpgrade: 'ampliamento',
