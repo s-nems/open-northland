@@ -6,6 +6,7 @@ import {
   mirrorUnits,
   parseMapSize,
   parseParts,
+  parseWindows,
   strokePath,
   strokeSummary,
   unitEditSummary,
@@ -169,6 +170,18 @@ test('the parts of a run are all of them unless some are named, in their order',
   assert.deepEqual(parseParts(undefined), ['windows', 'unitEdit', 'strokes', 'placing']);
   assert.deepEqual(parseParts('strokes, windows'), ['windows', 'strokes']);
   assert.throws(() => parseParts('stamps'), /ON_BENCH_EDITOR_PARTS/);
+});
+
+test('the windows of a run are all of them unless some are named, in their order', () => {
+  assert.deepEqual(
+    parseWindows(undefined).map(([name]) => name),
+    Object.keys(WINDOWS),
+  );
+  assert.deepEqual(
+    parseWindows('panWideHeights, wide').map(([name]) => name),
+    ['wide', 'panWideHeights'],
+  );
+  assert.throws(() => parseWindows('heights'), /ON_BENCH_EDITOR_WINDOWS/);
 });
 
 test('a diagonal path ends on its far corner in even steps', () => {

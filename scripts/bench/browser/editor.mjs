@@ -24,13 +24,13 @@ import {
   PLACING,
   parseMapSize,
   parseParts,
+  parseWindows,
   placingSummary,
   STROKE,
   strokePath,
   strokeSummary,
   UNIT_EDIT,
   unitEditSummary,
-  WINDOWS,
 } from './editor-plan.mjs';
 
 const [mapId, origin, output = 'bench-out/editor', secondsText = '15'] = process.argv.slice(2);
@@ -40,6 +40,7 @@ const seconds = Number(secondsText);
 if (!Number.isFinite(seconds) || seconds < 1) throw new Error('window seconds must be positive');
 const size = parseMapSize(process.env.ON_BENCH_EDITOR_SIZE);
 const parts = parseParts(process.env.ON_BENCH_EDITOR_PARTS);
+const windows = parseWindows(process.env.ON_BENCH_EDITOR_WINDOWS);
 const url = new URL(origin);
 if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Origin must be an HTTP development server');
 /** Unmeasured settling once the view shows: first draws, texture binds, the weather's first fall. */
@@ -576,11 +577,13 @@ try {
   await page.goto(url.origin);
   const { zooms, hardware } = await page.evaluate(async () => {
     const { EDITOR_ZOOM_RANGE } = await import('/src/entries/editor/view/camera.ts');
-    const { GRID_FROM_ZOOM } = await import('/src/entries/editor/layers/catalogue.ts');
+    const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM } = await import(
+      '/src/entries/editor/layers/catalogue.ts'
+    );
     const gl = document.createElement('canvas').getContext('webgl2');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
     return {
-      zooms: { farthest: EDITOR_ZOOM_RANGE.min, hexes: GRID_FROM_ZOOM },
+      zooms: { farthest: EDITOR_ZOOM_RANGE.min, hexes: GRID_FROM_ZOOM, numbers: HEIGHT_NUMBERS_FROM_ZOOM },
       hardware: {
         userAgent: navigator.userAgent,
         hardwareConcurrency: navigator.hardwareConcurrency,
@@ -589,7 +592,7 @@ try {
     };
   });
   metadata.hardware = hardware;
-  for (const [name, spec] of parts.includes('windows') ? Object.entries(WINDOWS) : []) {
+  for (const [name, spec] of parts.includes('windows') ? windows : []) {
     metadata.reports.push(await measureWindow(page, cdp, name, spec, zooms));
     await writeReport();
   }

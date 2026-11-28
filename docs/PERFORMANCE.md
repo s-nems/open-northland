@@ -453,7 +453,10 @@ intervals. `wide` opens at the editor's farthest zoom under a whole-map snowfall
 switch view bar layers on: `wideHexes` „Chodzenie i budowa” and „Właściciele” there, `takenHexes` those
 and „Zajęte hexy” at 35 %, from which the outlines and marks draw and draw the most hexes, and
 `closeHexes` all three at 100 %. `panWideHexes` and `panTakenHexes` hold the arrow keys, 1.5 s each way,
-so the layers draw again whenever the view leaves the part they drew. `report.md` gives
+so the layers draw again whenever the view leaves the part they drew; `panWideHeights` and
+`panNumberedHeights` pan likewise with „Wysokości” on, at the farthest zoom and at 150 %, from which it
+numbers its cells. `ON_BENCH_EDITOR_WINDOWS` names the windows to measure, comma-separated; unset
+measures all. `report.md` gives
 each window's RAF quantiles beside the editor's design target for its 95th percentile, the page
 thread's task milliseconds per frame (Chromium's `TaskDuration`) and how long the map took to open.
 The load gate, the hidden-tab check and browser errors invalidate a window as in `bench:browser`, and

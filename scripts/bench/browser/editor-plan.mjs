@@ -7,7 +7,9 @@ import { quantile } from './gpu-plan.mjs';
  * middle, as the editor does, at the farthest zoom and under a snowfall over the whole map. The `hexes`
  * windows add the hex layers there, at the zoom from which „Zajęte hexy” and the marks draw (`hexes`, the
  * most hexes they draw) and at 100 %; a panning window holds the arrow keys, so the layers draw again
- * as the view leaves what they drew. Each is held to the same target.
+ * as the view leaves what they drew. The `heights` windows pan with „Wysokości” on, at the farthest
+ * zoom, where its wash covers the most cells, and at the zoom from which it numbers them (`numbers`).
+ * Each is held to the same target.
  */
 const HEX_LAYERS = ['walk', 'occupied', 'owners'];
 export const WINDOWS = {
@@ -17,7 +19,21 @@ export const WINDOWS = {
   closeHexes: { zoom: 1, weather: 'snow', layers: HEX_LAYERS, pan: false, targetP95Ms: 20 },
   panWideHexes: { zoom: 'farthest', weather: 'snow', layers: ['walk', 'owners'], pan: true, targetP95Ms: 20 },
   panTakenHexes: { zoom: 'hexes', weather: 'snow', layers: HEX_LAYERS, pan: true, targetP95Ms: 20 },
+  panWideHeights: { zoom: 'farthest', weather: 'snow', layers: ['heights'], pan: true, targetP95Ms: 20 },
+  panNumberedHeights: { zoom: 'numbers', weather: 'snow', layers: ['heights'], pan: true, targetP95Ms: 20 },
 };
+
+/** `ON_BENCH_EDITOR_WINDOWS`: the windows to measure, comma-separated, as `[name, window]` pairs in the
+ *  run's order; every window when unset. */
+export function parseWindows(text) {
+  const names = Object.keys(WINDOWS);
+  if (text === undefined || text === '') return Object.entries(WINDOWS);
+  const asked = text.split(',').map((name) => name.trim());
+  const unknown = asked.filter((name) => !names.includes(name));
+  if (unknown.length > 0)
+    throw new Error(`ON_BENCH_EDITOR_WINDOWS takes ${names.join(', ')}, not '${unknown.join(', ')}'`);
+  return Object.entries(WINDOWS).filter(([name]) => asked.includes(name));
+}
 
 /**
  * The unit edit row: the map's first building moved `byNodes` nodes east and back, `moves` times, each
