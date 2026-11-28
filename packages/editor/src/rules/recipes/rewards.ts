@@ -6,7 +6,7 @@ import type { PlaceChoice, RecipeWriter } from './writer.js';
 const NO_TRAITS = 0;
 const NO_GROUP = 'untagged';
 
-/** What a seat gets for an objective met or a tribute paid (RULES.md section 5, recipes 4 and 5): goods
+/** What a seat gets for an objective met or a tribute paid: goods
  *  into its warehouses, men at a point, the unlock of a building, or a revealed area. */
 export type Reward =
   | { readonly kind: 'goods'; readonly good: string; readonly amount: number }

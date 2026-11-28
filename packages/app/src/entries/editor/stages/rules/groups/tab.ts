@@ -21,7 +21,7 @@ import { createThingTab, listChange, refusalText, type ThingChange, type ThingTa
 import type { UseCandidate } from '../uses.js';
 import { createGroupForm } from './form.js';
 
-/** The kinds in the tab's order (UI.md "Points, areas, groups, recipes"). */
+/** The kinds in the tab's order. */
 const KINDS: readonly GroupKind[] = ['people', 'buildings', 'vehicles', 'animals'];
 const NO_MEMBERS: readonly Unit[] = [];
 
@@ -76,7 +76,7 @@ function memberChange(
 }
 
 /**
- * The „Grupy” tab (UI.md "Points, areas, groups, recipes"): the groups of the main map by kind, each list
+ * The „Grupy” tab: the groups of the main map by kind, each list
  * with „Dodaj”, which makes a group at once under a free name, and per row the name, how many the map
  * places in it and „14 reguł” or „bez reguł”; the chosen one's form beside them.
  */

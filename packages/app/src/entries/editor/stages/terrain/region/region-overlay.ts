@@ -131,7 +131,7 @@ function createBadge(): Badge {
 }
 
 /**
- * The region tool's marks over the map (UI.md "Teren", „Zaznacz”): a gold frame round the selected
+ * The region tool's marks over the map: a gold frame round the selected
  * cells on the ground, and the clipboard's ghost, its ground in flat colours at its own heights with
  * a mark on each object and unit, a frame round it and a word under the pointer, red where a click
  * pastes nothing. The ghost draws only the part of the region the view shows; moving it moves its

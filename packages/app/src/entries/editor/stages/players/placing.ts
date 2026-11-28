@@ -30,7 +30,7 @@ import { contentName, type PlayersView, personName, seatName, seatText } from '.
 
 type Unit = ScriptDocument['units'][number];
 
-/** Where the seats' starts are placed and moved from the stage (UI.md "Placing a start"). */
+/** Where the seats' starts are placed and moved from the stage. */
 export interface StartPlacing {
   /** Arm the map for `seat`'s start: „Postaw start” while it has none, „Przestaw” once it has. */
   arm(seat: Seat): void;

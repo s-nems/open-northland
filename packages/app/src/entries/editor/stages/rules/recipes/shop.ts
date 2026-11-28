@@ -21,7 +21,7 @@ import type { RecipeView } from './view.js';
 
 /** Editor design value: a good the price asks for starts at fifty. */
 const DEFAULT_PRICE = 50;
-/** A good the price asks none of asks nothing (RULES.md section 3 "Amount 0"). */
+/** A good the price asks none of asks nothing. */
 const LEAST_PRICE = 1;
 const ONCE = 'once';
 const ALWAYS = 'always';
@@ -35,7 +35,7 @@ interface Draft {
   repeat: boolean;
 }
 
-/** „Sklep: trybut za nagrodę” (RULES.md section 5, recipe 5): who pays whom, the tribute's text and
+/** „Sklep: trybut za nagrodę”: who pays whom, the tribute's text and
  *  price, the reward and whether the shop opens again. */
 export function createShopForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

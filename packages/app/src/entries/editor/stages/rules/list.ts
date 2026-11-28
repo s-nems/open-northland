@@ -30,7 +30,7 @@ import type { ShortForm, ShortPiece } from './short.js';
  *  from {@link TWO_LINES_FROM_PX} shows its whole sentence in up to two more lines. */
 const ONE_LINE: ItemHeights = { folder: 34, rule: 32 };
 const TWO_LINES: ItemHeights = { folder: 34, rule: 66 };
-/** UI.md "Rule list": rows take more lines from this window width. */
+/** Rows take two lines from this window width. */
 const TWO_LINES_FROM_PX = 1800;
 /** Lines drawn beyond each edge of the view, in design px, so a scroll shows no gap before the next
  *  draw. */
@@ -134,7 +134,7 @@ const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.fo
 const isFolder = (item: ListItem): boolean => item.kind === 'folder';
 
 /**
- * The virtual rule list (UI.md "Rule list", RULES.md section 8): folders in run order with sticky
+ * The virtual rule list: folders in run order with sticky
  * headings, a rule a row. Only the lines in view and a margin around them are in the document, laid
  * out at fixed heights, so a list of the largest script draws as fast as a short one; the line the
  * keyboard stands on stays in the document while it is scrolled away. The list is one tab stop: once
@@ -518,7 +518,7 @@ export function createRuleList(
     draw(true);
     controls.get(focusKey)?.focus({ preventScroll: true });
   };
-  // A line the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A line the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(lines);
   lines.addEventListener('keydown', (event) => {
     // A folder's name field keeps its own keys.

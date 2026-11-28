@@ -62,7 +62,7 @@ export interface RulePart {
 }
 
 /**
- * „Cele misji” (UI.md "Opened rule"): „Pokaż w celach misji” and, while it is on or the rule has a
+ * „Cele misji”: „Pokaż w celach misji” and, while it is on or the rule has a
  * text there, the objective's text in the map's required language, written with the rule as one undo
  * step; a text the map has no id left for is refused with a note under the field, an emptied one says
  * where it went, and a text the objectives do not show waits dimmed and says so. A text other places
@@ -194,7 +194,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
 }
 
 /**
- * „Powiązania” (UI.md "Opened rule"): the rules that switch rule `id` on or off, show it among the
+ * „Powiązania”: the rules that switch rule `id` on or off, show it among the
  * objectives or wait for it, each a link that opens it, then „Używa:” with its places and groups, each
  * a link to its form. It is drawn anew only when what it says changed.
  */

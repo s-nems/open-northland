@@ -13,7 +13,7 @@ import { groundKindAt, type LatticeNode, nodeIndex, onLattice } from './nodes.js
 type Unit = ScriptDocument['units'][number];
 type AnimalUnit = Extract<Unit, { readonly kind: 'animal' }>;
 
-/** „Ile zwierząt w stadzie” (UI.md "Options"): 1 to 20 animals, 4 unless the author picks another.
+/** „Ile zwierząt w stadzie”: 1 to 20 animals, 4 unless the author picks another.
  *  Editor design values. */
 export const HERD_SIZE = { least: 1, most: 20, initial: 4 } as const;
 

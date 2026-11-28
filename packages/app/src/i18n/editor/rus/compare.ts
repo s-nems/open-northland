@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** Слова «Porównanie startów» на этапе Gracze (UI.md "Porównanie startów"). */
+/** Слова «Porównanie startów» на этапе Gracze. */
 export const compareWords = {
   open: 'Сравнение стартов',
   title: 'Сравнение стартов',

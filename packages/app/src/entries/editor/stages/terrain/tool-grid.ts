@@ -66,7 +66,7 @@ export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: 
     }
     return null;
   };
-  // A tile the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A tile the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(grid);
   grid.addEventListener('keydown', (event) => {
     const focused = event.target instanceof HTMLElement ? event.target.dataset.tool : undefined;

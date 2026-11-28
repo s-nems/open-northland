@@ -1,6 +1,6 @@
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 
-/** How long a toast stands (UI.md "Toasts and the trail"), in ms, and one that carries actions.
+/** How long a toast stands, in ms, and one that carries actions.
  *  Editor design values. */
 export const TOAST_MS = 4200;
 const ACTION_TOAST_MS = 7000;

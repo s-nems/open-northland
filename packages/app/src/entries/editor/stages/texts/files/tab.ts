@@ -19,11 +19,11 @@ import type { PendingUpload } from './session.js';
 import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
 import './files.css';
 
-/** From this share of the cap the budget bar warns, an editor design value (UI.md „Pliki”). */
+/** From this share of the cap the budget bar warns, an editor design value. */
 const BUDGET_WARN_SHARE = 0.85;
 const PERCENT = 100;
 
-/** What a picker offers for each kind of upload (UI.md „Obsługiwane pliki”); the content decides
+/** What a picker offers for each kind of upload; the content decides
  *  what a file is, never this list. */
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/bmp', 'image/webp'];
 const RECORDING_TYPES = ['audio/*', '.wav', '.mp3', '.m4a', '.flac', '.ogg', '.opus', '.webm'];
@@ -142,7 +142,7 @@ function createMeter(): { readonly root: HTMLElement; show(view: MeterView): voi
 }
 
 /**
- * The tab „Pliki” (UI.md „Pliki”): the budget of the map's files and their count against the
+ * The tab „Pliki”: the budget of the map's files and their count against the
  * format's caps, what a room sends a joining player against the relay's limit, the drop area with
  * „Dodaj plik”, what it takes and how many files convert, the last batch's refusals, and the table
  * of the map's files with where each is used and what can be done with it. A recording that converts

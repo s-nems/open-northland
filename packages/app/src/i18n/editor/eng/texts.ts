@@ -50,7 +50,7 @@ export const texts = {
     chs: 'in Simplified Chinese',
     cht: 'in Traditional Chinese',
   },
-  /** The language bar (UI.md "Language bar"). */
+  /** The language bar. */
   languages: {
     label: 'Languages of the map',
     required: 'required',
@@ -86,7 +86,7 @@ export const texts = {
   },
   tabsLabel: 'Parts of the texts and files',
   tabs: { map: 'Map', ruleTexts: 'Rule texts', pages: 'Briefings', files: 'Files' },
-  /** The tab „Odprawy” (UI.md). */
+  /** The tab „Odprawy”. */
   pages: {
     listLabel: 'Briefing pages',
     newPage: 'New page',
@@ -246,7 +246,7 @@ export const texts = {
       confirm: 'Delete page',
     },
   },
-  /** The tab „Mapa” (UI.md). */
+  /** The tab „Mapa”. */
   map: {
     kind: 'Map kind',
     kinds: { skirmish: 'Skirmish', scenario: 'Scenario' },
@@ -328,7 +328,7 @@ export const texts = {
     musicNoSegment: 'The game has no piece to listen to under this number.',
     clipped: 'The text was longer than the map holds there and was cut.',
   },
-  /** The tab „Pliki” and the file slot of the other tabs (UI.md). */
+  /** The tab „Pliki” and the file slot of the other tabs. */
   files: {
     budget: 'Files: {used} of {max}',
     budgetLabel: "Space the map's files take",
@@ -454,7 +454,7 @@ export const texts = {
       converting: 'Converting…',
     },
   },
-  /** The tab „Teksty reguł” (UI.md). */
+  /** The tab „Teksty reguł”. */
   table: {
     search: 'Search texts and rule names',
     searchLabel: 'Search the texts',

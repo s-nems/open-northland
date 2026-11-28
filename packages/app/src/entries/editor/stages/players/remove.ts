@@ -6,7 +6,7 @@ import { groupTitle, noteLine, type PlayersContext, ruleName } from './context.j
 import { askFirst } from './start-asks.js';
 import { seatText } from './view.js';
 
-/** How many rules the question names before it counts the rest (UI.md "Deleting"). An editor design
+/** How many rules the question names before it counts the rest. An editor design
  *  value. */
 const SHOWN_RULES = 8;
 
@@ -32,7 +32,7 @@ function losesMore(lost: SeatLosses, named: boolean): boolean {
 }
 
 /**
- * Delete player `seat` (UI.md "Deleting") as one step. A player that holds anything besides its row,
+ * Delete player `seat` as one step. A player that holds anything besides its row,
  * its attitudes and its colour's name is deleted only once the author says so: the question names, with
  * counts, its units, walls and gates, the links and groups they take, its offers, papers, bans and
  * plan, the add-ons that lose it, and up to {@link SHOWN_RULES} rules whose fields go empty. `done`

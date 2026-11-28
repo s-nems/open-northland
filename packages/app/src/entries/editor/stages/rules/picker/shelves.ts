@@ -19,8 +19,8 @@ export interface ShelfView {
   readonly entries: readonly CatalogueEntry[];
 }
 
-/** The shelves of `table` with what each holds (UI.md "Picker"): „Najczęstsze” first, then each
- *  category that holds an entry of the table, in RULES.md order, then „Wszystkie”. */
+/** The shelves of `table` with what each holds: „Najczęstsze” first, then each
+ *  category that holds an entry of the table, in {@link RULE_CATEGORIES} order, then „Wszystkie”. */
 export function shelvesOf(table: PickerTable): readonly ShelfView[] {
   const all = catalogueEntries(table);
   const categories = RULE_CATEGORIES.map((category) => ({

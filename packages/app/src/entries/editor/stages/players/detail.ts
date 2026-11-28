@@ -45,7 +45,7 @@ export interface SeatDetail {
 }
 
 /**
- * The start detail of the selected player (UI.md "Start detail"): for a closed player first the note
+ * The start detail of the selected player: for a closed player first the note
  * that says what it holds and „Otwórz gracza”, then its start with its kit, people, buildings and
  * stock, its papers, its map bans, the copy of its start to the others, the trade offers of its
  * buildings and „Dla wprawnych”, which opens by itself while one of its switches is on.
@@ -112,7 +112,7 @@ export function createSeatDetail(
   write(neverDies.note, own.advanced.neverDiesNote);
   advanced.append(summary, neverDies.row, hidden.row);
 
-  // „Komputer” (UI.md "Start detail"): the way into the plan, or why there is none.
+  // „Komputer”: the way into the plan, or why there is none.
   const planWords = ctx.words.players.plan;
   const computer = element('section', 'editor-players__computer');
   const computerNote = noteLine('');

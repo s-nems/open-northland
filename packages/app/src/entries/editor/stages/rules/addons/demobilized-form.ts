@@ -10,7 +10,7 @@ import { section } from './parts.js';
 type Demobilized = NonNullable<ScriptDocument['modules']['demobilizedStart']>;
 
 /**
- * The „Start bez wojska” form (RULES.md section 7): its switch, and which seats the computer runs on
+ * The „Start bez wojska” form: its switch, and which seats the computer runs on
  * this map, whose soldiers the game makes civilians at match start (`sim` `map-escalation/demobilize.ts`).
  */
 export function createDemobilizedForm(deps: AddonFormDeps): AddonForm {

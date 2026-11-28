@@ -23,7 +23,7 @@ export interface SeveralLoadedDeps {
 }
 
 /**
- * „Wczytano 2 z 3 map” (UI.md "Loading an original-format map", step 4): every map of the file or
+ * „Wczytano 2 z 3 map”: every map of the file or
  * folder, one the library took with how much of it did not carry over or changed, and whether the
  * game would refuse it, and one it did not with a dashed edge and why. What each conversion left out
  * is told in full when its map first opens.

@@ -111,7 +111,7 @@ const CTRL_STEPS: Readonly<Record<string, readonly [rows: number, items: number]
 };
 
 /**
- * The table of „Teksty reguł” (UI.md "Tab „Teksty reguł”"): a row per text with „Gdzie”, the required
+ * The table of „Teksty reguł”: a row per text with „Gdzie”, the required
  * language and the second one, edited in place. Only the rows in view are in the document, at a fixed
  * height, so the largest table draws as fast as a short one; a row whose cell holds the keyboard stays
  * while it is scrolled away, with what the author typed.

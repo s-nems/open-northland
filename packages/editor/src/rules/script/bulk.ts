@@ -20,7 +20,7 @@ import { replaceReferents } from './references.js';
 import { pausable, repeatTimes } from './repeat.js';
 import { folderAt, rewritten, ruleEdit, withRules, withSetting } from './rules.js';
 
-// The edits of the rule list's bulk selection (UI.md "Rule list"): each is one undo step over every
+// The edits of the rule list's bulk selection: each is one undo step over every
 // selected rule, its name counting them.
 
 const counted = (ids: readonly RuleId[]) => ({ count: new Set(ids).size });

@@ -1,8 +1,6 @@
 # Map format
 
-The documents a map consists of, as the game loads them and the editor saves them. The editor's
-[RULES.md](../design/map-editor/RULES.md) holds the rule vocabulary, and its
-[UI.md](../design/map-editor/UI.md) the interface the sections below name.
+The documents a map consists of, as the game loads them and the editor saves them.
 
 ## Status and scope
 
@@ -284,12 +282,12 @@ interface TerrainDocument {
   in the content. The editor's „Podłoże” palette offers 22 of the 30: the 21 land
   materials and void (`misc`); „Woda” writes `water shallow` and `water 2x2`. The six others
   (`mountain all`, `sand`, `water all`, `water bright`, `road all`, `house all`) are valid in a
-  document and kept on import and on save, and no editor tool writes them (UI.md "Teren"). The game never reads the materials lane; an unknown name only warns and
+  document and kept on import and on save, and no editor tool writes them. The game never reads the materials lane; an unknown name only warns and
   the editor infers the material again from the patterns. Two editor rules complete the triangle
   rule: a corner that lies off the map does not count, so a triangle at the map's edge follows its
   corners on the map; and a material name the content lacks ranks as void, the lowest.
 - `picks`: the cells whose transition overlays the author chose with "Popraw pole". With "Chroń ręcznie
-  poprawione pola" on, the default (UI.md "Teren"), a stroke leaves a picked cell's `transitions` and
+  poprawione pola" on, the default, a stroke leaves a picked cell's `transitions` and
   `shade` values alone, also when it paints next to it, and the cell stays in `picks`; the stroke still
   writes the cell's material and height when the brush covers its vertex. With it off, a stroke that
   touches the cell or one of its neighbours recomputes the cell and drops it from `picks`. A cell's
@@ -380,7 +378,7 @@ characters; the editor offers 64.
   largest such sets as „Drużyna 1”, „Drużyna 2” and so on, in order of their lowest seat, and a seat in
   no such set as „bez drużyny”.
 - `relationLocks`: unordered pairs, `a < b`, at most one row per `(kind, a, b)`. A team in the editor
-  writes no lock; „zablokowany” in UI.md means the editor's grid keeps a team pair at „przyjazny”.
+  writes no lock; „zablokowany” in the editor's grid keeps a team pair at „przyjazny”.
   `noFirstSeenMessage` is the `[playermisc]` `noseenfirstmessage <a> <b>` row: every one of the 476
   corpus lines names two seats, so it is a pair and not a seat flag. Original behavior, unconfirmed
   against the running original: the row silences the first-sighting message between the two seats in
@@ -425,7 +423,7 @@ The lobby reads `type` and the seat's `offers` row exactly as it does today (`ma
   and the machine is allowed (the lobby's „Komputer”); otherwise it stays idle in a room, and the
   single-player lobby still fills it with the computer when the machine is allowed.
 
-The editor's control words (UI.md "Gracze i starty") are written as follows; the lobby column is what
+The editor's control words of a seat are written as follows; the lobby column is what
 the game's lobby then shows for the seat:
 
 | Control | On | Written as | Lobby shows |
@@ -606,7 +604,7 @@ path, so the map is a draft until every field is filled. Deleting a seat, place,
 tribute or signal that lines name sets those fields to `null`. The format schema is generated from
 the same tables, so the decoder and the format cannot drift.
 
-A part RULES.md shows as optional (`[grupa: …]`, `[plemię: …]`, `[zachowanie: …]`) is a field holding
+A part a rule's sentence shows as optional (`[grupa: …]`, `[plemię: …]`, `[zachowanie: …]`) is a field holding
 its neutral value, and the sentence hides it while it does:
 
 | Field | Neutral value |
@@ -619,7 +617,7 @@ its neutral value, and the sentence hides it while it does:
 | `job` of `SetAnimal` (the animal's age) | `'adult_animal'` |
 | `step` of `SetMapAreaMarker`, `SetMapAreaMarkerMagic` | 1 |
 | `second` of the `InfoCount*` results | 0 |
-| a boolean that adds words (`[w obie strony]` is not a field, see RULES.md) | `false` |
+| a boolean that adds words (`[w obie strony]` is not a field: the editor writes two lines) | `false` |
 
 | Parameter kind | Stored field | Stored value | Lowered tokens |
 | --- | --- | --- | --- |
@@ -639,7 +637,7 @@ its neutral value, and the sentence hides it while it does:
 | `behaviourFlags` | `behaviour` | 32-bit mask | decimal |
 | `builtFlag`, `captainFlag`, `replayFlag`, `flag` | `built`, `withCaptain`, `replay`, `flag` | boolean | 1 or 0 |
 | `seconds` | `seconds` | seconds, 0..2147483647 | decimal |
-| `amount`, `level`, `soundId`, `index`, `extra` | `amount`, `level`, `sound`, `index`, `extra` | 32-bit signed integer; the editor offers 0..2147483647 and RULES.md section 4 narrows it per slot | decimal |
+| `amount`, `level`, `soundId`, `index`, `extra` | `amount`, `level`, `sound`, `index`, `extra` | 32-bit signed integer; the editor offers 0..2147483647 and narrows it per slot | decimal |
 
 Some opcodes use a generic kind for something else. Their stored fields are renamed and retyped:
 
@@ -659,7 +657,7 @@ Some opcodes use a generic kind for something else. Their stored fields are rena
 | `AllowMap`, `CloseMap` | `map` | the `{ campaign, mission }` form only |
 
 `tint`, `chestKinds`, `film`, `step`, `slot`, `density`, `level`, `second` and `sound` hold a 32-bit
-signed integer, as the game reads them; the editor narrows each (RULES.md section 4).
+signed integer, as the game reads them; the editor narrows each.
 
 Three lines as the original writes them, as stored, and lowered:
 
@@ -736,7 +734,7 @@ type AiTask =
   civilian men.
 - Numbers: `unitLimit` 0..2147483647 except 80, which is the absent field's meaning
   (`MAP_AI_DEFAULT_UNIT_LIMIT`, `packages/data/src/schema/maps/script.ts`); `maxUnitLimit` 1..2147483647; `priority` 0..2147483647; `min`, `max` and
-  `count` 0..2147483647; ticks 0..2147483647. The editor offers narrower ranges (RULES.md section 6).
+  `count` 0..2147483647; ticks 0..2147483647. The editor offers narrower ranges.
 
 A condition's `slot` is its identity within the seat, unique 0..99, because the game addresses it by
 that number (`SetExternalFlag` writes slot `n` directly). Times are ticks, as the loader converts
@@ -807,7 +805,7 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 - A language added to `LANGUAGES` bumps `MAP_FORMAT_VERSION`: a record keyed by language is strict and
   refuses a key it does not know.
 - `language` of a new map is the editor's interface language; a converted map takes the first source
-  language with texts. The first version offers no way to change it (UI.md "Teksty i pliki").
+  language with texts. The editor offers no way to change it.
 - **Frozen fields**: `header`, `identity.id`, `identity.saved.release` and `title` keep their shape in
   every version, so a game can list a map of a newer version as "made with release X"; a converted
   original has no `saved` and lists as made with a newer release. A reader of the
@@ -885,7 +883,7 @@ title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`. T
 but for those words; a `text` holds no empty line. It gives a page a language it lacks as a copy of
 another language's blocks whose `text`s are empty, which the book passes over.
 
-A page's `label` is the name the author and the rules see (RULES.md `{page}`); the player never sees
+A page's `label` is the name the author and the rules' `{page}` slot see; the player never sees
 it. The editor writes one layout: `title`, then `picture` when set, then `body`, then `voice` when set,
 with no `blank` blocks; it reads any block order a later version or hand edit writes.
 
@@ -1081,16 +1079,16 @@ The loader checks in this order and stops at the first stage that refuses:
 
 Refused at any of these stages: the map does not play; the game lists it greyed out with the first
 reason and the editor opens it as a draft. These refusals are exactly the editor's „Blokuje grę”
-rows, and they are exactly what stops „Zagraj” (UI.md "Sprawdzenie"). Warnings never stop a load; the game logs them and the
+rows, and they are exactly what stops „Zagraj”. Warnings never stop a load; the game logs them and the
 editor's check list shows them: raw lines, a missing main-language text, an unreferenced asset, an
 unknown material name, a stale intended mark, a dangling `ending.folder` or `mode.of`, a place
 outside the map, a repeating rule without a time condition, a seat number `seats` does not list, an
-owner on an object that cannot have one, a 20 in a player field that does not read it, and every
-finding RULES.md lists. Of those, the validator emits the ones a document shows on its own: raw
+owner on an object that cannot have one, a 20 in a player field that does not read it, and the editor's
+rule traps. Of those, the validator emits the ones a document shows on its own: raw
 lines, a repeating rule without a time condition, a seat `seats` does not list, a 20 where the game
 reads no seat, a `buildings` group read as animals, a place outside the map, the missing texts, the
 unreferenced asset, the stale mark, the dangling `ending.folder` and the unknown terrain names. The
-other RULES.md findings (`'untagged'` in use, an amount of 0, an opcode the game ignores, a rule
+other rule traps (`'untagged'` in use, an amount of 0, an opcode the game ignores, a rule
 that needs any condition and has none, a group nothing fills) belong to the editor's check list.
 
 The validator (`packages/data/src/map-format/validate/`) returns the refusals of the first stage

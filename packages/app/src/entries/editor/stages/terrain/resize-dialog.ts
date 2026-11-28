@@ -52,7 +52,7 @@ export interface ResizeDialogDeps {
 }
 
 /**
- * „Zmień rozmiar mapy” (UI.md "First screen, library, dialogs"): the new size in cells, 60 to 1000 a
+ * „Zmień rozmiar mapy”: the new size in cells, 60 to 1000 a
  * side, the side that stays in place on a nine-way picker, a picture of the map against the new frame
  * drawn at the dialog's own size, what each side gains or loses, and everything a crop cuts off with its
  * count by kind and the rules each cut place leaves with an empty field. A size a field refuses is said

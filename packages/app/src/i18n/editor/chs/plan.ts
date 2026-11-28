@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 
-/** 玩家电脑计划的句子（RULES.md 第 6 节）。 */
+/** 玩家电脑计划的句子。 */
 export const planVocabulary = {
   conditions: {
     true: '始终',
@@ -71,7 +71,7 @@ export const planVocabulary = {
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** 玩家阶段中电脑计划的文字（UI.md „Plan komputera”）。 */
+/** 玩家阶段中电脑计划的文字。 */
 export const planWords = {
   open: '电脑计划（进阶）',
   computerNote:

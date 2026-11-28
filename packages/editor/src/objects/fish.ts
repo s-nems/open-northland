@@ -9,7 +9,7 @@ import type { Change, History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, type FishShoal, type MapModel, scopeOf } from '../model/index.js';
 import { groundKindAt, onLattice } from './nodes.js';
 
-/** „Ilość” of a shoal (UI.md "Options"): the format's 1 to 30 fish, 10 unless the author picks another
+/** „Ilość” of a shoal: the format's 1 to 30 fish, 10 unless the author picks another
  *  (an editor design value). */
 export const SHOAL_FISH = { least: 1, most: MAX_FISH_PER_SWARM, initial: 10 } as const;
 

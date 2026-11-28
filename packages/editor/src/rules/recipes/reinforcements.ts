@@ -33,7 +33,7 @@ export interface ReinforcementShip {
   readonly board: PlaceChoice<'point'>;
 }
 
-/** What „Posiłki” asks (RULES.md section 5, recipe 12). */
+/** What „Posiłki” asks. */
 export interface Reinforcements {
   readonly player: Seat;
   /** The tribe the men and the ship are of; the seat's own by default. */

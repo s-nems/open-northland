@@ -158,7 +158,7 @@ function numbered(
 }
 
 /**
- * The entries of the list a slot of kind `pick` opens on (RULES.md section 4), or null for a kind that
+ * The entries of the list a slot of kind `pick` opens on, or null for a kind that
  * takes a typed value or a row of words instead; `slot` is the rule line the slot stands in, whose seat
  * a building's list keeps to and whose wait for a rule refuses one done from the start, none for a slot
  * of no rule line, as a computer plan's. Lists of the map's things come in their order, groups by

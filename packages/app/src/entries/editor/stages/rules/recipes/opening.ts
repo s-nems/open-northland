@@ -20,7 +20,7 @@ interface Draft {
   objective: string;
 }
 
-/** „Odprawa na start” (RULES.md section 5, recipe 1): the page, new or the map's, and the main objective. */
+/** „Odprawa na start”: the page, new or the map's, and the main objective. */
 export function createOpeningForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;
   const blank = (): Draft => ({ page: 'new', title: own.names.opening, body: '', objective: '' });

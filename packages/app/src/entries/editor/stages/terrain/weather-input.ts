@@ -104,7 +104,7 @@ export interface WeatherInput {
 }
 
 /**
- * The left button on the map as „Obszar pogody” (UI.md "Teren"): a drag makes an area, over the
+ * The left button on the map as „Obszar pogody”: a drag makes an area, over the
  * others too since areas may overlap, a click selects the smallest area under it and a click again the
  * next, and a drag from an edge of the selected one moves that edge. The release ends a drag, and so
  * does a release the canvas never hears of; Esc and the right button take it back, and with no drag

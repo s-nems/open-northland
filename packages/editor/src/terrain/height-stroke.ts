@@ -3,7 +3,7 @@ import type { BrushStamp } from './brush.js';
 import type { TerrainUpkeep } from './terrain-upkeep.js';
 import { VERTEX_NEIGHBOURS, vertexNeighbour } from './triangles.js';
 
-/** The heights the tools write (UI.md "Teren", „Ustaw wysokość”); the format's lane holds more.
+/** The heights the tools write; the format's lane holds more.
  *  Editor design values. */
 export const HEIGHT_RANGE = { least: 0, most: 250, initial: 50 } as const;
 

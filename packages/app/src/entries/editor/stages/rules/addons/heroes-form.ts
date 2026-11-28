@@ -36,7 +36,7 @@ const { equipment: mostGoods, placed: mostHeroes, minEntries } = MAP_HEROES_BOUN
 const pointKey = (row: number) => `heroes.${row}.point`;
 
 /**
- * The „Bohaterowie” form (RULES.md section 7): one card per placed hero with his player, tribe, trade,
+ * The „Bohaterowie” form: one card per placed hero with his player, tribe, trade,
  * point, health, size, look, name and equipment. The game's map escalation places them once, at match
  * start (`sim` `map-escalation/heroes.ts`).
  */

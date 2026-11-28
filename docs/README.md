@@ -11,7 +11,7 @@ Read the root contract first, then only the references needed for the task:
 | Run the app, content conversion or diagnostics | Relevant section of [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Add or check a translation overlay | [`translations/AGENTS.md`](../translations/AGENTS.md), then [DEVELOPMENT.md](DEVELOPMENT.md#translation-overlays) |
 | Select backlog work | `npm run tickets:list`, then the selected ticket |
-| Work on the map editor | [design/map-editor/README.md](design/map-editor/README.md) |
+| Work on the map editor | `packages/editor/AGENTS.md`, the `entries/editor` part of `packages/app/AGENTS.md`, then [formats/MAP-FORMAT.md](formats/MAP-FORMAT.md) |
 
 Package trees, manifests and test files are the source of truth for file locations and executable
 behavior. Open deeper format references when the task needs their evidence.

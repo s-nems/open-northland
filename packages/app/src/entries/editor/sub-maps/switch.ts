@@ -20,7 +20,7 @@ export interface ScopeSwitchDeps {
   readonly add: () => void;
 }
 
-/** The sub-map switch on the top bar (UI.md "Shell"), hidden while the map has no sub-map. */
+/** The sub-map switch on the top bar, hidden while the map has no sub-map. */
 export interface ScopeSwitch {
   readonly popover: Popover;
   /** How the switch names the main map (null) or sub-map `subMap`. */

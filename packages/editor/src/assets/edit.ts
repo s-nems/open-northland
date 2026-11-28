@@ -167,7 +167,7 @@ export function removeAsset(map: MapContent, id: AssetId, name: string): Documen
   return assetEdit(assetStep('removeFile', { name }), swaps);
 }
 
-/** The map without the files nothing uses (UI.md „Usuń nieużywane”). */
+/** The map without the files nothing uses. */
 export function removeUnusedAssets(map: MapContent): DocumentEdit {
   const base = map.meta;
   const used = assetUses(map);

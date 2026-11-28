@@ -42,7 +42,7 @@ export interface BulkBar {
 }
 
 /**
- * The bulk bar that stands in the count line while rules are selected (UI.md "Rule list"): their count,
+ * The bulk bar that stands in the count line while rules are selected: their count,
  * „Pomiń w grze” or „Przywróć do gry”, „Przenieś do folderu”, „Więcej” and „Usuń”, and a button that
  * clears the selection. An edit of „Więcej” the selection gives nothing to is unavailable with the reason.
  */

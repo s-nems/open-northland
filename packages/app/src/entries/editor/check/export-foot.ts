@@ -3,7 +3,7 @@ import { button, element, isDisabled, setDisabled, setTip, write } from '../../.
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../i18n/index.js';
 
-/** The Check stage's foot (UI.md "Sprawdzenie"): what a file of the map is for, or that it is a draft
+/** The Check stage's foot: what a file of the map is for, or that it is a draft
  *  while the game refuses the map, and „Zapisz do pliku”. */
 export interface ExportFoot {
   readonly element: HTMLElement;

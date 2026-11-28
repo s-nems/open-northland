@@ -35,7 +35,7 @@ export function amountNumber(): BitmapText {
 }
 
 /**
- * „Zasoby złóż” (UI.md "View layers"): the amount beside every deposit and shoal, tinted by its resource,
+ * „Zasoby złóż”: the amount beside every deposit and shoal, tinted by its resource,
  * at its screen size. A draw reads only the nodes of its range and keeps the numbers it already shows;
  * a change redraws only its own nodes.
  */

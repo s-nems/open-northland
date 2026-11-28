@@ -14,7 +14,7 @@ import { groundKindsIn } from './ground-kinds.js';
 import type { GroundRules } from './ground-rules.js';
 import { terrainUpkeep } from './terrain-upkeep.js';
 
-/** The road's width in nodes (UI.md "Teren", „Droga”). Editor design values. */
+/** The road's width in nodes. Editor design values. */
 export const ROAD_WIDTH = { least: 1, most: 3, initial: 1 } as const;
 
 /** „Droga” lays the road, „Usuń drogę” lifts it. */

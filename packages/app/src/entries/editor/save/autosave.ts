@@ -36,7 +36,7 @@ export interface Autosave {
 }
 
 /**
- * Saves the open map on its own (UI.md "„Nie zapisano”"): `AUTOSAVE_QUIET_MS` after its last change,
+ * Saves the open map on its own: `AUTOSAVE_QUIET_MS` after its last change,
  * and under continuous work at the latest `AUTOSAVE_LONGEST_MS` after the first change no save
  * stored. It saves only a map the library holds, so a copy the author has only looked at never
  * enters the library, and only while it holds unsaved changes. It never starts during an edit or

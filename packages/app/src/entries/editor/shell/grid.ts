@@ -19,7 +19,7 @@ function placeOf(lines: GridLines, control: EventTarget | null): GridPlace | nul
 }
 
 /**
- * The controls of `root` as one tab stop (UI.md "Keyboard"): Tab reaches one of them, and once the
+ * The controls of `root` as one tab stop: Tab reaches one of them, and once the
  * keyboard put the focus there the arrows, Home and End walk them by {@link gridWalk}; after a click
  * the arrows stay the map's. `lines` reads the controls as they are drawn now.
  */

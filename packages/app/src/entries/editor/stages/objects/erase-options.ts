@@ -11,7 +11,7 @@ export interface EraseOptionsPanel {
 }
 
 /**
- * The block of „Gumka” (UI.md "Eraser"): „Co usuwa gumka” with „Wszystko” and one chip per category,
+ * The block of „Gumka”: „Co usuwa gumka” with „Wszystko” and one chip per category,
  * „Rozmiar gumki”, and the line that says what a stroke does.
  */
 export function createEraseOptions(

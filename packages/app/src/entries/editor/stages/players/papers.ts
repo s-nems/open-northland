@@ -40,7 +40,7 @@ export interface PapersBlock {
 }
 
 /**
- * „Papiery” (UI.md "Start detail"): the papers a player holds from the first tick, in the order the game
+ * „Papiery”: the papers a player holds from the first tick, in the order the game
  * hands them out, each under the game's own name with a remove button; a paper that names a building
  * picks it in its row. „Dodaj papier…” offers the three kinds the game spends on a placement; a
  * converted map's other kinds stay as rows that say the game does nothing with them.

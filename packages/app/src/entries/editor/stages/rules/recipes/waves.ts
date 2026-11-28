@@ -57,7 +57,7 @@ interface Draft {
   interval: number;
 }
 
-/** „Fale ataków” (RULES.md section 5, recipe 3): who attacks with which men, from where to where, when
+/** „Fale ataków”: who attacks with which men, from where to where, when
  *  and how often. It opens with „Jak ma atakować wróg?”, whose other two answers write nothing here. */
 export function createWavesForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

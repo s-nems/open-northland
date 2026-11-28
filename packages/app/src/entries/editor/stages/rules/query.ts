@@ -2,7 +2,7 @@ import type { Rule } from '@open-northland/data/map-format';
 import type { Referent } from '@open-northland/editor/rules';
 import { foldPhrase, phraseAt } from '../../../../hud/dom/parts/name-search.js';
 
-/** The toggles of „Filtry” (UI.md "Rule list"), in the popover's order. */
+/** The toggles of „Filtry”, in the popover's order. */
 export const RULE_FILTERS = [
   'on',
   'off',

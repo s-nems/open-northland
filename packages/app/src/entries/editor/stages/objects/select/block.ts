@@ -71,7 +71,7 @@ export interface SelectBlock {
 }
 
 /**
- * „Zaznacz” of the Obiekty stage (UI.md "Selection and properties"): the tool on the map, and its block,
+ * „Zaznacz” of the Obiekty stage: the tool on the map, and its block,
  * which shows the properties of one building, person, vehicle or signpost, of one landscape object,
  * shoal or animal, or the summary of several, with „Grupy” and „Używają go reguły” leading into Reguły.
  */

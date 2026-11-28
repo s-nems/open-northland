@@ -18,7 +18,7 @@ export interface WeatherOutlineView {
   readonly drag: NodeRect | null;
 }
 
-/** The look of the outlines, in screen px. Editor design values after the mockup's frames. */
+/** The look of the outlines, in screen px. Editor design values. */
 const AREA_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2.5 };
 const LIT_LINE = { light: 0xffe9a8, lightHalfPx: 1.25, inkHalfPx: 2.25 };
 const LABEL_FONT = 'Alegreya Sans, sans-serif';
@@ -75,7 +75,7 @@ export interface WeatherOutline {
 }
 
 /**
- * The weather areas of the map as frames on the ground (UI.md "Teren", „Obszar pogody”): each frame
+ * The weather areas of the map as frames on the ground: each frame
  * round its nodes, lifted as the ground lifts them, its kind and density named at its corner; the
  * selected one in gold with a handle on each edge, and the frame of a drag.
  */

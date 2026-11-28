@@ -1,6 +1,6 @@
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** The words of „Porównanie startów” in the Gracze stage (UI.md "Porównanie startów"). */
+/** The words of „Porównanie startów” in the Gracze stage. */
 export const compareWords = {
   open: 'Compare starts',
   title: 'Compare starts',

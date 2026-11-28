@@ -6,7 +6,7 @@ import { writeRich } from './rich-text.js';
 /** Where the cursor is: on a node of the map, past its edge, or over the interface or out of the window. */
 export type CursorPosition = Tile | 'offMap' | null;
 
-/** The cursor's position in the script's units, the status bar's „Pozycja” (UI.md section 2). */
+/** The cursor's position in the script's units, the status bar's „Pozycja”. */
 export interface PositionReadout {
   readonly element: HTMLElement;
   show(position: CursorPosition): void;

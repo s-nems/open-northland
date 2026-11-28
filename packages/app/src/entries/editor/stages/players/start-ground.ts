@@ -83,7 +83,7 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
   };
 }
 
-/** Why a start may not stand on a node (UI.md "Error state"): the edge of the map, water, a thing that
+/** Why a start may not stand on a node: the edge of the map, water, a thing that
  *  stands or keeps the ground clear there, ground that takes no building or nobody under the anchor, the
  *  walls or the margin, or another start too near; `at` is the node in the way. */
 export type StartRefusal =

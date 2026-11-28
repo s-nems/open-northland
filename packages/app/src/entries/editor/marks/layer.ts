@@ -30,7 +30,7 @@ export interface MemberMark {
   readonly lit: boolean;
 }
 
-/** What the map shows of the rules (UI.md "Opened rule": a selected rule draws its places at once,
+/** What the map shows of the rules (a selected rule draws its places at once,
  *  labelled with their names). */
 export interface MapMarks {
   readonly places: readonly PlaceMark[];
@@ -39,7 +39,7 @@ export interface MapMarks {
 
 export const NO_MARKS: MapMarks = { places: [], members: [] };
 
-/** The look of the marks, in screen px. Editor design values after the mockup's marks. */
+/** The look of the marks, in screen px. Editor design values. */
 const GOLD = 0xffe9a8;
 const PARCHMENT = 0xf6ecd4;
 const INK = 0x14110c;

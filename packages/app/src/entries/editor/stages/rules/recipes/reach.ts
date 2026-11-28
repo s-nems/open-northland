@@ -40,7 +40,7 @@ interface Draft {
   body: string;
 }
 
-/** „Dotrzyj do miejsca” (RULES.md section 5, recipe 6): whose units, the area, and what happens once they
+/** „Dotrzyj do miejsca”: whose units, the area, and what happens once they
  *  are there: a reveal, the next objective, a page. */
 export function createReachForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

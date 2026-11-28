@@ -28,7 +28,7 @@ interface Draft {
   body: string;
 }
 
-/** „Wioska się przyłącza” (RULES.md section 5, recipe 9): the village's seat, who takes it over, when,
+/** „Wioska się przyłącza”: the village's seat, who takes it over, when,
  *  and a page. */
 export function createVillageForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

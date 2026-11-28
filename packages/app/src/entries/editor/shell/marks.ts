@@ -5,8 +5,8 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
 
 /**
- * The state of a stage or of the whole map, never told by colour alone (UI.md "Focus, contrast and
- * size"): an empty ring, a tick, a count in a square (warnings) or a count in a round seal (blocks play).
+ * The state of a stage or of the whole map, never told by colour alone: an empty ring, a tick, a count in a
+ * square (warnings) or a count in a round seal (blocks play).
  */
 export type MarkState = 'empty' | 'started' | 'warnings' | 'blocking';
 
@@ -46,7 +46,7 @@ export interface ProblemSummary {
 }
 
 /**
- * The status bar's line about the whole map (UI.md "Status bar"): what blocks play and what is worth
+ * The status bar's line about the whole map: what blocks play and what is worth
  * checking; with neither, the steps a map in progress has left, or that it is ready to play.
  */
 export function problemSummary(

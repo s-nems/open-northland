@@ -72,7 +72,7 @@ export interface RuleEditor {
 }
 
 /**
- * The opened rule (UI.md "Opened rule"): its head, what it lacks, „Warunki” and „Skutki” one tab stop
+ * The opened rule: its head, what it lacks, „Warunki” and „Skutki” one tab stop
  * each, „Cele misji” and „Powiązania”. It is drawn once and kept up to date. Every change is one undo
  * step.
  */

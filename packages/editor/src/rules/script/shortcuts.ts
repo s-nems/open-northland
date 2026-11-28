@@ -50,7 +50,7 @@ export function entryWrites(entry: CatalogueEntry): EntryWrites {
 }
 
 /**
- * The two lines `shortcut` writes for its first line `first` (RULES.md section 4 "Shortcuts"): A
+ * The two lines `shortcut` writes for its first line `first`: A
  * toward B then B toward A with the same attitude, or the Allow line then the Enable line of the same
  * seat, tribe and name.
  */

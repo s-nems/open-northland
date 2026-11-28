@@ -15,7 +15,7 @@ const NO_COUNTS: Readonly<Record<HelpPage, null>> = { controls: null, stages: nu
 
 type HelpWords = EditorMessages['help'];
 type HelpRow = keyof HelpWords['rows'];
-/** The help's tables (UI.md "Mouse", "Keyboard"): only what the editor does today. */
+/** The help's tables: only what the editor does today. */
 const MOUSE_ROWS: readonly HelpRow[] = [
   'left',
   'place',
@@ -64,7 +64,7 @@ const MAP_SECTIONS: readonly (keyof HelpWords['maps'])[] = [
   'play',
   'menu',
 ];
-/** The points of „Jak działają reguły” after the first, the checks' cadence (RULES.md "How rules run"). */
+/** The points of „Jak działają reguły” after the first, the checks' cadence. */
 const RULE_POINTS = ['fires', 'once', 'clock', 'levels'] as const;
 
 function table(words: HelpWords, rows: readonly HelpRow[]): HTMLElement {

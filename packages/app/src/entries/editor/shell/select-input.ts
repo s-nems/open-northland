@@ -46,7 +46,7 @@ export interface SelectInput {
 }
 
 /**
- * The left button on the map for a selecting tool (UI.md "Teren", „Zaznacz”, and "Obiekty", „Zaznacz”):
+ * The left button on the map for a selecting tool („Zaznacz” of Teren and of Obiekty):
  * a drag selects the rectangle it covers, a click while a ghost follows the pointer puts it down where
  * it is released, and a press on what is selected drags it along. Esc and the right button step back
  * once, the drag first. The camera keeps the wheel, the middle button and a Space grab.

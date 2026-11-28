@@ -102,7 +102,7 @@ export interface Library {
 }
 
 /**
- * „Moje mapy” (UI.md "First screen, library, dialogs"): a card for each of the author's maps, with
+ * „Moje mapy”: a card for each of the author's maps, with
  * search and two orders, „Otwórz”, „Powiel” and „Usuń” into the bin, which keeps a map
  * `BIN_KEEPS_DAYS` days and gives it back with „Przywróć”. It reads the records alone, so hundreds of
  * maps open at once. Every write is made against the map as the list showed it, so a map another
@@ -113,7 +113,7 @@ export function createLibrary(deps: LibraryDeps): Library {
   const tag = bcp47Tag();
   const language = mapTextLanguage(currentLocale());
   const collator = new Intl.Collator(tag, { sensitivity: 'base', numeric: true });
-  // Kept for the session, as UI.md keeps search and filters.
+  // The search, the order and the filters stay for the session.
   let query = '';
   let order: LibraryOrder = 'recent';
   let binShown = false;

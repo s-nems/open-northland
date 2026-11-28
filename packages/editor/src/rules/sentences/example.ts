@@ -27,7 +27,7 @@ const GROUPS = { people: 'g1', vehicles: 'g2', buildings: 'g3', animals: 'g4' } 
   Record<GroupKind, string>
 >;
 
-// Editor design values: what a picker entry's one filled example (UI.md "Picker") puts in each kind of
+// Editor design values: what a picker entry's one filled example puts in each kind of
 // field. Content values are names of the game's own data; the map's things are the example's own.
 const EXAMPLE_VALUES = {
   seat: 2,

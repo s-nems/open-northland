@@ -55,7 +55,7 @@ const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
 
 /**
- * „Gumka” (UI.md "Eraser"): a drag marks the objects under the brush that the filter takes, a building
+ * „Gumka”: a drag marks the objects under the brush that the filter takes, a building
  * by its walls too, each crossed out in red until the button comes up; the release takes them off as one
  * undo step, ground left as it is, after asking about the units a rule's group holds and the links and
  * offers that go with them. Esc and the right button take the marks back

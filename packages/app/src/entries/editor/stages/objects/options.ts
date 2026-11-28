@@ -67,7 +67,7 @@ interface LevelChoice {
 }
 
 /**
- * The options of „Postaw” (UI.md "Options"): „Właściciel” for a kind that can have one, with „niczyje”
+ * The options of „Postaw”: „Właściciel” for a kind that can have one, with „niczyje”
  * and one chip per player on the player's colour; the object level under its own word for a kind with
  * more than one, a chest's contents with a search and the types without a reward of their own apart;
  * a herd's size and a shoal's fish, typed; and the line that says how the tool works. The properties of
@@ -188,7 +188,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     levels.setActive(String(shown.level));
   };
   /** „gracz 3 (Kupcy z południa) nie ma startu. Postaw start” for the chosen player while it has none, or
-   *  with no player at all the line that leads to the Players stage (UI.md "Options"). One line, so the
+   *  with no player at all the line that leads to the Players stage. One line, so the
    *  options keep their room beside a roster of many players without a start. */
   function startLines(owners: readonly OwnerChoice[], chosen: number | null): HTMLElement[] {
     const { starts } = deps;

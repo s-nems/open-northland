@@ -38,7 +38,7 @@ export interface StatusBarActions {
 }
 
 /**
- * The status bar (UI.md "Status bar"): undo and redo, the problem summary that opens Check, the trail,
+ * The status bar: undo and redo, the problem summary that opens Check, the trail,
  * the mouse line, the map's size, which opens the resize, the cursor's position with the hex line, the
  * view's layers, the minimap's buttons and the zoom.
  */
@@ -156,7 +156,7 @@ export function createStatusBar(
     minimap,
     zoom,
   );
-  // A narrow bar drops whole parts, never a cut word (UI.md "Status bar"): the constant mouse hints from
+  // A narrow bar drops whole parts, never a cut word: the constant mouse hints from
   // the right, then the tool's keys from the right, then the map's size, the left button's hint, last the
   // way back to the pointer and the armed tool's name.
   let toolHints: readonly HTMLElement[] = [];

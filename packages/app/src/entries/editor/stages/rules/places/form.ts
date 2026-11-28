@@ -69,7 +69,7 @@ export function onMap(place: { readonly hx: number; readonly hy: number }, nodes
 }
 
 /**
- * A place's form (UI.md "Points, areas, groups, recipes"): its name, what a place of its kind is, x, y
+ * A place's form: its name, what a place of its kind is, x, y
  * and the range or half side in hexes, drawn on the map while typed, „Wskaż na mapie od nowa”, where a
  * click sets the centre and a drag the size, and the rules and computer plans that use it. Each number
  * kept is one undo step, and the rules that name the place follow it.

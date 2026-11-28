@@ -33,7 +33,7 @@ interface NameTexts {
 }
 
 /** The lines whose other slots the author fills next, so a tribute made in one of them leaves the
- *  keyboard there; one made in any other line opens its form (RULES.md section 4). */
+ *  keyboard there; one made in any other line opens its form. */
 const BUILDS_TRIBUTE: ReadonlySet<string> = new Set(['CreateTribute', 'AddTributeGoods']);
 
 /** The ways a slot's popover leads on from its list: what makes a new thing for the slot, picks one on
@@ -57,7 +57,7 @@ const note = (text: string): HTMLElement => {
 };
 
 /**
- * Below a slot's list (UI.md "Opened rule"): „Wskaż na mapie” a new place or the members of the group
+ * Below a slot's list: „Wskaż na mapie” a new place or the members of the group
  * the slot holds, „Nowa grupa”, „Nowy trybut” or „Nowy sygnał” named in a dialog and set in the same
  * step, „Nowa strona odprawy”, the way to the rule a slot names, and what a seat or a sub-map needs
  * said.

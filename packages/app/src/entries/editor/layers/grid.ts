@@ -4,7 +4,7 @@ import { nodeBounds } from '../../../view/picking.js';
 import type { CellGrid } from './cells.js';
 import { NODE_STEP_X, NODE_STEP_Y, type NodeGrid, type NodeRange } from './range.js';
 
-/** „Siatka” (UI.md "View layers"): a dark line at 45 %, one screen px wide and one world px (two screen
+/** „Siatka”: a dark line at 45 %, one screen px wide and one world px (two screen
  *  px and more) from 200 %, so it reads on dark forest floor and on sand alike. Editor design values. */
 const GRID_COLOUR = 0x000000;
 const GRID_ALPHA = 0.45;

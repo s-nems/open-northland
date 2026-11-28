@@ -42,7 +42,7 @@ export interface TrailEntry {
 }
 
 /**
- * The one slot of the status bar that answers "where did I come from" (UI.md "Toasts and the trail"):
+ * The one slot of the status bar that answers "where did I come from":
  * a bold label, optional steps, the way back and a close button. A new entry replaces the old one; the
  * trail leaves when the author takes the way back, closes it, or reaches its origin stage by any other
  * way. Its buttons stay the same elements from entry to entry, so the keyboard stays on a step taken.

@@ -26,7 +26,7 @@ import { removeSeat } from './remove.js';
 import { controlName, createSeatRow, type RowControl, rowKey, type SeatRow } from './seat-row.js';
 import { type PlayersView, seatText } from './view.js';
 
-/** The numbers of players the first question offers (UI.md "Empty state"). Editor design values. */
+/** The numbers of players the first question offers. Editor design values. */
 const PLAYER_COUNTS = [2, 3, 4, 6, 8] as const;
 const ADD_KEY = 'roster.add';
 /** The key of „Porównanie startów”, where the keyboard returns from the comparison. */
@@ -50,7 +50,7 @@ export interface RosterTab {
 }
 
 /**
- * The tab „Gracze i starty” (UI.md "Gracze i starty"): the question „Ilu graczy?” while the map has no
+ * The tab „Gracze i starty”: the question „Ilu graczy?” while the map has no
  * player, else a row per player in number order with a dashed row for each free number between them,
  * „Dodaj gracza”, the count of players a person may take that cannot start, and the selected player's
  * start detail.
@@ -183,7 +183,7 @@ export function createRosterTab(
     ctx.commit(scriptEdit(step, view.script, next));
     if (first === undefined) return;
     reveal(first, { row: 'name' });
-    // The new player's start waits for a click on the map (UI.md "Empty state", „Dodaj gracza”).
+    // The new player's start waits for a click on the map.
     placing.arm(first);
   }
 
@@ -212,7 +212,7 @@ export function createRosterTab(
       selected = seat;
       show(after);
     }
-    // „AI mapy” is the computer with a plan: choosing it opens the plan (UI.md "Gracze i starty").
+    // „AI mapy” is the computer with a plan: choosing it opens the plan.
     if (control === 'mapAi') ctx.openPlan(seat);
   }
 

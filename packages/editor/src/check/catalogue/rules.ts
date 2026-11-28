@@ -14,7 +14,7 @@ const UNTAGGED = 'untagged';
 const NOBODY_ALIVE = 'HumansDied';
 /**
  * The lines whose group field puts what they place, count or select into that group rather than
- * reading it (RULES.md "Conditions that fill a group"): there „wszyscy bez grupy” means no group.
+ * reading it: there „wszyscy bez grupy” means no group.
  */
 const GROUP_WRITERS: ReadonlySet<string> = new Set([
   'BuildHumans',
@@ -38,7 +38,7 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
   scopeSubject(subMap, { kind: 'id', id: rule.id });
 
 /**
- * The traps of RULES.md section 3 in the rules the game plays, of the main map and of each sub-map: a
+ * The traps in the rules the game plays, of the main map and of each sub-map: a
  * rule off at the start that no other rule switches on, one waiting for any of no conditions, a
  * repeating rule whose last time paces nothing, a line acting on everyone without a group, and a wait
  * for nobody of a group alive where nothing fills the group. A rule „Pomiń w grze” plays as nothing and
@@ -155,7 +155,7 @@ function unusedIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scr
 }
 
 /**
- * Whether anybody can win (RULES.md "How the match ends"): a map with a lobby table plays by its goal
+ * Whether anybody can win: a map with a lobby table plays by its goal
  * table, and the game adds the last one standing where nothing else decides it. A scenario is won by
  * the rule its choice wrote, or under „Własne reguły” by a rule the game plays that declares a win;
  * a choice that waits for players, or whose rule names players the map no longer has, is a row of

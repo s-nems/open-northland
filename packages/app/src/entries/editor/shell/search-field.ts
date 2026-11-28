@@ -15,7 +15,7 @@ export interface SearchField {
 
 /**
  * A stage's search field. Typing, the field's cross and Esc each call `onSearch`: Esc empties a field
- * that holds text, and leaves an empty one (UI.md "Keyboard"), for `leave` where it is given, which
+ * that holds text, and leaves an empty one, for `leave` where it is given, which
  * takes the keyboard. Its tip goes while the author types in it, so it never covers the hits.
  */
 export function createSearchField(

@@ -18,7 +18,7 @@ export type Offer = NonNullable<BuildingsGroup['trades']>[number];
 
 /** The most offers a map holds: the game registers no more. */
 export const OFFER_LIMIT = MAP_TRADE_AGREEMENTS_MAX;
-/** The amounts an offer's two sides take (UI.md „Oferty handlowe”). Editor design values. */
+/** The amounts an offer's two sides take. Editor design values. */
 export const OFFER_AMOUNTS = { min: 1, max: 999 } as const;
 /** A new offer: the merchant gives 10 wood and gets 2 iron. Editor design value. */
 export const NEW_OFFER: Offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };

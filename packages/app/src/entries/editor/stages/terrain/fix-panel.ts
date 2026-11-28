@@ -53,7 +53,7 @@ interface Tile {
 }
 
 /**
- * The options of „Popraw pole” (UI.md "Teren"): what the chosen cell holds, „Teraz” and its twelve
+ * The options of „Popraw pole”: what the chosen cell holds, „Teraz” and its twelve
  * variants as pictures of the cell on the map, „Cień zbocza” and „Przywróć dobór automatyczny”.
  */
 export function createFixPanel(

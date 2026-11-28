@@ -119,6 +119,22 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   `entries/editor/address.ts`), each part read as a forged link
   may carry it, as a map no store holds until its first save, which takes `?editor=<id>`; its pictures
   are drawn at run time from the content's own ground texture and a shipped map's minimap.
+- The editor's interface keeps these rules in every stage:
+  - Esc undoes the innermost thing only (`shell/keys.ts`): a control that answers it itself keeps
+    it, as a search field emptying, a stroke taken back, a text field or a dialog; else the open
+    popover or armed pick closes; else the stage's tool goes down for the pointer; last the editor's
+    menu opens.
+  - A refused action makes nothing and says why beside its control, or at the cursor in place of the
+    left button's hint on the map, never only later in Sprawdzenie.
+  - A step that takes away what something else uses asks first in a dialog that names with counts
+    what goes, opens on „Anuluj” (`startOn: 'cancel'`) and wears the danger red; one that takes
+    nothing used goes at once with „Cofnij” in its toast.
+  - Whatever a stage draws over the map draws only round the part the view shows, as the layers
+    do (`layers/index.ts`); a pass over the whole map per frame is a scale violation.
+  - A control that closes or leaves hands the keyboard on, to its opener or the stage's panel, so
+    the focus never falls to the page body; a press on the map leaves the focus where it was.
+  - Undoing or redoing a step of another stage opens that stage with the way back in the trail; a
+    step of another scope shows that scope and says so.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by

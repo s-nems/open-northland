@@ -4,7 +4,7 @@ import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js'
 import type { MapNames } from './names.js';
 
 /** The kinds of thing whose users the list shows: „Które używają” offers seats, points, areas and
- *  groups (UI.md "Rule list"), a thing's „Pokaż te reguły na liście” any of them. */
+ *  groups, a thing's „Pokaż te reguły na liście” any of them. */
 export type UseKind = 'seat' | 'point' | 'area' | 'square' | 'group' | 'tribute' | 'signal';
 
 /** A thing whose users the list can show, as the author finds it by name. */

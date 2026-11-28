@@ -17,7 +17,7 @@ import { groundName } from './options.js';
 
 type GroupId = keyof EditorMessages['terrain']['palette']['groups'];
 
-/** The palette's groups and the materials of each, in the order UI.md "Teren" lists them. A ground of
+/** The palette's groups and the materials of each, in the order the palette lists them. A ground of
  *  the content that no group names shows under `other`. Editor design values. */
 const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readonly string[] }[] = [
   { id: 'land', materials: ['meadow green', 'meadow dark', 'meadow MegaDark'] },
@@ -86,7 +86,7 @@ export interface GroundPaletteEvents {
 }
 
 /**
- * The palette of „Podłoże” (UI.md "Teren"): a search by the ground's name and its material that folds
+ * The palette of „Podłoże”: a search by the ground's name and its material that folds
  * case and diacritics, the grounds painted with last, and every ground the content offers in groups
  * that fold, each with its count. One tab stop walked with the arrows; a ground's material name is in
  * its tooltip.
@@ -226,7 +226,7 @@ export function createGroundPalette(
     for (const tile of root.querySelectorAll<HTMLButtonElement>('.editor-swatch'))
       tile.tabIndex = tile === door ? 0 : -1;
   };
-  // A swatch the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A swatch the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(root);
   root.addEventListener('keydown', (event) => {
     const focused = event.target;

@@ -9,7 +9,7 @@ import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 
 type Unit = ScriptDocument['units'][number];
 
-/** The rule links „Używają go reguły” shows at most (UI.md "Selection and properties"). An editor design
+/** The rule links „Używają go reguły” shows at most. An editor design
  *  value of the specification. */
 const MOST_RULE_LINKS = 6;
 

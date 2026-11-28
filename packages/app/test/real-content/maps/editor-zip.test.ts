@@ -34,7 +34,7 @@ vi.mock('../../../src/content/map-source/index.js', async (original) => ({
 
 const SMALL = 'magiczny_las';
 const CAMPAIGN = 'wonder-campaign_03_03';
-/** The largest side the editor makes a map at (UI.md „Nowa mapa”). */
+/** The largest side the editor makes a map at. */
 const LARGEST_SIDE = 1000;
 const ROUND_TRIP_TIMEOUT_MS = 600_000;
 const COPY = {

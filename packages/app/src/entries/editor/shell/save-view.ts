@@ -58,7 +58,7 @@ export function saveTime(at: string, tag: string, now: Date = new Date()): strin
   ).format(saved);
 }
 
-/** Why a save was refused, in the author's words (UI.md "„Nie zapisano”"). */
+/** Why a save was refused, in the author's words. */
 export function saveCause(failure: SaveFailure, words: SaveWords): string {
   switch (failure.kind) {
     case 'full':

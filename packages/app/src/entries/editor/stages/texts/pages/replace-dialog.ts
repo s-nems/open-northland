@@ -35,7 +35,7 @@ export interface PageReplaceDialogDeps {
   readonly closed: () => void;
 }
 
-/** The dialog that asks before a converted page takes the editor's layout (UI.md "Tab „Odprawy”"):
+/** The dialog that asks before a converted page takes the editor's layout:
  *  what of this page stays, naming nothing the page lacks, what it loses, each by its count, and that
  *  undo brings the page back. It opens on „Anuluj”, so Enter keeps the page. */
 export function openPageReplaceDialog(deps: PageReplaceDialogDeps): EditorDialog {

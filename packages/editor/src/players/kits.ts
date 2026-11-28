@@ -1,4 +1,4 @@
-/** The kits a start offers, from the fewest people to the most (UI.md "Start detail": „Skromny”,
+/** The kits a start offers, from the fewest people to the most („Skromny”,
  *  „Zwykły”, „Bogaty”). */
 export const KIT_IDS = ['modest', 'usual', 'rich'] as const;
 export type KitId = (typeof KIT_IDS)[number];

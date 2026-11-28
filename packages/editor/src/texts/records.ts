@@ -54,8 +54,8 @@ export interface WrittenText {
 
 /**
  * The text `id` names, or a new one when it names none, reading `typed` in `language`, its ends
- * trimmed. An emptied text names no record: its record stays for the Texts stage to list as unused
- * (UI.md „Teksty reguł”). No record changes where the text reads so already.
+ * trimmed. An emptied text names no record: its record stays for the Texts stage to list as unused. No record
+ * changes where the text reads so already.
  */
 export function writtenText(
   strings: StringsDocument,

@@ -70,7 +70,7 @@ export interface OwnedProperties {
   show(unit: OwnedUnit | null): void;
 }
 
-/** The fields `unit` carries from the map that no control edits (UI.md "Selection and properties"). */
+/** The fields `unit` carries from the map that no control edits. */
 export function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
     home: unit.kind === 'person' && (unit.attachedTo?.length ?? 0) > 0,
@@ -84,7 +84,7 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
 }
 
 /**
- * The properties of one building, person, vehicle or signpost (UI.md "Selection and properties"): its
+ * The properties of one building, person, vehicle or signpost: its
  * title with its kind; „Właściciel”, the players' chips, with „20 dzikie” pressed for a converted unit of
  * player 20, which can be given to a player and not back; a building's level, a person's trade;
  * „Pozycja (hexy)”, whose typed node moves the unit as the map lets it; a building's „Zapasy w budynku”

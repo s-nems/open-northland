@@ -3,7 +3,7 @@ import { button, element, setAttribute, setChildren, setTip, write } from '../..
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 
-/** Tiles to a line (UI.md "Catalogue"). */
+/** Tiles to a line. */
 const TILES_PER_LINE = 3;
 
 /** Tiles under a heading; a null heading shows none. */

@@ -32,7 +32,7 @@ export interface DeleteDialog {
 }
 
 /**
- * The dialog „Usuń” opens (UI.md "Rule list" and "Opened rule"): the rules to delete and every line of
+ * The dialog „Usuń” opens: the rules to delete and every line of
  * another rule that names one of them. Those lines can stay with their rule field empty, which blocks
  * play until the author fills it, or go with the rules; the dialog says what each choice leaves, the
  * rules the second one leaves without a condition among it. Enter confirms the primary choice and Esc

@@ -19,7 +19,7 @@ export type RegionLayout =
   | 'quarterTurnedMirroredY'
   | 'threeQuarterTurned';
 
-/** A change of the clipboard's layout (UI.md "Teren", „Zaznacz”): the two mirrors and the two turns. */
+/** A change of the clipboard's layout: the two mirrors and the two turns. */
 export type RegionTurn = 'mirrorX' | 'mirrorY' | 'halfTurn' | 'quarterTurn';
 
 /** The map a region was copied on, named as the author reads its title. */

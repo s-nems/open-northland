@@ -34,7 +34,7 @@ export interface FilterPopover {
 }
 
 /**
- * „Filtry” (UI.md "Rule list"): a toggle per filter, then „Które używają”, a field that finds the
+ * „Filtry”: a toggle per filter, then „Które używają”, a field that finds the
  * players, points, areas and groups by name as the author types and keeps the one chosen. The popover
  * is made when it first opens.
  */

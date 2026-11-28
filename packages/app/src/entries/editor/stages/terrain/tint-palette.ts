@@ -96,7 +96,7 @@ export function tintName(words: TintWords, colour: number, entry: number): strin
 }
 
 /**
- * The entries the palette offers (UI.md "Teren", „Barwa”): one per colour of entries 1 to 255 other
+ * The entries the palette offers: one per colour of entries 1 to 255 other
  * than the neutral colour of entry 0, each the lowest entry of its colour, by their group and, in a
  * group, the equally light first, then the darker, then the brighter, each from the mildest to the
  * strongest and round the hues.
@@ -154,7 +154,7 @@ export interface TintPalette {
 }
 
 /**
- * The palette of „Barwa” (UI.md "Teren"): the tints painted with last, „Bez barwy”, and a swatch per
+ * The palette of „Barwa”: the tints painted with last, „Bez barwy”, and a swatch per
  * colour of the game's table in groups by what it does, each its colour multiplied over the ground
  * under the pointer, named by what it does with the entry in its tooltip. The swatches are one tab stop
  * walked with the arrows.
@@ -246,7 +246,7 @@ export function createTintPalette(
     const door = all.find((tile) => tile.dataset.tint === String(chosen)) ?? all[0];
     for (const tile of all) tile.tabIndex = tile === door ? 0 : -1;
   };
-  // A swatch the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A swatch the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(root);
   root.addEventListener('keydown', (event) => {
     const focused = event.target;

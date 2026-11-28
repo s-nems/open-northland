@@ -19,7 +19,7 @@ export type CensusKind =
  *  names: a building by its type, a person by trade, a vehicle by type. */
 export type OwnedKindOf = (unit: OwnedUnit) => string;
 
-/** What the map holds (UI.md "Eraser, find, count line"): how many objects of each category, animals by
+/** What the map holds: how many objects of each category, animals by
  *  head, and each kind with its count. */
 export interface ObjectCensus {
   readonly categories: ReadonlyMap<ObjectCategory, number>;
@@ -40,7 +40,7 @@ export function shownUnits(script: ScriptDocument): (unit: Unit) => boolean {
 const closedSeats = (script: ScriptDocument): ReadonlySet<Seat> =>
   new Set(script.seats.flatMap((entry) => (entry.type === 'none' ? [entry.seat] : [])));
 
-/** How many units each closed seat owns, which the view does not hold (UI.md "Zamknięty gracz"), in seat
+/** How many units each closed seat owns, which the view does not hold, in seat
  *  order; a closed seat that owns none is left out. */
 export function hiddenUnits(script: ScriptDocument): ReadonlyMap<Seat, number> {
   const closed = closedSeats(script);

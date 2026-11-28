@@ -1027,8 +1027,7 @@
   color: inherit;
 }
 
-/* ---------- the armed map: a banner at the top centre and a gold inner edge (UI.md "Toasts and the
-   trail") ---------- */
+/* ---------- the armed map: a banner at the top centre and a gold inner edge ---------- */
 .on-hud .editor-armed {
   position: absolute;
   top: 10px;

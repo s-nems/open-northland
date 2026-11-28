@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** Die Wörter von „Porównanie startów“ in der Stufe Gracze (UI.md "Porównanie startów"). */
+/** Die Wörter von „Porównanie startów“ in der Stufe Gracze. */
 export const compareWords = {
   open: 'Starts vergleichen',
   title: 'Starts vergleichen',

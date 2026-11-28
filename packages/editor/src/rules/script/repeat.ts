@@ -28,8 +28,8 @@ export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {
 }
 
 /** Whether `rule` takes no second time condition: it repeats on its interval where every condition
- *  must hold, so a second `TimeGone` would turn the interval into a plain condition (UI.md "Opened
- *  rule": one interval per repeating rule). */
+ *  must hold, so a second `TimeGone` would turn the interval into a plain condition (one interval per
+ * repeating rule). */
 export const takesNoSecondTime = (rule: Rule): boolean =>
   pausable(rule) && repeatTimes(rule).interval !== undefined;
 
@@ -57,7 +57,7 @@ export function pacedEdit(script: ScriptDocument, id: RuleId, step: RuleStep, pa
   return { ...ruleEdit(script, next, ruleStep(step)), pause: paced.pause };
 }
 
-/** Editor design value (UI.md "Opened rule"): the pause a repeating rule without a time gets. */
+/** Editor design value: the pause a repeating rule without a time gets. */
 const DEFAULT_PAUSE_SECONDS = 60;
 
 /** `rule` with the pause the editor writes as its last condition: „nie częściej niż co 1 min”. */

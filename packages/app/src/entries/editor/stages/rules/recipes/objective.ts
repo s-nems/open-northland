@@ -33,7 +33,7 @@ import type { RecipeView } from './view.js';
 
 /** Editor design value: an objective that counts asks for fifty to start with. */
 const DEFAULT_AMOUNT = 50;
-/** A count a condition waits for starts at one (RULES.md section 3 "Amount 0"). */
+/** A count a condition waits for starts at one. */
 const LEAST_AMOUNT = 1;
 const ASKS = ['goods', 'reach', 'build', 'people'] as const;
 
@@ -51,7 +51,7 @@ interface Draft {
   body: string;
 }
 
-/** „Cel z nagrodą” (RULES.md section 5, recipe 4): whose objective, its text, what is asked, the
+/** „Cel z nagrodą”: whose objective, its text, what is asked, the
  *  reward, and a page once it is met. */
 export function createObjectiveForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

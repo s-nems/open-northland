@@ -72,7 +72,7 @@ export interface FixChoice {
   readonly look: CellLook;
 }
 
-/** „Popraw pole” (UI.md "Teren"): the chosen cell's transition variants, the look it had when it was
+/** „Popraw pole”: the chosen cell's transition variants, the look it had when it was
  *  chosen, its shade and the way back to the automatic ones. A click on the map, which the stage's
  *  brush input hears, chooses the cell. */
 export interface FixTool {

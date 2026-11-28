@@ -22,7 +22,7 @@ export interface RefusalNames {
 }
 
 /** Why a paste or a move changes nothing, in words, naming the thing that may not stand where it lands
- *  and what is in its way (UI.md "Refusal"). */
+ *  and what is in its way. */
 export function setRefusalText(words: EditorMessages, refusal: SetRefusal, names: RefusalNames): string {
   const own = words.objects.select.refusals;
   switch (refusal.refused) {

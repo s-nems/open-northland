@@ -65,7 +65,7 @@ const READING: BookReading = { tab: 'brief', chapter: 0, spread: 0, table: null,
 const CHAPTERS: readonly (number | null)[] = [null];
 
 /**
- * „Tak wygląda w księdze misji” (UI.md "Tab „Odprawy”"): the page in the game's own mission book,
+ * „Tak wygląda w księdze misji”: the page in the game's own mission book,
  * shrunk to fit its box and never past its own size, in the required language or the second one. The
  * book turns its pages as in a match; its tabs and close medallion belong to a match and do not show.
  * A wheel over it scrolls the tab, which in a match turns a page. Its pictures come from the session's

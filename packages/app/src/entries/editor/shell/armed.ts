@@ -34,7 +34,7 @@ interface PickAnswers {
   readonly cancelled: () => void;
 }
 
-/** A pick the map shows a banner for (UI.md "Toasts and the trail": the armed banner). */
+/** A pick the map shows a banner for (the armed banner). */
 export interface BannerPick extends PickAnswers {
   readonly tool?: false;
   /** The banner's words: what the click is for, in one short line. */
@@ -58,7 +58,7 @@ export interface BannerPick extends PickAnswers {
   readonly cursor?: CursorState;
 }
 
-/** A stage's tool, armed while the author keeps it chosen (UI.md "Tools"): no banner, no gold edge, no
+/** A stage's tool, armed while the author keeps it chosen: no banner, no gold edge, no
  *  change of layout and no word to the status bar, which the stage tells itself; the keyboard stays where
  *  it is. */
 export interface ToolPick extends PickAnswers {

@@ -15,7 +15,7 @@ import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/un
 type Unit = ScriptDocument['units'][number];
 
 /** A unit a seat owns that the Objects stage places one at a time: a building, a person, a vehicle or a
- *  signpost (UI.md "Obiekty", „Budynki i ludzie”). Animals are placed as herds. */
+ *  signpost. Animals are placed as herds. */
 export type OwnedUnit = Exclude<Unit, { readonly kind: 'animal' }>;
 
 /** An owned unit to place, its id and node not yet given. */
@@ -136,10 +136,10 @@ export function ownedRefusal(
 }
 
 /**
- * `script` with `unit` standing exactly on `at` under a new id, or why not, naming the unit in the way
- * (UI.md "Refusal"). The placement keeps the game's load rules (`placeShapes`): a unit of the start it
- * joins ({@link joinedStart}) that a placed building stands its walls or door on moves to the nearest free
- * node; any other unit in the way refuses. A ship stands on water, every other unit on land.
+ * `script` with `unit` standing exactly on `at` under a new id, or why not, naming the unit in the way. The
+ * placement keeps the game's load rules (`placeShapes`): a unit of the start it joins ({@link joinedStart})
+ * that a placed building stands its walls or door on moves to the nearest free node; any other unit in the
+ * way refuses. A ship stands on water, every other unit on land.
  */
 export function placeOwned(
   script: ScriptDocument,

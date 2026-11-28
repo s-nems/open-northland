@@ -89,7 +89,7 @@ interface ParagraphFields {
 }
 
 /**
- * The form of a converted page (UI.md "Tab „Odprawy”"): the note that the page keeps its own layout, a
+ * The form of a converted page: the note that the page keeps its own layout, a
  * line for each shown language the page lacks with the way to start its translation, a search over the
  * paragraphs of a long page, then a field per paragraph beside the same paragraph of the second
  * language, with a line where the page shows a picture or views of the map, starts a recording or

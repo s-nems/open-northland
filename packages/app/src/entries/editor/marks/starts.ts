@@ -3,7 +3,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
 
-/** A start on the map, the Players stage's own mark (UI.md "Gracze"): its node, its player's colour and
+/** A start on the map, the Players stage's own mark: its node, its player's colour and
  *  number, its name; a closed player's is hollow. The selected one shows the ground it covers. */
 export interface StartMark {
   readonly hx: number;
@@ -18,7 +18,7 @@ export interface StartMark {
   readonly ring: number;
 }
 
-/** The start a click would place (UI.md "Placing a start"): its ground in the player's colour and its
+/** The start a click would place: its ground in the player's colour and its
  *  name, or red with a cross and the reason where it may not stand, ringed red round the node in its
  *  way where one is. */
 export interface StartGhost {
@@ -34,7 +34,7 @@ export interface StartGhost {
   readonly blocker: { readonly hx: number; readonly hy: number } | null;
 }
 
-/** The marks' look in screen px. Editor design values after the mockup's starts. */
+/** The marks' look in screen px. Editor design values. */
 const GOLD = 0xffe9a8;
 const INK = 0x14110c;
 const PARCHMENT = 0xf6ecd4;

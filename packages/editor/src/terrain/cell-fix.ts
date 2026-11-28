@@ -54,7 +54,7 @@ export interface CellLook {
   readonly picked: boolean;
 }
 
-/** One cell as „Popraw pole” offers it (UI.md "Teren", MAP-FORMAT.md "Terrain document"). */
+/** One cell as „Popraw pole” offers it (MAP-FORMAT.md "Terrain document"). */
 export interface CellFix extends CellLook {
   /**
    * What layer 1 of both triangles may take: the six pairs of each record of the ground kind that

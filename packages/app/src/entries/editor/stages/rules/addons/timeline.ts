@@ -5,7 +5,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText } from '../../../shell/clock.js';
 
-/** The span the strip draws: the first hour of the match (UI.md "Dodatki"). */
+/** The span the strip draws: the first hour of the match. */
 const HORIZON_SECONDS = 3600;
 /** A tick on the scale every 10:00. Editor design value. */
 const TICK_SECONDS = 600;

@@ -21,7 +21,7 @@ import { type ConvertedFormEvents, type ConvertedFormView, createConvertedForm }
 type TextsWords = EditorMessages['texts'];
 
 /** The longest page name and title the editor offers, editor design values (MAP-FORMAT.md "Briefing
- *  document", UI.md "Tab „Odprawy”"); the format holds longer ones. */
+ *  document"); the format holds longer ones. */
 const OFFERED_LABEL_CHARS = 64;
 const OFFERED_PAGE_TITLE_CHARS = 60;
 /** Lines the page's text opens with, an editor design value. */
@@ -107,7 +107,7 @@ export interface PageEditor {
 }
 
 /**
- * The open page of „Odprawy” (UI.md "Tab „Odprawy”"): its name over „Usuń”, then for a page made in
+ * The open page of „Odprawy”: its name over „Usuń”, then for a page made in
  * the editor its title and text beside their translations, the slot of its picture and a recording
  * slot per shown language; for a converted page the note that it keeps its own layout, a field per
  * paragraph beside its translation, with a mark where a picture, a view of the map or a recording

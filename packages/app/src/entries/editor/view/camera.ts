@@ -20,12 +20,12 @@ export interface MapCentre {
   readonly scale: number;
 }
 
-/** UI.md "Mouse": the wheel zooms from 20 % to 300 %. Editor design values. */
+/** The wheel zooms from 20 % to 300 %. Editor design values. */
 export const EDITOR_ZOOM_RANGE: ZoomRange = { min: 0.2, max: 3 };
 /** 100 %: one art pixel to one screen pixel, where Ctrl+0 returns and the zoom steps halt. */
 const ACTUAL_SIZE = 1;
 
-/** Ctrl or Cmd with plus or minus zoom about the view's centre (UI.md "Keyboard"). The keys follow the
+/** Ctrl or Cmd with plus or minus zoom about the view's centre. The keys follow the
  *  layout's characters, as the browser's own zoom does, so `=` is plus without Shift. */
 const ZOOM_IN_KEYS: readonly string[] = ['+', '='];
 const ZOOM_OUT_KEYS: readonly string[] = ['-'];

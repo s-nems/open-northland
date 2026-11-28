@@ -10,7 +10,7 @@ import { showStored, writeStored } from './stored-text.js';
 import { TOAST_MS } from './toast.js';
 
 /**
- * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name as a field, the sub-map
+ * The top bar: „Moje mapy”, the stage tabs, the map's name as a field, the sub-map
  * switch, the save state, „Zagraj”, help and, at its right end, the editor's menu. The way back to the
  * game's menu sits behind „Moje mapy”, help and the menu, never on the bar itself.
  */

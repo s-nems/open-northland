@@ -71,7 +71,7 @@ export interface KindChange {
 const KIND_PARTS: readonly ModelPart[] = ['seats', 'rules'];
 
 /**
- * The setting of the new kind's ending (UI.md "Tab „Mapa”"): „Ostatni na mapie” and „Pokonanie rywali”
+ * The setting of the new kind's ending: „Ostatni na mapie” and „Pokonanie rywali”
  * become each other and „Własne reguły” stays; a goods or people ending keeps its choice and numbers,
  * and a time limit, which a skirmish does not offer, becomes „Ostatni na mapie”. A choice whose numbers
  * nothing written holds any more becomes the eliminate ending of the new kind.
@@ -146,7 +146,7 @@ function withoutLobby(script: ScriptDocument): ScriptDocument {
 }
 
 /**
- * The map turned into a map of `kind` (UI.md "Tab „Mapa”", the table of what each direction writes):
+ * The map turned into a map of `kind` (the table of what each direction writes):
  * its lists, the lobby table (a skirmish's is written; a scenario loses it with the goal table and the
  * locked colours), the controls of the seats a person may take, the stances the teams give, and the
  * ending of the new kind through `setEnding`, named `label` gives its choice. What the editor wrote for

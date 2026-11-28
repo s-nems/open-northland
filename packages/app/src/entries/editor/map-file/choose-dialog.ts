@@ -22,7 +22,7 @@ export interface ChooseMapsDeps {
 }
 
 /**
- * The maps of one file or folder (UI.md "Loading an original-format map", step 2): each with a
+ * The maps of one file or folder: each with a
  * checkbox, all ticked, and „Wczytaj zaznaczone”, which stays held while none is ticked; a map folder
  * the conversion could not read stands below with why. Answers the places in `prepared.maps` of the
  * maps chosen, none when the author cancels.

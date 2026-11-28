@@ -20,7 +20,7 @@ export interface HexLine {
 }
 
 /**
- * The hex line after „Pozycja” (UI.md "View layers"): what stands on the hex, or else its ground, and
+ * The hex line after „Pozycja”: what stands on the hex, or else its ground, and
  * the tint of its cell where it has one, named as the palette names it once the table is read, then what
  * the hex allows in the legend's words, each after the separator. A thing with an owner names it; a hex
  * a thing keeps free lies beside it.

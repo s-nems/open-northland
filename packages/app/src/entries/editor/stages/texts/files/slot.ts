@@ -63,7 +63,7 @@ export interface FileSlot {
 }
 
 /**
- * A file slot (UI.md "File slot"): a thumbnail, or a sound glyph for a recording, a select of the map's
+ * A file slot: a thumbnail, or a sound glyph for a recording, a select of the map's
  * files of its kind with their sizes, „Odtwórz” and „Pauza” for a chosen recording, and „Dodaj plik”,
  * which uploads a file and puts it in the slot in one step; while it converts the thumbnail says so,
  * and a refusal shows under the slot.

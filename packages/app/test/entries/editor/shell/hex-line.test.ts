@@ -9,7 +9,7 @@ const SWORDSMAN = 4;
 const TREE = 5;
 const AT = { col: 224, row: 264 };
 
-/** Names as UI.md's examples have them: the ground is meadow, deep water at row 0. */
+/** The ground is meadow, deep water at row 0. */
 const NAMES: HexNames = {
   thing: (taker) => {
     if (taker.kind === 'landscape') return null;

@@ -72,7 +72,7 @@ const DETAIL_STEPS: Readonly<Partial<Record<PlayerStep, string>>> = {
 };
 
 /**
- * Where the step `step` shows (UI.md "Undo": undo and redo open the stage and focus what changed), read
+ * Where the step `step` shows (undo and redo open the stage and focus what changed), read
  * from the step's own name and the seats it names: a seat's row or detail, the players' list for
  * players added or taken away, a seat's team select on the tab `tab` shows when that is the roster
  * and otherwise on „Drużyny i stosunki”, a pair of the grid with the control the step changed, a room

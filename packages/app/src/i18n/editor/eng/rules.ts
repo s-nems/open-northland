@@ -89,7 +89,6 @@ export const rules = {
     addSubMap: 'new sub-map "{title}"',
     deleteSubMap: 'deleting the sub-map "{title}"',
   } satisfies Readonly<Record<RuleStep, string | ReturnType<typeof counted>>>,
-  /** The rule list (UI.md "Rule list"). */
   list: {
     tabsLabel: 'Parts of the rules',
     tabs: {
@@ -299,7 +298,7 @@ export const rules = {
       keepLines: counted('Delete the rule, keep the lines', 'Delete the rules, keep the lines'),
     },
   },
-  /** The opened rule (UI.md "Opened rule"); `slots` names an unfilled slot by its field. */
+  /** The opened rule; `slots` names an unfilled slot by its field. */
   opened: {
     numberTip: 'Its place in the order of checks',
     label: 'Rule name',
@@ -485,7 +484,7 @@ export const rules = {
       vehicles: 'vehicle group',
     } satisfies { readonly [S in SlotName]: string },
   },
-  /** The picker of a new condition or action (UI.md "Picker"). */
+  /** The picker of a new condition or action. */
   picker: {
     conditions: 'Add condition',
     actions: 'Add action',

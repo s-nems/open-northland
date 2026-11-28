@@ -21,7 +21,7 @@ import { optionalLabel, sentenceNodes } from '../sentence-view.js';
 import { type PickerTable, type Shelf, shelvesOf } from './shelves.js';
 import './picker.css';
 
-/** Design px of the picker's width, an editor design value (UI.md "Picker": a wide dialog). */
+/** Design px of the picker's width, an editor design value (a wide dialog). */
 const PICKER_WIDTH = 1040;
 /** The script's own words for a line of each table. */
 const SCRIPT_KEYWORDS = { goals: 'goal', results: 'result' } as const satisfies Record<PickerTable, string>;
@@ -64,7 +64,7 @@ const hasOptional = (entry: CatalogueEntry, context: SentenceContext): boolean =
   entrySentence(entry, context).some((part) => part.kind === 'optional');
 
 /**
- * The picker of a new condition or action (UI.md "Picker"): the search on top, the shelves on the left
+ * The picker of a new condition or action: the search on top, the shelves on the left
  * („Najczęstsze”, the categories, „Wszystkie”), the entries in the middle, each its sentence with gaps
  * and one filled example, and on the right what the chosen one is. The arrows move the choice, Enter or
  * a double click adds it; typing reaches the search wherever the focus rests. Where a rule repeats on

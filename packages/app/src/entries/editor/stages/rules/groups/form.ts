@@ -53,7 +53,7 @@ export interface GroupForm {
 }
 
 /**
- * A group's form (UI.md "Points, areas, groups, recipes"): its name, what a group of its kind is, how
+ * A group's form: its name, what a group of its kind is, how
  * many the map places in it, „Wskaż na mapie”, which picks members until Esc, „Usuń wszystkich z grupy”,
  * the rules and computer plans that use it, and under „Dla wprawnych” the number the game knows it by.
  * Each change is one undo step.

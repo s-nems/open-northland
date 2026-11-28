@@ -137,7 +137,7 @@ export type MapViewTarget = { readonly mapId: string } | { readonly request: New
 
 /**
  * Open `target` in the editor's view: drawn as a match draws it, its authored units and weather
- * included, panned and zoomed as UI.md's mouse and keyboard tables say, with the cursor's position in
+ * included, panned and zoomed by the editor's mouse and keys, with the cursor's position in
  * the script's units. The loading card's tip says how to move the map, and its steps show a large new
  * map's progress. A map the editor cannot open shows a notice with the way back to the menu.
  */

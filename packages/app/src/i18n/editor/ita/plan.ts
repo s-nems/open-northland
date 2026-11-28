@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 
-/** Le frasi del piano del computer di un giocatore (RULES.md, sezione 6). */
+/** Le frasi del piano del computer di un giocatore. */
 export const planVocabulary = {
   conditions: {
     true: 'sempre',
@@ -72,7 +72,7 @@ export const planVocabulary = {
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** Le parole del piano del computer nella fase Giocatori (UI.md «Plan komputera»). */
+/** Le parole del piano del computer nella fase Giocatori. */
 export const planWords = {
   open: 'Piano del computer (per esperti)',
   computerNote:

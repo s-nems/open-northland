@@ -66,7 +66,7 @@ function compose(template: string, parts: Readonly<Record<string, Sentence>>): S
 }
 
 /**
- * The whole rule as one sentence (RULES.md "Sentence grammar"): the lead its conditions and state
+ * The whole rule as one sentence: the lead its conditions and state
  * call for, the actions joined in their order, then how often it fires.
  */
 export function ruleSentence(rule: Rule, situation: RuleSituation, context: SentenceContext): Sentence {

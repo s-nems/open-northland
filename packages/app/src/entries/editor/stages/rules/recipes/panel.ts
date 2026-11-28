@@ -27,7 +27,7 @@ import { createVillageForm } from './village.js';
 import { createWavesForm } from './waves.js';
 import './recipes.css';
 
-/** Seats a recipe that names players waits for (UI.md "Points, areas, groups, recipes"). */
+/** Seats a recipe that names players waits for. */
 const MIN_PLAYERS = 2;
 
 /** Each recipe's form. */
@@ -71,7 +71,7 @@ export interface RecipePanel {
 }
 
 /**
- * The list of recipes with their pictures (RULES.md section 5) and each recipe's form: a live preview
+ * The list of recipes with their pictures and each recipe's form: a live preview
  * of the sentences it writes, and „Utwórz reguły”, which waits naming what is missing and writes the
  * rules as one undo step into a new folder. A recipe that names players asks for them first. What the
  * author set in a form stays for the editor session.

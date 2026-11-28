@@ -83,7 +83,7 @@ export interface CompareView {
 }
 
 /**
- * „Porównanie startów” (UI.md "Porównanie startów"): the wide layout with one row per player, what its
+ * „Porównanie startów”: the wide layout with one row per player, what its
  * start holds and what lies round it, and the walking route to its nearest rival. The lowest value of a
  * column carries a warning sign and a word where the values differ. A row's control selects the player
  * and shows its start on the map, or arms „Postaw start” for a player without one. It edits nothing.

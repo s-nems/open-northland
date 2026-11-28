@@ -32,7 +32,7 @@ function folderName(script: ScriptDocument, id: FolderId, words: EditorMessages)
 }
 
 /**
- * The sentences of „Zmienić rodzaj mapy na: …?” (UI.md "Tab „Mapa”"), from `change` made of `model`'s
+ * The sentences of „Zmienić rodzaj mapy na: …?”, from `change` made of `model`'s
  * documents: the lists and the room settings, each control that turns over with the players it goes
  * to, the stances and locks, and what becomes of the ending; then what stays, with the map's counts.
  */

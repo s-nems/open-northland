@@ -17,7 +17,7 @@ import { bcp47Tag, compareLabels, formatMessage, formatNumber, pluralForm } from
 import type { NodeRange } from '../../layers/range.js';
 import type { ObjectsMap } from './map.js';
 
-/** The categories the count line names on a map that holds nothing (UI.md "Eraser, find, count line"). */
+/** The categories the count line names on a map that holds nothing. */
 const EMPTY_MAP_CATEGORIES: readonly ObjectCategory[] = ['trees', 'deposits', 'animals'];
 /** The choice of no target. */
 const NOTHING = '';
@@ -80,7 +80,7 @@ function placeOf(hits: readonly LatticeNode[], hit: LatticeNode): number {
 const HALF = 0.5;
 
 /**
- * „Znajdź na mapie” (UI.md "Eraser, find, count line"): a list of the categories the map holds and of the
+ * „Znajdź na mapie”: a list of the categories the map holds and of the
  * kinds with their counts; choosing one centres the first hit with a white ring and shows „Poprzedni”,
  * „2 z 9” and „Następny”. Finding changes neither the tool nor anything on the map. Under it the count
  * line sums the map by category, animals by head. The count line follows the map while the stage is

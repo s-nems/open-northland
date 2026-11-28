@@ -55,12 +55,11 @@ function changeText(change: ConversionChange, words: EditorMessages): string {
 }
 
 /**
- * „Mapa wczytana” over the editor once a map converted from the original format first opens (UI.md
- * "Loading an original-format map", step 3): that it is a copy in the new format in „Moje mapy”, for a
- * lone `map.dat` that the terrain alone came in, for a draft the game's first reason with the way to
- * its fix, then „Nie przeniesiono”, the conversion's losses, „Zachowano jako tekst”, the lines it kept
- * as the original wrote them and where they are, and „Zmieniono przy konwersji”, each one plain
- * sentence with its count.
+ * „Mapa wczytana” over the editor once a map converted from the original format first opens: that it
+ * is a copy in the new format in „Moje mapy”, for a lone `map.dat` that the terrain alone came in, for a
+ * draft the game's first reason with the way to its fix, then „Nie przeniesiono”, the conversion's losses,
+ * „Zachowano jako tekst”, the lines it kept as the original wrote them and where they are, and „Zmieniono
+ * przy konwersji”, each one plain sentence with its count.
  */
 export function openConvertedDialog(deps: ConvertedDialogDeps): void {
   const { words, note } = deps;

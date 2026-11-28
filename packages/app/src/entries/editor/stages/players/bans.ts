@@ -23,7 +23,7 @@ type Permission = ScriptDocument['start']['permissions'][number];
 export const ADD_BAN_KEY = 'bans.add';
 const BAN_KINDS: readonly BanKind[] = ['job', 'house', 'good'];
 const NAME_KIND: Readonly<Record<BanKind, NamedKind>> = { job: 'job', house: 'houseType', good: 'good' };
-/** What each action that lifts a map ban lifts („zdejmij zakaz mapy”, RULES.md R29, R30, R42): the kind
+/** What each action that lifts a map ban lifts („zdejmij zakaz mapy”): the kind
  *  of ban and the field that names the thing. */
 const LIFTS: ReadonlyMap<GoalOp | ResultOp, { readonly kind: BanKind; readonly field: string }> = new Map<
   ResultOp,
@@ -74,7 +74,7 @@ export interface BansBlock {
 }
 
 /**
- * „Zakazy mapy” (UI.md "Start detail"): what the map forbids a player until a rule lifts it, as chips in
+ * „Zakazy mapy”: what the map forbids a player until a rule lifts it, as chips in
  * three rows, „Zawody”, „Budynki”, „Wyroby”, each with its x. „Dodaj zakaz…” lists by kind what the
  * player's tribe has and is not banned from yet, and writes the ban for that tribe. A converted row of
  * another tribe shows the tribe; rows that forbid nothing fold into one line. The note counts the

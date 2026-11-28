@@ -106,7 +106,7 @@ const NOTES = { raw: { conditions: 'rawCondition', actions: 'rawAction' }, notRu
 export const ARROWS = { up: '↑', down: '↓' } as const;
 
 /**
- * One line of „Warunki” or „Skutki” (UI.md "Opened rule"): its sentence with every slot a control, a
+ * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a
  * required empty one in a dashed box named by what it waits for and a part left out as a quiet chip;
  * a shortcut's switch; „↑” „↓” for an action; its remove button. Under it the script names it writes,
  * shown while „Oryginalne nazwy” is on, and why the game reads it otherwise than its sentence.

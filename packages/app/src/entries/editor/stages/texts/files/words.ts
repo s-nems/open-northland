@@ -50,7 +50,7 @@ const decimal = (value: number, digits: number) => formatNumber(value, digits, d
 /** At most one decimal, none for a whole number: 44,1 and 96. */
 const shortDecimal = (value: number) => formatNumber(value, 1);
 
-/** Bytes in MiB with one decimal (UI.md „Pliki: 3,7 z 24,0 MiB”). */
+/** Bytes in MiB with one decimal. */
 export function mib(bytes: number): string {
   return decimal(bytes / MIB, 1);
 }
@@ -73,7 +73,7 @@ export function fileSize(bytes: number, { words }: FileWordsContext): string {
   return formatMessage(words.size.mib, { size: mib(bytes) });
 }
 
-/** The most minutes a recording holds, cut to one decimal (UI.md „około 6,5 minuty”). */
+/** The most minutes a recording holds, cut to one decimal. */
 export function recordingMinutes(): string {
   return decimal(Math.floor((MAX_RECORDING_SECONDS / SECONDS_PER_MINUTE) * 10) / 10, 1);
 }

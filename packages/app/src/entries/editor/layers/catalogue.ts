@@ -56,7 +56,7 @@ export const DRAWS_FROM_ZOOM: Readonly<Partial<Record<ViewLayerId, number>>> = {
 /** A legend row's sign, named as its words are. */
 export type LegendSign = keyof EditorMessages['shell']['legend'];
 
-/** Each layer's legend rows, in order (UI.md "View layers"). */
+/** Each layer's legend rows, in order. */
 export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> = {
   grid: ['grid'],
   heights: ['heights'],
@@ -78,7 +78,7 @@ export interface Wash {
   readonly alpha: number;
 }
 
-/** The washes of „Chodzenie i budowa”'s three land states (UI.md "View layers"), drawn over the
+/** The washes of „Chodzenie i budowa”'s three land states, drawn over the
  *  sprites: they differ in lightness as well as hue, so they part under deuteranopia and protanopia too,
  *  and water keeps no wash. Editor design values, read by the layer and by the legend's signs. */
 export const HEX_WASH: Readonly<Record<'build' | 'walk' | 'blocked', Wash>> = {

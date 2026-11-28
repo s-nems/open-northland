@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** Le parole di „Porównanie startów” nella fase Gracze (UI.md "Porównanie startów"). */
+/** Le parole di „Porównanie startów” nella fase Gracze. */
 export const compareWords = {
   open: 'Confronta le partenze',
   title: 'Confronta le partenze',

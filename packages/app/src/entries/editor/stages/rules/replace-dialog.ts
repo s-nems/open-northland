@@ -72,10 +72,10 @@ function offered(deps: ReplaceDialogDeps): readonly Offered[] {
 }
 
 /**
- * „Zmień gracza w polach” and „Zamień punkt, obszar albo grupę” over a bulk selection (UI.md "Rule
- * list"): what the selected rules name of the kind, then what takes its place, of its own kind; the
- * swap is one undo step and leaves other rules, the computer plan and the units as they are. Opens
- * nothing, null, when the rules name nothing of the kind.
+ * „Zmień gracza w polach” and „Zamień punkt, obszar albo grupę” over a bulk selection: what the selected
+ * rules name of the kind, then what takes its place, of its own kind; the swap is one undo step and leaves
+ * other rules, the computer plan and the units as they are. Opens nothing, null, when the rules name nothing
+ * of the kind.
  */
 export function openReplaceDialog(deps: ReplaceDialogDeps): { close(): void } | null {
   const bulk = deps.words.list.bulk;

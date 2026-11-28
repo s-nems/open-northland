@@ -21,7 +21,7 @@ interface TypedLook {
 }
 
 /**
- * The range of `line` drawn as typed (RULES.md section 4: a ruler round the first group's placement):
+ * The range of `line` drawn as typed (a ruler round the first group's placement):
  * round the first member placed of the first group the line names, else round its first place.
  */
 function ringOf(deps: TypedDeps, line: SlotLine, range: number | null): PlaceMark | null {

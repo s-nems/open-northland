@@ -17,7 +17,7 @@ export interface IntendedMark {
   readonly subject: string;
 }
 
-/** The list's sections in UI.md "Sprawdzenie" order. */
+/** The list's sections, top to bottom. */
 export type ProblemSection = 'blocks' | 'warning' | 'todo' | 'intended';
 const SECTIONS: readonly ProblemSection[] = ['blocks', 'warning', 'todo', 'intended'];
 

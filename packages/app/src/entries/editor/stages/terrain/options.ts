@@ -15,8 +15,7 @@ import {
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { BrushToolId, ToolId } from './tools.js';
 
-/** The tool and its options, kept while the editor is open (UI.md "Stored in the map or only in the
- *  session"). */
+/** The tool and its options, kept while the editor is open. */
 export interface TerrainOptions {
   readonly tool: ToolId;
   /** The material „Podłoże” paints. */
@@ -108,7 +107,7 @@ export function groundName(words: EditorMessages['terrain'], material: string): 
   return names[material] ?? material;
 }
 
-/** The name of the undo step a stroke of `tool` under `options` leaves (UI.md "Undo"). */
+/** The name of the undo step a stroke of `tool` under `options` leaves. */
 export function strokeName(
   options: TerrainOptions,
   tool: BrushToolId | 'road',

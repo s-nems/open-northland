@@ -134,12 +134,11 @@ function freeName(rows: readonly { readonly label?: string | undefined }[], labe
 }
 
 /**
- * The rules `write` makes in the main map or sub-map `subMap`, in a new folder at the end named `name`
- * (RULES.md section 5), with the places,
- * groups, pages, texts and tributes it made on the way, as one undo step of the Reguły stage named after
- * the recipe. A recipe writes only rules whose every field is filled; one that would leave a field empty
- * is a defect and throws, as does a line the format refuses. Refused, the documents as they were, once
- * the map ran out of ids, slots or room for what the recipe makes, where a thing of the map it names
+ * The rules `write` makes in the main map or sub-map `subMap`, in a new folder at the end named `name`, with
+ * the places, groups, pages, texts and tributes it made on the way, as one undo step of the Reguły stage
+ * named after the recipe. A recipe writes only rules whose every field is filled; one that would leave a
+ * field empty is a defect and throws, as does a line the format refuses. Refused, the documents as they were,
+ * once the map ran out of ids, slots or room for what the recipe makes, where a thing of the map it names
  * went meanwhile, so no rule names what the map lacks, and where it has no rule to write.
  */
 export function writeRecipe(

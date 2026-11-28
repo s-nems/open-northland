@@ -1,7 +1,7 @@
 import type { CellBox } from '@open-northland/render/data';
 
 /**
- * The brush's width in cells (UI.md "Teren"). A brush sits on one vertex, so a width is odd.
+ * The brush's width in cells. A brush sits on one vertex, so a width is odd.
  * Editor design values.
  */
 export const BRUSH_SIZE = { least: 1, most: 25, step: 2, initial: 3 } as const;

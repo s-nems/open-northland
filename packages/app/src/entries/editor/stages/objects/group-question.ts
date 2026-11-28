@@ -34,7 +34,7 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
 
 /**
  * Take off or move what an eraser's stroke, „Usuń” or a drag of „Zaznacz” holds, asking first when that
- * does more than the objects themselves (UI.md "Selection and properties"): „Usunąć obiekty z grup?” or
+ * does more than the objects themselves: „Usunąć obiekty z grup?” or
  * „Przenieść obiekty z grup?” with one line per group a unit of them is in, how many of its members they
  * are, how many rules use it and, for a removal, whether it is left empty, the subtitle only where a rule
  * names a group, and „Anuluj”, „Tylko te spoza grup” and „Usuń wszystkie” or „Przenieś wszystkie”; for a

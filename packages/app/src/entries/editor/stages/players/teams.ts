@@ -35,7 +35,7 @@ export function seatBadge(view: PlayersView, seat: Seat): HTMLElement {
 }
 
 /**
- * The tab „Drużyny i stosunki” (UI.md "Drużyny i stosunki"): each player's team select, a closed player
+ * The tab „Drużyny i stosunki”: each player's team select, a closed player
  * tagged „zamknięty”; then on a scenario the grid of attitudes with its pair editor, and on a skirmish
  * the line that says the teams decide.
  */

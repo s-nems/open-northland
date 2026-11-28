@@ -1,7 +1,7 @@
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 const TWO_DIGITS = 2;
-/** `mm:ss`, or `h:mm:ss` from the first hour on, or plain seconds (UI.md: a time accepts plain
+/** `mm:ss`, or `h:mm:ss` from the first hour on, or plain seconds (a time accepts plain
  *  seconds). */
 const MINUTES_CLOCK = /^(\d+):([0-5]\d)$/;
 const HOURS_CLOCK = /^(\d+):([0-5]\d):([0-5]\d)$/;

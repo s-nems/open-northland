@@ -108,7 +108,7 @@
 .on-hud .editor-terrain .on-segmented > button {
   min-height: var(--editor-min-target);
 }
-/* A switch's pointer target reaches 32 x 32 px around its pill (UI.md "Focus, contrast and size"). */
+/* A switch's pointer target reaches 32 x 32 px around its pill. */
 .on-hud .editor-terrain .on-switch::before {
   content: "";
   position: absolute;

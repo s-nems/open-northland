@@ -15,7 +15,7 @@ const paragraph = (text: string, className: string): HTMLElement => {
   return node;
 };
 
-/** The dialog that asks before a file some place uses goes (UI.md „Pliki” „Usuń”): which places
+/** The dialog that asks before a file some place uses goes: which places
  *  lose it, and that undo brings it back. It opens on „Anuluj”, so Enter keeps the file. */
 export function openFileDialog(deps: {
   readonly words: FilesWords['removeDialog'];

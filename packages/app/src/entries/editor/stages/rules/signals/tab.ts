@@ -77,7 +77,7 @@ export interface SignalsTabDeps {
 }
 
 /**
- * The „Trybuty i sygnały” tab (UI.md "Reguły"): the tributes and the signals of the main map, each list
+ * The „Trybuty i sygnały” tab: the tributes and the signals of the main map, each list
  * with „Dodaj” and, per row, the name, the number the game knows it by and „14 reguł” or „bez reguł”;
  * the chosen one's form beside them. A tribute no rule opens yet opens on its opening rule's first field.
  */

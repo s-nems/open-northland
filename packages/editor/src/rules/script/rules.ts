@@ -26,7 +26,7 @@ export type RuleSetting =
   | { readonly setting: 'active' | 'visible' | 'skip'; readonly value: boolean }
   | { readonly setting: 'goalText'; readonly value: TextId | undefined };
 
-/** A rule with nothing in it yet. Editor design values (UI.md "Opened rule"): it is on at start and
+/** A rule with nothing in it yet. Editor design values: it is on at start and
  *  fires once, when all of its conditions hold. */
 function newRule(id: RuleId): Rule {
   return { id, active: true, visible: false, require: 'all', conditions: [], actions: [] };

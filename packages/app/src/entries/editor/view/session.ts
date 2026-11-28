@@ -83,9 +83,9 @@ export interface SessionStores {
 }
 
 /** The region „Zaznacz” copied: one for the tab, so every map the editor opens in it, after the menu or
- *  a match too, pastes it (UI.md "Stored in the map or only in the session"). A reload lets it go. */
+ *  a match too, pastes it. A reload lets it go. */
 const tabClipboard = createRegionClipboard();
-/** The objects „Zaznacz” of Obiekty copied, also one for the tab (UI.md "Selection and properties"). */
+/** The objects „Zaznacz” of Obiekty copied, also one for the tab. */
 const tabObjectClipboard = createObjectClipboard();
 
 /** The session of `opened`, which saves through `stores`. */

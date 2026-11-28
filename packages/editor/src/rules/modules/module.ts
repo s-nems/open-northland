@@ -4,7 +4,7 @@ import type { CatalogueText } from '../../model/index.js';
 import type { ScriptEdit } from '../script/edit.js';
 import { ruleEdit } from '../script/rules.js';
 
-// The modules of a script, each a form of the Dodatki tab (RULES.md section 7). Every field means what
+// The modules of a script, each a form of the Dodatki tab. Every field means what
 // the module schema states (`@open-northland/data` `map-modules/schema.ts`); the map stores a module
 // only while it is on (MAP-FORMAT.md "Modules").
 

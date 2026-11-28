@@ -330,7 +330,7 @@
 .on-hud .editor-rule [hidden] {
   display: none;
 }
-/* The state row's choice and the select of how many conditions must hold take the mockup's size. */
+/* The state row's choice and the select of how many conditions must hold, at the smallest target. */
 .on-hud .editor-rule__repeat > button {
   min-height: var(--editor-min-target);
   padding: 5px 6px;

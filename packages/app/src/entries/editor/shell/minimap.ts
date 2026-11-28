@@ -39,7 +39,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
 
-/** The minimap's three widths (UI.md "Map view"), design px; the large one at most this share of the
+/** The minimap's three widths, design px; the large one at most this share of the
  *  view's width. Editor design values. */
 const SIZES = ['s', 'm', 'l'] as const;
 type MinimapSize = (typeof SIZES)[number];

@@ -1,4 +1,4 @@
-/* The Gracze stage (UI.md "Gracze"): the side panel's line of the ending, its tabs and their bodies. */
+/* The Gracze stage: the side panel's line of the ending, its tabs and their bodies. */
 .on-hud :is(.editor-players, .editor-players *)[hidden] {
   display: none;
 }

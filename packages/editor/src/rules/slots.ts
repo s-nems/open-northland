@@ -23,7 +23,7 @@ import type { SentenceNames } from './sentences/values.js';
 
 /** The ranges and half sides the editor offers, in hexes (MAP-FORMAT.md "Places"). An editor design value. */
 export const RANGE_MAX = 2047;
-/** The vertex colour table's entries a tint names (RULES.md section 4). */
+/** The vertex colour table's entries a tint names. */
 const TINT = { min: 1, max: 255 } as const;
 /** A weather density past this lays the full density. */
 const DENSITY_MAX = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
@@ -31,8 +31,7 @@ const DENSITY_MAX = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
 const MASK_BITS = 32;
 /** The job an animal of `SetAnimal` takes for its age. */
 const AGE_FIELD = { op: 'SetAnimal', field: 'job' } as const;
-/** A count a condition waits for starts at one: at 0 the counting goals still need one match
- *  (RULES.md section 3 "Amount 0"). */
+/** A count a condition waits for starts at one: at 0 the counting goals still need one match. */
 const FIRST_COUNT = 1;
 
 /** A line of either table and the list it stands in. */
@@ -50,7 +49,7 @@ interface NumberPick extends Bounds {
 }
 
 /**
- * What a slot of a line takes, which says the picker that opens on it (RULES.md section 4): a seat,
+ * What a slot of a line takes, which says the picker that opens on it: a seat,
  * with the named form of script player 20 it may hold; a civilization beside a seat or an animal
  * species; a content record; a `[GfxHouse]` record with its level; a landscape graphic; a number, a
  * size, a distance in hexes, a time, a tint or a sound id within its bounds; a place or a group of a

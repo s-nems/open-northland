@@ -3,7 +3,7 @@ import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PlaceChoice, type RecipeEdit, type RecipeWriter, writeRecipe } from './writer.js';
 
-/** What „Odkryj obszar” asks (RULES.md section 5, recipe 7). */
+/** What „Odkryj obszar” asks. */
 export interface RevealArea {
   readonly player: Seat;
   /** The area revealed, or the whole map. */

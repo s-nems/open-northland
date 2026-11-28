@@ -1,7 +1,7 @@
 import { keyboardFocusWithin, rowWalk } from './keys.js';
 
 /**
- * Makes a strip of choices one tab stop (UI.md "Keyboard"): the keyboard enters at the chosen one, and
+ * Makes a strip of choices one tab stop: the keyboard enters at the chosen one, and
  * the arrows, Home and End move to a neighbour and choose it. Returns what to call after the strip's
  * choice changed.
  */

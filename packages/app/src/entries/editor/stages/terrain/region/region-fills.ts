@@ -60,7 +60,7 @@ type FillKind = SelectionFill['kind'];
 
 /**
  * „Wypełnij podłożem…”, „Zamień podłoże…” and „Ustaw wysokość…” under the layout buttons of
- * „Zaznacz” (UI.md "Teren"). Each asks in a dialog what to write, says how many cells change or why
+ * „Zaznacz”. Each asks in a dialog what to write, says how many cells change or why
  * nothing would, and writes it as one undo step under „Chroń ręcznie poprawione pola”. The first and
  * the third wait for a selection; „Zamień podłoże…” without one offers the whole map. A dialog closes
  * on any change of the map, which its count would no longer tell.

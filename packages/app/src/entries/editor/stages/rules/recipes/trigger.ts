@@ -130,7 +130,7 @@ export function reacherField(
 }
 
 /**
- * When a recipe's rule fires (RULES.md section 5), of the kinds the recipe offers: at the start, after a
+ * When a recipe's rule fires, of the kinds the recipe offers: at the start, after a
  * time of play, once another rule has fired, once a seat has met another, or once someone reached an
  * area. A seat the author leaves takes the recipe's own.
  */

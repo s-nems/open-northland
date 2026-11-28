@@ -25,7 +25,7 @@ import { inserted, ruleIds, storedLabel } from './rules.js';
 /** A choice of „Jak kończy się gra” (MAP-FORMAT.md "Meta document"). */
 export type Ending = MetaDocument['ending']['choice'];
 
-/** A choice with the numbers it takes (RULES.md "How the match ends"); `amount` counts from 1. */
+/** A choice with the numbers it takes; `amount` counts from 1. */
 export type EndingSetting =
   | { readonly choice: 'eliminate' }
   | { readonly choice: 'ownRules' }
@@ -66,7 +66,7 @@ export type EndingEdit = MetaScriptEdit & {
  *  as an ordinary folder, or go. */
 export type EditedEnding = 'keep' | 'remove';
 
-/** Editor design value (UI.md "How the match ends"): a choice that names players writes nothing
+/** Editor design value: a choice that names players writes nothing
  *  while fewer seats are in use. */
 const MIN_PLAYERS = 2;
 
@@ -270,7 +270,7 @@ function checkedSetting(setting: EndingSetting): void {
 }
 
 /**
- * The main map's ending set to `setting` (RULES.md "How the match ends"). A scenario's choice writes
+ * The main map's ending set to `setting`. A scenario's choice writes
  * one rule, on at start, into a folder of its own named `label` at the end of the rules, or nothing
  * while it waits for players or for „Własne reguły”; a skirmish's choice writes the goal table's
  * goods or people row, or no such row. What the editor wrote and nobody changed is rewritten, a rule

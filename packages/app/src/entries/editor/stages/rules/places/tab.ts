@@ -56,7 +56,7 @@ export interface PlacesTabDeps {
 }
 
 /**
- * The „Miejsca” tab (UI.md "Points, areas, groups, recipes"): the points, areas and squares of the main
+ * The „Miejsca” tab: the points, areas and squares of the main
  * map, each list with its „Dodaj”, which arms the map for the new place and names it in a dialog, and per
  * row the name, where it lies and „14 reguł” or „bez reguł”; the chosen one's form beside them.
  */

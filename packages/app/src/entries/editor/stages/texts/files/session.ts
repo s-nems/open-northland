@@ -65,7 +65,7 @@ export interface FileSource {
 }
 
 /**
- * The map's files as the session knows them beyond the map (UI.md „Pliki”): the uploads that convert,
+ * The map's files as the session knows them beyond the map: the uploads that convert,
  * what each file was before it entered the map, which the format does not store, and the refusals.
  * „Pliki” shows those of its last batch until they are dismissed or its next upload; each slot shows
  * those of its own last upload until they are dismissed, its next upload or an undo or redo.

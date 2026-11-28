@@ -35,8 +35,7 @@ import type { ThingLine } from '../things/lines.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 
-/** A good a tribute asks none of asks nothing, so an amount starts at one, as a new good's does (RULES.md
- *  section 3 "Amount 0"). */
+/** A good a tribute asks none of asks nothing, so an amount starts at one, as a new good's does. */
 const LEAST_AMOUNT = 1;
 const NO_CHOICE = '';
 
@@ -95,7 +94,7 @@ export interface OpeningSection {
 }
 
 /**
- * „Dodaj regułę otwierającą” of a tribute's form (RULES.md section 4): who pays, beside whom the
+ * „Dodaj regułę otwierającą” of a tribute's form: who pays, beside whom the
  * diplomacy window lists the tribute, its description in the map's language, up to the five goods it
  * asks for, and the folder. The button writes one rule, on at start, as one undo step; it waits, saying
  * what is missing, until every part is filled in. A tribute a rule opens already shows that rule in

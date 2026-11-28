@@ -140,7 +140,7 @@ export function pathKey(path: readonly (string | number)[]): string {
 }
 
 /**
- * „Plan komputera (dla wprawnych)” (UI.md "Plan komputera"): the wide layout with the seat's switches on
+ * „Plan komputera (dla wprawnych)”: the wide layout with the seat's switches on
  * the left and its named conditions and tasks on the right, each a line of the Rules stage's own line
  * list with the plan's sentences; what the plan must still fill in, with the way to it; the lines the
  * editor keeps as written. Every edit is one undo step of the Gracze stage.

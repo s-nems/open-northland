@@ -3,7 +3,7 @@ import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
-/** What „Wioska się przyłącza” asks (RULES.md section 5, recipe 9). */
+/** What „Wioska się przyłącza” asks. */
 export interface VillageJoins {
   /** The seat that hands over everything it has. */
   readonly village: Seat;

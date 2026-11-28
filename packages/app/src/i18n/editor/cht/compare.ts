@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 const counted = (form: string) => ({ one: form, few: form, many: form });
 
-/** 玩家階段“起點對比”的用詞（UI.md "Porównanie startów"）。 */
+/** 玩家階段“起點對比”的用詞。 */
 export const compareWords = {
   open: '起點對比',
   title: '起點對比',

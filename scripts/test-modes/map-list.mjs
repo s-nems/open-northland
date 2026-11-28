@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Lists maps of the editor in the game's New Game list of a running dev server as the author's own:
-// a map saved in the editor, a draft naming a tribe the game lacks and a map of a newer format, each as
-// docs/design/map-editor/UI.md "An editor map in the game's map list" draws it, then starts the draft
-// by its link to see the game refuse it with the reason, and opens it in the editor from its card on
-// Sprawdzenie, which says the same reason over the map.
+// a map saved in the editor, a draft naming a tribe the game lacks and a map of a newer format, each with
+// the tag and the reason the list gives it, then starts the draft by its link to see the game refuse it
+// with the reason, and opens it in the editor from its card on Sprawdzenie, which says the same reason
+// over the map.
 // Local only: it needs generated content. The maps it stores leave the library at the end.
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';

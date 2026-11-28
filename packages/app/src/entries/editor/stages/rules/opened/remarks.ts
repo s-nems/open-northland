@@ -7,7 +7,7 @@ import { BLOCKING_SIGN, paintMark } from '../../../shell/marks.js';
 import { lineKey, slotNoun } from './line-view.js';
 import { emptySlots, type LineView } from './lines.js';
 
-/** A select of how many must hold shows from this many conditions; one reads „Gdy:” (UI.md). */
+/** A select of how many must hold shows from this many conditions; one reads „Gdy:”. */
 export const REQUIRE_FROM = 2;
 const WARNING_SIGN = '!';
 
@@ -43,7 +43,7 @@ function unpacedControl(rule: Rule): string {
 }
 
 /**
- * What the opened rule lacks (UI.md "Opened rule"), each a link to the control that fixes it: its
+ * What the opened rule lacks, each a link to the control that fixes it: its
  * empty slots line by line („Uzupełnij: skutek 1: gracz, ile · skutek 2: zawód”), being off at start
  * with nothing to switch it on, repeating with no time to pace it; then the Check stage's remarks about
  * it, by their sentences.

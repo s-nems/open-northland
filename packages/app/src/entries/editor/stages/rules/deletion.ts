@@ -8,7 +8,7 @@ export interface NamingLine {
   readonly index: number;
 }
 
-/** What deleting rules does beyond them (UI.md "Rule list", „Usuń”). */
+/** What deleting rules does beyond them. */
 export interface Deletion {
   readonly rules: readonly RuleId[];
   /** The lines of other rules that name one of them, in run order, each once. */

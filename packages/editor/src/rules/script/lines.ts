@@ -96,7 +96,7 @@ function lineAt<Line>(lines: readonly Line[], index: number): Line {
 
 /**
  * Why an edit left the script as it was, for the note that tells the author. `oneInterval`: a repeating
- * rule paces on one interval (UI.md "Opened rule") and this one has it, so a second `TimeGone` would
+ * rule paces on one interval and this one has it, so a second `TimeGone` would
  * turn it into a plain condition; the author changes the interval instead.
  */
 export type LineRefusal = 'oneInterval';

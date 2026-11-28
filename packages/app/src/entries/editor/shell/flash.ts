@@ -1,4 +1,4 @@
-/** How long a row the keyboard lands on from afar stays outlined, in ms (UI.md "Opened rule"). */
+/** How long a row the keyboard lands on from afar stays outlined, in ms. */
 const FLASH_MS = 1600;
 
 /** Outlines one row at a time for a moment, so a mouse user sees where a jump, a warning or an undo

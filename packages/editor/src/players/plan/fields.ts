@@ -42,7 +42,7 @@ export const weighted = lastsWhileHeld;
 const RANGE_KINDS: ReadonlySet<ConditionKind> = new Set(['onCreatureInRange', 'onHouseInRange']);
 export const judgedSeldom = (kind: ConditionKind): boolean => RANGE_KINDS.has(kind);
 
-/** The numbers the plan's fields offer (RULES.md section 6), editor design values within the format's
+/** The numbers the plan's fields offer, editor design values within the format's
  *  wider bounds; a stored value past them stays and a typed one is taken on a second confirm. */
 export const PLAN_BOUNDS = {
   people: { min: 0, max: 999 },

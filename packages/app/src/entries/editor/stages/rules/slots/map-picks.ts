@@ -18,8 +18,8 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import type { GuardedMap, RuleMarks, RulesMap } from '../map-marks.js';
 import { openNameDialog } from './name-dialog.js';
 
-/** A plain click makes an area or a square of this many hexes; a drag sets its own (UI.md "Opened
- *  rule"). An editor design value. */
+/** A plain click makes an area or a square of this many hexes; a drag sets its own. An editor design
+ * value. */
 const CLICKED_SIZE = 10;
 /** A click puts into a group the nearest placement of its kind this many hexes away at most. An
  *  editor design value: a building's anchor lies under its middle, a little off its roof. */
@@ -69,7 +69,7 @@ export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId
 }
 
 /**
- * „Wskaż na mapie nowy punkt”, „nowy obszar”, „nowy kwadrat” (UI.md "Opened rule"): the map arms with
+ * „Wskaż na mapie nowy punkt”, „nowy obszar”, „nowy kwadrat”: the map arms with
  * the banner `texts` gives; a click sets the centre and a drag the range or the half side,
  * a plain click giving {@link CLICKED_SIZE}, as Enter on the banner does at the middle of the view; then a
  * dialog names the place, its position and size typed again if need be and drawn as typed. The map stays armed while the dialog is open, and Esc there goes
@@ -203,7 +203,7 @@ export interface MemberPickDeps {
 }
 
 /**
- * „Wskaż na mapie” of a group (RULES.md section 4): the map stays armed until „Zakończ” or Esc, its
+ * „Wskaż na mapie” of a group: the map stays armed until „Zakończ” or Esc, its
  * members lit; a click puts the nearest placement of the group's kind into it, saying so and which
  * group it came from, or takes it out again when it is a member already. Each click is one undo step;
  * the pick goes on through undo and redo of its own clicks and ends on any other change of the script.

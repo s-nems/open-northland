@@ -18,7 +18,7 @@ const GREEN_SHIFT = 8;
 /** A clear texel round the wash's texture, which the lattice's vertices past the range clamp to. */
 const PAD = 1;
 const TEXEL_CENTRE = 0.5;
-/** The marks (UI.md "View layers"), in world px about a hex's centre: a dark slash on walking only, a
+/** The marks, in world px about a hex's centre: a dark slash on walking only, a
  *  white cross on no way through, each arm reaching this share of half a hex's width, its rise this
  *  share of its run. Editor design values. */
 const MARK_INK = 0x14110c;
@@ -95,7 +95,7 @@ function washTexture(range: NodeRange, box: TurnedBox, hexes: NodeFactsAnswer): 
 }
 
 /**
- * „Chodzenie i budowa” (UI.md "View layers"): every hex washed by what the world lets it do, read from
+ * „Chodzenie i budowa”: every hex washed by what the world lets it do, read from
  * its node facts. The wash is a texture of one texel a node on the ground's lattice, so it follows the
  * relief and costs the lattice of the range, never a shape per hex; the marks inside the hexes are line
  * quads of the range.

@@ -5,7 +5,7 @@ import { shortcutLines } from '../script/shortcuts.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
-/** What „Zmiana stosunku” asks (RULES.md section 5, recipe 8). */
+/** What „Zmiana stosunku” asks. */
 export interface AttitudeChange {
   readonly player: Seat;
   readonly other: Seat;

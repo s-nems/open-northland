@@ -43,7 +43,7 @@ export interface RelationsGrid {
 }
 
 /**
- * „Stosunki” of a scenario (UI.md "Drużyny i stosunki"): a grid, rows who and columns toward whom, its
+ * „Stosunki” of a scenario: a grid, rows who and columns toward whom, its
  * cells „P”, „N” and „W” told apart by letter and outline as well as colour, its headers staying in
  * view; one tab stop walked with the arrows, and a click or Enter selects the pair. Under it the pair
  * editor: the three attitudes, „w obie strony” and „Blokady tej pary”, for team mates too, so an ally

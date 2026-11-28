@@ -1,7 +1,7 @@
 import type { RecipeEdit } from '@open-northland/editor/rules';
 import type { PlaceMark } from '../../../marks/layer.js';
 
-/** The recipes of RULES.md section 5 the stage offers, in that section's order. */
+/** The recipes the stage offers, in the order it lists them. */
 export const RECIPES = [
   'opening',
   'defeat',

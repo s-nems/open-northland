@@ -15,7 +15,7 @@ import { createModeForm } from './mode-form.js';
 import { createSiegeForm } from './siege-form.js';
 import './addons.css';
 
-/** The add-ons a map switches on (UI.md "Dodatki"), in the order the tab lists them. */
+/** The add-ons a map switches on, in the order the tab lists them. */
 const ADDONS = ['siege', 'gearSchedule', 'heroes', 'deathDrops', 'demobilizedStart', 'mode'] as const;
 export type Addon = (typeof ADDONS)[number];
 

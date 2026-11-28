@@ -1,6 +1,6 @@
 /* The editor's own sheet. Colours and type come from the HUD palette (theme.css) and fonts.css. */
 .on-hud.editor {
-  /* UI.md "Focus, contrast and size": a light ring with a dark outer line, visible on wood, parchment
+  /* The focus ring: a light ring with a dark outer line, visible on wood, parchment
      and gold. Editor design values. */
   --editor-focus-ring: #fff6de;
   --editor-focus-ring-width: 2px;

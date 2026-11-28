@@ -36,7 +36,7 @@ export interface SignalForm {
 }
 
 /**
- * A signal's form (RULES.md section 4 "Tributes and signals"): its name and number, what a signal does,
+ * A signal's form: its name and number, what a signal does,
  * the lines of the rules that send it and withdraw it, each a link, and the conditions of the computers'
  * plans that wait for it, each a link into its plan, saying whether it holds from the start and whether
  * a rule the game plays sends the signal to that seat.

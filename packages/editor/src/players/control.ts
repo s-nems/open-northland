@@ -13,7 +13,7 @@ type LobbyControl = Lobby['offers'][number]['allowed'][number];
 export type MapKind = MetaDocument['kind'];
 
 /**
- * Who plays a seat, as the Players stage names it (UI.md "Gracze i starty"): a person (`human`), the
+ * Who plays a seat, as the Players stage names it: a person (`human`), the
  * engine's computer player (`computer`), that player with the map's plan (`mapAi`), the room's choice
  * (`room`), nobody (`closed`), or, on a converted map, a seat no person may take and the computer may
  * not play (`idle`), which the editor reads and never writes.
@@ -208,7 +208,7 @@ export function setControl(
 
 /**
  * `script` with closed `seat` played again as `type`: the type alone changes, so the lobby row and the
- * plan it kept while closed decide its control as they did (UI.md "Zamknięty gracz"). A seat that reads
+ * plan it kept while closed decide its control as they did. A seat that reads
  * as a person once given back, whatever its type, turns a scenario's other person over to the computer,
  * as „Człowiek” does. The same script for a seat that is not closed.
  */

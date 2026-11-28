@@ -114,7 +114,7 @@ function pickField(key: string, label: string, onPick: (id: string) => void) {
 }
 
 /**
- * A player's row (UI.md "Player row"): the number on its lobby colour, its name, where it starts, and
+ * A player's row: the number on its lobby colour, its name, where it starts, and
  * its colour, tribe, control and team. A closed player's row has a dashed edge, a crossed number and a
  * line that says what it holds. Each change is one undo step; the name commits on Enter or when the
  * focus leaves it, and Esc puts back what the map holds.

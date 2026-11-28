@@ -122,7 +122,7 @@ export interface PlayersStage {
 }
 
 /**
- * The Gracze stage (UI.md "Gracze"): the line „Jak kończy się gra” with the way to Reguły, then the tabs
+ * The Gracze stage: the line „Jak kończy się gra” with the way to Reguły, then the tabs
  * „Gracze i starty”, „Drużyny i stosunki” and „Ustawienia pokoju”. Every edit is one undo step through
  * the players model, and the stage follows the documents the model holds, an undo included.
  */
@@ -204,7 +204,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const tabs = createTabRow(PLAYERS_TABS, own.tabs, own.tabsLabel, (next) => {
     tab = next;
     notices.clear();
-    // A start waits for a click of the tab that armed it (UI.md "Placing a start").
+    // A start waits for a click of the tab that armed it.
     if (placing.armed() !== null) deps.map.cancel();
     render();
   });

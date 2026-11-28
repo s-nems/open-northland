@@ -1,7 +1,7 @@
 import type { Language } from '@open-northland/data';
 
 /**
- * The translations „do sprawdzenia” (UI.md "Tab „Teksty reguł”"): written for a required text the
+ * The translations „do sprawdzenia”: written for a required text the
  * author changed since, for the rest of the editor session. The format keeps no source text beside a
  * translation, so the marks live only here. A mark leaves when its translation is written again, or
  * when the required text is back to the one the translation was written for.

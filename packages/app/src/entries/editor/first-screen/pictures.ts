@@ -8,7 +8,7 @@ import { DEFAULT_GROUND } from './request.js';
 
 /** The picture's size in px, an editor design value. */
 const PICTURE = { width: 360, height: 150 } as const;
-/** A hex of the editor's grid at full zoom: half a cell wide, a row step tall (UI.md "View layers"). */
+/** A hex of the editor's grid at full zoom: half a cell wide, a row step tall. */
 const HEX = { width: 34, height: 38 } as const;
 const GRID_INK = 'rgba(16, 20, 18, 0.28)';
 const FRAME_INK = 'rgba(239, 210, 143, 0.85)';

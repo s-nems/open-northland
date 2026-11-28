@@ -31,7 +31,7 @@ type Job = Omit<Extract<UploadRequest, { kind: 'picture' | 'wav' }>, 'id'> | Sam
 type SamplesJob = Omit<Extract<UploadRequest, { kind: 'samples' }>, 'id'>;
 
 /**
- * The page's side of the conversion (UI.md „Pliki”). A picture and a WAV `decodeWav` reads move to
+ * The page's side of the conversion. A picture and a WAV `decodeWav` reads move to
  * the worker as bytes; any other recording is decoded here by the browser (`decodeAudioData`, which a
  * worker lacks) at the recording's rate, its length and shape checked before its samples are copied
  * to the worker. The worker, and with it the encoder, starts on the first upload and serves the
@@ -108,7 +108,7 @@ function readsAsWav(bytes: Uint8Array): boolean {
   }
 }
 
-/** The extensions of the recordings an upload takes (UI.md „Obsługiwane pliki”). */
+/** The extensions of the recordings an upload takes. */
 const RECORDING_EXTENSIONS: ReadonlySet<string> = new Set([
   'wav',
   'mp3',

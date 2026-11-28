@@ -42,7 +42,7 @@ export interface FolderActions {
 }
 
 /**
- * The folder actions of the rule list (UI.md "Rule list", RULES.md section 8 "Folders"): a name typed
+ * The folder actions of the rule list: a name typed
  * in a heading, a folder removed with its rules joined to the folder beside it, which no number
  * changes, and the numbers rules take when they move to another folder.
  */

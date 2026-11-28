@@ -1,4 +1,4 @@
-/* The popover of a slot of the opened rule (UI.md "Opened rule"). Editor design values. */
+/* The popover of a slot of the opened rule. Editor design values. */
 /* Cut to the room it has, only the list scrolls: the heading, the search and the picks on the map
    stay in view. */
 .on-hud .editor-slot-menu {

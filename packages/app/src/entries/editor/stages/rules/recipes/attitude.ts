@@ -34,7 +34,7 @@ interface Draft {
   body: string;
 }
 
-/** „Zmiana stosunku” (RULES.md section 5, recipe 8): the two seats, the new attitude between them, when,
+/** „Zmiana stosunku”: the two seats, the new attitude between them, when,
  *  whether it locks, and a page. */
 export function createAttitudeForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

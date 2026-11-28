@@ -29,7 +29,7 @@ import { displacementSetsOf, hiddenGraphic, type OtherGroup, otherGroupOf } from
 import { type FamilyWords, familyLabels, familyOf, familySynonyms } from './names.js';
 
 /**
- * What a kind's object level means and the values a placement offers (UI.md "Options"): one value for
+ * What a kind's object level means and the values a placement offers: one value for
  * a kind of one state and for a wall, whose level is its strength; else 1 to the kind's highest level
  * as its growth, the amount of a deposit's good, a pile's pieces or its size, or a chest's contents.
  */
@@ -92,7 +92,7 @@ export interface ShoalEntry {
   readonly search: SearchWords;
 }
 
-/** What a unit a seat owns is (UI.md „Budynki i ludzie”), which the catalogue lists in this order. */
+/** What a unit a seat owns is, which the catalogue lists in this order. */
 export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as const;
 export type OwnedKind = (typeof OWNED_KINDS)[number];
 
@@ -406,7 +406,7 @@ export interface OwnedKinds {
 }
 
 /**
- * The kinds of „Budynki i ludzie” (UI.md "Catalogue"): the buildings any playable tribe raises, every
+ * The kinds of „Budynki i ludzie”: the buildings any playable tribe raises, every
  * trade and life stage a start's people take, the vehicles and the signpost, each by the game's name and
  * ordered by it within its kind; search finds them by that name, their slug and the category's words.
  */

@@ -46,9 +46,9 @@ export interface RoadMarks {
 }
 
 /**
- * Every road node of the map's document over the part of the map the view shows (UI.md "Teren",
- * „Droga”), read from the model's lane, so a stroke shows as it stamps: a node the game lays, by the
- * walking the shown world gives it, and a node that waits under a tree, a rock or the map's frame.
+ * Every road node of the map's document over the part of the map the view shows, read from the model's lane,
+ * so a stroke shows as it stamps: a node the game lays, by the walking the shown world gives it, and a node
+ * that waits under a tree, a rock or the map's frame.
  */
 export function createRoadMarks(
   cells: CellGrid,

@@ -4,7 +4,7 @@ import { revealedArea } from './reveal.js';
 import { type Reacher, reachedLine } from './trigger.js';
 import { type PageChoice, type PlaceChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
-/** What „Dotrzyj do miejsca” asks (RULES.md section 5, recipe 6): whose units, the area, and what happens
+/** What „Dotrzyj do miejsca” asks: whose units, the area, and what happens
  *  once they are there, at least one of the three. */
 export interface ReachPlace {
   readonly who: Reacher;

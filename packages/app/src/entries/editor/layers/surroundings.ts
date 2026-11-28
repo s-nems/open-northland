@@ -17,7 +17,7 @@ export interface WorldStart {
   readonly colour: number;
 }
 
-/** The layer's look in screen px. Editor design values after the mockup's surroundings. */
+/** The layer's look in screen px. Editor design values. */
 const WASH_ALPHA = 0.2;
 const INK = 0x14110c;
 const LINE_PX = 2;
@@ -30,7 +30,7 @@ const BADGE_RADIUS_PX = 10;
 const HALF = 0.5;
 
 /**
- * „Okolice startów” (UI.md "View layers"): the ground {@link START_SURROUNDINGS_HEXES} round each start
+ * „Okolice startów”: the ground {@link START_SURROUNDINGS_HEXES} round each start
  * washed in its player's colour under the sprites, with a dashed line along its edge and the player's
  * number inside it over them. A closed player's start is not in the world, so it has none.
  */

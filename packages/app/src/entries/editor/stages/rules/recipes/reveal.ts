@@ -90,7 +90,7 @@ interface Draft {
   point: PlaceChoice<'point'> | null;
 }
 
-/** „Odkryj obszar” (RULES.md section 5, recipe 7): for whom, the area or the whole map, when, and where
+/** „Odkryj obszar”: for whom, the area or the whole map, when, and where
  *  the camera goes after. */
 export function createRevealForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

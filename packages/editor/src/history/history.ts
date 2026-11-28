@@ -27,7 +27,7 @@ export interface HistoryLimits {
 }
 
 const BYTES_PER_MIB = 1024 * 1024;
-/** Editor design values (UI.md "Undo"): the deepest history and the memory its changes may hold. */
+/** Editor design values: the deepest history and the memory its changes may hold. */
 const UNDO_LIMITS: HistoryLimits = { maxSteps: 200, maxBytes: 256 * BYTES_PER_MIB };
 
 /**

@@ -173,7 +173,7 @@ export interface RulesStage {
 }
 
 /**
- * The Reguły stage (UI.md "Reguły"): on the left the tabs and the rule list of the main map's script,
+ * The Reguły stage: on the left the tabs and the rule list of the main map's script,
  * with search, filters, folders and a bulk selection; on the right what is opened. Every edit is one
  * undo step through `commitScriptEdit`, and the list follows the script the model holds, undo
  * included.

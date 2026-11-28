@@ -6,7 +6,7 @@ import { DIAMOND_CORNERS, nodeDiamond } from './grid.js';
 import { type HexTake, hexTakeOf } from './hexes.js';
 import { NODE_STEP_X, NODE_STEP_Y, type NodeRange } from './range.js';
 
-/** „Zajęte hexy” (UI.md "View layers") in screen px: an outline inset into the hex, a dark line under a
+/** „Zajęte hexy” in screen px: an outline inset into the hex, a dark line under a
  *  pale one, solid over a faint dark fill on a hex an object's walk body blocks and dashed on a hex an
  *  object keeps free or stands on. Editor design values. */
 const INSET_PX = 1.5;

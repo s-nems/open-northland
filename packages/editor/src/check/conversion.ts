@@ -12,10 +12,9 @@ import type { Check, Finding } from './checker.js';
 import type { EditorCheckId } from './ids.js';
 
 /**
- * What a copy lacks of the original-format map it was converted from (UI.md "Loading an
- * original-format map", „Nie przeniesiono”): rows of its rules the game never reads and so left out,
- * units and their details the game skips, texts and briefing pages its rules name and the folder
- * lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
+ * What a copy lacks of the original-format map it was converted from: rows of its rules the game never reads
+ * and so left out, units and their details the game skips, texts and briefing pages its rules name and the
+ * folder lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
  */
 export type ConversionLoss =
   | 'unreadRows'
@@ -26,7 +25,7 @@ export type ConversionLoss =
   | 'noScript'
   | 'noTexts';
 
-/** What the conversion changed (UI.md „Zmieniono przy konwersji”): recordings now Ogg Opus, painted
+/** What the conversion changed: recordings now Ogg Opus, painted
  *  roads now roads of the match, and rules whose condition never holds stored as rules that never do. */
 export type ConversionChange =
   | { readonly kind: 'recordings'; readonly count: number; readonly bytes: number }
@@ -36,8 +35,8 @@ export type ConversionChange =
 /** One map's conversion, each kind once and only where it happened, in the order of the types. */
 export interface ConversionNotes {
   readonly lost: readonly { readonly kind: ConversionLoss; readonly count: number }[];
-  /** Script lines and rows the editor does not type, kept as the original wrote them (UI.md
-   *  „Zachowano jako tekst”): the game reads them as before. 0 for none. */
+  /** Script lines and rows the editor does not type, kept as the original wrote them: the game reads them as
+   * before. 0 for none. */
   readonly keptAsText: number;
   readonly changed: readonly ConversionChange[];
 }
@@ -93,7 +92,7 @@ const CHANGED: Readonly<Record<ChangeKind, 'neverHolds' | null>> = {
   ownerless: null,
 };
 
-/** The check each kind of loss is a „Warto sprawdzić” row of (UI.md "Sprawdzenie"), in the order the
+/** The check each kind of loss is a „Warto sprawdzić” row of, in the order the
  *  notes list them. The lines kept as text are no row of it: Sprawdzenie's own checks of raw lines and
  *  kept rows list them, each leading to its place. */
 const CONVERSION_CHECKS: Readonly<Record<ConversionLoss, EditorCheckId>> = {

@@ -7,10 +7,10 @@ import {
 } from '@open-northland/data';
 import type { TypedGoal, TypedResult } from '@open-northland/data/map-format';
 
-// Editor design values: the categories, the common lists (basis: corpus use, RULES.md section 2), the
+// Editor design values: the categories, the common lists (basis: corpus use), the
 // script words search matches and the trait presets (basis: corpus masks) are the editor's choices.
 
-/** The picker's groups, in RULES.md section 2 order. */
+/** The picker's groups, in the order its shelves show them. */
 export const RULE_CATEGORIES = [
   'flow',
   'ending',
@@ -474,11 +474,11 @@ export const RESULT_ROWS = {
   },
 } as const satisfies { readonly [Op in ResultOp]: Row<ResultOf<Op>> };
 
-/** Sentences that stand for two lines the editor writes together (RULES.md section 4 "Shortcuts"):
+/** Sentences that stand for two lines the editor writes together:
  *  `first`, then `second` with the same attitude or names, read from the fields of the first. A
  *  shortcut `onByDefault` is what a picker entry of its first line writes. */
 export const SHORTCUT_ROWS = {
-  /** A toward B, then B toward A; RULES.md section 3 "Diplomacy direction" has it on by default. */
+  /** A toward B, then B toward A, on by default. */
   bothWays: { first: 'SetDiplomacy', second: 'SetDiplomacy', onByDefault: true },
   unlockHouse: { first: 'AllowHouse', second: 'EnableHouse', onByDefault: false },
   unlockJob: { first: 'AllowJob', second: 'EnableJob', onByDefault: false },
@@ -613,7 +613,7 @@ export function catalogueEntries(table: 'goals' | 'results'): readonly Catalogue
 /** One-bit masks the picker offers by their trait's name. */
 const ONE_TRAIT_PRESETS = ['WALKS_SLOWLY', 'HIDDEN_FROM_ANIMALS', 'GHOST', 'NOT_CONTROLLABLE'] as const;
 
-/** Masks the picker offers by name, from the corpus's most used ones (RULES.md section 4); a one-bit
+/** Masks the picker offers by name, from the corpus's most used ones; a one-bit
  *  preset is named by its trait. */
 export const TRAIT_PRESETS: readonly { readonly mask: number; readonly name: TraitPreset | Trait }[] = [
   { mask: 272507, name: 'guard' },

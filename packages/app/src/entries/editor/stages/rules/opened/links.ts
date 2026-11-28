@@ -19,7 +19,7 @@ const ACTION_LINKS: Readonly<Record<string, LinkKind>> = {
   SetVisible: 'shown',
 };
 
-/** The rules whose lines name rule `id` (UI.md "Opened rule", „Powiązania”), by how they name it, each
+/** The rules whose lines name rule `id`, by how they name it, each
  *  once and in run order; its own lines are left out. */
 export function ruleLinks(index: ScriptIndex, id: RuleId): ReadonlyMap<LinkKind, readonly RuleLink[]> {
   const links = new Map<LinkKind, RuleLink[]>();

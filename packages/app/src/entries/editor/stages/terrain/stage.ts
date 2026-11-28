@@ -144,7 +144,7 @@ export interface TerrainStageDeps {
   readonly hold: (held: boolean) => void;
 }
 
-/** The Terrain stage: its tools, their options and the brush on the map (UI.md "Teren"). */
+/** The Terrain stage: its tools, their options and the brush on the map. */
 export interface TerrainStage {
   readonly element: HTMLElement;
   /** The stage opened, or was left: its brush, its keys and its mouse line go with it. */
@@ -769,7 +769,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       if (isFieldKey(event) || deps.busy() || map.armed()) return;
       // A dialog of the stage keeps its keys: a letter on its controls chooses no tool.
       if (event.target instanceof Element && event.target.closest('dialog') !== null) return;
-      // Ctrl + V from any tool picks „Zaznacz” and pastes (UI.md "Teren").
+      // Ctrl + V from any tool picks „Zaznacz” and pastes.
       if (event.ctrlKey || event.metaKey) {
         if (letterOf(event) !== PASTE_LETTER || event.shiftKey || options.tool === 'select') return;
         event.preventDefault();
@@ -789,7 +789,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
         choose(steppedSize(options, larger ? 1 : -1));
         return;
       }
-      // A held letter chooses its tool once (UI.md "Keyboard").
+      // A held letter chooses its tool once.
       if (event.shiftKey || event.repeat) return;
       const letter = letterOf(event);
       const tool = TOOL_IDS.find((id) => TOOL_LETTERS[id] === letter);

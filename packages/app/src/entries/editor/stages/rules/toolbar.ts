@@ -4,7 +4,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../shell/search-field.js';
 
-/** The row over the list (UI.md "Rule list"): search, „Filtry”, „Dodaj regułę”, „Gotowe reguły” and
+/** The row over the list: search, „Filtry”, „Dodaj regułę”, „Gotowe reguły” and
  *  „Nowy folder”. */
 export interface RuleToolbar {
   readonly element: HTMLElement;

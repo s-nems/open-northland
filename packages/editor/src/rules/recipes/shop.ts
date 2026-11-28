@@ -10,7 +10,7 @@ export interface PriceGood {
   readonly amount: number;
 }
 
-/** What „Sklep: trybut za nagrodę” asks (RULES.md section 5, recipe 5). */
+/** What „Sklep: trybut za nagrodę” asks. */
 export interface Shop {
   /** The seat that pays, and the seat whose row of the payer's diplomacy window lists the tribute. */
   readonly buyer: Seat;

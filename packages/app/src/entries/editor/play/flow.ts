@@ -65,7 +65,7 @@ export interface PlayDeps {
   readonly play: (back: EditorReturn) => void;
 }
 
-/** „Zagraj” (UI.md „Zagraj”), from the top bar, F5 or a library card. */
+/** „Zagraj”, from the top bar, F5 or a library card. */
 export interface Play {
   start(): void;
   /** Closes the dialog „Zagraj” has open, as the editor goes. */

@@ -59,7 +59,7 @@ export interface RuleHead {
 }
 
 /**
- * The head of the opened rule (UI.md "Opened rule"): its number in run order, the name field, „↑” „↓”
+ * The head of the opened rule: its number in run order, the name field, „↑” „↓”
  * within its folder, „Powiel” and „Usuń”; the state row; the whole sentence on parchment, folded to its
  * first rows while long, a rule „Pomiń w grze” saying so before it. Enter keeps a typed name and an
  * empty one keeps the name it had; Esc leaves the field as it was, the keyboard staying in the column.

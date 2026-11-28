@@ -39,7 +39,7 @@ interface Draft {
 
 const PICKED = 'picked';
 
-/** „Porażka po śmierci postaci” (RULES.md section 5, recipe 2): the character, who loses, the page. */
+/** „Porażka po śmierci postaci”: the character, who loses, the page. */
 export function createDefeatForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;
   const said = own.defeat;

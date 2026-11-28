@@ -29,7 +29,7 @@ export interface RoomTab {
 }
 
 /**
- * The tab „Ustawienia pokoju” (UI.md "Ustawienia pokoju"): „Złoża”, the one room setting a map presets,
+ * The tab „Ustawienia pokoju”: „Złoża”, the one room setting a map presets,
  * with the lobby's own choices and „Wybiera pokój”, which stores nothing; on a skirmish „Kolory z mapy”
  * above it. A line says the room chooses everything else.
  */

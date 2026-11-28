@@ -44,7 +44,7 @@ export interface SelectionSummary {
 }
 
 /**
- * Several objects (UI.md "Selection and properties"): „Zaznaczono 14 obiektów”, the count per kind,
+ * Several objects: „Zaznaczono 14 obiektów”, the count per kind,
  * „Właściciel wszystkich” when every one of them can have an owner, which gives them all one in one undo
  * step and says before that a crew leaves a vehicle of another owner, and the groups they are in.
  */

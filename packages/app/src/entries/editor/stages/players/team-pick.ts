@@ -19,7 +19,7 @@ export interface TeamPick {
 }
 
 /**
- * The team select of `seat` (UI.md „Drużyna”): „bez drużyny”, each team the relations make by its
+ * The team select of `seat`: „bez drużyny”, each team the relations make by its
  * number, and a new team with each player in none, since a team of one is no team the format can hold.
  * A pick writes the relations of one undo step.
  */

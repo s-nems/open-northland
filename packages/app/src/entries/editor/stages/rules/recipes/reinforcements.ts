@@ -63,7 +63,7 @@ interface Draft {
   body: string;
 }
 
-/** „Posiłki” (RULES.md section 5, recipe 12): who gets which men, where they arrive, by land or by ship,
+/** „Posiłki”: who gets which men, where they arrive, by land or by ship,
  *  when, the camera and a page. */
 export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

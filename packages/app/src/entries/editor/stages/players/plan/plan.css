@@ -1,4 +1,4 @@
-/* „Plan komputera” (UI.md "Plan komputera"): the wide layout's workspace, the seat's switches beside its
+/* „Plan komputera”: the wide layout's workspace, the seat's switches beside its
    named conditions and tasks. Widths are editor design values in design px of the HUD plane. */
 .on-hud :is(.editor-plan, .editor-plan *)[hidden] {
   display: none;

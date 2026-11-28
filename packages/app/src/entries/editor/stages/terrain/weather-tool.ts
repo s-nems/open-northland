@@ -51,7 +51,7 @@ export interface WeatherToolDeps {
   readonly quiet: () => void;
 }
 
-/** „Obszar pogody” (UI.md "Teren"): its options, the map's areas and the drags that make them. */
+/** „Obszar pogody”: its options, the map's areas and the drags that make them. */
 export interface WeatherTool {
   readonly panel: HTMLElement;
   /** Whether the areas show: while the tool is chosen on its open stage. */

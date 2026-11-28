@@ -194,7 +194,7 @@ export function removeTask(plan: ComputerSeat, index: number): ComputerSeat {
 /**
  * `plan` with `onExternal` condition `index` waiting for the signal at `slot`: the condition moves to
  * that slot, and a condition already there moves to the lowest free slot, every reference following
- * each (RULES.md section 6).
+ * each.
  */
 export function setSignalSlot(plan: ComputerSeat, index: number, slot: number): PlanChange {
   const row = at(plan.conditions, index, 'condition');

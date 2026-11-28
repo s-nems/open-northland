@@ -109,7 +109,7 @@ export interface RegionTool {
 
 /** The colour a ground the map's pages give none is drawn in, a mid grey. An editor design value. */
 const UNREAD_GROUND = 0x808080;
-/** The letters of the tool's actions (UI.md "Teren"), with Ctrl or Cmd for the clipboard's. */
+/** The letters of the tool's actions, with Ctrl or Cmd for the clipboard's. */
 const LETTERS = {
   copy: 'c',
   cut: 'x',
@@ -138,7 +138,7 @@ const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
 };
 
 /**
- * „Zaznacz” of the Terrain stage (UI.md "Teren"): a drag selects the cells a screen rectangle covers;
+ * „Zaznacz” of the Terrain stage: a drag selects the cells a screen rectangle covers;
  * „Kopiuj”, „Wytnij”, „Wklej” and „Przenieś” work the clipboard and the map, „Odbij w poziomie”, „Odbij w
  * pionie”, „Obróć o 180°” and „Obróć o 90°” lay the clipboard out, and „Razem z obiektami” says whether
  * objects and units go along. A paste is sticky until Esc or the right button; a move keeps its source

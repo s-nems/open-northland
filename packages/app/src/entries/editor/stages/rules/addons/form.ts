@@ -160,13 +160,12 @@ export interface AddonForm {
   points(): readonly FormPoint[];
 }
 
-/** How long a moved row shows where it went, in ms: as long as a warning's outline (UI.md "Opened
- *  rule"). */
+/** How long a moved row shows where it went, in ms: as long as a warning's outline. */
 const MOVED_ROW_MS = 1600;
 const MOVED_ROW_CLASS = 'editor-addon__row--moved';
 
 /**
- * An add-on's form (UI.md "Dodatki"): its switch staying in view with `top`, one sentence of what it
+ * An add-on's form: its switch staying in view with `top`, one sentence of what it
  * does and its groups. Every change is one undo step; the form follows the map, undo included, and
  * draws again only when the add-on or what it `watched` changed, and then only the groups whose shape
  * changed. While the add-on is off the form shows, unchangeable, what switching it on writes: the value

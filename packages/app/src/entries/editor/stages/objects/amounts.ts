@@ -46,7 +46,7 @@ export function woodTrees(
 }
 
 /**
- * What „Porównanie startów” makes of the catalogue's kinds (UI.md "Porównanie startów"): a kind of
+ * What „Porównanie startów” makes of the catalogue's kinds: a kind of
  * `woodTrees` is a tree; a rock and a deposit hold the units of their good the game gives their level,
  * as „Zasoby złóż” writes them, a deposit's good by the game's name of it.
  */

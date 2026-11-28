@@ -34,7 +34,7 @@ import { noteLine } from './listing.js';
 import type { MapNames } from './names.js';
 import { declaresVerdict } from './query.js';
 
-/** Editor design values (UI.md "How the match ends"), which the map does not store until a choice
+/** Editor design values, which the map does not store until a choice
  *  writes them: a goods or people ending counts to 200, a time limit falls at 60:00. */
 const DEFAULT_AMOUNT = 200;
 const SECONDS_PER_MINUTE = 60;
@@ -47,7 +47,7 @@ const WARNING_SIGN = '!';
 const ENTRIES = ['eliminate', 'goods', 'people', 'timeLimit', 'ownRules'] as const;
 type EndingEntry = (typeof ENTRIES)[number];
 const entryNamed = (id: string): EndingEntry | undefined => ENTRIES.find((entry) => entry === id);
-/** The entries each kind of map offers (RULES.md "How the match ends"): a skirmish names nobody a time
+/** The entries each kind of map offers: a skirmish names nobody a time
  *  limit could make the winner. */
 const OFFERED: Readonly<Record<MetaDocument['kind'], readonly EndingEntry[]>> = {
   skirmish: ['eliminate', 'goods', 'people', 'ownRules'],
@@ -146,7 +146,7 @@ export interface EndingLine {
 }
 
 /**
- * „Jak kończy się gra” of UI.md "How the match ends" over the Reguły tabs: the select of the choices the
+ * „Jak kończy się gra” over the Reguły tabs: the select of the choices the
  * map's kind offers, a state word, and „Szczegóły” with the numbers of the choice and what it writes.
  * A choice is written by `setEnding` as one undo step with the meta document; rules or goal table rows
  * of the ending the author changed stay or go only by the author's word in a dialog, and a folder that

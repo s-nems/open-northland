@@ -66,7 +66,7 @@ export interface HerdPart {
   readonly herd: { readonly least: number; readonly most: number };
 }
 
-/** The presets' ids, in the catalogue's order (UI.md "Catalogue"). */
+/** The presets' ids, in the catalogue's order. */
 const PRESET_IDS = [
   'forest',
   'conifers',
@@ -394,7 +394,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   { id: 'fishing', sows: 'shoals', category: 'fish', spacing: SHOAL_SPACING },
 ];
 
-/** „Gęstość” (UI.md "Options"): 1 to 5, 3 as the stage opens. */
+/** „Gęstość”: 1 to 5, 3 as the stage opens. */
 export const DENSITY = { least: 1, most: 5, initial: 3 } as const;
 /** What each step of „Gęstość” multiplies a preset's share by, from 1 up: 3 sows as the pack's maps hold
  *  it in the median, 2 and 4 near their quarter points (13 and 34 of 113 trees), 1 and 5 beyond. */
@@ -404,7 +404,7 @@ export const DENSITY_FACTORS = [0.3, 0.6, 1, 1.5, 2] as const;
  *  rubble lies. An editor design value. */
 const LONE_SHARE = RUBBLE_SHARE;
 
-/** The sowing of one landscape kind alone (UI.md "Options", „Pędzlem”), and whether it knows where the kind
+/** The sowing of one landscape kind alone, and whether it knows where the kind
  *  grows: a kind a preset sows grows on the grounds that preset gives it, as densely, clumped and steep as
  *  the preset's own; one no preset sows takes every ground and lies loose. */
 export function kindSowing(kind: LandscapeKind): {

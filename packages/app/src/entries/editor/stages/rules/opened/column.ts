@@ -38,7 +38,7 @@ import { createSlotMenus } from '../slots/menu.js';
 import { createRuleEditor } from './editor.js';
 import type { LineList } from './lines.js';
 
-/** The language the picker's search also matches, beside the author's (RULES.md section 2). */
+/** The language the picker's search also matches, beside the author's. */
 const SEARCH_LOCALE = 'eng';
 const LINE_TABLES = { conditions: 'goals', actions: 'results' } as const;
 const OTHER_LIST = { conditions: 'actions', actions: 'conditions' } as const;
@@ -120,7 +120,7 @@ export interface RuleColumn {
 }
 
 /**
- * The opened rule (UI.md "Opened rule") with its picker (UI.md "Picker"): a picked entry is one undo
+ * The opened rule with its picker: a picked entry is one undo
  * step, the keyboard then on the new line; an edit that changes how a repeating rule is paced says so
  * in a toast. „Oryginalne nazwy” holds for the session.
  */

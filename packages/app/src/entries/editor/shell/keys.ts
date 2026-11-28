@@ -1,7 +1,7 @@
 import { isFieldKey } from '../../../hud/hotkeys.js';
 import { showsStored, typedOver } from './stored-text.js';
 
-/** What a key asks of the shell (UI.md "Keyboard"). */
+/** What a key asks of the shell. */
 export type ShellKey =
   | 'undo'
   | 'redo'
@@ -110,7 +110,7 @@ export interface ShellKeyActions {
   readonly held: () => boolean;
 }
 
-/** Answer a keydown on the window as the shell's keys say (UI.md "Keyboard"). */
+/** Answer a keydown on the window as the shell's keys say. */
 export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, typing: FieldTyping): void {
   const key = shellKeyOf(event, typing);
   if (key === null) return;
@@ -162,7 +162,7 @@ export function keyboardFocusWithin(root: HTMLElement): (event: KeyboardEvent) =
 }
 
 /** The keys that walk a tab row: an arrow steps to the neighbour, round the ends; Home and End go to
- *  the first and the last (UI.md "Keyboard"). */
+ *  the first and the last. */
 const ROW_STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
 const FIRST_KEY = 'Home';
 const LAST_KEY = 'End';
@@ -204,12 +204,11 @@ export interface GridKey {
 }
 
 /**
- * Where `press` walks a list of lines that each hold `columns[line]` controls, from `at` (UI.md
- * "Keyboard": one tab stop per list, the arrows inside). Left and right step along the line without
- * passing its ends, Home and End go to its first and last control; up and down walk the lines as
- * {@link lineWalk} does, keeping the place in the line as far as the next one reaches; Ctrl + Home and
- * Ctrl + End go to the first control of the first and the last line. Null for a key that does not walk
- * it, or a walk that stays.
+ * Where `press` walks a list of lines that each hold `columns[line]` controls, from `at` (one tab stop per
+ * list, the arrows inside). Left and right step along the line without passing its ends, Home and End go to
+ * its first and last control; up and down walk the lines as {@link lineWalk} does, keeping the place in the
+ * line as far as the next one reaches; Ctrl + Home and Ctrl + End go to the first control of the first and
+ * the last line. Null for a key that does not walk it, or a walk that stays.
  */
 export function gridWalk(press: GridKey, at: GridPlace, columns: readonly number[]): GridPlace | null {
   const { key } = press;

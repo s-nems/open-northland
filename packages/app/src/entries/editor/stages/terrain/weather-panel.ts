@@ -51,7 +51,7 @@ export interface WeatherPanel {
 }
 
 /**
- * The options of „Obszar pogody” (UI.md "Teren"): the kind and „Natężenie” of the next area, or of the
+ * The options of „Obszar pogody”: the kind and „Natężenie” of the next area, or of the
  * one selected, what a drag does now, and the map's areas, each a row that selects it with „Usuń”.
  */
 export function createWeatherPanel(

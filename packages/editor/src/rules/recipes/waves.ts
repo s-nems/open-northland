@@ -30,7 +30,7 @@ export interface Troop {
   readonly amount: number;
 }
 
-/** What „Fale ataków” asks (RULES.md section 5, recipe 3). Times are seconds of play. */
+/** What „Fale ataków” asks. Times are seconds of play. */
 export interface AttackWaves {
   readonly attacker: Seat;
   /** The tribe the men are of; the attacker's own by default. */

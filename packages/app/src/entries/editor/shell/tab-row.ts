@@ -7,7 +7,7 @@ export interface TabRow<Tab extends string> {
   update(tab: Tab, counts: Readonly<Record<Tab, number | null>>): void;
 }
 
-/** A stage's row of tabs (UI.md "Keyboard"), in the order of `tabs`: one tab stop walked with the
+/** A stage's row of tabs, in the order of `tabs`: one tab stop walked with the
  *  arrows, Home and End once the keyboard put the focus there. */
 export function createTabRow<Tab extends string>(
   tabs: readonly Tab[],
@@ -30,7 +30,7 @@ export function createTabRow<Tab extends string>(
     row.append(control);
     return { id, control, count };
   });
-  // A tab the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A tab the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(row);
   row.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event) || open === undefined) return;

@@ -147,7 +147,7 @@ export interface RuleVocabulary {
 }
 
 /**
- * The words of a computer seat's plan (RULES.md section 6): a template per condition and task, named
+ * The words of a computer seat's plan: a template per condition and task, named
  * by the row's fields as `{field}`. A combined condition's `{slots}` stands for its conditions in a
  * list; a task's `{condition}` for when it runs, as `when` words it. A range condition reads `any` for
  * every seat but its own, and a delay reads whether its condition came true or ceased to be.

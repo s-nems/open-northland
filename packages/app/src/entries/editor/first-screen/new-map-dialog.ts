@@ -260,7 +260,7 @@ export function createMapFields(
 }
 
 /**
- * „Nowa mapa” (UI.md "First screen, library, dialogs"): the kind with its sentence, then the size, the
+ * „Nowa mapa”: the kind with its sentence, then the size, the
  * ground and the name of {@link createMapFields}. A refused side holds „Utwórz mapę”; Enter outside a
  * choice creates the map.
  */

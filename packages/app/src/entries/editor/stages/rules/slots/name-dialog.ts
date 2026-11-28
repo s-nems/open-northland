@@ -4,7 +4,7 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { readTyped, shownValue, type TypedBounds, type TypedWords } from './inputs.js';
 
-/** Design px of the dialog, an editor design value (the mockup's narrow dialog). */
+/** Design px of the dialog, an editor design value (a narrow dialog). */
 const NARROW_WIDTH = 440;
 
 /** A number the dialog asks above the name, as a new place's position and size. */
@@ -40,7 +40,7 @@ export interface NameDialogSpec {
 }
 
 /**
- * The dialog that names a new group, tribute, signal or place (the mockup's „Nowa grupa”, „Nazwij
+ * The dialog that names a new group, tribute, signal or place („Nowa grupa”, „Nazwij
  * punkt”): the proposed name selected for typing over, a number above it beside the note that says why
  * it is refused, and a name a thing of the kind has already refused too; the primary button waits
  * while anything is refused. Enter or the primary button confirm; Esc and „Anuluj” leave nothing made.

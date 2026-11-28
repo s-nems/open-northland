@@ -35,7 +35,7 @@ export const LIST_KEYS = {
   buildings: 'start.buildings.add',
   stock: `${STOCK_KEY}.add`,
 } as const;
-/** People of a trade a start holds (UI.md „Ludzie”). An editor design value. */
+/** People of a trade a start holds. An editor design value. */
 const PEOPLE: StepperRange = { max: 99, step: 1 };
 
 /** What a start holds, list by list. */
@@ -45,7 +45,7 @@ export interface StartLists {
 }
 
 /**
- * „Ludzie”, „Budynki” and „Zapasy” of a start (UI.md "Start detail"): a row per trade or good with its
+ * „Ludzie”, „Budynki” and „Zapasy” of a start: a row per trade or good with its
  * stepper, a row per building with its remove button, and a select of what each list has not. People
  * and buildings stand on the map, so they wait for the start; the stock lies in the start's building.
  * `home` takes the keyboard when the control it was on leaves.

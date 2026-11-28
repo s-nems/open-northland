@@ -32,7 +32,7 @@ export interface ListLayout<Item = ListItem> {
 }
 
 /**
- * The lines of the list (UI.md "Rule list"): every folder in run order with the rules `shown` keeps.
+ * The lines of the list: every folder in run order with the rules `shown` keeps.
  * While the list is filtered a folder without a match is left out and every other one is open;
  * otherwise a folder shows its rules while `open` says so.
  */

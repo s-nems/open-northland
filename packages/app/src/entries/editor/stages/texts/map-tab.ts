@@ -17,7 +17,7 @@ import { showStored } from '../../shell/stored-text.js';
 import { createFieldPair, textField } from './field-pair.js';
 import type { RowContext } from './row-words.js';
 
-/** The longest map name and description the editor offers, editor design values (UI.md "Tab „Mapa”");
+/** The longest map name and description the editor offers, editor design values;
  *  the format holds longer ones, which a converted map keeps. */
 export const OFFERED_NAME_CHARS = 40;
 export const OFFERED_DESCRIPTION_CHARS = 240;
@@ -76,7 +76,7 @@ export interface MapTabSounds {
 }
 
 /**
- * The tab „Mapa” (UI.md "Tab „Mapa”"): „Rodzaj mapy”, whose other kind asks before it changes the map,
+ * The tab „Mapa”: „Rodzaj mapy”, whose other kind asks before it changes the map,
  * with the kind's sentence from „Nowa mapa”; the map's name and description with their
  * translations, its picture, author and music, and beside them the card „Tak zobaczy ją gracz”. A
  * field commits when it is left; a field that holds the keyboard keeps what the author typed while the

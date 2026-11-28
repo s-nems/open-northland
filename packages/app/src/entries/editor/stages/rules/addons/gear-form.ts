@@ -40,7 +40,7 @@ type GearContext = FormContext<GearSchedule, GearRefusal>;
 const { minEntries, steps: mostSteps } = MAP_GEAR_SCHEDULE_BOUNDS;
 
 /**
- * The „Dostawy uzbrojenia w czasie” form (RULES.md section 7): the seats whose soldiers get the gear,
+ * The „Dostawy uzbrojenia w czasie” form: the seats whose soldiers get the gear,
  * then the deliveries in order of time, each with its time, its notice, its grants and its weapon
  * upgrades. The game's map escalation hands them out (`sim` `map-escalation/gear.ts`).
  */

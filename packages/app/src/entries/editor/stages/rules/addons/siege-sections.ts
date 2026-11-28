@@ -33,7 +33,7 @@ import {
   table,
 } from './siege-tables.js';
 
-/** The five groups of the form, top to bottom (RULES.md section 7). Each draws anew when it may change
+/** The five groups of the form, top to bottom. Each draws anew when it may change
  *  or not, or when its rows or parts change; the attacks also when the targets do, which bound the
  *  men of an attack. */
 export function siegeSections(ctx: SiegeFormContext): readonly FormSection<Siege>[] {

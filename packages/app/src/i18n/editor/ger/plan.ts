@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 
-/** Die Sätze des Computerplans eines Spielers (RULES.md, Abschnitt 6). */
+/** Die Sätze des Computerplans eines Spielers. */
 export const planVocabulary = {
   conditions: {
     true: 'immer',
@@ -72,7 +72,7 @@ export const planVocabulary = {
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** Die Wörter des Computerplans im Abschnitt Spieler (UI.md „Plan komputera“). */
+/** Die Wörter des Computerplans im Abschnitt Spieler. */
 export const planWords = {
   open: 'Computerplan (für Fortgeschrittene)',
   computerNote:

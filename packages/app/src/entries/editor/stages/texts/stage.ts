@@ -71,7 +71,7 @@ import { createTextTable, type TableCell } from './table.js';
 import { changedText, type TextChange, textDocuments } from './travel.js';
 import './texts.css';
 
-/** The tabs of the stage (UI.md "Teksty i pliki"), in their order. */
+/** The tabs of the stage, in their order. */
 const TEXTS_TABS = ['map', 'ruleTexts', 'pages', 'files'] as const;
 /** The steps of the list of files: a file added there, removed or put in another's place. */
 const FILE_STEPS: ReadonlySet<string> = new Set(
@@ -158,7 +158,7 @@ export interface TextsStage {
 }
 
 /**
- * The Teksty i pliki stage (UI.md "Teksty i pliki"): the language bar over the tabs „Mapa”, „Teksty
+ * The Teksty i pliki stage: the language bar over the tabs „Mapa”, „Teksty
  * reguł”, „Odprawy” and „Pliki”. Every edit is one undo step through the texts model, and the stage
  * follows the documents the model holds, an undo included.
  */

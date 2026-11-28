@@ -1,6 +1,6 @@
 import type { StageId } from '@open-northland/editor/model';
 
-/** A stage's frame (UI.md "Shell"): a tool panel beside the map, or a workspace with the map as a pane. */
+/** A stage's frame: a tool panel beside the map, or a workspace with the map as a pane. */
 export type StageLayout = 'side' | 'wide';
 
 /** Where the open stage's map stands: beside a side panel, or a wide stage's pane, open or closed. */
@@ -23,7 +23,7 @@ export function sidePanelWidth(stage: StageId): number {
   return stage === 'objects' ? OBJECTS_PANEL_PX : SIDE_PANEL_PX;
 }
 
-/** The wide layout's map pane (UI.md "Shell"), in design px of the frame. Editor design values. */
+/** The wide layout's map pane, in design px of the frame. Editor design values. */
 const PANE_DEFAULT_SHARE = 0.3;
 const PANE_MIN_PX = 260;
 const WORKSPACE_MIN_PX = 620;
@@ -32,7 +32,7 @@ export const PANE_KEY_STEP_PX = 40;
 /** From this frame width the Rules pane starts open; below it the rule list needs the room. */
 const RULES_PANE_OPEN_FROM_PX = 1500;
 /** While the map is armed the pane takes at least this share of the frame, and below this frame width
- *  the rule list steps aside meanwhile (UI.md "Toasts and the trail"). */
+ *  the rule list steps aside meanwhile. */
 export const ARMED_PANE_SHARE = 0.5;
 export const ARMED_LIST_ASIDE_PX = 1700;
 /** A map view narrower than this starts its minimap small and its legend folded. */

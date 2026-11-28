@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 
-/** 玩家電腦計畫的句子（RULES.md 第 6 節）。 */
+/** 玩家電腦計畫的句子。 */
 export const planVocabulary = {
   conditions: {
     true: '始終',
@@ -71,7 +71,7 @@ export const planVocabulary = {
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** 玩家階段中電腦計畫的文字（UI.md „Plan komputera”）。 */
+/** 玩家階段中電腦計畫的文字。 */
 export const planWords = {
   open: '電腦計畫（進階）',
   computerNote:

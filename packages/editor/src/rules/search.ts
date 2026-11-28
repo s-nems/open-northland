@@ -59,7 +59,7 @@ function entriesOf(table: Table): readonly CatalogueEntry[] {
 }
 
 /**
- * The picker's search over `contexts`, the author's language first (RULES.md section 2: the author's
+ * The picker's search over `contexts`, the author's language first (the author's
  * language and English). An entry matches by its keywords, the script and everyday words its row and
  * each language give it, and by any part of its text: its sentence, its category, its original names
  * and its keywords. It renders every

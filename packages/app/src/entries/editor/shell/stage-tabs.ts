@@ -14,8 +14,8 @@ export interface StageTabs {
 }
 
 /**
- * The six stages in working order, one tab stop walked with the arrows, Home and End (UI.md
- * "Keyboard"); each tab carries its stage's mark and a tooltip naming the state.
+ * The six stages in working order, one tab stop walked with the arrows, Home and End; each tab carries its
+ * stage's mark and a tooltip naming the state.
  */
 export function createStageTabs(words: EditorMessages, onPick: (stage: StageId) => void): StageTabs {
   const row = element('nav', 'on-tabs editor-stages');
@@ -32,7 +32,7 @@ export function createStageTabs(words: EditorMessages, onPick: (stage: StageId) 
     row.append(tab);
     return { stage, tab, mark };
   });
-  // A tab the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A tab the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(row);
   row.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;

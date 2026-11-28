@@ -44,7 +44,7 @@ export interface StartBlock {
 }
 
 /**
- * The start of the selected player (UI.md "Start detail"): its position with „Postaw start” or „Przestaw
+ * The start of the selected player: its position with „Postaw start” or „Przestaw
  * na mapie”, „Zestaw”, „Ludzie”, „Budynki” and „Zapasy”, each edit one undo step that the map draws as it
  * lands. A closed player's start stays editable as data, but is placed and moved only once it is open.
  */

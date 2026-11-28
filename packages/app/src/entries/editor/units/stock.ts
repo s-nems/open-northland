@@ -5,7 +5,7 @@ import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { countedLabel } from '../stages/players/context.js';
 import { type ListChoice, listAdder, listRow } from './list.js';
 
-/** The goods a building's stock holds of one kind (UI.md „Zapasy”). Editor design values. */
+/** The goods a building's stock holds of one kind. Editor design values. */
 const STOCK: StepperRange = { max: 999, step: 5 };
 
 /** A building's stock as a list shows and edits it. */
@@ -28,7 +28,7 @@ export interface StockListSpec {
 }
 
 /**
- * A building's stock (UI.md „Zapasy”, „Zapasy w budynku”): its title with how many goods it holds, a row
+ * A building's stock: its title with how many goods it holds, a row
  * per good with the good's icon and a stepper, 0 taking the good out, and „Dodaj towar…”, which adds a
  * good it has not with one step of the stepper.
  */

@@ -72,7 +72,7 @@ export interface Switches {
 }
 
 /**
- * „Przełączniki gracza” (UI.md "Plan komputera"): the two switches over the seat's computer, the seven
+ * „Przełączniki gracza”: the two switches over the seat's computer, the seven
  * parts of what it does on its own, how many people it breeds towards and at most, where its idle
  * soldiers stand, and how many rules send it a signal. Each change is one undo step.
  */

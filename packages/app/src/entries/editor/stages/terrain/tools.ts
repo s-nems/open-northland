@@ -45,7 +45,7 @@ export const TOOL_ROWS: readonly (readonly {
   ],
 ];
 
-/** Each tool's letter (UI.md "Teren"), as the key types it. */
+/** Each tool's letter, as the key types it. */
 export const TOOL_LETTERS: Readonly<Record<ToolId, string>> = {
   pointer: 'q',
   ground: 'b',
@@ -62,7 +62,7 @@ export const TOOL_LETTERS: Readonly<Record<ToolId, string>> = {
   weather: 'p',
 };
 
-/** What Alt + click takes from the map for a brush (UI.md "Mouse"): the ground the painting tools
+/** What Alt + click takes from the map for a brush: the ground the painting tools
  *  paint, the tint „Barwa” paints, and for the relief tools the height „Ustaw wysokość” sets. */
 export const TOOL_PICKS: Readonly<Record<BrushToolId, 'ground' | 'tint' | 'height'>> = {
   ground: 'ground',

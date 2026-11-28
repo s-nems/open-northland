@@ -105,7 +105,7 @@ export interface SelectTool {
 }
 
 /**
- * „Zaznacz” (UI.md "Selection and properties"): a click selects the thing under the pointer, Shift +
+ * „Zaznacz”: a click selects the thing under the pointer, Shift +
  * click adds it or takes it out, and a drag from elsewhere selects the rectangle it covers of the kind
  * „Zaznaczaj” names; a drag of a selected thing moves the selection, which lands on the click of the
  * release. „Wklej” has the clipboard's ghost follow the pointer and pastes on each click until Esc. Esc

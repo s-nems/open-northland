@@ -222,7 +222,7 @@ function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMap<strin
 }
 
 /**
- * The open rule's places and the placed members of its groups on the map (UI.md "Opened rule": a
+ * The open rule's places and the placed members of its groups on the map (a
  * selected rule draws its places at once, labelled with their names), and what a pick or a typed value
  * shows while it is made, which the map draws apart. The marks are made again only when the rule, the
  * script, the lit group or the form's points changed.

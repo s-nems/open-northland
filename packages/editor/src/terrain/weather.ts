@@ -18,7 +18,7 @@ import {
 /** One weather area the map starts with: its kind, its rectangle of nodes and its density. */
 export type WeatherArea = ScriptDocument['start']['weather'][number];
 
-/** „Natężenie” as the author sets it (UI.md "Teren"): 0 to 100, which the format stores times
+/** „Natężenie” as the author sets it: 0 to 100, which the format stores times
  *  {@link DENSITY_STEP}. Editor design values. */
 export const WEATHER_DENSITY = { least: 0, most: 100, initial: 50 } as const;
 export const DENSITY_STEP = MAP_WEATHER_DENSITY_FULL / WEATHER_DENSITY.most;

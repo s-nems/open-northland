@@ -66,7 +66,7 @@ export interface PicksLayer {
 }
 
 /**
- * The dots of „Rodzaje podłoża” (UI.md "View layers"): one in the middle of every cell whose transition
+ * The dots of „Rodzaje podłoża”: one in the middle of every cell whose transition
  * an author picked or whose shade an author set, lifted with the ground, drawn only over the cells of
  * the range it is given. Each dot is two fans written straight into a mesh, so a range of every cell
  * fixed costs one pass over it, not a shape each.

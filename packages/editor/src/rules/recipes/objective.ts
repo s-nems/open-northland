@@ -10,7 +10,7 @@ import {
   writeRecipe,
 } from './writer.js';
 
-/** What an objective asks of its seat (RULES.md section 5, recipe 4): goods brought to an area, someone
+/** What an objective asks of its seat: goods brought to an area, someone
  *  in an area, a number of a building, or a number of inhabitants. */
 export type Ask =
   | {

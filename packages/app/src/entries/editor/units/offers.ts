@@ -81,7 +81,7 @@ export interface OffersBlock {
 }
 
 /**
- * „Oferty handlowe” (UI.md "Start detail", "Selection and properties"): the offers a merchant finds at the
+ * „Oferty handlowe”: the offers a merchant finds at the
  * player's buildings, or at one building, a card per group of buildings that holds them, each offer its
  * two lines „kupiec oddaje [10] × [Drewno]” and „i dostaje [2] × [Żelazo]” with a remove button. „Dodaj
  * ofertę w budynku…” picks one of the player's buildings, „Dodaj ofertę” adds one at the one building: a

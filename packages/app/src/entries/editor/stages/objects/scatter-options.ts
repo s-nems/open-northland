@@ -8,7 +8,7 @@ import { createSlider } from '../../controls/slider.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import type { BrushSource } from './brush.js';
 
-/** The steps of „Gęstość” each word names (UI.md "Options"): 1 and 2 „rzadko”, 3 „średnio”, 4 and 5
+/** The steps of „Gęstość” each word names: 1 and 2 „rzadko”, 3 „średnio”, 4 and 5
  *  „gęsto”. */
 const SPARSE_TO = 2;
 const MEDIUM_AT = 3;

@@ -73,7 +73,7 @@ const CHIP_WALK: Readonly<Record<string, (at: number, count: number) => number>>
 };
 
 /**
- * The language bar (UI.md "Language bar"): the required language, one chip per optional language with
+ * The language bar: the required language, one chip per optional language with
  * its missing count and a remove button, „Dodaj język” with the game's languages the map lacks,
  * „Pokaż obok” and the fallback line. Language names are the game's own, each in its own language.
  * The chips are one tab stop: the arrows, Home and End walk them, and Delete removes the one the

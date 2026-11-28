@@ -11,7 +11,7 @@ import { ownerPlayerOf, positionOf } from '../../../game/snapshot/index.js';
 import { seatInk } from '../shell/seat-ink.js';
 import type { NodeRange } from './range.js';
 
-/** A pennant (UI.md "View layers") in screen px at every zoom: a flag on a short pole, filled with the
+/** A pennant in screen px at every zoom: a flag on a short pole, filled with the
  *  owner's colour inside a dark outline, the owner's number in it; zoomed out, a smaller flag without
  *  its number. Editor design values. */
 const POLE_PX = 13;

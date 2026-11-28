@@ -54,7 +54,7 @@ export interface RewardFields extends FormControl {
 }
 
 /**
- * The reward of „Cel z nagrodą” and „Sklep” (RULES.md section 5): goods into the warehouses, men at a
+ * The reward of „Cel z nagrodą” and „Sklep”: goods into the warehouses, men at a
  * point, the unlock of a building, or a revealed area, each with its own fields. A good, a trade and a
  * building start unchosen: no first entry of a list is a sensible reward.
  */

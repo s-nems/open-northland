@@ -1,6 +1,6 @@
 import { NO_TAKER, NODE_FACT, type NodeFactsAnswer, nodeSetIndexOf } from '@open-northland/sim';
 
-/** What a hex allows (UI.md "View layers"): walking and building, walking only, no way through, or
+/** What a hex allows: walking and building, walking only, no way through, or
  *  water for ships. */
 export type HexState = 'build' | 'walk' | 'blocked' | 'water';
 

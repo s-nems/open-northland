@@ -55,7 +55,7 @@ const WALK: Readonly<Record<string, (at: number, count: number) => number>> = {
 };
 
 /**
- * The list column of „Odprawy” (UI.md "Tab „Odprawy”"): „Nowa strona”, „Odprawa na start”, the search
+ * The list column of „Odprawy”: „Nowa strona”, „Odprawa na start”, the search
  * over the pages' names, rules and words, and a row per page with its name, its state and how many
  * rules show it. The rows are one tab stop, walked with
  * the arrows, Home and End; walking picks the row.

@@ -9,7 +9,7 @@ import { createSearchField } from '../../shell/search-field.js';
 import { type SearchWords, searchCatalogue } from './catalogue.js';
 import { createCatalogueTiles, type TileGroup, type TileLook } from './tiles.js';
 
-/** Entries „Ostatnie” keeps. An editor design value after UI.md. */
+/** Entries „Ostatnie” keeps. An editor design value. */
 const RECENT_KINDS = 4;
 
 /** What a picker lists: entries search can find by their words. */
@@ -58,7 +58,7 @@ export interface Picker<Entry> {
 }
 
 /**
- * A catalogue of the Obiekty stage (UI.md "Catalogue"): one chip per category; „Pokaż wszystkie” for the
+ * A catalogue of the Obiekty stage: one chip per category; „Pokaż wszystkie” for the
  * entries an author rarely places; „Ostatnie” with thumbnails; the search over every category, ranked,
  * whose Enter or Down goes to the first hit; and the tiles, under their category's headings.
  */

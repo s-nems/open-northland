@@ -141,7 +141,7 @@ const TYPING_PREVIEW_MS = 250;
 const EMPTY_PAGE: MissionPage = { title: '', blocks: [], lang: null };
 
 /**
- * The tab „Odprawy” (UI.md "Tab „Odprawy”"): the pages of the main map and then of each sub-map in a
+ * The tab „Odprawy”: the pages of the main map and then of each sub-map in a
  * list, the open one beside it with its preview in the game's mission book. Every edit is one undo step
  * through the texts model; the tab follows the documents the model holds, an undo included.
  */

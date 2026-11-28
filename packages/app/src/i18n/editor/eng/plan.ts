@@ -1,6 +1,6 @@
 import type { PlanVocabulary } from '@open-northland/editor/rules';
 
-/** The sentences of a computer seat's plan (RULES.md section 6). */
+/** The sentences of a computer seat's plan. */
 export const planVocabulary = {
   conditions: {
     true: 'always',
@@ -71,7 +71,7 @@ export const planVocabulary = {
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** The words of the plan tab of the Gracze stage (UI.md "Plan komputera"). */
+/** The words of the plan tab of the Gracze stage. */
 export const planWords = {
   open: 'Computer plan (advanced)',
   computerNote:

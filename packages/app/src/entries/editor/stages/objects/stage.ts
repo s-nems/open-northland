@@ -84,12 +84,12 @@ const VARIANT_LETTER = 'r';
 const VARIANT_KEY = 'R';
 const SHIFT_KEY = 'Shift';
 const LEFT_BUTTON = 0;
-/** The keys that take the selection off the map (UI.md "Tools"), and the letters of the clipboard's
+/** The keys that take the selection off the map, and the letters of the clipboard's
  *  keys with Ctrl or Cmd. */
 const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
 const COPY_LETTER = 'c';
 const PASTE_LETTER = 'v';
-/** „Rozmiar gumki” as the stage opens (UI.md "Tools"). An editor design value. */
+/** „Rozmiar gumki” as the stage opens. An editor design value. */
 const ERASER_SIZE = 5;
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
@@ -771,7 +771,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (change.kind === 'fish') showShoals();
   });
 
-  // The tool's letter, as UI.md "Keyboard" gives each tool one, and P and B the way „Postaw” places. R
+  // Each tool's letter, and P and B the way „Postaw” places. R
   // steps the variant single placing shows. `[` and `]` change the width of the brush of „Postaw” or
   // „Gumka”. Ctrl + C copies the selection of the pointer, and Ctrl + V from any tool takes up the pointer
   // and its paste.

@@ -215,7 +215,7 @@ export function liveRule(ctx: RecipeContext, rule: RuleId | null, refusal: RuleR
 }
 
 /**
- * A rule of the map, as a slot's rule list offers it (UI.md "Opened rule"): a button with the rule's
+ * A rule of the map, as a slot's rule list offers it: a button with the rule's
  * title opens the list with its search, each rule the field does not take shown with why, and
  * „Przejdź do tej reguły” for the rule chosen. The list is made as it opens, so a map of hundreds of
  * rules costs nothing while the author types in the form.
@@ -372,7 +372,7 @@ export function pageGone(ctx: RecipeContext, draft: { readonly page: PageDraft }
 const MADE = 'made';
 
 /**
- * A place of `kind` (UI.md "Points, areas, groups, recipes": a select plus „Wskaż na mapie”, the same
+ * A place of `kind` (a select plus „Wskaż na mapie”, the same
  * pick as a slot): one the map holds, or a new one picked on the map and named in the pick's dialog,
  * which the recipe makes with its rules in one step.
  */

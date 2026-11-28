@@ -50,7 +50,7 @@ export interface FirstScreen {
 }
 
 /**
- * The editor without a map (UI.md "First screen, library, dialogs"): „Pusta mapa”, which opens
+ * The editor without a map: „Pusta mapa”, which opens
  * „Nowa mapa” and says a new map needs players and starts before it is played, and „Kopia mapy z gry”
  * with every game map behind „Wszystkie mapy z gry”; under them „Moje mapy” once the author has maps,
  * „Wczytaj z pliku” and „Wczytaj folder”, which open the map they read, and the way back to the menu;

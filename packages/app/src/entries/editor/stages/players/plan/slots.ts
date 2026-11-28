@@ -122,7 +122,7 @@ export interface PlanSlots {
 }
 
 /**
- * The popovers of the plan's slots (UI.md "Plan komputera"): the Rules stage's list, typed value, row of
+ * The popovers of the plan's slots: the Rules stage's list, typed value, row of
  * words and map pick, over the plan's own table of what each field takes (`planPick`). Every pick is
  * one undo step and gives the slot back the keyboard; a number past the range the plan offers is taken
  * on a second „Gotowe”.

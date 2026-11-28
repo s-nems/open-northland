@@ -39,7 +39,7 @@ export interface TintsLayer {
 }
 
 /**
- * „Barwy” (UI.md "View layers"): the diamond of each tinted cell's vertex, the hex the game's tint is
+ * „Barwy”: the diamond of each tinted cell's vertex, the hex the game's tint is
  * anchored on, in the cell's tint over a light grey, so the colour reads whatever the ground, drawn only
  * over the cells of the range it is given. `palette` is the game's table, null until it is read.
  */

@@ -19,7 +19,7 @@ export interface PageDeleteDialogDeps {
   readonly closed: () => void;
 }
 
-/** The dialog that asks before a page that rules show goes (UI.md "Tab „Odprawy”"): those rules, that
+/** The dialog that asks before a page that rules show goes: those rules, that
  *  their fields stay empty for Sprawdzenie to list, and that undo brings everything back. It opens on
  *  „Anuluj”, so Enter keeps the page. */
 export function openPageDeleteDialog(deps: PageDeleteDialogDeps): EditorDialog {

@@ -15,7 +15,7 @@ import { BLOCKING_SIGN, type MarkState, paintMark } from '../shell/marks.js';
 
 /** The most links an unfolded row shows; the walk steps through the rest. An editor design value. */
 const SHOWN_LINKS = 100;
-/** The list's sections in UI.md "Sprawdzenie" order, each row's mark beside its sentence. */
+/** The list's sections, top to bottom, each row's mark beside its sentence. */
 const SECTIONS: readonly ProblemSection[] = ['blocks', 'warning', 'todo', 'intended'];
 const ROW_MARK: Readonly<Record<ProblemSection, MarkState>> = {
   blocks: 'blocking',
@@ -58,7 +58,7 @@ export interface ListState {
 }
 
 /**
- * The Check stage's list (UI.md "Sprawdzenie"): a stepper over it, then one section per kind of row.
+ * The Check stage's list: a stepper over it, then one section per kind of row.
  * A row shows its mark, its sentence, its stage and the button named after its fix; a warning offers
  * „Tak ma być”. A row folding equal findings unfolds into a link to each one's fix, and opens itself
  * while the walk stands on it.

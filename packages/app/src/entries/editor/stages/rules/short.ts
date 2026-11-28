@@ -23,7 +23,7 @@ export type ShortPiece =
   | { readonly kind: 'seat'; readonly seat: number };
 
 /**
- * A rule in one line (UI.md "Rule list"): what it waits for, then its first action. The lead is the
+ * A rule in one line: what it waits for, then its first action. The lead is the
  * first condition its sentence lists, or, with none, how the sentence opens.
  */
 export interface ShortForm {

@@ -26,10 +26,9 @@ export interface ThingDeleteDeps {
 }
 
 /**
- * The dialog „Usuń” of a place, a group, a tribute or a signal opens while something names it (UI.md
- * "Points, areas, groups, recipes": a dialog lists the users): the lines that keep an empty field, which
- * blocks play until filled, and what else stays as it is. It opens on „Anuluj”, since the choice takes
- * something away.
+ * The dialog „Usuń” of a place, a group, a tribute or a signal opens while something names it (a dialog lists
+ * the users): the lines that keep an empty field, which blocks play until filled, and what else stays as it
+ * is. It opens on „Anuluj”, since the choice takes something away.
  */
 export function openThingDeleteDialog(deps: ThingDeleteDeps): { close(): void } {
   const { words } = deps;

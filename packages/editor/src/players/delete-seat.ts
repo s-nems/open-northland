@@ -84,7 +84,7 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
 };
 
 /**
- * The main map or sub-map `scope` without seat `seat` (UI.md "Deleting"), as one step: its roster row, its attitudes and
+ * The main map or sub-map `scope` without seat `seat`, as one step: its roster row, its attitudes and
  * their locks, its lobby rows, start papers, map bans and plan, its units with every link other units
  * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a
  * building, a converted map's start positions of it, and its name's texts where nothing else names

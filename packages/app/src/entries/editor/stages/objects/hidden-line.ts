@@ -12,7 +12,7 @@ export interface HiddenLine {
 }
 
 /**
- * What the view does not hold (UI.md "Eraser, find, count line"): a dashed line per closed player that owns
+ * What the view does not hold: a dashed line per closed player that owns
  * units, „Ukryte: 27 obiektów zamkniętego gracza 2. Gra ich nie tworzy.”, and the link „Otwórz etap
  * Gracze”, which opens that player there. Nothing while no closed player owns a unit.
  */

@@ -32,7 +32,7 @@ export interface TributeOpening {
 
 /**
  * The script with a new rule at `place` named `label`, on at the start and without a condition, that
- * opens tribute `opening.tribute` and asks for its goods (RULES.md section 4): one `CreateTribute`, then
+ * opens tribute `opening.tribute` and asks for its goods: one `CreateTribute`, then
  * one `AddTributeGoods` per good, so the tribute is never open with nothing asked, which the game counts
  * as paid. The description is a new text of `strings` in `language`; a blank one leaves the line's text
  * unfilled. Refused, the documents as they were, once the rule or text ids ran out. Throws for more

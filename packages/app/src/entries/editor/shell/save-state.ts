@@ -63,7 +63,7 @@ export interface SaveStateDeps {
   readonly clock: AutosaveClock;
 }
 
-/** The top bar's save state (UI.md "Shell"): what the library holds of the open map, the save itself,
+/** The top bar's save state: what the library holds of the open map, the save itself,
  *  and the question before the author leaves a map that is not saved. */
 export interface SaveState {
   readonly popover: Popover;

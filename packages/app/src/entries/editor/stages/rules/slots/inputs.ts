@@ -77,7 +77,7 @@ export interface TypedField {
 }
 
 /**
- * A typed number or time and its „Gotowe” (UI.md "Opened rule"): Enter, the button or Tab take it; a
+ * A typed number or time and its „Gotowe”: Enter, the button or Tab take it; a
  * value it refuses stays in the field with the reason in the note. Tab on a field left as it was goes
  * back where the popover came from. A time reads `mm:ss`, `h:mm:ss` or plain seconds.
  */

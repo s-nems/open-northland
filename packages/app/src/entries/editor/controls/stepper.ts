@@ -29,7 +29,7 @@ export interface StepperSpec {
 }
 
 /**
- * A count's stepper (UI.md „Ludzie”, „Zapasy”): minus, the number as a field, plus. A button steps by the
+ * A count's stepper: minus, the number as a field, plus. A button steps by the
  * range's step; a typed number commits on Enter or when the focus leaves, one past a bound takes the
  * bound and says so beside the field, and Esc puts back the count the map holds. What the map refuses
  * is said there too, until the next count it takes.

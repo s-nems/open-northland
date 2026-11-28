@@ -50,7 +50,7 @@ export interface ShiftDialogDeps {
 }
 
 /**
- * „Przesuń czasy” over a bulk selection (UI.md "Rule list"): the time conditions the selected rules
+ * „Przesuń czasy” over a bulk selection: the time conditions the selected rules
  * hold, each with the time it moves to, the amount as a match time and whether later or earlier, then
  * one undo step. While the amount is unreadable, or would take a time before the match's start or past
  * the longest a line holds, the note under it says why, naming the time that bounds it and the most the

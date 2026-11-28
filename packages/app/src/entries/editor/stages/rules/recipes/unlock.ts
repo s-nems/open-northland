@@ -36,7 +36,7 @@ interface Draft {
   body: string;
 }
 
-/** „Odblokuj budynek, zawód lub wyrób” (RULES.md section 5, recipe 10): the seat, the tribe, what is
+/** „Odblokuj budynek, zawód lub wyrób”: the seat, the tribe, what is
  *  unlocked, when, and a page. What is banned from the start is the Players stage's. */
 export function createUnlockForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

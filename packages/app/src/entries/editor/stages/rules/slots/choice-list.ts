@@ -5,7 +5,7 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { lineWalk } from '../../../shell/keys.js';
 
-/** A list offers its search from this many entries on (UI.md "Opened rule"). */
+/** A list offers its search from this many entries on. */
 const SEARCH_FROM = 9;
 /** A list draws at most this many of the entries its search leaves, and says how many it holds, so a
  *  map with tens of thousands of places opens its list at once. */
@@ -43,7 +43,7 @@ interface Row {
 }
 
 /**
- * A slot's list (UI.md "Opened rule"): its entries, the chosen one pressed, with a search on top from
+ * A slot's list: its entries, the chosen one pressed, with a search on top from
  * {@link SEARCH_FROM} entries. It draws the first {@link SHOWN_MOST} entries the search leaves, the
  * chosen one among them. Up and down walk the drawn entries and the search, Home and End reach the
  * ends; Enter or a click picks, and Enter in the search picks the one entry it leaves. A list with

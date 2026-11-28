@@ -4,7 +4,7 @@ const LEFT_HELD = 1;
 /** A press and release this far apart on screen or nearer is a click; farther, a drag that jumps
  *  nowhere. In px. */
 const CLICK_TOLERANCE_PX = 6;
-/** A thing drawn smaller than this on the screen is never a target of the jump (UI.md "Mouse"). In px. */
+/** A thing drawn smaller than this on the screen is never a target of the jump. In px. */
 export const JUMP_TARGET_PX = 12;
 
 export interface MapJumpDeps<Thing> {
@@ -23,10 +23,10 @@ export interface MapJumpDeps<Thing> {
 }
 
 /**
- * A click with the selecting pointer of a stage without a tool of its own on a thing of another stage
- * (UI.md "Mouse"): a press and release of the left button without a drag on a thing
- * drawn {@link JUMP_TARGET_PX} or more. A pick the map waits for takes the click; a press the camera
- * takes for its Space grab or with another button held jumps nowhere. Listens until `signal` aborts.
+ * A click with the selecting pointer of a stage without a tool of its own on a thing of another stage: a
+ * press and release of the left button without a drag on a thing drawn {@link JUMP_TARGET_PX} or more. A pick
+ * the map waits for takes the click; a press the camera takes for its Space grab or with another button held
+ * jumps nowhere. Listens until `signal` aborts.
  */
 export function watchMapJumps<Thing>(deps: MapJumpDeps<Thing>, signal: AbortSignal): void {
   const free = (): boolean => deps.jumps() && !deps.picking();

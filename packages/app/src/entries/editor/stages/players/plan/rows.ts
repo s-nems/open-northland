@@ -89,7 +89,7 @@ const plural = (reading: PlanReading, count: number, forms: { one: string; few: 
   formatMessage(pluralForm(count, forms, reading.tag), { count });
 
 /**
- * The plan's conditions as „Nazwane warunki” shows them (UI.md "Plan komputera"): each led by its
+ * The plan's conditions as „Nazwane warunki” shows them: each led by its
  * name, a slot of its own, then its sentence; under it how many lines of the plan use it, a link to
  * them, and for a range condition how seldom the game checks it. A combination that joins fewer conditions than the
  * game reads offers one more.

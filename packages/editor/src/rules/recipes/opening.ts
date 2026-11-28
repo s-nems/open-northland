@@ -2,7 +2,7 @@ import type { SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
-/** What „Odprawa na start” asks (RULES.md section 5, recipe 1). */
+/** What „Odprawa na start” asks. */
 export interface OpeningBriefing {
   readonly page: PageChoice;
   /** The main objective the mission objectives list until the match is won; blank for none. */

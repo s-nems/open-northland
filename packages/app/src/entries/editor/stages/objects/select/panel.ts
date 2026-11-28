@@ -44,7 +44,7 @@ export interface SelectPanel {
 }
 
 /**
- * The block of „Zaznacz” (UI.md "Obiekty", "Selection and properties"): „Zaznaczaj” with „wszystko” and
+ * The block of „Zaznacz”: „Zaznaczaj” with „wszystko” and
  * one chip per category, the properties of what is selected (they scroll), and one row of the four
  * actions „Kopiuj”, „Wklej”, „Usuń” and „Odznacz”, each saying in its tooltip what it waits for, with
  * a line of what the clipboard holds, which other maps of the session paste too.

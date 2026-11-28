@@ -107,7 +107,7 @@ export interface FilesPanel {
 const MAP_PICTURE: SlotPlace = { kind: 'mapPicture' };
 
 /**
- * The map's files of the Texts stage (UI.md „Pliki”, "File slot"): uploads through the session,
+ * The map's files of the Texts stage: uploads through the session,
  * every edit one undo step through the assets model, a preview or a recording played from the
  * session's bytes, a removal that asks while some place uses the file, and the keyboard put on the
  * next sensible control after each of them.

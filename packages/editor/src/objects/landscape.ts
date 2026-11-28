@@ -9,7 +9,7 @@ import type { Change, History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, type MapModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import { groundKindAt, nodeIndex, onLattice } from './nodes.js';
 
-/** The categories of the Objects stage's catalogue (UI.md "Catalogue"), in the order of their chips. */
+/** The categories of the Objects stage's catalogue, in the order of their chips. */
 export const OBJECT_CATEGORIES = [
   'trees',
   'rocks',
@@ -23,7 +23,7 @@ export const OBJECT_CATEGORIES = [
 export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 
 /** Everything, or the objects of one category: what „Gumka” takes off and what a rectangle of „Zaznacz”
- *  takes (UI.md "Eraser" and "Selection and properties"). */
+ *  takes. */
 export type CategoryFilter = 'all' | ObjectCategory;
 
 /** The IR kinds (`landscapetypes.ini` slugs) a category other than „Inne” takes. Editor design values:

@@ -12,7 +12,7 @@ import { seatToggles } from './lists.js';
 import { section } from './parts.js';
 
 /**
- * The „Bez łupów po poległych” form (RULES.md section 7): the seats whose fallen drop nothing. The game's
+ * The „Bez łupów po poległych” form: the seats whose fallen drop nothing. The game's
  * death handling reads it (`sim` `lifecycle/death.ts`).
  */
 export function createDropsForm(deps: AddonFormDeps & { readonly openPlayers: () => void }): AddonForm {

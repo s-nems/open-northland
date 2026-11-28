@@ -6,7 +6,7 @@ import type { GroupChoice, PlaceChoice, RecipeWriter } from './writer.js';
 export type Reacher = { readonly seat: Seat } | { readonly group: GroupChoice };
 
 /**
- * When a recipe's rule fires (RULES.md section 5): at the start, after a time of play, once another
+ * When a recipe's rule fires: at the start, after a time of play, once another
  * rule has fired (one the condition waits for, `doneAtStart`), once a seat has met another, or once
  * `who` stands in an area.
  */

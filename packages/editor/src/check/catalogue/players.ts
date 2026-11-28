@@ -39,11 +39,10 @@ export const firstSteps: Check<MapModel> = {
 };
 
 /**
- * What a seat of the main map or a sub-map holds against who plays it (UI.md "Sprawdzenie", "Zamknięty
- * gracz", „Oferty handlowe”): a computer's seat with no unit that no rule the game plays names, so
- * nothing gives it one, a seat a person may take on a skirmish's main map with units but no
- * headquarters, a closed seat with units or named by the rules the game plays, and trade offers at the
- * buildings of a seat no computer runs. The first two fold into one row each, a link to every seat.
+ * What a seat of the main map or a sub-map holds against who plays it: a computer's seat with no unit that no
+ * rule the game plays names, so nothing gives it one, a seat a person may take on a skirmish's main map with
+ * units but no headquarters, a closed seat with units or named by the rules the game plays, and trade offers
+ * at the buildings of a seat no computer runs. The first two fold into one row each, a link to every seat.
  */
 export function seatChecks(
   indexOf: (scope: MapScopeModel) => ScriptIndex,

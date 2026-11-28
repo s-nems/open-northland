@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 
-/** Предложения плана компьютера игрока (RULES.md, раздел 6). */
+/** Предложения плана компьютера игрока. */
 export const planVocabulary = {
   conditions: {
     true: 'всегда',
@@ -72,7 +72,7 @@ export const planVocabulary = {
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** Слова плана компьютера на этапе «Игроки» (UI.md „Plan komputera”). */
+/** Слова плана компьютера на этапе «Игроки». */
 export const planWords = {
   open: 'План компьютера (для опытных)',
   computerNote:

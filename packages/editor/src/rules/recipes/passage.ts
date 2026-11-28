@@ -12,7 +12,7 @@ export type PassageObjects =
   | { readonly kind: 'points'; readonly points: readonly PlaceChoice<'point'>[] }
   | { readonly kind: 'area'; readonly area: PlaceChoice<'area'> };
 
-/** What „Otwórz przejście” asks (RULES.md section 5, recipe 11). */
+/** What „Otwórz przejście” asks. */
 export interface OpenPath {
   readonly objects: PassageObjects;
   /** Once someone reached an area, an objective's rule fired, or after a time. */

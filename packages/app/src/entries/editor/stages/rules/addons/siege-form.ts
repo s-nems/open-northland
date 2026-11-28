@@ -41,7 +41,7 @@ type KeptParts = { -readonly [Part in SiegePart]?: NonNullable<Siege[Part]> };
 const PARTS: readonly SiegePart[] = ['landings', 'catapults', 'builders', 'porters', 'towerGarrison'];
 
 /**
- * The „Oblężenie” form (UI.md "Dodatki", RULES.md section 7): the timeline of the first hour under its
+ * The „Oblężenie” form: the timeline of the first hour under its
  * switch, then five groups of fields. A part switched off keeps its values for the session too.
  */
 export function createSiegeForm(deps: AddonFormDeps & { readonly openPlayers: () => void }): AddonForm {

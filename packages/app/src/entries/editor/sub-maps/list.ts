@@ -23,7 +23,7 @@ export interface SubMapListDeps {
   readonly actions: SubMapActions;
 }
 
-/** The „Mapy podrzędne” list under the add-ons (UI.md "Dodatki"). */
+/** The „Mapy podrzędne” list under the add-ons. */
 export interface SubMapList {
   readonly element: HTMLElement;
   dispose(): void;

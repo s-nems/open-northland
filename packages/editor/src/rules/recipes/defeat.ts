@@ -2,7 +2,7 @@ import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format
 import type { MapContent } from '../../model/index.js';
 import { type GroupChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
-/** What „Porażka po śmierci postaci” asks (RULES.md section 5, recipe 2). */
+/** What „Porażka po śmierci postaci” asks. */
 export interface DefeatOnDeath {
   /** The character: a people group, or the placed person the recipe puts into a new one. */
   readonly hero: GroupChoice;

@@ -56,11 +56,11 @@ export interface ObjectProperties {
 }
 
 /**
- * The properties of one landscape object, the shoals on a node or an animal (UI.md "Selection and
- * properties"): the title with the kind; for a landscape object „Rodzaj”, the kinds of its family, the
- * owner of a wall or a gate and its level under its own word as „Postaw” offers them; a shoal's fish; an
- * animal's „Grupy” and „Używają go reguły”; and „Pozycja (hexy)”, whose typed node moves it as the map
- * lets it. Each edit is one undo step; a refused one says why beside its control.
+ * The properties of one landscape object, the shoals on a node or an animal: the title with the kind; for a
+ * landscape object „Rodzaj”, the kinds of its family, the owner of a wall or a gate and its level under its
+ * own word as „Postaw” offers them; a shoal's fish; an animal's „Grupy” and „Używają go reguły”; and „Pozycja
+ * (hexy)”, whose typed node moves it as the map lets it. Each edit is one undo step; a refused one says why
+ * beside its control.
  */
 export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProperties {
   const { model, scope, words } = deps;

@@ -3,7 +3,7 @@
 `packages/editor` is the headless core of the map editor: the map model with its sub-maps, edit
 commands and undo, derived lanes, validation, and save and export. The interface, renderer, camera
 and store writes live in `packages/app/src/entries/editor/`. The root [`AGENTS.md`](../../AGENTS.md)
-applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-editor/README.md).
+applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/formats/MAP-FORMAT.md).
 
 ## Boundary
 
@@ -15,6 +15,42 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 - A number without a game source (brush falloff, height steps, undo limits, kit offsets) is a named
   constant or data row, labelled in one line as an editor design value.
 - The package holds no interface text. A step or problem names a key of the app's editor catalogue.
+
+## Steps, ids and stages
+
+- One edit is one undo step of one history per map, across stages and sub-maps (`history/`): a
+  stroke, a dialog's confirmation, a recipe. Its undo puts back the very documents and lanes it
+  replaced, so the map encodes to the bytes it had before. Selection, filters, the open tab and the
+  view are never steps.
+- A new thing's id is the largest of its kind plus one (`model/ids.ts`). Once the format's largest id
+  is taken the edit is refused (`noFreeId`) and makes nothing; no id is reused or guessed.
+- The six stages, in working order (`model/stages.ts`), and what their steps edit: `terrain` (Teren)
+  ground, heights, water, tints, roads, weather areas and the map's size; `objects` (Obiekty)
+  landscape, herds, shoals and each seat's buildings, people, vehicles and signposts; `players`
+  (Gracze) seats and who plays them, relations, starts, trade offers, room presets and the computer
+  plan; `rules` (Reguły) the rules with their places, groups, tributes and signals, recipes, how the
+  match ends, the Dodatki modules and the sub-maps; `texts` (Teksty i pliki) the map's name, its
+  texts in every language, briefing pages, pictures and recordings; `check` (Sprawdzenie) only the
+  intended marks.
+
+## Words and rule sentences
+
+- What the game names keeps the game's word in every language; what only the editor names takes a
+  plain word, with the original or script name as a search alias. Kept choices: „wysokość” for
+  elevation („poziom” stays a building's or the computer's level), „podłoże” for a ground, „styki
+  podłoży” for transitions (never „przejścia”), „folder” for what holds rules, „grupa” for a named set
+  of units, „wehikuł” („pojazd” an alias), „odkryj” for ground and „dostaje odkrycie” for a discovery,
+  „wiersz informacji”, „Dodatki” for the modules. A player is „gracz N” counted from 0 with its name
+  or lobby colour („gracz 2 (czerwony)”), never the lobby's „Gracz {n}” counted from 1. Positions and
+  ranges are in the script's units, labelled „hexy”; map and brush sizes are cells, „pola”.
+- A line's sentence is its template in the app's catalogue with each `{slot}` filled; a `[...]` part
+  holds exactly one slot and hides while that field holds its neutral value (`rules/sentences/`,
+  MAP-FORMAT.md "Typed lines"). A template owns the inflected noun and puts the value after it as a
+  number or a quoted name („do punktu „Plaża””); a content name stands as the game names it, after a
+  colon or a count („8 × Żołnierz”), never inflected. A condition states what holds at a check, an
+  action is an order, and no sentence shows an id, a bit or an opcode number. Conditions are joined
+  by the rule's lead word and actions by „; potem”, so a condition template never says „i”, „lub” or a
+  colon.
 
 ## Map model
 

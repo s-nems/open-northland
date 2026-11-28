@@ -21,7 +21,7 @@ const NARROWER_KEY = 'ArrowRight';
 const HIDE_KEY = 'Enter';
 
 /**
- * The editor's frame (UI.md "Shell"): a top bar, a status bar, and between them a stage's panel and the
+ * The editor's frame: a top bar, a status bar, and between them a stage's panel and the
  * map view. A side stage puts its tool panel beside the map; a wide stage's panel is the workspace and
  * the map a pane on the right, behind a splitter, that the author shows, hides and resizes.
  */
@@ -148,7 +148,7 @@ export function createShellFrame(
     setPaneWidth(((box.right - event.clientX) * frame.offsetWidth) / box.width);
   });
   splitter.addEventListener('dblclick', () => setPane(false));
-  // A splitter the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A splitter the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(splitter);
   splitter.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;

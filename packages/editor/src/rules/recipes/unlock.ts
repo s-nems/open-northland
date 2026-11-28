@@ -10,7 +10,7 @@ export type Unlockable =
   | { readonly kind: 'job'; readonly job: string }
   | { readonly kind: 'good'; readonly good: string };
 
-/** What „Odblokuj budynek, zawód lub wyrób” asks (RULES.md section 5, recipe 10). */
+/** What „Odblokuj budynek, zawód lub wyrób” asks. */
 export interface Unlock {
   readonly player: Seat;
   /** The tribe whose building, profession or product it is; the seat's own by default. */

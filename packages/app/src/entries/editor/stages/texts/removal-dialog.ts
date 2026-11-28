@@ -19,7 +19,7 @@ export interface RemovalDialogDeps {
   readonly closed: () => void;
 }
 
-/** The dialog that asks before a language with texts goes (UI.md "Language bar"): how many translated
+/** The dialog that asks before a language with texts goes: how many translated
  *  texts and converted briefing pages lose it, how many recordings no page plays any more, and that
  *  undo brings them back. It opens on „Anuluj”, so Enter keeps the language. */
 export function openRemovalDialog(deps: RemovalDialogDeps): EditorDialog {

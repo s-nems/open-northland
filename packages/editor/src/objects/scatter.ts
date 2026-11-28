@@ -42,7 +42,7 @@ import {
 /** Numbers from 0 up to 1, the same run of them for the same seed; a stroke draws every choice from it. */
 type Random = () => number;
 
-/** How „Rozsiej” sows (UI.md "Options"). */
+/** How „Rozsiej” sows. */
 export interface ScatterOptions {
   /** „Rozmiar pędzla”, the brush's width in cells. */
   readonly size: number;

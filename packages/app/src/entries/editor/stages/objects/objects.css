@@ -1,4 +1,4 @@
-/* The Obiekty stage (UI.md "Obiekty"): the tool tiles, then the tool's block, whose catalogue alone
+/* The Obiekty stage: the tool tiles, then the tool's block, whose catalogue alone
    scrolls and shrinks first so the options under it stay in view. */
 
 .on-hud .editor-stage__body.editor-objects {
@@ -87,7 +87,7 @@
   flex: 0 0 auto;
   min-height: 34px;
 }
-/* The one part that scrolls, never under 84 px high (UI.md "Obiekty"). */
+/* The one part that scrolls, never under 84 px high. */
 .on-hud .editor-objects__catalogue {
   flex: 1 1 0;
   min-height: 84px;
@@ -322,7 +322,7 @@
   margin: 0 0 8px;
   padding-left: 18px;
 }
-/* The foot (UI.md "Obiekty" layout): „Znajdź na mapie” with its steps, and the count line. */
+/* The foot: „Znajdź na mapie” with its steps, and the count line. */
 .on-hud .editor-objects__foot {
   display: flex;
   flex-direction: column;

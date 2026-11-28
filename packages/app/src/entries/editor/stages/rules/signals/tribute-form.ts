@@ -47,7 +47,7 @@ export interface TributeForm {
 }
 
 /**
- * A tribute's form (RULES.md section 4 "Tributes and signals"): its name and number, what a tribute
+ * A tribute's form: its name and number, what a tribute
  * does in the game, the lines of the rules that open it, ask goods of it, wait for its payment and
  * withdraw it, each a link, and „Dodaj regułę otwierającą”. Lines that wait for a tribute no rule opens
  * hear that it never shows; while no rule waits for its payment the form says the payment changes

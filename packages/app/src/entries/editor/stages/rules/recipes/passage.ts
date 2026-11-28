@@ -56,7 +56,7 @@ interface Draft {
   body: string;
 }
 
-/** „Otwórz przejście” (RULES.md section 5, recipe 11): the objects picked on the map or every object of
+/** „Otwórz przejście”: the objects picked on the map or every object of
  *  an area, when the way opens, a sound and a page. */
 export function createPassageForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;

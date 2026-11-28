@@ -6,8 +6,7 @@ import type { StoredInventory, UnreadableRecord } from '../../../content/map-sou
 import { localizedMapText } from '../../../game/map/strings.js';
 import { findsWords, searchWords } from '../../../hud/dom/parts/name-search.js';
 
-/** How long the bin keeps a map before it leaves for good, an editor design value (UI.md "First
- *  screen, library, dialogs"). */
+/** How long the bin keeps a map before it leaves for good, an editor design value. */
 export const BIN_KEEPS_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BIN_KEEPS_MS = BIN_KEEPS_DAYS * DAY_MS;

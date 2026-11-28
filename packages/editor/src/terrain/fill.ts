@@ -19,9 +19,8 @@ import { heightStroke } from './height-stroke.js';
 import { terrainUpkeep } from './terrain-upkeep.js';
 
 /**
- * What „Wypełnij podłożem…”, „Zamień podłoże…” and „Ustaw wysokość…” write over a selection (UI.md
- * "Teren"): one material on every vertex, the second material on each vertex of the first, or one
- * height on every vertex.
+ * What „Wypełnij podłożem…”, „Zamień podłoże…” and „Ustaw wysokość…” write over a selection: one material on
+ * every vertex, the second material on each vertex of the first, or one height on every vertex.
  */
 export type SelectionFill =
   | { readonly kind: 'ground'; readonly material: string }

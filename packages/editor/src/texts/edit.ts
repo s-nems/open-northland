@@ -198,7 +198,7 @@ export interface LanguageRemoval {
 }
 
 /**
- * The map without `language` (UI.md "Language bar"): every text loses its words in it, an editor
+ * The map without `language`: every text loses its words in it, an editor
  * page's voice its recording in it, a converted page its blocks and clips in it. A field the format
  * requires keeps its last language, and a converted page its last one. `name` is how the step names
  * the language. The map's required language cannot go: removing it throws.
@@ -294,7 +294,7 @@ function pageWithout(
   };
 }
 
-/** The map without the record `text` of a scope's strings, which nothing names (UI.md „Nieużywane”). */
+/** The map without the record `text` of a scope's strings, which nothing names. */
 export function dropText(map: MapContent, subMap: SubMapId | null, text: TextId): TextEdit {
   const scope = scopeOf(map, subMap);
   if (textUses(scope).has(text)) throw new Error(`texts: ${text} is named, so it cannot go`);

@@ -14,7 +14,7 @@ import { type OwnedNames, ownedNames } from './names.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
 
-/** The buildings, people, vehicles and signposts of the Obiekty stage (UI.md „Budynki i ludzie”). */
+/** The buildings, people, vehicles and signposts of the Obiekty stage. */
 export interface OwnedUnits {
   readonly names: OwnedNames;
   readonly placing: OwnedPlacing;

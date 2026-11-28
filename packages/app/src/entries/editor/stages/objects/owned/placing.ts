@@ -86,7 +86,7 @@ export function seatNaming(
 }
 
 /**
- * The trials of the Objects stage's units (UI.md "Refusal"): a unit stands exactly where it is put, as the
+ * The trials of the Objects stage's units: a unit stands exactly where it is put, as the
  * game's load takes it, or the edit is refused with the reason in words, naming what is in the way: the
  * thing of the world that takes the ground, as the hex line names it, or a unit of the documents with
  * its owner, a closed player's too. Within its seat's start it joins the start (`joinedStart`), whose

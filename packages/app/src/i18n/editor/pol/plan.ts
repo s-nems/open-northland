@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 
-/** Zdania planu komputera (RULES.md, rozdział 6). */
+/** Zdania planu komputera. */
 export const planVocabulary = {
   conditions: {
     true: 'zawsze',
@@ -72,7 +72,7 @@ export const planVocabulary = {
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
-/** Słowa planu komputera w etapie Gracze (UI.md „Plan komputera”). */
+/** Słowa planu komputera w etapie Gracze. */
 export const planWords = {
   open: 'Plan komputera (dla wprawnych)',
   computerNote:
