@@ -6,7 +6,7 @@ import type {
   SettlerSeatRow,
   SettlerVehicleRow,
 } from '../../details-panel/model/index.js';
-import { createHouseCardLink } from '../hover-card.js';
+import { createCardLink } from '../hover-card.js';
 import { GLYPH } from '../icons.js';
 import { element, setHidden } from '../parts/dom.js';
 import { createLedger, type LedgerSegment } from '../parts/ledger.js';
@@ -102,7 +102,7 @@ export function createWorkSection(
   const id = (): number => current()?.entityId ?? -1;
   const root = element('div', '');
   const title = createSection();
-  const workplaceCard = createHouseCardLink(deps.hoverCard, deps.buildingHover);
+  const workplaceCard = createCardLink(deps.hoverCard, deps.buildingHover);
 
   /** The centre button leads a row so the assign and remove columns stay aligned with the other rows. */
   const centreOn = (flag: number | null | undefined): void => {

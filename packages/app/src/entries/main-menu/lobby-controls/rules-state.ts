@@ -41,8 +41,8 @@ export function ruleChoiceState<T>(choices: readonly T[], change: (value: T) => 
 }
 
 /** What the lobby starts a fog request from when the shown rule holds no settings (OFF, or the
- *  world's own): the original's classic map without fog of war. */
-const FIRST_FOG_REQUEST: FogSettings = { terrainKnown: false, fogOfWar: false };
+ *  world's own): the classic map with fog of war, as `DEFAULT_FOG_MODE`. */
+const FIRST_FOG_REQUEST: FogSettings = { terrainKnown: false, fogOfWar: true };
 
 /**
  * The map and fog-of-war controls behind one fog rule: each request patches its own setting over the

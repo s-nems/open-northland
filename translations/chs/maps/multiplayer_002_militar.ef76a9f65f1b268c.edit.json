@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "5e02d4693705e5ed5faae7e5af7d3a508d032aaeb3c21cccd8a93a8f300a9c9d"
+  },
+  "strings": {
+    "0": "梦幻岛",
+    "90100": "军事"
+  },
+  "briefings": {}
+}

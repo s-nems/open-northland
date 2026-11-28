@@ -31,16 +31,16 @@ describe('targetSearch', () => {
       'lang=pol&speed=2&fog=recon-fow&progression=off&needs=off&weathermode=winter&daynight=off&sound=off',
     );
     expect(missionTargetSearch('?map=campaign_1&missions=on&lang=pol', current)).toBe(
-      '?lang=pol&speed=2&sound=off&map=campaign_1&missions=on&fog=classic',
+      '?lang=pol&speed=2&sound=off&map=campaign_1&missions=on&fog=classic-fow',
     );
   });
 
-  it('defaults maps to classic fog when no mode was selected, or a carried one is not for a lobby', () => {
+  it('defaults maps to classic fog of war when no mode was selected, or a carried one is not for a lobby', () => {
     expect(targetSearch('?map=blekiny_nurt', new URLSearchParams('lang=pol'))).toBe(
-      '?lang=pol&map=blekiny_nurt&fog=classic',
+      '?lang=pol&map=blekiny_nurt&fog=classic-fow',
     );
     expect(targetSearch('?map=blekiny_nurt', new URLSearchParams('lang=pol&fog=off'))).toBe(
-      '?lang=pol&fog=classic&map=blekiny_nurt',
+      '?lang=pol&fog=classic-fow&map=blekiny_nurt',
     );
   });
 

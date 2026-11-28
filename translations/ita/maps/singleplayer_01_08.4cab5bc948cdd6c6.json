@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_08",
+  "basis": {
+    "lang": "eng",
+    "digest": "418570c4dbc849e378b8bf1bbe5907553cc4d0ef0bfa9a1607af5b56ef314456"
+  },
+  "strings": {
+    "0": "Esplora l'isola.",
+    "1": "Placa i morti rendendo omaggio a tutte le loro tombe.",
+    "50": "Popolo di Bjarni",
+    "51": "Lo stregone",
+    "52": "Popolo serpente",
+    "98": "I Vichinghi approdano su una strana isola... qui c'è qualcosa che non va!",
+    "99": "L'ISOLA DEI MORTI",
+    "100": "Bjarni"
+  },
+  "briefings": {
+    "0": "I Vichinghi approdano su una costa sconosciuta del profondo nord per passarvi l'inverno. Sorpresi da un inverno precoce e improvviso, non possono proseguire il viaggio. \n\nMa hanno appena messo piede sulla spiaggia quando li assale una strana sensazione... qui c'è qualcosa che non va... a sud-ovest del punto di sbarco si intravedono delle strane rovine...\n\n\nEsplora i dintorni del punto di sbarco.",
+    "1": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nLa maledizione è spezzata, gli spiriti dei morti sono placati. Avete compiuto ciò che nessun vivente era mai riuscito a fare! \n\nGli antenati hanno concesso ai Vichinghi di svernare qui. Attorno ai fuochi del tuo popolo si racconterà una nuova storia: la storia dell'Isola dei Morti!",
+    "2": "\nIl tuo eroe Bjarni è morto per colpa della tua distrazione! Ora il tuo villaggio vichingo dovrà cavarsela senza il suo eroe!",
+    "3": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nQuando la maledizione dell'isola si abbatté sul tuo popolo, tutto fu perduto.\n\nDa ora in poi siete condannati a restare qui per sempre, né vivi né morti, finché qualcuno non verrà a liberarvi.",
+    "4": "La tomba di un re un tempo potente! \n\nGli hai reso omaggio e così hai placato il suo spirito inquieto.",
+    "5": "\nLa maledizione ha colpito uno dei tuoi! La stessa sorte toccherà presto a chiunque osi turbare la pace di quest'isola!",
+    "6": "\nNon lontano dall'accampamento, gli esploratori trovano un cerchio di pietre consumato dal tempo: l'antica tomba di un potente sovrano di epoche remote. \n\nSgomenti, i Vichinghi scoprono di essere sbarcati per caso sulla leggendaria Isola dei Morti, dove nessun mortale può mettere piede. \n\nLa maledizione dell'isola vi colpirà tutti, a meno che non rendiate omaggio ai sette re sepolti su quest'isola, placando così i loro spiriti.\n\n\nCerca le altre sei tombe, grandi cerchi di pietre eretti in loro memoria. Guardati dai guardiani delle tombe e dalla maledizione dell'isola!",
+    "header": "\nL'ISOLA DEI MORTI\n"
+  }
+}

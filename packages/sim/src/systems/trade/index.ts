@@ -15,7 +15,6 @@ export {
   traderHoldOf,
   unloadTraderHold,
 } from './hold.js';
-export { AI_STOCK_REFILL_LEVEL, AI_STOCK_REFILL_TURNS, tradePartnerStockSystem } from './partner-stock.js';
 export { canPinTradeShip } from './ship.js';
 export { traderTakesUpCartSystem } from './take-up.js';
 export {

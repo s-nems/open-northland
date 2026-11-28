@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_105_militaer",
+  "basis": {
+    "lang": "pol",
+    "digest": "6d1318bca5e761fc63605910de2030480f6e228d69e3f668b22c9d61b7ee4e84"
+  },
+  "strings": {
+    "99": "殖民化",
+    "90100": "軍事"
+  },
+  "briefings": {}
+}

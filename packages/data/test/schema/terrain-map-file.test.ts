@@ -73,7 +73,7 @@ function base(): Record<string, unknown> {
     brightness: PER_CELL_LANE,
     shore: PER_CELL_LANE,
     continents: new Array(HALF_CELL_X_BOUND * HALF_CELL_Y_BOUND).fill(7),
-    fishSwarms: [{ hx: HALF_CELL_X_BOUND - 1, hy: HALF_CELL_Y_BOUND - 1, count: 30, continent: 7 }],
+    fishSwarms: [{ hx: HALF_CELL_X_BOUND - 1, hy: HALF_CELL_Y_BOUND - 1, count: 30 }],
   };
 }
 
@@ -218,7 +218,7 @@ describe('parseTerrainMap cross-lane invariants', () => {
     },
     {
       name: 'a fish swarm outside the half-cell grid',
-      map: { ...base(), fishSwarms: [{ hx: HALF_CELL_X_BOUND, hy: 0, count: 1, continent: 0 }] },
+      map: { ...base(), fishSwarms: [{ hx: HALF_CELL_X_BOUND, hy: 0, count: 1 }] },
       path: 'fishSwarms',
       message: 'terrain map fish swarm lies outside the half-cell grid',
     },

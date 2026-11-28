@@ -7,6 +7,8 @@ import {
   type ShownCallback,
 } from '../../../../src/hud/dom/mission-book/book-window.js';
 import type { BriefingVoicePlayer } from '../../../../src/hud/dom/mission-book/voice-row.js';
+import type { CameraGestures } from '../../../../src/view/camera/index.js';
+import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 /** Which of a briefing chapter's on-screen callbacks the book window hands on after a layout. The
  *  document has no layout here, so every page window and marker is stubbed to one visible box. */
@@ -68,6 +70,7 @@ function mountWindow(
   blocks: readonly HypertextBlock[],
   voice: BriefingVoicePlayer | null = null,
   lang: string | null = 'pol',
+  camera: CameraGestures = STILL_CAMERA,
 ) {
   const shown: (ShownCallback | null)[] = [];
   const fired: HypertextCallback['args'][] = [];
@@ -75,6 +78,7 @@ function mountWindow(
     infoRows: () => [],
     voice,
     plane: document.body,
+    camera,
     chapters: () => [PAGE],
     page: () => ({ title: '', blocks, lang }),
     goals: () => [],
@@ -156,5 +160,24 @@ describe('the book window`s narration player', () => {
     const other = voicePlayer({ lang: 'pol', id: SOUND[1] + 1 });
     mountWindow(voiced, other.player).book.open({ reading: brief, arrival: false, paused: false });
     expect(other.stops).toHaveLength(1);
+  });
+});
+
+describe('the book window`s arrival dim', () => {
+  it('hands the camera the wheel and middle press over the dimmed map, the book keeping its own', () => {
+    const handed: string[] = [];
+    const camera: CameraGestures = {
+      key: () => false,
+      press: (event) => handed.push(`press ${(event.target as HTMLElement).className}`),
+      wheel: (event) => handed.push(`wheel ${(event.target as HTMLElement).className}`),
+    };
+    const { book } = mountWindow([text('Body')], null, 'pol', camera);
+    book.open({ reading: brief, arrival: true, paused: true });
+    for (const selector of ['.on-book-scene__dim', '.on-book']) {
+      const target = document.querySelector(selector);
+      target?.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true }));
+      target?.dispatchEvent(new MouseEvent('mousedown', { button: 1, bubbles: true }));
+    }
+    expect(handed).toEqual(['wheel on-book-scene__dim', 'press on-book-scene__dim']);
   });
 });

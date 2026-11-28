@@ -20,6 +20,10 @@ const MAX_MAP_POINT = 4096;
 /** The largest growth level or wall strength a `map.dat` stores for an object. */
 const MAX_OBJECT_LEVEL = 255;
 const MAX_OBJECT_NAME = 64;
+/** The longest author credit a map may carry. */
+const MAX_AUTHOR = 64;
+/** Who made a map, as its author signs: a nickname or several joined by `&`. */
+export const MapAuthor = z.string().trim().min(1).max(MAX_AUTHOR);
 
 /** One landscape object of the map: its `[GfxLandscape]` EditName, its level and the player slot that
  *  owns it, null for nobody's. */
@@ -46,13 +50,19 @@ export const MapObjectEdit = z.strictObject({
 export type MapObjectEdit = z.infer<typeof MapObjectEdit>;
 
 /** A map that is another map played by other rules: the folder name of that map, and this mode's name
- *  and one-line description as ids in its own string table. */
+ *  and one-line description as ids in its own string table. Without `of` the map is the base of its
+ *  modes, and the name and description are those of its own rules among them. */
 export const MapAdditionsMode = z.strictObject({
-  of: z.string().min(1).max(MAX_FOLDER_NAME),
+  of: z.string().min(1).max(MAX_FOLDER_NAME).optional(),
   name: stringId,
   detail: stringId.optional(),
 });
 export type MapAdditionsMode = z.infer<typeof MapAdditionsMode>;
+
+/** The original games whose own maps the pack may carry, by the id their campaign has. */
+export const ORIGINAL_GAMES = ['asgard', 'northland', 'wonder'] as const;
+export const OriginalGame = z.enum(ORIGINAL_GAMES);
+export type OriginalGame = z.infer<typeof OriginalGame>;
 
 /** The room settings a lobby starts at when the map is chosen; the host may still change them. */
 export const MapRoomDefaults = z.strictObject({
@@ -68,6 +78,10 @@ export type MapRoomDefaults = z.infer<typeof MapRoomDefaults>;
 export const MapAdditionsFile = z.strictObject({
   version: z.literal(MAP_ADDITIONS_VERSION),
   mode: MapAdditionsMode.optional(),
+  /** The original game the map ships with, for a map taken from it. */
+  game: OriginalGame.optional(),
+  /** Who made the map, for a community map whose author is known. */
+  author: MapAuthor.optional(),
   roomDefaults: MapRoomDefaults.optional(),
   /** Edits to the landscape objects `map.dat` places, applied in order as the map is read. */
   objects: z.array(MapObjectEdit).min(1).max(MAX_OBJECT_EDITS).optional(),

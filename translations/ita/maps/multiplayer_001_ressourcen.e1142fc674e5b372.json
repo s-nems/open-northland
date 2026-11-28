@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "4238ad95d354500e2b6f60a543919dd22751cb9ec55313d60001e989d929e636"
+  },
+  "strings": {
+    "0": "TERRE SCONFINATE",
+    "1": "4 tribù vichinghe vivono insieme in pace. Diplomazia e commercio sono nelle tue mani!",
+    "2": "Gioca come vuoi: produci 200 unità di legno, 150 di argilla, 200 di pietra, 100 di ferro e 100 d'oro, e portale in uno dei tuoi magazzini. Puoi commerciare con i vicini, oppure spazzarli via. Vince la prima tribù che raccoglie nel magazzino le risorse richieste...",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Economia"
+  },
+  "briefings": {
+    "header": "\nTERRE SCONFINATE\n",
+    "begin_00": "È l'alba di una nuova era. I Vichinghi si sono stabiliti in una grande valle, che diventerà la loro nuova casa. Qui c'è spazio per tutti, e nessuno deve temere di restare senza risorse.\n\nLe tribù vichinghe vivono in pace tra loro, e non c'è proprio nessun motivo di farsi la guerra... O FORSE SÌ?\n\nRaccogli risorse, e lascia il resto al destino!"
+  }
+}

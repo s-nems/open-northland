@@ -20,6 +20,7 @@ import {
   type SnapshotEntity,
   settlerTribeOf,
 } from '../../game/snapshot/index.js';
+import { ownedByAnotherSeat } from '../../game/viewer-seat.js';
 import { teamColour } from '../accessibility/team-colour.js';
 
 const UNKNOWN_PLAYER_HEART_COLOUR = 0xffffff;
@@ -33,7 +34,8 @@ export interface LifeHeartInputs {
   /** Owner slot to swatch slot; absent = identity. */
   readonly playerColourOf?: ((player: number) => number) | undefined;
   readonly selected?: ReadonlySet<number> | undefined;
-  /** The seat whose selected people show their heart; null or absent for a spectator. */
+  /** The seat whose selected people show their heart; null or absent on a spectator's whole map, where
+   *  every selected person shows it. */
   readonly viewer?: number | null | undefined;
 }
 
@@ -41,7 +43,8 @@ export interface LifeHeartInputs {
  * One faction-coloured heart per unit, filled to its remaining life fraction, ascending by id. Only units
  * standing in `box` are read; no box reads the whole map. Source basis: the permanent heart over claimed
  * stock is observed in the original. Original behavior (reading, unconfirmed against the running
- * original): a person wears it only while his own player has him selected, however wounded.
+ * original): a person wears it only while his own player has him selected, however wounded. A spectator
+ * watching the whole map sees it over any selected person.
  */
 export function computeLifeHearts(
   snapshot: WorldSnapshot,
@@ -120,10 +123,10 @@ function mayWearUnasked(e: SnapshotEntity): boolean {
   return e.components.Person === undefined;
 }
 
-/** Claimed stock always; a person only while his own player has him selected. */
+/** Claimed stock always; a person only while selected by his own player or a whole-map spectator. */
 function wearsHeart(id: number, player: number, tribe: number, inputs: LifeHeartInputs): boolean {
   if (inputs.isLivestockTribe(tribe)) return true;
-  return inputs.selected?.has(id) === true && inputs.viewer != null && player === inputs.viewer;
+  return inputs.selected?.has(id) === true && !ownedByAnotherSeat(player, inputs.viewer ?? null);
 }
 
 /** The unit's `Health` as a `[0, 1]` fill level; a missing or empty pool projects as full. */

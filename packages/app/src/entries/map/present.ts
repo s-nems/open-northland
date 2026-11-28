@@ -45,7 +45,7 @@ import { bindScriptLandscapes } from '../../view/script/landscapes.js';
 import { worldCanShowNight } from '../../view/script/tints.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import type { AssembledMapWorld } from './boot.js';
-import { mapSubMissionLoader, validateSavedMap } from './sub-missions.js';
+import { freshSubMission, mapSubMissionLoader, validateSavedMap } from './sub-missions.js';
 
 /** How the assembled world runs: the driver the frame loop feeds and the HUD sets the clock on. */
 export interface MapRuntime {
@@ -54,6 +54,14 @@ export interface MapRuntime {
   readonly offThreadTickCost?: GameViewDeps['offThreadTickCost'];
   /** Present when the sim runs on another thread. */
   readonly captureSaveFile?: GameViewDeps['captureSaveFile'];
+  /** Present when the sim runs on another thread and the session keeps a replay. */
+  readonly captureReplayFile?: GameViewDeps['captureReplayFile'];
+  /** When the running session began, which keys and names its replay slot. */
+  readonly sessionStartedAt?: number;
+  /** The session plays a recording back: the HUD treats it as a watch, the store keeps no autosave. */
+  readonly replayPlayback?: boolean;
+  /** The tick the played-back recording ends on, for the system bar's progress cell. */
+  readonly replayUntilTick?: number;
   /** True for a relayed session, whose clock every client shares. */
   readonly sharedClock?: boolean;
   readonly confirmedMatchEnd?: () => number | null;
@@ -120,6 +128,7 @@ export async function presentMapWorld(
     pack,
   } = world;
   const { mapId, stagedSave } = world.plan;
+  const parentSave = stagedSave?.parent;
   const { host } = hosted;
   const localPlayer = localPlayerOf(session);
   const people = humanSeatsOf(session);
@@ -253,6 +262,10 @@ export async function presentMapWorld(
     driver: runtime.driver,
     ...(runtime.offThreadTickCost !== undefined ? { offThreadTickCost: runtime.offThreadTickCost } : {}),
     ...(runtime.captureSaveFile !== undefined ? { captureSaveFile: runtime.captureSaveFile } : {}),
+    ...(runtime.captureReplayFile !== undefined ? { captureReplayFile: runtime.captureReplayFile } : {}),
+    ...(runtime.sessionStartedAt === undefined ? {} : { sessionStartedAt: runtime.sessionStartedAt }),
+    ...(runtime.replayPlayback === true ? { replayPlayback: true } : {}),
+    ...(runtime.replayUntilTick === undefined ? {} : { replayUntilTick: runtime.replayUntilTick }),
     ...(runtime.confirmedMatchEnd === undefined ? {} : { confirmedMatchEnd: runtime.confirmedMatchEnd }),
     ...(runtime.networkSave === undefined ? {} : { networkSave: runtime.networkSave }),
     ...(runtime.sharedClock !== undefined ? { sharedClock: runtime.sharedClock } : {}),
@@ -317,7 +330,7 @@ export async function presentMapWorld(
     mapText: mapStringLookup(world.strings, currentLocale()),
     // The same strings with their language, so the mission book translates the foreign ones.
     missionText: mapStringLookupWithLang(world.strings, currentLocale()),
-    ...(stagedSave?.parent !== undefined ? { parentSave: stagedSave.parent } : {}),
+    ...(parentSave !== undefined ? { parentSave } : {}),
     ...(stagedSave !== null ? { restoredView: stagedSave.header.view } : {}),
     petNames: givenNames,
     presentation: () => {
@@ -329,6 +342,9 @@ export async function presentMapWorld(
       ? {}
       : {
           prepareSubMission: mapSubMissionLoader(related),
+          ...(parentSave !== undefined && mapId !== null
+            ? { restartSubMission: () => freshSubMission(related, mapId, hosted.seed, parentSave) }
+            : {}),
           validateSavedMap: (save: SaveGame) => validateSavedMap(related, save),
         }),
     worldToken: mapId,
@@ -336,7 +352,11 @@ export async function presentMapWorld(
     saveEntrySearch: formatSearch(sessionSearch(session, script === null ? [] : mapLobbySlots(script))),
     introAtStart: runtime.introAtStart && host.missions === undefined,
     musicType: meta?.musicType ?? null,
-    modeName: localizedMapText(meta?.mode?.name, currentLocale()) ?? null,
+    // The mode mark names the rules a siege plays by; another mode tells nothing the goal slip does not.
+    modeName:
+      script?.modules?.siege === undefined
+        ? null
+        : (localizedMapText(meta?.mode?.name, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
       page: (id) => briefingPage(world.briefing, currentLocale(), id),

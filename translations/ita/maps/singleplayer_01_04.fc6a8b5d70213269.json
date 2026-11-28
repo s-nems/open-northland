@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_04",
+  "basis": {
+    "lang": "eng",
+    "digest": "67a3fc25245a4e00d5206e89efe2b93ec3da8a180259f2ad750b0327334619c8"
+  },
+  "strings": {
+    "0": "Triplica le tue monete fino a 150!",
+    "50": "Popolo di Bjarni",
+    "51": "Vichinghi1",
+    "52": "Vichinghi2",
+    "53": "Franchi",
+    "98": "Haitabu, sull'altra sponda della Schlei, è uno dei più grandi centri di commercio e ha perfino una sua zecca. Qui i Vichinghi dovranno dimostrare di saper scambiare le loro merci con profitto!",
+    "99": "HAITABU",
+    "100": "Bjarni"
+  },
+  "briefings": {
+    "0": "Haitabu, sull'altra sponda della Schlei, è uno dei più grandi centri di commercio e ha perfino una sua zecca. Qui i Vichinghi dovranno dimostrare di saper scambiare le loro merci con profitto!\n\n\nTriplica le tue monete, da 50 a 150!",
+    "1": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nI nostri Vichinghi erano riusciti a far fruttare le loro riserve di monete.",
+    "2": "Il tuo eroe Bjarni è morto per colpa della tua distrazione! Ora il tuo villaggio vichingo dovrà cavarsela senza il suo eroe.",
+    "3": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nPurtroppo i tuoi Vichinghi non sono riusciti ad accrescere le loro riserve di monete, e un crudele scherzo del destino ha spazzato via tutta la tua popolazione.",
+    "4": "Quel piccolo villaggio vichingo, così cordiale, poco lontano dal nostro accampamento sull'isola più a nord, sembrava il partner commerciale ideale.",
+    "5": "Con la nostra nave incontrammo una cordiale tribù vichinga, su un'isola un po' più lontana dal nostro accampamento. \n\nCi proposero subito di commerciare con loro.",
+    "6": "L'offerta di quel popolo dei Franchi doveva essere davvero vantaggiosa, per convincerci ad affrontare di nuovo quella lunga rotta commerciale.",
+    "header": "\nHAITABU\n"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "a6b5bcc89f53ac03dd80935e09e47474c2e64ab361064fd8d30cbee4e1417bc7"
+  },
+  "strings": {
+    "0": "辽阔大地",
+    "90100": "经济"
+  },
+  "briefings": {}
+}

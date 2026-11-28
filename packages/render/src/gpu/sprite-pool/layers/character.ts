@@ -329,8 +329,10 @@ function characterForItem(characters: SettlerCharacterSet, item: DrawItem): Sett
   return humanCharacter(characters, item.tribe, item.jobType, item.young === true, item.weaponGood, item.ref);
 }
 
-/** Whether `item` is an adult whose tribe has no look for its job: it draws nothing. */
+/** Whether `item` is a human of no people, or an adult whose tribe has no look for its job: it draws
+ *  nothing. */
 export function isUnseenHuman(characters: SettlerCharacterSet, item: DrawItem): boolean {
+  if (item.tribe !== undefined && characters.unseenTribes?.has(item.tribe) === true) return true;
   if (item.young === true || item.jobType === undefined || item.tribe === undefined) return false;
   return characters.byTribe?.[item.tribe]?.unseenJobs?.has(item.jobType) === true;
 }

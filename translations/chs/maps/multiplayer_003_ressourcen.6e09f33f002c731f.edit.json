@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_003_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "014541d303fe2333b593c8ec84e3d7053bd7e214f961b0c1d2ea32bb004c42d9"
+  },
+  "strings": {
+    "0": "无尽资源",
+    "90100": "经济"
+  },
+  "briefings": {}
+}

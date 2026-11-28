@@ -135,7 +135,7 @@ export const fieldPostFlagsScene: SceneDefinition = {
     placeResourceNode(sim, WOOD, NEAR_TREE_AT.x, NEAR_TREE_AT.y);
     for (const tree of GROVE) placeResourceNode(sim, WOOD, tree.x, tree.y);
     const fish = cellAnchorNode(FISH_AT.x, FISH_AT.y);
-    systems.addFishSwarms(sim.world, map, [{ ...fish, count: FISH_COUNT, continent: 1 }]);
+    systems.addFishSwarms(sim.world, map, [{ ...fish, count: FISH_COUNT }]);
     const hares = cellAnchorNode(HARES_AT.x, HARES_AT.y);
     sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: ANIMAL_TRIBE_HARES, x: hares.hx, y: hares.hy });
     flagAt(sim, worker(sim, JOB_HUNTER), HUNTER_FLAG_AT);

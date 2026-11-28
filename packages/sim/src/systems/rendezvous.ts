@@ -1,3 +1,4 @@
+import { footprintCellDx } from '@open-northland/data';
 import {
   Engagement,
   Fleeing,
@@ -10,7 +11,13 @@ import {
 } from '../components/index.js';
 import type { Fixed } from '../core/fixed.js';
 import type { Component, DeepReadonly, Entity, World } from '../ecs/world.js';
-import { type HalfCellNode, nodeOfPosition, nodesAdjacent, positionOfNode } from '../nav/halfcell.js';
+import {
+  type HalfCellNode,
+  HEX_NEIGHBOUR_OFFSETS,
+  nodeOfPosition,
+  nodesAdjacent,
+  positionOfNode,
+} from '../nav/halfcell.js';
 import { hasOpenSide } from '../nav/nearest.js';
 import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
 import { worldDistance } from '../nav/world-metric.js';
@@ -163,36 +170,35 @@ export function approachPartner(
   let goalSealed = false;
   let goalTaken = false;
   let goalDistance: Fixed | undefined;
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
-      const hx = target.hx + dx;
-      const hy = target.hy + dy;
-      if ((dx === 0 && dy === 0) || !terrain.inBounds(hx, hy)) continue;
-      const node = terrain.nodeAt(hx, hy);
-      if (
-        !terrain.isWalkable(node) ||
-        blocked.has(node) ||
-        doorways.has(node) ||
-        terrain.componentOf(from) !== terrain.componentOf(node) ||
-        regions.unroutable(from, node)
-      )
-        continue;
-      const sealed = !hasOpenSide(terrain, node, blocked);
-      const taken = standing.at(hx, hy).length > 0;
-      const centre = positionOfNode(hx, hy);
-      const distance = worldDistance(position.x, position.y, centre.x, centre.y);
-      if (
-        goalDistance === undefined ||
-        (goalSealed && !sealed) ||
-        (goalSealed === sealed && goalTaken && !taken) ||
-        (goalSealed === sealed && goalTaken === taken && distance < goalDistance)
-      ) {
-        goal = node;
-        goalSealed = sealed;
-        goalTaken = taken;
-        goalDistance = distance;
-      }
+  for (const offset of HEX_NEIGHBOUR_OFFSETS) {
+    const hx = target.hx + footprintCellDx(target.hy, offset);
+    const hy = target.hy + offset.dy;
+    if (!terrain.inBounds(hx, hy)) continue;
+    const node = terrain.nodeAt(hx, hy);
+    if (
+      !terrain.isWalkable(node) ||
+      blocked.has(node) ||
+      doorways.has(node) ||
+      terrain.componentOf(from) !== terrain.componentOf(node) ||
+      regions.unroutable(from, node)
+    )
+      continue;
+    const sealed = !hasOpenSide(terrain, node, blocked);
+    const taken = standing.at(hx, hy).length > 0;
+    const centre = positionOfNode(hx, hy);
+    const distance = worldDistance(position.x, position.y, centre.x, centre.y);
+    if (
+      goalDistance === undefined ||
+      (goalSealed && !sealed) ||
+      (goalSealed === sealed && goalTaken && !taken) ||
+      (goalSealed === sealed && goalTaken === taken && distance < goalDistance)
+    ) {
+      goal = node;
+      goalSealed = sealed;
+      goalTaken = taken;
+      goalDistance = distance;
     }
+  }
   if (goal === undefined) {
     onUnreachable();
     return;

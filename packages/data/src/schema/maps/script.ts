@@ -14,6 +14,10 @@ import { MapText } from './strings.js';
 /** How many player-colour ids the original defines (`PLAYER_COLOR_ID_MAXIMUM`): ids are `0..9`. */
 export const MAP_PLAYER_COLOR_COUNT = 10;
 
+/** Original behavior: the tribe a `sethuman` name no table holds reads as. It has no people, so nothing
+ *  draws its humans. */
+export const NO_PEOPLE_TRIBE = 0;
+
 /** The `TRIBE_TYPE_HUMAN_*` codes of the two humanoid monster tribes a roster row can name. */
 export const WERESNAKE_TRIBE = 5;
 export const WEREWOLF_TRIBE = 6;

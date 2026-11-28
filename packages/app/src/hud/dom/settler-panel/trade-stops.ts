@@ -5,7 +5,7 @@ import {
   type TraderSubject,
   type TradeStopModel,
 } from '../../details-panel/model/index.js';
-import { createHouseCardLink, type HouseCardLink } from '../hover-card.js';
+import { type CardLink, createCardLink } from '../hover-card.js';
 import { GLYPH } from '../icons.js';
 import {
   button,
@@ -31,7 +31,7 @@ interface SlotRow {
   readonly settlement: HTMLButtonElement;
   readonly heading: HTMLElement;
   readonly detach: RoundButton;
-  readonly card: HouseCardLink;
+  readonly card: CardLink;
 }
 
 /** What a slot row shows: a stop, or the attach link on a free slot. The pick fills the first free
@@ -95,7 +95,7 @@ export function createTradeStops(deps: SettlerPanelDeps, current: () => TraderSu
       if (state?.kind === 'stop') actions.show(state.stop.house);
       else if (state?.kind === 'attach') actions.attachTradeHouse(id());
     });
-    const card = createHouseCardLink(deps.hoverCard, deps.buildingHover);
+    const card = createCardLink(deps.hoverCard, deps.buildingHover);
     const hover = (event: MouseEvent): void => {
       const state = liveSlot(slot);
       card.hover(state?.kind === 'stop' ? state.stop.house : null, event);

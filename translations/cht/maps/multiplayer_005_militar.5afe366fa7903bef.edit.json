@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "2ffa7d04d312597a3cefc0aac521143ae559f047a11e65df6b96c1fa9145350e"
+  },
+  "strings": {
+    "0": "島嶼霸權",
+    "90100": "軍事"
+  },
+  "briefings": {}
+}

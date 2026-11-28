@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   JOB_BUILDER,
   JOB_CHILD_FEMALE,
+  JOB_HEROINE_BOW,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SWORD,
   JOB_SOLDIER_UNARMED,
@@ -133,6 +134,8 @@ describe("a seat's army", () => {
       }),
       // Fists are no weapon good.
       person(HOME, JOB_SOLDIER_UNARMED, false, { Weapon: { weaponTypeId: WEAPON_FISTS } }),
+      // The heroine fights, so she joins the army.
+      person(HOME, JOB_HEROINE_BOW, true, { Weapon: { weaponTypeId: WEAPON_FISTS } }),
       // Neither a woman nor a worker joins the army, whatever they carry.
       person(HOME, JOB_WOMAN, true, gear(null, null, [GOOD_AMULET_STRENGTH])),
       person(HOME, JOB_BUILDER, false, gear(null, null, [GOOD_TOOL_IRON])),
@@ -144,17 +147,17 @@ describe("a seat's army", () => {
 
     const army = seatArmy(snapshot, HOME, content);
 
-    expect(army.soldiers).toBe(4);
+    expect(army.soldiers).toBe(5);
     expect(army.weapons).toEqual([
       { goodId: goodId(GOOD_SWORD_SHORT), count: 1 },
       { goodId: goodId(GOOD_SWORD_LONG), count: 2 },
     ]);
-    expect(army.unarmed).toBe(1);
+    expect(army.unarmed).toBe(2);
     expect(army.armour).toEqual([
       { goodId: goodId(GOOD_ARMOR_WOOL), count: 1 },
       { goodId: goodId(GOOD_ARMOR_CHAIN), count: 2 },
     ]);
-    expect(army.unarmoured).toBe(1);
+    expect(army.unarmoured).toBe(2);
     expect(army.carried).toEqual([
       { goodId: goodId(GOOD_POTION_HEAL_BIG), count: 3 },
       { goodId: goodId(GOOD_AMULET_STRENGTH), count: 1 },

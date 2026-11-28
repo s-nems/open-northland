@@ -112,13 +112,16 @@ export function haltOnMissingGraphics(): void {
 }
 
 /** Halt a boot whose staged save failed to restore. The staged bytes are already consumed, so the
- *  next boot of the same URL starts fresh instead of looping the failure. */
-export function haltOnFailedRestore(err: unknown): void {
+ *  next boot of the same URL starts fresh instead of looping the failure. `detail` replaces the
+ *  generic line when the boot knows what the player can act on. */
+export function haltOnFailedRestore(err: unknown, detail?: string): void {
   const copy = messages().common;
   diag.warn('boot', `staged save restore failed: ${String(err)}`);
   dismissBootProgress();
   releaseDocument();
-  mountMessage(copy.loadFailedTitle, copy.loadFailedDetail, [navButton(copy.backToMenu, false, '')]);
+  mountMessage(copy.loadFailedTitle, detail ?? copy.loadFailedDetail, [
+    navButton(copy.backToMenu, false, ''),
+  ]);
 }
 
 /** The minimap's ground colours from the terrain set's per-type debug colours. */

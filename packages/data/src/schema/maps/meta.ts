@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MapRoomDefaults } from '../../map-modules/additions.js';
+import { MapAuthor, MapRoomDefaults, OriginalGame } from '../../map-modules/additions.js';
 import { MapProvenance } from './provenance.js';
 import { MapText } from './strings.js';
 
@@ -21,9 +21,10 @@ export function isMultiplayerMapType(types: readonly number[]): boolean {
 export const MAP_TYPE_LIMIT = 7;
 
 /** A map that is another map played by other rules (`opennorthland.json`): the id that map's folder
- *  converts to, and this mode's name and one-line description. */
+ *  converts to, and this mode's name and one-line description. Without `of`, the base map's own rules
+ *  named among its modes. */
 export const MapMode = z.strictObject({
-  of: z.string().min(1),
+  of: z.string().min(1).optional(),
   name: MapText,
   detail: MapText.optional(),
 });
@@ -52,6 +53,10 @@ export const MapMeta = z.object({
   /** `[misc_maptype]` `mapmultiplayeronly`: a multiplayer map kept out of the single-player list. */
   multiplayerOnly: z.boolean().optional(),
   mode: MapMode.optional(),
+  /** The original game the map ships with (`opennorthland.json`). */
+  game: OriginalGame.optional(),
+  /** Who made the map (`opennorthland.json`). */
+  author: MapAuthor.optional(),
   /** The room settings a lobby starts at when the map is chosen. */
   roomDefaults: MapRoomDefaults.optional(),
 });

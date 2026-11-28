@@ -18,7 +18,12 @@ import {
   type SourceRoots,
   takesSourceLanguageOverlays,
 } from '@open-northland/asset-pipeline/sources';
-import { jsonFingerprint, mapOverlayDatKey, type PackLanguage } from '@open-northland/data';
+import {
+  jsonFingerprint,
+  MAP_ADDITIONS_FILE,
+  mapOverlayDatKey,
+  type PackLanguage,
+} from '@open-northland/data';
 
 export { objectTableSourceDigest } from '@open-northland/data';
 
@@ -29,6 +34,7 @@ import {
   MAP_DAT_FILE,
   type MapSourceText,
   type MapTree,
+  mapAdditionsGame,
   mapIdFromPath,
   readMapSourceText,
 } from '@open-northland/map-import';
@@ -98,14 +104,17 @@ function mapDat(tree: MapTree, key: string): { readonly path: string; readonly m
   return { path: tree.names.get(dat) ?? dat, md5: createHash('md5').update(bytes).digest('hex') };
 }
 
-/** The text of every base and campaign map; only map.dat and the text files are read. */
+/** Whether a lower-cased tree path names a map folder's `opennorthland.json`. */
+const isMapAdditionsPath = (path: string): boolean => path.split('/').at(-1) === MAP_ADDITIONS_FILE;
+
+/** The text of every base and campaign map; only map.dat, the text files and opennorthland.json are read. */
 async function readPackMaps(
   roots: SourceRoots,
   dataRoot: string,
   campaigns: readonly CampaignSource[],
 ): Promise<Map<string, PackMap[]>> {
   const maps = new Map<string, PackMap[]>();
-  const tree = await readBaseMapTree(roots, isMapTextFile);
+  const tree = await readBaseMapTree(roots, (path) => isMapTextFile(path) || isMapAdditionsPath(path));
   for (const key of findMapFolders(tree)) {
     const text = await readMapSourceText(tree, key);
     const dat = mapDat(tree, key);
@@ -113,7 +122,7 @@ async function readPackMaps(
     addMap(maps, {
       folder: key,
       id: mapIdFromPath(dat.path),
-      takesSourceLanguages: takesSourceLanguageOverlays(key),
+      takesSourceLanguages: takesSourceLanguageOverlays(key, mapAdditionsGame(tree, key)),
       datMd5: dat.md5,
       text,
     });

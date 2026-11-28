@@ -270,7 +270,7 @@ export const deGame = {
     tribute: 'Tribut',
     trade: 'Handel',
     tradeAttachHouseHint:
-      'Klicke hier und wähle dann ein hervorgehobenes Gebäude. In deiner Siedlung transportiert ein Händler beliebige Waren zwischen zwei Gebäuden mit Lagerbestand. Mit einem anderen Stamm handelt er nur an einem Gebäude mit Handelsangeboten.',
+      'Klicke hier und wähle dann ein hervorgehobenes Gebäude. In deiner Siedlung transportiert ein Händler die im Handelsfenster markierten Waren zwischen zwei Gebäuden mit Lagerbestand. Mit einem anderen Stamm handelt er nur an einem Gebäude mit Handelsangeboten.',
     tradeDetachHouse: 'Dieses Gebäude aus der Route entfernen',
     tradeForeignHouse: '{house} (Spieler {player})',
     tradeOffer: 'Du gibst: {give} ×{giveAmount}. Du erhältst: {take} ×{takeAmount}',
@@ -328,8 +328,8 @@ export const deGame = {
     quitConfirmNo: 'Weiterspielen',
     playAgain: 'Erneut spielen',
     playAgainConfirm: 'Diese Karte von vorn beginnen? Nicht gespeicherter Fortschritt geht verloren.',
-    playAgainMainMapConfirm:
-      'Zur Hauptkarte zurückkehren und sie von vorn beginnen? Nicht gespeicherter Fortschritt geht verloren.',
+    playAgainSubMissionConfirm:
+      'Diese Karte von vorn beginnen? Die vorige Mission bleibt so, wie du sie verlassen hast. Nicht gespeicherter Fortschritt geht verloren.',
     closeMenu: 'Schließen',
     saveGame: 'Spiel speichern',
     loadGame: 'Spiel laden',
@@ -447,6 +447,8 @@ export const deGame = {
     },
     dismiss: 'Ausblenden',
     speedShortfall: 'Das Spiel läuft mit {delivered} statt {requested}',
+    replayMismatch: 'Das Replay wich bei Tick {tick} von seiner Aufnahme ab.',
+
     simStalled: 'Die Simulation antwortet seit {seconds} s nicht.',
     crashTitle: 'Im Spiel ist ein Fehler aufgetreten',
     crashHint: 'Lade den Bericht herunter und füge ihn deiner Fehlermeldung bei.',
@@ -839,6 +841,8 @@ export const deGame = {
         many: '{count} weitere Transporte',
       },
       tradeMoreTransfersTooltip: 'Im Handelsfenster sind alle Transporte aufgeführt',
+      tradeNoTransfers: 'Markiere eine Ware im Handelsfenster, sonst transportiert der Händler nichts',
+      tradeNoTransfersTooltip: 'Handelsfenster öffnen',
       agreement: 'Handelsangebot',
       agreementTooltip: '{giveAmount} × {give} verkaufen, {takeAmount} × {take} erhalten',
       agreementDrop: 'Klicken: Handelsangebot abwählen',
@@ -1549,7 +1553,7 @@ export const deGame = {
       birthsTip: 'Zuerst Töchter, dann Söhne. Eine verheiratete Frau mit Zuhause bekommt ein Kind.',
       military: 'Militär',
       militaryTip:
-        'Nur Männer ohne Beruf gehen in die Kaserne, unverheiratete zuerst. Niemand wird von der Arbeit abgezogen.',
+        'Nur unverheiratete Männer ohne Beruf gehen in die Kaserne. Niemand wird von der Arbeit abgezogen.',
       equipment: 'Ausrüstung',
       equipmentTip:
         'Erwachsene Männer erhalten sie, auch Soldaten. Werkzeug bekommen nur Männer, die in einem Beruf arbeiten.',
@@ -1753,6 +1757,15 @@ export const deGame = {
           },
           endless: 'wartet auf Soldaten ohne Waffe oder freie Männer',
           tip: 'Zuerst wird ein Soldat ohne Waffe bewaffnet, wenn eine Waffe dieser Klasse in seiner Reichweite liegt. Gibt es keinen, geht ein erwachsener Mann ohne Beruf und ohne Auftrag in die Kaserne.',
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: '{count} wartet auf eine Waffe für einen Rekruten',
+            few: '{count} warten auf Waffen für Rekruten',
+            many: '{count} warten auf Waffen für Rekruten',
+          },
+          endless: 'wartet auf Waffen für Rekruten',
+          tip: 'Niemand geht in die Kaserne, solange kein Lager in Reichweite der Kaserne eine Waffe dieser Klasse über die hinaus hat, auf die Rekruten schon warten. Stelle Waffen her oder bringe sie näher an die Kaserne.',
         },
       },
       outOfStock: 'Nichts vorrätig. Der Auftrag wird fortgesetzt, sobald die Waren eintreffen.',
@@ -1971,6 +1984,7 @@ export const deGame = {
     groups: {
       people: 'Menschen',
       soldiers: 'Soldaten',
+      heroes: 'Helden',
       creatures: 'Monster',
       animals: 'Wildtiere',
       vehicles: 'Fahrzeuge',
@@ -1982,6 +1996,8 @@ export const deGame = {
     notes: {
       people: 'Ein Kind wächst auf wie eines, das in der Siedlung geboren wurde.',
       soldiers: 'Die Waffe bestimmt die Art des Soldaten; Waffe und Rüstung kommen in seine Ausrüstung.',
+      heroes:
+        'Jeder Held behält Volk und Gestalt aus der Kampagne, egal wem er gehört. Ihre Grafik wird nur geladen, wenn die Debug-Werkzeuge beim Spielstart eingeschaltet waren.',
       creatures:
         'Monster kämpfen mit natürlichen Waffen, Rüstung gilt für sie nicht. Ihre Grafik wird nur geladen, wenn die Debug-Werkzeuge beim Spielstart eingeschaltet waren.',
       animals: 'Eine Herde hat keinen Besitzer; Größe und Streuung stammen aus den Daten der Art.',
@@ -1994,6 +2010,7 @@ export const deGame = {
     standingPalisade: 'Fertige Palisade',
     standingRoad: 'Fertige Straße',
     standingBuilding: 'Fertiges Gebäude: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Soldat',
     weapon: 'Waffe',
     weaponNone: 'Unbewaffnet',
@@ -2025,6 +2042,7 @@ export const deGame = {
     healthPercent: 'Lebenspunkte des Ziels in Prozent',
     sections: {
       rules: 'Regeln',
+      invulnerable: 'Unverwundbarkeit',
       visibility: 'Sichtbarkeit',
       time: 'Zeit',
       view: 'Ansicht',
@@ -2034,6 +2052,8 @@ export const deGame = {
     bioGround: 'Brunnen und Bienenstöcke überall',
     bioGroundHint:
       'Hebt die Graspflicht für Brunnen und Bienenstöcke auf. Alle anderen Bauregeln gelten weiter.',
+    invulnerableHint:
+      'Die Leute des Spielers verlieren keine Gesundheit durch Hiebe, Pfeile oder Hunger, und wilde Tiere übergehen sie. Gilt auch für später Hinzukommende. Fahrzeuge und Gebäude bleiben zerstörbar.',
     fogMap: 'Karte',
     fogModes: {
       off: 'Aufgedeckt',

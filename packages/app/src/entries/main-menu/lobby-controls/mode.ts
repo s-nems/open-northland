@@ -1,27 +1,43 @@
+import { messages } from '../../../i18n/index.js';
+import { node } from '../dom.js';
 import type { MapSelectItem } from '../map-select/model.js';
-import { switchRow } from './switch-row.js';
+import { selectControl, showChoiceDetail } from './select.js';
 
-/** One on/off row per mode of `base`, at most one on; all off plays the base map. A row is named by the
- *  mode's name, with its detail as the tooltip. Empty for a map without modes. */
-export function mapModeToggles(
+/**
+ * The panel that picks the mode of `base` a room plays, set apart from the other settings as the one
+ * that decides what the match is; `change` gets null for the base map itself. Its dropdown lists the
+ * base first, by the name of its own rules or as the original, then the modes by name; the chosen
+ * one's description is the panel's hover tip. Null for a map without modes.
+ */
+export function mapModePanel(
   base: MapSelectItem,
   current: MapSelectItem | null,
   change: (mode: MapSelectItem | null) => void,
-): HTMLElement[] {
-  let chosen = current?.id ?? null;
-  const rows = base.modes.map((mode) => {
-    const toggle = switchRow(mode.mode?.name ?? mode.title, () => {
-      chosen = chosen === mode.id ? null : mode.id;
-      paint();
-      change(chosen === null ? null : mode);
-    });
-    const detail = mode.mode?.detail;
-    if (detail !== undefined) toggle.row.title = detail;
-    return { id: mode.id, toggle };
-  });
-  function paint(): void {
-    for (const { id, toggle } of rows) toggle.paint(chosen === id, false);
+): HTMLElement | null {
+  if (base.modes.length === 0) return null;
+  const lobby = messages().mainMenu.lobby;
+  const choices = [base, ...base.modes];
+  const label = (choice: MapSelectItem) =>
+    choice.mode?.name ?? (choice === base ? lobby.mapModeOriginal : choice.title);
+  const held = (id: string) => choices.find((choice) => choice.id === id);
+  const control = selectControl(
+    lobby.mapModeLabel,
+    choices.map((choice) => ({ id: choice.id, label: label(choice) })),
+    (id) => {
+      const picked = held(id);
+      if (picked === undefined) return;
+      paint(picked);
+      change(picked === base ? null : picked);
+    },
+    'main-menu__mode-panel-row',
+  );
+  control.caption.className = 'main-menu__mode-panel-title';
+  const panel = node('section', 'main-menu__mode-panel');
+  panel.append(control.root);
+  function paint(choice: MapSelectItem): void {
+    control.update(choice.id, false);
+    showChoiceDetail(panel, choice.mode?.detail);
   }
-  paint();
-  return rows.map(({ toggle }) => toggle.row);
+  paint(current === null ? base : (held(current.id) ?? base));
+  return panel;
 }

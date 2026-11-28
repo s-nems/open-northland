@@ -5,8 +5,8 @@ import { gameRuleControls } from '../lobby-controls/rules.js';
 import { type LobbyOptions, lobbyRules } from './model.js';
 
 export interface LobbyOptionsCardExtras {
-  /** The toggles of the map's modes, first on the card. */
-  readonly modes?: readonly HTMLElement[];
+  /** The game type panel, first on the card and set apart from the settings below it. */
+  readonly modePanel?: HTMLElement | null;
   /** The ore richness the advanced window's reset restores; absent restores the authored stock. */
   readonly standardOreYield?: () => ResourceYieldFactor | null;
   /** Runs after each change the card writes into the options. */
@@ -86,7 +86,8 @@ export function lobbyOptionsCard(
     controls.update(lobbyRules(options), false);
   }
   paint();
-  if (!entryOnly) card.append(title, ...(extras.modes ?? []), ...controls.basicElements);
+  if (!entryOnly)
+    card.append(title, ...(extras.modePanel == null ? [] : [extras.modePanel]), ...controls.basicElements);
   card.append(...controls.advancedElements);
   return { element: card, paint, dispose: controls.dispose };
 }

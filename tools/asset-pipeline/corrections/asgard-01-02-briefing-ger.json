@@ -1,5 +1,5 @@
 {
-  "reason": "Książę czeka przy ruinach na wschód od Ratyzbony (Ratingen), około 70 węzłów za ostatnimi domami osady, a strona po spotkaniu księżniczki kazała go szukać na zachód od niej. Informator i obszar odsłaniany przez skrypt wskazują właściwe miejsce. Strona o skrzyniach Norn odsyłała do okna 'Dodatki' z ikoną skrzyni po lewej stronie ekranu; u nas papiery ze skrzyń są na karcie 'Papiery' okna 'Budowanie', a 'Dodatki' to sekcja Asystenta (rosyjska wersja już tak mówi).",
+  "reason": "Książę czeka przy ruinach na wschód od Ratyzbony (Ratingen), około 70 węzłów za ostatnimi domami osady, a strona po spotkaniu księżniczki kazała go szukać na zachód od niej. Informator i obszar odsłaniany przez skrypt wskazują właściwe miejsce. Strona o skrzyniach Norn odsyłała do okna 'Dodatki' z ikoną skrzyni po lewej stronie ekranu; u nas papiery ze skrzyń są na karcie 'Papiery' okna 'Budowanie', a 'Dodatki' to sekcja Asystenta (rosyjska wersja już tak mówi). Strona o rozbudowie warsztatu ciesielskiego obiecywała, że cieśla zrobi potem drewniane włócznie; w paczce robi je płatnerz, więc strona mówi teraz, gdzie i kto je robi (okup dla czerwonego wymaga 20 włóczni).",
   "file": "campaigns/asgard/campaign_01_02/text/ger/briefings/briefings.txt",
   "sha256": "2092005cd448197126568ade608a024f2864e907e91b0425177a30fc33e7b64e",
   "encoding": "windows-1252",
@@ -11,6 +11,10 @@
     {
       "from": "Über das Extras-Fenster (das Kistensymbol am linken Bildschirmrand) kannst du die einzelnen Schriftrollen auswählen und sofort einsetzen.",
       "to": "Über den Reiter \"Briefe\" im Fenster \"Bau\" kannst du die einzelnen Schriftrollen auswählen und sofort einsetzen."
+    },
+    {
+      "from": "Hat er dann in der Möbelherstellung genug Erfahrung gesammelt, wird er sogar Holzspeere herstellen können. ",
+      "to": "Holzspeere stellt jedoch der Waffenbauer in der Waffenhütte her. Ein Holzfäller mit genügend Erfahrung kann Waffenbauer werden."
     }
   ]
 }

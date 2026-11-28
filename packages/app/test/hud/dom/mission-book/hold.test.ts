@@ -12,6 +12,7 @@ import {
   createMissionBook,
   type MissionBookDeps,
 } from '../../../../src/hud/dom/mission-book/index.js';
+import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 /** The mission book's contract without a document: the open book holds the game until it closes, a
  *  script's chapter is marked as delivered, and the briefing callbacks centre the view once per
@@ -66,6 +67,7 @@ function mount(pauseStopsClock = true, briefing: MissionBriefingAnswer = { histo
   };
   const deps: MissionBookDeps = {
     plane: {} as HTMLElement,
+    camera: STILL_CAMERA,
     reader,
     briefingHistory: () => briefingHistory,
     askBriefing: () => Promise.resolve(briefing),

@@ -180,7 +180,7 @@ function vehicleFull(ctx: HintContext, vehicle: number, settlers: readonly numbe
 }
 
 function ordersHint(ctx: HintContext, plan: RightClickOrders): PlanHint | null {
-  if (plan.settlers.kind === 'select') return null;
+  if (plan.settlers.kind === 'select' || plan.settlers.kind === 'groupRing') return null;
   const parts: Part[] = [];
   if (plan.settlers.kind === 'orderLimit') parts.push({ count: 1, hint: refusal('tooManyUnits') });
   if (plan.settlers.kind === 'orders')

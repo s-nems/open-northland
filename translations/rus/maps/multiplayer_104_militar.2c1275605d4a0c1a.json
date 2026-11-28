@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_104_militar",
+  "basis": {
+    "lang": "rus",
+    "digest": "e27fc865e2e96afc18084c84be7792209c30e109cbe436d38a75a9ea0f27c28e"
+  },
+  "strings": {
+    "99": "ХОЛОДНАЯ ВЕСНА"
+  },
+  "briefings": {}
+}

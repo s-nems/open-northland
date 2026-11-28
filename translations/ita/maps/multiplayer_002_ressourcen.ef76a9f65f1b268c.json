@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "002283cec1f7304b9cf12b460730842c815dafe5f3ea82092881e74385cb3352"
+  },
+  "strings": {
+    "0": "L'ISOLA DEI SOGNI",
+    "1": "4 tribù vichinghe si contendono tesori e risorse preziose su un'idilliaca isola dei Mari del Sud.",
+    "2": "Colonizza l'isola: qui puoi trovare grandi tesori! Per vincere ti servono 50 unità ciascuna di legno, pietra, argilla, ferro e oro!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Economia"
+  },
+  "briefings": {
+    "header": "\nL'ISOLA DEI SOGNI\n",
+    "begin_01": "Una piccola isola idilliaca nel cuore dei Mari del Sud. Quattro tribù vichinghe vi sono sbarcate da poco in cerca di tesori e risorse preziose. \n\nColonizza l'isola e cerca tesori e risorse. La prima tribù che ne raccoglierà abbastanza dominerà l'isola..."
+  }
+}

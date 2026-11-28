@@ -215,6 +215,28 @@
   flex: none;
 }
 
+/* The original game a map comes from: its logo at the row's end, across both lines, so the marks
+   line up in a column the eye can run down. */
+.main-menu__game-logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  height: calc(var(--u) * 44);
+  opacity: 0.9;
+}
+
+.main-menu__game-logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+
+.main-menu__map-row.is-selected .main-menu__game-logo,
+.main-menu__map-row:hover .main-menu__game-logo {
+  opacity: 1;
+}
+
 /* The narrated-briefing mark: the accent pill of the row's other marks, holding a line glyph. */
 .main-menu__narrator-badge {
   display: inline-flex;
@@ -427,6 +449,28 @@
 .main-menu__map-meta {
   font: 400 calc(var(--u) * 22) / 1 var(--font-body);
   color: rgba(180, 205, 200, 0.65);
+}
+
+.main-menu__map-credit {
+  font: 400 calc(var(--u) * 20) / 1 var(--font-body);
+  color: rgba(180, 205, 200, 0.65);
+}
+
+/* The rules the card's map plays by, or the game types a base map offers: the accent of the lobby's
+   game type panel, so a mode never passes as just another line of the meta. */
+.main-menu__map-mode-tag {
+  align-self: flex-start;
+  padding: calc(var(--u) * 5) calc(var(--u) * 14);
+  border: 1px solid rgb(var(--accent-rgb) / 0.45);
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.14);
+  font: 600 calc(var(--u) * 19) / 1.2 var(--font-body);
+  color: var(--accent-bright);
+}
+
+.main-menu__map-credit[hidden],
+.main-menu__map-mode-tag[hidden] {
+  display: none;
 }
 
 .main-menu__map-desc-block {

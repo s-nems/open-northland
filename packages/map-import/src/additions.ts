@@ -6,13 +6,15 @@ import {
   type MapMeta,
   type MapScript,
   mapModulesStringIds,
+  type OriginalGame,
 } from '@open-northland/data';
 import { errorMessage, MapImportError } from './errors.js';
-import type { MapFolder } from './folder.js';
+import { DEFAULT_ROOT_NAME, type MapFolder, mapFolderOf } from './folder.js';
 import { mapIdFromFolderName } from './folders.js';
 import { type MapStringTables, mapTextOf } from './meta.js';
 import type { MapDatTerrainFile } from './terrain/index.js';
 import { applyMapObjectEdits } from './terrain/object-edits.js';
+import type { MapTree } from './tree.js';
 
 /**
  * The folder's `opennorthland.json`, or undefined when it holds none. A file that is not this
@@ -29,31 +31,39 @@ export function readMapAdditions(folder: MapFolder): MapAdditionsFile | undefine
   }
 }
 
-/** The meta fields the file adds: the mode with its texts resolved and its map named by id, and the
- *  room defaults. Throws `decode-failed` on a mode text the map's string tables lack. */
+/** The original game the `opennorthland.json` of folder `key` names; refuses a bad file as
+ *  {@link readMapAdditions} does. */
+export function mapAdditionsGame(tree: MapTree, key: string): OriginalGame | undefined {
+  return readMapAdditions(mapFolderOf(tree, key, DEFAULT_ROOT_NAME, () => {}))?.game;
+}
+
+/** The meta fields the file adds: the mode with its texts resolved and its map named by id, the
+ *  original game, the author and the room defaults. Throws `decode-failed` on a mode text the map's string tables lack. */
 export function additionsMeta(
   folder: MapFolder,
   additions: MapAdditionsFile,
   tables: MapStringTables,
-): Pick<MapMeta, 'mode' | 'roomDefaults'> {
-  const { mode, roomDefaults } = additions;
+): Pick<MapMeta, 'mode' | 'game' | 'author' | 'roomDefaults'> {
+  const { mode, game, author, roomDefaults } = additions;
   const text = (id: number) => {
     const found = mapTextOf(tables, id);
     if (found === undefined) throw refusal(folder, `the map's string tables lack string ${id}`);
     return found;
   };
-  const of = mode === undefined ? undefined : mapIdFromFolderName(mode.of);
+  const of = mode?.of === undefined ? undefined : mapIdFromFolderName(mode.of);
   if (of === '') throw refusal(folder, `mode.of names no map folder: ${JSON.stringify(mode?.of)}`);
   return {
-    ...(mode === undefined || of === undefined
+    ...(mode === undefined
       ? {}
       : {
           mode: {
-            of,
+            ...(of === undefined ? {} : { of }),
             name: text(mode.name),
             ...(mode.detail === undefined ? {} : { detail: text(mode.detail) }),
           },
         }),
+    ...(game === undefined ? {} : { game }),
+    ...(author === undefined ? {} : { author }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
   };
 }

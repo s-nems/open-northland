@@ -66,6 +66,12 @@ number parameter after it read 0 and such a `SetHumanX` line spawns nobody (read
 numbers with the integer reader, which steps over anything before the next digit or sign. A doubled
 opening quote reads as an empty name instead: `WIELKA INWAZJA`'s `sethuman 3 "viking" ""soldier_bow_long"
 299 52 0 0` names no `[jobtype]`, so it places a human of the undefined job 0, not an archer (reading).
+Any `sethuman` tribe or job name no table holds reads as id 0 the same way, and such a human counts
+as an adult man for the player-dead check. `oasis_o_plenty` relies on it: each seat's
+`sethuman <seat> " " " "` line places an unseen, invulnerable man by its headquarters that keeps the
+seat alive through the opening duel until the script swaps him for settlers. This build places only
+the blank shape, as an idle man of tribe 0 that no graphics draw; every other unresolved name is
+dropped (approximation).
 
 Every parameter has a kind. A quoted name is resolved to an id for the kinds marked *name*; an
 integer token is accepted for any kind, including name kinds (corpus: `EnableHouse 0 "viking" 41`
@@ -365,7 +371,7 @@ reports `missionUnsupported` once; the same tickets carry them.
 | 28 | `AddTributeGoods` | 28, 6, 7 | add to the slot's demand for the good or append a new one, up to 5 kinds, and mark the slot unpaid; skipped on a closed slot (reading) | sim | 1135 |
 | 29 | `AllowJob` | 1, 3, 4 | allow the job for the player's tribe and refresh its humans | sim | 5 |
 | 30 | `AllowHouse` | 1, 3, 15 | allow the house type for the player's tribe | sim | 11 |
-| 31 | `AddGoodsToHouses` | 14, 6, 7 | add the amount to every house with the id that has a slot for the good; the write is not capped at the slot | sim | 459 |
+| 31 | `AddGoodsToHouses` | 14, 6, 7 | add the amount to every house with the id that has a slot for the good, up to the slot's capacity (the original's write is not capped; a refill every pass would show stocks far past the slot) | sim | 459 |
 | 32 | `StartSubMission` | 31, 22 | after the pass: resolve campaign/map pair, freeze and embed parent save, load a separate world | both | 46 |
 | 33 | `EndSubMission` | | after the pass: validate and restore the embedded parent world | both | 42 |
 | 34 | `ChangeVehiclesPlayerId` | 12, 1 | hand vehicles with the id to the player; the crews keep their owner and their seats | sim | 28 |
@@ -885,17 +891,7 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
   to the cart; the trader's hold write keeps the wanted amount on the actual one whatever crew
   is attached (`tradeVehicleStock`, see VEHICLES.md "Cargo"); a house's minimum
   stock is its recipe inputs; the request counters that rank the import-mark candidates are not kept,
-  so the lowest good id goes first; nothing is handed over while the house holds fewer take goods than
-  a batch pays out, where the original delivers regardless, and at a house that a computer seat
-  refills, the trader waits there with the rest of its load for the refill, so one trip sells all of it (owner's choice); at a house with no room for the
-  give good a trader with only give goods aboard waits there too, where going home would bring the
-  same load back (unread in the original); a shelf that runs out mid-batch starts the batch over on the next
-  visit, where the original's trader is still owed the rest; a chosen agreement that stops holding is kept and waited on, where the original's
-  merchant drops its choice; for a seat that runs the strategic economy, the handler's refill
-  (`systems/trade/partner-stock.ts`) tops up only the goods an agreement pays out at the house and
-  cuts nothing down, so that economy runs on what it produces; a seat whose map switched off both it
-  and the strategic military gets the full refill (see [AI data](#ai-data)); a seat the map
-  `AI_Disable`d gets the traded goods topped up as well. The table holds rows and
+  so the lowest good id goes first; a chosen agreement that stops holding is kept and waited on, where the original's merchant drops its choice. The table holds rows and
   resolves their houses live, so a row several houses carry costs one entry here and one per house there. The tally is `TradeLedger`,
   saved with the game; the diplomacy window prints it (`miscwindow` 360) at its foot for a player
   both sides hold as `friend`, the one case the original's window draws the line in (byte-level). Above

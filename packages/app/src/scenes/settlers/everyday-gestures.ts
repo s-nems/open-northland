@@ -14,7 +14,7 @@ function build(sim: Simulation): void {
   const terrain = sim.terrain;
   if (terrain === undefined) throw new Error('Everyday gestures needs a map');
   const water = cellAnchorNode(7, 4);
-  systems.addFishSwarms(sim.world, terrain, [{ ...water, count: FISH_COUNT, continent: 1 }]);
+  systems.addFishSwarms(sim.world, terrain, [{ ...water, count: FISH_COUNT }]);
   const fisher = spawnSettlerDirect(sim, JOB_FISHER, 13, 4);
   const delivery = cellAnchorNode(13, 4);
   sim.enqueueSetup({ kind: 'setWorkFlag', entity: fisher, x: delivery.hx, y: delivery.hy });

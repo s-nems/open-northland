@@ -63,16 +63,16 @@ describe('computeLifeHearts - who among the people wears one', () => {
     expect(heartsOf([hurt], new Set([1]))[0]?.life).toBe(0.1);
   });
 
-  it('a selected enemy, or a selection without a seat, wears none', () => {
+  it('a selected enemy wears none, but a whole-map spectator sees any selected person', () => {
     const theirs = person(1, { hitpoints: 50, max: 100 }, ENEMY);
     expect(heartsOf([theirs], new Set([1]))).toHaveLength(0);
     const ours = person(2, { hitpoints: 50, max: 100 });
-    const unseated = computeLifeHearts(snapshotOf([ours]), {
+    const watched = computeLifeHearts(snapshotOf([theirs, ours]), {
       isLivestockTribe: () => false,
-      selected: new Set([2]),
+      selected: new Set([1, 2]),
       viewer: null,
     });
-    expect(unseated).toHaveLength(0);
+    expect(watched.map((heart) => heart.id)).toEqual([1, 2]);
   });
 
   it('a selected person inside a building (Resting - not drawn) still gets no heart', () => {

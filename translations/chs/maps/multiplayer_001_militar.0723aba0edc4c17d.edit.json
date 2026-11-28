@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "dd7435d5a102e4276456645c1a19df5f2b4a74e80bf5e122f317815bfe6c2fdd"
+  },
+  "strings": {
+    "0": "辽阔大地",
+    "90100": "军事"
+  },
+  "briefings": {}
+}

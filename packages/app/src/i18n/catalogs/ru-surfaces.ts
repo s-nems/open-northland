@@ -12,6 +12,7 @@ export const ruSurfaces = {
   mainMenu: {
     eyebrow: 'Экономическая стратегия эпохи викингов',
     items: {
+      replays: 'Повторы',
       newGame: 'Начать новую игру',
       load: 'Загрузить игру',
       multiplayer: 'Сетевая игра',
@@ -50,6 +51,7 @@ export const ruSurfaces = {
       newGame: 'Выбор карты',
     },
     screenTitles: {
+      replays: 'Повторы',
       multiplayer: 'Сетевая игра',
       newGame: 'Новая игра',
       catalogue: 'Каталог карт',
@@ -103,6 +105,11 @@ export const ruSurfaces = {
       tutorialRecommended: 'Начать здесь',
       tutorialStep: 'Урок {step}',
       narrated: 'Брифинг с рассказчиком: {languages}',
+      source: 'Источник: {game}',
+      author: 'Автор: {author}',
+      modeTag: 'Тип игры: {mode}',
+      modeTags: 'Типы игры: {modes}',
+      originalGames: { asgard: 'Врата Асгарда', northland: 'Северные земли', wonder: 'Восьмое чудо света' },
       narratedLanguageNames: {
         pol: 'польский',
         eng: 'английский',
@@ -165,6 +172,8 @@ export const ruSurfaces = {
         'Племя определяет облик поселенцев и зданий этого игрока. Карта рассчитана на племя, отмеченное звёздочкой.',
       settingsTitle: 'Настройки матча',
       mapLabel: 'Карта',
+      mapModeLabel: 'Тип игры',
+      mapModeOriginal: 'Оригинал',
       mapModes: {
         classic: {
           label: 'Классический',
@@ -800,6 +809,12 @@ export const ruSurfaces = {
     randomMore: '▶ случайная (+{count} ещё)',
   },
   saveList: {
+    replayPlay: 'Смотреть',
+    replayPreparing: 'Подготовка…',
+    replayCorrupt: 'Запись повреждена или сделана в другой сборке.',
+    emptyReplayHint: 'Каждая игра записывает свой повтор сама; посмотрите его здесь.',
+    replayOtherVersion: 'Записано в версии {version}',
+
     autosave: 'Автосохранение',
     autosaveOff: 'Выключено',
     autosaveEvery: '{n} мин',
@@ -830,6 +845,8 @@ export const ruSurfaces = {
     cancel: 'Отмена',
     deleted: 'Сохранение удалено.',
     deleteFailed: 'Не удалось удалить сохранение.',
+    import: 'Импорт из файла',
+    imported: 'Импортировано {name}.',
     export: 'Экспорт в файл',
     exportFailed: 'Не удалось экспортировать сохранение в файл.',
     fromFile: 'Загрузить из файла…',

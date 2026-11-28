@@ -52,6 +52,7 @@ import { hasDebugFlag } from '../../diag/debug-flags.js';
 import { logGpuContextLoss } from '../../diag/gpu-context.js';
 import {
   currentDiagGameSession,
+  diag,
   FrameStats,
   installSessionInstruments,
   setDiagGameSession,
@@ -201,7 +202,13 @@ import {
 import { otherWorldLoader } from './save-load/other-world.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
 import { noteRestartOnLeave } from './settings-restart.js';
-import { createSubMissions, type PrepareSubMission, replayPlan } from './sub-missions.js';
+import {
+  createSubMissions,
+  type PrepareSubMission,
+  type RestartSubMission,
+  replayPlan,
+  startReplay,
+} from './sub-missions.js';
 import { rememberedFog, viewerFog } from './viewer-fog.js';
 import { createWorldEventHandler } from './world-events.js';
 import { createWorldTeardown } from './world-teardown.js';
@@ -229,6 +236,16 @@ export interface GameViewDeps {
   readonly offThreadTickCost?: () => OffThreadTickCost;
   /** Present when the sim runs on another thread: the driver's save capture as file bytes made there. */
   readonly captureSaveFile?: SaveLoadSessionOptions['captureSaveFile'];
+  /** Present when the sim runs on another thread: the session's replay capture as file bytes made
+   *  there. A session playing a recording back keeps none. */
+  readonly captureReplayFile?: SaveLoadSessionOptions['captureReplayFile'];
+  /** When the running session began, which keys and names its replay slot; absent, the first capture
+   *  stamps it. */
+  readonly sessionStartedAt?: number;
+  /** A playback's recording end: the watch shows the played ticks against it. */
+  readonly replayUntilTick?: number;
+  /** The session plays a recording back: no autosave writes a watched state into the save list. */
+  readonly replayPlayback?: boolean;
   /** True when the clock is shared with other clients: the menus and sheets that hold a local game
    *  paused hold nothing, and a file cannot be loaded over the shared world. */
   readonly sharedClock?: boolean;
@@ -253,6 +270,7 @@ export interface GameViewDeps {
    *  with none. */
   readonly petNames?: PetNames;
   readonly prepareSubMission?: PrepareSubMission;
+  readonly restartSubMission?: RestartSubMission;
   readonly validateSavedMap?: (save: SaveGame) => Promise<void>;
   readonly cameraCtl: CameraController;
   readonly terrainGrid: SceneTerrain;
@@ -364,6 +382,8 @@ export interface GameViewHandle {
   presentation(): string | null;
 }
 
+/** How long leaving to the menu waits for the session's recording before it leaves without it. */
+const REPLAY_ON_LEAVE_TIMEOUT_MS = 3000;
 const PAUSE_HOLDER_MENU = 'menu';
 const PAUSE_HOLDER_MISSION = 'mission';
 const PAUSE_HOLDER_VERDICT = 'verdict';
@@ -435,9 +455,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     presentation: presentationMemory,
     captureSave: (options) => driver.captureSave(options),
     ...(deps.captureSaveFile !== undefined ? { captureSaveFile: deps.captureSaveFile } : {}),
+    ...(deps.captureReplayFile !== undefined ? { captureReplayFile: deps.captureReplayFile } : {}),
     host,
     worldToken: deps.worldToken ?? null,
     worldSeed: deps.worldSeed ?? null,
+    ...(deps.sessionStartedAt === undefined ? {} : { sessionStartedAt: deps.sessionStartedAt }),
     captureThumbnail: () => worldThumbnail(renderer, app.screen.width),
     ...(deps.saveEntrySearch !== undefined ? { entrySearch: deps.saveEntrySearch } : {}),
     loadOtherWorld: otherWorldLoader(teardownWorld, deps.validateSavedMap),
@@ -486,25 +508,36 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   };
   const leaveWorld = createEntryExit({ teardown: teardownWorld });
   const onReturnToMenu = deps.onReturnToMenu;
-  const quitToMenu =
-    onReturnToMenu !== undefined
-      ? (): void => {
-          destroy();
-          onReturnToMenu();
-        }
-      : (): void => {
-          const search = new URLSearchParams(menuSearch());
-          if (deps.campaign !== undefined) {
-            search.set('menu', 'campaign');
-            search.set('campaign', deps.campaign.id);
-          }
-          leaveWorld(`?${search}`);
-        };
-  const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave);
+  let leaving = false;
+  const quitToMenu = (): void => {
+    if (leaving) return;
+    leaving = true;
+    // The session's recording is written before the world goes down, so leaving to the menu keeps it
+    // whole; the capture rewrites the slot the session's earlier captures already hold. A session
+    // that cannot answer in time still leaves, without its last stretch.
+    const recorded = saveLoad
+      .saveReplay()
+      .catch((err: unknown) => diag.warn('save', `recording the session on leave failed: ${String(err)}`));
+    const waited = new Promise<void>((resolve) => setTimeout(resolve, REPLAY_ON_LEAVE_TIMEOUT_MS));
+    void Promise.race([recorded, waited]).then(() => {
+      if (onReturnToMenu !== undefined) {
+        destroy();
+        onReturnToMenu();
+        return;
+      }
+      const search = new URLSearchParams(menuSearch());
+      if (deps.campaign !== undefined) {
+        search.set('menu', 'campaign');
+        search.set('campaign', deps.campaign.id);
+      }
+      leaveWorld(`?${search}`);
+    });
+  };
+  const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
   const replay: ReplayOffer | undefined =
     replayStart === null
       ? undefined
-      : { scope: replayStart.scope, start: () => leaveWorld(replayStart.search()) };
+      : { scope: replayStart.scope, start: () => startReplay(replayStart, leaveWorld) };
 
   try {
     const storedSettings = readStoredSettings();
@@ -613,9 +646,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       watching = true;
       switchableSeat?.watch(PLAYERS_SIGHT);
     };
-    // A trusted command has no wire: a shared session drops it rather than hand it to the relay.
+    // A trusted command has no wire: a shared session drops it rather than hand it to the relay, and
+    // a playback refuses it whole: its recording alone decides what applies, and a submitted one
+    // would crash the session's clock.
     const issueTrusted = (command: Command): void => {
-      if (!sharedClock) driver.submit(adminCommand(command));
+      if (!sharedClock && deps.replayPlayback !== true) driver.submit(adminCommand(command));
     };
     const playtest = createPlaytest({
       params,
@@ -786,6 +821,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       plane: hudDom.element,
       barLead,
       camera: () => cameraCtl.camera(),
+      cameraGestures: cameraCtl.gestures,
       enqueue: issueCommand,
       ...(sharedClock ? {} : { enqueueTrusted: issueTrusted }),
       assistant: {
@@ -911,6 +947,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onSpeed: (spec, cause) => {
         if (!sharedClock || !watching) applyGameSpeed(driver, spec, cause);
       },
+      ...(deps.replayUntilTick !== undefined ? { replay: { untilTick: deps.replayUntilTick } } : {}),
       devSpeeds,
       clockPaused: () => driver.paused,
       pauseHeld: pauseHolds.isHeld,
@@ -1054,6 +1091,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         onQuit: quitToMenu,
         ...(sharedClock ? {} : { onLoad: (back) => systemMenu?.openPage('load', back) }),
         ...(replay !== undefined ? { playAgain: replay } : {}),
+        ...(saveLoad.canSaveReplay
+          ? { recordReplay: () => saveLoad.saveReplay().then((outcome) => outcome.kind) }
+          : {}),
         ...(sharedClock ? { holdsSeat: () => !watching } : {}),
         onContinue: () => {
           if (!sharedClock) issueTrusted({ kind: 'continueMatch', player: localPlayer });
@@ -1117,7 +1157,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const forwardEvents = createWorldEventHandler({
       forward: (events) => deps.onEvents?.(events),
       scriptTints: scriptTints.onEvents,
-      subMissions: (events) => !sharedClock && subMissions.onEvents(events),
+      subMissions: (events) => !sharedClock && deps.replayPlayback !== true && subMissions.onEvents(events),
       verdict: (events) => {
         surrender?.onEvents(events);
         if (deps.observer !== true && !watching) verdict?.onEvents(events);
@@ -1134,44 +1174,46 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       } else queueMicrotask(quitToMenu);
     };
 
-    const campaign = !sharedClock
-      ? createCampaignRuntime({
-          ...(deps.campaign === undefined ? {} : { campaign: deps.campaign }),
-          language:
-            deps.campaign === undefined
-              ? mapTextLanguage(currentLocale())
-              : campaignLanguage(deps.campaign, currentLocale()),
-          ...(deps.worldToken === undefined || deps.worldToken === null ? {} : { mapId: deps.worldToken }),
-          localPlayer,
-          storage: {
-            getItem: (key) => localStorage.getItem(key),
-            setItem: (key, value) => localStorage.setItem(key, value),
-          },
-          pause: () => pauseHolds.hold('campaign'),
-          resume: () => pauseHolds.release('campaign'),
-          play: async (movie) => {
-            const copy = messages().campaign;
-            const subtitles = movieSubtitles(movie?.subtitles, mapTextLanguage(currentLocale()));
-            await playCampaignMovie(
-              movie,
-              {
-                play: copy.play,
-                skip: copy.skipMovie,
-                failed: copy.movieFailed,
-                seek: copy.seekMovie,
-                subtitles: copy.subtitles,
-                subtitlesOff: copy.subtitlesOff,
-              },
-              lifetime.signal,
-              soundDriver === null ? undefined : () => soundDriver.silenceMusic(),
-              subtitles,
-            );
-          },
-          exit: finishScript,
-          failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
-          signal: lifetime.signal,
-        })
-      : null;
+    // A watched recording replays its mission events; none of them may write campaign progress.
+    const campaign =
+      !sharedClock && deps.replayPlayback !== true
+        ? createCampaignRuntime({
+            ...(deps.campaign === undefined ? {} : { campaign: deps.campaign }),
+            language:
+              deps.campaign === undefined
+                ? mapTextLanguage(currentLocale())
+                : campaignLanguage(deps.campaign, currentLocale()),
+            ...(deps.worldToken === undefined || deps.worldToken === null ? {} : { mapId: deps.worldToken }),
+            localPlayer,
+            storage: {
+              getItem: (key) => localStorage.getItem(key),
+              setItem: (key, value) => localStorage.setItem(key, value),
+            },
+            pause: () => pauseHolds.hold('campaign'),
+            resume: () => pauseHolds.release('campaign'),
+            play: async (movie) => {
+              const copy = messages().campaign;
+              const subtitles = movieSubtitles(movie?.subtitles, mapTextLanguage(currentLocale()));
+              await playCampaignMovie(
+                movie,
+                {
+                  play: copy.play,
+                  skip: copy.skipMovie,
+                  failed: copy.movieFailed,
+                  seek: copy.seekMovie,
+                  subtitles: copy.subtitles,
+                  subtitlesOff: copy.subtitlesOff,
+                },
+                lifetime.signal,
+                soundDriver === null ? undefined : () => soundDriver.silenceMusic(),
+                subtitles,
+              );
+            },
+            exit: finishScript,
+            failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
+            signal: lifetime.signal,
+          })
+        : null;
     campaign?.restore(host.snapshot());
     const onEvents = (events: readonly SimEvent[]): void => {
       playtest?.onEvents(events);
@@ -1717,7 +1759,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       gpuAdapter,
     });
 
-    const autosave = createAutosave(saveLoad, host.tick, liveSettings.settings.current(), lifetime.signal);
+    // A watched recording writes no autosave: a replay's clock pauses itself at its end, and the
+    // states worth keeping are the player's own saves of them.
+    const autosave =
+      deps.replayPlayback === true
+        ? null
+        : createAutosave(saveLoad, host.tick, liveSettings.settings.current(), lifetime.signal);
     const shortfallLook = createShortfallLook(devSpeeds);
     // This mount owns construction; the loop owns the pinned per-frame order.
     loop = startFrameLoop({
@@ -1725,7 +1772,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         ...deps,
         onEvents,
         onFrame: (snapshot) => {
-          autosave.update(snapshot.tick, liveSettings.settings.current());
+          autosave?.update(snapshot.tick, liveSettings.settings.current());
           siege.frame();
           scriptTints.frame(snapshot.tick);
           netOverlays?.refresh();

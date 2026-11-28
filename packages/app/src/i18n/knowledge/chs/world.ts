@@ -593,7 +593,7 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
-          p: '[[job:druid|德鲁伊]]会自己把油送到[[article:roads|路标]]范围内的神庙。派驻神庙的[[job:carrier|搬运工]]或[[job:trader|商人]]也能送油。新建的神庙自带建造费用里的那份油。没有油或受损时，神庙的光芒和火焰会熄灭。你也可以在神庙面板里自己熄灭圣火：神庙会保留油，在你重新点燃之前不再赐福。',
+          p: '[[job:druid|德鲁伊]]会自己把油送到[[article:roads|路标]]范围内的神庙，但不送到有[[job:carrier|搬运工]]派驻的神庙：那里的油由搬运工送。[[job:trader|商人]]也能送油。新建的神庙自带建造费用里的那份油。没有油或受损时，神庙的光芒和火焰会熄灭。你也可以在神庙面板里自己熄灭圣火：神庙会保留油，在你重新点燃之前不再赐福。',
         },
       ],
       see: ['article:needs', 'article:health', 'building:work_temple', 'good:holy_oil'],

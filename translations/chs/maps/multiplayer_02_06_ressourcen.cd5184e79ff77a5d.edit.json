@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_02_06_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "6e9b43f755f71ce74498502dd4e6d2cf6932d4da3ba037d6cc6c34be0900da6a"
+  },
+  "strings": {
+    "0": "寒冬降临"
+  },
+  "briefings": {}
+}

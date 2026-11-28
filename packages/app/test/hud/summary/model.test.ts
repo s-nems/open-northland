@@ -80,13 +80,13 @@ describe('summaryPopulation', () => {
         { jobType: JOB_BUILDER, count: 3, female: 1 }, // the men among the builders are workers
         { jobType: JOB_SOLDIER_SWORD, count: 2, female: 0 },
         { jobType: JOB_HERO_SWORD, count: 1, female: 0 },
-        { jobType: JOB_HEROINE_BOW, count: 1, female: 1 }, // a heroine is a woman, not a soldier
+        { jobType: JOB_HEROINE_BOW, count: 1, female: 1 }, // a heroine counts as a soldier, not a woman
       ]),
     );
     expect(out).toEqual({
-      women: 6,
-      men: 12,
-      soldiers: 3,
+      women: 5,
+      men: 13,
+      soldiers: 4,
       civilians: 4,
       workers: 5,
       builders: 2,

@@ -98,8 +98,9 @@ function groupsOf(plan: SettlerPlan): [string, number[]][] {
 }
 
 describe('the settlers right-click ladder', () => {
-  it('selects an own settler under the cursor, and leaves an empty or oversized selection unordered', () => {
+  it('selects an own settler under the cursor unless a group keeps its ring, and leaves an empty or oversized selection unordered', () => {
     expect(resolve([SOLDIER], { ownSettler: SCOUT })).toEqual({ kind: 'select', settler: SCOUT });
+    expect(resolve([SOLDIER, SCOUT], { ownSettler: SCOUT })).toEqual({ kind: 'groupRing' });
     expect(resolve([], {})).toEqual({ kind: 'none' });
     const tooMany = Array.from({ length: MAX_UNIT_ORDER_MEMBERS + 1 }, (_, i) => i + RESOURCE + 1);
     expect(resolve(tooMany, {}).kind).toBe('orderLimit');

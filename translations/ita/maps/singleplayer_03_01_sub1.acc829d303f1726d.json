@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "map": "singleplayer_03_01_sub1",
+  "basis": {
+    "lang": "eng",
+    "digest": "12c111cda41b1b3df0633e3cce3ee1b902e43bec3bc6dae2a01a0946173e1d16"
+  },
+  "strings": {
+    "0": "Presentati davanti all'essere!",
+    "71": "Bjarni",
+    "99": "IL SERVITORE DELL'ORACOLO"
+  },
+  "briefings": {
+    "header": "\nIL SERVITORE DELL'ORACOLO\n",
+    "begin_00": "Le fondamenta del tempio erano fresche e umide, anche se lì non c'era acqua! Dal pavimento brillava quella strana luce azzurra, e al centro della sala si ergeva un essere che sembrava venuto da un altro mondo...\n\nIl capo dei coltivatori dell'oasi ne sapeva qualcosa? Mi presentai davanti all'essere...",
+    "01": "\nL'ESSERE D'ACQUA\n\n\"Salute a te, prode giovane!\nDa secoli non vedevo un essere umano quaggiù...\n\nAscoltatemi! Sono il servitore dell'oracolo dell'acqua e veglio sul mio signore! I predoni del deserto hanno imprigionato il potere dell'oracolo con un incantesimo, accendendogli intorno un cerchio di fuoco. Ora è in trappola, e io non posso aiutarlo! Il mio potere sull'acqua non va oltre queste mura, e basta appena a nutrire le piante qui sopra.\n\nSe mi aiutaste a liberare l'oracolo... potrei aprirvi la strada fino a lui, oltre tutte le creature malvagie...\"\n\nNaturalmente non potevamo dire di no, anche nel nostro stesso interesse. \n\n\"Vi ringrazio! Ascoltate dunque: costruite una nave e raggiungete l'oracolo per mare. Ora potrete superare gli scogli pericolosi che lo circondano!\n\nPortate a bordo 30 bottiglie d'acqua per spegnere il cerchio di fuoco! E quando l'oracolo sarà libero grazie al vostro aiuto, i malfattori pagheranno il giusto prezzo per i loro misfatti...\""
+  }
+}

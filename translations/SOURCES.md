@@ -23,8 +23,10 @@ Imported:
 - `chs/` from the `CHN` columns and `Localization/text/l10/`; `cht/` from the `l11` columns and
   `Localization/text/l11/`.
 - `<lang>/maps/`: the strings and briefing blocks of each `Localization/map_xml/*.xml` whose
-  `map_md5` names a `map.dat` of the pack: the 57 campaign maps and 14 base maps (`tutorial_001` to
-  `tutorial_007` and seven community maps). The other 56 XMLs name maps the pack does not ship.
+  `map_md5` names a `map.dat` of the pack: the 57 campaign maps and 67 base maps (`tutorial_001` to
+  `tutorial_007`, the original games' own maps with their multiplayer modes, and seven community maps).
+  The other four XMLs name maps the pack does not ship. The name of each multiplayer mode (string
+  90100), which the localization lacks, is the project's own, in the `<name>.edit.json` beside it.
 - `<lang>/objects/`: the `goods`, `houses`, `jobs`, `experiences` and `tribes` name tables, and the
   `goodsHelp` and `housesHelp` descriptions from `strings/help/`. House 22 and tribe 18 of the name
   tables are left out: the localization's German names another object under those ids.

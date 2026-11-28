@@ -151,4 +151,12 @@ describe('unseen jobs', () => {
     expect(settlerCharacterOf(table, { ...scout, tribe: 1 })).toBe(characters.default);
     expect(settlerCharacterOf(table, { ...scout, young: true })).toBe(wolf);
   });
+
+  it('draws nothing for a human of a tribe with no people, of any job or age', () => {
+    const NO_PEOPLE = 0;
+    const table: SettlerCharacterSet = { ...characters, unseenTribes: new Set([NO_PEOPLE]) };
+    expect(settlerCharacterOf(table, { ...item, tribe: NO_PEOPLE })).toBeUndefined();
+    expect(settlerCharacterOf(table, { ...item, tribe: NO_PEOPLE, young: true })).toBeUndefined();
+    expect(settlerCharacterOf(table, { ...item, tribe: 9 })).toBe(characters.default);
+  });
 });

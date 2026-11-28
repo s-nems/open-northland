@@ -348,6 +348,35 @@ it("asks a locked room's password in its row, keeps the typing through a repaint
   screen.dispose();
 });
 
+it('asks before Esc leaves a room, and a second Esc keeps the seat', async () => {
+  const fake = fakeConnection();
+  const screen = connectedScreen(fake, vi.fn());
+  const copy = messages().network;
+  fake.relay({ kind: 'room', room: room('lobby') });
+  const press = (): void => {
+    const target = document.activeElement ?? screen.element;
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  };
+  const dialog = (): HTMLElement | null => document.querySelector('.main-menu__dialog');
+
+  press();
+  expect(dialog()?.textContent).toContain(copy.leaveTitle);
+  press();
+  await Promise.resolve();
+  expect(dialog()).toBeNull();
+  expect(fake.client.leaveRoom).not.toHaveBeenCalled();
+
+  press();
+  const leave = [...(dialog()?.querySelectorAll('button') ?? [])].find(
+    (b) => b.textContent === copy.confirmLeave,
+  );
+  if (leave === undefined) throw new Error('no leave button');
+  leave.click();
+  await Promise.resolve();
+  expect(fake.client.leaveRoom).toHaveBeenCalledOnce();
+  screen.dispose();
+});
+
 it('tells a member the host banned that the removal is for good, past the room it leaves', () => {
   const fake = fakeConnection();
   const screen = connectedScreen(fake, vi.fn());

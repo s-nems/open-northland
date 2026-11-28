@@ -28,9 +28,9 @@ export type LobbyFogModeName = Exclude<FogModeName, 'off'>;
 
 export const LOBBY_FOG_MODES: readonly LobbyFogModeName[] = ['classic', 'classic-fow', 'recon', 'recon-fow'];
 
-/** Fallback fog mode for a `?map=` launch that carries no explicit pick: the original's classic map
- *  without fog of war. */
-export const DEFAULT_FOG_MODE: LobbyFogModeName = 'classic';
+/** The fog mode a lobby and a `?map=` launch start with when nothing picks one: the classic map with
+ *  fog of war, the default players report from the original (unconfirmed against the running game). */
+export const DEFAULT_FOG_MODE: LobbyFogModeName = 'classic-fow';
 
 /**
  * The `?fog=` URL flag: the requested `FOG_MODE` id, or null when absent or unrecognized, which leaves

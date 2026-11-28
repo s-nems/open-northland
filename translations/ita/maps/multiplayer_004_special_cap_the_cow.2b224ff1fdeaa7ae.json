@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_special_cap_the_cow",
+  "basis": {
+    "lang": "eng",
+    "digest": "ce28538e208edd3628936ef0544db4e910074407e0962495202e627311c5c4fa"
+  },
+  "strings": {
+    "0": "GOMITO A GOMITO",
+    "1": "Cattura la mucca: 4 tribù vichinghe si contendono il bestiame su un fazzoletto di terra.",
+    "2": "Porta nel tuo villaggio tutte le mucche che trovi. Proteggi la tua mucca! Prima però devi prenderne possesso, avvicinandoti molto a lei!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Cattura la mucca"
+  },
+  "briefings": {
+    "header": "\nGOMITO A GOMITO \n",
+    "begin_00": "Da tempo gli abitanti si contendono il territorio, soprattutto a causa delle scarse riserve di pesce che tutti devono dividersi. \n\nUltimamente si è arrivati persino alle mani. Qui non c'è più posto per tutti!\n\n\"Le risorse scarseggiano! Dobbiamo fare qualcosa...\": più o meno è quello che pensa ognuno dei quattro capitribù.\n\nCerca di impadronirti delle mucche dei rivali e di tutte le altre della regione. In tutto ce ne sono solo 12!\nQuando le ultime riserve di pesce saranno finite, saranno gli ultimi animali rimasti! Senza di loro, gli altri dovranno arrendersi...\n\nAttenzione: tieni ben d'occhio la tua mucca!"
+  }
+}

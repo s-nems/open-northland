@@ -214,6 +214,25 @@ export function setPapersEnabled(world: World, enabled: boolean): void {
   });
 }
 
+const invulnerableSeats = defineWorldSingleton<{ mask: number }>('InvulnerableSeats', 'players', () => ({
+  mask: 0,
+}));
+
+/** The seats whose people the debug tools made unharmable, one bit per player slot. */
+export const InvulnerableSeats = invulnerableSeats.component;
+
+export function seatInvulnerable(world: World, player: number): boolean {
+  return (invulnerableSeats.read(world).mask & (1 << player)) !== 0;
+}
+
+/** A slot outside `[0, MAX_PLAYERS)` is a bad input, skipped. */
+export function setSeatInvulnerable(world: World, player: number, enabled: boolean): void {
+  if (!isValidPlayer(player)) return;
+  invulnerableSeats.write(world, (rules) => {
+    rules.mask = enabled ? rules.mask | (1 << player) : rules.mask & ~(1 << player);
+  });
+}
+
 const missionRules = defineWorldSingleton<{ enabled: boolean }>('MissionRules', 'players', () => ({
   enabled: false,
 }));

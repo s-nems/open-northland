@@ -51,7 +51,7 @@ import { bcp47Tag, compareLabels, currentLocale, goodName, type Locale } from '.
 import type { TranslateChoice } from '../i18n/translate/mission-translate.js';
 import type { PresentationPack } from '../presentation/pack.js';
 import type { SessionHost } from '../session/index.js';
-import { clientToScreen, screenScale } from './camera/index.js';
+import { type CameraGestures, clientToScreen, screenScale } from './camera/index.js';
 import { nodeBounds, screenToWorld, worldToTile } from './picking.js';
 
 /**
@@ -68,6 +68,7 @@ export interface GameToolPanelDeps {
   /** The node standing first in the system bar. */
   readonly barLead?: HTMLElement;
   readonly camera: () => Camera;
+  readonly cameraGestures: CameraGestures;
   /** A closure, so it follows a scene restart. */
   readonly enqueue: (command: PlayerCommand) => void;
   /** The admin channel for the debug tools' standing-wall line; absent where world edits are off. */
@@ -146,6 +147,9 @@ export interface GameToolPanelDeps {
   readonly bindings: KeyBindings;
   readonly onSpeed: (spec: GameSpeedStateSpec, cause: GameSpeedChangeCause) => void;
   readonly devSpeeds?: boolean;
+  /** The watch's progress cell (`ToolPanelOptions.replay`): the tick the playback stands at over
+   *  the tick its recording ends on. */
+  readonly replay?: { readonly untilTick: number };
   /** Whether the session clock stands, whoever stopped it; absent, the bar shows its own pause only. */
   readonly clockPaused?: () => boolean;
   /** True while an overlay holds the game paused (the system menu, the verdict, the mission book). */
@@ -313,6 +317,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     settlerName: deps.settlerName,
     canvas: deps.canvas,
     plane: deps.plane,
+    cameraGestures: deps.cameraGestures,
     ...(deps.barLead !== undefined ? { barLead: deps.barLead } : {}),
     buildings: deps.buildings,
     knowledge: deps.knowledge,
@@ -360,6 +365,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     palisadeTools: deps.palisadeTools,
     onSpeedChange: deps.onSpeed,
     ...(deps.devSpeeds !== undefined ? { devSpeeds: deps.devSpeeds } : {}),
+    ...(deps.replay !== undefined ? { replay: deps.replay } : {}),
     ...(deps.clockPaused !== undefined ? { clockPaused: deps.clockPaused } : {}),
     ...(deps.pauseHeld !== undefined ? { pauseHeld: deps.pauseHeld } : {}),
     screenScale: (c) => screenScale(c, deps.app.renderer.resolution),

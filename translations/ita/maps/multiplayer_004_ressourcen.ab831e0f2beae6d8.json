@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "749eb3f0af56c8bf27295dbf76ddafd28978d3cbf4c88281aad237bf3692a2de"
+  },
+  "strings": {
+    "0": "GOMITO A GOMITO",
+    "1": "4 tribù vichinghe si contendono il dominio di un fazzoletto di terra. Le risorse scarseggiano: accaparratele prima degli altri!",
+    "2": "Raccogli tutte le risorse che puoi! Per vincere te ne servono molte (50 di argilla, 75 di pietra, 75 di ferro, 100 d'oro). Portale in uno dei tuoi magazzini. Se un magazzino viene distrutto, le risorse che contiene non sono più tue!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Economia"
+  },
+  "briefings": {
+    "header": "\nGOMITO A GOMITO\n",
+    "begin_00": "Da tempo gli abitanti si contendono il territorio, soprattutto a causa delle scarse riserve di pesce che tutti devono dividersi. \nUltimamente si è arrivati persino alle mani.\n\n\"Le risorse scarseggiano! Dobbiamo fare qualcosa...\": più o meno è quello che pensa ogni capotribù.\n\nRaccogli quanto più puoi, il più in fretta possibile! Se gli altri non saranno abbastanza veloci, rimasti senza risorse dovranno lasciare la valle..."
+  }
+}

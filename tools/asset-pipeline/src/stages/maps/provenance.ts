@@ -1,5 +1,5 @@
 import { dirname } from 'node:path';
-import type { MapProvenance } from '@open-northland/data';
+import type { MapProvenance, OriginalGame } from '@open-northland/data';
 import type { MapProvenanceKind } from '@open-northland/map-import';
 
 /** `maps/community/` and `extras/` are the mod's own maps and `UserMaps/` the player's; loose `Data/maps`
@@ -17,11 +17,16 @@ const ORIGINAL_TUTORIAL_FOLDERS: ReadonlySet<string> = new Set(
   ['001', '002', '003', '004', '005', '006', '007'].map((n) => `maps/community/tutorial_${n}`),
 );
 
-/** Whether a source-language translation overlay may apply to the map in `folder`: a community map's
- *  text is the pack's to edit; a loose map's, and an original tutorial's, is the original's. */
-export function takesSourceLanguageOverlays(folder: string): boolean {
+/** Whether a source-language translation overlay may apply to the map in `folder`, whose
+ *  `opennorthland.json` names `game`: a community map's text is the pack's to edit; a loose map's, an
+ *  original tutorial's and a map the pack takes from an original game are the original's. */
+export function takesSourceLanguageOverlays(folder: string, game: OriginalGame | undefined): boolean {
   const normalized = folder.toLowerCase().replace(/\/+$/, '');
-  return mapProvenanceKind(normalized) !== 'unknown' && !ORIGINAL_TUTORIAL_FOLDERS.has(normalized);
+  return (
+    game === undefined &&
+    mapProvenanceKind(normalized) !== 'unknown' &&
+    !ORIGINAL_TUTORIAL_FOLDERS.has(normalized)
+  );
 }
 
 /** The provenance of the map whose file sits at mod-relative `rel`. */

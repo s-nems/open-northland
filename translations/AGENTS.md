@@ -47,7 +47,8 @@ of the same language, `map.dat` and alias adds the first 12 hex digits of its `b
 - An overlay language (`ita`, `chs`, `cht`) may overlay anything. A source language (`pol`, `eng`, `ger`,
   `rus`) may overlay only a community map (pack provenance `mod` or `user`, or a catalogue archive);
   the pipeline refuses a source-language overlay on a campaign map, on the original game's tutorials
-  the mod bundles (`tutorial_001` to `tutorial_007`), on an object table and on a book, because that
+  the mod bundles (`tutorial_001` to `tutorial_007`), on a map whose `opennorthland.json` names the
+  original game it comes from (`game`), on an object table and on a book, because that
   would be a committed copy of the original text. Those keep `tools/asset-pipeline/corrections/`.
   It also refuses a source-language `names` overlay: a source language shows the pools' own spelling,
   which a change to `packages/data/src/names/` edits.
@@ -77,6 +78,8 @@ of the same language, `map.dat` and alias adds the first 12 hex digits of its `b
   stale; among several, none applies; an edit (an overlay in its own basis language) applies only on
   a match, since applied elsewhere it would give a copy that ships no such text a fragment of it. A variant name's prefix must begin its `basis.digest`, and two files
   of one language and `map.dat` with the same basis digest fail the load.
+- An import never writes over the project's own overlay of a map (one whose basis is not the import's
+  language); that map keeps it and the import's text for its `map.dat` goes to another map.
 - Imported overlays are never edited by hand: fix them upstream and re-import. `SOURCES.md` names the
   upstream commit. The project's own overlays are edited in place.
 - An import translates the text as the pack shipped it, so where the project's corrections or

@@ -70,9 +70,9 @@ The simulation uses the half-cell lattice directly. Cell `(column, row)` maps to
 | `emla` | half-cell | placed landscape-object ids |
 | `emt1` to `emt4` | cell | transition overlay ids and variants |
 | `lmms` | half-cell | max moveable-unit size per the CulturesNation docs: distance from blocked nodes capped at 7 (range verified); collapsed to the cell `shore` lane |
-| `lmco` | half-cell | original continent id per node; retained for water-edge jobs to match authored fish swarms |
+| `lmco` | half-cell | original continent id per node; the water key fishers and fish swarms are matched on |
 | `lmpr` | half-cell | walking roughness 0..5 per node: a human's step off a node costs `2·lmpr + 2` ticks shod and `2·lmpr + 4` barefoot (rested; two more once due for sleep, one more hauling), and the same value wears its shoes or, barefoot, its food bar. Every owned map carries it and every `lmro` road node holds 1 |
-| `lafm` | fixed records | authored fish swarms: populated position/count/continent records become persistent sim stocks |
+| `lafm` | fixed records | authored fish swarms: populated position/count records become persistent sim stocks |
 | `emvc` | cell | the author's `vertexcolors` palette index per cell, 0 neutral; emitted as `tints` only when a cell is tinted |
 
 ### Verified `lafm` fish table
@@ -82,7 +82,9 @@ slot count (500 throughout the owned corpus). Each record is `{ u16 hx, u16 hy, 
 u32 continent }`. A zero count is an unused slot; populated records retain slot order. Across the
 124 owned `map.dat` files, all carry the version-2 table, 78 contain populated swarms, and the
 observed maximum count is 30. The pipeline imports only populated records and validates their
-half-cell coordinates against the emitted map dimensions.
+half-cell coordinates against the emitted map dimensions. It drops the record's `continent`: on 18 of
+the 180 pack maps some records name a different continent than `lmco` under them, so a swarm takes
+its water from `lmco`.
 
 The loader also exposes per-lane dimensions and dictionaries needed to resolve numeric ids.
 

@@ -4,6 +4,7 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/ind
 import { MAP_SCENES, SCENES } from '../../../scenes/index.js';
 import { menuMapTextReader } from '../map-text.js';
 import { createMapDetailsCard, metaLine, narratorBadge, paintMapThumb } from './card.js';
+import { gameLogoBadge } from './game-logo.js';
 import {
   filterItems,
   foldMapModes,
@@ -209,6 +210,8 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     rowMeta.textContent = item.kind === 'scene' ? (item.description ?? '') : metaLine(item);
     text.append(rowName, rowMeta);
     button.append(thumb, text);
+    // The game's logo spans both lines at the row's end.
+    if (item.game !== undefined) button.append(gameLogoBadge(item.game));
     button.addEventListener('click', () => selectItem(item));
     return button;
   };

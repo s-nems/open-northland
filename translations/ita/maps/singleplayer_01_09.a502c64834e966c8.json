@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_09",
+  "basis": {
+    "lang": "eng",
+    "digest": "202e05e71f614a2e41c27ae49d04804da7236d0d1b92191ae5b73e3651eaf0c6"
+  },
+  "strings": {
+    "0": "Uccidi più lupi di tutti.",
+    "50": "Tribù di Bjarni",
+    "51": "Re dei Franchi",
+    "52": "Bizantini",
+    "98": "Il re invita tutti alla caccia al lupo di ogni anno. Chi sarà il Re della caccia stavolta?",
+    "99": "LA GRANDE CACCIA",
+    "100": "Bjarni"
+  },
+  "briefings": {
+    "0": "Come ogni primavera, il re invita tutti alla grande caccia. I suoi sudditi devono liberare il paese dai branchi di lupi che d'inverno si aggirano affamati attorno alle stalle...\n\nChi riuscirà a liberare i boschi dai lupi sarà proclamato Re della caccia e per un anno non pagherà tasse.\n\nQuest'anno i tuoi Vichinghi sono decisi a conquistare il premio, ma la concorrenza è agguerrita: famosi cacciatori bizantini si sono stabiliti sull'altra sponda del fiume, e anche loro vogliono vincere.\n\n\nChi ucciderà più lupi nel minor tempo?",
+    "1": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nCe l'abbiamo fatta! Il re ci accolse con una cerimonia sfarzosa e ci conferì il titolo d'onore di \"Re della caccia\". \n\nCarichi di doni, tornammo al nostro villaggio, esentato da ogni tassa per un anno. \n\nL'anno prossimo ci avremmo riprovato!",
+    "2": "\nChe disgrazia! Il tuo eroe Bjarni ora guarda l'erba dalla parte delle radici! La prossima volta stai più attento!",
+    "3": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nHai perso! Gli altri cacciatori sono stati più veloci! A malincuore dovemmo ammettere che erano stati più bravi di noi. \n\nO era stata solo fortuna? Quando il re conferì loro il titolo di \"Re della caccia\", giurammo che ci avremmo riprovato l'anno seguente!",
+    "4": "\nQui, nella capitale, risiedeva il re. Qui avremmo potuto commerciare.",
+    "5": "\nQuando incontrammo i cacciatori stranieri, non ci accolsero certo a braccia aperte. Volevano quel titolo, e per ottenerlo erano pronti a tutto!",
+    "6": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nI nostri soldati misero in fuga gli stranieri. Il re non fu molto contento di come era finita la gara, perché ne sarebbero nati di sicuro dei grattacapi diplomatici. Ma ormai non poteva più negarci il titolo! \n\nIl re ci accolse con una cerimonia sfarzosa e ci conferì il titolo d'onore di \"Re della caccia\". Carichi di doni, tornammo al nostro villaggio, esentato da ogni tassa per un anno. \n\nL'anno prossimo ci avremmo riprovato!",
+    "header": "\nLA GRANDE CACCIA\n",
+    "sabotage": "\nLa nostra caccia procedeva bene, ma ci giunse voce che i rivali stavano preparando un attacco a tradimento per impedirci di vincere!",
+    "enemy": "\n\"Presto vedrete chi di noi è il più forte!\", risposero i cacciatori.",
+    "playerdied": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nI rivali hanno sterminato tutta la tua tribù, e così hanno vinto anche la caccia.\n\nA rigor di logica hai perso. Ma che importa la logica ai morti..."
+  }
+}

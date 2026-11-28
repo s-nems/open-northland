@@ -68,6 +68,7 @@ describe('admin tool catalogue', () => {
     expect(catalogue.groups.map((group) => group.id)).toEqual([
       'people',
       'soldiers',
+      'heroes',
       'creatures',
       'animals',
       'vehicles',

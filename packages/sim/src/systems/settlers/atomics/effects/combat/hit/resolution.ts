@@ -6,8 +6,6 @@ import {
   HOUSE_BEHAVIOUR,
   hasAnimalFlag,
   hasHouseBehaviour,
-  hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   ownerOf,
   Person,
   Position,
@@ -23,6 +21,7 @@ import type { Fixed } from '../../../../../../core/fixed.js';
 import type { Entity, World } from '../../../../../../ecs/world.js';
 import { deckShipOf } from '../../../../../conflict/deck-archers.js';
 import { raiseHitAlarm } from '../../../../../conflict/hit-alarm.js';
+import { isInvulnerableHuman } from '../../../../../conflict/invulnerable.js';
 import { noteOffence } from '../../../../../conflict/offenders.js';
 import { combatTargetNode } from '../../../../../conflict/target-node.js';
 import { isStructureTarget } from '../../../../../conflict/targeting.js';
@@ -186,7 +185,7 @@ export function resolveCombatHit(
   // A blow counts as damaging by its damage value, so an overkill still earns fight experience. Original
   // behavior: a blow that does no damage is silent, earns nothing and is no attack on the victim's side.
   const dealtDamage = damage > 0;
-  const dealt = shieldedByScript(world, target) ? 0 : Math.max(0, damage);
+  const dealt = shielded(world, ctx, target) ? 0 : Math.max(0, damage);
   const identity = world.tryGet(target, Settler);
   const wound: HitDamage = {
     damage: Math.min(pool.hitpoints, dealt),
@@ -270,11 +269,11 @@ function meleeClipTicks(world: World, ctx: SystemContext, attacker: Entity): num
   return identity === undefined ? 0 : attackClipTiming(ctx.content, identity).length;
 }
 
-/** Whether a script or the map has made this target unharmable - a human's invulnerable bit, a house's
- *  indestructible one or an animal's no-damage flag. */
-function shieldedByScript(world: World, target: Entity): boolean {
+/** Whether this target is unharmable - an invulnerable human, a house's indestructible bit or an animal's
+ *  no-damage flag. */
+function shielded(world: World, ctx: SystemContext, target: Entity): boolean {
   return (
-    hasMissionBehaviour(world, target, MISSION_BEHAVIOUR.INVULNERABLE) ||
+    isInvulnerableHuman(world, ctx.content, target) ||
     hasHouseBehaviour(world, target, HOUSE_BEHAVIOUR.INDESTRUCTIBLE) ||
     hasAnimalFlag(world, target, ANIMAL_FLAG.TAKES_NO_DAMAGE)
   );

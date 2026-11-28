@@ -57,7 +57,7 @@ export function createTradeSection(
   const route = element('div', 'on-trade-route');
   route.append(stops.element, joint);
   const ship = createTradeShipRow(deps.actions, current);
-  const lines = createTradeTransfers(deps, onConfigure);
+  const lines = createTradeTransfers(deps.icons, onConfigure);
   const agreement = createTradeAgreement(deps, current);
   const root = element('div', '');
   root.append(title.element, route, ship.element, lines.element, agreement.element);
@@ -123,6 +123,10 @@ export function createTradeSection(
     unfit: () => lines.uncap(),
     fit(overflow): void {
       if (!open) return;
+      if (body.own && transfers === 0) {
+        if (overflow > 0) lines.cap({ lines: 0, more: 0 });
+        return;
+      }
       const fit = body.own ? fitTransferLines(transfers, overflow, lines.lineHeight()) : null;
       if (fit !== null) {
         lines.cap(fit);

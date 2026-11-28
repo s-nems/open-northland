@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_201_special_coop",
+  "basis": {
+    "lang": "ger",
+    "digest": "568337d47d3f8a8acc42217cefe091452f18a7e1868ae9c359e00375d2e3deff"
+  },
+  "strings": {
+    "0": "STURM"
+  },
+  "briefings": {}
+}

@@ -162,7 +162,7 @@ export async function importCulturesLocalization(options: ImportOptions): Promis
   const textRoot = join(options.source, ...TEXT_DIR);
   const pack = await readPackText(options.dataRoot);
   const corrections = await readGermanCorrections(options.corrections, options.translations);
-  const maps = await importMaps(options.source, await pack.maps(), corrections);
+  const maps = await importMaps(options.source, await pack.maps(), corrections, options.translations);
   const files: OverlayFile[] = [...maps.files];
   const tables: TableResult[] = [];
   for (const table of OBJECT_OVERLAY_TABLES)

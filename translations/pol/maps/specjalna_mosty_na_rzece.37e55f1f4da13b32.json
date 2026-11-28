@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_mosty_na_rzece",
+  "basis": {
+    "lang": "pol",
+    "digest": "6339915d696e1946c7b758e06a7340d3fc68a246b43b18c4bd280f18125e0795"
+  },
+  "strings": {
+    "0": "MOSTY NA RZECE"
+  },
+  "briefings": {}
+}

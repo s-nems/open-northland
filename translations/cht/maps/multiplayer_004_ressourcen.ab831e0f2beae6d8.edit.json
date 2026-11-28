@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "f23be3545d7d4ee3e5fa41ed7bdc8ec61f497d0c63c968eb0ee50f4f773bd9d9"
+  },
+  "strings": {
+    "0": "侷促之地",
+    "90100": "經濟"
+  },
+  "briefings": {}
+}

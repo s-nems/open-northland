@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "0959fe02e81ac763ade0242bca639663c46bc11ef90154428cfbd806ad44806a"
+  },
+  "strings": {
+    "0": "梦幻岛",
+    "90100": "经济"
+  },
+  "briefings": {}
+}

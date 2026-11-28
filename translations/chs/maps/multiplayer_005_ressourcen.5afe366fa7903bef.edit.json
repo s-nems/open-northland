@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "a15ec201a1c8d3e11d406e9e8cbbeb4a97a5e8074e3af85460bc8a1d9850cf43"
+  },
+  "strings": {
+    "0": "岛屿霸权",
+    "90100": "经济"
+  },
+  "briefings": {}
+}

@@ -242,7 +242,7 @@ export const chsGame = {
     tribute: '贡品',
     trade: '贸易',
     tradeAttachHouseHint:
-      '点击后选择一座高亮的建筑。在你自己的聚落里，商人可在两座存有库存的建筑之间运送任何物资。与其他民族往来时，只在有交易报价的建筑交易。',
+      '点击后选择一座高亮的建筑。在你自己的聚落里，商人在两座存有库存的建筑之间运送贸易窗口中标记的物资。与其他民族往来时，只在有交易报价的建筑交易。',
     tradeDetachHouse: '将这座建筑移出路线',
     tradeForeignHouse: '{house}（玩家 {player}）',
     tradeOffer: '你付出 {giveAmount} {give}，获得 {takeAmount} {take}',
@@ -296,7 +296,8 @@ export const chsGame = {
     quitConfirmNo: '继续游戏',
     playAgain: '再玩一次',
     playAgainConfirm: '从头重新开始这张地图？未保存的进度将会丢失。',
-    playAgainMainMapConfirm: '返回主地图并从头重新开始？未保存的进度将会丢失。',
+    playAgainSubMissionConfirm:
+      '从头重新开始这张地图？上一个任务将保持你离开时的状态。未保存的进度将会丢失。',
     closeMenu: '关闭',
     saveGame: '保存游戏',
     loadGame: '载入游戏',
@@ -405,6 +406,8 @@ export const chsGame = {
     },
     dismiss: '关闭',
     speedShortfall: '游戏以 {delivered} 运行，而非 {requested}',
+    replayMismatch: '回放在第 {tick} 刻与其录制内容出现分歧。',
+
     simStalled: '模拟已有 {seconds} 秒没有响应。',
     crashTitle: '游戏发生错误',
     crashHint: '请下载报告并附在你的错误报告中。',
@@ -768,6 +771,8 @@ export const chsGame = {
         many: '还有 {count} 项调运',
       },
       tradeMoreTransfersTooltip: '贸易窗口列出所有调运',
+      tradeNoTransfers: '在贸易窗口中标记货物，否则商人什么也不运',
+      tradeNoTransfersTooltip: '打开贸易窗口',
       agreement: '报价',
       agreementTooltip: '卖出 {giveAmount} × {give}，换得 {takeAmount} × {take}',
       agreementDrop: '点击：放弃此报价',
@@ -1398,7 +1403,7 @@ export const chsGame = {
       births: '生育',
       birthsTip: '先生女儿，再生儿子。由有住所的已婚妇女生育。',
       military: '军事',
-      militaryTip: '只有没有职业的男人会去兵营，未婚者优先。不会从工作中抽调任何人。',
+      militaryTip: '只有没有职业的未婚男人会去兵营。不会从工作中抽调任何人。',
       equipment: '装备',
       equipmentTip: '成年男人可以领取，士兵也一样。工具只发给从事职业工作的人。',
       work: '工作',
@@ -1582,6 +1587,15 @@ export const chsGame = {
           },
           endless: '等待徒手士兵或空闲男人',
           tip: '徒手士兵可及范围内有此类武器时，先武装他。没有这样的士兵时，没有职业也没有差事的成年男人会去兵营。',
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: '{count} 个在等待新兵的武器',
+            few: '{count} 个在等待新兵的武器',
+            many: '{count} 个在等待新兵的武器',
+          },
+          endless: '等待新兵的武器',
+          tip: '兵营可及范围内的仓库里，除了新兵已在等待的武器外，没有更多此类武器时，不会有人去兵营。制造武器，或把武器搬到离兵营更近的地方。',
         },
       },
       outOfStock: '库存中没有。物资到货后命令会重新生效。',
@@ -1797,6 +1811,7 @@ export const chsGame = {
     groups: {
       people: '人物',
       soldiers: '士兵',
+      heroes: '英雄',
       creatures: '怪物',
       animals: '野生动物',
       vehicles: '载具',
@@ -1808,6 +1823,8 @@ export const chsGame = {
     notes: {
       people: '孩子会像在聚落中出生的孩子一样长大。',
       soldiers: '武器决定士兵的兵种；武器和护甲会放进他的装备。',
+      heroes:
+        '每位英雄都保持战役中的部族和形象，无论归谁所有。只有在游戏开始时已开启调试工具，他们的图形才会载入。',
       creatures:
         '怪物用天生的武器作战，因此护甲对它们无效。只有在游戏开始时已开启调试工具，它们的图形才会载入。',
       animals: '兽群没有所有者；其规模和分布取决于物种数据。',
@@ -1818,6 +1835,7 @@ export const chsGame = {
     standingPalisade: '已建成的木栅栏',
     standingRoad: '已建成的道路',
     standingBuilding: '已建成的建筑：{name}',
+    heroYkol: 'Ykol',
     soldier: '士兵',
     weapon: '武器',
     weaponNone: '赤手空拳',
@@ -1849,6 +1867,7 @@ export const chsGame = {
     healthPercent: '目标生命值百分比',
     sections: {
       rules: '规则',
+      invulnerable: '无敌',
       visibility: '可见性',
       time: '时间',
       view: '视图',
@@ -1857,6 +1876,8 @@ export const chsGame = {
     needsHint: '饥饿、疲劳、信仰和娱乐。关闭后，测试途中不会有人挨饿。',
     bioGround: '水井和蜂房可建在任何地方',
     bioGroundHint: '取消水井或蜂房必须建在草地上的限制。其他建造规则仍然适用。',
+    invulnerableHint:
+      '该玩家的人员不会因攻击、箭矢或饥饿而损失生命，野兽也会无视他们。之后加入的人同样适用。载具和建筑仍可被摧毁。',
     fogMap: '地图',
     fogModes: {
       off: '已揭示',

@@ -30,6 +30,7 @@ import {
   DEFAULT_SOLDIER_WEAPON,
   type GoodEntry,
   goodDropCommand,
+  heroSpawnCommand,
   personSpawnCommand,
   SOLDIER_WEAPONS,
   soldierSpawnCommand,
@@ -86,6 +87,8 @@ export interface AdminDebugDeps {
   readonly vehicles?: readonly VehicleEntry[];
   /** The sim's live needs rule. */
   readonly needsEnabled?: () => boolean;
+  /** Whether the sim keeps `player`'s people unharmable. */
+  readonly seatInvulnerable?: (player: number) => boolean;
   /** The sim's live waiver of the grass wells and hives stand on. */
   readonly bioGroundWaived?: () => boolean;
   /** The sim's live fog mode. Absent hides the visibility settings. */
@@ -159,6 +162,10 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
   // The rules as last requested: a command applies next tick, so the sim's read lags a click.
   let needs = deps.needsEnabled?.() ?? true;
   let bioGround = deps.bioGroundWaived?.() ?? false;
+  const owners = adminOwners(deps.seats ?? [], seatColourOf, labels.player);
+  const invulnerableNow = (): Set<number> =>
+    new Set(owners.flatMap(({ player: p }) => (deps.seatInvulnerable?.(p) === true ? [p] : [])));
+  let invulnerable = invulnerableNow();
   let fog: FogSettings | null = fogSettings(deps.fogMode?.() ?? FOG_MODE.OFF);
 
   // A held spawn press keeps dropping at the pointer, following it, until the button comes up.
@@ -171,6 +178,7 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
 
   const worldState = (): AdminWorldState => ({
     needs,
+    invulnerable,
     bioGround,
     fog: deps.fogMode === undefined ? null : { map: fogMapOf(fog), fogOfWar: fog?.fogOfWar === true },
     geometry: deps.geometryEnabled(),
@@ -204,7 +212,7 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
   const panel: AdminPanel = createAdminPanel(
     deps.plane,
     {
-      owners: adminOwners(deps.seats ?? [], seatColourOf, labels.player),
+      owners,
       owner: player,
       hitpoints,
       weapons: catalogue.weapons,
@@ -229,6 +237,7 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
         // A scene's own boot toggle, or the HUD's speed buttons, may have moved these since.
         needs = deps.needsEnabled?.() ?? needs;
         bioGround = deps.bioGroundWaived?.() ?? bioGround;
+        invulnerable = invulnerableNow();
         if (deps.fogMode !== undefined) fog = fogSettings(deps.fogMode());
         panel.showWorld(worldState());
       },
@@ -266,6 +275,13 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
       onNeeds: (enabled) => {
         needs = enabled;
         deps.enqueue({ kind: 'setNeedsEnabled', enabled });
+        panel.showWorld(worldState());
+      },
+      onInvulnerable: (seat, enabled) => {
+        invulnerable = new Set(invulnerable);
+        if (enabled) invulnerable.add(seat);
+        else invulnerable.delete(seat);
+        deps.enqueue({ kind: 'debugSetInvulnerable', player: seat, enabled });
         panel.showWorld(worldState());
       },
       onBioGround: (waived) => {
@@ -318,6 +334,10 @@ export function mountAdminDebug(deps: AdminDebugDeps): AdminDebugHandle {
     }
     if (armed.kind === 'creature') {
       deps.enqueue(creatureSpawnCommand(armed.preset, { player, hitpoints, x: col, y: row }));
+      return;
+    }
+    if (armed.kind === 'hero') {
+      deps.enqueue(heroSpawnCommand(armed.preset, { player, hitpoints, x: col, y: row, goods: spawnGoods }));
       return;
     }
     const person = { player, tribe: deps.seatTribeOf(player), hitpoints, x: col, y: row };

@@ -41,7 +41,7 @@ export interface LiveGameSettingsDeps {
 }
 
 /** The search params the settings page rewrites in play, so a reload or a restart keeps the change. */
-export const LIVE_SETTING_PARAMS = ['lang', 'sound'] as const;
+const LIVE_SETTING_PARAMS = ['lang', 'sound'] as const;
 type LiveSettingParam = (typeof LIVE_SETTING_PARAMS)[number];
 
 export interface LiveGameSettings {

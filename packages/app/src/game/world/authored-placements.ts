@@ -2,10 +2,16 @@ import {
   BUILDING_KIND,
   type MapHumanName,
   type MapHumanPalette,
+  NO_PEOPLE_TRIBE,
   type TerrainMapFile,
 } from '@open-northland/data';
 import { components, type TerrainMap } from '@open-northland/sim';
+import { JOB_IDLE } from '../../catalog/jobs.js';
 import { type AuthoredBuildingGraphics, type AuthoredJoinRows, contentJoins } from './content-joins.js';
+
+function isBlankName(name: string): boolean {
+  return name.trim() === '';
+}
 
 function anchorKey(hx: number, hy: number): string {
   return `${hx},${hy}`;
@@ -228,8 +234,10 @@ export function resolveAuthoredPlacements(
     else recipes.push(recipe);
   }
   for (const h of entities.humans) {
-    const authoredJob = joins.job(h.role);
-    const authoredTribe = joins.tribe(h.tribe);
+    // A blank tribe and job is a map's hidden man; any other unknown name is dropped (docs/formats/MISSIONS.md).
+    const placeholder = isBlankName(h.tribe) && isBlankName(h.role);
+    const authoredJob = placeholder ? JOB_IDLE : joins.job(h.role);
+    const authoredTribe = placeholder ? NO_PEOPLE_TRIBE : joins.tribe(h.tribe);
     if (authoredJob === undefined || authoredTribe === undefined || !inBounds(h.hx, h.hy)) {
       skipped++;
       continue;

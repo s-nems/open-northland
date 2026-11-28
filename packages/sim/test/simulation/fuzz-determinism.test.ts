@@ -541,7 +541,7 @@ function nextCommand(rng: Rng): Command {
   const y = rng.int(NODE_H);
   // Every roll is an explicit case, so a modulus that drifts past the case list throws below instead
   // of silently dropping a command kind from the stream.
-  const roll = rng.int(86);
+  const roll = rng.int(87);
   switch (roll) {
     case 31:
       // An AI-seat flip: valid players (the AiControl carrier created/updated/destroyed - the
@@ -1257,6 +1257,10 @@ function nextCommand(rng: Rng): Command {
       // The paper ban: a ban takes every held paper but a headquarters one mid-stream and makes later
       // grants and chest papers drop; a lift lets them land again.
       return { kind: 'setPapersEnabled', enabled: rng.int(2) === 0 };
+    case 86:
+      // The debug seat shield: blows, starvation and wild victim searches read it mid-stream; an
+      // out-of-range seat is the skip path.
+      return { kind: 'debugSetInvulnerable', player: pick(rng, OWNERS), enabled: rng.int(2) === 0 };
     default:
       throw new Error(`fuzz roll ${roll} has no case: widen the switch or the modulus above`);
   }

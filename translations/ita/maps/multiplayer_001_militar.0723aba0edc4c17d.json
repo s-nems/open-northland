@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "0174c6c5a3e195007ba835b22d73cbe234677529981454d3e96f43bf95b6dc73"
+  },
+  "strings": {
+    "0": "TERRE SCONFINATE",
+    "1": "4 tribù vichinghe si contendono il dominio di questo vasto regno.",
+    "2": "Vince l'ultima tribù rimasta in piedi...",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Militare"
+  },
+  "briefings": {
+    "header": "\nTERRE SCONFINATE\n",
+    "begin_00": "È l'alba di una nuova era. I Vichinghi si sono stabiliti in una grande valle, che diventerà la loro nuova casa. Qui c'è spazio per tutti, e nessuno deve temere di restare senza risorse. \n\nLe tribù vichinghe vivono in pace l'una accanto all'altra, e non dovrebbe esserci alcun motivo di farsi la guerra...\n\nMa la realtà è ben diversa, quindi va' e combatti!"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_special_coop",
+  "basis": {
+    "lang": "pol",
+    "digest": "dec58e61e953329f271d3ecc693f75940860cde6cc41131f186574e5c93d079c"
+  },
+  "strings": {
+    "0": "合作",
+    "90100": "合作"
+  },
+  "briefings": {}
+}

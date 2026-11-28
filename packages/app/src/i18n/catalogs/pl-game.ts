@@ -242,7 +242,7 @@ export const plGame = {
     tribute: 'Trybut',
     trade: 'Handel',
     tradeAttachHouseHint:
-      'Kliknij, a potem wskaż podświetlony dom. We własnej osadzie kupiec wozi dowolne towary między dwoma domami z zapasami. U innego plemienia handluje tylko w domu z ofertami handlowymi.',
+      'Kliknij, a potem wskaż podświetlony dom. We własnej osadzie kupiec wozi między dwoma domami z zapasami towary oznaczone w oknie handlu. U innego plemienia handluje tylko w domu z ofertami handlowymi.',
     tradeDetachHouse: 'Zdejmij ten dom z trasy',
     tradeForeignHouse: '{house} (gracz {player})',
     tradeOffer: 'Oferujesz {giveAmount} {give}, dostajesz {takeAmount} {take}',
@@ -298,7 +298,8 @@ export const plGame = {
     quitConfirmNo: 'Graj dalej',
     playAgain: 'Zagraj ponownie',
     playAgainConfirm: 'Zacząć tę mapę od początku? Niezapisany postęp przepadnie.',
-    playAgainMainMapConfirm: 'Wrócić na mapę główną i zacząć ją od początku? Niezapisany postęp przepadnie.',
+    playAgainSubMissionConfirm:
+      'Zacząć tę mapę od początku? Poprzednia misja zostaje taka, jak w chwili wyjścia z niej. Niezapisany postęp przepadnie.',
     closeMenu: 'Zamknij',
     saveGame: 'Zapisz grę',
     loadGame: 'Wczytaj grę',
@@ -410,6 +411,8 @@ export const plGame = {
     },
     dismiss: 'Zamknij',
     speedShortfall: 'Gra działa w tempie {delivered} zamiast {requested}',
+    replayMismatch: 'Powtórka rozeszła się z nagraniem przy ticku {tick}.',
+
     simStalled: 'Symulacja nie odpowiada od {seconds} s.',
     crashTitle: 'Gra napotkała błąd',
     crashHint: 'Pobierz raport i załącz go do zgłoszenia błędu.',
@@ -780,6 +783,8 @@ export const plGame = {
         many: 'jeszcze {count} przewozów',
       },
       tradeMoreTransfersTooltip: 'Okno handlu pokazuje wszystkie przewozy',
+      tradeNoTransfers: 'Oznacz towar w oknie handlu, inaczej kupiec nic nie wozi',
+      tradeNoTransfersTooltip: 'Otwórz okno handlu',
       agreement: 'Oferta',
       agreementTooltip: 'Sprzedaj {giveAmount} × {give}, otrzymaj {takeAmount} × {take}',
       agreementDrop: 'kliknij: zrezygnuj z oferty',
@@ -1410,8 +1415,7 @@ export const plGame = {
       births: 'Narodziny',
       birthsTip: 'Najpierw córki, potem synowie. Rodzi mężatka, która ma dom.',
       military: 'Wojsko',
-      militaryTip:
-        'Do koszar idą tylko mężczyźni bez zawodu, najpierw nieżonaci. Nikt nie jest zabierany z pracy.',
+      militaryTip: 'Do koszar idą tylko nieżonaci mężczyźni bez zawodu. Nikt nie jest zabierany z pracy.',
       equipment: 'Dodatki',
       equipmentTip:
         'Dostają dorośli mężczyźni, także żołnierze. Narzędzia tylko ci, którzy pracują w zawodzie.',
@@ -1601,6 +1605,15 @@ export const plGame = {
           },
           endless: 'czeka na żołnierzy bez broni lub wolnych mężczyzn',
           tip: 'Najpierw broń dostaje żołnierz bez broni, gdy broń tej klasy jest w jego zasięgu. Gdy takiego nie ma, do koszar idzie dorosły mężczyzna bez zawodu i bez zajęcia.',
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: '{count} czeka na broń dla rekruta',
+            few: '{count} czekają na broń dla rekrutów',
+            many: '{count} czeka na broń dla rekrutów',
+          },
+          endless: 'czeka na broń dla rekrutów',
+          tip: 'Nikt nie idzie do koszar, dopóki magazyn w zasięgu koszar nie ma broni tej klasy ponad tę, na którą czekają już rekruci. Zrób broń albo przenieś ją bliżej koszar.',
         },
       },
       outOfStock: 'Brak w magazynie. Polecenie zadziała, gdy towar się pojawi.',
@@ -1830,6 +1843,7 @@ export const plGame = {
     groups: {
       people: 'Ludzie',
       soldiers: 'Żołnierze',
+      heroes: 'Bohaterowie',
       creatures: 'Potwory',
       animals: 'Zwierzęta',
       vehicles: 'Wehikuły',
@@ -1841,6 +1855,8 @@ export const plGame = {
     notes: {
       people: 'Dziecko dorasta tak jak urodzone w osadzie.',
       soldiers: 'Broń decyduje o rodzaju żołnierza; broń i pancerz trafiają do jego wyposażenia.',
+      heroes:
+        'Każdy bohater ma swoje plemię i postać z kampanii, niezależnie od właściciela. Ich grafika wczytuje się tylko wtedy, gdy narzędzia debugowania były włączone przy starcie gry.',
       creatures:
         'Potwory walczą naturalną bronią, więc pancerz ich nie dotyczy. Ich grafika wczytuje się tylko wtedy, gdy narzędzia debugowania były włączone przy starcie gry.',
       animals: 'Stado nie ma właściciela; jego liczebność i rozrzut biorą się z danych gatunku.',
@@ -1851,6 +1867,7 @@ export const plGame = {
     standingPalisade: 'Gotowa palisada',
     standingRoad: 'Gotowa droga',
     standingBuilding: 'Gotowy budynek: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Żołnierz',
     weapon: 'Broń',
     weaponNone: 'Bez broni',
@@ -1882,6 +1899,7 @@ export const plGame = {
     healthPercent: 'Zdrowie celu w procentach',
     sections: {
       rules: 'Zasady',
+      invulnerable: 'Nieśmiertelność',
       visibility: 'Widoczność',
       time: 'Czas',
       view: 'Widok',
@@ -1890,6 +1908,8 @@ export const plGame = {
     needsHint: 'Głód, zmęczenie, wiara i rozrywka. Wyłączone - nikt nie głoduje w trakcie testu.',
     bioGround: 'Studnie i pasieki wszędzie',
     bioGroundHint: 'Wyłącza wymóg trawy pod studnią i pasieką. Reszta zasad budowy obowiązuje.',
+    invulnerableHint:
+      'Ludzie gracza nie tracą zdrowia od ciosów, strzał ani głodu, a dzikie zwierzęta ich omijają. Dotyczy też tych, którzy dojdą później. Wehikuły i budynki zostają zniszczalne.',
     fogMap: 'Mapa',
     fogModes: {
       off: 'Odkryta',

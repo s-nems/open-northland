@@ -2,9 +2,12 @@ export {
   MAP_ADDITIONS_FILE,
   MAP_ADDITIONS_VERSION,
   MapAdditionsFile,
+  MapAuthor,
   MapObject,
   MapObjectEdit,
   MapRoomDefaults,
+  ORIGINAL_GAMES,
+  OriginalGame,
 } from './additions.js';
 export {
   assertMapModulesFitMap,

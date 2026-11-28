@@ -31,6 +31,7 @@ import {
   audienceLacking,
   audienceWith,
   birthNotes,
+  classWeaponStock,
   counterFace,
   counterFromFace,
   counterRange,
@@ -47,7 +48,6 @@ import {
   sameCounter,
   sameGear,
   trainingNotes,
-  weaponStocked,
 } from './model.js';
 
 type CounterKind = components.AssistantCounterKind;
@@ -144,6 +144,7 @@ const NOTE_GLYPH: Readonly<Record<StatusNoteKey, string>> = {
   needsWeapon: GLYPH.blade,
   needsMen: GLYPH.addPerson,
   needsSoldierOrMan: GLYPH.addPerson,
+  needsRecruitWeapon: GLYPH.blade,
 };
 /** Iron tools before wooden ones, as the assistant hands them out. */
 const GEAR_ORDER: readonly GiveSwitchId[] = ['giveBoots', 'giveIronTools', 'giveWoodenTools'];
@@ -446,18 +447,18 @@ export function createAssistantWindow(deps: AssistantWindowDeps): AssistantWindo
       trainingNotes(counterNow('trainSoldiers'), {
         drilling: bookings.drilling.trainSoldiers,
         arming: 0,
-        weaponStocked: null,
+        weaponStock: null,
       }),
     ),
   );
   for (const spec of CLASS_SPECS) {
     const { art, count } = goodArt(spec.weapon, ROW_ICON_PX);
-    const stocked = (): boolean => weaponStocked(gearNow('weapons', spec.kind), stockOfType);
+    const weaponStock = (): number => classWeaponStock(gearNow('weapons', spec.kind), stockOfType);
     const row = counterRow(spec.kind, art, () =>
       trainingNotes(counterNow(spec.kind), {
         drilling: bookings.drilling[spec.kind],
         arming: bookings.arming[spec.kind],
-        weaponStocked: stocked(),
+        weaponStock: weaponStock(),
       }),
     );
     for (const kind of GEAR_KINDS) {
@@ -475,11 +476,7 @@ export function createAssistantWindow(deps: AssistantWindowDeps): AssistantWindo
     }
     // The row's tag counts every weapon the class may still take.
     updates.push(() => {
-      const line = gearNow('weapons', spec.kind);
-      const amount = line.order.reduce(
-        (sum, good) => sum + (line.off.includes(good) ? 0 : stockOfType(good)),
-        0,
-      );
+      const amount = weaponStock();
       showStock(count, amount, counterFace(counterNow(spec.kind)) > 0 && amount === 0);
     });
     orders.append(row);

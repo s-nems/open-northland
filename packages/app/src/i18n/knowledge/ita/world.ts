@@ -678,7 +678,7 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
-          p: "I [[job:druid|druidi]] portano da soli l'olio ai templi entro i loro [[article:roads|cartelli]]. Può portarlo anche un [[job:carrier|trasportatore]] assegnato al tempio o un [[job:trader|mercante]]. Un tempio nuovo parte con l'olio del suo costo di costruzione. Senza olio, o se è danneggiato, il suo bagliore e il suo fuoco si spengono. Puoi anche spegnere tu il fuoco nel pannello del tempio: conserva allora l'olio e non benedice nessuno finché non lo riaccendi.",
+          p: "I [[job:druid|druidi]] portano da soli l'olio ai templi entro i loro [[article:roads|cartelli]], tranne a quelli con un [[job:carrier|trasportatore]] assegnato: lì lo porta lui. Può portarlo anche un [[job:trader|mercante]]. Un tempio nuovo parte con l'olio del suo costo di costruzione. Senza olio, o se è danneggiato, il suo bagliore e il suo fuoco si spengono. Puoi anche spegnere tu il fuoco nel pannello del tempio: conserva allora l'olio e non benedice nessuno finché non lo riaccendi.",
         },
       ],
       see: ['article:needs', 'article:health', 'building:work_temple', 'good:holy_oil'],

@@ -41,7 +41,7 @@ describe('a running colony', () => {
     const sim = colonyWorld(SEED, huntingColonyContent());
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('setup: no terrain');
-    addFishSwarms(sim.world, terrain, [{ ...EAST_FISH_AT, count: FISH_IN_SWARM, continent: 0 }]);
+    addFishSwarms(sim.world, terrain, [{ ...EAST_FISH_AT, count: FISH_IN_SWARM }]);
     stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
     mooredShip(sim);
     stepUntil(sim, SCOUT_DUE_TICKS, () => colonyState(sim)?.phase === 'fittingOut');

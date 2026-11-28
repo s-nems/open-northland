@@ -148,9 +148,8 @@ interface PlaceBuildingFields {
 
 /** The `placeBuilding` options only trusted authored setup may set. */
 interface AuthoredPlaceBuildingFields {
-  /** Skip the tech + ground-collision gates and place as-is, for map-authored imports (a decoded map's
-   *  `sethouse` records): the original loads a map's houses verbatim, never re-validating them against
-   *  the interactive placement rule. */
+  /** Skip the tech + ground-collision gates, for map-authored imports (a decoded map's `sethouse`
+   *  records) and a script's house. Only an anchor or door on open water still refuses the house. */
   readonly force?: boolean;
   /** Skip only the tech gate; the ground rule still decides (the admin tools' finished building). */
   readonly ignoreTechnology?: boolean;

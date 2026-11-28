@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_mosty_na_rzece",
+  "basis": {
+    "lang": "ger",
+    "digest": "a078000745bd69609e00219e31ca0c096996f3790a3ac0f2d7fb41d0c8576735"
+  },
+  "strings": {
+    "0": "DIE BRÜCKEN AM FLUSS"
+  },
+  "briefings": {}
+}

@@ -121,8 +121,8 @@ export function newWorldSim(
 
 /**
  * Authored signposts are assembled before tick zero; other placements enqueue in list order. Buildings are
- * forced because both callers place fixture state that loads as-is, exactly as the original loads a
- * scenario map; the tech and collision gates govern the player's interactive placements instead.
+ * forced past the tech and collision gates of the player's interactive placements, as the original loads
+ * a scenario map; a house on open water is still refused.
  *
  * The list holds every building and vehicle before any human, which is what lets a settler's authored
  * home, workplace and seat resolve to something standing as it spawns.

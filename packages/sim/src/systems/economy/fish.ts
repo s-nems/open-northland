@@ -54,12 +54,18 @@ export function addFishSwarms(
     world.add(e, Position, positionOfNode(input.hx, input.hy));
     world.add(e, FishSwarm, {
       count: Math.min(input.count, MAX_FISH_PER_SWARM),
-      continent: input.continent,
+      continent: waterKeyAt(terrain, water),
       shore: nearestShore(terrain, water),
     });
     added.push(e);
   }
   return added;
+}
+
+/** The water a swarm on `node` belongs to: the map's continent number there, or the node's static
+ *  connectivity label on a map without a continent lane. */
+function waterKeyAt(terrain: TerrainGraph, node: NodeId): number {
+  return terrain.waterContinents?.[node] ?? terrain.componentOf(node);
 }
 
 /**

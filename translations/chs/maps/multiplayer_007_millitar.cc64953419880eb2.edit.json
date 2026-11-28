@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_millitar",
+  "basis": {
+    "lang": "pol",
+    "digest": "92dbe8a0581a10d60d08ddb212fc278208f2dff751346cc9ff19c39f6f9527e4"
+  },
+  "strings": {
+    "0": "不合作",
+    "90100": "军事"
+  },
+  "briefings": {}
+}

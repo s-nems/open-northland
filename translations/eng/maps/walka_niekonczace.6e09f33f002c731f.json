@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "walka_niekonczace",
+  "basis": {
+    "lang": "eng",
+    "digest": "7a1a6af7b469459c3222004074eb1704e911c0599103cf5596d808d4e9f2ae8b"
+  },
+  "strings": {
+    "0": "NEVER-ENDING RESOURCES"
+  },
+  "briefings": {}
+}

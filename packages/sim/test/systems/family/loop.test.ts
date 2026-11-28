@@ -295,7 +295,7 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
     // ── Marry: the woman seeks; the pair walks together, kisses, and carries mirrored Marriages.
     sim.enqueueSetup({ kind: 'marry', entity: woman() });
-    // The ceremony fires only from ADJACENT lattice nodes (nodesAdjacent, Chebyshev 1): catch it
+    // The ceremony fires only from neighbouring lattice nodes (nodesAdjacent): catch it
     // mid-kiss on this straight-row approach and pin the range - a pair one full cell apart along a
     // row (2 nodes) must take the extra hop before kissing, never kiss across the gap.
     const kissRunning = (e: Entity): boolean => {

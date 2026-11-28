@@ -244,7 +244,7 @@ export const itGame = {
     tribute: 'Tributo',
     trade: 'Commercio',
     tradeAttachHouseHint:
-      "Fai clic, poi scegli un edificio illuminato. Nel tuo insediamento un mercante trasporta qualsiasi merce tra due edifici con scorte. Con un'altra tribù commercia solo in un edificio con offerte di commercio.",
+      "Fai clic, poi scegli un edificio illuminato. Nel tuo insediamento un mercante trasporta le merci segnate nella finestra del commercio tra due edifici con scorte. Con un'altra tribù commercia solo in un edificio con offerte di commercio.",
     tradeDetachHouse: 'Togli questo edificio dal percorso',
     tradeForeignHouse: '{house} (giocatore {player})',
     tradeOffer: 'Dai {giveAmount} {give}, ricevi {takeAmount} {take}',
@@ -302,8 +302,8 @@ export const itGame = {
     quitConfirmNo: 'Continua a giocare',
     playAgain: 'Gioca di nuovo',
     playAgainConfirm: "Ricominciare questa mappa dall'inizio? I progressi non salvati andranno persi.",
-    playAgainMainMapConfirm:
-      "Tornare alla mappa principale e ricominciarla dall'inizio? I progressi non salvati andranno persi.",
+    playAgainSubMissionConfirm:
+      "Ricominciare questa mappa dall'inizio? La missione precedente resta com'era quando l'hai lasciata. I progressi non salvati andranno persi.",
     closeMenu: 'Chiudi',
     saveGame: 'Salva partita',
     loadGame: 'Carica partita',
@@ -417,6 +417,8 @@ export const itGame = {
     },
     dismiss: 'Chiudi',
     speedShortfall: 'Il gioco va a {delivered} invece di {requested}',
+    replayMismatch: 'Il replay si è discostato dalla sua registrazione al tick {tick}.',
+
     simStalled: 'La simulazione non risponde da {seconds} s.',
     crashTitle: 'Il gioco ha incontrato un errore',
     crashHint: 'Scarica il rapporto e allegalo alla tua segnalazione di bug.',
@@ -802,6 +804,9 @@ export const itGame = {
         many: '{count} altri trasferimenti',
       },
       tradeMoreTransfersTooltip: 'La finestra del commercio elenca tutti i trasferimenti',
+      tradeNoTransfers:
+        'Segna una merce nella finestra del commercio, altrimenti il mercante non trasporta nulla',
+      tradeNoTransfersTooltip: 'Apri la finestra del commercio',
       agreement: 'Offerta',
       agreementTooltip: 'Vendi {giveAmount} × {give}, ricevi {takeAmount} × {take}',
       agreementDrop: "clic: rinuncia all'offerta",
@@ -1447,7 +1452,7 @@ export const itGame = {
       birthsTip: 'Prima le figlie, poi i figli. Partorisce una donna sposata che ha una casa.',
       military: 'Militare',
       militaryTip:
-        'In caserma vanno solo gli uomini senza professione, prima i celibi. Nessuno viene tolto dal lavoro.',
+        'In caserma vanno solo gli uomini celibi senza professione. Nessuno viene tolto dal lavoro.',
       equipment: 'Equipaggiamento',
       equipmentTip:
         'Lo ricevono gli uomini adulti, anche i soldati. Gli attrezzi vanno solo a chi lavora in una professione.',
@@ -1644,6 +1649,15 @@ export const itGame = {
           },
           endless: 'attende soldati disarmati o uomini liberi',
           tip: "Un soldato senza arma viene armato per primo quando un'arma di questa classe è alla sua portata. Se non ce n'è, va in caserma un uomo adulto senza professione e senza incarichi.",
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: "{count} attende un'arma per una recluta",
+            few: '{count} attendono armi per le reclute',
+            many: '{count} attendono armi per le reclute',
+          },
+          endless: 'attende armi per le reclute',
+          tip: "Nessuno va in caserma finché un magazzino alla portata della caserma non ha un'arma di questa classe oltre a quelle che le reclute già attendono. Fabbrica armi o portale più vicino alla caserma.",
         },
       },
       outOfStock: "Esaurito. L'ordine riprende quando arrivano le merci.",
@@ -1862,6 +1876,7 @@ export const itGame = {
     groups: {
       people: 'Persone',
       soldiers: 'Soldati',
+      heroes: 'Eroi',
       creatures: 'Mostri',
       animals: 'Fauna',
       vehicles: 'Veicoli',
@@ -1873,6 +1888,8 @@ export const itGame = {
     notes: {
       people: "Un bambino cresce come uno nato nell'insediamento.",
       soldiers: "L'arma decide il tipo di soldato; arma e armatura vanno nel suo equipaggiamento.",
+      heroes:
+        "Ogni eroe mantiene la tribù e la figura della campagna, chiunque ne sia il proprietario. La loro grafica si carica solo se gli strumenti di debug erano attivi all'avvio della partita.",
       creatures:
         "I mostri combattono con armi naturali, quindi l'armatura non conta. La loro grafica si carica solo se gli strumenti di debug erano attivi all'avvio della partita.",
       animals: 'Un branco non ha proprietario; dimensione e dispersione vengono dai dati della specie.',
@@ -1884,6 +1901,7 @@ export const itGame = {
     standingPalisade: 'Palizzata finita',
     standingRoad: 'Strada finita',
     standingBuilding: 'Edificio finito: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Soldato',
     weapon: 'Arma',
     weaponNone: 'A mani nude',
@@ -1916,6 +1934,7 @@ export const itGame = {
     healthPercent: 'Salute desiderata in percentuale',
     sections: {
       rules: 'Regole',
+      invulnerable: 'Invulnerabilità',
       visibility: 'Visibilità',
       time: 'Tempo',
       view: 'Vista',
@@ -1925,6 +1944,8 @@ export const itGame = {
     bioGround: 'Pozzi e alveari ovunque',
     bioGroundHint:
       "Elimina l'erba su cui deve stare un pozzo o un alveare. Tutte le altre regole di costruzione restano valide.",
+    invulnerableHint:
+      'La gente del giocatore non perde salute per colpi, frecce o fame, e gli animali selvatici la ignorano. Vale anche per chi arriva dopo. Veicoli ed edifici restano distruttibili.',
     fogMap: 'Mappa',
     fogModes: {
       off: 'Rivelata',

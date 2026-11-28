@@ -3,7 +3,7 @@ import { TRADE_SLOT_A, type TradePanelModel } from '../../details-panel/model/in
 import { stockTabLabels } from '../../good-categories.js';
 import type { BuildingHoverModel } from '../../hover-card/model.js';
 import type { GoodIconPainter } from '../good-art.js';
-import { createHouseCardLink, type HoverCard } from '../hover-card.js';
+import { createCardLink, type HoverCard } from '../hover-card.js';
 import { GLYPH, STOCK_TAB_GLYPHS } from '../icons.js';
 import { button, element, setAttribute, setClass, setTip, write } from '../parts/dom.js';
 import { createStockBrowser } from '../parts/stock-browser.js';
@@ -73,7 +73,7 @@ export function createHouseColumn(deps: HouseColumnDeps, slot: number): HouseCol
   portrait.addEventListener('click', () => {
     if (house !== null) deps.centre(house);
   });
-  const card = createHouseCardLink(deps.hoverCard, deps.buildingHover);
+  const card = createCardLink(deps.hoverCard, deps.buildingHover);
   const hover = (event: MouseEvent): void => card.hover(house, event);
   link.addEventListener('mouseenter', hover);
   link.addEventListener('mousemove', hover);

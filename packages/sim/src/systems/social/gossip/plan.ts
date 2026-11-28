@@ -107,11 +107,11 @@ function partnerWay(world: World, ctx: SystemContext, hx: number, hy: number, re
  *  chatting from one node stands inside each other. */
 const CHAT_PARTNER_MIN_DIST_NODES = 1;
 
-/** The idle-chat search covers exactly the adjacent lattice nodes: {@link nodesAdjacent} is Chebyshev 1, so
- *  Manhattan ring 2 is needed to reach the diagonals and the accept filter drops the (2,0) points. */
+/** The idle-chat search covers exactly the {@link nodesAdjacent} nodes: Manhattan ring 2 reaches the two
+ *  across rows a column off, and the accept filter drops the rest of that ring. */
 const CHAT_IDLE_MAX_RING = 2;
 
-/** The Chebyshev reach of {@link nodesAdjacent}, inlined in the idle search to skip its node objects. */
+/** The hexagon distance of {@link nodesAdjacent}, inlined in the idle search to skip its node objects. */
 const ADJACENT_NODES = 1;
 
 /** How far in half-cell nodes an idle settler may wander to a distant partner once its
@@ -450,8 +450,7 @@ export function planGossipIdle(
     const p = world.tryGet(cand, Position);
     return (
       p !== undefined &&
-      Math.abs(nodeHxOfPosition(p.x, p.y) - hx) <= ADJACENT_NODES &&
-      Math.abs(nodeHyOfPosition(p.x, p.y) - hy) <= ADJACENT_NODES &&
+      hexDistanceBetween(hx, hy, nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y)) <= ADJACENT_NODES &&
       idle(cand)
     );
   };

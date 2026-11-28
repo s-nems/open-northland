@@ -6,6 +6,7 @@ import type {
   StaffGroup,
   StaffPerson,
 } from '../../details-panel/model/index.js';
+import { createCardLink } from '../hover-card.js';
 import { FIGURE } from '../icons.js';
 import {
   button,
@@ -59,8 +60,8 @@ const withMakes = (job: string, makes: readonly string[] | undefined): string =>
 
 /** Workers, Residents or Builders: a line per group (a trade's seats, the sheltering crowd, a
  *  family) with a well per person showing it live, and the filled and declared seats on the rule, with
- *  "Release the garrison" beside them on a tower. A press on a person selects it; a press on a trade's
- *  free seat lists who could take it. */
+ *  "Release the garrison" beside them on a tower. A person's well opens the settler's card, as in the
+ *  world; a press on it selects the person, and a press on a trade's free seat lists who could take it. */
 export interface StaffSection {
   readonly element: HTMLElement;
   update(model: BuildingPanelModel): void;
@@ -91,6 +92,13 @@ export function createStaffSection(
   let allWells: FigureWell[] = [];
   let shownWells: StaffWell[][] = [];
   let shownGroups: StaffGroup[] = [];
+  const personCard = createCardLink(deps.hoverCard, deps.settlerHover);
+  /** The well under the cursor, by place: the person in it can change on a tick. */
+  let hovered: { readonly group: number; readonly well: number } | null = null;
+  const personAt = (at: { readonly group: number; readonly well: number } | null): number | null => {
+    const shown = at === null ? undefined : shownWells[at.group]?.[at.well];
+    return shown?.kind === 'person' ? shown.person.entity : null;
+  };
 
   const paintWell = (well: FigureWell, shown: StaffWell, group: StaffGroup): void => {
     const copy = messages().hud.buildingPanel;
@@ -115,12 +123,10 @@ export function createStaffSection(
     }
     setClass(node, 'on-seat-well--empty', person === null);
     setClass(node, 'on-seat-well--more', shown.kind === 'more');
+    // A person shows the card alone; a tip would only cover it.
     const tip =
       person !== null
-        ? formatMessage(copy.person, {
-            name: person.name,
-            job: withMakes(person.job, person.makes ?? group.makes),
-          })
+        ? ''
         : shown.kind === 'more'
           ? formatMessage(copy.morePeople, { count: shown.count })
           : group.jobType !== null
@@ -129,7 +135,16 @@ export function createStaffSection(
               ? copy.freeFamily
               : formatMessage(copy.freeSeat, { group: group.label });
     setTip(node, tip);
-    setAttribute(node, 'aria-label', person?.name ?? tip);
+    setAttribute(
+      node,
+      'aria-label',
+      person === null
+        ? tip
+        : formatMessage(copy.person, {
+            name: person.name,
+            job: withMakes(person.job, person.makes ?? group.makes),
+          }),
+    );
     setDisabled(node, person === null && (shown.kind !== 'seat' || group.jobType === null));
   };
 
@@ -140,6 +155,8 @@ export function createStaffSection(
       const staff = staffOf(model);
       setHidden(root, staff === null);
       if (staff === null) {
+        hovered = null;
+        personCard.update(null);
         for (const well of allWells) showInWell(well, null);
         return;
       }
@@ -173,6 +190,8 @@ export function createStaffSection(
         shape = nextShape;
         lines = [];
         wellNodes = [];
+        // The wells under the cursor are replaced; the next pointer event over one finds it again.
+        hovered = null;
         const nodes = groups.map((_, groupIndex) => {
           const line = element('div', 'on-staff__line');
           const label = element('span', 'on-staff__label');
@@ -184,6 +203,16 @@ export function createStaffSection(
               const jobType = shownGroups[groupIndex]?.jobType ?? null;
               if (shown?.kind === 'person') deps.actions.select(shown.person.entity);
               else if (shown?.kind === 'seat' && jobType !== null) deps.windows.residentsFor(jobType);
+            });
+            const point = (event: MouseEvent): void => {
+              hovered = { group: groupIndex, well: wellIndex };
+              personCard.hover(personAt(hovered), event);
+            };
+            well.node.addEventListener('mouseenter', point);
+            well.node.addEventListener('mousemove', point);
+            well.node.addEventListener('mouseleave', () => {
+              hovered = null;
+              personCard.hover(null, null);
             });
             return well;
           });
@@ -209,6 +238,7 @@ export function createStaffSection(
           if (well !== undefined) paintWell(well, shown, group);
         });
       });
+      personCard.update(personAt(hovered));
     },
   };
 }

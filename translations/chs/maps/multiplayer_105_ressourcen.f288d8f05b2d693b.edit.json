@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_105_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "0487622df8c5a4e18ef82c676533685bcf5fa25a0fa4d05fa3970a64adee158b"
+  },
+  "strings": {
+    "99": "殖民化",
+    "90100": "经济"
+  },
+  "briefings": {}
+}

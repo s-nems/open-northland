@@ -162,6 +162,7 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     if (shown === null) return;
     shown = null;
     peers = NO_PEERS;
+    deps.hoverCard.hide();
     deps.tooltip.hide();
     frame.hide();
   };
@@ -207,6 +208,7 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
     alarm: () => alarm.press(),
     invalidate: () => frame.invalidate(),
     dispose(): void {
+      deps.hoverCard.hide();
       resizes.disconnect();
       frame.dispose();
     },

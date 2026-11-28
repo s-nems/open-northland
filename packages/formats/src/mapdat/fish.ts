@@ -38,7 +38,6 @@ export function decodeFishSwarms(chunk: MapDatChunk): MapFishSwarm[] {
       hx: view.getUint16(offset, true),
       hy: view.getUint16(offset + 2, true),
       count,
-      continent: view.getUint32(offset + 8, true),
     });
   }
   return swarms;

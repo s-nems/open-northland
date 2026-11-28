@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "5a2327b82ab422f14bbe3bfbb2b9b4a0dd1a7adfe414243a2a8fcd9601971207"
+  },
+  "strings": {
+    "0": "L'ISOLA DEI SOGNI",
+    "1": "4 tribù vichinghe si contendono tesori preziosi e lottano per sopravvivere su un'idilliaca isola dei Mari del Sud.",
+    "2": "Colonizza l'isola: qui puoi trovare grandi tesori! Sconfiggi i tuoi avversari!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Militare"
+  },
+  "briefings": {
+    "header": "\nL'ISOLA DEI SOGNI\n",
+    "begin_01": "Una piccola isola idilliaca nel cuore dei Mari del Sud. Quattro tribù vichinghe vi sono sbarcate da poco in cerca di tesori preziosi. \n\nColonizza l'isola e cerca i tesori. Solo il tempo dirà chi dominerà l'isola..."
+  }
+}

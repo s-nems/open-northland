@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import * as mapLoader from '../../../src/content/map/loader.js';
 import * as mapsIndex from '../../../src/content/map/maps-index.js';
-import { mapSubMissionLoader, validateSavedMap } from '../../../src/entries/map/sub-missions.js';
+import {
+  freshSubMission,
+  mapSubMissionLoader,
+  validateSavedMap,
+} from '../../../src/entries/map/sub-missions.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
@@ -60,6 +64,17 @@ describe('map sub-mission worlds', () => {
     const returned = await load({ kind: 'end', mission: 1 }, saved);
     expect(returned).toEqual(parent);
     expect(returned.parent).toBeUndefined();
+  });
+
+  it('restarts a sub-mission as its entry started it, the parent kept as it was frozen', async () => {
+    const parent = parentSave();
+    const child = await mapSubMissionLoader(inputs)(
+      { kind: 'start', campaignId: 0, mapId: 91, mission: 0 },
+      parent,
+    );
+    const childPage = { ...inputs, params: new URLSearchParams('map=child&lang=pl') };
+    const restarted = await freshSubMission(childPage, 'child', child.header.seed, child.parent ?? parent);
+    expect(serializeSaveGame(restarted)).toBe(serializeSaveGame(child));
   });
 
   it('refuses ambiguous or missing target pairs, missing parents and changed terrain before handover', async () => {

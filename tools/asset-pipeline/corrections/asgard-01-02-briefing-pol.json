@@ -1,5 +1,5 @@
 {
-  "reason": "Książę czeka przy ruinach na wschód od Ratyzbony (Ratingen), około 70 węzłów za ostatnimi domami osady, a strona po spotkaniu księżniczki kazała go szukać na zachód od niej. Informator i obszar odsłaniany przez skrypt wskazują właściwe miejsce. Strona o skrzyniach Norn odsyłała do okna 'Dodatki' z ikoną skrzyni po lewej stronie ekranu; u nas papiery ze skrzyń są na karcie 'Papiery' okna 'Budowanie', a 'Dodatki' to sekcja Asystenta (rosyjska wersja już tak mówi). Literówki: \"wprawdze\", \"Książe\" i podwójna spacja.",
+  "reason": "Książę czeka przy ruinach na wschód od Ratyzbony (Ratingen), około 70 węzłów za ostatnimi domami osady, a strona po spotkaniu księżniczki kazała go szukać na zachód od niej. Informator i obszar odsłaniany przez skrypt wskazują właściwe miejsce. Strona o skrzyniach Norn odsyłała do okna 'Dodatki' z ikoną skrzyni po lewej stronie ekranu; u nas papiery ze skrzyń są na karcie 'Papiery' okna 'Budowanie', a 'Dodatki' to sekcja Asystenta (rosyjska wersja już tak mówi). Literówki: \"wprawdze\", \"Książe\" i podwójna spacja. Strona o rozbudowie warsztatu ciesielskiego obiecywała, że cieśla zrobi potem drewniane włócznie; w paczce robi je płatnerz, więc strona mówi teraz, gdzie i kto je robi (okup dla czerwonego wymaga 20 włóczni).",
   "file": "campaigns/asgard/campaign_01_02/text/pol/briefings/briefings.txt",
   "sha256": "39fb4018c081f4f1134715347363cb53396961fa3f07b60d0c9f10af89f0f623",
   "encoding": "windows-1250",
@@ -19,6 +19,10 @@
     {
       "from": "Nagle jednak z oddali dało się usłyszeć dźwięk rogu. Książe Normanów dotrzymał słowa i wsparł nas w godzinie największej próby.",
       "to": "Nagle jednak z oddali dało się usłyszeć dźwięk rogu. Książę Normanów dotrzymał słowa i wsparł nas w godzinie największej próby."
+    },
+    {
+      "from": "Gdy i meble nie będą przed nim miały żadnych tajemnic, będzie się mógł zająć produkcją drewnianych włóczni.",
+      "to": "Drewniane włócznie robi jednak płatnerz w warsztacie płatnerskim. Drwal z odpowiednim doświadczeniem może zostać płatnerzem."
     }
   ]
 }

@@ -43,7 +43,9 @@ name. A reader accepts exactly its own `version`.
 | Key | Meaning |
 | --- | --- |
 | `version` | `1` |
-| `mode` | this map is another map played by other rules: `of` is that map's folder name, `name` and `detail` are ids in this map's own string table (the mode's name and one line about it) |
+| `mode` | this map is another map played by other rules: `of` is that map's folder name, `name` and `detail` are ids in this map's own string table (the mode's name and one line about it). Without `of`, the map is the base of its modes and `name` and `detail` describe its own rules among them |
+| `game` | the original game the map ships with, `asgard`, `northland` or `wonder`; the map card names it as the map's source and the map list shows the game's logo, for a map of the data pack only |
+| `author` | who made the map, as its author signs it (at most 64 characters); the map card credits it |
 | `roomDefaults` | the room settings a lobby starts at when the map is chosen; the host may change them. `oreYield`: the ore richness factor, 2, 3 or 5 |
 | `objects` | edits to the landscape objects `map.dat` places, applied in order as the map is read: each names a half-cell node `hx`/`hy`, what it holds now (`from`) and what it gets (`to`), each `null` or `{ "type": <EditName>, "level": <level>, "owner": <player slot or null> }`. A node holding anything but `from`, a node off the map or a `to` type the map does not already place refuses the map. For what a script cannot place, such as an owned wall post |
 | `modules` | rules the simulation runs over the map's script (below) |
@@ -55,9 +57,11 @@ are checked when the world is assembled, where the content is known.
 
 ### Modes in the menu
 
-A mode whose base map is listed from the same source shows under the base map's tile as a switch
-named by `mode.name`; all switches off plays the base map. A mode without its base map in the same
-source, such as a locally imported copy, is listed as a map of its own under its own name.
+A mode whose base map is listed from the same source joins the base map's tile. The lobby offers the
+base and its modes in a dropdown: the base first, by the name of its own rules or, without a `mode`
+of its own, as the original, then the modes by name. Only a map with a `siege` module names its mode
+on the goal slip in a match. A mode without its base map in the same source, such as a locally imported
+copy, is listed as a map of its own under its own name.
 
 ### Modules
 

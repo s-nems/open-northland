@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_special_cap_the_flag",
+  "basis": {
+    "lang": "pol",
+    "digest": "3ea2bddcd74095b3982fe26516be844e1af0aaf99d140b9b5ed6c564133be6a9"
+  },
+  "strings": {
+    "0": "岛屿霸权",
+    "90100": "夺旗大战"
+  },
+  "briefings": {}
+}

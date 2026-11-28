@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_204_special_cap_the_flag",
+  "basis": {
+    "lang": "pol",
+    "digest": "5c2f68424a3c0f60d5c605aef6efa05ce2005b9f7dfb4f91bde2fd8eced21684"
+  },
+  "strings": {
+    "0": "四季"
+  },
+  "briefings": {}
+}

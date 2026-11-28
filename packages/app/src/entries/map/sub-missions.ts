@@ -67,63 +67,77 @@ export function mapSubMissionLoader(
   inputs: Inputs,
 ): (transition: Transition, current: SaveGame) => Promise<SaveGame> {
   return async (transition, current) => {
-    const { ir, content } = inputs;
-    if (ir === null) throw new Error('Sub-mission content is unavailable');
-    let target: string;
-    let parent: SaveGame | undefined;
-    if (transition.kind === 'end') {
-      parent = current.parent;
-      if (parent?.header.mapId === null || parent === undefined)
-        throw new Error('No parent mission to return to');
-      target = parent.header.mapId;
-    } else {
-      const campaign =
-        current.header.mapId === null
-          ? undefined
-          : campaignForMap(await loadCampaigns(), current.header.mapId);
-      const matches = subMissionPool(
-        await loadMapSources(),
-        current.header.mapId,
-        campaign === undefined ? undefined : new Set(campaign.maps.map((map) => map.id)),
-      ).filter(
-        ({ entry: { campaign } }) =>
-          campaign?.campaignId === transition.campaignId && campaign.missionId === transition.mapId,
+    if (transition.kind === 'end') return returnToParent(inputs, current);
+    const campaign =
+      current.header.mapId === null ? undefined : campaignForMap(await loadCampaigns(), current.header.mapId);
+    const matches = subMissionPool(
+      await loadMapSources(),
+      current.header.mapId,
+      campaign === undefined ? undefined : new Set(campaign.maps.map((map) => map.id)),
+    ).filter(
+      ({ entry: { campaign } }) =>
+        campaign?.campaignId === transition.campaignId && campaign.missionId === transition.mapId,
+    );
+    const match = matches.length === 1 ? matches[0] : undefined;
+    if (match === undefined)
+      throw new Error(
+        `Sub-mission ${transition.campaignId}/${transition.mapId}: expected one map, found ${matches.length}`,
       );
-      if (matches.length !== 1)
-        throw new Error(
-          `Sub-mission ${transition.campaignId}/${transition.mapId}: expected one map, found ${matches.length}`,
-        );
-      const match = matches[0];
-      if (match === undefined) throw new Error('Sub-mission map is unavailable');
-      target = match.entry.id;
-    }
-    const files = await mapFetch(target);
-    const [map, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
-    if (map === null || source === null)
-      throw new Error(`Sub-mission ${target}: map or script is unavailable`);
-    if (parent !== undefined) {
-      if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
-      restoreMapWorld({ map, script: savedScriptWorld(source, ir, parent), ir, content }, parent);
-      return parent;
-    }
-    const params = new URLSearchParams(inputs.params);
-    for (const key of ['scene', 'center', 'intro']) params.delete(key);
-    params.set('map', target);
-    const session = mapSession(params, mapLobbySlots(source));
-    const seated = sessionMapScript(session, source, ir);
-    const world = buildMapWorld({
-      map,
-      playerRoster: seated.script?.players ?? [],
-      specialItems: source.specialItems,
-      script: seated.world,
-      ir,
-      content,
-      seatTribes: seated.remap,
-      ...sessionWorldOptions(session, source, seated.world),
-      seed: current.header.seed,
-      missions: onOffParam(params, 'missions'),
-      demoOwner: localPlayerOf(session),
-    });
-    return exportSaveGame(world.sim, { mapId: target, entry: `?${params}`, parent: current });
+    return freshSubMission(inputs, match.entry.id, current.header.seed, current);
   };
+}
+
+/** The parent `current` froze at its entry, checked against its map before the sub-mission goes. */
+async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGame> {
+  const { ir, content } = inputs;
+  const parent = current.parent;
+  const target = parent?.header.mapId;
+  if (parent === undefined || target === null || target === undefined)
+    throw new Error('No parent mission to return to');
+  if (ir === null) throw new Error('Sub-mission content is unavailable');
+  const { map, source } = await subMissionMap(target);
+  if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
+  restoreMapWorld({ map, script: savedScriptWorld(source, ir, parent), ir, content }, parent);
+  return parent;
+}
+
+/**
+ * The sub-mission on map `target` as it starts: built from its map under the page's settings,
+ * with `parent`, the mission it was entered from, kept as that entry froze it.
+ */
+export async function freshSubMission(
+  inputs: Inputs,
+  target: string,
+  seed: number,
+  parent: SaveGame,
+): Promise<SaveGame> {
+  const { ir, content } = inputs;
+  if (ir === null) throw new Error('Sub-mission content is unavailable');
+  const { map, source } = await subMissionMap(target);
+  const params = new URLSearchParams(inputs.params);
+  for (const key of ['scene', 'center', 'intro']) params.delete(key);
+  params.set('map', target);
+  const session = mapSession(params, mapLobbySlots(source));
+  const seated = sessionMapScript(session, source, ir);
+  const world = buildMapWorld({
+    map,
+    playerRoster: seated.script?.players ?? [],
+    specialItems: source.specialItems,
+    script: seated.world,
+    ir,
+    content,
+    seatTribes: seated.remap,
+    ...sessionWorldOptions(session, source, seated.world),
+    seed,
+    missions: onOffParam(params, 'missions'),
+    demoOwner: localPlayerOf(session),
+  });
+  return exportSaveGame(world.sim, { mapId: target, entry: `?${params}`, parent });
+}
+
+async function subMissionMap(target: string) {
+  const files = await mapFetch(target);
+  const [map, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
+  if (map === null || source === null) throw new Error(`Sub-mission ${target}: map or script is unavailable`);
+  return { map, source };
 }

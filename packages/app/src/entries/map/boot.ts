@@ -46,6 +46,7 @@ import { type WorldTribes, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
 import { type PresentationPack, presentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
+import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { type BootPhase, type BootProgress, mountBootProgress } from '../../view/boot/progress.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
@@ -109,6 +110,8 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   readonly onBootProgress?: (fraction: number) => void;
   readonly mapId: string | null;
   readonly stagedSave: RestoredSave | null;
+  /** A staged recording is consumed like a staged save: a failed boot of one halts too. */
+  readonly stagedReplay?: boolean;
   readonly verifiedMap?: VerifiedMapDocuments;
   /** The session once the map's roster is known. A relayed boot ignores the roster: its descriptor was
    *  broadcast whole. */
@@ -166,9 +169,11 @@ export async function hostMapWorld<H extends HostedMapWorld>(
   }
 }
 
-/** A hosting failure: halt on a staged save that did not restore, else throw for the entry. */
+/** A hosting failure: halt on a staged save or recording that did not stand up, else throw for the
+ *  entry. */
 function failedHosting<H extends HostedMapWorld>(plan: MapBootPlan<H>, err: unknown): null {
-  if (plan.stagedSave === null || plan.multiplayer === true || err instanceof WorldNotAdoptedError) throw err;
+  const staged = plan.stagedSave !== null || plan.stagedReplay === true;
+  if (!staged || plan.multiplayer === true || err instanceof WorldNotAdoptedError) throw err;
   haltOnFailedRestore(err);
   return null;
 }
@@ -286,8 +291,8 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       ir ?? {},
       seating.remap,
     );
-    // The admin panel's monster presets and wonders draw only with their art loaded; those pages are
-    // large, so they load when the admin tools were on at game start. A relayed game never mounts the panel.
+    // The admin panel's monster and hero presets and wonders draw only with their art loaded; those pages
+    // are large, so they load when the admin tools were on at game start. A relayed game never mounts the panel.
     const adminTools = readStoredSettings().debugToolsEnabled && plan.multiplayer !== true;
     const tribes: WorldTribes =
       adminTools && !fielded.includes(WONDER_TRIBE) ? [...fielded, WONDER_TRIBE] : fielded;
@@ -306,7 +311,9 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     early = plan.multiplayer === true ? null : new EarlyHosting(plan, documents);
     await boot.begin('sprites');
     const goods = realContent?.content.goods ?? sandboxGoods();
-    const adminCharacterTribes = adminTools ? [...MONSTER_TRIBES] : [];
+    const adminCharacterTribes = adminTools
+      ? [...MONSTER_TRIBES, ...HERO_PRESETS.map((preset) => preset.tribe)]
+      : [];
     let sheet: SpriteSheet;
     let terrain: TerrainTextureSet;
     try {

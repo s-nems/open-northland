@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_10",
+  "basis": {
+    "lang": "eng",
+    "digest": "120b4dea9d6ff6a56bfc0f48377e06d2887449b98b7064efc3f7f246c025bce0"
+  },
+  "strings": {
+    "0": "Difendi la città di Acri e annienta l'esercito saraceno.",
+    "1": "Assolda 5 mercenari",
+    "50": "Popolo di Bjarni",
+    "51": "Acri",
+    "52": "Esercito saraceno",
+    "53": "Bizantini",
+    "98": "Un enorme esercito di Saraceni è stato avvistato davanti alle porte della città di Acri...!",
+    "99": "LA BATTAGLIA DI ACRI",
+    "100": "Bjarni"
+  },
+  "briefings": {
+    "0": "I Vichinghi sbarcano nei pressi di Acri, in Terra Santa, una città conquistata dai Normanni. \nQuesta piccola ma importante città portuale è la testa di ponte per i rifornimenti dei crociati e non deve assolutamente cadere in mano nemica.\n\nGli esploratori riferiscono che un grande esercito di Saraceni si sta avvicinando!\n\nSostieni la città con i tuoi soldati e fortifica i tre possibili accessi prima che l'esercito attacchi! Se la famosa cattedrale del porto verrà distrutta, l'intera crociata sarà in pericolo. \n\n\nAnnienta l'esercito, così che non sia più una minaccia.",
+    "1": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nCe l'hai fatta! La vittoria è tua! I resti dell'esercito saraceno, un tempo così fiero, battono in ritirata. \n\nGrazie al tuo coraggioso intervento, Acri è salva, e con lei i rifornimenti dell'esercito crociato davanti a Gerusalemme. Il tuo nome entrerà nella storia!",
+    "2": "\nChe tragedia! Bjarni è morto! Ora il tuo villaggio vichingo dovrà cavarsela senza il suo eroe.",
+    "3": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nQuando i Saraceni distrussero la cattedrale di Acri, un grido attraversò le file dei difensori. \n\nLa notizia si sparse in un baleno. Forse la vittoria dei crociati non era voluta da Dio, dopotutto? Si persero d'animo in fretta, e per i Saraceni fu un gioco da ragazzi.\n\nSenza la sua via di rifornimento più importante, l'esercito crociato davanti a Gerusalemme perse il vantaggio e fu respinto. Non ti resta che tornare a casa, umiliato e sconfitto.",
+    "4": "ANTIOCHIA\n\nAll'avamposto bizantino vi accolgono calorosamente. Siete tra alleati, e di certo potrete ottenere merci e soldati preziosi.",
+    "5": "\nIl potente esercito saraceno è in vista! Che Dio abbia pietà di voi! Solo una vittoria completa deciderà gli equilibri di potere in questa regione per gli anni a venire.",
+    "6": "ACRI\n\nNelle strade di Acri gli abitanti ci acclamavano entusiasti, ma saremmo riusciti a salvarli dall'esercito saraceno? \n\nSulla piazza davanti alla cattedrale, che dovevamo difendere a ogni costo, il patriarca ci accolse e pose ai nostri ordini alcuni soldati della città.",
+    "header": "\nLA BATTAGLIA DI ACRI\n",
+    "charterMercenary": "\nAntiochia ci mandò i soldati promessi e ci fece sapere che potevamo rivolgerci di nuovo a loro, se ci fossero serviti altri uomini.",
+    "playerdied": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nUn crudele scherzo del destino ha spazzato via tutta la tua popolazione. Per gli abitanti di Acri non resta quasi più speranza..."
+  }
+}

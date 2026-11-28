@@ -30,6 +30,7 @@ import type { ViewerSeat, WatchTarget } from '../../game/viewer-seat.js';
 import { messages, professionLabel } from '../../i18n/index.js';
 import type { TranslateChoice } from '../../i18n/translate/mission-translate.js';
 import type { PresentationPack } from '../../presentation/pack.js';
+import type { CameraGestures } from '../../view/camera/index.js';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
 import type { BuildingPanelWindows } from '../dom/building-panel/actions.js';
 import { type BuildingThumbs, createBuildingThumbs } from '../dom/building-thumb.js';
@@ -134,6 +135,8 @@ export interface ToolPanelOptions {
   readonly canvas: HTMLCanvasElement;
   /** The DOM plane the beam, the system bar, the notification column and the central windows mount on. */
   readonly plane: HTMLElement;
+  /** What a window dimming the map hands on, since it covers the map's canvas. */
+  readonly cameraGestures: CameraGestures;
   /** The caller's node standing first in the system bar (`HudSystemBarDeps.lead`). */
   readonly barLead?: HTMLElement;
   /** The buildings the construction window lists. */
@@ -248,6 +251,9 @@ export interface ToolPanelOptions {
   readonly onSpeedChange: (spec: GameSpeedStateSpec, cause: GameSpeedChangeCause) => void;
   /** The system bar's dev-only tempos (`HudSystemBarDeps.devSpeeds`). */
   readonly devSpeeds?: boolean;
+  /** The watch's progress cell (`HudSystemBarDeps.replay`): the tick the playback stands at over
+   *  the tick its recording ends on. */
+  readonly replay?: { readonly untilTick: number };
   /** Whether the session clock stands, so the bar lights the pause for any stop, not only its own. */
   readonly clockPaused?: () => boolean;
   /** True while an overlay outside the panel holds the game paused; a speed press then waits. */
@@ -603,6 +609,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       missionBook: () => {
         const book = createMissionBook({
           plane,
+          camera: opts.cameraGestures,
           reader: opts.mission ?? NO_MISSION,
           briefingHistory: opts.missionBriefingHistory ?? (() => []),
           askBriefing: opts.askMissionBriefing ?? (() => Promise.resolve({ history: [], page: null })),
@@ -831,6 +838,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       ...(opts.clockPaused !== undefined ? { clockPaused: opts.clockPaused } : {}),
     });
     const systemBar = createHudSystemBar(plane, {
+      ...(opts.replay !== undefined ? { replay: opts.replay } : {}),
       ...(opts.observer !== undefined
         ? {
             observer: {

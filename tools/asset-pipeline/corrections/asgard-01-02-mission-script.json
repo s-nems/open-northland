@@ -1,5 +1,5 @@
 {
-  "reason": "Informator mówi, by odszukać księcia, i odsłania jego okolicę, lecz skrypt pokazuje wtedy cel „Odszukaj księżniczkę” (misja 7), bo misja księcia (8) nie ma tekstu; dostaje teraz tekst „Odszukaj księcia.” i to ją pokazuje informator, a odnalezienie najpierw księżniczki chowa go (skrypt pokazuje wtedy własny cel „Odszukaj księcia.”). Misja 28 („WYGRALIŚMY!” z normańskimi przyjaciółmi) była aktywna od startu, choć aktywuje ją dopiero atak na bandytów (16): wybicie żołnierzy neutralnych bandytów na początku pokazywało stronę zwycięstwa i po weselu kończyło mapę bez bitwy. Przypomnienie „Księżniczka czeka na ciebie przy wejściu do doliny” (55) startowało dopiero po dotarciu do wejścia i 4 sekundy później gasło, więc nigdy się nie pokazywało; startuje teraz, gdy księżniczka wyrusza do doliny.",
+  "reason": "Informator mówi, by odszukać księcia, i odsłania jego okolicę, lecz skrypt pokazuje wtedy cel „Odszukaj księżniczkę” (misja 7), bo misja księcia (8) nie ma tekstu; dostaje teraz tekst „Odszukaj księcia.” i to ją pokazuje informator, a odnalezienie najpierw księżniczki chowa go (skrypt pokazuje wtedy własny cel „Odszukaj księcia.”). Misja 28 („WYGRALIŚMY!” z normańskimi przyjaciółmi) była aktywna od startu, choć aktywuje ją dopiero atak na bandytów (16): wybicie żołnierzy neutralnych bandytów na początku pokazywało stronę zwycięstwa i po weselu kończyło mapę bez bitwy. Przypomnienie „Księżniczka czeka na ciebie przy wejściu do doliny” (55) startowało dopiero po dotarciu do wejścia i 4 sekundy później gasło, więc nigdy się nie pokazywało; startuje teraz, gdy księżniczka wyrusza do doliny. Okup dla czerwonego (misja „tribut”) wymaga 20 drewnianych włóczni, które w paczce robi tylko płatnerz, a skrypt zabrania tego zawodu, więc okupu nie dało się zapłacić. Płatnerz jest teraz dozwolony, a zakaz krótkich łuków zostawia mu tylko drewniane włócznie, tak jak w oryginale robił je cieśla; drugi warsztat płatnerski i długie łuki zostają zakazane.",
   "file": "campaigns/asgard/campaign_01_02/map.cif",
   "sha256": "6f2bef2aa59c341722f74403642466c0aa5b93f4f95d73d622c04c450439ba53",
   "format": "cif",
@@ -38,6 +38,11 @@
       "line": 369,
       "from": "result \"SetVisible\" 7 1",
       "to": "result \"SetVisible\" 8 1"
+    },
+    {
+      "line": 1885,
+      "from": "forbidjob 0 1 10",
+      "to": ["forbidgood 0 1 37"]
     }
   ]
 }

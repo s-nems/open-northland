@@ -9,7 +9,9 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createMapDetailsCard,
+  creditLabel,
   metaLine,
+  modeTagLabel,
   narrationLabel,
   narratorBadge,
 } from '../../../../src/entries/main-menu/map-select/card.js';
@@ -176,5 +178,30 @@ describe('meta line', () => {
       relations: [{ a: 0, b: 1, stance: 'enemy' }],
     });
     expect(metaLine(map)).toBe('multiplayer · 2 graczy · 1 na 1');
+  });
+});
+
+describe('credit and game type lines', () => {
+  it('credits the original game before an author, and nothing for a map that names neither', () => {
+    const { mapSelect } = messages().mainMenu;
+    const fromPack = { ...entry(), provenance: { kind: 'mod', folder: 'maps/community/x' } } as const;
+    expect(creditLabel(mapItem({ ...fromPack, game: 'asgard', author: 'Joz' }))).toContain(
+      mapSelect.originalGames.asgard,
+    );
+    expect(creditLabel(mapItem({ ...entry(), author: 'Joz' }))).toContain('Joz');
+    expect(creditLabel(mapItem(entry()))).toBeNull();
+  });
+
+  it("lists a base map's game types led by its own, and names a mode's own", () => {
+    const { lobby } = messages().mainMenu;
+    const mode = mapItem({
+      ...entry(),
+      id: 'ragnarok',
+      mode: { of: 'straznicy', name: { pol: 'Ragnarök' } },
+    });
+    const tag = modeTagLabel({ ...mapItem(entry()), modes: [mode] });
+    expect(tag).toContain(`${lobby.mapModeOriginal}, Ragnarök`);
+    expect(modeTagLabel(mode)).toContain('Ragnarök');
+    expect(modeTagLabel(mapItem(entry()))).toBeNull();
   });
 });

@@ -206,7 +206,7 @@ verdict; its multiplayer goals table is the objective list.
 | `mroczny_las` | MROCZNY LAS | 3h/2ai | – | – |  |
 | `multiplayer_104_militar` | WOJSKO: ZIMNA WIOSNA | 1h/9ai | – | – |  |
 | `multiplayer_201_special_coop` | WSPÓŁPRACA: NAWAŁNICA  | 1h/15ai | – | – |  |
-| `oasis_o_plenty` | OAZA OBFITOŚCI | 6h/7ai | – | – |  |
+| `oasis_o_plenty` | OAZA OBFITOŚCI | 6h/7ai | – | – | arena and settler hand-over driven headless with forced kills (solo, absent and computer seats); final conquest not driven |
 | `oczy_weza` | OCZY WEZA | 1h/4ai | – | – |  |
 | `piec_dolin` | Pięć Dolin | 15h/0ai | – | – |  |
 | `piracka_utopia_1_0` | PIRACKA UTOPIA | 1h/3ai | – | – |  |

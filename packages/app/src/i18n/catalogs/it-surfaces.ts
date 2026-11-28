@@ -12,6 +12,7 @@ export const itSurfaces = {
   mainMenu: {
     eyebrow: "Un gioco di strategia economica nell'epoca vichinga",
     items: {
+      replays: 'Replay',
       newGame: 'Nuova partita',
       load: 'Carica partita',
       multiplayer: 'Multiplayer',
@@ -47,6 +48,7 @@ export const itSurfaces = {
     },
     backLabels: { main: 'Menu', newGame: 'Scelta della mappa' },
     screenTitles: {
+      replays: 'Replay',
       multiplayer: 'Multiplayer',
       newGame: 'Nuova partita',
       catalogue: 'Catalogo mappe',
@@ -100,6 +102,15 @@ export const itSurfaces = {
       tutorialRecommended: 'Inizia da qui',
       tutorialStep: 'lezione {step}',
       narrated: 'Briefing narrato: {languages}',
+      source: 'Fonte: {game}',
+      author: 'Autore: {author}',
+      modeTag: 'Tipo di partita: {mode}',
+      modeTags: 'Tipi di partita: {modes}',
+      originalGames: {
+        asgard: 'Le porte di Asgard',
+        northland: 'Northland',
+        wonder: "L'ottava meraviglia del mondo",
+      },
       narratedLanguageNames: {
         pol: 'polacco',
         eng: 'inglese',
@@ -155,6 +166,8 @@ export const itSurfaces = {
         'La tribù di questo posto: i suoi coloni ed edifici appartengono a quella tribù. La mappa è stata pensata per quella con la stella.',
       settingsTitle: 'Impostazioni della partita',
       mapLabel: 'Mappa',
+      mapModeLabel: 'Tipo di partita',
+      mapModeOriginal: 'Originale',
       mapModes: {
         classic: {
           label: 'Classica',
@@ -813,6 +826,12 @@ export const itSurfaces = {
     randomMore: '▶ casuale (+{count} altri)',
   },
   saveList: {
+    replayPlay: 'Guarda',
+    replayPreparing: 'Preparazione…',
+    replayCorrupt: 'La registrazione è danneggiata o creata con una versione differente.',
+    emptyReplayHint: 'Ogni partita registra il suo replay da sola; guardalo qui.',
+    replayOtherVersion: 'Registrato su {version}',
+
     autosave: 'Salvataggio automatico',
     autosaveOff: 'Disattivato',
     autosaveEvery: '{n} min',
@@ -843,6 +862,8 @@ export const itSurfaces = {
     cancel: 'Annulla',
     deleted: 'Salvataggio eliminato.',
     deleteFailed: 'Eliminazione del salvataggio non riuscita.',
+    import: 'Importa da file',
+    imported: '{name} importato.',
     export: 'Esporta su file',
     exportFailed: 'Esportazione del salvataggio su file non riuscita.',
     fromFile: 'Carica da file…',

@@ -171,4 +171,7 @@ export type DebugCommand =
   /** Teleport `target`, a human standing on the map, to half-cell node (`x`, `y`) as a script's teleport
    *  does. Dropped when the node is off the map or its terrain is unwalkable (water, cliffs), so a click
    *  in the sea never strands anyone; a landing on a building body is pushed to the nearest free node. */
-  | { readonly kind: 'debugTeleport'; readonly target: Entity; readonly x: number; readonly y: number };
+  | { readonly kind: 'debugTeleport'; readonly target: Entity; readonly x: number; readonly y: number }
+  /** Make every human `player` owns, now and later, unharmable as a map script's invulnerable bit does,
+   *  or lift that again; a slot outside `[0, MAX_PLAYERS)` is dropped. */
+  | { readonly kind: 'debugSetInvulnerable'; readonly player: number; readonly enabled: boolean };

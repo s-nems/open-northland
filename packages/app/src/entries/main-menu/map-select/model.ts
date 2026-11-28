@@ -5,6 +5,7 @@ import type {
   MapsIndexEntry,
   MapsIndexPlayerSlot,
   MapTextLanguage,
+  OriginalGame,
 } from '@open-northland/data';
 import { isMultiplayerMapType, MAP_TYPE, narratedLanguages } from '@open-northland/data';
 import { catalogEntryThumbnailUrl, type MapSource } from '../../../content/map-source/index.js';
@@ -90,8 +91,13 @@ export interface MapSelectItem {
   /** Where the map came from; `unknown` for a scene and for an entry that does not say. */
   readonly provenance: MapProvenance['kind'];
   /** The map is another map (`of`, its id) played by other rules: the mode's name and one-line
-   *  description in the item's language. */
+   *  description in the item's language. Without `of`, the name of a base map's own rules. */
   readonly mode?: MapSelectMode;
+  /** The original game the map ships with, for a map the data pack takes from it; another source's
+   *  claim is not shown. */
+  readonly game?: OriginalGame;
+  /** Who made the map, when its folder says. */
+  readonly author?: string;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: MapRoomDefaults;
   /** The modes {@link foldMapModes} attached to this base map, by name. */
@@ -99,7 +105,7 @@ export interface MapSelectItem {
 }
 
 export interface MapSelectMode {
-  readonly of: string;
+  readonly of?: string;
   readonly name: string;
   readonly detail?: string;
 }
@@ -129,6 +135,8 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     narration: narratedLanguages(entry.voices),
     provenance: entry.provenance?.kind ?? 'unknown',
     ...(mode === undefined ? {} : { mode }),
+    ...(entry.game === undefined || entry.provenance?.kind !== 'mod' ? {} : { game: entry.game }),
+    ...(entry.author === undefined ? {} : { author: entry.author }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
     modes: [],
   };
@@ -141,7 +149,7 @@ function mapSelectMode(
 ): MapSelectMode {
   const detail = localizedMapText(mode.detail, lang);
   return {
-    of: mode.of,
+    ...(mode.of === undefined ? {} : { of: mode.of }),
     name: localizedMapText(mode.name, lang) ?? id,
     ...(detail === undefined ? {} : { detail }),
   };
@@ -156,8 +164,8 @@ export function foldMapModes(items: readonly MapSelectItem[]): readonly MapSelec
   const bases = new Map(items.map((item) => [item.id, item]));
   const modesOf = new Map<string, MapSelectItem[]>();
   for (const item of items) {
-    const base = item.mode === undefined ? undefined : bases.get(item.mode.of);
-    if (base === undefined || base.mode !== undefined || base.provenance !== item.provenance) continue;
+    const base = item.mode?.of === undefined ? undefined : bases.get(item.mode.of);
+    if (base === undefined || base.mode?.of !== undefined || base.provenance !== item.provenance) continue;
     modesOf.set(base.id, [...(modesOf.get(base.id) ?? []), item]);
   }
   if (modesOf.size === 0) return items;
@@ -299,13 +307,14 @@ function matchesFilter(item: MapSelectItem, filter: MapFilter): boolean {
 }
 
 function searchTextOf(item: MapSelectItem): string {
-  return [item.title, item.id, ...item.modes.map((mode) => mode.mode?.name ?? mode.title)].join('\n');
+  const modes = item.modes.map((mode) => mode.mode?.name ?? mode.title);
+  return [item.title, item.id, ...(item.mode === undefined ? [] : [item.mode.name]), ...modes].join('\n');
 }
 
 /**
  * The rows a menu shows: those the listing takes, under the chosen tab (`all` is every map but the
  * tutorial lessons, never a scene). Search finds every typed word in the title, the id stem or the
- * name of a mode the row offers.
+ * name of a mode the row offers, its own included.
  */
 export function filterItems(
   items: readonly MapSelectItem[],

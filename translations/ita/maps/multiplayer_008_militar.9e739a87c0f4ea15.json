@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_008_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "ed4aa4b6d9973b01c43fefb8fde3eb09869d07b56b7cc3d695625adfce959aac"
+  },
+  "strings": {
+    "0": "TERRA DI LAVA",
+    "1": "4 tribù vichinghe si sono stabilite su un'isola vulcanica. Su quest'isola non c'è pace!",
+    "2": "Attento alle fiamme nella valle del vulcano: sono mortali! Meglio non attraversarle! Sconfiggi i tuoi avversari!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Militare"
+  },
+  "briefings": {
+    "header": "\nTERRA DI LAVA\n",
+    "begin_00": "I Vichinghi si sono stabiliti su un'isola vulcanica. Qui potrebbe regnare la pace, ma i fumi del vulcano sembrano accendere gli animi!\n \nSopravvivi alla lotta contro i tuoi avversari, ma attento ai pericoli nei pressi del vulcano!"
+  }
+}

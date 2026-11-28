@@ -34,6 +34,7 @@ import { onStride, REPATH_CADENCE } from './chase.js';
 import type { BandGround, SearchMetric } from './combat-grid.js';
 import type { CombatIndex } from './combat-index.js';
 import { hunterEngageSpec } from './hunting/index.js';
+import { isInvulnerableHuman } from './invulnerable.js';
 import type { Crowding, OwnClaims, Side } from './melee-slots.js';
 import type { CombatPass } from './pass.js';
 import { combatTargetNode, targetReachable } from './target-node.js';
@@ -75,9 +76,6 @@ export const DEFEND_LEASH_NODES = 40;
  *  lets it go and walks back. Original behavior; the original also drops one nearer its anchor than the
  *  weapon's near reach, left out here as plainly odd. */
 export const IGNORE_LEASH_NODES = 18;
-
-/** The behaviour bits that keep a human out of a wild animal's victim search. */
-const ANIMAL_BLIND_BEHAVIOUR = MISSION_BEHAVIOUR.INVULNERABLE | MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS;
 
 export interface CombatantStance {
   /** Whether the unit has an {@link Owner}; an unowned combatant carries no {@link Stance}. */
@@ -160,9 +158,11 @@ export class EngagementSpecs {
     );
   };
   // Original behavior, unconfirmed against the running original: a wild animal looking for a victim
-  // passes over a human the map made invulnerable or hid from animals; one it already holds it keeps.
+  // passes over an invulnerable human or one the map hid from animals; one it already holds it keeps.
   private readonly wildAccept = (t: Entity): boolean =>
-    !hasMissionBehaviour(this.world, t, ANIMAL_BLIND_BEHAVIOUR) && this.advanceAccept(t);
+    !hasMissionBehaviour(this.world, t, MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS) &&
+    !isInvulnerableHuman(this.world, this.ctx.content, t) &&
+    this.advanceAccept(t);
   private readonly accept = (t: Entity): boolean => {
     if (this.world.has(t, Age)) return false;
     const i = this.current();

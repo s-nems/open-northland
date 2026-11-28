@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_104_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "138395a2a9f4d60ebd3e285f537a4bb73426bd06a74e74c376e2cf6527b4e8ad"
+  },
+  "strings": {
+    "99": "ZIMNA WIOSNA"
+  },
+  "briefings": {}
+}

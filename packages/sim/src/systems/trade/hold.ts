@@ -10,6 +10,7 @@ import {
   recordGoodsTraded,
   setStockAmount,
   TradeRoute,
+  type TradeRouteView,
   TradeShip,
   Vehicle,
   VehicleStock,
@@ -348,8 +349,8 @@ function atForeignStop(world: World, trader: Entity, house: Entity): boolean {
  * Resolve one completed `tradeLoad`: one unit of `goodType` leaves `from`'s shelf, or a ground pile that
  * goes once empty, for the trader's hold, in the form it takes outside the house (a dish becomes its
  * edible). Out of a house its cart stands by, the unit lands in the trader's hands for the walk to the
- * cart. At a foreign stop the unit counts toward the agreement's take and the player's trade tally with
- * the house's owner. A full hold, a good the hold refuses or a shelf already empty moves nothing.
+ * cart. At a foreign stop the agreement pays the unit ({@link takeFromAgreement}). A full hold, a good
+ * the hold refuses or a shelf already empty moves nothing.
  */
 export function loadTraderHold(
   world: World,
@@ -360,30 +361,87 @@ export function loadTraderHold(
 ): void {
   const route = world.tryGet(trader, TradeRoute);
   if (route === undefined) return;
+  if (atForeignStop(world, trader, from)) {
+    takeFromAgreement(world, ctx, trader, route, from, goodType);
+    return;
+  }
   const stock = accessibleStockAmounts(world, from);
   const have = stock?.get(goodType) ?? 0;
   if (stock === undefined || cappedByStorageMinimum(world, ctx, from, goodType, have) <= 0) return;
-  const carried = edibleGoodFormOf(ctx.content, goodType);
-  if (carriesToCart(world, ctx, trader, from)) {
-    if (world.has(trader, Carrying)) return;
-    addCarry(world, trader, carried, 1);
-  } else if (moveThroughHold(world, ctx, trader, carried, 1) !== 1) return;
+  if (!liftIntoHold(world, ctx, trader, from, edibleGoodFormOf(ctx.content, goodType))) return;
   setAccessibleStockAmount(world, from, goodType, have - 1);
   reapEmptyLoosePile(world, from);
-  if (!atForeignStop(world, trader, from)) return;
+}
+
+/** One unit of `carried` into the trader's hold, or into its hands for the walk to a cart standing by
+ *  `from`; false when the hold or the hands have no room for it. */
+function liftIntoHold(
+  world: World,
+  ctx: SystemContext,
+  trader: Entity,
+  from: Entity,
+  carried: number,
+): boolean {
+  if (carriesToCart(world, ctx, trader, from)) {
+    if (world.has(trader, Carrying)) return false;
+    addCarry(world, trader, carried, 1);
+    return true;
+  }
+  return moveThroughHold(world, ctx, trader, carried, 1) === 1;
+}
+
+/**
+ * At a foreign stop the map's agreement trades, not the house: it pays one unit of its take good into
+ * the trader's hold, counted toward the take and the player's trade tally with the house's owner, and
+ * {@link handOverToAgreement} takes the give goods, whatever the house holds or has shelves for. Owner
+ * ruling: the original pays out of the house's stock, which the computer seat refills, and refuses a
+ * good the house type keeps no shelf for, so the corpus's offers on workshops and barracks never trade
+ * there. An offer paid out of a house's real stock would be a second kind of agreement.
+ */
+function takeFromAgreement(
+  world: World,
+  ctx: SystemContext,
+  trader: Entity,
+  route: TradeRouteView,
+  house: Entity,
+  goodType: number,
+): void {
   const agreement = activeAgreement(world, trader, route);
-  if (agreement === undefined || !sameFoodClass(ctx, carried, agreement.takeGood)) return;
+  if (agreement === undefined || !sameFoodClass(ctx, goodType, agreement.takeGood)) return;
+  if (!liftIntoHold(world, ctx, trader, house, edibleGoodFormOf(ctx.content, goodType))) return;
   world.mut(trader, TradeRoute).received += 1;
   const player = ownerOf(world, trader);
-  const partner = ownerOf(world, from);
+  const partner = ownerOf(world, house);
   if (player !== undefined && partner !== undefined) recordGoodsTraded(world, player, partner, 1);
+}
+
+/** One unit of the agreement's give good leaves the trader's hold, counted toward the give. It lands on
+ *  the house's shelf while one has room, since a mission may count what the house holds, and goes
+ *  nowhere otherwise. */
+function handOverToAgreement(
+  world: World,
+  ctx: SystemContext,
+  trader: Entity,
+  route: TradeRouteView,
+  house: Entity,
+  goodType: number,
+): void {
+  const agreement = activeAgreement(world, trader, route);
+  if (agreement === undefined || !sameFoodClass(ctx, goodType, agreement.giveGood)) return;
+  if (moveThroughHold(world, ctx, trader, goodType, -1) !== -1) return;
+  const slot = bankedSlot(world, ctx, house, goodType);
+  const have = stockOf(world, house, slot.goodType);
+  if (have < slot.capacity) setStockAmount(world, house, slot.goodType, have + 1);
+  grantTradeExperience(world, ctx, trader);
+  world.mut(trader, TradeRoute).given += 1;
 }
 
 /**
  * Resolve one completed `tradeUnload`: one unit of `goodType` leaves the trader's hold for `store`'s
  * shelf, on the slot the store banks it in. A store gone or filled since the decision refuses it, and the
  * unit stays aboard for the next one: a full store never sends goods onto the ground (owner ruling). At a
- * foreign stop the unit counts toward the agreement's give. A delivery that lands trains the trader.
+ * foreign stop the agreement takes the unit ({@link handOverToAgreement}). A delivery that lands trains
+ * the trader.
  * A house under upgrade takes it as a bill delivery into its build hold, the stock its capacity counts.
  */
 export function unloadTraderHold(
@@ -395,15 +453,13 @@ export function unloadTraderHold(
 ): void {
   const route = world.tryGet(trader, TradeRoute);
   if (route === undefined || !world.isAlive(store)) return;
+  if (atForeignStop(world, trader, store)) {
+    handOverToAgreement(world, ctx, trader, route, store, goodType);
+    return;
+  }
   const slot = bankedSlot(world, ctx, store, goodType);
   const have = stockOf(world, store, slot.goodType);
   if (have >= slot.capacity || moveThroughHold(world, ctx, trader, goodType, -1) !== -1) return;
   setStockAmount(world, store, slot.goodType, have + 1);
   grantTradeExperience(world, ctx, trader);
-  if (atForeignStop(world, trader, store)) {
-    const agreement = activeAgreement(world, trader, route);
-    if (agreement !== undefined && sameFoodClass(ctx, goodType, agreement.giveGood)) {
-      world.mut(trader, TradeRoute).given += 1;
-    }
-  }
 }

@@ -98,10 +98,11 @@ export const HIDDEN_GOODS: ReadonlySet<string> = new Set(['water', 'sheep', 'cat
 const LISTED_GOODS: ReadonlySet<string> = new Set(SUMMARY_CATEGORIES.flatMap((c) => c.columns.flat()));
 
 export interface SummaryPopulation {
-  /** Grown people with and without the sim's `Female` marker; a woman in a trade is still a woman. */
+  /** Grown people with the sim's `Female` marker, a woman in a trade included, and everyone else. A
+   *  heroine counts as a soldier among the men, as her job fights. */
   readonly women: number;
   readonly men: number;
-  /** The men in a soldier or hero job, the men without a trade and the rest: together every man. */
+  /** Everyone in a soldier or hero job, the men without a trade and the rest: together every man. */
   readonly soldiers: number;
   readonly civilians: number;
   readonly workers: number;
@@ -133,11 +134,13 @@ export function summaryPopulation(model: HudPeople): SummaryPopulation {
   for (const { jobType, count, female } of model.jobs) {
     if (GIRL_JOBS.has(jobType)) girls += count;
     else if (BOY_JOBS.has(jobType)) boys += count;
-    else {
+    else if (isMilitaryJob(jobType)) {
+      men += count;
+      soldiers += count;
+    } else {
       women += female;
       men += count - female;
-      if (isMilitaryJob(jobType)) soldiers += count - female;
-      else if (isCivilianJob(jobType === IDLE_JOB ? null : jobType)) civilians += count - female;
+      if (isCivilianJob(jobType === IDLE_JOB ? null : jobType)) civilians += count - female;
       else if (jobType === JOB_BUILDER) builders += count - female;
     }
   }

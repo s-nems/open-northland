@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "map": "singleplayer_03_05",
+  "basis": {
+    "lang": "eng",
+    "digest": "ccd82b801abb119e32fc5e556c2571d6a73481918a3fe539d3eeb31f9f8c388d"
+  },
+  "strings": {
+    "1": "Trova una terra fertile per avviare la produzione di cibo.",
+    "2": "Fonda una nuova civiltà. Gioca come vuoi e per tutto il tempo che vuoi.",
+    "3": "Paga il tributo al popolo del deserto per renderlo neutrale.",
+    "4": "Paga il tributo al popolo del deserto per fartelo amico e poter commerciare con lui.",
+    "5": "Assicurati il cibo al più presto.",
+    "30": "Paga il prezzo seguente per rapporti pacifici:",
+    "31": "Paga il prezzo seguente per rapporti commerciali amichevoli:",
+    "50": "Vichinghi",
+    "51": "Intihuatana",
+    "52": "Tombaroli",
+    "53": "Mercanti",
+    "54": "Vich.",
+    "55": "Intih.",
+    "56": "Tomb.",
+    "57": "Merc.",
+    "98": "Una spedizione vichinga cerca una terra fertile nel deserto, quando si imbatte in una strana città del deserto...",
+    "99": "INTIHUATANA"
+  },
+  "briefings": {
+    "10": "\nPOPOLO DEL DESERTO DISTRUTTO\n\nI Vichinghi hanno sterminato il popolo del deserto! Eppure quella gente era solo diffidente, e quasi certamente si sarebbe lasciata convincere... \n\nMa tu hai scelto la via della guerra! Chissà se a Odino piacerà...",
+    "11": "\nI Vichinghi hanno lasciato questo mondo! E così questa missione finisce qui!",
+    "12": "\nIL TESORO DI INTIHUATANA\n\nI tombaroli sono stati sconfitti. Ciò che lasciano, il tesoro di Intihuatana, ora appartiene ai Vichinghi!",
+    "13": "\nI tombaroli sono stati sconfitti. Ma ora a chi spetta questo luogo di pace?",
+    "14": "\nIL POPOLO DEL DESERTO\n\n\"Vi diamo il benvenuto nella nostra terra, stranieri. Questa è Intihuatana, il luogo dove si lega il sole!\n\nSiete stati voi a respingere il vile attacco dei tombaroli? \n\nVi ringraziamo per quello che avete fatto e vi apriamo i nostri empori! Voi e i vostri mercanti sarete sempre i benvenuti qui!\"",
+    "15": "\nPOPOLO DEL DESERTO DISTRUTTO\n\nI Vichinghi hanno sterminato il popolo del deserto, anche se quella gente aveva offerto loro la sua amicizia... \n\nMa tu hai scelto la via della guerra! Chissà se a Odino piacerà...",
+    "lost": "\nMISSIONE FALLITA!",
+    "header": "\nINTIHUATANA\n",
+    "00": "Dopo una lunga marcia nel deserto, piena di stenti, i Vichinghi arrivarono finalmente in questo posto desolato. Si erano chiaramente persi senza speranza, eppure la meta che cercavano doveva essere da qualche parte lì vicino: un'oasi verde e fertile dove vivere felici.\n\nAlmeno in quel posto c'erano delle casse del tesoro piene di cose utili... I Vichinghi decisero di riprendere le forze lì, prima di rimettersi in cerca della terra promessa...",
+    "01": "\nL'OASI\n\nFinalmente l'oasi tanto cercata si aprì davanti ai Vichinghi.\nTutto lì era verde e in fiore, in mezzo a una terra altrimenti così desolata.\n\nDecisero di fermarsi e di piantare lì il loro accampamento. Però dovevano procurarsi da mangiare in fretta, perché anche lì il cibo scarseggiava, e la fame è una cattiva compagna...\n\n\nNOTA:\nNel tuo bagaglio ci sono alcuni documenti utili che ti renderanno le cose un po' più facili... \nUna volta assicurato il cibo, puoi giocare come preferisci: in questa missione non c'è un obiettivo di vittoria.",
+    "02": "\nIL POPOLO DEL DESERTO\n\n\"Che cosa cercate nella nostra terra, stranieri? Questa è Intihuatana, il luogo dove si lega il sole!\n\nAndatevene, noi degli stranieri non ci fidiamo. Siete venuti a saccheggiare le nostre tombe? Se è così, sappiate che ve lo impediremo!\"\n\n\nNOTA:\nCon un piccolo tributo potrai di sicuro convincere questa tribù della tua onestà. E chissà, forse un giorno le vostre due tribù diventeranno amiche!",
+    "03": "\nPACE\n\nI Vichinghi avevano fatto al popolo del deserto un dono prezioso, convincendolo delle loro buone intenzioni! Ma tra la gente del deserto c'era ancora qualcuno che dubitava e si opponeva a un'alleanza di amicizia. \n\nUn altro tributo avrebbe di sicuro calmato anche loro, togliendo di mezzo gli ultimi ostacoli a un accordo commerciale...",
+    "04": "\nOFFERTA COMMERCIALE\n\n\"Siamo felici di accogliervi come vicini d'onore! D'ora in poi commerceremo con voi, e a buoni prezzi!\"",
+    "05": "\nRICHIESTA D'AIUTO\n\n\"Aiuto! I tombaroli stanno attaccando l'ultima dimora del nostro più grande re!\n\n<usericon:1,163,446>\n\nDa soli non possiamo difendere questo luogo... Non c'è nessuno capace e disposto a cacciare i predoni dal nostro santuario?\"",
+    "06": "\nTOMBAROLI\n\n\"I tesori di questo luogo ora sono nostri! \n\nSparite, o vi insegneremo cos'è la paura!\"",
+    "07": "\nSCONFITTA DEI TOMBAROLI\n\nI tombaroli erano stati sconfitti. A Intihuatana i Vichinghi furono festeggiati con gratitudine...",
+    "08": "\nMERCANTI\n\n\"Benvenuti in questo luogo di scambi e commerci! Siamo vicini pacifici, e potete acquistare i nostri tesori!\"",
+    "09": "\nI MERCANTI SONO MORTI\n\nPerché mai i tuoi Vichinghi hanno ucciso quei mercanti innocui?\n\nBeh, allora qui non si potrà più commerciare!"
+  }
+}

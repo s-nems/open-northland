@@ -214,6 +214,7 @@ class RelayConnection<B, E> {
             drawn: (ms, ticks) => this.client.drawnTickCost(ms, ticks),
           },
           timeScale: () => clientTimeScale(this.client),
+          ...(candidate.replaySource === undefined ? {} : { replaySource: candidate.replaySource }),
         },
         candidate.options,
         candidate.buildMs,

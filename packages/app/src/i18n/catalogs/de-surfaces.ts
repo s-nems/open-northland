@@ -12,6 +12,7 @@ export const deSurfaces = {
   mainMenu: {
     eyebrow: 'Eine Wirtschaftsstrategie zur Wikingerzeit',
     items: {
+      replays: 'Replays',
       newGame: 'Neues Spiel starten',
       load: 'Spiel laden',
       multiplayer: 'Mehrspieler',
@@ -50,6 +51,7 @@ export const deSurfaces = {
       newGame: 'Kartenauswahl',
     },
     screenTitles: {
+      replays: 'Replays',
       multiplayer: 'Mehrspieler',
       newGame: 'Neues Spiel',
       catalogue: 'Kartenkatalog',
@@ -103,6 +105,15 @@ export const deSurfaces = {
       tutorialRecommended: 'Hier anfangen',
       tutorialStep: 'Lektion {step}',
       narrated: 'Briefing mit Erzähler: {languages}',
+      source: 'Quelle: {game}',
+      author: 'Autor: {author}',
+      modeTag: 'Spieltyp: {mode}',
+      modeTags: 'Spieltypen: {modes}',
+      originalGames: {
+        asgard: 'Die Tore Asgards',
+        northland: 'Reise nach Nordland',
+        wonder: 'Das Achte Weltwunder',
+      },
       narratedLanguageNames: {
         pol: 'Polnisch',
         eng: 'Englisch',
@@ -166,6 +177,8 @@ export const deSurfaces = {
         'Der Stamm dieses Spielerplatzes bestimmt dessen Siedler und Gebäude. Die Karte wurde für den mit einem Stern markierten Stamm entworfen.',
       settingsTitle: 'Spieleinstellungen',
       mapLabel: 'Karte',
+      mapModeLabel: 'Spieltyp',
+      mapModeOriginal: 'Original',
       mapModes: {
         classic: {
           label: 'Klassisch',
@@ -812,6 +825,12 @@ export const deSurfaces = {
     randomMore: '▶ Zufall (+{count} weitere)',
   },
   saveList: {
+    replayPlay: 'Ansehen',
+    replayPreparing: 'Wird vorbereitet…',
+    replayCorrupt: 'Die Aufnahme ist beschädigt oder stammt aus einem anderen Build.',
+    emptyReplayHint: 'Jedes Spiel zeichnet sein Replay selbst auf; sieh es hier an.',
+    replayOtherVersion: 'Aufgenommen mit {version}',
+
     autosave: 'Autospeichern',
     autosaveOff: 'Aus',
     autosaveEvery: '{n} Min.',
@@ -842,6 +861,8 @@ export const deSurfaces = {
     cancel: 'Abbrechen',
     deleted: 'Spielstand gelöscht.',
     deleteFailed: 'Der Spielstand konnte nicht gelöscht werden.',
+    import: 'Aus Datei importieren',
+    imported: '{name} importiert.',
     export: 'In Datei exportieren',
     exportFailed: 'Der Spielstand konnte nicht in eine Datei exportiert werden.',
     fromFile: 'Aus Datei laden…',

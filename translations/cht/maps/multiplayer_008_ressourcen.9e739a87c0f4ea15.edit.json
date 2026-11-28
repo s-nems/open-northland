@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_008_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "4c675a8c4061db96a80374a26ee01610fdf7ef43b0f25ba025859ee8506ce6cf"
+  },
+  "strings": {
+    "0": "熔岩之地",
+    "90100": "經濟"
+  },
+  "briefings": {}
+}

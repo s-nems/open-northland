@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "zgielk2",
+  "basis": {
+    "lang": "rus",
+    "digest": "0da2f02e5551df39a56081846415bda6ca72771693e2caf58f66f48346ce60bf"
+  },
+  "strings": {
+    "0": "СХВАТИ КОРОВУ 2"
+  },
+  "briefings": {}
+}

@@ -3,6 +3,7 @@ import { callbackVoice, type HypertextBook } from '@open-northland/data';
 import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionBriefingAnswer, MissionReader } from '../../../game/map/mission-brief.js';
+import type { CameraGestures } from '../../../view/camera/index.js';
 import type { TranslateChoice } from '../../../i18n/translate/mission-translate.js';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import {
@@ -34,6 +35,7 @@ export const NO_MISSION: MissionReader = {
 
 export interface MissionBookDeps {
   readonly plane: HTMLElement;
+  readonly camera: CameraGestures;
   readonly reader: MissionReader;
   /** The briefing pages the sim has delivered, oldest first. */
   readonly briefingHistory: () => readonly number[];
@@ -169,6 +171,7 @@ export function createMissionBook(deps: MissionBookDeps, parts: MissionBookParts
 
   const book = parts.book({
     plane: deps.plane,
+    camera: deps.camera,
     chapters,
     page: (page) => deps.reader.page(page),
     goals: () => deps.reader.goals(),

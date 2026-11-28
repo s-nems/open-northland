@@ -103,9 +103,13 @@ export type StatusNoteKey =
   | 'fetchingWeapon'
   | 'needsWeapon'
   | 'needsMen'
-  | 'needsSoldierOrMan';
+  | 'needsSoldierOrMan'
+  | 'needsRecruitWeapon';
 /** The facts about what still waits to be booked, the only ones an endless counter leaves uncounted. */
-export type WaitingNoteKey = Extract<StatusNoteKey, 'needsCouple' | 'needsMen' | 'needsSoldierOrMan'>;
+export type WaitingNoteKey = Extract<
+  StatusNoteKey,
+  'needsCouple' | 'needsMen' | 'needsSoldierOrMan' | 'needsRecruitWeapon'
+>;
 
 export type StatusNote =
   | { readonly key: StatusNoteKey; readonly count: number }
@@ -123,6 +127,7 @@ export const NOTE_TONE: Readonly<Record<StatusNoteKey, StatusTone>> = {
   needsWeapon: 'warn',
   needsMen: 'idle',
   needsSoldierOrMan: 'idle',
+  needsRecruitWeapon: 'warn',
 };
 
 /** What is left to book: the counter less its orders in flight, null while it never drains. */
@@ -149,38 +154,42 @@ export function birthNotes(counter: CounterState, booked: number): readonly Stat
 export interface TrainingFacts {
   readonly drilling: number;
   readonly arming: number;
-  /** Whether a weapon this class may take lies in the seat's stock; null for the class with none. */
-  readonly weaponStocked: boolean | null;
+  /** The units of the weapons this class may take in the seat's stock; null for the class with none. */
+  readonly weaponStock: number | null;
 }
 
 /**
  * A training counter's line: recruits in the barracks, recruits on their way to a weapon (or stuck for
- * one), then what still waits to be booked: for a class counter a bare soldier first, else a free man. The
- * dispatcher counts every unarmed booking against its counter, so those are what is left to book.
+ * one), then what still waits to be booked: for a class counter a bare soldier first, else a free man, or a
+ * weapon while the stock holds none past the recruits already booked, since the dispatcher drafts nobody
+ * then. It counts every unarmed booking against its counter and the stock, so those are what is left.
  */
 export function trainingNotes(counter: CounterState, facts: TrainingFacts): readonly StatusNote[] {
   const notes: StatusNote[] = [];
+  const stock = facts.weaponStock;
   if (facts.drilling > 0) notes.push({ key: 'drilling', count: facts.drilling });
   if (facts.arming > 0) {
-    notes.push({
-      key: facts.weaponStocked === false ? 'needsWeapon' : 'fetchingWeapon',
-      count: facts.arming,
-    });
+    notes.push({ key: stock === 0 ? 'needsWeapon' : 'fetchingWeapon', count: facts.arming });
   }
   const booked = facts.drilling + facts.arming;
   const left = unbooked(counter, booked);
-  const waits = facts.weaponStocked === null ? 'needsMen' : 'needsSoldierOrMan';
+  if (stock !== null && stock <= booked) {
+    // Shown even beside an endless counter's bookings: it is why no one else is sent.
+    if (left === null || left > 0) notes.push(waiting('needsRecruitWeapon', left));
+    return notes;
+  }
+  const waits = stock === null ? 'needsMen' : 'needsSoldierOrMan';
   if (left === null ? booked === 0 : left > 0) notes.push(waiting(waits, left));
   return notes;
 }
 
 /**
- * Whether a recruit of a class can still find a weapon: one of its weapon line's goods that is not off
- * lies in stock. Approximation: the seat's stock counts goods carried and heaps in reach, where the
- * arming pass needs a store it can reach, so a weapon cut off on another island still reads as stocked.
+ * The units of a class's weapons in stock: its weapon line's goods that are not off. Approximation: the
+ * seat's stock counts goods carried and heaps in reach, where the arming pass needs a store it can reach,
+ * so a weapon cut off on another island still counts.
  */
-export function weaponStocked(line: GearLine, stockOf: (goodType: number) => number): boolean {
-  return line.order.some((good) => !line.off.includes(good) && stockOf(good) > 0);
+export function classWeaponStock(line: GearLine, stockOf: (goodType: number) => number): number {
+  return line.order.reduce((sum, good) => sum + (line.off.includes(good) ? 0 : stockOf(good)), 0);
 }
 
 /** How long a pressed value stands over the live one while its command travels: past a multiplayer

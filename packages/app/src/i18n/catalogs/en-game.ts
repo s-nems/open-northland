@@ -246,7 +246,7 @@ export const enGame = {
     tribute: 'Tribute',
     trade: 'Trade',
     tradeAttachHouseHint:
-      'Click, then pick a lit house. In your settlement a merchant carts any goods between two houses that keep a stock. With another tribe it trades only at a house with trade offers.',
+      'Click, then pick a lit house. In your settlement a merchant carts the goods marked in the trade window between two houses that keep a stock. With another tribe it trades only at a house with trade offers.',
     tradeDetachHouse: 'Take this house off the route',
     tradeForeignHouse: '{house} (player {player})',
     tradeOffer: 'You give {giveAmount} {give}, you get {takeAmount} {take}',
@@ -301,8 +301,8 @@ export const enGame = {
     quitConfirmNo: 'Keep playing',
     playAgain: 'Play again',
     playAgainConfirm: 'Start this map again from the beginning? Unsaved progress will be lost.',
-    playAgainMainMapConfirm:
-      'Return to the main map and start it again from the beginning? Unsaved progress will be lost.',
+    playAgainSubMissionConfirm:
+      'Start this map again from the beginning? The mission you came from stays as you left it. Unsaved progress will be lost.',
     closeMenu: 'Close',
     saveGame: 'Save game',
     loadGame: 'Load game',
@@ -414,6 +414,8 @@ export const enGame = {
     },
     dismiss: 'Dismiss',
     speedShortfall: 'The game runs at {delivered} instead of {requested}',
+    replayMismatch: 'The replay diverged from its recording at tick {tick}.',
+
     simStalled: 'The simulation has not responded for {seconds} s.',
     crashTitle: 'The game hit an error',
     crashHint: 'Download the report and attach it to your bug report.',
@@ -796,6 +798,8 @@ export const enGame = {
         many: '{count} more transfers',
       },
       tradeMoreTransfersTooltip: 'The trade window lists every transfer',
+      tradeNoTransfers: 'Mark a good in the trade window, or the merchant carries nothing',
+      tradeNoTransfersTooltip: 'Open the trade window',
       agreement: 'Offer',
       agreementTooltip: 'Sell {giveAmount} × {give}, get {takeAmount} × {take}',
       agreementDrop: 'click: drop the offer',
@@ -1436,8 +1440,7 @@ export const enGame = {
       births: 'Births',
       birthsTip: 'Daughters first, then sons. A married woman with a home gives birth.',
       military: 'Military',
-      militaryTip:
-        'Only men without a profession go to the barracks, unmarried ones first. Nobody is taken from work.',
+      militaryTip: 'Only unmarried men without a profession go to the barracks. Nobody is taken from work.',
       equipment: 'Equipment',
       equipmentTip: 'Adult men receive it, soldiers too. Tools only go to those working in a profession.',
       work: 'Work',
@@ -1624,6 +1627,15 @@ export const enGame = {
           },
           endless: 'waits for bare soldiers or free men',
           tip: 'A soldier without a weapon is armed first when a weapon of this class lies in his reach. When there is none, an adult man with no profession and no errand goes to the barracks.',
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: '{count} waits for a weapon to recruit with',
+            few: '{count} wait for weapons to recruit with',
+            many: '{count} wait for weapons to recruit with',
+          },
+          endless: 'waits for weapons to recruit with',
+          tip: "Nobody goes to the barracks until a store within the barracks' reach holds a weapon of this class beyond those the recruits already wait for. Make weapons or move them closer to the barracks.",
         },
       },
       outOfStock: 'None in stock. The order works again once the goods arrive.',
@@ -1846,6 +1858,7 @@ export const enGame = {
     groups: {
       people: 'People',
       soldiers: 'Soldiers',
+      heroes: 'Heroes',
       creatures: 'Monsters',
       animals: 'Wildlife',
       vehicles: 'Vehicles',
@@ -1857,6 +1870,8 @@ export const enGame = {
     notes: {
       people: 'A child grows up like one born in the settlement.',
       soldiers: 'The weapon decides the kind of soldier; weapon and armor go into its equipment.',
+      heroes:
+        'Each hero keeps its campaign tribe and figure, whoever owns it. Their graphics load only when the debug tools were on at game start.',
       creatures:
         'Monsters fight with natural weapons, so armor does not apply. Their graphics load only when the debug tools were on at game start.',
       animals: 'A herd has no owner; its size and spread come from the species data.',
@@ -1868,6 +1883,7 @@ export const enGame = {
     standingPalisade: 'Finished stockade',
     standingRoad: 'Finished road',
     standingBuilding: 'Finished building: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Soldier',
     weapon: 'Weapon',
     weaponNone: 'Bare hands',
@@ -1899,6 +1915,7 @@ export const enGame = {
     healthPercent: 'Target health in percent',
     sections: {
       rules: 'Rules',
+      invulnerable: 'Invulnerability',
       visibility: 'Visibility',
       time: 'Time',
       view: 'View',
@@ -1907,6 +1924,8 @@ export const enGame = {
     needsHint: 'Hunger, fatigue, faith and leisure. Off, nobody starves mid-test.',
     bioGround: 'Wells and hives anywhere',
     bioGroundHint: 'Drops the grass a well or hive must stand on. Every other building rule still applies.',
+    invulnerableHint:
+      "The player's people lose no health to blows, arrows or hunger, and wild animals pass them by. Covers those who join later too. Vehicles and buildings stay destructible.",
     fogMap: 'Map',
     fogModes: {
       off: 'Revealed',

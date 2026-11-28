@@ -1,7 +1,5 @@
 import {
   Health,
-  hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   type NeedDrain,
   needsEnabled,
   ownerOf,
@@ -15,6 +13,7 @@ import { type Fixed, ONE, ZERO } from '../../../core/fixed.js';
 import type { Rng } from '../../../core/rng.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { handlerTurn, mapAiSeatOnTurn } from '../../ai-shared/cadence.js';
+import { isInvulnerableHuman } from '../../conflict/invulnerable.js';
 import type { System, SystemContext } from '../../context.js';
 import { woundBearer } from '../../equipment/index.js';
 import { isFighterJob } from '../../readviews/index.js';
@@ -219,7 +218,7 @@ function stepHealth(
   const health = world.tryGet(e, Health);
   if (health === undefined || health.hitpoints <= 0) return;
   if (hunger === ONE && settler?.jobType !== null) {
-    if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.INVULNERABLE)) return;
+    if (isInvulnerableHuman(world, ctx.content, e)) return;
     woundBearer(world, ctx, e, STARVATION_HITPOINTS_PER_TICK);
     return;
   }

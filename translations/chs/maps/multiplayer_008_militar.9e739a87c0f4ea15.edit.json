@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "multiplayer_008_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "c53b4cfda07ce47b0effc229a26e3160fbad6cf230a8ef5855368ee84b81f648"
+  },
+  "strings": {
+    "0": "熔岩之地",
+    "90100": "军事"
+  },
+  "briefings": {}
+}

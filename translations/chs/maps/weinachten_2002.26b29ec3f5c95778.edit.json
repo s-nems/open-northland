@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "weinachten_2002",
+  "basis": {
+    "lang": "pol",
+    "digest": "3be0605104732accb588ebacf507b4b265a5c27b9bb2519e8b833e2923a610f0"
+  },
+  "strings": {
+    "99": "雪花轻轻飘落……"
+  },
+  "briefings": {}
+}

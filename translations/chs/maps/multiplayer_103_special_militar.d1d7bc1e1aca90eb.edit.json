@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_103_special_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "3c7adde3ea93a647367043e503de25a31f93862e1ee1ec7eee967810fe2739f1"
+  },
+  "strings": {
+    "0": "战利品狩猎"
+  },
+  "briefings": {}
+}
