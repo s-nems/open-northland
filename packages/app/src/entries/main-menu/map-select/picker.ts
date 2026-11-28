@@ -260,7 +260,11 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     paintFade();
   };
 
-  repaint = renderList;
+  // A landed translation repaints the details card alone: rebuilding the whole list would reset it
+  // and throw the keyboard focus off the selected row mid-browse.
+  repaint = () => {
+    if (selected !== null) card.show(selected);
+  };
   search.value = memory.query;
   search.addEventListener('input', () => {
     memory.query = search.value;

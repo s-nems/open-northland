@@ -126,6 +126,7 @@ export function roomMapPick(options: MapPickOptions) {
     dispose(): void {
       catalogue?.dispose();
       imports?.dispose();
+      picker.dispose();
     },
   };
 }
