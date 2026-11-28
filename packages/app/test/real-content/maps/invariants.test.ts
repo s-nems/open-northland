@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import {
   footprintCellDx,
   fullStateBlockAreaCells,
+  HALF_CELLS_PER_CELL,
   type LandscapeBlockArea,
   type TerrainMapFile,
 } from '@open-northland/data';
@@ -194,10 +195,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       const [first] = entities;
       const [source] = authored.fishSwarms;
       if (first === undefined || source === undefined) throw new Error('first authored swarm missing');
-      const lmco = authored.continents?.[source.hy * authored.width * 2 + source.hx];
+      const water = authored.continents[source.hy * authored.width * HALF_CELLS_PER_CELL + source.hx];
       expect(sim.world.get(first, components.FishSwarm)).toMatchObject({
         count: source.count,
-        continent: lmco,
+        continent: water,
       });
     },
     MAP_PARSE_TIMEOUT_MS,

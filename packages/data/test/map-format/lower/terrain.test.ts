@@ -58,12 +58,12 @@ describe('terrain lowering', () => {
     });
   });
 
-  it('writes the exceptions over the computed lanes and labels each swarm with its continent', () => {
+  it('writes the exceptions over the computed lanes and numbers the water under a swarm', () => {
     const lowered = lowerTerrain(terrain(), TABLE);
     const lake = lowered.continents[node(3, 6)];
     expect(lake).toBeGreaterThan(0);
     expect(lake).not.toBe(lowered.continents[node(13, 6)]);
-    expect(lowered.fishSwarms).toEqual([{ hx: 3, hy: 6, count: 12, continent: lake }]);
+    expect(lowered.fishSwarms).toEqual([{ hx: 3, hy: 6, count: 12 }]);
     expect(lowered.brightness[13]).toBe(90);
     expect(lowered.roughness[node(13, 4)]).toBe(4);
     expect(lowered.transitions.a1[6]).toBe(3);

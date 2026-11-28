@@ -35,7 +35,7 @@ export interface TerrainMapFile {
    * `walkStepTicks`), and the same value wears its shoes or, barefoot, its food bar.
    */
   readonly roughness: readonly number[];
-  /** The fish swarms, in authored order, each labelled with the continent at its node. */
+  /** The fish swarms, in authored order. */
   readonly fishSwarms: readonly MapFishSwarm[];
   /** The painted road nodes, ascending node ids. */
   readonly roads: readonly number[];

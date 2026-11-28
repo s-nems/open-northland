@@ -34,7 +34,7 @@ export interface MapDatTerrainFile extends MapDatTerrainMap {
   readonly tints?: number[];
   /** `lmpr` walking roughness per half-cell node, 0..5 across the owned corpus (every owned map). */
   readonly roughness?: number[];
-  /** Populated authored fish-swarm slots (`lafm`). */
+  /** Populated authored fish-swarm slots (`lafm`), without the continent number each record stores. */
   readonly fishSwarms?: Array<{ hx: number; hy: number; count: number }>;
 }
 
@@ -78,7 +78,8 @@ export function mapDatToTerrain(
   );
   const decoded: DecodedMap = { map, size };
   const fish = findChunk(map, 'lafm');
-  const fishSwarms = fish === undefined ? undefined : decodeFishSwarms(fish);
+  const fishSwarms =
+    fish === undefined ? undefined : decodeFishSwarms(fish).map(({ hx, hy, count }) => ({ hx, hy, count }));
   return {
     ...terrain,
     ...layer('ground', 'ground lanes', () => groundFromMapDat(decoded), warn),

@@ -79,7 +79,7 @@ export const TerrainDocument = boundedLists(
       level: StoredLane,
       owners: z.strictObject({ nodes: StoredLane, seats: StoredLane }),
     }),
-    /** Fish swarms at nodes; the loader labels each with the computed continent at its node. */
+    /** Fish swarms at nodes; each belongs to the water of the computed continent at its node. */
     fish: z
       .array(
         z.strictObject({

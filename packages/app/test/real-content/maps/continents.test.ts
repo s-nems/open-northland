@@ -8,7 +8,6 @@ import {
   HEX_EDGE_COUNT,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
-  type MapFishSwarm,
   MapsIndex,
 } from '@open-northland/data';
 import { MetaDocument } from '@open-northland/data/map-format';
@@ -17,6 +16,7 @@ import {
   decodeMapDat,
   decodeMapSize,
   findChunk,
+  type MapDatFishSwarm,
   unpackMapLayer,
 } from '@open-northland/formats/mapdat/index';
 import { MAP_DAT_FILE } from '@open-northland/map-import';
@@ -93,7 +93,7 @@ function sourceMapDat(root: string, folder: string): string {
 /** The original's continent per node and its fish table. */
 interface StoredContinents {
   readonly continents: Uint8Array;
-  readonly fish: readonly MapFishSwarm[];
+  readonly fish: readonly MapDatFishSwarm[];
 }
 
 /** The source folder of each served map and sub-map: a map's meta records its own, and the listing

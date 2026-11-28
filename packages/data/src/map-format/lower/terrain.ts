@@ -1,15 +1,13 @@
 import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '../../schema/maps/terrain/file.js';
-import type { MapFishSwarm } from '../../schema/maps/terrain/fish.js';
 import { PLACEMENT_STRIDE, type TerrainObjects } from '../../schema/maps/terrain/layers.js';
-import { NO_CONTINENT } from '../derive/continents.js';
 import { derivedLanes, type GroundTable, groundLatticeOf } from '../derive/index.js';
 import type { DecodedTerrain } from '../terrain-lanes.js';
 
 /**
  * The game's terrain of a decoded terrain document whose ground reads through `grounds`: the lanes as
  * plain arrays, the objects as placement triples, the continents, shade and roughness computed over
- * one ground lattice with the document's exceptions written over them, each fish swarm labelled
- * with the continent at its node, and the painted road nodes.
+ * one ground lattice with the document's exceptions written over them, the fish swarms and the
+ * painted road nodes.
  */
 export function lowerTerrain(terrain: DecodedTerrain, grounds: GroundTable): TerrainMapFile {
   const { width, height, ground, transitions } = terrain;
@@ -32,7 +30,7 @@ export function lowerTerrain(terrain: DecodedTerrain, grounds: GroundTable): Ter
     ...(terrain.tints === undefined ? {} : { tints: Array.from(terrain.tints) }),
     continents: Array.from(continents),
     roughness: Array.from(roughness),
-    fishSwarms: labelledFish(terrain, continents),
+    fishSwarms: terrain.fish,
     roads: Array.from(terrain.roads.nodes),
     lattice,
   };
@@ -58,20 +56,4 @@ function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
     owned++;
   }
   return { types: objects.types, placements, levels: Array.from(objects.level), owners };
-}
-
-/**
- * Each swarm with the continent at its node. Original behavior: a swarm keeps the continent number
- * stored with it, so a swarm stored with another water's number is unreachable there for every fisher;
- * labelling at the node makes it fishable, a deliberate difference, unconfirmed against the running
- * original.
- */
-function labelledFish({ width, fish }: DecodedTerrain, continents: Uint32Array): MapFishSwarm[] {
-  const nodeWidth = width * HALF_CELLS_PER_CELL;
-  return fish.map(({ hx, hy, count }) => ({
-    hx,
-    hy,
-    count,
-    continent: continents[hy * nodeWidth + hx] ?? NO_CONTINENT,
-  }));
 }

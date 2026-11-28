@@ -6,8 +6,14 @@ const RECORD_SIZE = 12;
 const VERSION_1_CAPACITY = 100;
 const VERSION_2_CAPACITY = 500;
 
+/** A populated `lafm` record: a swarm and the continent number the file stores with it. The import
+ *  drops the number, since a swarm takes its water from the map under it. */
+export interface MapDatFishSwarm extends MapFishSwarm {
+  readonly continent: number;
+}
+
 /** Decode populated slots from the fixed-size `lafm` fish-manager payload. */
-export function decodeFishSwarms(chunk: MapDatChunk): MapFishSwarm[] {
+export function decodeFishSwarms(chunk: MapDatChunk): MapDatFishSwarm[] {
   let capacity: number;
   switch (chunk.version) {
     case 1:
@@ -28,7 +34,7 @@ export function decodeFishSwarms(chunk: MapDatChunk): MapFishSwarm[] {
   if (slots > capacity) {
     throw new Error(`mapdat: lafm declares ${slots} slots, capacity is ${capacity}`);
   }
-  const swarms: MapFishSwarm[] = [];
+  const swarms: MapDatFishSwarm[] = [];
   for (let i = 0; i < slots; i++) {
     const offset = i * RECORD_SIZE;
     const count = view.getUint32(offset + 4, true);
@@ -38,6 +44,7 @@ export function decodeFishSwarms(chunk: MapDatChunk): MapFishSwarm[] {
       hx: view.getUint16(offset, true),
       hy: view.getUint16(offset + 2, true),
       count,
+      continent: view.getUint32(offset + 8, true),
     });
   }
   return swarms;

@@ -58,12 +58,11 @@ export interface TerrainSource {
 }
 
 /**
- * The v1 terrain document of an original map, its materials inferred over `tables.materials`. Fish
- * swarms drop their continent, which the loader computes. `shade` and `roughness` hold the cells and
- * nodes whose stored `embr` and `lmpr` values differ from the rules', over `tables.grounds`; a map
- * without either lane holds none. A map without elevation lifts flat; a ground pattern of no material
- * goes to `warn`. Throws (`mapdat:` prefix) on a map without ground, objects without levels, or
- * lanes the document refuses.
+ * The v1 terrain document of an original map, its materials inferred over `tables.materials`.
+ * `shade` and `roughness` hold the cells and nodes whose stored `embr` and `lmpr` values differ from
+ * the rules', over `tables.grounds`; a map without either lane holds none. A map without elevation
+ * lifts flat; a ground pattern of no material goes to `warn`. Throws (`mapdat:` prefix) on a map
+ * without ground, objects without levels, or lanes the document refuses.
  */
 export function liftTerrain(
   { id, terrain, roads }: TerrainSource,
@@ -100,7 +99,7 @@ export function liftTerrain(
     roughness: { nodes: new Uint32Array(0), values: new Uint8Array(0) },
     roads: { nodes: roads },
     objects: liftObjects(terrain),
-    fish: (terrain.fishSwarms ?? []).map(({ hx, hy, count }) => ({ hx, hy, count })),
+    fish: terrain.fishSwarms ?? [],
     picks: { transitions: new Uint32Array(0) },
   };
   const computed = derivedLanes(lifted, grounds, groundLatticeOf(width, height, ground, grounds).kinds);
