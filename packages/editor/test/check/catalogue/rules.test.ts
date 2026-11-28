@@ -148,7 +148,7 @@ describe('a check run again', () => {
     const script = rulesScript();
     const model = mapOf({ ...script, groups: [...script.groups, { id: 'g3', kind: 'people', number: 400 }] });
     const checker = createProblemChecker(
-      mapChecks(model, { isHeadquarters: () => false, links: UNKNOWN_LINKS }),
+      mapChecks(model, { isHeadquarters: () => false, links: UNKNOWN_LINKS, houseTribe: () => undefined }),
     );
     // As the editor does, each edit marks the checks that read the parts it changed.
     model.listen((change) => checker.markChanged(change.parts));

@@ -45,6 +45,7 @@ export type Taken =
       readonly thing: 'owned';
       readonly kind: OwnedEntry['kind'];
       readonly slug: string;
+      readonly tribe: string;
       readonly owner: number | null;
     };
 

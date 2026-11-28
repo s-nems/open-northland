@@ -17,7 +17,7 @@ const ALIKE_MARK = '≈';
  *  building type's, an animal's and the swarm fish from the game's art. */
 export interface KindPictures {
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
-  readonly building: (image: HTMLImageElement, slug: string, boxPx: number) => boolean;
+  readonly building: (image: HTMLImageElement, slug: string, tribe: string, boxPx: number) => boolean;
   readonly animal: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
   readonly fish: (frame: HTMLElement, boxPx: number) => void;
 }
@@ -113,7 +113,7 @@ export function kindTileLook(
     },
     async paint(entry, image) {
       if (entry.thing === 'owned')
-        return entry.kind === 'building' && pictures.building(image, entry.slug, THUMB_PX);
+        return entry.kind === 'building' && pictures.building(image, entry.slug, entry.tribe, THUMB_PX);
       if (entry.thing === 'herd') return pictures.animal(image, entry.species, THUMB_PX);
       if (entry.thing === 'shoal') return paintShoal(image, pictures.fish);
       const picture = pictureOf(entry);

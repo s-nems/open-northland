@@ -543,6 +543,10 @@ export const objects = {
     bridges: '桥梁和码头',
     ruins: '废墟和碎石',
   },
+  nations: {
+    caption: 'Tribe',
+    tip: 'Buildings, people and vehicles of the {nation} tribe. A player may own those of any tribe.',
+  },
   showAll: '显示全部',
   showAllTip: '也显示作者不放置的内容：玩家的标志和旗帜、标记以及倒下的树等过渡阶段。',
   sizes: {

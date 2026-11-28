@@ -4,7 +4,7 @@ import type { HeadquartersTest } from '../../players/starts.js';
 import type { Check } from '../checker.js';
 import { scopeIndexes } from './finding.js';
 import { ignoredLinks } from './links.js';
-import { firstSteps, seatChecks } from './players.js';
+import { firstSteps, foreignBuildings, seatChecks } from './players.js';
 import { keptRows, matchEnding, ruleTraps, unusedThings } from './rules.js';
 import { description, missingTranslations } from './texts.js';
 
@@ -13,6 +13,8 @@ export interface CheckContent {
   readonly isHeadquarters: HeadquartersTest;
   /** What a building and a person are to a home or workplace link. */
   readonly links: LinkRules;
+  /** The people slug house record `house` at `level` is of; undefined for a record the content lacks. */
+  readonly houseTribe: (house: string, level: number) => string | undefined;
 }
 
 /** The editor's own checks of `model`, run on the page: the players and rules of the main map and of
@@ -23,6 +25,7 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
   return [
     firstSteps,
     seatChecks(indexOf, content.isHeadquarters),
+    foreignBuildings(content.houseTribe),
     matchEnding,
     ruleTraps(indexOf),
     unusedThings(indexOf),

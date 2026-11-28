@@ -40,8 +40,8 @@ export type OwnedTrial =
 
 /** Tries the edits that stand a seat's building, person, vehicle or signpost on a node. */
 export interface OwnedPlacing {
-  /** The unit of kind `entry` that „Postaw” places for `seat`, of the seat's tribe, or why none in
-   *  words: no player is chosen, or the tribe has no record of the building. */
+  /** The unit of kind `entry` that „Postaw” places for `seat`, of the entry's people whatever people the
+   *  seat is, or why none in words: no player is chosen, or the people has no record of the building. */
   unitOf(entry: OwnedEntry, seat: Seat | null): NewOwnedUnit | { readonly refusal: string };
   /** Why `unit`, new, may not stand on `at` for its seat, in words, or null where it may: what a pointer
    *  asks on every node it passes, which costs the units near the node. */
@@ -214,9 +214,9 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
   };
   return {
     unitOf(entry, seat) {
-      const tribe =
-        seat === null ? undefined : deps.scope.script.seats.find((row) => row.seat === seat)?.tribe;
-      if (seat === null || tribe === undefined) return { refusal: own.noOwner };
+      const listed = seat !== null && deps.scope.script.seats.some((row) => row.seat === seat);
+      if (seat === null || !listed) return { refusal: own.noOwner };
+      const { tribe } = entry;
       switch (entry.kind) {
         case 'building': {
           const record = choices.houseOfType(entry.slug, tribe);

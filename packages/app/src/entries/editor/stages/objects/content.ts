@@ -7,6 +7,7 @@ import { mapGroundTable } from '../../../../content/map/loader.js';
 import { vehicleTitle } from '../../../../hud/details-panel/model/context.js';
 import { createGoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { createKnowledgeArt } from '../../../../hud/dom/knowledge/art.js';
+import { tribeEmblem } from '../../../../hud/dom/tribe-emblems.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, messages } from '../../../../i18n/index.js';
 import { buildingLabelsFromContent } from '../../../../view/game-tool-panel.js';
@@ -47,6 +48,7 @@ export function objectsContent(
   const catalogue = [...kinds, ...unitEntries(content, words, bcp47Tag())].sort(
     (a, b) => order(a) - order(b),
   );
+  const tribeTypes = new Map(content.tribes.map((tribe) => [tribe.id, tribe.typeId]));
   const names = new Map(
     content.landscapeGfx.flatMap(({ index, editName }) =>
       editName === undefined ? [] : [[index, editName]],
@@ -82,10 +84,17 @@ export function objectsContent(
       );
       return [...levels].sort((a, b) => a - b);
     },
-    buildingPicture(image, slug, boxPx) {
+    tribeTypes,
+    nationEmblem(tribe) {
+      const typeId = tribeTypes.get(tribe);
+      return typeId === undefined ? null : tribeEmblem(typeId, 'editor-objects__emblem');
+    },
+    buildingPicture(image, slug, people, boxPx) {
       const building = content.buildings.find((row) => row.id === slug);
-      // The building as the first tribe that raises it draws it.
-      const tribe = content.buildingBobs.find((row) => row.typeId === building?.typeId)?.tribeId;
+      // The building as its people draws it, else as the first people that raises it.
+      const tribe =
+        tribeTypes.get(people) ??
+        content.buildingBobs.find((row) => row.typeId === building?.typeId)?.tribeId;
       return (
         building !== undefined &&
         tribe !== undefined &&

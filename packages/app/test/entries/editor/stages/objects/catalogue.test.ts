@@ -10,6 +10,7 @@ import {
   defaultLevel,
   type LandscapeEntry,
   objectCatalogue,
+  ofNation,
   ownedEntries,
   searchCatalogue,
   unitEntries,
@@ -342,20 +343,29 @@ describe('the objects catalogue', () => {
   it('files each unit a seat owns under its own category, which search finds it by', () => {
     const owned = ownedEntries(
       {
-        buildings: [{ slug: 'home', name: 'Dom' }],
-        people: [{ slug: 'woman', name: 'Kobieta' }],
-        vehicles: [{ slug: 'cart', name: 'Wóz' }],
+        buildings: [
+          { slug: 'home', name: 'Dom', tribe: 'viking' },
+          { slug: 'home', name: 'Dom', tribe: 'frank' },
+        ],
+        people: [{ slug: 'woman', name: 'Kobieta', tribe: 'viking' }],
+        vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
         signpost: 'Drogowskaz',
       },
       WORDS,
       'pl',
     );
-    expect(owned.map((entry) => [entry.label, categoryOf(entry)])).toEqual([
+    const vikings = owned.filter((entry) => ofNation(entry, 'viking'));
+    expect(vikings.map((entry) => [entry.label, categoryOf(entry)])).toEqual([
       ['Dom', 'buildings'],
       ['Kobieta', 'people'],
       ['Wóz', 'vehicles'],
       ['Drogowskaz', 'signposts'],
     ]);
-    expect(searchCatalogue(owned, 'vehicles').byCategory.map((entry) => entry.label)).toEqual(['Wóz']);
+    expect(searchCatalogue(vikings, 'vehicles').byCategory.map((entry) => entry.label)).toEqual(['Wóz']);
+    // The Franks' switch shows their house and the signpost, which is of no people.
+    expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.tribe)).toEqual([
+      'frank',
+      '',
+    ]);
   });
 });

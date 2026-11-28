@@ -562,6 +562,10 @@ export const objects = {
     bridges: 'Ponti e approdi',
     ruins: 'Rovine e macerie',
   },
+  nations: {
+    caption: 'Tribe',
+    tip: 'Buildings, people and vehicles of the {nation} tribe. A player may own those of any tribe.',
+  },
   showAll: 'Mostra tutto',
   showAllTip:
     'Mostra anche ciò che non si posa: insegne e bandiere dei giocatori, segnalini e fasi di passaggio come un albero che cade.',

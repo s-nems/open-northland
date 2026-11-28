@@ -117,6 +117,8 @@ export const check = {
         '玩家 {seat}（{seatName}）已關閉，但有規則使用它（{rules}）。這些規則找不到它的人和建築。',
       offerAtNoComputer:
         '玩家 {seat}（{seatName}）有交易提議，但遊戲只在電腦控制的玩家的建築裡交易：這些提議不起作用。',
+      foreignBuildings:
+        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
       keptLobbyRows: {
         one: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
         few: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',

@@ -125,6 +125,25 @@ describe('the seat checks', () => {
       '/seat0',
     ]);
   });
+
+  it("names a seat's buildings of another people, counted, and none of its own people's", () => {
+    const frankHome = (id: string) => ({ ...hq(id, 0), hx: 8, house: 'frank home' });
+    const model = mapOf(
+      playersScript({
+        seats: [seatRow(0, 'blue', { type: 'human' })],
+        units: [hq('u0', 0), frankHome('u1'), frankHome('u2'), { ...frankHome('u3'), seat: 'wild' as const }],
+      }),
+    );
+    expect(checked(model, 'players.foreignBuildings')).toEqual([
+      {
+        check: 'players.foreignBuildings',
+        subject: '/seat0',
+        message: 'players.foreignBuildings',
+        params: { seat: 0, buildings: 2 },
+        to: { kind: 'seat', seat: 0 },
+      },
+    ]);
+  });
 });
 
 describe('the seat checks of a sub-map', () => {

@@ -98,13 +98,15 @@ export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as cons
 export type OwnedKind = (typeof OWNED_KINDS)[number];
 
 /** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
- *  by its type, which the player's tribe raises as its own record, a person by trade, a vehicle by type,
- *  or the signpost. */
+ *  by its type as a people raises it, a person by trade of a people, a vehicle by type of a people, or the
+ *  signpost. */
 export interface OwnedEntry {
   readonly thing: 'owned';
   readonly kind: OwnedKind;
   /** The building type's, the trade's or the vehicle type's slug; empty for the signpost. */
   readonly slug: string;
+  /** The people's slug the unit is of, whatever people its owner is; empty for the signpost. */
+  readonly tribe: string;
   readonly label: string;
   readonly search: SearchWords;
 }
@@ -398,18 +400,32 @@ export function unitEntries(
   return [...[...herds.values()].sort((a, b) => compare(a.label, b.label)), shoal];
 }
 
+/** A kind of a people by the game's name. */
+export interface PeopleKind {
+  readonly slug: string;
+  readonly name: string;
+  readonly tribe: string;
+}
+
 /** What „Budynki”, „Ludzie”, „Wehikuły” and „Drogowskazy” list, each kind by the game's name. */
 export interface OwnedKinds {
-  readonly buildings: readonly { readonly slug: string; readonly name: string }[];
-  readonly people: readonly { readonly slug: string; readonly name: string }[];
-  readonly vehicles: readonly { readonly slug: string; readonly name: string }[];
+  readonly buildings: readonly PeopleKind[];
+  readonly people: readonly PeopleKind[];
+  readonly vehicles: readonly PeopleKind[];
   readonly signpost: string;
 }
 
+/** The categories whose kinds are of a people, which the nation switch narrows. */
+export const NATION_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(['buildings', 'people', 'vehicles']);
+
+/** Whether `entry` shows while the nation switch stands on people `nation`: a kind of no people always. */
+export const ofNation = (entry: CatalogueEntry, nation: string): boolean =>
+  entry.thing !== 'owned' || entry.tribe === '' || entry.tribe === nation;
+
 /**
- * The kinds of the units a seat owns: the buildings any playable tribe raises, every trade and life stage a
- * start's people take, the vehicles and the signpost, each by the game's name and ordered by it within its
- * kind; search finds them by that name, their slug and their category's words.
+ * The kinds of the units a seat owns: the buildings each playable people raises, the trades and life stages
+ * a start's people take and the vehicles, each of every people, and the signpost, by the game's name and
+ * ordered by it within its kind; search finds them by that name, their slug and their category's words.
  */
 export function ownedEntries(
   kinds: OwnedKinds,
@@ -417,7 +433,7 @@ export function ownedEntries(
   locale: string,
 ): readonly OwnedEntry[] {
   const compare = compareLabels(locale);
-  const entriesOf = (kind: OwnedKind, rows: OwnedKinds['buildings']): OwnedEntry[] => {
+  const entriesOf = (kind: OwnedKind, rows: readonly PeopleKind[]): OwnedEntry[] => {
     const { label, words: everyday } = words.categories[unitCategory(kind)];
     const category = textWords(`${label} ${everyday}`);
     return [...rows]
@@ -426,6 +442,7 @@ export function ownedEntries(
         thing: 'owned',
         kind,
         slug: row.slug,
+        tribe: row.tribe,
         label: row.name,
         search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
       }));
@@ -434,7 +451,7 @@ export function ownedEntries(
     ...entriesOf('building', kinds.buildings),
     ...entriesOf('person', kinds.people),
     ...entriesOf('vehicle', kinds.vehicles),
-    ...entriesOf('signpost', [{ slug: '', name: kinds.signpost }]),
+    ...entriesOf('signpost', [{ slug: '', name: kinds.signpost, tribe: '' }]),
   ];
 }
 

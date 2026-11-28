@@ -22,7 +22,8 @@ export interface OwnedUnits {
   readonly properties: OwnedProperties;
   /** The home and workplace links, whose lines the selection draws. */
   readonly peopleLinks: PeopleLinks;
-  /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug and owner; null for none. */
+  /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people and owner; null for
+   *  none. */
   takenAt(hx: number, hy: number): Omit<Extract<Taken, { thing: 'owned' }>, 'thing'> | null;
 }
 
@@ -33,7 +34,10 @@ export interface OwnedUnitsDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly choices: PlayerChoices;
-  readonly content: Pick<ObjectsContent, 'vehicles' | 'vehicleName' | 'signpost' | 'houseLevels'>;
+  readonly content: Pick<
+    ObjectsContent,
+    'vehicles' | 'vehicleName' | 'signpost' | 'houseLevels' | 'tribeTypes'
+  >;
   readonly map: ObjectsMap;
   readonly goodIcons: GoodIconPainter;
   /** The players a unit may belong to. */
@@ -44,20 +48,34 @@ export interface OwnedUnitsDeps {
   readonly move: OwnedPropertiesDeps['move'];
 }
 
-/** The catalogue's kinds of the units a seat owns: the buildings any playable tribe raises, the trades and
- *  life stages a start's people take, the vehicles, the signpost. */
+/** The catalogue's kinds of the units a seat owns: of each playable people the buildings it raises, the
+ *  trades it may take up with the life stages a start's people take, and the vehicles; the signpost. */
 export function ownedCatalogue(
   choices: PlayerChoices,
   content: OwnedUnitsDeps['content'],
   words: EditorMessages['objects'],
 ): readonly OwnedEntry[] {
-  const buildings = new Map<string, string>();
-  for (const tribe of choices.tribes)
-    for (const building of choices.buildingsOf(tribe.slug)) buildings.set(building.slug, building.name);
+  // A trade no people may take up shows under every people, as a life stage does.
+  const trades = new Set(
+    choices.tribes.flatMap((tribe) => choices.bansOf(tribe.slug).job.map((job) => job.slug)),
+  );
   const kinds: OwnedKinds = {
-    buildings: [...buildings].map(([slug, name]) => ({ slug, name })),
-    people: choices.people.map(({ slug, name }) => ({ slug, name })),
-    vehicles: content.vehicles.map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug })),
+    buildings: choices.tribes.flatMap((tribe) =>
+      choices.buildingsOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
+    ),
+    people: choices.tribes.flatMap((tribe) => {
+      const own = new Set(choices.bansOf(tribe.slug).job.map((job) => job.slug));
+      return choices.people
+        .filter(({ slug }) => own.has(slug) || !trades.has(slug))
+        .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug }));
+    }),
+    vehicles: choices.tribes.flatMap((tribe) =>
+      content.vehicles.map(({ slug }) => ({
+        slug,
+        name: content.vehicleName(slug) ?? slug,
+        tribe: tribe.slug,
+      })),
+    ),
     signpost: content.signpost,
   };
   return ownedEntries(kinds, words, bcp47Tag());
@@ -112,15 +130,20 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;
-      const slug =
-        unit.kind === 'building'
-          ? (choices.houseType(unit.house, unit.level)?.building ?? '')
-          : unit.kind === 'person'
-            ? unit.job
-            : unit.kind === 'vehicle'
-              ? unit.vehicle
-              : '';
-      return { kind: unit.kind, slug, owner: unit.seat === 'wild' ? null : unit.seat };
+      const owner = unit.seat === 'wild' ? null : unit.seat;
+      switch (unit.kind) {
+        case 'building': {
+          const type = choices.houseType(unit.house, unit.level);
+          const tribe = [...content.tribeTypes].find(([, typeId]) => typeId === type?.tribe)?.[0] ?? '';
+          return { kind: unit.kind, slug: type?.building ?? '', tribe, owner };
+        }
+        case 'person':
+          return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner };
+        case 'vehicle':
+          return { kind: unit.kind, slug: unit.vehicle, tribe: unit.tribe, owner };
+        case 'signpost':
+          return { kind: unit.kind, slug: '', tribe: '', owner };
+      }
     },
   };
 }

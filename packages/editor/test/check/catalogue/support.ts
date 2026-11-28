@@ -8,6 +8,8 @@ import { openWithScript } from '../../fixtures/rules.js';
 
 /** A building of `house` at level 0 is a headquarters. */
 const HQ = 'viking hq';
+/** The people each house record of the fixture is of. */
+const HOUSE_TRIBES: Readonly<Record<string, string>> = { [HQ]: 'viking', 'frank home': 'frank' };
 
 /** Links that know no building: the checks of a fixture without content read none of them. */
 export const UNKNOWN_LINKS: LinkRules = {
@@ -20,7 +22,13 @@ export const mapOf = (script: ScriptDocument): MapModel => openWithScript(script
 
 /** The findings of the editor's own checks on `model`. */
 export const findingsOf = (model: MapModel, links: LinkRules = UNKNOWN_LINKS) =>
-  createProblemChecker(mapChecks(model, { isHeadquarters: (house) => house === HQ, links })).refresh(model);
+  createProblemChecker(
+    mapChecks(model, {
+      isHeadquarters: (house) => house === HQ,
+      links,
+      houseTribe: (house) => HOUSE_TRIBES[house],
+    }),
+  ).refresh(model);
 
 /** What the editor's own checks find on `model`: each finding's check, subject key, message key and
  *  parameters, and where its fix lands. */

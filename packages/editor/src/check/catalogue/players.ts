@@ -110,3 +110,39 @@ function seatFindings(
   }
   return findings;
 }
+
+/**
+ * The buildings of a seat that are of another people than the seat's, one row per seat with their count.
+ * The game stands, draws and staffs such a building as its own people's, but its owner raises it a level
+ * only where the professions' progression opens that people's buildings to it, which it does not by
+ * default.
+ */
+export function foreignBuildings(
+  houseTribe: (house: string, level: number) => string | undefined,
+): Check<MapModel> {
+  return {
+    ids: ['players.foreignBuildings'],
+    run(model) {
+      return scopesOf(model).flatMap(({ subMap, script }) => {
+        const tribes = new Map(script.seats.map((entry) => [entry.seat, entry.tribe]));
+        const foreign = new Map<Seat, number>();
+        for (const unit of script.units) {
+          if (unit.kind !== 'building' || unit.seat === 'wild') continue;
+          const own = tribes.get(unit.seat);
+          const tribe = houseTribe(unit.house, unit.level);
+          if (own !== undefined && tribe !== undefined && tribe !== own)
+            foreign.set(unit.seat, (foreign.get(unit.seat) ?? 0) + 1);
+        }
+        return [...foreign].map(([seat, buildings]) =>
+          finding(
+            model,
+            'players.foreignBuildings',
+            scopeSubject(subMap, { kind: 'seat', seat }),
+            { key: 'players.foreignBuildings', params: { seat, buildings } },
+            { kind: 'seat', seat },
+          ),
+        );
+      });
+    },
+  };
+}

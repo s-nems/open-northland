@@ -557,6 +557,10 @@ export const objects = {
     bridges: 'Bridges and harbours',
     ruins: 'Ruins and rubble',
   },
+  nations: {
+    caption: 'Tribe',
+    tip: 'Buildings, people and vehicles of the {nation} tribe. A player may own those of any tribe.',
+  },
   showAll: 'Show all',
   showAllTip:
     "Also shows what an author does not place: the players' signs and flags, markers and passing stages such as a falling tree.",

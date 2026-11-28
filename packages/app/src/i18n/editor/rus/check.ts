@@ -128,6 +128,8 @@ export const check = {
         'Игрок {seat} ({seatName}) закрыт, но его используют правила ({rules}). Эти правила не найдут его людей и зданий.',
       offerAtNoComputer:
         'У игрока {seat} ({seatName}) есть торговые предложения, но игра торгует только в зданиях игроков, которыми управляет компьютер: эти предложения не работают.',
+      foreignBuildings:
+        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
       keptLobbyRows: {
         one: '{count} строка настроек комнаты перенесена из оригинала без изменений: редактор её не показывает и не меняет.',
         few: '{count} строки настроек комнаты перенесены из оригинала без изменений: редактор их не показывает и не меняет.',

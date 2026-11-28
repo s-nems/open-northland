@@ -37,6 +37,7 @@ export function fixtureProblems(model: MapModel, history: History = createHistor
     history,
     checks: mapChecks(model, {
       isHeadquarters: () => false,
+      houseTribe: () => undefined,
       links: { building: () => undefined, person: () => ({ home: false, work: false }) },
     }),
     game: createGameStageCheck(model, FIXTURE_CHECK_CONTENT, inThreadCheck),

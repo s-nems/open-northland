@@ -486,3 +486,38 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+/* The nation switch (owned/nations.ts) over the tiles of the buildings, people and vehicles: one line of
+   emblems, the chosen people named beside them. */
+.on-hud .editor-objects__nations:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  flex-shrink: 0;
+}
+.on-hud .editor-objects__nation-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.on-hud.editor .editor-objects__nation {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--editor-min-target);
+  min-height: var(--editor-min-target);
+  padding: 2px;
+  font-size: 13px;
+}
+.on-hud .editor-objects__nation-name {
+  font-size: 13px;
+}
+.on-hud .editor-objects__emblem {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+}
+.on-hud .editor-objects__emblem > img {
+  max-width: 100%;
+  max-height: 100%;
+}

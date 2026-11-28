@@ -199,6 +199,8 @@ async function openedStage(
       vehicles: [],
       signpost: 'Drogowskaz',
       buildingPicture: () => false,
+      tribeTypes: new Map(),
+      nationEmblem: () => null,
       houseLevels: () => [0],
     },
     choices: CHOICES,

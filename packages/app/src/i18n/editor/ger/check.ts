@@ -134,6 +134,8 @@ export const check = {
         'Spieler {seat} ({seatName}) ist geschlossen, aber Regeln nutzen ihn ({rules}). Diese Regeln finden keine seiner Leute oder Gebäude.',
       offerAtNoComputer:
         'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
+      foreignBuildings:
+        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
       keptLobbyRows: {
         one: '{count} Zeile der Raumeinstellungen kam unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
         few: '{count} Zeilen der Raumeinstellungen kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',

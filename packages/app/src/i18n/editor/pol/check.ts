@@ -123,6 +123,8 @@ export const check = {
         'Gracz {seat} ({seatName}) jest zamknięty, a używają go reguły ({rules}). Te reguły nie znajdą jego ludzi ani budynków.',
       offerAtNoComputer:
         'Gracz {seat} ({seatName}) ma oferty handlowe, ale gra handluje tylko w budynkach graczy, którymi steruje komputer: te oferty nie działają.',
+      foreignBuildings:
+        'Gracz {seat} ({seatName}) ma budynki innego plemienia ({buildings}). Gra je stawia i jego ludzie w nich pracują, ale przy włączonym rozwoju zawodów, jak domyślnie, gracz nie rozbuduje ich na wyższy poziom.',
       keptLobbyRows: {
         one: '{count} wiersz ustawień pokoju przeniesiono z oryginału bez zmian: edytor go nie pokazuje ani nie zmienia.',
         few: '{count} wiersze ustawień pokoju przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',

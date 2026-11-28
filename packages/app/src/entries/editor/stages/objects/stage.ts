@@ -41,6 +41,8 @@ import {
   type HerdEntry,
   type LandscapeEntry,
   levelRange,
+  NATION_CATEGORIES,
+  ofNation,
   rarelyPlaced,
   type ShoalEntry,
 } from './catalogue.js';
@@ -51,6 +53,7 @@ import { createHiddenLine } from './hidden-line.js';
 import { choiceCategory, type PlaceChoice, placePickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
+import { createNationSwitch } from './owned/nations.js';
 import { seatNaming } from './owned/placing.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createPicker } from './picker.js';
@@ -123,9 +126,13 @@ export interface ObjectsContent {
   readonly vehicles: readonly { readonly slug: string; readonly sails: boolean }[];
   /** The game's name of a signpost. */
   readonly signpost: string;
-  /** Paint the game's picture of building type `slug` into `image`, `boxPx` square; false where it has
-   *  none. */
-  readonly buildingPicture: (image: HTMLImageElement, slug: string, boxPx: number) => boolean;
+  /** Paint the game's picture of building type `slug` as people `tribe` raises it into `image`, `boxPx`
+   *  square; false where it has none. */
+  readonly buildingPicture: (image: HTMLImageElement, slug: string, tribe: string, boxPx: number) => boolean;
+  /** Each people's type number by its slug. */
+  readonly tribeTypes: ReadonlyMap<string, number>;
+  /** The emblem of people `tribe`, null for one the content cannot draw. */
+  readonly nationEmblem: (tribe: string) => HTMLElement | null;
   /** The levels the chain of house record `house` has, from the lowest. */
   readonly houseLevels: (house: string) => readonly number[];
 }
@@ -308,9 +315,26 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       entry.thing === 'landscape' ? [[entry.kind.name, entry.kind] as const] : [],
     ),
   );
+  /** The people of the player a unit is placed for. */
+  const ownerTribe = (): string | undefined => {
+    const seat = unitOwnerNow();
+    return seat === null ? undefined : scope.script.seats.find((row) => row.seat === seat)?.tribe;
+  };
+  const nations = createNationSwitch(
+    words.nations,
+    deps.choices.tribes,
+    content.nationEmblem,
+    ownerTribe(),
+    nationChanged,
+  );
   const picker = createPicker({
     words,
     catalogue: choices,
+    narrow: {
+      element: nations.element,
+      offers: (entry) => entry.thing === 'preset' || ofNation(entry, nations.nation()),
+      heads: (category) => NATION_CATEGORIES.has(category),
+    },
     kinds: placePickerKinds(
       words,
       {
@@ -329,6 +353,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     ),
     label: words.catalogue,
     onChoose(entry, remembered) {
+      // A kind of another people, from „Ostatnie”, takes the switch to its people.
+      if (entry.thing === 'owned' && !ofNation(entry, nations.nation())) nations.pick(entry.tribe);
       if (remembered) picker.remember(entry);
       select(entry);
     },
@@ -352,8 +378,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       show();
     },
     onOwner(next) {
-      if (chosen.thing === 'owned') unitOwner = next;
-      else owner = next;
+      if (chosen.thing === 'owned') {
+        unitOwner = next;
+        nations.follow(ownerTribe());
+      } else owner = next;
       show();
     },
     starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
@@ -607,6 +635,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (taken.thing === 'shoal') keepLevel(entry, taken.count);
       if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
       if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;
+      if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
       picker.remember(entry);
       select(entry);
       picker.reveal(entry);
@@ -646,7 +675,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       taken.thing === 'herd'
         ? entry.thing === 'herd' && entry.species === taken.species
         : taken.thing === 'owned'
-          ? entry.thing === 'owned' && entry.kind === taken.kind && entry.slug === taken.slug
+          ? entry.thing === 'owned' &&
+            entry.kind === taken.kind &&
+            entry.slug === taken.slug &&
+            entry.tribe === taken.tribe
           : entry.thing === 'shoal',
     );
   }
@@ -750,6 +782,22 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
   /** Place `choice` from now on with „Postaw”, the way the author chose, or by its own: a single kind
    *  singly, a preset with the brush. */
+  /** The nation switch moved: the catalogue shows the people's kinds, and an armed kind of another people
+   *  gives way to the same kind of this one, else the category's first. */
+  function nationChanged(): void {
+    picker.refresh();
+    if (chosen.thing !== 'owned' || ofNation(chosen, nations.nation())) return;
+    const { kind, slug } = chosen;
+    const same = catalogue.find(
+      (entry) =>
+        entry.thing === 'owned' &&
+        entry.kind === kind &&
+        entry.slug === slug &&
+        ofNation(entry, nations.nation()),
+    );
+    const next = same ?? picker.firstOf(categoryOf(chosen));
+    if (next !== undefined) select(next);
+  }
   function select(choice: PlaceChoice): void {
     chosen = choice;
     variant = 0;
@@ -787,6 +835,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       // headquarters changes the owners „Postaw” offers, also while another stage is open.
       foot.changed(null);
       hidden.show(scope.script);
+      if (change.parts.includes('seats')) nations.follow(ownerTribe());
       if (chosen.thing !== 'preset' && change.parts.some((part) => part === 'seats' || part === 'units'))
         options.show(chosen, levelOf(chosen), ownerFor(chosen), tool === 'place' && mode === 'single');
       return;
@@ -854,6 +903,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     element: root,
     opened() {
       open = true;
+      nations.newVisit();
+      nations.follow(ownerTribe());
       foot.shown(true);
       showShoals();
       selectTool.refresh();

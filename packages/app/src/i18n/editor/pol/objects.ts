@@ -559,6 +559,10 @@ export const objects = {
     bridges: 'Mosty i przystanie',
     ruins: 'Ruiny i gruz',
   },
+  nations: {
+    caption: 'Plemię',
+    tip: 'Budynki, ludzie i wehikuły plemienia: {nation}. Gracz może mieć te każdego plemienia.',
+  },
   showAll: 'Pokaż wszystkie',
   showAllTip:
     'Pokazuje też to, czego autor nie stawia: znaki i flagi graczy, znaczniki oraz etapy przejściowe, jak padające drzewo.',

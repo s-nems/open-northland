@@ -42,6 +42,13 @@ export interface PickerDeps<Entry extends PickerEntry> {
   /** The author chose `entry`: from a tile, „Ostatnie” or search, which `remembered` says puts it in
    *  „Ostatnie”, or as a category's first entry. */
   readonly onChoose: (entry: Entry, remembered: boolean) => void;
+  /** A bar over the tiles that narrows what the catalogue offers, as the nation switch does, shown
+   *  over the categories it `heads` and over search; null for none. */
+  readonly narrow: {
+    readonly element: HTMLElement;
+    readonly offers: (entry: Entry) => boolean;
+    readonly heads: (category: ObjectCategory) => boolean;
+  } | null;
 }
 
 /** A catalogue: chips, „Pokaż wszystkie”, „Ostatnie”, search and tiles. */
@@ -55,6 +62,8 @@ export interface Picker<Entry> {
   reveal(entry: Entry): void;
   /** The entry of a category a chip chooses: the first that leads, else its first. */
   firstOf(category: ObjectCategory): Entry | undefined;
+  /** What the narrowing bar offers changed: the tiles follow. */
+  refresh(): void;
   dispose(): void;
 }
 
@@ -72,8 +81,12 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   let recent: Entry[] = [];
   let chosen: Entry | null = null;
   let armed = true;
+  const narrow = deps.narrow;
+  /** What the catalogue offers as the narrowing bar stands, rarely placed or not. */
+  const offered = (): readonly Entry[] =>
+    narrow === null ? catalogue : catalogue.filter((entry) => narrow.offers(entry));
   const shownKinds = (): readonly Entry[] =>
-    showAll ? catalogue : catalogue.filter((entry) => !rarelyPlaced(entry));
+    showAll ? offered() : offered().filter((entry) => !rarelyPlaced(entry));
 
   const chips = element('div', 'editor-objects__chips');
   chips.setAttribute('role', 'toolbar');
@@ -159,7 +172,8 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     draw();
     tiles.focusFirst();
   });
-  root.append(chips, allRow, recentRow, search.element, tiles.element, revealAll);
+  root.append(chips, allRow, recentRow, search.element, ...(narrow === null ? [] : [narrow.element]));
+  root.append(tiles.element, revealAll);
 
   /** What the tiles show now: the ranked hits of a search, those found by their names first and those
    *  only their category finds apart, else the category, „Inne” in its parts. */
@@ -179,6 +193,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   };
   const draw = (): void => {
     const searching = search.input.value.trim() !== '';
+    if (narrow !== null) narrow.element.hidden = !searching && !narrow.heads(category);
     for (const { id, chip } of chipOf)
       setAttribute(chip, 'aria-pressed', String(!searching && id === category));
     chipRoving.rest();
@@ -196,7 +211,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     // A search the shown kinds do not answer may still find hidden ones: say so, with the way to show them.
     const hidden =
       query !== '' && !showAll && groups().every((group) => group.entries.length === 0)
-        ? searchCatalogue(catalogue, query)
+        ? searchCatalogue(offered(), query)
         : null;
     const onlyHidden = hidden !== null && hidden.byName.length + hidden.byCategory.length > 0;
     tiles.show(
@@ -232,6 +247,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
       const shown = shownKinds().filter((entry) => categoryOf(entry) === id);
       return shown.find(kinds.leads) ?? shown[0];
     },
+    refresh: () => draw(),
     dispose: () => tiles.dispose(),
   };
   return picker;
