@@ -80,7 +80,7 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     const from = DRAWS_FROM_ZOOM[layer];
     return formatMessage(words.layers[layer].tip, from === undefined ? {} : { zoom: percent.format(from) });
   };
-  /** A layer's control: its glyph, its name for assistive technology, its key and its state. */
+  /** A layer's control, a toggle or a row of the list: its glyph, its key and its state. */
   const control = (layer: ViewLayerId, className: string): HTMLButtonElement => {
     const made = button(className, LAYER_GLYPH[layer]);
     made.dataset.layer = layer;
