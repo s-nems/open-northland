@@ -102,7 +102,7 @@ export { type ElevationField, projectTile } from './terrain/elevation.js';
 export { cellNode, type NodeXY, nodeLift, triangleANodes, triangleBNodes } from './terrain/tessellation.js';
 export { ALL_CORNERS, mixBits, PAIR_BY_CORNERS } from './terrain/transition-pairs.js';
 export { patternSrcRect, type SrcRect, texturePageKey } from './terrain/uv.js';
-export { type WaterCellFractions, waterCellFractions } from './terrain/water.js';
+export { paintsWater, type WaterCellFractions, waterCellFractions } from './terrain/water.js';
 export {
   AMBIENT_LEVEL_AMOUNTS,
   AMBIENT_NO_WEATHER,

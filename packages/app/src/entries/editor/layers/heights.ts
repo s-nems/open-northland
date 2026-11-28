@@ -1,94 +1,160 @@
-import { type ElevationField, halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
-import { cellNode, nodeLift } from '@open-northland/render/data';
+import {
+  type CellBox,
+  type ElevationField,
+  halfCellToScreenX,
+  halfCellToScreenY,
+  type SceneTerrain,
+} from '@open-northland/render';
+import { cellNode, nodeLift, paintsWater } from '@open-northland/render/data';
 import { BitmapText, BufferImageSource, Container, Mesh, Texture } from 'pixi.js';
+import { HEIGHT_RAMP, HEIGHT_WASH_ALPHA } from './catalogue.js';
 import { type CellGrid, type CellRange, latticeGeometry } from './cells.js';
+import { countLandHeights, type HeightRange, type LandHeights } from './land-heights.js';
 
-/** „Wysokości” (UI.md "View layers"): a wash from dark low ground to light high ground, the two ends of
- *  the legend's sign. Editor design values. */
-const LOW_RGB = [0x3d, 0x5a, 0x2a] as const;
-const HIGH_RGB = [0xdf, 0xe8, 0xc6] as const;
-const WASH_ALPHA = 0.5;
-/** Texels of the wash's ramp from the map's lowest height to its highest. */
+/** Texels of the wash's ramp from the land's low end to its high end. */
 const RAMP_TEXELS = 256;
+/** The texture's two rows, sampled at their middles: the ramp at the wash's alpha, and the same colours
+ *  clear, which water takes, so a shore fades from the one to the other. */
+const RAMP_ROWS = 2;
+const LAND_V = 0.25;
+const WATER_V = 0.75;
 const RGBA = 4;
 const ALPHA = 3;
 const OPAQUE = 0xff;
+const RED_SHIFT = 16;
+const GREEN_SHIFT = 8;
+const BYTE = 0xff;
+/** A cell's two ground triangles, each half of its water. */
+const HALVES = 2;
 /** World px of a cell's height number, and its dark rim for contrast on any ground. Editor design values. */
 const NUMBER_PX = 12;
 const NUMBER_FILL = 0xfff6de;
 const NUMBER_RIM = 0x0d100d;
 const NUMBER_RIM_PX = 3;
 const NUMBER_FONT = 'Alegreya Sans, sans-serif';
-/** The middle of a number, and of a texel. */
+/** The middle of a number, of a texel and of the ramp. */
 const HALF = 0.5;
-/** Strip textures sample their one row at its middle. */
-const STRIP_V = 0.5;
+/** The most the ramp bends to put the land's middle height at its middle. An editor design value. */
+const BEND_LIMIT = 3;
 
-/** The lowest and the highest height of a map, the ends of the wash. */
-export interface HeightRange {
+/** `HEIGHT_RAMP`'s colour at `t` in [0, 1], its stops evenly apart, as RGB bytes. */
+function rampColour(t: number): readonly [number, number, number] {
+  const at = t * (HEIGHT_RAMP.length - 1);
+  const stop = Math.min(HEIGHT_RAMP.length - 2, Math.floor(at));
+  const from = HEIGHT_RAMP[stop] ?? 0;
+  const to = HEIGHT_RAMP[stop + 1] ?? from;
+  const mix = (shift: number): number =>
+    Math.round(((from >> shift) & BYTE) * (1 - (at - stop)) + ((to >> shift) & BYTE) * (at - stop));
+  return [mix(RED_SHIFT), mix(GREEN_SHIFT), mix(0)];
+}
+
+/** How the wash lays heights along its ramp: from `low` over `span`, bent by `exponent`. */
+export interface RampFit {
   readonly low: number;
-  readonly high: number;
+  readonly span: number;
+  readonly exponent: number;
 }
 
-/** The map's own range of heights, so a map that spans a few units still shows its relief. */
-export function heightRange(heights: readonly number[]): HeightRange {
-  if (heights.length === 0) return { low: 0, high: 0 };
-  let low = Number.POSITIVE_INFINITY;
-  let high = Number.NEGATIVE_INFINITY;
-  for (const height of heights) {
-    low = Math.min(low, height);
-    high = Math.max(high, height);
-  }
-  return { low, high };
+/** The fit of `range`: the land's middle height takes the ramp's middle colour, so land crowded at one
+ *  end of the range still runs most of the ramp, bent no more than `BEND_LIMIT` either way. */
+export function rampFit(range: HeightRange): RampFit {
+  const span = range.high - range.low;
+  const middle = span > 0 ? (range.middle - range.low) / span : HALF;
+  const bend = middle > 0 && middle < 1 ? Math.log(HALF) / Math.log(middle) : 1;
+  return { low: range.low, span, exponent: Math.min(BEND_LIMIT, Math.max(1 / BEND_LIMIT, bend)) };
 }
 
-/** The wash from the low colour to the high one. */
+/** Where a lattice vertex of `height`, its cell `water` part water, samples the wash: along the ramp as
+ *  `fit` lays it, at an end past the range; on the land's row, the clear row or between them. */
+export function writeHeightUv(
+  height: number,
+  water: number,
+  fit: RampFit,
+  uvs: Float32Array,
+  at: number,
+): void {
+  const t = fit.span > 0 ? Math.min(1, Math.max(0, (height - fit.low) / fit.span)) ** fit.exponent : 0;
+  uvs[at] = (t * (RAMP_TEXELS - 1) + HALF) / RAMP_TEXELS;
+  uvs[at + 1] = LAND_V + water * (WATER_V - LAND_V);
+}
+
+/** The ramp over land in its first row, and clear over water in its second. */
 function rampTexture(): Texture {
-  const pixels = new Uint8Array(RAMP_TEXELS * RGBA);
+  const pixels = new Uint8Array(RAMP_TEXELS * RAMP_ROWS * RGBA);
   for (let texel = 0; texel < RAMP_TEXELS; texel++) {
-    const t = texel / (RAMP_TEXELS - 1);
-    const at = texel * RGBA;
-    for (let channel = 0; channel < LOW_RGB.length; channel++) {
-      pixels[at + channel] = Math.round((LOW_RGB[channel] ?? 0) * (1 - t) + (HIGH_RGB[channel] ?? 0) * t);
+    const colour = rampColour(texel / (RAMP_TEXELS - 1));
+    for (let row = 0; row < RAMP_ROWS; row++) {
+      const at = (row * RAMP_TEXELS + texel) * RGBA;
+      pixels.set(colour, at);
+      pixels[at + ALPHA] = row === 0 ? Math.round(HEIGHT_WASH_ALPHA * OPAQUE) : 0;
     }
-    pixels[at + ALPHA] = Math.round(WASH_ALPHA * OPAQUE);
   }
   return new Texture({
-    source: new BufferImageSource({ resource: pixels, width: RAMP_TEXELS, height: 1, scaleMode: 'linear' }),
+    source: new BufferImageSource({
+      resource: pixels,
+      width: RAMP_TEXELS,
+      height: RAMP_ROWS,
+      scaleMode: 'linear',
+    }),
   });
 }
 
 /**
- * „Wysokości”: the height wash on the ground's lattice (`latticeGeometry`), its shade blending between
- * the cells' heights from the map's lowest to its highest. Each cell's height shows as a number at its
- * centre once there is room for it. `heights` is the map's elevation lane, row-major per cell.
+ * „Wysokości”: the height wash on the ground's lattice (`latticeGeometry`), its colour blending between
+ * the cells' heights along `HEIGHT_RAMP` from the land's low end to its high end, clear over water.
+ * Each cell's height shows as a number at its centre once there is room for it. `terrain`'s elevation
+ * and ground lanes are read as they stand.
  */
 export interface HeightsLayer {
   readonly wash: Container;
   readonly numbers: Container;
+  /** The ramp's ends, the land counted the first time they are read. */
+  readonly range: HeightRange;
   drawWash(range: CellRange): void;
   /** Number the cells of `range`. */
   drawNumbers(range: CellRange): void;
+  /** The cells of `box` changed height or ground: whether the ramp's ends moved. */
+  settled(box: CellBox): boolean;
   dispose(): void;
 }
 
 export function createHeightsLayer(
   cells: CellGrid,
   elevation: ElevationField,
-  heights: readonly number[],
-  range: HeightRange,
+  terrain: SceneTerrain,
 ): HeightsLayer {
   const texture = rampTexture();
-  const span = range.high - range.low;
-  const valueAt = (col: number, row: number): number => {
-    const clampedCol = Math.min(cells.width - 1, Math.max(0, col));
-    const clampedRow = Math.min(cells.height - 1, Math.max(0, row));
-    return heights[clampedRow * cells.width + clampedCol] ?? range.low;
+  const heights = terrain.elevation ?? [];
+  /** Whether each ground pattern paints water, for the dictionary as it stands. */
+  let patternWater: {
+    readonly of: readonly string[];
+    readonly count: number;
+    readonly water: boolean[];
+  } | null = null;
+  const waterPatterns = (): readonly boolean[] => {
+    const patterns = terrain.ground?.patterns ?? [];
+    if (patternWater?.of !== patterns || patternWater.count !== patterns.length)
+      patternWater = { of: patterns, count: patterns.length, water: patterns.map(paintsWater) };
+    return patternWater.water;
   };
-  const rampAt = (height: number): number => {
-    const t = span > 0 ? (height - range.low) / span : 0;
-    return (t * (RAMP_TEXELS - 1) + HALF) / RAMP_TEXELS;
+  /** A cell's share of water, by its two triangles: 0, a half or 1. */
+  const waterOf = (water: readonly boolean[], cell: number): number => {
+    const { ground } = terrain;
+    if (ground === undefined) return 0;
+    return ((water[ground.a[cell] ?? -1] ? 1 : 0) + (water[ground.b[cell] ?? -1] ? 1 : 0)) / HALVES;
   };
+  let land: LandHeights | null = null;
+  const landHeights = (): LandHeights => {
+    land ??= countLandHeights(
+      heights,
+      cells.width,
+      cells.height,
+      (cell) => waterOf(waterPatterns(), cell) === 1,
+    );
+    return land;
+  };
+  const cellOf = (col: number, row: number): number =>
+    Math.min(cells.height - 1, Math.max(0, row)) * cells.width + Math.min(cells.width - 1, Math.max(0, col));
   const wash = new Container();
   let mesh: Mesh | null = null;
   const numbers = new Container();
@@ -113,10 +179,15 @@ export function createHeightsLayer(
   return {
     wash,
     numbers,
+    get range() {
+      return landHeights().range;
+    },
     drawWash(band) {
+      const fit = rampFit(landHeights().range);
+      const water = waterPatterns();
       const geometry = latticeGeometry(band, cells, elevation, (col, row, uvs, at) => {
-        uvs[at] = rampAt(valueAt(col, row));
-        uvs[at + 1] = STRIP_V;
+        const cell = cellOf(col, row);
+        writeHeightUv(heights[cell] ?? fit.low, waterOf(water, cell), fit, uvs, at);
       });
       if (mesh === null) {
         mesh = new Mesh({ geometry, texture });
@@ -136,7 +207,7 @@ export function createHeightsLayer(
           // A number already shown keeps its text: setting it lays its glyphs out again.
           if (shown.has(cell)) continue;
           const number = spare.pop() ?? makeNumber();
-          number.text = String(valueAt(col, row));
+          number.text = String(heights[cellOf(col, row)] ?? 0);
           const [hx, hy] = cellNode(col, row);
           number.position.set(
             halfCellToScreenX(hx, hy),
@@ -153,6 +224,7 @@ export function createHeightsLayer(
         shown.delete(cell);
       }
     },
+    settled: (box) => land?.recount(box) ?? false,
     dispose() {
       mesh?.geometry.destroy();
       wash.destroy({ children: true });

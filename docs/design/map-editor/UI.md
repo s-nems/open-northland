@@ -207,7 +207,7 @@ are editor design values in `layers/`.
 | Layer | Draws | Legend | When zoomed out |
 | --- | --- | --- | --- |
 | „Siatka” | the outline of every hex, a dark line at 45 %, 1 screen px wide and 2 px and more from 200 % | „Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”.” | not drawn while a hex is under 12 px wide (below 35 % zoom at scale 1.0); the button stays pressed and the legend says from which zoom it shows, „Siatka pojawi się od powiększenia 35% (teraz 20%).” |
-| „Wysokości” | a wash from dark to light, from the map's lowest height to its highest; the height as a number in each cell | „Im jaśniej, tym wyżej: od 0 do 190.” | numbers from 150 %, and until then the legend says so as „Siatka” does |
+| „Wysokości” | a wash from dark to light; the height as a number in each cell | „Im jaśniej, tym wyżej: od 0 do 190.” | numbers from 150 %, and until then the legend says so as „Siatka” does |
 | „Zasoby złóż” | the amount beside every deposit and shoal | „liczba przy złożu: ile surowca w nim jest” | always |
 | „Chodzenie i budowa” | a wash over every hex by its state, see below | the four rows below | the colours stay at every zoom; the marks inside a hex leave under 12 px (below 35 %), as the grid |
 | „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście (drzewo, skała, złoże, budynek)”, „przerywana linia: tylko zajmuje hex (jednostka, drogowskaz albo miejsce przy budynku lub drzewie)” | not drawn under 12 px, as the grid |

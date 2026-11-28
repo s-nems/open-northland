@@ -1,4 +1,5 @@
 import {
+  type CellBox,
   type ElevationField,
   flatTileColour,
   type SceneTerrain,
@@ -22,8 +23,9 @@ import {
 import { type CellGrid, type CellRange, cellsOfNodes } from './cells.js';
 import { createFlatLayer, type FlatColours } from './flat.js';
 import { drawGrid, GRID_THICK_FROM_ZOOM, nodeCentre } from './grid.js';
-import { createHeightsLayer, type HeightRange, heightRange } from './heights.js';
+import { createHeightsLayer } from './heights.js';
 import { createHoverOutline } from './hover.js';
+import type { HeightRange } from './land-heights.js';
 import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
 import { createPicksLayer, type HandFixedLanes } from './picks.js';
@@ -145,7 +147,7 @@ export interface ViewLayersDeps {
  * that is off.
  */
 export interface ViewLayers {
-  /** The map's lowest and highest height, the ends of the „Wysokości” wash. */
+  /** The ends of the „Wysokości” wash, the land counted the first time they are read. */
   readonly heights: HeightRange;
   set(layer: ViewLayerId, on: boolean): void;
   /** Whether „Okolice startów” numbers the starts: not where the Gracze stage marks them itself. */
@@ -157,6 +159,9 @@ export interface ViewLayers {
   /** The ground, the world, the tints or the cells fixed by hand changed: the layers that draw it are
    *  drawn again where the view shows them. The ground's layers take their flat colours anew. */
   changed(what: 'ground' | 'world' | 'tints' | 'picks'): void;
+  /** An edit of the ground in `box` ended: whether the ends of the „Wysokości” wash moved, which draws
+   *  its wash again. */
+  groundSettled(box: CellBox): boolean;
   /** The map's objects changed inside `box`: what the layers draw of them there is drawn again. */
   objectsChanged(box: NodeRange): void;
   dispose(): void;
@@ -184,9 +189,7 @@ export function createViewLayers({
   const root = new Container();
   let flatFrom = flatColours();
   let flat = createFlatLayer(cells, flatFrom);
-  const lane = terrain.elevation ?? [];
-  const range = heightRange(lane);
-  const heights = createHeightsLayer(cells, elevation, lane, range);
+  const heights = createHeightsLayer(cells, elevation, terrain);
   const grid = new Graphics();
   const walk = createWalkLayer(cells, elevation, hexes);
   const occupied = createOccupiedLayer(cells, hexes);
@@ -298,7 +301,9 @@ export function createViewLayers({
   };
 
   return {
-    heights: range,
+    get heights() {
+      return heights.range;
+    },
     numberStarts: (on) => surroundings.numbered(on),
     set(layer, next) {
       if (next) on.add(layer);
@@ -336,6 +341,12 @@ export function createViewLayers({
               : PICKS_PARTS;
       for (const part of parts) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
+    },
+    groundSettled(box) {
+      if (!heights.settled(box)) return false;
+      drawn.delete('wash');
+      if (last !== null) redraw(last.view, last.scale);
+      return true;
     },
     // Hidden or not, the numbers drawn so far follow, so zooming in shows no old number.
     objectsChanged: (box) => amountNumbers.redraw(box),

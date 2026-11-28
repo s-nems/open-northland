@@ -7,6 +7,7 @@ import {
   HEX_MARKS_FROM_ZOOM,
   type ViewLayerId,
 } from '../../../../src/entries/editor/layers/catalogue.js';
+import type { HeightRange } from '../../../../src/entries/editor/layers/land-heights.js';
 import { createLegend } from '../../../../src/entries/editor/shell/legend.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
@@ -20,9 +21,13 @@ class HandResizes {
   disconnect(): void {}
 }
 
-async function legendOf(layers: readonly ViewLayerId[], view = document.createElement('div')) {
+async function legendOf(
+  layers: readonly ViewLayerId[],
+  view = document.createElement('div'),
+  heights: HeightRange = { low: 12, middle: 40, high: 87, below: false, above: false },
+) {
   const words = await loadEditorMessages('eng');
-  const legend = createLegend(words.shell, () => ({ low: 12, high: 87 }), view);
+  const legend = createLegend(words.shell, () => heights, view);
   legend.show(new Set(layers));
   document.body.append(view, legend.element);
   const rows = () => [...legend.element.querySelectorAll('li')];
@@ -51,6 +56,18 @@ describe('the legend', () => {
       'The lighter, the higher: from 12 to 87.',
       'Hex grid: one mesh is one hex of the "Position" reading.',
     ]);
+  });
+
+  it('marks an end of the heights some land lies past', async () => {
+    const view = document.createElement('div');
+    const { rows } = await legendOf(['heights'], view, {
+      low: 4,
+      middle: 15,
+      high: 52,
+      below: false,
+      above: true,
+    });
+    expect(rows()[0]?.textContent).toBe('The lighter, the higher: from 4 to ≥ 52.');
   });
 
   it('gives each state of „Chodzenie i budowa” a row with its sign, and says from which zoom the marks show', async () => {

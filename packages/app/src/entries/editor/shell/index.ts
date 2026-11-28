@@ -1465,6 +1465,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     groundSettled(box) {
       layers.changed('ground');
+      if (layers.groundSettled(box)) viewBar.heightsMoved();
       minimap.redraw(box);
     },
     worldStale: () => status.setWorldStale(true),

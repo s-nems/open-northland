@@ -4,6 +4,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import {
   DRAWS_FROM_ZOOM,
+  HEIGHT_RAMP,
   HEX_WASH,
   LEGEND_ROWS,
   type LegendSign,
@@ -12,7 +13,7 @@ import {
   type ViewLayerId,
   type Wash,
 } from '../layers/catalogue.js';
-import type { HeightRange } from '../layers/heights.js';
+import type { HeightRange } from '../layers/land-heights.js';
 
 const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;
@@ -65,6 +66,10 @@ export function createLegend(
   for (const [state, wash] of Object.entries(HEX_WASH))
     legend.style.setProperty(`--editor-hex-${state}`, cssWash(wash));
   legend.style.setProperty('--editor-taken-rim', cssColour(TAKEN_RIM));
+  legend.style.setProperty(
+    '--editor-heights-ramp',
+    `linear-gradient(90deg, ${HEIGHT_RAMP.map(cssColour).join(', ')})`,
+  );
   /** Whether the author folded the legend; null follows the view's width. */
   let folded: boolean | null = null;
   const showFold = (): void => {
@@ -91,10 +96,15 @@ export function createLegend(
   /** A layer's rows, and while the layer waits for a closer zoom, a note from which zoom it draws: a row
    *  without a sign. */
   const rowsOf = (layer: ViewLayerId): { readonly sign: string | null; readonly text: string }[] => {
-    const { low, high } = heights();
+    const range = heights();
+    // An end some land lies past says so.
+    const ends = {
+      low: range.below ? formatMessage(words.heightAtMost, { value: range.low }) : range.low,
+      high: range.above ? formatMessage(words.heightAtLeast, { value: range.high }) : range.high,
+    };
     const rows: { readonly sign: string | null; readonly text: string }[] = (
       rowsInstead.get(layer) ?? LEGEND_ROWS[layer]
-    ).map((sign) => ({ sign, text: formatMessage(words.legend[sign], { low, high }) }));
+    ).map((sign) => ({ sign, text: formatMessage(words.legend[sign], ends) }));
     const from = DRAWS_FROM_ZOOM[layer];
     const said = words.layers[layer];
     if (from === undefined || scale >= from || !('later' in said)) return rows;

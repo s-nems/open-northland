@@ -70,6 +70,16 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   flat: ['flat'],
 };
 
+/** „Wysokości”'s ramp from the land's low end to its high end, its stops evenly apart: matplotlib's
+ *  "plasma" colour map (Nathaniel J. Smith and Stéfan van der Walt, released as CC0) from a tenth of
+ *  the way on, violet through red to yellow. Its lightness only rises, so it reads under the common
+ *  colour-vision deficiencies too, its hues are none of the ground's, and its darkest end keeps clear
+ *  of the water's blue. Washed over the ground at `HEIGHT_WASH_ALPHA`, an editor design value. */
+export const HEIGHT_RAMP: readonly number[] = [
+  0x46039f, 0x7201a8, 0x9c179e, 0xbd3786, 0xd8576b, 0xed7953, 0xfb9f3a, 0xfdca26, 0xf0f921,
+];
+export const HEIGHT_WASH_ALPHA = 0.6;
+
 /** „Rodzaje podłoża”'s rows once a cell of the map was fixed by hand, in place of its own. */
 export const HAND_FIXED_ROWS: readonly LegendSign[] = ['picked'];
 

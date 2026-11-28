@@ -26,7 +26,7 @@ async function viewBar() {
     bar,
     frame,
     view,
-    heights: () => ({ low: 12, high: 87 }),
+    heights: () => ({ low: 12, middle: 40, high: 87, below: false, above: false }),
     onLayer: (layer, on) => switched.push([layer, on]),
   });
   const toggles = [...bar.querySelectorAll<HTMLButtonElement>('.editor-viewbar__layer')];

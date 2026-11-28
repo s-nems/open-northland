@@ -579,8 +579,10 @@
 .on-hud .editor-legend__row[data-sign="grid"] .editor-legend__sign {
   transform: rotate(45deg) scale(0.8);
 }
+/* „Wysokości”: its ramp from the low end to the high end, as wide as two signs. */
 .on-hud .editor-legend__row[data-sign="heights"] .editor-legend__sign {
-  background: linear-gradient(90deg, #3d5a2a, #dfe8c6);
+  width: 36px;
+  background: var(--editor-heights-ramp);
 }
 .on-hud .editor-legend__row[data-sign="flat"] .editor-legend__sign {
   background: linear-gradient(90deg, #6f9a48 50%, #d6c184 50%);

@@ -8,7 +8,7 @@ import {
   VIEW_LAYERS,
   type ViewLayerId,
 } from '../layers/catalogue.js';
-import type { HeightRange } from '../layers/heights.js';
+import type { HeightRange } from '../layers/land-heights.js';
 import { LAYER_GLYPH, LAYERS_GLYPH } from './glyphs.js';
 import { FLAT_VIEW_LETTER, keyboardFocusWithin } from './keys.js';
 import { createLegend } from './legend.js';
@@ -36,6 +36,8 @@ export interface ViewBar {
   setStageRows(signs: readonly LegendSign[]): void;
   /** `layer`'s legend rows in place of its own; null gives its own back. */
   setLayerRows(layer: ViewLayerId, signs: readonly LegendSign[] | null): void;
+  /** The ends of the „Wysokości” wash moved: its legend row follows. */
+  heightsMoved(): void;
   dispose(): void;
 }
 
@@ -176,6 +178,7 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     setZoom: (scale) => legend.setZoom(scale),
     setStageRows: (signs) => legend.setStageRows(signs),
     setLayerRows: (layer, signs) => legend.setLayerRows(layer, signs),
+    heightsMoved: () => legend.show(on),
     dispose() {
       observer.disconnect();
       legend.dispose();
