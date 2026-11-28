@@ -448,7 +448,7 @@ export const rules = {
       behaviour: 'Verhalten',
       bit: 'Gebäudeeigenschaft',
       buildings: 'Gebäudegruppe',
-      chestKinds: 'Inhalt der Truhe',
+      chestKinds: 'Inhalt der Kiste',
       density: 'Stärke',
       destination: 'Ziel',
       film: 'Film',

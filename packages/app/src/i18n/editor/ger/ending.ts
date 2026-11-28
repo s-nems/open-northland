@@ -32,7 +32,7 @@ export const ending = {
       'Du hast die Zeilen der Zieltabelle, die das Spiel beenden, geändert, nachdem der Editor sie geschrieben hat.',
     waits:
       'Füge zuerst Spieler hinzu: einen, den ein Mensch steuert, und einen Rivalen. Der Editor schreibt die Regel „{choice}“, sobald sie auf der Karte sind.',
-    openPlayers: 'Etappe Spieler öffnen',
+    openPlayers: 'Arbeitsschritt Spieler öffnen',
     verdictRules:
       'Regeln dieser Karte verkünden Sieg oder Niederlage, also fügt das Spiel seine eigene Regel „Letzter auf der Karte“ nicht hinzu: Diese Regeln entscheiden.',
     noVerdictRules:

@@ -22,7 +22,7 @@ export const recipes = {
   needPlayers: {
     title: 'Füge zuerst Spieler hinzu',
     text: 'Diese Regeln nennen Spieler, und die Karte hat weniger als zwei.',
-    open: 'Etappe Spieler öffnen',
+    open: 'Arbeitsschritt Spieler öffnen',
   },
   refused: {
     gone: 'Etwas, das dieses Formular nennt, ist von der Karte verschwunden. Wähle es noch einmal.',
@@ -38,7 +38,7 @@ export const recipes = {
     noPage: 'Ohne Einleitung',
     pageTitle: 'Titel der Seite ({language})',
     pageBody: 'Text der Einleitung ({language})',
-    pagesNote: 'Die Seite änderst du später in der Etappe Texte und Dateien.',
+    pagesNote: 'Die Seite änderst du später im Arbeitsschritt Texte und Dateien.',
     banner: '{recipe}: {field}',
     bannerTip: 'Klicke auf der Karte den Ort für das Feld „{field}“ der fertigen Regeln.',
     page: 'Einleitungsseite',
@@ -128,7 +128,7 @@ export const recipes = {
     question: 'Wie soll der Feind angreifen?',
     byItself: 'Von selbst.',
     byItselfText:
-      'Ein vom Computer gesteuerter Spieler greift ohne Regeln an. Das stellst du in der Etappe Spieler ein.',
+      'Ein vom Computer gesteuerter Spieler greift ohne Regeln an. Das stellst du im Arbeitsschritt Spieler ein.',
     timed: 'Zu festen Zeiten.',
     timedText: 'Das tun diese fertigen Regeln. Stelle sie unten ein.',
     siege: 'Mit einer langen Belagerung und wachsenden Kräften.',
@@ -303,7 +303,7 @@ export const recipes = {
     job: 'Welcher Beruf',
     good: 'Welches Erzeugnis',
     banned:
-      'Was ein Spieler vom Start an nicht nutzen darf, stellst du in der Etappe Spieler ein, unter „Kartenverbote“.',
+      'Was ein Spieler vom Start an nicht nutzen darf, stellst du im Arbeitsschritt Spieler ein, unter „Kartenverbote“.',
     page: 'Einleitung nach der Freischaltung',
     rule: 'Freischaltung',
     pageLabel: 'Freischaltung',
