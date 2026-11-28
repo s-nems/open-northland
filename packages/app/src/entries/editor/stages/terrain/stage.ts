@@ -35,6 +35,7 @@ import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
+import { walkStripWithArrows } from '../../shell/strip-keys.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import type { CellOutlineView } from './cell-outline.js';
@@ -56,7 +57,6 @@ import type { RegionClipboard } from './region/clipboard.js';
 import type { RegionOverlayView } from './region/region-overlay.js';
 import { createRegionTool } from './region/region-tool.js';
 import { type RoadBlocker, roadBlockersText } from './road-blockers.js';
-import { walkStripWithArrows } from './strip-keys.js';
 import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette.js';
 import { createToolGrid } from './tool-grid.js';
 import {

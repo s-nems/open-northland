@@ -5,7 +5,7 @@ import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { createSlider } from '../../controls/slider.js';
-import { walkStripWithArrows } from './strip-keys.js';
+import { walkStripWithArrows } from '../../shell/strip-keys.js';
 
 const DELETE_KEY = 'Delete';
 /** The fraction digits a stored density keeps on screen, as „Natężenie” counts it. */

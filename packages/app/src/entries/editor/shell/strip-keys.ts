@@ -1,4 +1,4 @@
-import { keyboardFocusWithin, rowWalk } from '../../shell/keys.js';
+import { keyboardFocusWithin, rowWalk } from './keys.js';
 
 /**
  * Makes a strip of choices one tab stop (UI.md "Keyboard"): the keyboard enters at the chosen one, and
