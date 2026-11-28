@@ -6,6 +6,13 @@
   --editor-focus-ring-width: 2px;
   --editor-focus-edge-width: 5px;
   --editor-min-target: 32px;
+  /* Lining figures: the font's old-style 0 reads as the letter o („gracz o”). A feature setting rather
+     than `font-variant-numeric`, so a part that asks for tabular figures keeps them lining too. */
+  font-feature-settings: "lnum";
+}
+/* Form controls leave the setting at the browser's own unless told to inherit it. */
+.on-hud.editor :is(button, input, select, textarea) {
+  font-feature-settings: inherit;
 }
 .on-hud.editor :focus-visible {
   outline: none;
