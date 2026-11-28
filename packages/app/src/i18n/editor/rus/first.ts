@@ -32,7 +32,7 @@ export const first = {
     size: 'Размер',
     sizes: { small: 'Маленькая', medium: 'Средняя', large: 'Большая', custom: 'Свой размер' },
     cells: '{width} x {height} клеток',
-    customNote: 'от {least} до {most} клеток на сторону',
+    customNote: 'от {least} до {most} клеток по стороне',
     width: 'Ширина в клетках',
     height: 'Высота в клетках',
     ground: 'Начальная почва',
