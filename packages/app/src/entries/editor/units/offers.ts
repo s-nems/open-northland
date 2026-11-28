@@ -60,6 +60,8 @@ export interface OffersDeps {
   readonly goodIcons: GoodIconPainter;
   /** A placed building by the game's name of its type. */
   readonly buildingName: (building: Building) => string;
+  /** Whether the game trades at `building`: a vehicle's house stands on the map as its vehicle. */
+  readonly trades: (building: Building) => boolean;
   /** A seat's control in the words the lobby shows for it. */
   readonly controlName: (control: SeatControl) => string;
   /** Say `text` beside the control of key `at` until the next edit; what is said there. */
@@ -108,8 +110,11 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
 
     const buildings =
       only === undefined
-        ? script.units.filter((unit): unit is Building => unit.kind === 'building' && unit.seat === seat)
+        ? script.units.filter(
+            (unit): unit is Building => unit.kind === 'building' && unit.seat === seat && deps.trades(unit),
+          )
         : [only];
+    const trading = only === undefined || deps.trades(only);
     const total = tradeAgreementCount(script);
     const note = createNote();
     /** A new offer at `building`, or why not, said beside the add control. */
@@ -161,7 +166,7 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       const add = button('on-button');
       write(add, own.addHere);
       add.setAttribute(KEY_ATTRIBUTE, ADD_OFFER_KEY);
-      add.disabled = full;
+      add.disabled = full || !trading;
       add.addEventListener('click', () => addAt(only));
       addField.append(add);
     }
@@ -170,7 +175,8 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
     note.clearsOnLeaving(holder);
     nodes.push(holder);
     // A disabled control says why beside it.
-    if (full) nodes.push(noteLine(formatMessage(own.full, { max: OFFER_LIMIT })));
+    if (!trading) nodes.push(noteLine(own.vehicle));
+    else if (full) nodes.push(noteLine(formatMessage(own.full, { max: OFFER_LIMIT })));
     else if (buildings.length === 0) nodes.push(noteLine(own.noBuildings));
 
     const control = seatControl(script, entry);

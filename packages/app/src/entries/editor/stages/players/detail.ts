@@ -78,6 +78,7 @@ export function createSeatDetail(
     goods: ctx.choices.goods,
     goodIcons: ctx.goodIcons,
     buildingName: (building) => buildingName(ctx, building),
+    trades: (building) => !ctx.choices.isVehicleHouse(building.house, building.level),
     controlName: (control) => controlName(ctx, control),
     tell: ctx.tell,
     told: ctx.told,

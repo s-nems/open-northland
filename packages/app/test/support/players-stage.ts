@@ -33,11 +33,14 @@ const NAMES: Readonly<Record<string, string>> = {
 };
 /** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
 export const HQ = 'hq';
+/** A vehicle's house of the fixture, which the game stands on the map as the vehicle. */
+export const CART_HOUSE = 'cart';
 export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   bansOf: () => ({ job: [], house: [], good: [] }),
   buildingsOf: () => [],
   isHeadquarters: (house) => house === HQ,
+  isVehicleHouse: (house) => house === CART_HOUSE,
   houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
   houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
   houseOfType: () => undefined,

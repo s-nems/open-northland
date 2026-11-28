@@ -271,6 +271,7 @@ export const players = {
     add: 'Angebot in einem Gebäude hinzufügen…',
     addHere: 'Angebot hinzufügen',
     noBuildings: 'Der Spieler hat kein Gebäude, in dem er handeln könnte.',
+    vehicle: 'Das Spiel stellt dieses Gebäude als Fahrzeug auf die Karte, und ein Fahrzeug handelt nicht.',
     computer:
       'Der Händler jedes Spielers, der mit diesem Spieler in beide Richtungen befreundet ist, tauscht in diesem Gebäude zu diesem Kurs. Der Computer füllt die angebotene Ware selbst auf.',
     notComputer:

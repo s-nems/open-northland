@@ -273,6 +273,7 @@ export const players = {
     add: "Aggiungi un'offerta in un edificio…",
     addHere: "Aggiungi un'offerta",
     noBuildings: 'Il giocatore non ha edifici in cui commerciare.',
+    vehicle: 'Il gioco mette questo edificio sulla mappa come veicolo, e un veicolo non commercia.',
     computer:
       'Il mercante di ogni giocatore in rapporti amichevoli con questo giocatore in entrambe le direzioni commercia in questo edificio a questo cambio. Il computer rifornisce da solo la merce offerta.',
     notComputer:

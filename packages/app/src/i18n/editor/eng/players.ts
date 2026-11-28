@@ -264,6 +264,7 @@ export const players = {
     add: 'Add an offer in a building…',
     addHere: 'Add an offer',
     noBuildings: 'The player has no building to trade in.',
+    vehicle: 'The game stands this building on the map as a vehicle, and a vehicle does not trade.',
     computer:
       "Every player's merchant on friendly terms with this player both ways trades at this building at this rate. The computer refills the offered good itself.",
     notComputer:

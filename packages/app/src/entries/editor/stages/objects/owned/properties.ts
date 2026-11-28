@@ -116,6 +116,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     goods: deps.choices.goods,
     goodIcons: deps.goodIcons,
     buildingName: (building) => buildingName(deps, building),
+    trades: (building) => !deps.choices.isVehicleHouse(building.house, building.level),
     controlName: (control) => controlName(deps, control),
     tell: (at, text) => notices.set(at, text),
     told: (at) => notices.get(at) ?? '',

@@ -7,6 +7,7 @@ import { seatRow } from '../../../../../../editor/test/fixtures/players.js';
 import { siegeScript } from '../../../../../../editor/test/fixtures/siege.js';
 import { authoredVacantMode, vacantOffers } from '../../../../../src/entries/main-menu/lobby/roster-state.js';
 import {
+  CART_HOUSE,
   click,
   control,
   drawn,
@@ -219,6 +220,21 @@ describe('the Players stage', () => {
     await drawn();
     expect(model.main.script.groups).toEqual([]);
     expect(document.activeElement).toBe(control('offers.add'));
+  });
+
+  it('offers no trade at a vehicle’s house, which the game stands on the map as its vehicle', async () => {
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+      { id: 'u2', kind: 'building', hx: 110, hy: 100, seat: 0, house: CART_HOUSE, level: 0 },
+    ];
+    await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    const offered = [
+      ...document.querySelectorAll('[data-key="offers.add"] ~ [role="listbox"] [role="option"]'),
+    ].map((option) => option.textContent);
+    expect(offered).toHaveLength(2);
+    expect(offered[1]?.startsWith('Kwatera główna')).toBe(true);
   });
 
   it("says an offer card's group holds another player's building too", async () => {

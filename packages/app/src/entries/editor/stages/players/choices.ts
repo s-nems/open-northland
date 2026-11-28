@@ -1,4 +1,9 @@
-import { buildingFootprintFor, type ContentSet, type FootprintCell } from '@open-northland/data';
+import {
+  BUILDING_KIND,
+  buildingFootprintFor,
+  type ContentSet,
+  type FootprintCell,
+} from '@open-northland/data';
 import {
   type BanKind,
   type BuildingGround,
@@ -31,6 +36,9 @@ export interface PlayerChoices {
   /** The buildings a paper of a player of `tribe` may put up, by name. */
   buildingsOf(tribe: string): readonly NamedSlug[];
   readonly isHeadquarters: HeadquartersTest;
+  /** Whether a building of house record `house` at `level` is a vehicle's house, which the game stands
+   *  on the map as its vehicle. */
+  readonly isVehicleHouse: HeadquartersTest;
   /** The house records a start's buildings stand as for each tribe. */
   readonly houses: HouseOf;
   /** The building of house record `house` at `level` and the tribe the record is of; undefined for a
@@ -171,11 +179,16 @@ export function playerChoices(
   const houseType = (house: string, level: number) => types.get(recordKey(house, level));
   const isHeadquarters: HeadquartersTest = (house, level) =>
     houseType(house, level)?.building === systems.HEADQUARTERS_BUILDING_ID;
+  const isVehicleHouse: HeadquartersTest = (house, level) => {
+    const type = houseType(house, level);
+    return type !== undefined && buildings.get(type.typeId)?.kind === BUILDING_KIND.vehicle;
+  };
   return {
     tribes: named('tribe', systems.playableTribes(content)),
     bansOf,
     buildingsOf: (slug) => bansOf(slug).house,
     isHeadquarters,
+    isVehicleHouse,
     houses: {
       headquarters: (tribe) => houseOfType(systems.HEADQUARTERS_BUILDING_ID, tribe),
       forTribe(house, level, tribe) {

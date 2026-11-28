@@ -279,6 +279,7 @@ export const players = {
     add: 'Dodaj ofertę w budynku…',
     addHere: 'Dodaj ofertę',
     noBuildings: 'Gracz nie ma budynków, w których mógłby handlować.',
+    vehicle: 'Gra stawia ten budynek na mapie jako wehikuł, a wehikuł nie handluje.',
     computer:
       'Kupiec każdego gracza, który jest z tym graczem w przyjaznych stosunkach w obie strony, wymieni w tym budynku towar po tym kursie. Komputer sam uzupełnia towar z oferty.',
     notComputer:
