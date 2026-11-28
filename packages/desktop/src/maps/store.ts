@@ -92,10 +92,12 @@ function writes(raw: unknown, sourceBytes = 0): MapWrite[] {
     if (ids.has(mapId)) throw new Error('Duplicate map id');
     ids.add(mapId);
     const keep = value.keep === undefined ? undefined : keptFiles(value.keep);
+    const kept = keep?.suffixes.length ?? 0;
     if (!Array.isArray(value.files) || (value.files.length === 0 && keep === undefined))
       throw new Error('Invalid map files');
+    if (value.files.length + kept > MAX_MAP_FILES) throw new Error('Map holds too many files');
     const seen = new Set<string>(keep?.suffixes);
-    if (seen.size !== (keep?.suffixes.length ?? 0)) throw new Error('Duplicate map file');
+    if (seen.size !== kept) throw new Error('Duplicate map file');
     const files = value.files.map((pair: unknown): readonly [MapFileSuffix, Uint8Array] => {
       if (!Array.isArray(pair) || pair.length !== 2) throw new Error('Invalid map file');
       const parsed = parseInstalledMapFileWrite(mapId, pair[0], pair[1]);

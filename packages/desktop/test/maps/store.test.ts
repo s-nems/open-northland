@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { MAX_MAP_FILES } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import { createDesktopMapStore } from '../../src/maps/store.js';
@@ -251,6 +252,29 @@ describe('desktop installed packs', () => {
       /suffix/,
     );
     expect(await store.list()).toEqual([a.record, b.record]);
+  });
+
+  it('refuses a map of more files than the format holds, its kept files counted', async () => {
+    const store = createDesktopMapStore(root);
+    const old = pack('cn-a', 'old');
+    await store.commit([], [old]);
+    const HEX_DIGITS = 16;
+    const pictures = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, i) => [`.asset-${i.toString(16).padStart(HEX_DIGITS, '0')}.png`, encode(`${i}`)] as const,
+      );
+    const map = (files: Files, keep?: { revision: string; suffixes: string[] }) => ({
+      record: { mapId: 'cn-a', revision: randomUUID() },
+      files,
+      ...(keep === undefined ? {} : { keep }),
+    });
+    // At the cap the batch reaches the next check, the terrain every map needs.
+    expect(() => store.commit([], [map(pictures(MAX_MAP_FILES))])).toThrow(/terrain/);
+    expect(() => store.commit([], [map(pictures(MAX_MAP_FILES + 1))])).toThrow(/too many files/);
+    const kept = { revision: old.record.revision, suffixes: ['.json'] };
+    expect(() => store.commit([], [map(pictures(MAX_MAP_FILES), kept)])).toThrow(/too many files/);
+    expect(byName((await store.readMap('cn-a')).files)).toEqual(byName(old.files));
   });
 });
 
