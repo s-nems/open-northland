@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../../src/map-format/lanes.js';
 import { EQUIP_MISC_PLACES } from '../../../src/schema/actors/equipment.js';
-import { draft, meta, PERSON, refusalsOf, script, subMap, terrain } from './fixture.js';
+import {
+  draft,
+  meta,
+  originalMeta,
+  PERSON,
+  refusalsOf,
+  rule,
+  script,
+  scriptWithRules,
+  subMap,
+  terrain,
+} from './fixture.js';
 
 describe('shape stage', () => {
   it('refuses a field its schema does not take, at the field', () => {
@@ -16,6 +27,35 @@ describe('shape stage', () => {
     expect(refusalsOf(holding({ misc: new Array(EQUIP_MISC_PLACES + 1).fill('mead') }))).toEqual([
       'shape.listTooLong @ script units.0.equipment.misc',
     ]);
+  });
+
+  it("refuses on a converted original what only the editor writes: a person's equipment and a result of ours", () => {
+    const original = originalMeta('maps/dolina');
+    const equipped = script({ units: [{ ...PERSON, equipment: { boots: 'shoes' } }] });
+    expect(refusalsOf(draft({ meta: original, script: equipped }))).toEqual([
+      'shape.editorOnly @ script units.0.equipment',
+    ]);
+    const actions = [
+      { op: 'EquipHumans', people: 'untagged', good: 'mead' },
+      { op: 'raw', tokens: ['EquipHumans', '1', 'mead'] },
+      { op: 'raw', tokens: ['None'] },
+    ];
+    const equipping = scriptWithRules([rule('r1', [], actions)]);
+    expect(refusalsOf(draft({ meta: original, script: equipping }))).toEqual([
+      'shape.editorOnly @ script folders.0.rules.0.actions.0',
+      'shape.editorOnly @ script folders.0.rules.0.actions.1',
+    ]);
+    // A sub-map of an original is checked as its main map is.
+    const listed = { ...original, subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] };
+    const subMaps = {
+      s1: subMap('s1', { script: script({ units: [{ ...PERSON, equipment: { misc: ['mead'] } }] }, 's1') }),
+    };
+    expect(refusalsOf(draft({ meta: listed, subMaps }))).toEqual([
+      'shape.editorOnly @ s1/script units.0.equipment',
+    ]);
+    // A map made in the editor holds both.
+    expect(refusalsOf(draft({ script: equipped }))).toEqual([]);
+    expect(refusalsOf(draft({ script: equipping }))).toEqual([]);
   });
 
   it('refuses a lane of the wrong length or with a value past its bound, naming the lane', () => {

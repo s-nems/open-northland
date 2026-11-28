@@ -143,7 +143,8 @@ describe('createSettler hero equipment', () => {
 describe('createSettler soldier class weapon', () => {
   const SWORDSMAN_LONG = 35;
   const LONG_SWORD_GOOD = 17; // fixture good `long_sword`
-  const LEATHER_GOOD = 1;
+  const MAIL_GOOD = 18; // fixture good `mail`, an armour
+  const WOOD_GOOD = 1; // no slot takes it
   const base = testContent();
   const content = parseContentSet({
     ...base,
@@ -184,9 +185,26 @@ describe('createSettler soldier class weapon', () => {
 
   it('fills an unnamed weapon slot with the class weapon good, beside the named slots', () => {
     expect(spawn(SWORDSMAN_LONG)?.weapon).toEqual({ goodType: LONG_SWORD_GOOD, degreeOfUse: 0 });
-    expect(spawn(SWORDSMAN_LONG, { armor: { goodType: LEATHER_GOOD } })).toMatchObject({
+    expect(spawn(SWORDSMAN_LONG, { armor: { goodType: MAIL_GOOD } })).toMatchObject({
       weapon: { goodType: LONG_SWORD_GOOD },
-      armor: { goodType: LEATHER_GOOD },
+      armor: { goodType: MAIL_GOOD },
+    });
+  });
+
+  it('drops a good from a slot it does not fill, whatever the payload says', () => {
+    const misfit = { goodType: WOOD_GOOD };
+    expect(
+      spawn(SWORDSMAN_LONG, {
+        weapon: { goodType: MAIL_GOOD },
+        boots: misfit,
+        armor: misfit,
+        misc: [misfit],
+      }),
+    ).toMatchObject({
+      weapon: { goodType: LONG_SWORD_GOOD },
+      boots: null,
+      armor: null,
+      misc: [null, null, null, null],
     });
   });
 

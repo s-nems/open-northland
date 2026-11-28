@@ -75,6 +75,8 @@ export interface RefusalParams {
   'shape.listTooLong': { readonly length: number; readonly max: number };
   /** A list or record so wrong that only its first `checked` entries were checked. */
   'shape.uncheckedRest': { readonly checked: number; readonly length: number };
+  /** A converted original holds what only a map made in the editor holds. */
+  'shape.editorOnly': None;
   'identity.repeatedId': OfId;
   'identity.repeatedSeat': OfSeat;
   'identity.repeatedValue': { readonly value: string };
@@ -141,6 +143,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'shape.lane': true,
   'shape.listTooLong': true,
   'shape.uncheckedRest': true,
+  'shape.editorOnly': true,
   'identity.repeatedId': true,
   'identity.repeatedSeat': true,
   'identity.repeatedValue': true,

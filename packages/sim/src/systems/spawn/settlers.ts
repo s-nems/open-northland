@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import type { ContentSet, EquipCategory } from '@open-northland/data';
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
@@ -173,7 +173,7 @@ export function createSettler(
     );
   } else if (mayChangeEquipment(world, content, e)) {
     // A woman and a child wear nothing, so a payload's equipment for them is dropped.
-    const equipment = withSoldierClassWeapon(content, spec);
+    const equipment = withSoldierClassWeapon(content, spec, fittingEquipment(content, spec.equipment));
     if (equipment !== undefined) world.add(e, Equipment, equipmentFromCommand(equipment));
   }
   if (spec.moveSpeed !== undefined && spec.moveSpeed > 0) {
@@ -259,12 +259,40 @@ function toEquipmentSlot(input: SettlerEquipmentSlot | null | undefined): Equipm
  * gets its class weapon, so a chest, mission or AI recruit stands up holding it. The
  * good is the `weapons.ini` `goodtype` of the (tribe, job) record combat already fights with.
  */
-function withSoldierClassWeapon(content: ContentSet, spec: SettlerSpec): SettlerEquipment | undefined {
-  // A command is the replay wire format, where an explicit `null` also means "no equipment".
-  const equipment = spec.equipment ?? undefined;
+function withSoldierClassWeapon(
+  content: ContentSet,
+  spec: SettlerSpec,
+  equipment: SettlerEquipment | undefined,
+): SettlerEquipment | undefined {
   if (equipment?.weapon !== undefined || !isSoldierJob(content, spec.jobType)) return equipment;
   const goodType = contentIndex(content).weaponsByTribeAndJob.get(spec.tribe)?.get(spec.jobType)?.goodType;
   return goodType === undefined ? equipment : { ...equipment, weapon: { goodType } };
+}
+
+/** The slots that hold one good each. */
+const SINGLE_SLOTS = ['boots', 'tool', 'weapon', 'armor'] as const satisfies readonly EquipCategory[];
+
+/**
+ * The payload's equipment without a good that does not fill the slot it names, such as a good of no
+ * equip class or armour in the boots: the map checks it, but the spawn does not trust the payload.
+ */
+function fittingEquipment(
+  content: ContentSet,
+  equipment: SettlerEquipment | null | undefined,
+): SettlerEquipment | undefined {
+  // A command is the replay wire format, where an explicit `null` also means "no equipment".
+  if (equipment === null || equipment === undefined) return undefined;
+  const goods = contentIndex(content).goods;
+  const fits = (slot: SettlerEquipmentSlot | null | undefined, category: EquipCategory) =>
+    slot === null || slot === undefined || goods.get(slot.goodType)?.equip?.category === category;
+  const fitting: { -readonly [Slot in keyof SettlerEquipment]: SettlerEquipment[Slot] } = {};
+  for (const category of SINGLE_SLOTS) {
+    const slot = equipment[category];
+    if (slot !== undefined && fits(slot, category)) fitting[category] = slot;
+  }
+  if (equipment.misc !== undefined)
+    fitting.misc = equipment.misc.map((slot) => (fits(slot, 'misc') ? slot : null));
+  return fitting;
 }
 
 /** Build the {@link Equipment} component value from a command payload - the `misc` list is normalised to

@@ -103,6 +103,7 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'shape.lane':
     case 'shape.listTooLong':
     case 'shape.uncheckedRest':
+    case 'shape.editorOnly':
     case 'identity.repeatedId':
     case 'identity.repeatedSeat':
     case 'identity.repeatedValue':

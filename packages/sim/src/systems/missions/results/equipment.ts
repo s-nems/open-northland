@@ -41,7 +41,13 @@ function isLiving(world: World, e: Entity): boolean {
 
 /** Whether `e` may take `good` into its `category` slot: a grown man who is no hero what his trade may
  *  wear, a hero what he may carry. */
-function mayTake(world: World, ctx: ContentContext, e: Entity, good: number, category: EquipCategory): boolean {
+function mayTake(
+  world: World,
+  ctx: ContentContext,
+  e: Entity,
+  good: number,
+  category: EquipCategory,
+): boolean {
   const settler = world.tryGet(e, Settler);
   if (settler === undefined) return false;
   if (!mayChangeEquipSlot(world, ctx.content, e, category)) return false;

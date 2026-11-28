@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { ENGINE_RESULTS } from '../../missions/opcodes.js';
 import { listRefusalOf } from '../bounded.js';
 import { BriefingDocument } from '../briefing.js';
 import type { MapDocuments, MapScope } from '../files.js';
@@ -67,5 +68,41 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
     const subMap = scope(documents, id);
     if (subMap !== null) subMaps.set(id, subMap);
   }
-  return meta === null || main === null || !refusals.empty ? refusals : { meta, main, subMaps };
+  if (meta === null || main === null || !refusals.empty) return refusals;
+  if (meta.origin.kind === 'original') {
+    editorOnlyRefusals(refusals, main.script, null);
+    for (const [id, subMap] of subMaps) editorOnlyRefusals(refusals, subMap.script, id);
+    if (!refusals.empty) return refusals;
+  }
+  return { meta, main, subMaps };
+}
+
+const ENGINE_RESULT_NAMES: ReadonlySet<string> = new Set(ENGINE_RESULTS.map(([name]) => name));
+
+/**
+ * A converted original skips the content stage, and its converter writes neither a person's equipment
+ * nor a result of our own, typed or raw. A file that says it is one and holds either is refused, so no
+ * unchecked good reaches a slot.
+ */
+function editorOnlyRefusals(
+  refusals: Findings<MapRefusal>,
+  script: ScriptDocument,
+  subMap: SubMapId | null,
+): void {
+  const at: FindingDocument = { document: 'script', subMap };
+  for (const [row, unit] of script.units.entries()) {
+    if (unit.kind === 'person' && unit.equipment !== undefined)
+      refusals.push(refusal('shape.editorOnly', at, ['units', row, 'equipment'], {}));
+  }
+  for (const [folderAt, folder] of script.folders.entries()) {
+    for (const [ruleAt, rule] of folder.rules.entries()) {
+      for (const [lineAt, line] of rule.actions.entries()) {
+        const op = line.op === 'raw' ? line.tokens[0] : line.op;
+        if (op !== undefined && ENGINE_RESULT_NAMES.has(op))
+          refusals.push(
+            refusal('shape.editorOnly', at, ['folders', folderAt, 'rules', ruleAt, 'actions', lineAt], {}),
+          );
+      }
+    }
+  }
 }

@@ -1058,7 +1058,9 @@ The loader checks in this order and stops at the first stage that refuses:
    stage. A `format` below 1 never gets here: its header does not read (`parse.unreadableHeader`).
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
    and value bounds; fish swarms inside the lattice; id prefixes; no repeated name in a name
-   dictionary; `identity.id` equal to `header.map`.
+   dictionary; `identity.id` equal to `header.map`. A map whose `origin.kind` is `original` holds no
+   person's `equipment` and no result of our own such as `EquipHumans`, typed or raw
+   (`shape.editorOnly`): the converter writes neither, and such a map skips the content stage.
 5. **Identity**: uniqueness in each scope, page labels unique in their briefing document,
    asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
    seats unique.
