@@ -471,7 +471,7 @@ export const deSurfaces = {
       },
       mapTextTranslation: 'Missionstexte übersetzen',
       mapTextTranslationTip:
-        'Standardmäßig aus. Wenn die Option an ist, werden Missionstexte, die eine Karte in keiner Sprache mitliefert, die du liest, auf diesem Gerät maschinell mit der Offline-Engine übersetzt, die auch Firefox Translate nutzt — Maschinenausgabe, gerade Namen und feste Wendungen können schiefgehen. Die erste Partie in einer Sprache lädt ihr Modellpaket einmal (rund 30 MB) von opennorthland.org und prüft es; nur dieser Download geht ins Netz, über dein Spiel wird nichts gesendet.',
+        'Sprachpakete werden beim ersten Mal von opennorthland.org geladen. Maschinelle Übersetzung — sie kann falsch sein.',
       keyboardScrollSpeed: 'Scrollgeschwindigkeit per Tastatur',
       edgeScrollSpeed: 'Scrollgeschwindigkeit am Bildschirmrand',
       dragScrollSpeed: 'Scrollgeschwindigkeit beim Ziehen',

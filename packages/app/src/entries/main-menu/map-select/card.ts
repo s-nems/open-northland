@@ -114,7 +114,8 @@ export interface MapDetailsCardOptions {
   readonly translateText?: (found: LocalizedMapString) => string;
   readonly translateTarget?: () => TranslateChoice;
   readonly onTranslateTarget?: (choice: TranslateChoice) => void;
-  /** Whether the map-text-translation option is on; off, the icon hides — off really means off. */
+  /** Whether the map-text-translation option is on; off — or unwired, which reads as off — the icon
+   *  hides, from the card's first paint on — off really means off. */
   readonly translateEnabled?: () => boolean;
 }
 
@@ -242,8 +243,9 @@ export function createMapDetailsCard(options: MapDetailsCardOptions = {}): MapDe
     };
     document.addEventListener('pointerdown', translateOutside, true);
   };
-  translateButton.hidden = !hasTranslateControl;
-  descriptionTools.hidden = !hasTranslateControl;
+  // Off really means off from the first paint: no map is read yet, and the option state decides.
+  translateButton.hidden = !hasTranslateControl || !(options.translateEnabled?.() ?? false);
+  descriptionTools.hidden = translateButton.hidden;
   translateButton.addEventListener('click', () => {
     if (translateButton.hidden) return;
     if (translateMenu.hidden) openTranslateMenu();
@@ -307,7 +309,7 @@ export function createMapDetailsCard(options: MapDetailsCardOptions = {}): MapDe
       description.hidden = !hasDescription;
       const hasSeats = item.tutorialStep === undefined && item.seats.length > 0;
       translateButton.hidden =
-        !hasTranslateControl || !(options.translateEnabled?.() ?? true) || (!hasDescription && !hasSeats);
+        !hasTranslateControl || !(options.translateEnabled?.() ?? false) || (!hasDescription && !hasSeats);
       descriptionTools.hidden = translateButton.hidden;
       if (translateButton.hidden) closeTranslateMenu();
       descriptionBlock.hidden = !hasDescription;

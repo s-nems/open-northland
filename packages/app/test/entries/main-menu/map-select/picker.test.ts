@@ -5,6 +5,7 @@ import type { MapSource } from '../../../../src/content/map-source/index.js';
 import * as mapSources from '../../../../src/content/map-source/index.js';
 import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
 import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
+import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { setActiveLocale } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
@@ -80,4 +81,36 @@ it('repaints the details card when a translation lands, keeping the list and its
   expect(description?.textContent).toBe('Wybrzeże pełne przygód.');
 
   picker.dispose(); // drops the card and its reader; the owner detaches the element itself
+});
+
+it('keeps the translate icon hidden while the option is off, from the first paint on', async () => {
+  vi.spyOn(mapSources, 'playableMapSources').mockResolvedValue([source()]);
+  await updateSettings({ mapTextTranslation: false });
+  const picker = mapPicker({
+    memory: initialMapSelectMemory('all'),
+    listing: 'single',
+    tabs: [{ kind: 'filter', filter: 'all' }],
+    primaryLabel: () => 'Start',
+    onPrimary: () => undefined,
+  });
+  document.body.append(picker.body);
+  await Promise.resolve(); // the sources land and the list builds
+
+  // Off really means off: the icon hides before any map is read, and picking a row does not bring
+  // it back.
+  const translateButton = picker.body.querySelector<HTMLButtonElement>('.main-menu__map-translate');
+  expect(translateButton).not.toBeNull();
+  expect(translateButton?.hidden).toBe(true);
+  const row = picker.body.querySelector<HTMLButtonElement>('.main-menu__map-row');
+  if (row === null) throw new Error('the picker list is empty');
+  row.click();
+  expect(translateButton?.hidden).toBe(true);
+
+  // Turning the option on brings the icon back without a remount.
+  await updateSettings({ mapTextTranslation: true });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(translateButton?.hidden).toBe(false);
+
+  picker.dispose();
 });

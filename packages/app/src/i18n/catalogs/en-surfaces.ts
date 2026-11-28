@@ -431,7 +431,7 @@ export const enSurfaces = {
       },
       mapTextTranslation: 'Translate mission texts',
       mapTextTranslationTip:
-        'Off by default. When it is on, mission texts a map ships in no language you read are machine-translated on this device with the offline engine Firefox Translate uses — machine output, so names and set phrases can come out wrong. The first game on a language downloads its model pack once (about 30 MB) from opennorthland.org and verifies it; only that download reaches the network, and nothing about your game is sent.',
+        'Language packs are downloaded from opennorthland.org the first time. Machine translation — it can be wrong.',
       keyboardScrollSpeed: 'Keyboard scroll speed',
       edgeScrollSpeed: 'Edge scroll speed',
       dragScrollSpeed: 'Mouse drag scroll speed',

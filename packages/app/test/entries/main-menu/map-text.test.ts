@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMapDetailsCard } from '../../../src/entries/main-menu/map-select/card.js';
 import { mapItem } from '../../../src/entries/main-menu/map-select/model.js';
 import { menuMapTextReader } from '../../../src/entries/main-menu/map-text.js';
+import { updateSettings } from '../../../src/entries/main-menu/settings/state.js';
 import { messages, setActiveLocale } from '../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
@@ -30,7 +31,9 @@ beforeEach(() => {
 });
 
 describe('map-selection translation control', () => {
-  it('is visible, writes the shared choice, and safely refreshes on a target change', () => {
+  it('is visible, writes the shared choice, and safely refreshes on a target change', async () => {
+    // The control gates on the map-text-translation option, so the test reads it on.
+    await updateSettings({ mapTextTranslation: true });
     const item = mapItem(entry());
     let card: ReturnType<typeof createMapDetailsCard> | undefined;
     // The real picker re-renders synchronously when the target language changes.
@@ -41,6 +44,7 @@ describe('map-selection translation control', () => {
       translateText: mapText.text,
       translateTarget: mapText.translateChoice,
       onTranslateTarget: mapText.setTranslateChoice,
+      translateEnabled: mapText.enabled,
     });
     card.show(item);
 

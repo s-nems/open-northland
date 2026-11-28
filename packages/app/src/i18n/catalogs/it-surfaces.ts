@@ -469,7 +469,7 @@ export const itSurfaces = {
       },
       mapTextTranslation: 'Traduci i testi delle missioni',
       mapTextTranslationTip:
-        'Disattivata per impostazione predefinita. Quando è attiva, i testi di missione che la mappa non include in nessuna lingua che leggi vengono tradotti su questo dispositivo automaticamente, con il motore offline usato da Firefox Translate — è output automatico, quindi nomi e frasi fatte possono venire male. La prima partita in una lingua ne scarica il pacchetto di modelli una volta (circa 30 MB) da opennorthland.org e lo verifica; solo quel download raggiunge la rete, e nulla del tuo gioco viene inviato.',
+        'I pacchetti lingua vengono scaricati da opennorthland.org alla prima partita. Traduzione automatica — può essere sbagliata.',
       keyboardScrollSpeed: 'Velocità di scorrimento con la tastiera',
       edgeScrollSpeed: 'Velocità di scorrimento ai bordi',
       dragScrollSpeed: 'Velocità di trascinamento col mouse',

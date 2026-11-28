@@ -415,8 +415,7 @@ export const chtSurfaces = {
         cht: '繁體中文',
       },
       mapTextTranslation: '翻譯任務文本',
-      mapTextTranslationTip:
-        '預設關閉。開啟後，當地圖沒有你能讀懂的語言的任務文本時，會在本機上以 Firefox Translate 所用的離線引擎進行機器翻譯——機器譯文，名稱和固定說法可能出錯。每種語言首次遊玩時會從 opennorthland.org 一次下載其模型包（約 30 MB）並驗證；只有這次下載會連線，你的遊戲內容不會被傳送。',
+      mapTextTranslationTip: '語言套件會在首次遊玩時從 opennorthland.org 下載。機器翻譯，可能有誤。',
       keyboardScrollSpeed: '鍵盤捲動速度',
       edgeScrollSpeed: '邊緣捲動速度',
       dragScrollSpeed: '滑鼠拖曳捲動速度',

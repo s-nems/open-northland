@@ -88,6 +88,8 @@ it("provides the mission-book language menu in the card's corner", () => {
       selected = choice;
       picks.push(choice);
     },
+    // The tests below exercise the menu itself, so they read the option as on.
+    translateEnabled: () => true,
   });
   card.show(mapItem({ ...entry(), description: { pol: 'Opis misji' } }));
 
@@ -123,7 +125,11 @@ it("provides the mission-book language menu in the card's corner", () => {
 });
 
 it('keeps the language menu for a map with seats but no description', () => {
-  const card = createMapDetailsCard({ translateTarget: () => 'auto', onTranslateTarget: () => undefined });
+  const card = createMapDetailsCard({
+    translateTarget: () => 'auto',
+    onTranslateTarget: () => undefined,
+    translateEnabled: () => true,
+  });
   card.show(
     mapItem({
       ...entry(),
