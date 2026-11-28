@@ -70,6 +70,8 @@ export interface DrawnLandscape {
    *  whose larger side is under `least` world px is passed over. `maxLift` is the ground's highest lift.
    *  Its cost is the nodes a picture can reach the point from. */
   objectAt(wx: number, wy: number, maxLift: number, least?: number): number | null;
+  /** The world box of the picture the object on `node` draws; undefined where none is drawn. */
+  boundsAt(node: number): ReturnType<typeof mapObjectBounds>;
 }
 
 export function createDrawnLandscape(
@@ -235,6 +237,10 @@ export function createDrawnLandscape(
         }
       }
       return best?.node ?? null;
+    },
+    boundsAt(node) {
+      const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
+      return sprite === undefined ? undefined : mapObjectBounds(sprite, STILL_TICK);
     },
   };
 }

@@ -1,5 +1,6 @@
 import type { FishShoal } from '@open-northland/editor/model';
 import {
+  drawUnitSelectionRing,
   type ElevationField,
   halfCellToScreenX,
   halfCellToScreenY,
@@ -10,19 +11,18 @@ import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../laye
 import { type NodeGrid, type NodeRange, visibleNodes } from '../../layers/range.js';
 import { FISH_TINT } from './amounts.js';
 import { strokeCross } from './ghost.js';
+import { NODE_RING, type RingOf } from './ring-sizes.js';
 
-/** The ring round the object „Znajdź na mapie” shows, in screen px: white in a dark halo. Editor design
- *  values. */
-const FOUND_RADIUS_PX = { x: 22, y: 12 } as const;
+/** The rings round the object „Znajdź na mapie” shows, white, and round each object „Zaznacz” selected,
+ *  gold: the game's selection ring at the thing's own size, its lines this many times as heavy. Editor
+ *  design values. */
 const FOUND_LIGHT = 0xffffff;
+const SELECTED_LIGHT = 0xf3c55a;
+const RING_WEIGHT = 1.5;
+/** The rectangle a drag selects with, in screen px: gold in a dark halo. Editor design values. */
 const FOUND_WIDTH_PX = 2.5;
 const FOUND_INK = 0x14110c;
 const FOUND_INK_WIDTH_PX = 5;
-/** The ring round each object „Zaznacz” selected, in screen px: gold in a dark halo, wider than a found
- *  object's, so a found and a selected one read apart; and the rectangle a drag selects with. Editor
- *  design values. */
-const SELECTED_RADIUS_PX = { x: 30, y: 16 } as const;
-const SELECTED_LIGHT = 0xf3c55a;
 /** The most selected things in view drawn with their rings; past it each is a gold diamond this many px
  *  across either way from its node, as tens of thousands of rings would take seconds to draw. Editor
  *  design values. */
@@ -31,7 +31,7 @@ const SELECTED_DOT_PX = { x: 6, y: 3.5 } as const;
 const RECTANGLE_ALPHA = 0.12;
 /** A shoal's mark while the shoal is chosen: its node's diamond, half a cell wide and tall, in the fish
  *  tint over a dark line. Editor design values. */
-const SHOAL_HALF = { x: 17, y: 9.5 } as const;
+const SHOAL_HALF = { x: NODE_RING.rx, y: NODE_RING.ry } as const;
 const SHOAL_FILL_ALPHA = 0.35;
 const SHOAL_INK = 0x14110c;
 const SHOAL_INK_WIDTH = 1.5;
@@ -74,8 +74,9 @@ interface Node {
  * What the Obiekty stage draws over every sprite besides the ghost: a red cross over each object a stroke
  * of „Gumka” has marked, the ring round the object „Znajdź na mapie” shows and those round what „Zaznacz”
  * selected with the rectangle it drags, while the shoal is chosen every shoal with its fish, which the
- * world draws only as swimming fish, and the ghosts of what a stroke of „Rozsiej” sows. The marks keep
- * their screen size at every zoom; all are drawn only for the nodes the view shows.
+ * world draws only as swimming fish, and the ghosts of what a stroke of „Rozsiej” sows. A ring is the size
+ * of the thing it goes round and zooms with it, its lines keep their screen width; the other marks keep
+ * their screen size at every zoom. All are drawn only for the nodes the view shows.
  */
 export interface ObjectMarks {
   readonly container: Container;
@@ -100,7 +101,8 @@ export interface ObjectMarks {
   dispose(): void;
 }
 
-export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): ObjectMarks {
+/** `ringOf` sizes the ring round the thing on a node. */
+export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ringOf: RingOf): ObjectMarks {
   const container = new Container();
   const crosses = new Graphics();
   const ring = new Graphics();
@@ -201,27 +203,16 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
     sownMarks.clear();
     if (sowing !== null) drawGhosts(sowing);
   };
-  /** Ring node `(hx, hy)` on `graphics` at its screen size, `radius` across in `light` over the dark halo. */
-  const strokeRing = (
-    graphics: Graphics,
-    hx: number,
-    hy: number,
-    radius: { readonly x: number; readonly y: number },
-    light: number,
-  ): void => {
+  /** Ring the thing on node `(hx, hy)` on `graphics` in `light`, as the game rings a selected one. */
+  const strokeRing = (graphics: Graphics, hx: number, hy: number, light: number): void => {
     const x = xOf(hx, hy);
     const y = yOf(hx, hy);
-    const rx = radius.x / scale;
-    const ry = radius.y / scale;
-    graphics
-      .ellipse(x, y, rx, ry)
-      .stroke({ color: FOUND_INK, width: FOUND_INK_WIDTH_PX / scale })
-      .ellipse(x, y, rx, ry)
-      .stroke({ color: light, width: FOUND_WIDTH_PX / scale });
+    const { cx, cy, rx, ry } = ringOf(hy * nodes.width + hx, x);
+    drawUnitSelectionRing(graphics, { cx: x + cx, cy: y + cy, rx, ry }, scale, false, light, RING_WEIGHT);
   };
   const drawRing = (): void => {
     ring.clear();
-    if (ringed !== null) strokeRing(ring, ringed.hx, ringed.hy, FOUND_RADIUS_PX, FOUND_LIGHT);
+    if (ringed !== null) strokeRing(ring, ringed.hx, ringed.hy, FOUND_LIGHT);
   };
   const drawSelection = (): void => {
     selection.clear();
@@ -229,7 +220,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
     let shown = 0;
     eachShown(chosen, () => shown++);
     if (shown <= MOST_RINGS) {
-      eachShown(chosen, (hx, hy) => strokeRing(selection, hx, hy, SELECTED_RADIUS_PX, SELECTED_LIGHT));
+      eachShown(chosen, (hx, hy) => strokeRing(selection, hx, hy, SELECTED_LIGHT));
       return;
     }
     const dx = SELECTED_DOT_PX.x / scale;
@@ -266,8 +257,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
           .lineTo(xOf(to.hx, to.hy), yOf(to.hx, to.hy));
       linkLines.stroke({ color: width === LINK_WIDTH_PX ? LINK_LIGHT : FOUND_INK, width: width / scale });
     }
-    if (linked.marked !== null)
-      strokeRing(linkLines, linked.marked.hx, linked.marked.hy, FOUND_RADIUS_PX, FOUND_LIGHT);
+    if (linked.marked !== null) strokeRing(linkLines, linked.marked.hx, linked.marked.hy, FOUND_LIGHT);
   };
   return {
     container,
@@ -312,11 +302,10 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       if (chosen !== null) drawSelection();
       if (shoalList !== null) drawShoals();
       if (sowing !== null) drawSown();
-      if (rescaled) {
-        drawRing();
-        drawRectangle();
-        drawLinks();
-      }
+      // A building's ring fits its picture as last drawn, which a move may first bring into view.
+      if (ringed !== null) drawRing();
+      if (linked !== null) drawLinks();
+      if (rescaled) drawRectangle();
     },
     dispose() {
       for (const count of spare) count.destroy();

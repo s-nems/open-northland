@@ -483,6 +483,7 @@ function mountMapView(
       const nodeWidth = nodeBounds(terrainGrid).width;
       return node === null ? null : { col: node % nodeWidth, row: Math.floor(node / nodeWidth) };
     },
+    objectBounds: (node) => scene.landscape.boundsAt(node),
     unitEntityAt(x, y, leastPx = 0) {
       if (root.claims(x, y)) return null;
       const at = worldAt({ x, y });

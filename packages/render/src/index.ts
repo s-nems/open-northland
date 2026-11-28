@@ -125,6 +125,7 @@ export {
   type VehicleDrawTask,
   vehicleDrawTile,
 } from './data/scene/index.js';
+export type { SelectionEllipse } from './data/sprites/atlas.js';
 export {
   type AtlasFrame,
   type AtlasImageEncoding,
@@ -308,6 +309,11 @@ export {
   type TargetFlashTone,
   type TargetTone,
 } from './gpu/selection/style.js';
+export {
+  drawUnitSelectionRing,
+  type SelectionRingBody,
+  selectionEllipseOf,
+} from './gpu/selection/unit-ring.js';
 export { drawNightMaskPrograms, type NightMaskDraws, nightMaskSources } from './gpu/shaders/night-links.js';
 export type { GlslProgramSource } from './gpu/shaders/program-source.js';
 export { linkRendererPrograms, type RendererLink } from './gpu/shaders/renderer-links.js';

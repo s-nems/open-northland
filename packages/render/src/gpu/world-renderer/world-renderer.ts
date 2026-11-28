@@ -20,6 +20,7 @@ import {
   RoadShardTracker,
   type SceneTerrain,
 } from '../../data/scene/index.js';
+import type { SelectionEllipse } from '../../data/sprites/atlas.js';
 import {
   type BrightnessField,
   type CellBox,
@@ -71,6 +72,7 @@ import {
 } from '../placement/overlay.js';
 import { PLOT_BOUNDS } from '../placement/plan-road.js';
 import { DEFAULT_SELECTION_STYLE, type SelectionStyle, type TargetTone } from '../selection/style.js';
+import { type SelectionRingBody, selectionEllipseOf } from '../selection/unit-ring.js';
 import { worldShaderSettings } from '../shaders/warmup.js';
 import { type EntityBounds, SpritePool } from '../sprite-pool/index.js';
 import { OCCLUDER_FADE_ALPHA } from '../sprite-pool/occlusion.js';
@@ -979,6 +981,15 @@ export class WorldRenderer {
 
   entityBounds(ref: number): EntityBounds | undefined {
     return this.constructionPlots.boundsOf(ref, this.pool.boundsOf(ref));
+  }
+
+  /** The ring the selection draws round entity `ref` as `body`, in world px from its feet at `feetX`:
+   *  a body's authored ellipse while its frame is drawn, else one fitted to its drawn bounds. */
+  entitySelectionEllipse(ref: number, body: SelectionRingBody, feetX: number): SelectionEllipse {
+    const authored = body === 'sprite' ? this.pool.selectionOf(ref) : undefined;
+    return (
+      authored ?? selectionEllipseOf(body, body === 'sprite' ? this.pool.boundsOf(ref) : undefined, feetX)
+    );
   }
 
   entityPixelHit(ref: number, wx: number, wy: number): boolean | undefined {

@@ -15,6 +15,7 @@ import type {
   Camera,
   CellBox,
   ElevationField,
+  EntityBounds,
   SceneTerrain,
   Viewport,
   WorldRenderer,
@@ -75,6 +76,7 @@ import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectMarks } from '../stages/objects/marks.js';
+import { createRingSizes } from '../stages/objects/ring-sizes.js';
 import type { ObjectClipboard } from '../stages/objects/select/clipboard.js';
 import type { Thing } from '../stages/objects/select/hit.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
@@ -232,6 +234,8 @@ export interface EditorShellDeps {
   /** The world entity of a building, settler, vehicle or signpost drawn front-most under a client point,
    *  `leastPx` px or more on the screen; null for none. */
   readonly unitEntityAt: (clientX: number, clientY: number, leastPx?: number) => number | null;
+  /** The world box of the landscape object drawn on a node of the half-cell lattice; undefined for none. */
+  readonly objectBounds: (node: number) => EntityBounds | undefined;
   /** The saves of the open map. */
   readonly saver: MapSaver;
   /** What the open map is a copy of, for the copy notice. */
@@ -561,7 +565,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The chosen kind under the pointer on the Obiekty stage, over every sprite and layer, and the eraser's
   // marks and the ring of a found object.
   const ghost = createObjectGhost(deps.elevation);
-  const objectMarks = createObjectMarks(deps.elevation, nodeBounds(deps.terrain));
+  const objectMarks = createObjectMarks(
+    deps.elevation,
+    nodeBounds(deps.terrain),
+    createRingSizes({
+      world: () => deps.world(),
+      renderer: deps.renderer,
+      objectBounds: deps.objectBounds,
+      nodeWidth: () => nodeBounds(deps.terrain).width,
+    }),
+  );
   const worldUnits = createWorldUnits(() => deps.scope.script.units);
   const objects = createObjectsStage({
     words,
