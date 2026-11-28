@@ -2,6 +2,7 @@ import type { WorldEnhancements } from '@open-northland/render';
 import { installOriginalTribeNames } from '../../../content/gui/original-names.js';
 import { installPersonalNames } from '../../../content/gui/personal-names.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
+import { loadEditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, defaultLocale, type Locale, setActiveLocale } from '../../../i18n/index.js';
 import type { CameraInputSettings } from '../../../view/camera/index.js';
 import { ENHANCEMENT_KEYS, enhancementsOf } from '../../../view/graphics/enhancements.js';
@@ -82,7 +83,7 @@ const EDITOR_RESTORES: ReadonlySet<keyof MenuSettings> = new Set<keyof MenuSetti
  * game's mixer, the game's keys, and the rows of a match alone: its units' selection and hints, the
  * camera's drag the editor grabs by, its notices and debug tools.
  */
-export function editorSettingsSubset(note: string): SettingsSubset {
+export function editorSettingsSubset(note: () => string): SettingsSubset {
   return {
     tabs: ['graphics', 'gameplay'],
     hiddenRows: new Set([
@@ -112,6 +113,8 @@ export function editorSettingsSubset(note: string): SettingsSubset {
  *  built anew to show what changed since it was built. */
 export interface EditorSettings {
   readonly store: SettingsPageStore;
+  /** What of the page the editor leaves out, its note in the language last chosen. */
+  readonly subset: SettingsSubset;
   /** Whether a setting the view takes only when built anew changed since the last call, which clears
    *  it. */
   takeRebuild(): boolean;
@@ -122,12 +125,18 @@ export interface EditorSettings {
  * at once where it can be, the language with its names and the address it reloads at, and the rest
  * remembered for the view built anew.
  */
-export function createEditorSettings(targets: EditorSettingsTargets): EditorSettings {
+export function createEditorSettings(targets: EditorSettingsTargets, note: string): EditorSettings {
   let current: MenuSettings = { ...readStoredSettings(), language: currentLocale() };
   let rebuild = false;
+  let shownNote = note;
   const language = async (next: Locale): Promise<void> => {
     setActiveLocale(next);
-    await Promise.all([installOriginalTribeNames(next), installPersonalNames(next)]);
+    const [words] = await Promise.all([
+      loadEditorMessages(next),
+      installOriginalTribeNames(next),
+      installPersonalNames(next),
+    ]);
+    shownNote = words.shell.menu.settingsNote;
     const url = new URL(window.location.href);
     if (next === defaultLocale()) url.searchParams.delete(LANGUAGE_PARAM);
     else url.searchParams.set(LANGUAGE_PARAM, next);
@@ -160,6 +169,7 @@ export function createEditorSettings(targets: EditorSettingsTargets): EditorSett
   };
   return {
     store,
+    subset: editorSettingsSubset(() => shownNote),
     takeRebuild() {
       const taken = rebuild;
       rebuild = false;

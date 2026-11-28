@@ -41,7 +41,7 @@ async function openedMenu() {
       pinnedUiScale: null,
       effectiveUiScaleFor: (factor) => factor,
     },
-    subset: editorSettingsSubset(words.shell.menu.settingsNote),
+    subset: editorSettingsSubset(() => words.shell.menu.settingsNote),
     settingsLeft: () => asked.push('settings left'),
     help: () => asked.push('help'),
     leave: () => asked.push('leave'),

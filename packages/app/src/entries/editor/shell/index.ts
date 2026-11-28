@@ -68,7 +68,7 @@ import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer, type MarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
 import { createEditorMenu } from '../menu/menu.js';
-import { createEditorSettings, editorSettingsSubset } from '../menu/settings.js';
+import { createEditorSettings } from '../menu/settings.js';
 import { createPlay } from '../play/flow.js';
 import { windowClock } from '../save/autosave.js';
 import { copyTitle } from '../save/copy-name.js';
@@ -1170,21 +1170,24 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   // The game's settings as the editor takes them: at once where the view can, else as it is built anew,
   // which the settings page's closing asks for.
-  const settings = createEditorSettings({
-    uiScale: (scale) => root.setUiScale(scale),
-    enhancements: applyWhenWarmed((next) => deps.renderer.setGraphicsEnhancements(next)),
-    weather: applyWhenWarmed(
-      (shown: boolean) => deps.renderer.setWeatherEnabled(shown),
-      (shown) => shown,
-    ),
-    distantDetail: (full) => deps.renderer.setDetailMode(detailModeOf(full)),
-    camera: (input) => camera.setInputSettings(input),
-  });
+  const settings = createEditorSettings(
+    {
+      uiScale: (scale) => root.setUiScale(scale),
+      enhancements: applyWhenWarmed((next) => deps.renderer.setGraphicsEnhancements(next)),
+      weather: applyWhenWarmed(
+        (shown: boolean) => deps.renderer.setWeatherEnabled(shown),
+        (shown) => shown,
+      ),
+      distantDetail: (full) => deps.renderer.setDetailMode(detailModeOf(full)),
+      camera: (input) => camera.setInputSettings(input),
+    },
+    shell.menu.settingsNote,
+  );
   const menu = createEditorMenu({
     words: shell.menu,
     hud: root,
     settings: settings.store,
-    subset: editorSettingsSubset(shell.menu.settingsNote),
+    subset: settings.subset,
     settingsLeft() {
       if (!settings.takeRebuild()) return;
       // After the task that closed the page, which the view built anew takes up where the menu stood.

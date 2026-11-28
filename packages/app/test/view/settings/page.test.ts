@@ -145,7 +145,7 @@ describe('a page shown outside the game', () => {
         tabs: ['graphics', 'gameplay'],
         hiddenRows: new Set(['notice-new-soldier', 'notice-adult-man', 'notice-adult-woman', 'language']),
         restores: new Set(),
-        note: 'Only what applies here.',
+        note: () => 'Only what applies here.',
       },
     });
     document.body.append(page.el);
@@ -188,7 +188,7 @@ describe('„Przywróć domyślne” on a page shown outside the game', () => {
         tabs: ['gameplay'],
         hiddenRows: new Set(['edge-scroll-speed']),
         restores: new Set(['keyboardScrollSpeed']),
-        note: 'Only what applies here.',
+        note: () => 'Only what applies here.',
       },
     });
     document.body.append(page.el);

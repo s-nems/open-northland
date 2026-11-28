@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { createEditorSettings, editorSettingsSubset } from '../../../../src/entries/editor/menu/settings.js';
+import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { currentLocale, defaultLocale, setActiveLocale } from '../../../../src/i18n/index.js';
 import { createSettingsPage, initialSettingsMemory } from '../../../../src/view/settings/page.js';
 import {
@@ -18,15 +19,18 @@ afterEach(() => {
 /** The editor's settings over targets that log what reached them. */
 function editorSettings() {
   const reached: string[] = [];
-  const settings = createEditorSettings({
-    uiScale: async (scale) => {
-      reached.push(`scale ${scale > 0}`);
+  const settings = createEditorSettings(
+    {
+      uiScale: async (scale) => {
+        reached.push(`scale ${scale > 0}`);
+      },
+      enhancements: (next) => reached.push(`shadows ${next.softShadows}`),
+      weather: (shown) => reached.push(`weather ${shown}`),
+      distantDetail: (full) => reached.push(`detail ${full}`),
+      camera: (input) => reached.push(`keys ${input.keyboardScrollSpeed} integer ${input.integerScaling}`),
     },
-    enhancements: (next) => reached.push(`shadows ${next.softShadows}`),
-    weather: (shown) => reached.push(`weather ${shown}`),
-    distantDetail: (full) => reached.push(`detail ${full}`),
-    camera: (input) => reached.push(`keys ${input.keyboardScrollSpeed} integer ${input.integerScaling}`),
-  });
+    'Pol note',
+  );
   return { settings, reached };
 }
 
@@ -58,13 +62,16 @@ describe('the game’s settings in the editor', () => {
     const named = new URL(window.location.href).searchParams.get('lang');
     expect([currentLocale(), named]).toEqual([other, other === defaultLocale() ? null : other]);
     expect(settings.takeRebuild()).toBe(true);
+    // The page's note on what the editor leaves out speaks the language chosen before the view is new.
+    const words = await loadEditorMessages(other);
+    expect(settings.subset.note()).toBe(words.shell.menu.settingsNote);
   });
 });
 
 describe('the settings the editor’s „Przywróć domyślne” sets back', () => {
   it('are those its shown rows write, every control of both tabs driven once', async () => {
     const written = new Set<string>();
-    const subset = editorSettingsSubset('');
+    const subset = editorSettingsSubset(() => '');
     const memory = initialSettingsMemory();
     const page = createSettingsPage({
       settings: {

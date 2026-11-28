@@ -71,13 +71,13 @@ export function initialSettingsMemory(): SettingsMemory {
 
 /** What a page shown outside the game leaves out: whole tabs, and rows by the key their control's
  *  focus is kept by (`data-settings-focus`, a segment's without its index), with the line that says
- *  why at the top. */
+ *  why at the top, read at each render so it follows the language. */
 export interface SettingsSubset {
   readonly tabs: readonly SettingsTab[];
   readonly hiddenRows: ReadonlySet<string>;
   /** The settings the rows shown write, the only ones „Przywróć domyślne” sets back. */
   readonly restores: ReadonlySet<keyof MenuSettings>;
-  readonly note: string;
+  readonly note: () => string;
 }
 
 /** What „Przywróć domyślne” writes of `defaults`: all of them, or those `subset` shows. */
@@ -570,7 +570,7 @@ export function createSettingsPage(opts: {
     else {
       const note = document.createElement('p');
       note.className = 'main-menu__settings-subset';
-      note.textContent = subset.note;
+      note.textContent = subset.note();
       root.replaceChildren(note, body, foot);
     }
     restoreFocus(focusedKey);
