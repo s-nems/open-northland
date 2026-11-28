@@ -181,9 +181,6 @@ export interface RulesStage {
 export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const { words, history, model } = deps;
   const list = words.rules.list;
-  const tag = bcp47Tag();
-  const counted = (forms: typeof list.rules, count: number): string =>
-    formatMessage(pluralForm(count, forms, tag), { count });
   const { scope } = deps;
   const index = scriptIndex(scope);
   const reading = ruleReading(model, scope, index, deps.content, words);
@@ -720,16 +717,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     setHidden(ruleList.element, missed === true);
     if (none) showEmpty();
     else if (missed) emptyNote.replaceChildren(paragraph(list.noMatch));
-    setHidden(countLine.element, none);
     bulk.show(picked.size);
     countLine.show(
-      narrowed
-        ? formatMessage(list.matching, { shown: shown?.size ?? 0, count: all.length })
-        : formatMessage(list.summary, {
-            rules: counted(list.rules, all.length),
-            folders: counted(list.folders, script().folders.length),
-          }),
-      narrowed ? (filters.size === 0 && uses === null ? 'search' : 'filters') : null,
+      formatMessage(list.matching, { shown: shown?.size ?? 0, count: all.length }),
+      none || !narrowed ? null : filters.size === 0 && uses === null ? 'search' : 'filters',
       picked.size > 0,
     );
     tools.showFilters(filters.size + (uses === null ? 0 : 1));
@@ -1018,14 +1009,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   tools.add.addEventListener('click', addNewRule);
   tools.recipes.addEventListener('click', () => showRecipes(null));
   tools.newFolder.addEventListener('click', addNewFolder);
-  countLine.foldAll.addEventListener('click', () => {
-    for (const folder of script().folders) folded.add(folder.id);
-    render();
-  });
-  countLine.unfoldAll.addEventListener('click', () => {
-    folded.clear();
-    render();
-  });
   countLine.clearFilters.addEventListener('click', () => {
     clearQuery();
     render();

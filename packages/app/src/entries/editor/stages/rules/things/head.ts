@@ -45,7 +45,7 @@ export interface ThingHead {
 export function createThingHead(deps: ThingHeadDeps): ThingHead {
   const root = element('div', 'editor-thing__top');
   const head = element('header', 'editor-thing__head');
-  const name = quietTextField(element('input', 'editor-rule__name editor-thing__name'));
+  const name = quietTextField(element('input', 'editor-textfield editor-rule__name editor-thing__name'));
   name.type = 'text';
   name.maxLength = MAX_LABEL_CHARS;
   const number = element('span', 'editor-thing__slot');

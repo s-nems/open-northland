@@ -58,7 +58,8 @@ describe('the Rules stage', () => {
     expect(tags(4)).toBe(words.rules.list.tags.goal);
     expect(row(3).querySelector('.editor-rules__tag--glyph')).not.toBeNull();
     expect(row(1).getAttribute('aria-description')).toContain('Na początku gry');
-    expect(summary()).toBe('5 reguł, 2 foldery, w kolejności sprawdzania');
+    // The line under the toolbar takes no room while the list is neither narrowed nor selected from.
+    expect(document.querySelector<HTMLElement>('.editor-rules__countline')?.hidden).toBe(true);
   });
 
   it('narrows the list by the phrase of the search, and opens exactly the rule #n names', async () => {
@@ -163,14 +164,14 @@ describe('the Rules stage', () => {
     expect(scroller.scrollTop).toBe(0);
   });
 
-  it('folds a folder by its heading, and every folder at once', async () => {
+  it('folds a folder by its heading and unfolds it by the heading again', async () => {
     await open();
-    click(document.querySelector('.editor-rules__line--folder .editor-rules__folder') as Element);
+    const heading = () =>
+      document.querySelector('.editor-rules__line--folder .editor-rules__folder') as Element;
+    click(heading());
     expect(numbers()).toEqual(['4', '5']);
-    click(buttonNamed('Rozwiń'));
+    click(heading());
     expect(numbers()).toHaveLength(5);
-    click(buttonNamed('Zwiń'));
-    expect(numbers()).toEqual([]);
   });
 
   it('adds a rule after the open one as one undo step, and follows the script back on undo', async () => {

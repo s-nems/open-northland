@@ -138,6 +138,9 @@
   padding: 4px 6px;
   white-space: nowrap;
 }
+.on-hud.editor .editor-rules__tools .editor-rules__newfolder {
+  min-width: var(--editor-min-target);
+}
 .on-hud .editor-rules__countline {
   flex-shrink: 0;
   padding: 0 12px 2px;
@@ -152,11 +155,6 @@
 }
 .on-hud .editor-rules__counts {
   justify-content: space-between;
-}
-.on-hud .editor-rules__countactions {
-  display: flex;
-  gap: 6px;
-  white-space: nowrap;
 }
 .on-hud .editor-rules__link {
   min-height: var(--editor-min-target);

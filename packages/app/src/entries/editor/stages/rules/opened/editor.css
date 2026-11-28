@@ -20,20 +20,25 @@
   font: 700 15px var(--font-body);
   font-variant-numeric: tabular-nums;
 }
+/* The name of a rule, a place, a group or a signal: an editor text field at rest, so it reads as
+   editable; the bronze edge marks hover and focus. */
 .on-hud .editor-rule__name {
   flex: 1;
   min-width: 0;
-  min-height: var(--editor-min-target);
-  padding: 4px 6px;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  background: none;
-  color: var(--text-hi);
+}
+.on-hud .editor-rule__head .editor-rule__name {
   font: 700 17px var(--font-title);
 }
-.on-hud .editor-rule__name:is(:hover, :focus) {
+.on-hud .editor-rule__name:hover {
   border-color: var(--bronze-lo);
-  background: #0004;
+}
+.on-hud .editor-rule__name:focus {
+  border-color: var(--bronze-hi);
+}
+.on-hud .editor-rule__name::placeholder {
+  color: #c9c2ae;
+  font-weight: 400;
+  font-style: italic;
 }
 .on-hud .editor-rule__head-tools {
   display: flex;

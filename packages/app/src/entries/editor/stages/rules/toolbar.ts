@@ -2,10 +2,11 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { SHELL_GLYPH } from '../../shell/glyphs.js';
 import { createSearchField } from '../../shell/search-field.js';
 
-/** The row over the list: search, „Filtry”, „Dodaj regułę”, „Gotowe reguły” and
- *  „Nowy folder”. */
+/** The row over the list: search, „Filtry”, „Dodaj regułę”, „Gotowe reguły” and the „Nowy folder” glyph,
+ *  kept on one line. */
 export interface RuleToolbar {
   readonly element: HTMLElement;
   readonly search: HTMLInputElement;
@@ -38,8 +39,9 @@ export function createRuleToolbar(
   setTip(add, words.addTip);
   const recipes = button('on-button');
   write(recipes, words.recipes);
-  const newFolder = button('on-button');
-  write(newFolder, words.newFolder);
+  const newFolder = button('on-button editor-rules__newfolder', SHELL_GLYPH.newFolder);
+  newFolder.setAttribute('aria-label', words.newFolder);
+  setTip(newFolder, words.newFolder);
   bar.append(field, filters, add, recipes, newFolder);
   return {
     element: bar,
@@ -61,14 +63,13 @@ export function createRuleToolbar(
 /** What narrows the list: the search alone, or filters too. */
 export type Narrowing = 'search' | 'filters';
 
-/** The line under the toolbar: the list's count with „Zwiń” and „Rozwiń”, or while it is narrowed its
- *  matches with „Wyczyść” for a search alone and „Wyczyść filtry” otherwise; the bulk bar stands there
- *  instead while rules are selected. */
+/** The line under the toolbar, shown only while it has something to say: the matches of a narrowed list
+ *  with „Wyczyść” for a search alone and „Wyczyść filtry” otherwise, or the bulk bar while rules are
+ *  selected. */
 export interface CountLine {
   readonly element: HTMLElement;
-  readonly foldAll: HTMLButtonElement;
-  readonly unfoldAll: HTMLButtonElement;
   readonly clearFilters: HTMLButtonElement;
+  /** `summary` names the matches while the list is `narrowed`. */
   show(summary: string, narrowed: Narrowing | null, bulk: boolean): void;
 }
 
@@ -76,31 +77,18 @@ export function createCountLine(words: EditorMessages['rules']['list'], bulk: HT
   const line = element('div', 'editor-rules__countline');
   const summary = element('span', 'editor-rules__summary');
   setTip(summary, words.pickTip);
-  const link = (text: string): HTMLButtonElement => {
-    const control = button('editor-rules__link');
-    write(control, text);
-    return control;
-  };
-  const foldAll = link(words.foldAll);
-  const unfoldAll = link(words.unfoldAll);
-  const clearFilters = link(words.clearFilters);
-  const actions = element('span', 'editor-rules__countactions');
-  actions.append(foldAll, unfoldAll, clearFilters);
+  const clearFilters = button('editor-rules__link');
   const counts = element('div', 'editor-rules__counts');
-  counts.append(summary, actions);
+  counts.append(summary, clearFilters);
   line.append(counts, bulk);
   return {
     element: line,
-    foldAll,
-    unfoldAll,
     clearFilters,
     show(text, narrowed, bulkShown) {
+      setHidden(line, narrowed === null && !bulkShown);
       write(summary, text);
-      setHidden(counts, bulkShown);
+      setHidden(counts, bulkShown || narrowed === null);
       setHidden(bulk, !bulkShown);
-      setHidden(foldAll, narrowed !== null);
-      setHidden(unfoldAll, narrowed !== null);
-      setHidden(clearFilters, narrowed === null);
       write(clearFilters, narrowed === 'search' ? words.clearSearch : words.clearFilters);
     },
   };

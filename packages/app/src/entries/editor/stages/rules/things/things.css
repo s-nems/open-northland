@@ -135,7 +135,7 @@
   align-items: center;
   gap: 8px;
 }
-.on-hud .editor-thing__name {
+.on-hud .editor-thing__head .editor-thing__name {
   font: 700 20px var(--font-title);
 }
 .on-hud .editor-thing__slot {

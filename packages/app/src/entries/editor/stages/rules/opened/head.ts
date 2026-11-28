@@ -82,7 +82,8 @@ export function createRuleHead(
   const head = element('header', 'editor-rule__head');
   const number = element('span', 'editor-rule__number');
   setTip(number, opened.numberTip);
-  const name = quietTextField(element('input', 'editor-rule__name'));
+  const name = quietTextField(element('input', 'editor-textfield editor-rule__name'));
+  name.placeholder = opened.labelPlaceholder;
   name.dataset.focus = NAME_KEY;
   if (Label.maxLength !== null) name.maxLength = Label.maxLength;
   name.setAttribute('aria-label', opened.label);
