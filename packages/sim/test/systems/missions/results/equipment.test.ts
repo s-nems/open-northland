@@ -1,13 +1,15 @@
+import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Equipment, Health, MISC_EQUIP_SLOTS, Settler } from '../../../../src/components/index.js';
+import { Equipment, Health, MISC_EQUIP_SLOTS, Settler, Stance } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
 import { WOMAN_JOB } from '../../../../src/systems/lifecycle/ageclass.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { equipScriptedHumans } from '../../../../src/systems/missions/results/equipment.js';
+import { MILITARY_MODE, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
-import { SOLDIER, scriptedSim, spawn, WOODCUTTER } from '../support.js';
+import { SOLDIER, scriptedSim, spawn, VIKING, WOODCUTTER } from '../support.js';
 
 const GROUP = 61;
 const OWNER = 0;
@@ -16,16 +18,38 @@ const MAIL = 18;
 const MEAD = 13;
 const HEAL = 16;
 const WOOD = 1;
+/** A bow that arms a bowman, a class of its own. */
+const BOW = 90;
+const BOWMAN = 40;
+const BOW_WEAPON = 90;
 /** One tick places the fixture. */
 const SETUP_TICKS = 1;
 
-/** The fixture with a woman's trade, which the shared one lists none of. */
+/** The fixture with a woman's trade and a bowman armed by a bow, which the shared one lists none of. */
 function content() {
   const base = testContent();
-  return {
+  return parseContentSet({
     ...base,
-    jobs: [...base.jobs, { typeId: WOMAN_JOB, id: 'woman', allowedAtomics: [], forbiddenAtomics: [] }],
-  };
+    goods: [...base.goods, { typeId: BOW, id: 'bow_short', weight: 0, equip: { category: 'weapon' } }],
+    jobs: [
+      ...base.jobs,
+      { typeId: WOMAN_JOB, id: 'woman', allowedAtomics: [], forbiddenAtomics: [] },
+      { typeId: BOWMAN, id: 'soldier_bow_short' },
+    ],
+    weapons: [
+      ...base.weapons,
+      {
+        typeId: BOW_WEAPON,
+        id: 'viking_bow_short',
+        tribeType: VIKING,
+        jobType: BOWMAN,
+        goodType: BOW,
+        mainType: WEAPON_MAIN_TYPE.BOW,
+        minRange: 1,
+        maxRange: 2,
+      },
+    ],
+  });
 }
 
 /** The world after setup, with the people `jobs` of the group placed in that order and one man outside it. */
@@ -95,5 +119,17 @@ describe('EquipHumans', () => {
     const [soldier] = people;
     if (soldier === undefined) throw new Error('unplaced');
     expect(sim.world.has(soldier, Equipment)).toBe(false);
+  });
+
+  it('arms a soldier with a weapon of another class, his class following it, and keeps his stance and post', () => {
+    const { sim, people } = placed([SOLDIER]);
+    const [soldier] = people;
+    if (soldier === undefined) throw new Error('unplaced');
+    const post = sim.world.get(soldier, Stance).anchorCell;
+    sim.world.mut(soldier, Stance).mode = MILITARY_MODE.IGNORE;
+    expect(equip(sim, [BOW])).toEqual([]);
+    expect(sim.world.get(soldier, Settler).jobType).toBe(BOWMAN);
+    expect(sim.world.get(soldier, Equipment).weapon?.goodType).toBe(BOW);
+    expect(sim.world.get(soldier, Stance)).toEqual({ mode: MILITARY_MODE.IGNORE, anchorCell: post });
   });
 });

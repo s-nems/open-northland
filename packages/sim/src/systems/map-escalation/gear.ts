@@ -5,7 +5,6 @@ import {
   mapEscalationProgress,
   Owner,
   Settler,
-  Stance,
   writeEquipSlot,
   writeMapEscalation,
 } from '../../components/index.js';
@@ -17,7 +16,7 @@ import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import { towerPostFor } from '../conflict/tower-post.js';
 import type { SystemContext } from '../context.js';
 import { isSoldierJob, mayChangeEquipment } from '../readviews/index.js';
-import { takeUpWeaponGood } from '../settlers/atomics/effects/goods/weapon-class.js';
+import { takeUpWeaponGoodInPlace } from '../settlers/atomics/effects/goods/weapon-class.js';
 import { isEscalationHero } from './heroes.js';
 
 type GearStep = MapGearSchedule['steps'][number];
@@ -142,17 +141,9 @@ function upgradeWeapon(world: World, ctx: SystemContext, e: Entity, upgrade: Wea
   const from = index.goodTypeBySlug.get(upgrade.from);
   const to = index.goodTypeBySlug.get(upgrade.to);
   if (from === undefined || to === undefined || carriedWeapon(world, ctx, e) !== from) return;
-  const stance = world.tryGet(e, Stance);
-  const kept = stance === undefined ? undefined : { mode: stance.mode, anchorCell: stance.anchorCell };
   ensureEquipment(world, e);
   writeEquipSlot(world, e, 'weapon', 0, { goodType: to, degreeOfUse: ZERO });
-  takeUpWeaponGood(world, ctx, e, to);
-  const now = world.tryGet(e, Stance);
-  if (kept === undefined || now === undefined) return;
-  if (now.mode === kept.mode && now.anchorCell === kept.anchorCell) return;
-  const live = world.mut(e, Stance);
-  live.mode = kept.mode;
-  live.anchorCell = kept.anchorCell;
+  takeUpWeaponGoodInPlace(world, ctx, e, to);
 }
 
 /** The weapon good the soldier carries: its weapon slot, else its class's own weapon. */

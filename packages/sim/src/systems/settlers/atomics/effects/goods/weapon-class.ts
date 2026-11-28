@@ -5,6 +5,7 @@ import {
   JobAssignment,
   ownerOf,
   Settler,
+  Stance,
   Weapon,
 } from '../../../../../components/index.js';
 import { contentIndex } from '../../../../../core/content-index.js';
@@ -51,6 +52,22 @@ export function takeUpWeaponGood(world: World, ctx: SystemContext, e: Entity, go
   if (world.has(e, Weapon)) world.mut(e, Weapon).weaponTypeId = weapon.typeId;
   else world.add(e, Weapon, { weaponTypeId: weapon.typeId });
   settleArmingBooking(world, e, weapon.mainType);
+}
+
+/**
+ * {@link takeUpWeaponGood} for a soldier re-armed where he stands rather than at a store: he keeps the
+ * stance and anchor he had, so a guard stays posted in the mode he was given.
+ */
+export function takeUpWeaponGoodInPlace(world: World, ctx: SystemContext, e: Entity, goodType: number): void {
+  const stance = world.tryGet(e, Stance);
+  const kept = stance === undefined ? undefined : { mode: stance.mode, anchorCell: stance.anchorCell };
+  takeUpWeaponGood(world, ctx, e, goodType);
+  const now = world.tryGet(e, Stance);
+  if (kept === undefined || now === undefined) return;
+  if (now.mode === kept.mode && now.anchorCell === kept.anchorCell) return;
+  const live = world.mut(e, Stance);
+  live.mode = kept.mode;
+  live.anchorCell = kept.anchorCell;
 }
 
 /**
