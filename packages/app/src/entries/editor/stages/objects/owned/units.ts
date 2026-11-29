@@ -211,6 +211,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
         people,
         () => scope.script,
         (next) => commitPeople(next, 'behaviour'),
+        choices.isHero,
       );
       const holder = peopleHolder(
         people.filter((person) => takesGoods(choices, person)),

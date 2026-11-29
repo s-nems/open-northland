@@ -157,8 +157,7 @@ export {
 export { HITPOINTS_PER_REPAIR_STEP, REPAIR_CREW_LIMIT } from './economy/repair.js';
 export { insideBuildingReservedZone } from './economy/reserved-decor.js';
 export { startTreeGrowth, TREE_GROWTH_PERIOD_TICKS } from './economy/tree-growth.js';
-// The harvest gate a placed gatherer's good passes at spawn, and a vehicle's cargo budget: the map editor
-// offers what the spawn takes.
+// The harvest gate a spawn's `gatherGood` passes.
 export { jobCanHarvestGood, jobUsesWorkFlag } from './economy/work-flag.js';
 export { HEALING_DRAUGHT_BELOW_PCT } from './equipment/draughts.js';
 export { BARE_HANDS_WORK_FACTOR_PCT, scaledTakenDamage } from './equipment/effects.js';
@@ -290,6 +289,7 @@ export {
 } from './progression/efficiency.js';
 export {
   BLOW_TAKEN_POINTS_RATE,
+  countsAsPersonalFight,
   FIGHT_EXPERIENCE_FULL,
   FIGHT_EXPERIENCE_FULL_UNITS,
   FIGHT_EXPERIENCE_TYPE,
@@ -428,6 +428,8 @@ export { GOODS_SEARCH_SPAN } from './signposts/terrain-reach.js';
 export { CHAT_PASSING_UNITS } from './social/index.js';
 export { createSettler, HUMAN_HITPOINTS, spawnAnimalHerd } from './spawn/index.js';
 // What a placed person may hold from the start and be, which the map format's names list for its check.
+// The behaviour bits every hero is created with, which the map editor shows as given.
+export { HERO_BEHAVIOUR } from './spawn/settlers.js';
 export { mayStartWith, mayTakeOwnBody } from './spawn/start-equipment.js';
 export {
   buildingRowKeepsPriority,
@@ -463,6 +465,7 @@ export {
   vehicleStockGood,
 } from './vehicles/index.js';
 export { VEHICLE_CARGO_SPILL_RADIUS } from './vehicles/remove.js';
+// The units a hold books in all, which a spawn's cargo is stowed under.
 export { vehicleLineCap } from './vehicles/stock.js';
 export { cellOfNode } from './vision/gates.js';
 export {

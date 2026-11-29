@@ -202,6 +202,12 @@ export const FIGHT_EXPERIENCE_TYPE = {
  */
 const CLASS_FIGHT_EXPERIENCE_TYPES: ReadonlySet<number> = new Set([71, 72, 73, 74, 75]);
 
+/** Whether a map's experience line on `track` counts as personal fight experience: the personal counter
+ *  itself, or a per-weapon-class bucket {@link startingExperience} folds into it. */
+export function countsAsPersonalFight(track: number): boolean {
+  return track === FIGHT_EXPERIENCE_TYPE.PERSONAL || CLASS_FIGHT_EXPERIENCE_TYPES.has(track);
+}
+
 /** The raw XP the catapult bucket gains per landed hit. Original behavior. */
 const CATAPULT_EXPERIENCE_PER_HIT = 1;
 /** Full fight experience: the points the personal counter holds at most. Our rule. */

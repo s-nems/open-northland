@@ -1,12 +1,13 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { type SharedField, setBehaviourBit, sharedBit } from '@open-northland/editor/objects';
+import { systems } from '@open-northland/sim';
 import { element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { switchGroups } from '../inspector/parts.js';
+import { inspectorNote, switchGroups } from '../inspector/parts.js';
 import type { Person } from './equipment.js';
 
 type BehaviourWords = EditorMessages['objects']['properties']['behaviours'];
@@ -82,6 +83,9 @@ const KEY = 'unit.behaviour';
 /** Whose behaviours the switches set: one placed person, the kind „Postaw” places, or the people of a
  *  selection. */
 export interface BehaviourHolder {
+  /** The bits the game gives every one of them whatever the map says, shown on and not to be changed;
+   *  none where left out. */
+  readonly given?: number;
   /** Whether they carry `bit`, or that they differ. */
   held(bit: number): SharedField<boolean>;
   /** Set or clear `bit` on each of them. */
@@ -95,15 +99,16 @@ export function behaviourSwitch(
   key: string,
   held: SharedField<boolean>,
   set: (on: boolean) => void,
+  given = false,
 ): HTMLElement {
   const row = element('label', 'editor-objects__all');
   setTip(row, words.tip);
   // What the map has on stands out among its neighbours.
-  row.toggleAttribute('data-on', held.kind === 'mixed' || held.value);
+  row.toggleAttribute('data-on', given || held.kind === 'mixed' || held.value);
   const caption = element('span', 'editor-objects__switch-name');
   write(caption, held.kind === 'mixed' ? formatMessage(mixed, { name: words.label }) : words.label);
   const control = createSwitch(words.label, words.tip, set);
-  control.update(held.kind === 'same' && held.value, true);
+  control.update(given || (held.kind === 'same' && held.value), !given);
   control.element.setAttribute(KEY_ATTRIBUTE, key);
   row.append(control.element, caption);
   return row;
@@ -117,25 +122,32 @@ export function behaviourRows(
   offered: number = OFFERED_BEHAVIOUR,
 ): HTMLElement[] {
   const own = words.objects.properties.behaviours;
-  return switchGroups(
+  const given = holder.given ?? 0;
+  const groups = switchGroups(
     BEHAVIOUR_GROUPS.map((group) => ({
       title: own.groups[group.id],
       switches: group.items
         .filter(({ bit }) => (offered & bit) !== 0)
         .map(({ id, bit }) =>
-          behaviourSwitch(own.items[id], own.mixed, `${KEY}.${id}`, holder.held(bit), (on) =>
-            holder.set(bit, on),
+          behaviourSwitch(
+            own.items[id],
+            own.mixed,
+            `${KEY}.${id}`,
+            holder.held(bit),
+            (on) => holder.set(bit, on),
+            (given & bit) !== 0,
           ),
         ),
     })),
   );
+  return (given & offered) === 0 ? groups : [inspectorNote(own.heroGiven), ...groups];
 }
 
 /** How many of the offered behaviours at least one of the holders has. */
 export function behavioursOn(holder: BehaviourHolder): number {
   return BEHAVIOUR_GROUPS.flatMap((group) => group.items).filter(({ bit }) => {
     const held = holder.held(bit);
-    return held.kind === 'mixed' || held.value;
+    return ((holder.given ?? 0) & bit) !== 0 || held.kind === 'mixed' || held.value;
   }).length;
 }
 
@@ -144,9 +156,12 @@ export function peopleBehaviour(
   people: readonly Person[],
   script: () => ScriptDocument,
   commit: (next: ScriptDocument) => void,
+  isHero: (job: string) => boolean,
 ): BehaviourHolder {
   const ids = new Set(people.map((person) => person.id));
   return {
+    // Original behavior: every hero is created with these bits beside its map's own.
+    given: people.length > 0 && people.every((person) => isHero(person.job)) ? systems.HERO_BEHAVIOUR : 0,
     held: (bit) => sharedBit(people, bit),
     set: (bit, on) => commit(setBehaviourBit(script(), ids, bit, on)),
   };

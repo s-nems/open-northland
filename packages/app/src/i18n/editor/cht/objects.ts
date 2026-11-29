@@ -732,6 +732,8 @@ export const objects = {
     experience: {
       title: 'Experience',
       fight: 'Fighting',
+      catapult: 'Catapult',
+      unnamed: 'Track {track}',
       fightNote: 'Points of fight experience at the start. At {full} he is a veteran.',
       general: '{job}: general',
       track: '{job}: {goods}',
@@ -744,6 +746,7 @@ export const objects = {
     behaviours: {
       title: 'Behaviour',
       mixed: '{name} (mixed)',
+      heroGiven: 'The game turns four of these on for every hero; a rule of the map may clear them later.',
       groups: {
         work: 'Work and orders',
         needs: 'Needs and age',
@@ -818,7 +821,7 @@ export const objects = {
         },
         noMessages: {
           label: 'No notices',
-          tip: 'The player gets no notices about him.',
+          tip: 'The player gets no notices about him, except the one of his death.',
         },
       },
     },
@@ -971,16 +974,16 @@ export const objects = {
       },
       items: {
         fixedPlace: {
-          label: 'Keeps to its place',
-          tip: 'The place it lives around never moves.',
+          label: 'The herd keeps to its place',
+          tip: 'The place the herd lives around never moves. The game reads this on the herd’s leader, and the young inherit it from the leader.',
         },
         staysClose: {
           label: 'Stays close',
           tip: 'It stays within 5 map points of its place, whatever its species.',
         },
         neverBreeds: {
-          label: 'Does not breed',
-          tip: 'It never has young.',
+          label: 'The herd does not breed',
+          tip: 'The herd never has young. The game reads this on the herd’s leader: set it on the whole herd.',
         },
         takesNoDamage: {
           label: 'Cannot be wounded',

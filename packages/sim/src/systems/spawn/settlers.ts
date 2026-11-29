@@ -71,7 +71,7 @@ const HERO_SHOES_GOOD = 'shoes';
  *  needs never change, its job is fixed, its shoes never wear and its fighting never improves; a script
  *  may clear them. The original also sets the import bit (7) on most heroes; it is left out because this
  *  build draws that bit as the import marker. */
-const HERO_BEHAVIOUR =
+export const HERO_BEHAVIOUR =
   MISSION_BEHAVIOUR.NEEDS_FROZEN |
   MISSION_BEHAVIOUR.JOB_LOCKED |
   MISSION_BEHAVIOUR.SHOES_DO_NOT_WEAR |

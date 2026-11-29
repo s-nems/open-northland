@@ -16,7 +16,7 @@ const KEY = 'unit.experience';
 const FIGHT_STEP = 10;
 const WORK_STEP = 5;
 /** The track a person's fight experience is written to where his map names none. Original behavior: the
- *  game counts every fight track of a map into the one personal counter. */
+ *  game counts a map's per-weapon fight tracks and the personal one into the one personal counter. */
 const PERSONAL_FIGHT_TRACK = systems.FIGHT_EXPERIENCE_TYPE.PERSONAL;
 
 export interface ExperienceDeps {
@@ -28,13 +28,16 @@ export interface ExperienceDeps {
   readonly commit: (next: ScriptDocument, step: 'experience', unit: OwnedUnit) => void;
 }
 
-const isFight = (track: ExperienceTrack): track is number => typeof track === 'number';
+/** Whether the game counts `track` into the one personal fight counter. A numbered track it does not,
+ *  the catapult's among them, keeps a row of its own. */
+const isFight = (track: ExperienceTrack): boolean =>
+  typeof track === 'number' && systems.countsAsPersonalFight(track);
 
 /**
  * „Doświadczenie” of a placed person: „Walka”, the points of fight experience he starts with out of the
  * hundred that make a veteran, and a row per track of work experience with the repeats he starts with;
  * „Dodaj doświadczenie…” adds a track, those of his own trade first. Original behavior: the game counts a
- * map's experience in repeats of the work, sums every fight track into one counter, and gives a hero none.
+ * map's experience in repeats of the work, sums the personal and the per-weapon fight tracks into one counter, and gives a hero none.
  */
 export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
@@ -87,8 +90,13 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
     const list = document.createElement('ul');
     list.className = 'editor-players__items';
     for (const { track, amount } of work) {
-      const choice = known.get(track);
-      const name = choice === undefined ? track : trackName(choice);
+      const choice = typeof track === 'string' ? known.get(track) : undefined;
+      const name =
+        choice !== undefined
+          ? trackName(choice)
+          : track === systems.FIGHT_EXPERIENCE_TYPE.CATAPULT
+            ? own.catapult
+            : formatMessage(own.unnamed, { track });
       const key = `${KEY}.${track}`;
       list.append(
         listRow(
@@ -105,7 +113,7 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
         ),
       );
     }
-    const held = new Set(work.map((row) => row.track));
+    const held = new Set<ExperienceTrack>(work.map((row) => row.track));
     const ofOwnJob = (track: ExperienceTrackChoice): number => (track.job === unit.job ? 0 : 1);
     const offered = deps.choices.experienceTracks
       .filter((track) => !held.has(track.slug))

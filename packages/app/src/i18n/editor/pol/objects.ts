@@ -750,6 +750,8 @@ export const objects = {
     experience: {
       title: 'Doświadczenie',
       fight: 'Walka',
+      catapult: 'Katapulta',
+      unnamed: 'Tor {track}',
       fightNote: 'Punkty doświadczenia w walce na start. Przy {full} jest weteranem.',
       general: '{job}: ogólne',
       track: '{job}: {goods}',
@@ -761,6 +763,7 @@ export const objects = {
     behaviours: {
       title: 'Zachowanie',
       mixed: '{name} (różne)',
+      heroGiven: 'Bohaterowi gra sama włącza cztery z nich; reguła mapy może je potem zdjąć.',
       groups: {
         work: 'Praca i rozkazy',
         needs: 'Potrzeby i wiek',
@@ -835,7 +838,7 @@ export const objects = {
         },
         noMessages: {
           label: 'Bez powiadomień',
-          tip: 'Gracz nie dostaje o nim żadnych powiadomień.',
+          tip: 'Gracz nie dostaje o nim powiadomień, poza wiadomością o jego śmierci.',
         },
       },
     },
@@ -994,16 +997,16 @@ export const objects = {
       },
       items: {
         fixedPlace: {
-          label: 'Trzyma się swojego miejsca',
-          tip: 'Miejsce, wokół którego żyje, nigdy się nie przesuwa.',
+          label: 'Stado trzyma się miejsca',
+          tip: 'Miejsce, wokół którego żyje stado, nigdy się nie przesuwa. Gra czyta to u przywódcy stada, a młode dziedziczą to po nim.',
         },
         staysClose: {
           label: 'Nie odchodzi daleko',
           tip: 'Zostaje w promieniu 5 pól od swojego miejsca, jakikolwiek jest jego gatunek.',
         },
         neverBreeds: {
-          label: 'Nie rozmnaża się',
-          tip: 'Nigdy nie ma młodych.',
+          label: 'Stado się nie rozmnaża',
+          tip: 'Stado nigdy nie ma młodych. Gra czyta to u przywódcy stada: ustaw to całemu stadu.',
         },
         takesNoDamage: {
           label: 'Nie da się go zranić',

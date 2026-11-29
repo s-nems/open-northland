@@ -159,6 +159,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       [unit],
       () => scope.script,
       (next) => deps.commit(next, 'behaviour', unit),
+      deps.choices.isHero,
     );
     return behaviourView(own.behaviours.title, behavioursOn(holder), behaviourRows(deps.words, holder));
   };
