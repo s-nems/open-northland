@@ -13,13 +13,14 @@ import {
   sharedAt,
 } from '@open-northland/editor/objects';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import { element } from '../../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
 import { countedLabel } from '../../players/context.js';
+import { inspectorNote, inspectorRow } from '../inspector/parts.js';
 
 export type Person = Extract<OwnedUnit, { kind: 'person' }>;
 
@@ -114,7 +115,7 @@ export function equipmentBlock(
     absent.length === 0
       ? []
       : [
-          note(
+          inspectorNote(
             formatMessage(own.notShared, {
               slots: absent
                 .map((slot) => slotNames[SLOT_WORDS[slot]])
@@ -124,7 +125,7 @@ export function equipmentBlock(
         ];
   if (shown.size === 0) {
     if (absentLine.length > 0) return [...title, ...absentLine];
-    return holder.empty === undefined ? [] : [...title, note(holder.empty)];
+    return holder.empty === undefined ? [] : [...title, inspectorNote(holder.empty)];
   }
 
   const pick = (place: EquipmentPlace, caption: string, goods: readonly NamedSlug[]) => {
@@ -154,10 +155,10 @@ export function equipmentBlock(
 
   const [job] = jobs;
   const nodes: HTMLElement[] = [...title];
-  if (jobs.length === 1 && job !== undefined) nodes.push(note(weaponLine(deps, job)));
+  if (jobs.length === 1 && job !== undefined) nodes.push(inspectorNote(weaponLine(deps, job)));
   for (const slot of slots) {
     const caption = slotNames[SLOT_WORDS[slot]];
-    nodes.push(field(caption, pick(slot, caption, shared(slot))));
+    nodes.push(inspectorRow(caption, [pick(slot, caption, shared(slot))]));
   }
   if (carries) {
     // One place past the goods carried, so the next one takes the first free place.
@@ -168,7 +169,7 @@ export function equipmentBlock(
     }
     const list = element('div', 'editor-objects__carried');
     list.append(...pickers);
-    nodes.push(field(slotNames.misc, list));
+    nodes.push(inspectorRow(slotNames.misc, [list]));
   }
   nodes.push(...absentLine);
   return nodes;
@@ -210,18 +211,4 @@ function weaponLine(deps: EquipmentBlockDeps, job: string): string {
       return weapon === undefined ? own.bareHanded : formatMessage(own.weapon, { weapon: weapon.name });
     }
   }
-}
-
-function note(text: string): HTMLElement {
-  const line = element('p', 'editor-note');
-  write(line, text);
-  return line;
-}
-
-function field(caption: string, control: HTMLElement): HTMLElement {
-  const row = element('div', 'editor-objects__field');
-  const label = element('span', 'editor-objects__caption');
-  write(label, caption);
-  row.append(label, control);
-  return row;
 }

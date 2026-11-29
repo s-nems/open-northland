@@ -17,6 +17,8 @@ import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 const KEY_NAMES = { copy: 'Ctrl + C', paste: 'Ctrl + V', remove: 'Delete', deselect: 'Esc' } as const;
 type Action = keyof typeof KEY_NAMES;
 const ACTIONS: readonly Action[] = ['copy', 'paste', 'remove', 'deselect'];
+/** The part of a view that scrolls under its header. */
+const SCROLLED = '.editor-inspector__scroll';
 
 export interface SelectPanelDeps {
   readonly words: EditorMessages['objects'];
@@ -41,6 +43,8 @@ export interface SelectState {
 export interface SelectPanel {
   readonly element: HTMLElement;
   show(state: SelectState): void;
+  /** Scroll what is selected back to its top, as another selection starts there. */
+  rewind(): void;
 }
 
 /**
@@ -89,13 +93,17 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
   root.append(filterRow, props, row, held);
   return {
     element: root,
+    rewind() {
+      for (const view of deps.views) for (const part of view.querySelectorAll(SCROLLED)) part.scrollTop = 0;
+    },
     show(state) {
       filter.setActive(state.filter);
       setHidden(empty, state.selected > 0);
       root.toggleAttribute('data-selected', state.selected > 0);
       const idle = state.selected === 0 && state.copied === null && !state.pasting;
       setHidden(row, idle);
-      setHidden(held, idle);
+      // An empty clipboard is said by „Wklej” itself, which then waits; the line would only take room.
+      setHidden(held, state.copied === null);
       for (const { action, control } of buttons) {
         const waits = action === 'paste' ? state.copied === null : state.selected === 0;
         setDisabled(control, waits);
@@ -113,15 +121,14 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
       if (paste !== undefined) setAttribute(paste, 'aria-pressed', String(state.pasting));
       roving.rest();
       const { copied } = state;
-      write(
-        held,
-        copied === null
-          ? own.nothingCopied
-          : formatMessage(pluralForm(copied.count, copied.from === null ? own.copied : own.copiedFrom, tag), {
-              count: copied.count,
-              map: copied.from ?? '',
-            }),
-      );
+      if (copied !== null)
+        write(
+          held,
+          formatMessage(pluralForm(copied.count, copied.from === null ? own.copied : own.copiedFrom, tag), {
+            count: copied.count,
+            map: copied.from ?? '',
+          }),
+        );
     },
   };
 }

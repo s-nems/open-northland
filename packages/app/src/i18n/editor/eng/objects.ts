@@ -718,6 +718,8 @@ export const objects = {
       many: '{count} people are in the crew. The game seats in a vehicle only its owner’s people: after an owner change, people of another player leave the crew.',
     },
     level: 'Level',
+    basics: 'Basics',
+    traits: 'Traits',
     job: 'Trade',
     noPeople: 'Man of no people',
     noPeopleNote:
@@ -749,6 +751,8 @@ export const objects = {
       noResidents: 'Nobody lives here.',
       noHome: 'No home.',
       noWork: 'No work.',
+      homeAndWork: 'Home and work',
+      change: 'Change…',
       homeFree: 'Free places: {count} of {most}.',
       free: 'Free places: {list}.',
       freeItem: '{job} {count}',
@@ -803,6 +807,7 @@ export const objects = {
       orders: 'Ignores orders',
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+      behaviour: 'Behaviour',
       mixed: 'mixed',
       reset: 'Default',
       resetTip: 'Back to what his people has, for each of the selected.',
@@ -847,6 +852,17 @@ export const objects = {
       many: 'Selected: {count} objects',
     },
     kindCount: '{kind}: {count}',
+    kindsTotal: {
+      one: '{count} kind',
+      few: '{count} kinds',
+      many: '{count} kinds',
+    },
+    kindsMore: {
+      one: 'and {count} more kind',
+      few: 'and {count} more kinds',
+      many: 'and {count} more kinds',
+    },
+    selected: 'What is selected',
     ownerAll: 'Owner of all',
     crewSet:
       'The selection holds a vehicle crew. The game seats in a vehicle only people of its owner: after an owner change a person of another player leaves the crew.',
@@ -857,7 +873,8 @@ export const objects = {
     kind: 'Kind',
     groups: 'Groups',
     noGroups: 'In no group. You add it to a group in the Scripts stage, on the Groups tab.',
-    usedBy: 'Used by rules',
+    scripts: 'Scripts',
+    rules: 'Rules',
     usedByNone: 'No rule uses it.',
     usedByMore: {
       one: 'and {count} more rule',
@@ -867,7 +884,7 @@ export const objects = {
     ruleLink: '{number} “{name}”',
     chestWayReward: 'A ready reward: pick it from “Chest contents”.',
     chestWayRule: 'Anything else: let a rule decide what happens when it is opened.',
-    chestRules: 'Rules on opening',
+    chestOpened: 'When opened',
     chestRulesNone: 'No rule waits for this chest to be opened.',
     chestRuleAdd: 'Add a rule for when this chest is opened',
     chestRuleAddTip:
@@ -900,7 +917,6 @@ export const objects = {
       few: 'The selection would hold {count} objects, and it holds at most {most}.',
       many: 'The selection would hold {count} objects, and it holds at most {most}.',
     },
-    nothingCopied: 'The clipboard is empty.',
     ghostPaste: 'Click to paste',
     ghostMove: 'Release to move',
     standRefused: '{thing} · {reason}',

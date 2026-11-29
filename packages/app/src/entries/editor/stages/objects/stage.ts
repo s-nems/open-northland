@@ -51,6 +51,7 @@ import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
 import { createHiddenLine } from './hidden-line.js';
+import { createSectionFolds } from './inspector/parts.js';
 import { choiceCategory, type OwnedPicture, type PlaceChoice, placePickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
@@ -473,6 +474,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     free,
     stands: deps.map.walkable,
   };
+  const folds = createSectionFolds();
   const ownedUnits = createOwnedUnits({
     words: deps.words,
     model,
@@ -482,6 +484,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     content,
     map: deps.map,
     goodIcons: deps.goodIcons,
+    folds,
     owners: () => ownerChoices(scope, deps.map).filter((owner) => !owner.closed),
     links: (unit) => selectBlock.links(unit),
     move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
@@ -692,6 +695,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     catalogue,
     kinds,
     owned: ownedUnits,
+    folds,
     owners: () => ownerChoices(scope, deps.map),
     isHeadquarters: deps.choices.isHeadquarters,
     openGroup: deps.openGroup,

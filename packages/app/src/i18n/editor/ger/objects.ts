@@ -732,6 +732,8 @@ export const objects = {
       many: 'In der Besatzung sind {count} Personen. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: nach einem Besitzerwechsel verlassen Personen eines anderen Spielers die Besatzung.',
     },
     level: 'Stufe',
+    basics: 'Basics',
+    traits: 'Traits',
     job: 'Beruf',
     noPeople: 'Mann ohne Volk',
     noPeopleNote:
@@ -764,6 +766,8 @@ export const objects = {
       noResidents: 'Hier wohnt niemand.',
       noHome: 'Kein Zuhause.',
       noWork: 'Keine Arbeit.',
+      homeAndWork: 'Home and work',
+      change: 'Change…',
       homeFree: 'Freie Plätze: {count} von {most}.',
       free: 'Freie Plätze: {list}.',
       freeItem: '{job} {count}',
@@ -819,6 +823,7 @@ export const objects = {
       orders: 'Ignores orders',
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+      behaviour: 'Behaviour',
       mixed: 'mixed',
       reset: 'Default',
       resetTip: 'Back to what his people has, for each of the selected.',
@@ -863,6 +868,17 @@ export const objects = {
       many: 'Ausgewählt: {count} Objekte',
     },
     kindCount: '{kind}: {count}',
+    kindsTotal: {
+      one: '{count} kind',
+      few: '{count} kinds',
+      many: '{count} kinds',
+    },
+    kindsMore: {
+      one: 'and {count} more kind',
+      few: 'and {count} more kinds',
+      many: 'and {count} more kinds',
+    },
+    selected: 'What is selected',
     ownerAll: 'Besitzer aller',
     crewSet:
       'In der Auswahl ist die Besatzung eines Fahrzeugs. Das Spiel setzt in ein Fahrzeug nur Menschen seines Besitzers: nach einem Besitzerwechsel verlässt ein Mensch eines anderen Spielers die Besatzung.',
@@ -874,7 +890,8 @@ export const objects = {
     groups: 'Gruppen',
     noGroups:
       'In keiner Gruppe. Zu einer Gruppe fügst du es im Arbeitsschritt Skripte hinzu, im Reiter Gruppen.',
-    usedBy: 'Von Regeln verwendet',
+    scripts: 'Scripts',
+    rules: 'Rules',
     usedByNone: 'Keine Regel verwendet es.',
     usedByMore: {
       one: 'und noch {count} Regel',
@@ -884,7 +901,7 @@ export const objects = {
     ruleLink: '{number} „{name}“',
     chestWayReward: 'Eine fertige Belohnung: Wähle sie aus „Inhalt der Kiste“.',
     chestWayRule: 'Etwas anderes: Lass eine Regel bestimmen, was beim Öffnen geschieht.',
-    chestRules: 'Regeln beim Öffnen',
+    chestOpened: 'When opened',
     chestRulesNone: 'Keine Regel wartet darauf, dass diese Kiste geöffnet wird.',
     chestRuleAdd: 'Regel für das Öffnen dieser Kiste hinzufügen',
     chestRuleAddTip:
@@ -918,7 +935,6 @@ export const objects = {
       few: 'Die Auswahl würde {count} Objekte umfassen, sie fasst höchstens {most}.',
       many: 'Die Auswahl würde {count} Objekte umfassen, sie fasst höchstens {most}.',
     },
-    nothingCopied: 'Die Zwischenablage ist leer.',
     ghostPaste: 'Klicke zum Einfügen',
     ghostMove: 'Loslassen zum Verschieben',
     standRefused: '{thing} · {reason}',

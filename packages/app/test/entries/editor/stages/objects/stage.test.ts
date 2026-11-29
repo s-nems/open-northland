@@ -803,9 +803,11 @@ describe('the Objects stage', () => {
     stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
     const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
     click(canvas, 1, 1);
-    expect(props()?.querySelector('.editor-objects__title')?.textContent).toBe(
-      'carrier (nie ma w grze) człowiek',
-    );
+    expect(
+      ['.editor-objects__title', '.editor-inspector__kind', '.editor-inspector__owner'].map(
+        (part) => props()?.querySelector(part)?.textContent,
+      ),
+    ).toEqual(['carrier (nie ma w grze)', 'człowiek', '20 dzikie']);
     expect(seen.selected.at(-1)).toEqual([NODE_WIDTH + 1]);
     expect(props()?.textContent).toContain('W żadnej grupie.');
     expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe('Z mapy: doświadczenie');
@@ -1485,9 +1487,10 @@ describe('„Zaznacz” of the Objects stage', () => {
     const { stage, model, history, canvas, seen } = await selectingStage(undefined, undefined, clipboard);
     click(canvas, TREE_AT.col, TREE_AT.row);
     expect(seen.selected.at(-1)).toEqual([nodeOf(TREE_AT)]);
-    expect(stage.element.querySelector('.editor-objects__title:not([hidden])')?.textContent).toBe(
-      'tree 01 obiekt',
-    );
+    expect(
+      stage.element.querySelector('.editor-objects__properties:not([hidden]) .editor-objects__title')
+        ?.textContent,
+    ).toBe('tree 01');
     key('c', { ctrlKey: true });
     key('v', { ctrlKey: true });
     press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row, 0);
@@ -1583,7 +1586,7 @@ describe('„Zaznacz” of the Objects stage', () => {
   it('takes with a rectangle what „Zaznaczaj” names, adds with Shift and sums several up', async () => {
     const { stage, canvas, seen } = await selectingStage();
     const title = () =>
-      stage.element.querySelector('.editor-objects__props:not([hidden]) .editor-objects__title');
+      stage.element.querySelector('.editor-objects__properties:not([hidden]) .editor-objects__title');
     drag(canvas, { col: 0, row: 0 }, { col: 5, row: 3 });
     // The tree, the stone, the wall, the shoal and both carriers.
     expect(title()?.textContent).toBe('Zaznaczono 6 obiektów');
@@ -1836,7 +1839,7 @@ describe('„Zaznacz” of the Objects stage', () => {
       props?.querySelector('.editor-objects__title')?.textContent,
       props?.querySelector('[data-key="unit.job"]'),
       props?.querySelector('.editor-objects__fixed')?.textContent,
-    ]).toEqual(['Człowiek bez ludu człowiek', null, 'Człowiek bez ludu']);
+    ]).toEqual(['Człowiek bez ludu', null, 'Człowiek bez ludu']);
     stage.dispose();
   });
 
@@ -1918,7 +1921,7 @@ describe('a building’s workers and a person’s home and work', () => {
     expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ attachedTo: ['u9'] });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.link');
     expect(seen.links.at(-1)).toBe(1);
-    const row = props()?.querySelector('.editor-objects__link');
+    const row = props()?.querySelector('.editor-objects__linked');
     expect(row?.textContent).toContain('carrier (nie ma w grze)');
     // „Pokaż na mapie” beside the worker moves the view to him and makes no step.
     const worker = model.main.script.units.find((unit) => unit.id === 'u1');
@@ -1954,7 +1957,7 @@ describe('a building’s workers and a person’s home and work', () => {
     pressEscape();
     click(canvas, 1, 1);
     expect(props()?.textContent).toContain('Bez pracy.');
-    const work = [...(props()?.querySelectorAll<HTMLElement>('.editor-objects__links') ?? [])].find((each) =>
+    const work = [...(props()?.querySelectorAll<HTMLElement>('.editor-objects__field') ?? [])].find((each) =>
       each.textContent?.startsWith('Praca'),
     );
     buttonNamed(work, 'Przypisz…')?.click();

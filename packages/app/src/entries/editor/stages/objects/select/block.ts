@@ -7,17 +7,20 @@ import {
   copiedCount,
   isOwnedUnit,
   type LandscapeKind,
+  type ObjectSet,
   type SetChecks,
   setSize,
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { focusFirstKey } from '../../../shell/control-key.js';
-import type { CatalogueEntry, LandscapeEntry, ShoalEntry } from '../catalogue.js';
+import { type CatalogueEntry, type LandscapeEntry, pictureOf, type ShoalEntry } from '../catalogue.js';
+import type { SectionFolds, SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { OwnedUnits } from '../owned/units.js';
 import type { ObjectsContent } from '../stage.js';
+import { createObjectThumbs, paintShoal, THUMB_PX } from '../thumbs.js';
 import type { ObjectClipboard } from './clipboard.js';
 import { onlyThing, type Thing, thingSet } from './hit.js';
 import { createObjectProperties } from './object-properties.js';
@@ -33,14 +36,19 @@ export interface SelectBlockDeps {
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
   readonly history: History;
-  readonly content: Pick<ObjectsContent, 'grounds' | 'speciesLabel' | 'chestReward'>;
+  readonly content: Pick<
+    ObjectsContent,
+    'grounds' | 'speciesLabel' | 'chestReward' | 'sprite' | 'animalPicture' | 'fishPicture'
+  >;
   readonly map: ObjectsMap;
   readonly clipboard: ObjectClipboard;
   /** Every kind of the catalogue, and every landscape kind by name. */
   readonly catalogue: readonly CatalogueEntry[];
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** The stage's buildings, people, vehicles and signposts: their names, trials and properties. */
-  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleProperties'>;
+  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleSections'>;
+  /** Which sections of the inspector the author folded. */
+  readonly folds: SectionFolds;
   /** The players a wall, a gate or a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
   /** Open group `id` or rule `id` in Reguły, leaving the way back here. */
@@ -64,9 +72,9 @@ export interface SelectBlock {
   /** The block of the tool: the filter, what is selected and its actions. */
   readonly element: HTMLElement;
   readonly tool: SelectTool;
-  /** „Grupy” and „Używają go reguły” of `unit`, which the properties of a building, person, vehicle or
-   *  signpost show too. */
-  links(unit: MapModel['main']['script']['units'][number]): HTMLElement[];
+  /** The section „Skrypty” of `unit`, which the properties of a building, person, vehicle or signpost
+   *  show too. */
+  links(unit: MapModel['main']['script']['units'][number]): SectionView;
   /** What `thing` is, as its properties name it. */
   nameOf(thing: Thing): string;
   /** Select `thing` and bring it into view. */
@@ -126,6 +134,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
     return name === undefined ? null : landscapeLabel(name);
   };
+  const thumbs = createObjectThumbs();
   const objectProperties = createObjectProperties({
     words: deps.words,
     model,
@@ -139,6 +148,17 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     owners: deps.owners,
     chestReward: content.chestReward,
     links,
+    folds: deps.folds,
+    pictures: {
+      async landscape(image, entry) {
+        const picture = pictureOf(entry);
+        if (picture === null) return false;
+        const sprite = await content.sprite(picture.name, picture.level);
+        return thumbs.paint(image, `${picture.name}:${picture.level}`, sprite);
+      },
+      animal: (image, species) => content.animalPicture(image, species, THUMB_PX),
+      shoal: (image) => paintShoal(image, content.fishPicture),
+    },
     move: (thing, to) => tool.moveTo(thing, to),
     showPlace: deps.map.showPlace,
   });
@@ -152,8 +172,9 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     speciesLabel: content.speciesLabel,
     unitLabel: owned.names.unitName,
     owners: deps.owners,
-    people: owned.peopleProperties,
+    people: owned.peopleSections,
     links,
+    folds: deps.folds,
   });
   const tool = createSelectTool({
     words: deps.words,
@@ -195,6 +216,10 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     },
   });
 
+  /** Names what the inspector last showed, which another selection scrolls back to its top. */
+  let shownKey = '';
+  const keyOf = (set: ObjectSet): string =>
+    [set.units, set.nodes, set.shoals].map((ids) => [...ids].join()).join('|');
   /** The properties and the summary of what is selected, and the block's state. */
   function show(): void {
     const set = tool.selected();
@@ -218,6 +243,9 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
             },
       pasting: tool.pasting(),
     });
+    const key = keyOf(set);
+    if (key !== shownKey) panel.rewind();
+    shownKey = key;
     deps.changed(count);
     // A control the selection's change took away hands the keyboard to the panel.
     const focused = document.activeElement;

@@ -432,6 +432,7 @@
     .editor-objects__scatter,
     .editor-objects__mix,
     .editor-objects__all,
+    .editor-inspector__rows,
     .editor-objects__recent,
     .editor-objects__lead,
     .editor-objects__steps
@@ -538,33 +539,12 @@
   flex-direction: column;
   gap: 8px;
   min-height: 0;
-  overflow-y: auto;
 }
 .on-hud .editor-objects__links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 10px;
-}
-.on-hud .editor-objects__kinds {
-  margin: 0;
-  padding-left: 18px;
-}
-.on-hud .editor-objects__properties {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.on-hud .editor-objects__props {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.on-hud .editor-objects__title {
-  margin: 0;
-  color: var(--text-hi);
-  font: 700 15px var(--font-caps);
-  letter-spacing: 0.04em;
 }
 .on-hud .editor-objects__position {
   display: inline-flex;
@@ -590,27 +570,6 @@
 }
 .on-hud .editor-objects__crew {
   flex: 1 0 100%;
-}
-/* A building's people and a person's home and work: each linked unit a row of its own, its name
-   taking the width, the remove button beside it. */
-.on-hud .editor-objects__links > .editor-note,
-.on-hud .editor-objects__link,
-.on-hud .editor-objects__link-actions {
-  flex: 1 0 100%;
-}
-.on-hud .editor-objects__link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.on-hud .editor-objects__link-name {
-  flex: 1;
-  min-width: 0;
-}
-.on-hud .editor-objects__link-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 /* The nation switch (owned/nations.ts) over the tiles of the buildings, people and vehicles: one line of
    emblems, the chosen people named beside them. */
@@ -646,4 +605,252 @@
 .on-hud .editor-objects__emblem > img {
   max-width: 100%;
   max-height: 100%;
+}
+
+/* The inspector of what is selected (inspector/parts.ts): a header that stays in view, then titled
+   sections of rows. A row is a caption column and a control column, so every control starts on one
+   line down the panel; a wide row lays its controls under the caption. */
+.on-hud .editor-inspector {
+  --editor-inspector-caption: 104px;
+}
+.on-hud .editor-objects__properties,
+.on-hud .editor-objects__props {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/* The sections scroll under the header, which so stays in view. */
+.on-hud .editor-inspector__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-inspector__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 8px;
+}
+.on-hud .editor-inspector__art {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #0006;
+  border-radius: 3px;
+  background: #0003;
+}
+.on-hud .editor-inspector__art img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.on-hud .editor-inspector__art--count {
+  color: var(--bronze-hi);
+  font: 700 17px var(--font-caps);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-inspector__names {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.on-hud .editor-objects__title {
+  margin: 0;
+  color: var(--text-hi);
+  font: 700 16px / 1.15 var(--font-caps);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-inspector__what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud .editor-inspector__owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text);
+}
+.on-hud .editor-inspector__seat {
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid #000a;
+  border-radius: 2px;
+  background: var(--editor-seat);
+  color: var(--editor-seat-ink);
+  font: 700 12px / 16px var(--font-body);
+  text-align: center;
+}
+.on-hud .editor-inspector__owner-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-inspector__section {
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 30%, transparent);
+}
+.on-hud.editor .editor-inspector__section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.1em;
+  text-align: left;
+  cursor: pointer;
+}
+.on-hud .editor-inspector__section-head::before {
+  content: "\25BE";
+  width: 10px;
+  font-size: 11px;
+}
+.on-hud .editor-inspector__section-head[aria-expanded="false"]::before {
+  content: "\25B8";
+}
+.on-hud .editor-inspector__section-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* A section's own button keeps its width, as the column would stretch it. */
+.on-hud .editor-objects__chest-rule {
+  align-self: flex-start;
+}
+.on-hud .editor-inspector__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 10px;
+}
+.on-hud .editor-inspector .editor-objects__options {
+  gap: 8px;
+}
+.on-hud .editor-inspector .editor-objects__field,
+.on-hud .editor-objects__kit .editor-objects__field {
+  display: grid;
+  grid-template-columns: var(--editor-inspector-caption, 104px) minmax(0, 1fr);
+  /* A caption stands on the line of its control's words, whatever the control's height. */
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.on-hud .editor-inspector .editor-objects__field > *,
+.on-hud .editor-objects__kit .editor-objects__field > * {
+  grid-column: 2;
+  min-width: 0;
+}
+.on-hud .editor-inspector .editor-objects__field > .editor-objects__caption,
+.on-hud .editor-objects__kit .editor-objects__field > .editor-objects__caption {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-inspector .editor-objects__field.editor-inspector__wide > * {
+  grid-column: 1 / -1;
+}
+.on-hud .editor-inspector .editor-objects__field[hidden],
+.on-hud .editor-inspector .editor-objects__field > [hidden] {
+  display: none;
+}
+/* A silent note keeps no line in a row: the rows under it would stand apart for nothing. */
+.on-hud :is(.editor-inspector, .editor-objects__kit) .editor-fieldnote.editor-fieldnote--reserved[hidden] {
+  display: none;
+}
+.on-hud :is(.editor-inspector, .editor-objects__kit) .editor-fieldnote {
+  margin: 0;
+}
+/* What „Postaw” gives the people it places: the inspector's rows, under the catalogue. */
+.on-hud .editor-objects__kit:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.on-hud .editor-inspector__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-inspector__line--fill > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .editor-objects__fixed {
+  color: var(--text-hi);
+}
+/* A list's own title is the section's head; „Dodaj …” keeps the line, at its end. */
+.on-hud .editor-inspector__rows .editor-players__listhead {
+  margin: 0;
+}
+.on-hud .editor-inspector__rows .editor-players__listhead > .editor-players__label {
+  visibility: hidden;
+  height: 0;
+}
+.on-hud .editor-inspector__rows > .editor-players__block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* The units a building or a person is linked with, one a line: its name, then the button that shows it
+   and the one that takes the link away. */
+.on-hud .editor-inspector__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.on-hud .editor-objects__linked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-objects__link-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-hi);
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-objects__link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* What several selected things are: a count and a kind a line. */
+.on-hud .editor-objects__kinds {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-objects__kinds > li {
+  display: contents;
+}
+.on-hud .editor-objects__kind-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* What the unit keeps from the map that no field edits, under the last section. */
+.on-hud .editor-objects__kept {
+  padding: 8px 0 4px;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 30%, transparent);
+}
+.on-hud .editor-inspector .editor-objects__starts:empty {
+  display: none;
 }

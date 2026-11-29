@@ -1,12 +1,14 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { OwnedUnit } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
 import { type OwnedEntry, type OwnedKinds, ownedEntries, type PeopleKind } from '../catalogue.js';
+import type { SectionFolds, SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
@@ -29,9 +31,10 @@ export interface OwnedUnits {
   readonly peopleLinks: PeopleLinks;
   /** What „Postaw” gives the people it places of their own. */
   readonly placingKit: PlacingKit;
-  /** „Punkty życia”, „Rozmiar”, „Nie słucha rozkazów” and „Wyposażenie” of the selected `people`, each
-   *  edit one undo step for all of them. */
-  peopleProperties(people: readonly Person[]): HTMLElement[];
+  /** „Cechy” and „Wyposażenie” of the selected `people`, each edit one undo step for all of them. */
+  peopleSections(people: readonly Person[]): SectionView[];
+  /** Paints the game's picture of `unit` into `image`; false where it has none. */
+  picture(image: HTMLImageElement, unit: OwnedUnit): boolean;
   /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people, owner and a person's
    *  kit; null for none. */
   takenAt(hx: number, hy: number): Omit<Extract<Taken, { thing: 'owned' }>, 'thing'> | null;
@@ -46,13 +49,15 @@ export interface OwnedUnitsDeps {
   readonly choices: PlayerChoices;
   readonly content: Pick<
     ObjectsContent,
-    'vehicles' | 'vehicleName' | 'signpost' | 'houseLevels' | 'tribeTypes'
+    'vehicles' | 'vehicleName' | 'signpost' | 'houseLevels' | 'tribeTypes' | 'ownedPicture'
   >;
   readonly map: ObjectsMap;
   readonly goodIcons: GoodIconPainter;
+  /** Which sections of the inspector the author folded. */
+  readonly folds: SectionFolds;
   /** The players a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
-  /** The rows „Grupy” and „Używają go reguły” of a unit's properties. */
+  /** The section „Skrypty” of a unit's properties. */
   readonly links: OwnedPropertiesDeps['links'];
   /** A unit's typed „Pozycja”, which moves it as a drag of it does. */
   readonly move: OwnedPropertiesDeps['move'];
@@ -113,6 +118,9 @@ export function ownedCatalogue(
   return ownedEntries(kinds, words, bcp47Tag());
 }
 
+/** The side of the picture in an inspector's header, in design px. An editor design value. */
+const HEADER_ART_PX = 44;
+
 export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   const { model, scope, choices, content, map } = deps;
   const names = ownedNames({
@@ -140,6 +148,22 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     if (placed.length > 0) map.units.hold(placed);
   };
   const peopleLinks = createPeopleLinks({ words: deps.words, scope, choices, names, placing, map, commit });
+  const picture = (image: HTMLImageElement, unit: OwnedUnit): boolean => {
+    switch (unit.kind) {
+      case 'building': {
+        const type = choices.houseType(unit.house, unit.level);
+        if (type === undefined) return false;
+        const tribe = choices.houseTribe(unit.house, unit.level) ?? '';
+        return content.ownedPicture(image, unit.kind, type.building, tribe, HEADER_ART_PX);
+      }
+      case 'person':
+        return content.ownedPicture(image, unit.kind, unit.job, unit.tribe, HEADER_ART_PX);
+      case 'vehicle':
+        return content.ownedPicture(image, unit.kind, unit.vehicle, unit.tribe, HEADER_ART_PX);
+      case 'signpost':
+        return content.ownedPicture(image, unit.kind, '', '', HEADER_ART_PX);
+    }
+  };
   const properties = createOwnedProperties({
     words: deps.words,
     scope,
@@ -147,6 +171,8 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     names,
     placing,
     goodIcons: deps.goodIcons,
+    folds: deps.folds,
+    picture,
     owners: deps.owners,
     houseLevels: content.houseLevels,
     commit,
@@ -162,8 +188,10 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     properties,
     peopleLinks,
     placingKit: createPlacingKit(equipment),
-    peopleProperties(people) {
+    picture,
+    peopleSections(people) {
       if (people.length === 0) return [];
+      const own = deps.words.objects.properties;
       const commitPeople = (next: ScriptDocument, step: 'equipment' | 'hitpoints' | 'scale' | 'orders') =>
         commitDocumentEdit(model, deps.history, {
           stage: 'objects',
@@ -171,17 +199,33 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           step: { key: `objects.steps.${step}`, params: { count: people.length } },
           swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
         });
-      const body = bodyBlock(
-        equipment,
-        peopleBody(people, choices, () => scope.script, commitPeople),
-      );
       const holder = peopleHolder(
         people,
-        deps.words.objects.properties.equipment.nothing,
+        own.equipment.nothing,
         () => scope.script,
         (next) => commitPeople(next, 'equipment'),
       );
-      return [...body, ...(holder === null ? [] : equipmentBlock(equipment, holder))];
+      return [
+        {
+          id: 'traits',
+          title: own.traits,
+          count: people.length,
+          rows: bodyBlock(
+            equipment,
+            peopleBody(people, choices, () => scope.script, commitPeople),
+          ),
+        },
+        ...(holder === null
+          ? []
+          : [
+              {
+                id: 'equipment',
+                title: own.equipment.title,
+                ...(holder.count === undefined ? {} : { count: holder.count }),
+                rows: equipmentBlock(equipment, holder, { titled: false }),
+              },
+            ]),
+      ];
     },
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);

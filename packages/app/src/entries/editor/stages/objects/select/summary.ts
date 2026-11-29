@@ -8,18 +8,30 @@ import {
   setOwners,
   setSize,
 } from '@open-northland/editor/objects';
-import { button, element, setChildren, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
-import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
-import { type OwnerChoice, paintOwnerChip } from '../options.js';
+import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
+import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
+import { createOwnerChips } from '../inspector/owner-chips.js';
+import {
+  createInspectorFrame,
+  inspectorHeader,
+  inspectorNote,
+  inspectorRow,
+  inspectorSections,
+  type SectionFolds,
+  type SectionView,
+} from '../inspector/parts.js';
+import type { OwnerChoice } from '../options.js';
 import type { Person } from '../owned/equipment.js';
 import type { RuleLinks } from './rule-links.js';
 
 /** The key of the chips of „Właściciel wszystkich”, which the keyboard finds again once they are drawn
  *  anew. */
 const OWNER_KEY = 'objects.owner';
+/** The kinds the summary names, the most numerous first; the rest are counted in one line. An editor
+ *  design value: more would push the fields of the selection out of view. */
+const MOST_KINDS = 6;
 
 export interface SelectionSummaryDeps {
   readonly words: EditorMessages;
@@ -34,9 +46,11 @@ export interface SelectionSummaryDeps {
   readonly unitLabel: (unit: OwnedUnit) => string;
   /** The players a wall, a gate or a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
-  /** The fields of the selected people, each edit of which changes all of them at once. */
-  readonly people: (people: readonly Person[]) => readonly HTMLElement[];
+  /** The sections of the selected people, each edit of which changes all of them at once. */
+  readonly people: (people: readonly Person[]) => readonly SectionView[];
   readonly links: RuleLinks;
+  /** Which sections the author folded. */
+  readonly folds: SectionFolds;
 }
 
 /** What several selected objects are. */
@@ -47,32 +61,22 @@ export interface SelectionSummary {
 }
 
 /**
- * Several objects: „Zaznaczono 14 obiektów”, the count per kind,
- * „Właściciel wszystkich” when every one of them can have an owner, which gives them all one in one undo
- * step and says before that a crew leaves a vehicle of another owner, the hit points, size, orders and
- * „Wyposażenie” of the people among them, and the groups they are in.
+ * The inspector of several objects: the header with their count and the owner all of them share; „Co
+ * zaznaczono”, the count per kind, the most numerous first; „Podstawy” with „Właściciel wszystkich” when
+ * every one of them can have an owner, which gives them all one in one undo step and says before that a
+ * crew leaves a vehicle of another owner; „Cechy” and „Wyposażenie” of the people among them; and the
+ * groups they are in under „Skrypty”.
  */
 export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSummary {
   const { model, scope, words } = deps;
   const own = words.objects.select;
   const tag = bcp47Tag();
-  const root = element('section', 'editor-objects__properties');
+  const root = element('section', 'editor-objects__properties editor-inspector');
   root.tabIndex = -1;
-  const body = element('div', 'editor-objects__props');
-  root.append(body);
-  const chipsRow = element('div', 'editor-objects__owners');
-  chipsRow.setAttribute('role', 'radiogroup');
-  chipsRow.setAttribute('aria-label', own.ownerAll);
-  let chips: HTMLButtonElement[] = [];
-  const roving = rovingGrid(chipsRow, (): GridLines => [chips]);
+  const frame = createInspectorFrame();
+  root.append(frame.element);
+  const ownerChips = createOwnerChips(words.objects, own.ownerAll, OWNER_KEY);
 
-  const field = (caption: string, ...parts: HTMLElement[]): HTMLElement => {
-    const row = element('div', 'editor-objects__field');
-    const label = element('span', 'editor-objects__caption');
-    write(label, caption);
-    row.append(label, ...parts);
-    return row;
-  };
   /** Each kind's name and how many of it the set holds, the most first. */
   const kindCounts = (set: ObjectSet): [string, number][] => {
     const { terrain, script } = scope;
@@ -91,39 +95,69 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     }
     return [...counts].sort((a, b) => b[1] - a[1]);
   };
-  /** „Właściciel wszystkich”: the players' chips, „niczyje” too while only walls and gates are selected,
-   *  the one pressed every one of them has. */
-  const ownerRow = (set: ObjectSet): HTMLElement[] => {
-    if (!ownable(scope, set, deps.kinds)) return [];
+  /** „Co zaznaczono”: a line per kind with its count, and one line for the kinds past the first few. */
+  const kindsSection = (counts: readonly (readonly [string, number])[]): SectionView => {
+    const list = element('ul', 'editor-objects__kinds');
+    for (const [name, held] of counts.slice(0, MOST_KINDS)) {
+      const line = element('li', '');
+      const count = element('span', 'editor-objects__kind-count');
+      write(count, formatNumber(held));
+      const kind = element('span', '');
+      write(kind, name);
+      line.append(count, kind);
+      list.append(line);
+    }
+    const rest = counts.slice(MOST_KINDS);
+    const rows: HTMLElement[] = [list];
+    if (rest.length > 0) {
+      const more = inspectorNote(
+        formatMessage(pluralForm(rest.length, own.kindsMore, tag), { count: rest.length }),
+      );
+      setTip(
+        more,
+        rest.map(([name, held]) => formatMessage(own.kindCount, { kind: name, count: held })).join('\n'),
+      );
+      rows.push(more);
+    }
+    return { id: 'kinds', title: own.selected, rows };
+  };
+  /** The seat every thing of `set` that can have an owner has, null for „niczyje”; undefined where they
+   *  differ. */
+  const commonOwner = (set: ObjectSet): number | null | undefined => {
     const { terrain, script } = scope;
-    const units = script.units.filter((unit) => set.units.has(unit.id));
     const seats = new Set<number | null>([
       ...[...set.nodes].map((node) => {
         const owner = terrain.lanes.objectOwner[node] ?? NO_OWNER;
         return owner === NO_OWNER ? null : owner;
       }),
-      ...units.map((unit) => (unit.seat === 'wild' ? null : unit.seat)),
+      ...script.units.flatMap((unit) =>
+        set.units.has(unit.id) ? [unit.seat === 'wild' ? null : unit.seat] : [],
+      ),
     ]);
     const [common] = seats.size === 1 ? seats : [undefined];
-    const owners = deps.owners().filter((owner) => units.length === 0 || !owner.closed);
-    const choices: readonly (OwnerChoice | null)[] = units.length === 0 ? [null, ...owners] : owners;
+    return common;
+  };
+  /** „Właściciel wszystkich”: the players' chips, „niczyje” too while only walls and gates are selected,
+   *  the one pressed every one of them has. */
+  const ownerSection = (set: ObjectSet): SectionView | null => {
+    if (!ownable(scope, set, deps.kinds)) return null;
+    const { script } = scope;
+    const units = script.units.some((unit) => set.units.has(unit.id));
+    const common = commonOwner(set);
+    const owners = deps.owners().filter((owner) => !units || !owner.closed);
+    const choices: readonly (OwnerChoice | null)[] = units ? owners : [null, ...owners];
     const count = setSize(set);
-    chips = choices.map((choice, at) => {
-      const chip = button('on-button editor-objects__owner');
-      chip.setAttribute('role', 'radio');
-      paintOwnerChip(words.objects, chip, choice);
-      chip.setAttribute('aria-checked', String((choice?.seat ?? null) === common));
-      chip.setAttribute(KEY_ATTRIBUTE, `${OWNER_KEY}.${at}`);
-      chip.addEventListener('click', () =>
-        setOwners(model, deps.history, scope.subMap, set, choice?.seat ?? null, {
-          name: { key: 'objects.steps.owners', params: { count } },
-          stage: 'objects',
-        }),
-      );
-      return chip;
-    });
-    setChildren(chipsRow, chips);
-    roving.rest();
+    ownerChips.show(
+      choices.map((choice) => ({
+        choice,
+        checked: (choice?.seat ?? null) === common,
+        pick: () =>
+          setOwners(model, deps.history, scope.subMap, set, choice?.seat ?? null, {
+            name: { key: 'objects.steps.owners', params: { count } },
+            stage: 'objects',
+          }),
+      })),
+    );
     // The game seats in a vehicle only people of its owner, so one owner for the whole selection breaks
     // only a crew tie to a unit outside it.
     const crewed = script.units.some(
@@ -132,13 +166,17 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
         each.crews !== undefined &&
         set.units.has(each.id) !== set.units.has(each.crews.vehicle),
     );
-    const parts: HTMLElement[] = [chipsRow];
+    const parts: HTMLElement[] = [ownerChips.element];
     if (crewed) {
-      const note = element('p', 'editor-note editor-objects__crew');
-      write(note, own.crewSet);
+      const note = inspectorNote(own.crewSet);
+      note.classList.add('editor-objects__crew');
       parts.push(note);
     }
-    return [field(own.ownerAll, ...parts)];
+    return {
+      id: 'basics',
+      title: words.objects.properties.basics,
+      rows: [inspectorRow(own.ownerAll, parts)],
+    };
   };
 
   return {
@@ -148,24 +186,26 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       setHidden(root, count < 2);
       if (count < 2) return;
       const key = focusedKey(root);
-      const title = element('h4', 'editor-objects__title');
-      write(title, formatMessage(pluralForm(count, own.count, tag), { count }));
-      const list = element('ul', 'editor-objects__kinds');
-      for (const [name, held] of kindCounts(set)) {
-        const line = element('li', '');
-        write(line, formatMessage(own.kindCount, { kind: name, count: held }));
-        list.append(line);
-      }
       const units = scope.script.units.filter((unit) => set.units.has(unit.id) && unit.kind !== 'signpost');
       const people = units.filter((unit): unit is Person => unit.kind === 'person');
-      const groups = deps.links.groupsOf(units);
-      setChildren(body, [
-        title,
-        list,
-        ...ownerRow(set),
-        ...deps.people(people),
-        ...(groups === null ? [] : [groups]),
-      ]);
+      const common = ownable(scope, set, deps.kinds) ? commonOwner(set) : undefined;
+      const owner =
+        common === undefined || common === null
+          ? undefined
+          : deps.owners().find((choice) => choice.seat === common);
+      const kinds = kindCounts(set);
+      frame.lay(
+        inspectorHeader({
+          title: formatMessage(pluralForm(count, own.count, tag), { count }),
+          kind: formatMessage(pluralForm(kinds.length, own.kindsTotal, tag), { count: kinds.length }),
+          ...(owner === undefined ? {} : { owner }),
+          badge: formatNumber(count),
+        }),
+        inspectorSections(
+          [kindsSection(kinds), ownerSection(set), ...deps.people(people), deps.links.groupsOf(units)],
+          deps.folds,
+        ),
+      );
       if (key !== null) focusFirstKey(root, [key], root);
     },
   };

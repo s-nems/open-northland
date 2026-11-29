@@ -735,6 +735,8 @@ export const objects = {
       many: "Nell'equipaggio ci sono {count} persone. Il gioco fa salire su un veicolo solo la gente del suo proprietario: dopo un cambio di proprietario, chi è di un altro giocatore lascia l'equipaggio.",
     },
     level: 'Livello',
+    basics: 'Basics',
+    traits: 'Traits',
     job: 'Professione',
     noPeople: 'Uomo senza popolo',
     noPeopleNote:
@@ -766,6 +768,8 @@ export const objects = {
       noResidents: 'Qui non abita nessuno.',
       noHome: 'Senza casa.',
       noWork: 'Senza lavoro.',
+      homeAndWork: 'Home and work',
+      change: 'Change…',
       homeFree: 'Posti liberi: {count} su {most}.',
       free: 'Posti liberi: {list}.',
       freeItem: '{job} {count}',
@@ -821,6 +825,7 @@ export const objects = {
       orders: 'Ignores orders',
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+      behaviour: 'Behaviour',
       mixed: 'mixed',
       reset: 'Default',
       resetTip: 'Back to what his people has, for each of the selected.',
@@ -865,6 +870,17 @@ export const objects = {
       many: 'Selezionati: {count} oggetti',
     },
     kindCount: '{kind}: {count}',
+    kindsTotal: {
+      one: '{count} kind',
+      few: '{count} kinds',
+      many: '{count} kinds',
+    },
+    kindsMore: {
+      one: 'and {count} more kind',
+      few: 'and {count} more kinds',
+      many: 'and {count} more kinds',
+    },
+    selected: 'What is selected',
     ownerAll: 'Proprietario di tutti',
     crewSet:
       "Nella selezione c'è l'equipaggio di un veicolo. Il gioco fa salire su un veicolo solo persone del suo proprietario: dopo un cambio di proprietario una persona di un altro giocatore lascia l'equipaggio.",
@@ -875,7 +891,8 @@ export const objects = {
     kind: 'Tipo',
     groups: 'Gruppi',
     noGroups: 'In nessun gruppo. Lo aggiungi a un gruppo nella fase Script, nella scheda Gruppi.',
-    usedBy: 'Usato dalle regole',
+    scripts: 'Scripts',
+    rules: 'Rules',
     usedByNone: 'Nessuna regola lo usa.',
     usedByMore: {
       one: 'e ancora {count} regola',
@@ -885,7 +902,7 @@ export const objects = {
     ruleLink: '{number} «{name}»',
     chestWayReward: 'Una ricompensa pronta: sceglila da «Contenuto della cassa».',
     chestWayRule: "Qualcos'altro: lascia che una regola decida cosa succede all'apertura.",
-    chestRules: "Regole all'apertura",
+    chestOpened: 'When opened',
     chestRulesNone: 'Nessuna regola aspetta che questa cassa venga aperta.',
     chestRuleAdd: "Aggiungi una regola per l'apertura di questa cassa",
     chestRuleAddTip:
@@ -918,7 +935,6 @@ export const objects = {
       few: 'La selezione comprenderebbe {count} oggetti, ma ne contiene al massimo {most}.',
       many: 'La selezione comprenderebbe {count} oggetti, ma ne contiene al massimo {most}.',
     },
-    nothingCopied: 'Gli appunti sono vuoti.',
     ghostPaste: 'Clicca per incollare',
     ghostMove: 'Rilascia per spostare',
     standRefused: '{thing} · {reason}',

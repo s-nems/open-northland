@@ -9,16 +9,25 @@ import {
   setShoalFish,
 } from '@open-northland/editor/objects';
 import type { ChestKind } from '@open-northland/sim';
-import { element, setChildren, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { compareLabels, formatMessage } from '../../../../../i18n/index.js';
-import { createNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
-import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/show-on-map.js';
+import type { ShowPlace } from '../../../shell/show-on-map.js';
 import type { LandscapeEntry, ShoalEntry } from '../catalogue.js';
 import type { ChestRewardName } from '../chest-choices.js';
+import {
+  createInspectorFrame,
+  inspectorHeader,
+  inspectorNote,
+  inspectorRow,
+  inspectorSections,
+  type SectionFolds,
+  type SectionView,
+} from '../inspector/parts.js';
+import { positionRow } from '../inspector/position-row.js';
 import { familyOf } from '../names.js';
 import { createPlaceOptions, type OwnerChoice } from '../options.js';
 import { createChestRules } from './chest-rules.js';
@@ -47,6 +56,14 @@ export interface ObjectPropertiesDeps {
   /** What a chest of `kind` with contents type `contents` hands out, null for nothing. */
   readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
   readonly links: RuleLinks;
+  /** Which sections the author folded. */
+  readonly folds: SectionFolds;
+  /** Paint the picture of a landscape kind, an animal species or the shoal; false where it has none. */
+  readonly pictures: {
+    landscape(image: HTMLImageElement, entry: LandscapeEntry): Promise<boolean>;
+    animal(image: HTMLImageElement, species: string): boolean;
+    shoal(image: HTMLImageElement): boolean;
+  };
   /** Move the thing on node `from` to node `to`; why not in words, or null once it moved. */
   readonly move: (thing: Thing, to: LatticeNode) => string | null;
   readonly showPlace: ShowPlace;
@@ -60,19 +77,19 @@ export interface ObjectProperties {
 }
 
 /**
- * The properties of one landscape object, the shoals on a node or an animal: the title with the kind; for a
- * landscape object „Rodzaj”, the kinds of its family, the owner of a wall or a gate and its level under its
- * own word as „Postaw” offers them, and for a chest the rules that wait for its opening; a shoal's fish; an animal's „Grupy” and „Używają go reguły”; and „Pozycja
- * (hexy)”, whose typed node moves it as the map lets it. Each edit is one undo step; a refused one says why
- * beside its control.
+ * The inspector of one landscape object, the shoals on a node or an animal: the header with its picture,
+ * name and kind, and „Podstawy”: for a landscape object „Rodzaj”, the kinds of its family, the owner of a
+ * wall or a gate and its level under its own word as „Postaw” offers them, a shoal's fish, and „Pozycja
+ * (hexy)”, whose typed node moves it as the map lets it; then a chest's „Po otwarciu” and an animal's
+ * „Skrypty”. Each edit is one undo step; a refused one says why beside its control.
  */
 export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProperties {
   const { model, scope, words } = deps;
   const own = words.objects.select;
-  const root = element('section', 'editor-objects__properties');
+  const root = element('section', 'editor-objects__properties editor-inspector');
   root.tabIndex = -1;
-  const body = element('div', 'editor-objects__props');
-  root.append(body);
+  const frame = createInspectorFrame();
+  root.append(frame.element);
   const byName = new Map(deps.landscape.map((entry) => [entry.kind.name, entry]));
   const chestRules = createChestRules({ words, model, scope, history: deps.history, links: deps.links });
   /** What the last edit of a control said beside it, until the next edit. */
@@ -143,23 +160,6 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     if (text !== undefined) note.say(text);
     return note.element;
   };
-  const field = (caption: string, ...controls: HTMLElement[]): HTMLElement => {
-    const row = element('div', 'editor-objects__field');
-    const label = element('span', 'editor-objects__caption');
-    write(label, caption);
-    row.append(label, ...controls);
-    return row;
-  };
-  const titleOf = (text: string, kind: string | null): HTMLElement => {
-    const title = element('h4', 'editor-objects__title');
-    write(title, text);
-    if (kind !== null) {
-      const small = element('small', 'editor-note');
-      write(small, kind);
-      title.append(' ', small);
-    }
-    return title;
-  };
   /** „Rodzaj”: the kinds of the catalogue of the family of `name`; null where it has no other. */
   const kindRow = (
     node: number,
@@ -184,82 +184,96 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.kind);
-    return field(own.kind, pick.root, said(KEYS.kind));
+    return inspectorRow(own.kind, [pick.root, said(KEYS.kind)]);
   };
-  const positionRow = (thing: Thing, at: LatticeNode): HTMLElement => {
-    const { terrain } = scope;
-    const props = words.objects.properties;
-    const axis = (
-      key: string,
-      label: string,
-      most: number,
-      value: number,
-      moved: (to: number) => LatticeNode,
-    ) => {
-      const number = createNumberField(
-        label,
-        props.positionTip,
-        { least: 0, most },
-        formatMessage(props.positionRange, { most }),
-        (to) => {
-          const refusal = deps.move(thing, moved(to));
-          if (refusal !== null) notices.set(KEYS.x, formatMessage(props.refused, { reason: refusal }));
-          draw();
-        },
-      );
-      delete number.input.dataset.toolSetting;
-      number.input.setAttribute(KEY_ATTRIBUTE, key);
-      number.show(value);
-      return number;
-    };
-    const x = axis(KEYS.x, props.x, terrain.width * HALF_CELLS_PER_CELL - 1, at.hx, (hx) => ({ ...at, hx }));
-    const y = axis(KEYS.y, props.y, terrain.height * HALF_CELLS_PER_CELL - 1, at.hy, (hy) => ({ ...at, hy }));
-    const pair = element('span', 'editor-objects__position');
-    const show = showOnMapButton(words.shell, () => deps.showPlace(nodePlace(at.hx, at.hy)));
-    pair.append(x.input, y.input, show);
-    return field(props.position, pair, x.note, y.note, said(KEYS.x));
-  };
+  const position = (thing: Thing, at: LatticeNode): HTMLElement =>
+    positionRow({
+      words,
+      terrain: scope.terrain,
+      at,
+      keys: KEYS,
+      move(to) {
+        const refusal = deps.move(thing, to);
+        if (refusal !== null)
+          notices.set(KEYS.x, formatMessage(words.objects.properties.refused, { reason: refusal }));
+        draw();
+      },
+      showPlace: deps.showPlace,
+      said: said(KEYS.x),
+    });
+  const basics = (rows: readonly (HTMLElement | null)[]): SectionView => ({
+    id: 'basics',
+    title: words.objects.properties.basics,
+    rows: rows.filter((row): row is HTMLElement => row !== null),
+  });
 
   function draw(): void {
     const thing = shown;
     const key = focusedKey(root);
-    const parts = thing === null ? [] : partsOf(thing);
-    setHidden(root, parts.length === 0);
-    setChildren(body, parts);
+    const parts = thing === null ? null : partsOf(thing);
+    setHidden(root, parts === null);
+    if (parts !== null) frame.lay(parts.header, parts.rest);
     if (key !== null) focusFirstKey(root, [key], root);
   }
-  function partsOf(thing: Thing): HTMLElement[] {
+  /** The header and the sections of `thing`; null for a thing this inspector does not show. */
+  function partsOf(thing: Thing): { header: HTMLElement; rest: HTMLElement[] } | null {
     const { script } = scope;
+    const lay = (header: HTMLElement, sections: readonly (SectionView | null)[]) => ({
+      header,
+      rest: inspectorSections(sections, deps.folds),
+    });
     if (thing.kind === 'unit') {
       const unit = script.units.find((each) => each.id === thing.id);
-      if (unit?.kind !== 'animal') return [];
-      return [
-        titleOf(deps.speciesLabel(unit.species), own.kinds.animal),
-        positionRow(thing, unit),
-        ...deps.links.of(unit),
-      ];
+      if (unit?.kind !== 'animal') return null;
+      const owner = deps.owners().find((choice) => choice.seat === unit.seat);
+      return lay(
+        inspectorHeader({
+          title: deps.speciesLabel(unit.species),
+          kind: own.kinds.animal,
+          ...(owner === undefined ? {} : { owner }),
+          paint: (image) => deps.pictures.animal(image, unit.species),
+        }),
+        [basics([position(thing, unit)]), deps.links.of(unit)],
+      );
     }
     const at = nodeOf(thing.node);
     if (thing.kind === 'shoal') {
       const shoal = scope.terrain.fish.find(({ hx, hy }) => hx === at.hx && hy === at.hy);
-      if (shoal === undefined || deps.shoal === null) return [];
+      if (shoal === undefined || deps.shoal === null) return null;
       options.show(deps.shoal, shoal.count, null, false);
-      return [titleOf(deps.shoal.label, null), options.element, positionRow(thing, at)];
+      return lay(
+        inspectorHeader({
+          title: deps.shoal.label,
+          kind: own.kinds.landscape,
+          paint: deps.pictures.shoal,
+        }),
+        [basics([options.element, position(thing, at)])],
+      );
     }
     const held = fieldsAt(thing.node);
-    if (held === null) return [];
+    if (held === null) return null;
     const entry = byName.get(held.name);
-    const parts: (HTMLElement | null)[] = [
-      titleOf(entry?.label ?? held.name, own.kinds.landscape),
-      kindRow(thing.node, held),
-    ];
+    const chest = entry?.level.kind === 'chest';
+    const rows: (HTMLElement | null)[] = [kindRow(thing.node, held)];
     if (entry !== undefined) {
       options.show(entry, held.level, held.owner, false);
-      parts.push(options.element, said('level'), said('owner'));
-      if (entry.level.kind === 'chest') parts.push(...chestRules.parts(at));
+      rows.push(options.element, said('level'), said('owner'));
+      if (chest) rows.push(inspectorNote(own.chestWayReward));
     }
-    parts.push(positionRow(thing, at));
-    return parts.filter((part): part is HTMLElement => part !== null);
+    rows.push(position(thing, at));
+    const owner =
+      entry?.kind.ownable !== true
+        ? undefined
+        : (deps.owners().find((choice) => choice.seat === held.owner) ?? words.objects.options.nobody);
+    return lay(
+      inspectorHeader({
+        title: entry?.label ?? held.name,
+        kind: own.kinds.landscape,
+        ...(owner === undefined ? {} : { owner }),
+        ...(entry === undefined ? {} : { paint: (image) => deps.pictures.landscape(image, entry) }),
+      }),
+      [basics(rows), chest ? chestRules.section(at) : null],
+    );
   }
 
   let drawnScript: object | null = null;

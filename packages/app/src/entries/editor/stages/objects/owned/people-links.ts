@@ -21,6 +21,13 @@ import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../../shell/show-on-map.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { contentName } from '../../players/view.js';
+import {
+  type InspectorNotes,
+  inspectorLine,
+  inspectorNote,
+  inspectorRow,
+  type SectionView,
+} from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import { ownedOn } from './hit.js';
 import type { OwnedNames } from './names.js';
@@ -62,18 +69,14 @@ export interface PeopleLinksDeps {
   readonly commit: LinkCommit;
 }
 
-/** What the rows say beside a control, owned by the properties that draw them. */
-export interface LinkNotes {
-  /** Say `text` beside control `at` and draw the properties again. */
-  tell(at: string, text: string): void;
-  /** The words the last edit of control `at` said, as a note. */
-  said(at: string): HTMLElement;
-}
+/** What the links say beside a control. */
+export type LinkNotes = Pick<InspectorNotes, 'tell' | 'said'>;
 
 /** The home and workplace links of the Obiekty stage's properties. */
 export interface PeopleLinks {
-  /** A building's „Pracownicy” or „Mieszkańcy”, a person's „Dom” and „Praca”; none for another unit. */
-  rows(unit: OwnedUnit, notes: LinkNotes): HTMLElement[];
+  /** A building's „Pracownicy” or „Mieszkańcy”, a person's „Dom i praca”; null for a unit that has
+   *  neither. */
+  section(unit: OwnedUnit, notes: LinkNotes): SectionView | null;
   /** Draw the lines between `unit` and the units it is linked with; none with null. */
   marks(unit: OwnedUnit | null): void;
   /** Whether a link's pick waits for a click on the map, which no selection then takes. */
@@ -118,7 +121,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
   /** A row naming `unit`, which marks it on the map while hovered or focused, with the button that shows it
    *  and its remove button. */
   function linkedRow(unit: Unit, label: string, key: string, remove: () => void): HTMLElement {
-    const row = element('div', 'editor-objects__link');
+    const row = element('div', 'editor-objects__linked');
     const name = element('span', 'editor-objects__link-name');
     write(name, label);
     const drop = button('on-button editor-objects__link-remove', '×');
@@ -138,36 +141,32 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     return row;
   }
 
-  const caption = (text: string): HTMLElement => {
-    const label = element('span', 'editor-objects__caption');
-    write(label, text);
-    return label;
-  };
-  const note = (text: string): HTMLElement => {
-    const line = element('p', 'editor-note');
-    write(line, text);
-    return line;
-  };
+  const jobName = (job: string): string => contentName(deps.words, choices, 'job', job);
 
-  function buildingRows(building: Building, notes: LinkNotes): HTMLElement[] {
+  function buildingSection(building: Building, notes: LinkNotes): SectionView | null {
     const kind = rules.building(building.house, building.level);
-    if (kind === undefined) return [];
+    if (kind === undefined) return null;
     const role: LinkRole = kind.kind === 'home' ? 'home' : 'work';
     const index = linkIndex(scope.script, rules);
     const held = index.at(building.id).filter((each) => each.role === role);
-    if (kind.kind === 'work' && kind.posts.size === 0 && held.length === 0) return [];
-    const block = element('div', 'editor-objects__field editor-objects__links');
-    block.append(caption(role === 'home' ? own.residents : own.workers));
-    if (held.length === 0) block.append(note(role === 'home' ? own.noResidents : own.noWorkers));
-    for (const [at, { person }] of held.entries())
-      block.append(
-        linkedRow(person, deps.names.unitName(person), `${KEYS.remove}.${at}`, () =>
-          deps.commit(unlink(scope.script, person.id, role, rules), 'link', building),
-        ),
-      );
+    if (kind.kind === 'work' && kind.posts.size === 0 && held.length === 0) return null;
+    const rows: HTMLElement[] = [];
+    if (held.length === 0) rows.push(inspectorNote(role === 'home' ? own.noResidents : own.noWorkers));
+    else {
+      const list = element('div', 'editor-inspector__list');
+      for (const [at, { person }] of held.entries())
+        list.append(
+          linkedRow(person, deps.names.unitName(person), `${KEYS.remove}.${at}`, () =>
+            deps.commit(unlink(scope.script, person.id, role, rules), 'link', building),
+          ),
+        );
+      rows.push(list);
+    }
     if (kind.kind === 'home')
-      block.append(
-        note(formatMessage(own.homeFree, { count: kind.families - held.length, most: kind.families })),
+      rows.push(
+        inspectorNote(
+          formatMessage(own.homeFree, { count: kind.families - held.length, most: kind.families }),
+        ),
       );
     const free = freePosts(scope.script, building.id, rules).filter(({ job }) => rules.person(job).work);
     if (kind.kind === 'work' && kind.posts.size > 0) {
@@ -177,8 +176,8 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
           count: posts - index.held(building.id, 'work', job),
         }),
       );
-      block.append(
-        note(list.length === 0 ? own.allTaken : formatMessage(own.free, { list: list.join(', ') })),
+      rows.push(
+        inspectorNote(list.length === 0 ? own.allTaken : formatMessage(own.free, { list: list.join(', ') })),
       );
     }
     const actions = element('div', 'editor-objects__link-actions');
@@ -197,52 +196,52 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
         add.addEventListener('click', () => addWorker(building, job, notes));
         actions.append(add);
       }
-    block.append(actions, notes.said(KEYS.assign));
-    return [block];
+    rows.push(actions, notes.said(KEYS.assign));
+    return {
+      id: 'people',
+      title: role === 'home' ? own.residents : own.workers,
+      count: held.length,
+      rows,
+    };
   }
 
-  const jobName = (job: string): string => contentName(deps.words, choices, 'job', job);
-
-  function personRows(person: Person, notes: LinkNotes): HTMLElement[] {
+  function personSection(person: Person, notes: LinkNotes): SectionView | null {
     const can = rules.person(person.job);
     const links = linkIndex(scope.script, rules).of(person.id);
     const rows: HTMLElement[] = [];
     for (const role of ['home', 'work'] as const) {
       if (!(role === 'home' ? can.home : can.work)) continue;
-      const row = element('div', 'editor-objects__field editor-objects__links');
-      row.append(caption(role === 'home' ? own.home : own.work));
       const taken = links.find((link) => link.role === role && link.refused === null);
       const building = taken === undefined ? undefined : unitOf(taken.building);
-      if (building !== undefined && isOwnedUnit(building))
-        row.append(
-          linkedRow(building, deps.names.unitName(building), `${KEYS[role]}.remove`, () =>
-            deps.commit(unlink(scope.script, person.id, role, rules), 'link', person),
-          ),
-        );
-      else row.append(note(role === 'home' ? own.noHome : own.noWork));
+      const linked = building !== undefined && isOwnedUnit(building);
       const assign = button('on-button');
-      write(assign, own.assign);
+      write(assign, linked ? own.change : own.assign);
       setTip(assign, role === 'home' ? own.assignHomeTip : own.assignWorkTip);
       assign.setAttribute(KEY_ATTRIBUTE, KEYS[role]);
       assign.addEventListener('click', () => pickBuilding(person, role, notes));
-      row.append(assign, notes.said(KEYS[role]));
-      rows.push(row);
+      const held = linked
+        ? linkedRow(building, deps.names.unitName(building), `${KEYS[role]}.remove`, () =>
+            deps.commit(unlink(scope.script, person.id, role, rules), 'link', person),
+          )
+        : inspectorNote(role === 'home' ? own.noHome : own.noWork);
+      const line = inspectorLine(held, assign);
+      line.classList.add('editor-inspector__line--fill');
+      rows.push(inspectorRow(role === 'home' ? own.home : own.work, [line, notes.said(KEYS[role])]));
     }
     const ignored = links.filter((link) => link.refused !== null);
     if (ignored.length > 0) {
-      const row = element('div', 'editor-objects__field editor-objects__links');
       const reasons = [...new Set(ignored.map((link) => own.refusals[link.refused ?? 'notBuilding']))];
-      row.append(note(formatMessage(own.ignored, { reasons: reasons.join(', ') })));
       const drop = button('on-button');
       write(drop, own.dropIgnored);
       drop.setAttribute(KEY_ATTRIBUTE, KEYS.ignored);
       drop.addEventListener('click', () =>
         deps.commit(unlink(scope.script, person.id, 'ignored', rules), 'link', person),
       );
-      row.append(drop);
-      rows.push(row);
+      const actions = element('div', 'editor-objects__link-actions');
+      actions.append(drop);
+      rows.push(inspectorNote(formatMessage(own.ignored, { reasons: reasons.join(', ') })), actions);
     }
-    return rows;
+    return rows.length === 0 ? null : { id: 'links', title: own.homeAndWork, rows };
   }
 
   /** „Przypisz…” of a building: the next click on a person links him to it. */
@@ -326,10 +325,10 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
 
   return {
     picking: () => picking,
-    rows(unit, notes) {
-      if (unit.kind === 'building') return buildingRows(unit, notes);
-      if (unit.kind === 'person') return personRows(unit, notes);
-      return [];
+    section(unit, notes) {
+      if (unit.kind === 'building') return buildingSection(unit, notes);
+      if (unit.kind === 'person') return personSection(unit, notes);
+      return null;
     },
     marks(unit) {
       const script = scope.script;

@@ -6,12 +6,15 @@ import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { inspectorNote, inspectorRow, type SectionView } from '../inspector/parts.js';
 
 type Unit = ScriptDocument['units'][number];
 
 /** The rule links „Używają go reguły” shows at most. An editor design
  *  value of the specification. */
 const MOST_RULE_LINKS = 6;
+/** The section the links stand in, the same for every kind of thing so its fold holds across them. */
+const SCRIPTS_SECTION = 'scripts';
 
 export interface RuleLinksDeps {
   readonly words: EditorMessages;
@@ -25,10 +28,10 @@ export interface RuleLinksDeps {
 
 /** The rows of a selection's properties that lead into Reguły. */
 export interface RuleLinks {
-  /** „Grupy” and „Używają go reguły” of `unit`. */
-  of(unit: Unit): HTMLElement[];
-  /** „Grupy” of several units: each group one of them is in; null where none is in a group. */
-  groupsOf(units: readonly Unit[]): HTMLElement | null;
+  /** „Skrypty” of `unit`: the groups it is in and the rules that use it. */
+  of(unit: Unit): SectionView;
+  /** „Skrypty” of several units: each group one of them is in; null where none is in a group. */
+  groupsOf(units: readonly Unit[]): SectionView | null;
   /** Rules `ids` as links that open each, up to six, or `none` without any. */
   ruleList(ids: readonly RuleId[], none: string): HTMLElement;
   /** Open rule `id` in Reguły, the keyboard coming back to the control of key `at`. */
@@ -36,22 +39,15 @@ export interface RuleLinks {
 }
 
 /**
- * „Grupy”, the groups a unit is in as links that open each group's form in Reguły, or the line that says
- * where a unit joins a group; and „Używają go reguły”, the rules that name its group, or that count the
- * units of its owner no group holds while it is in none, up to six links `#n „name”` that open the rule.
- * The same links list the rules that wait for a chest.
+ * The section „Skrypty”: „Grupy”, the groups a unit is in as links that open each group's form in Reguły,
+ * or the line that says where a unit joins a group; and „Reguły”, the rules that name its group, or that
+ * count the units of its owner no group holds while it is in none, up to six links `#n „name”` that open
+ * the rule. The same links list the rules that wait for a chest.
  */
 export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
   const own = deps.words.objects.select;
   const index: ScriptIndex = scriptIndex(deps.scope);
   const tag = bcp47Tag();
-  const field = (caption: string, ...parts: HTMLElement[]): HTMLElement => {
-    const row = element('div', 'editor-objects__field');
-    const label = element('span', 'editor-objects__caption');
-    write(label, caption);
-    row.append(label, ...parts);
-    return row;
-  };
   const link = (text: string, key: string, run: () => void): HTMLButtonElement => {
     const control = button('editor-objects__link');
     write(control, text);
@@ -94,8 +90,8 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
       : formatMessage(own.ruleLink, { number, name: found.rule.label });
   };
   const ruleList = (ids: readonly RuleId[], none: string): HTMLElement => {
+    if (ids.length === 0) return inspectorNote(none);
     const used = element('span', 'editor-objects__links');
-    if (ids.length === 0) write(used, none);
     for (const id of ids.slice(0, MOST_RULE_LINKS)) {
       const key = `links.rule.${id}`;
       used.append(link(ruleText(id), key, () => deps.openRule(id, key)));
@@ -113,22 +109,16 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
     openRule: (id, at) => deps.openRule(id, at),
     of(unit) {
       const group = groupOf(unit);
-      const groups =
-        group === undefined
-          ? (() => {
-              const none = element('p', 'editor-note');
-              write(none, own.noGroups);
-              return none;
-            })()
-          : groupLinks([group]);
-      const used = ruleList(rulesOf(unit), own.usedByNone);
-      return unit.kind === 'signpost'
-        ? [field(own.usedBy, used)]
-        : [field(own.groups, groups), field(own.usedBy, used)];
+      const groups = group === undefined ? inspectorNote(own.noGroups) : groupLinks([group]);
+      const used = inspectorRow(own.rules, [ruleList(rulesOf(unit), own.usedByNone)]);
+      // A signpost joins no group.
+      const rows = unit.kind === 'signpost' ? [used] : [inspectorRow(own.groups, [groups]), used];
+      return { id: SCRIPTS_SECTION, title: own.scripts, rows };
     },
     groupsOf(units) {
       const ids = [...new Set(units.flatMap((unit) => groupOf(unit) ?? []))];
-      return ids.length === 0 ? null : field(own.groups, groupLinks(ids));
+      if (ids.length === 0) return null;
+      return { id: SCRIPTS_SECTION, title: own.scripts, rows: [inspectorRow(own.groups, [groupLinks(ids)])] };
     },
   };
 }

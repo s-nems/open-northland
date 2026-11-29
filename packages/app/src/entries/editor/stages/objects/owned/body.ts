@@ -21,6 +21,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { PlayerChoices } from '../../players/choices.js';
+import { inspectorLine, inspectorNote, inspectorRow } from '../inspector/parts.js';
 import type { Person } from './equipment.js';
 
 /** The behaviour bit „Nie słucha rozkazów” sets: beyond the player's orders and every scripted task. */
@@ -51,10 +52,10 @@ export interface BodyHolder {
 }
 
 /**
- * „Punkty życia” and „Rozmiar”, each empty for the people's own and showing it as a placeholder, „różne”
- * where the people differ, and „Domyślne” beside one that holds a value, which gives them all their
- * people's again; a line where some of them are children, who keep their stage's; and the switch „Nie
- * słucha rozkazów”.
+ * The rows „Punkty życia” and „Rozmiar”, each empty for the people's own and showing it as a placeholder,
+ * „różne” where the people differ, and „Domyślne” beside one that holds a value, which gives them all
+ * their people's again; a line where some of them are children, who keep their stage's; and „Zachowanie”
+ * with the switch „Nie słucha rozkazów”.
  */
 export function bodyBlock(deps: BodyBlockDeps, holder: BodyHolder): HTMLElement[] {
   const own = deps.words.objects.properties.body;
@@ -82,8 +83,8 @@ export function bodyBlock(deps: BodyBlockDeps, holder: BodyHolder): HTMLElement[
       ),
     );
   }
-  if (taking.length < holder.jobs.length) nodes.push(note(own.stage));
-  nodes.push(ordersRow(own, holder));
+  if (taking.length < holder.jobs.length) nodes.push(inspectorNote(own.stage));
+  nodes.push(inspectorRow(own.behaviour, [ordersRow(own, holder)]));
   return nodes;
 }
 
@@ -110,10 +111,7 @@ function bodyField(
   const held = holder.held(field);
   if (held.kind === 'mixed') number.show(null, own.mixed);
   else number.show(held.value ?? null, placeholder);
-  const row = element('div', 'editor-objects__field');
-  const label = element('span', 'editor-objects__caption');
-  write(label, caption);
-  row.append(label, number.input);
+  const line = inspectorLine(number.input);
   // Emptying a field that shows „różne” changes nothing, so the people's own comes back by this button.
   if (held.kind === 'mixed' || held.value !== undefined) {
     const reset = button('on-button editor-objects__reset');
@@ -121,10 +119,9 @@ function bodyField(
     setTip(reset, own.resetTip);
     reset.setAttribute(KEY_ATTRIBUTE, `${KEYS[field]}.${RESET_KEY}`);
     reset.addEventListener('click', () => holder.set(field, undefined));
-    row.append(reset);
+    line.append(reset);
   }
-  row.append(number.note);
-  return row;
+  return inspectorRow(caption, [line, number.note]);
 }
 
 type BodyWords = EditorMessages['objects']['properties']['body'];
@@ -164,10 +161,4 @@ export function peopleBody(
       ),
     setIgnoresOrders: (on) => commit(setBehaviourBit(script(), ids, IGNORES_ORDERS, on), 'orders'),
   };
-}
-
-function note(text: string): HTMLElement {
-  const line = element('p', 'editor-note');
-  write(line, text);
-  return line;
 }
