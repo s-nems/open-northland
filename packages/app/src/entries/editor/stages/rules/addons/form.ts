@@ -12,6 +12,7 @@ import {
   type ModuleNotice,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
+import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
@@ -149,6 +150,9 @@ export interface AddonFormSpec<Value, Refusal extends string> {
   readonly top?: { readonly element: HTMLElement; show(value: Value): void };
   /** Hears every value the map held while the form was shown, to keep parts of it for the session. */
   remember?(value: Value): void;
+  /** Why the editor keeps the add-on as the map holds it: the form then shows it unchangeable under
+   *  this note, its switch unavailable, and commits nothing. */
+  readonly locked?: string;
 }
 
 /** A drawn form: its element, and `show`, which draws it again when what it shows changed. */
@@ -202,6 +206,12 @@ export function createAddonForm<Value, Refusal extends string>(
   const offBar = element('p', 'editor-addon__offbar');
   write(offBar, form.offBar);
   top.append(head, switchNote.element, offBar);
+  const { locked } = spec;
+  if (locked !== undefined) {
+    const lockedBar = element('p', 'editor-addon__offbar editor-addon__locked', GLYPH.lock);
+    lockedBar.append(locked);
+    top.append(lockedBar);
+  }
   if (spec.top !== undefined) top.append(spec.top.element);
   const note = element('p', 'editor-note');
   const needs = element('div', 'editor-addon__needs');
@@ -318,7 +328,7 @@ export function createAddonForm<Value, Refusal extends string>(
   function commit(edit: FormEdit<Refusal>, line: Note, params: RefusalParams = {}): boolean {
     // A field the drawing takes away fires its change as it loses the focus; that is no edit of the
     // author's, and its row may hold another value by now.
-    if (rendering) return false;
+    if (rendering || locked !== undefined) return false;
     clearNotes();
     committing = true;
     try {
@@ -400,15 +410,17 @@ export function createAddonForm<Value, Refusal extends string>(
     drawn = [value, ...spec.watched()];
     if (value !== undefined) kept = value;
     const on = value !== undefined;
-    const shown = value ?? kept ?? spec.blank();
+    // A locked add-on that is off has nothing to show: switching it on is what the lock keeps out.
+    const shown = locked === undefined ? (value ?? kept ?? spec.blank()) : (value ?? null);
+    const editable = on && locked === undefined;
     write(state, on ? form.on : form.off);
     const waits = on || shown === null ? null : (spec.waits?.(shown) ?? null);
-    toggle.update(on, shown !== null && waits === null);
-    setTip(toggle.element, shown === null ? (spec.needs?.text ?? '') : (waits ?? ''));
+    toggle.update(on, locked === undefined && shown !== null && waits === null);
+    setTip(toggle.element, locked ?? (shown === null ? (spec.needs?.text ?? '') : (waits ?? '')));
     setAttribute(root, 'data-off', String(!on));
     setHidden(offBar, on || shown === null);
-    setHidden(needs, shown !== null);
-    setHidden(textsNote, shown === null || !spec.writesTexts);
+    setHidden(needs, shown !== null || locked !== undefined);
+    setHidden(textsNote, shown === null || locked !== undefined || !spec.writesTexts);
     write(note, joinSentences(deps.shell, [spec.note, on || shown === null ? '' : form.offNote]));
     if (spec.top !== undefined) setHidden(spec.top.element, shown === null);
     if (shown === null) {
@@ -420,7 +432,7 @@ export function createAddonForm<Value, Refusal extends string>(
     const key = focusedKey();
     let redrawn = false;
     drawnSections = sections.map((section, at) => {
-      const shape = section.shape(shown, on);
+      const shape = section.shape(shown, editable);
       const old = drawnSections[at];
       if (old?.shape === shape) return old;
       collecting = [];
@@ -436,7 +448,8 @@ export function createAddonForm<Value, Refusal extends string>(
       if (!root.contains(document.activeElement)) refocus(key);
       for (const held of unset) if (!drawnControl(held)) unset.delete(held);
     }
-    for (const section of drawnSections) for (const control of section.controls) control.show(shown, on);
+    for (const section of drawnSections)
+      for (const control of section.controls) control.show(shown, editable);
   }
 
   function points(): readonly FormPoint[] {

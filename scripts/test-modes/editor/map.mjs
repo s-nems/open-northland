@@ -263,7 +263,7 @@ export async function rebuildViews(page) {
   await stageTab(page, RULES).click();
   await page
     .locator('.editor-rules')
-    .getByRole('tab', { name: /^Dodatki/ })
+    .getByRole('tab', { name: /^Mechaniki/ })
     .click();
   await page.locator('.editor-submaps__add').click();
   await page.locator('dialog[open] .editor-first__nameinput').waitFor();

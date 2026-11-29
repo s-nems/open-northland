@@ -11,7 +11,7 @@ import { click, FIXTURE_GROUNDS, fakeMap, STORED_NAMES, stubRulesLayout } from '
 
 export { click } from './rules-stage.js';
 
-// The Rules stage opened on its Dodatki tab over a fixture script, and how a test works its forms.
+// The Rules stage opened on its Mechaniki tab over a fixture script, and how a test works its forms.
 
 const choice = (slug: string) => ({ slug, name: slug });
 const CHOICES: ContentChoices = {
@@ -63,7 +63,7 @@ export function useAddonsPage(): void {
 
 export const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
 
-/** The Rules stage over `script`, on its Dodatki tab with the add-on at `addon` of its list chosen,
+/** The Rules stage over `script`, on its Mechaniki tab with the add-on at `addon` of its list chosen,
  *  the game listing `maps`; on the fixture's sub-map `subMap` where one is given. */
 export async function openAddons(
   script: ScriptDocument,

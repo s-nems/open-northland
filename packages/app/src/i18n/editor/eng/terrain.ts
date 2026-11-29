@@ -556,12 +556,12 @@ export const terrain = {
       weatherRemoved: 'weather areas',
       weatherClipped: 'weather areas cut down to the new map',
       siegeOff:
-        'the siege: it switches off, since its stronghold or every target lies in the part that is cut',
+        'the siege: it switches off, since its stronghold or every target lies in the part that is cut, and for now it cannot be switched back on',
       siegeTargets: 'siege targets',
       siegeLandings: 'siege landings from the sea',
       siegePorters: "the siege porters' flag",
       heroes: 'heroes',
-      heroesOff: 'heroes: all of them, so the add-on switches off',
+      heroesOff: 'heroes: all of them, so the mechanic switches off',
       views: {
         one: '{count} game view move in the briefing shows the part that is cut: it goes, and its page no longer moves the view there',
         few: '{count} game view moves in the briefing show the part that is cut: they go, and their pages no longer move the view there',

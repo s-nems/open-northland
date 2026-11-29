@@ -29,7 +29,7 @@ applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/forma
   landscape, herds, shoals and each seat's buildings, people, vehicles and signposts; `players`
   (Gracze) seats and who plays them, relations, starts, trade offers, room presets and the computer
   plan; `rules` (Reguły) the rules with their places, groups, tributes and signals, recipes, how the
-  match ends, the Dodatki modules and the sub-maps; `texts` (Teksty i pliki) the map's name, its
+  match ends, the Mechaniki modules and the sub-maps; `texts` (Teksty i pliki) the map's name, its
   texts in every language, briefing pages, pictures and recordings; `check` (Sprawdzenie) only the
   intended marks.
 
@@ -40,7 +40,7 @@ applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/forma
   elevation („poziom” stays a building's or the computer's level), „podłoże” for a ground, „styki
   podłoży” for transitions (never „przejścia”), „folder” for what holds rules, „grupa” for a named set
   of units, „wehikuł” („pojazd” an alias), „odkryj” for ground and „dostaje odkrycie” for a discovery,
-  „wiersz informacji”, „Dodatki” for the modules. A player is „gracz N” counted from 0 with its name
+  „wiersz informacji”, „Mechaniki” for the modules. A player is „gracz N” counted from 0 with its name
   or lobby colour („gracz 2 (czerwony)”), never the lobby's „Gracz {n}” counted from 1. Positions and
   ranges are in the script's units, labelled „hexy”; map and brush sizes are cells, „pola”.
 - A line's sentence is its template in the app's catalogue with each `{slot}` filled; a `[...]` part
@@ -206,7 +206,7 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | `terrain/` | ground materials and transitions, height and water brushes, the selection fills, tints, roads, weather areas, a region's copy, paste, move and cut (`region/`), a resize with its documents and edge bake (`resize/`), a blank map |
 | `objects/` | landscape objects, scatter presets, herds of animals and fish shoals, a seat's buildings, people, vehicles and signposts placed and edited one at a time (`owned.ts`), a selection of objects copied, pasted and moved (`selection.ts`, `set-edit.ts`, with the copies of units the region paste shares in `copies.ts`) and edited (`object-edit.ts`), the eraser's marks and removal, the census and the hits „Znajdź na mapie” reads |
 | `players/` | seats and who plays each, relations, starts with their kits and units, a seat's trade offers, the room's presets, a seat's computer plan (`plan/`) and the start comparison (`comparison/`: what each seat starts with and has round its start, the walk to its nearest rival, and the values it marks) |
-| `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue with its search, what each slot of a line takes and the picks that fill it (`slots.ts`), the recipes (`recipes/`), and the forms of the Dodatki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |
+| `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue with its search, what each slot of a line takes and the picks that fill it (`slots.ts`), the recipes (`recipes/`), and the forms of the Mechaniki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |
 | `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language, briefing pages (`pages.ts`: a new page, a rename, a removal that empties the rule fields showing it, a paragraph of a converted page written in place with every other block kept, a translation of one started as a copy of another language's layout, the paragraphs left without words, what a converted page keeps and loses under the editor's layout, a converted page replaced by that layout, a page's picture and its recording in a language), and the write of one record (`records.ts`) the rules share |
 | `assets/` | the map's pictures and recordings: what uses each and its place among its page's files, adding, replacing and removing one with its uses, and the caps of the format's "Assets" |
 | `sub-maps/` | a sub-map added blank, renamed and described in the map's language, deleted with every start of it emptied and what it takes counted, and a start that would lead back to its own sub-map |

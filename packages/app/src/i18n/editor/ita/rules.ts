@@ -97,7 +97,7 @@ export const rules = {
       places: 'Luoghi',
       groups: 'Gruppi',
       signals: 'Tributi e segnali',
-      addons: 'Aggiunte',
+      addons: 'Meccaniche',
     },
     toolsLabel: 'Strumenti della lista delle regole',
     seatWords: 'giocatore',

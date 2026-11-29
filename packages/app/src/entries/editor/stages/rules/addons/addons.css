@@ -1,4 +1,4 @@
-/* The Dodatki tab: the add-ons on the left, the chosen one's form on the right. Sizes are design px of
+/* The Mechaniki tab: the mechanics on the left, the chosen one's form on the right. Sizes are design px of
    the HUD plane and editor design values. */
 .on-hud .editor-addons {
   padding: 0 12px 12px;
@@ -98,6 +98,25 @@
   background: #0f1512;
   color: var(--text-hi);
   font-weight: 700;
+}
+/* The note of an add-on the editor keeps unchanged, its lock before it. */
+.on-hud .editor-addon__locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 400;
+}
+.on-hud :is(.editor-addon__locked, .editor-addons__state) .on-glyph {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+}
+.on-hud .editor-addon__locked .on-glyph {
+  margin-top: 2px;
+}
+.on-hud .editor-addons__state .on-glyph {
+  margin-right: 4px;
 }
 .on-hud .editor-addon__needs {
   display: grid;

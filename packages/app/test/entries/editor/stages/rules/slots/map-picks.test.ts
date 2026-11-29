@@ -232,9 +232,9 @@ describe('members picked on the map', () => {
   });
 });
 
-describe('the map of the Dodatki tab', () => {
-  it('draws the siege points while the tab shows, and writes the point picked for a field', async () => {
-    const { model, map } = await openRulesStage(siegeScript());
+describe('the map of the Mechaniki tab', () => {
+  it('draws the siege points while the tab shows, and offers no point to pick for the locked siege', async () => {
+    const { map } = await openRulesStage(siegeScript());
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
     click(tabs.at(-1) as HTMLButtonElement);
     const labels = () => map.marks()?.places.map((place) => `${place.label} ${place.hx},${place.hy}`);
@@ -246,11 +246,9 @@ describe('the map of the Dodatki tab', () => {
       'Na brzegu 1.1 1,0',
       'Dokąd maszeruje 2 5,3',
     ]);
-    click(document.querySelector('button[aria-label="Wskaż na mapie"]') as HTMLButtonElement);
-    expect(map.armed()?.purpose).toBe('Wskaż na mapie: Punkt twierdzy');
-    map.click(9, 7);
-    expect(model.main.script.modules.siege?.stronghold).toMatchObject({ x: 9, y: 7 });
-    expect(labels()?.[0]).toBe('Punkt twierdzy 9,7');
+    const picks = [...document.querySelectorAll<HTMLButtonElement>('button[aria-label="Wskaż na mapie"]')];
+    expect(picks.length).toBeGreaterThan(0);
+    expect(picks.every((pick) => pick.disabled)).toBe(true);
     click(tabs[0] as HTMLButtonElement);
     expect(map.marks()?.places).toEqual([]);
   });

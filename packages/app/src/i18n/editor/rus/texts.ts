@@ -540,9 +540,9 @@ export const texts = {
     group: 'Группа «{label}»',
     groupNumber: 'Группа № {number}',
     addons: {
-      siege: 'Дополнения: Осада',
-      gearSchedule: 'Дополнения: Поставки снаряжения по времени',
-      heroes: 'Дополнения: Герои',
+      siege: 'Механики: Осада',
+      gearSchedule: 'Механики: Поставки снаряжения по времени',
+      heroes: 'Механики: Герои',
     },
     page: 'Брифинг «{label}»',
     map: 'Карта',

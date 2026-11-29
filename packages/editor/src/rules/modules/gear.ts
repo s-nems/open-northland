@@ -18,7 +18,7 @@ import { type ModuleNotice, noticed, writtenNotice } from './notice.js';
 import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
 import { computerSeats, toggledSeat } from './seats.js';
 
-// The gear schedule of a map's modules (the „Dostawy uzbrojenia w czasie” form of the Dodatki tab):
+// The gear schedule of a map's modules (the „Dostawy uzbrojenia w czasie” form of the Mechaniki tab):
 // at each step's time every soldier of its seats gets the step's grants and weapon upgrades, and so does
 // every soldier they make later; the game's map escalation plays it.
 

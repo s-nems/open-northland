@@ -94,7 +94,7 @@ export const rules = {
       places: '地點',
       groups: '群組',
       signals: '貢品與訊號',
-      addons: '附加功能',
+      addons: '機制',
     },
     toolsLabel: '規則清單工具',
     seatWords: '玩家',

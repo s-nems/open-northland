@@ -1,13 +1,14 @@
 import type { GearStepName, HeroStepName, ModeStepName, SiegeStep } from '@open-northland/editor/rules';
 import { shell } from './shell.js';
 
-/** The Dodatki tab of the Rules stage: the add-ons a map switches on and their forms. */
+/** The Mechaniki tab of the Rules stage: the mechanics a map switches on and their forms. */
 export const addons = {
-  heading: 'Add-ons to the match',
-  intro: 'Ready mechanics a map switches on and sets. Each add-on has its form on the right.',
-  listLabel: 'Add-ons',
+  heading: 'Gameplay mechanics',
+  intro: 'Ready mechanics a map switches on and sets. Each mechanic has its form on the right.',
+  listLabel: 'Mechanics',
   stateOn: 'on',
   stateOff: 'off',
+  lockedState: 'locked',
   siegeState: 'on · attacks: {count}',
   gearState: 'on · deliveries: {count}',
   heroesState: 'on · characters: {count}',
@@ -43,9 +44,9 @@ export const addons = {
     on: 'On',
     off: 'Off',
     offBar: 'Off. Below is what switching it on writes.',
-    offNote: 'While the add-on is off, the game gets none of its settings.',
-    offToast: 'Add-on "{name}" switched off. The editor keeps its settings until it is closed.',
-    switchLabel: 'Switch the add-on "{name}" on',
+    offNote: 'While the mechanic is off, the game gets none of its settings.',
+    offToast: 'Mechanic "{name}" switched off. The editor keeps its settings until it is closed.',
+    switchLabel: 'Switch the mechanic "{name}" on',
     toPlayers: 'Go to Players',
     coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar while pointing at the map.',
     unset: {
@@ -83,6 +84,8 @@ export const addons = {
     goods: { add: 'Add a good', remove: 'Delete: {name}' },
   },
   siege: {
+    frozen:
+      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
     needsSeats:
       "A siege needs three players at least: the stronghold's, a target and the raider that attacks it. Add them in the Players stage.",
     timelineLabel: 'Attacks in the first hour: {times}',
@@ -312,7 +315,7 @@ export const addons = {
       grants: { add: 'Add a grant', remove: 'Delete the grant' },
       upgrades: { add: 'Add a weapon upgrade', remove: 'Delete the weapon upgrade' },
     },
-    lastSeat: 'The deliveries need one player at least. To give them to nobody, switch the add-on off.',
+    lastSeat: 'The deliveries need one player at least. To give them to nobody, switch the mechanic off.',
     lastGood: 'A grant needs one good at least.',
     allUpgraded: 'Every weapon already has an upgrade in this delivery.',
     refusals: {
@@ -377,7 +380,7 @@ export const addons = {
     },
     refusals: {
       full: 'No more fit here: {max} at most.',
-      last: 'The add-on needs one hero at least. To have none, switch the add-on off.',
+      last: 'The mechanic needs one hero at least. To have none, switch the mechanic off.',
       fullGear: 'The hero carries as many goods as he may: {max}.',
     },
     steps: {
@@ -398,7 +401,7 @@ export const addons = {
     } satisfies Record<HeroStepName, string>,
   },
   deathDrops: {
-    needsSeats: 'The add-on needs one player at least. Add one in the Players stage.',
+    needsSeats: 'The mechanic needs one player at least. Add one in the Players stage.',
     sections: { seats: 'Who drops nothing' },
     sectionNotes: {
       seats:
@@ -407,7 +410,7 @@ export const addons = {
     fields: { seats: 'Players' },
     refusals: {
       full: 'No more fit here: {max} at most.',
-      last: 'The add-on needs one player at least. For every player to leave loot, switch the add-on off.',
+      last: 'The mechanic needs one player at least. For every player to leave loot, switch the mechanic off.',
     },
     steps: {
       on: 'no loot from the fallen: switched on',
@@ -430,7 +433,7 @@ export const addons = {
   mode: {
     pick: 'pick a map',
     ownRules: "none: this map's own rules",
-    waits: 'Pick the map this is a mode of first; picking it switches the add-on on.',
+    waits: 'Pick the map this is a mode of first; picking it switches the mechanic on.',
     needsMaps: 'The game has no other map this one could be a mode of.',
     sections: { mode: 'Mode' },
     sectionNotes: {

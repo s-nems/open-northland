@@ -534,9 +534,9 @@ export const texts = {
     group: 'Grupa „{label}”',
     groupNumber: 'Grupa nr {number}',
     addons: {
-      siege: 'Dodatki: Oblężenie',
-      gearSchedule: 'Dodatki: Dostawy uzbrojenia w czasie',
-      heroes: 'Dodatki: Bohaterowie',
+      siege: 'Mechaniki: Oblężenie',
+      gearSchedule: 'Mechaniki: Dostawy uzbrojenia w czasie',
+      heroes: 'Mechaniki: Bohaterowie',
     },
     page: 'Odprawa „{label}”',
     map: 'Mapa',

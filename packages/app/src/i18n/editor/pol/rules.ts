@@ -111,7 +111,7 @@ export const rules = {
       places: 'Miejsca',
       groups: 'Grupy',
       signals: 'Trybuty i sygnały',
-      addons: 'Dodatki',
+      addons: 'Mechaniki',
     },
     toolsLabel: 'Narzędzia listy reguł',
     // The forms of the seat word the rule search knows a seat by, a comma list.

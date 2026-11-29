@@ -281,8 +281,6 @@ export const recipes = {
       'Ein vom Computer gesteuerter Spieler greift ohne Regeln an. Das stellst du im Arbeitsschritt Spieler ein.',
     timed: 'Zu festen Zeiten.',
     timedText: 'Das tun diese fertigen Regeln. Stelle sie unten ein.',
-    siege: 'Mit einer langen Belagerung und wachsenden Kräften.',
-    siegeText: 'Dafür gibt es den Zusatz „Belagerung“ im Reiter Zusätze.',
     attacker: 'Wer greift an',
     tribe: 'Stamm der Truppen',
     troops: 'Welche Truppen',

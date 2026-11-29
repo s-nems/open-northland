@@ -62,20 +62,21 @@ export const players = {
       'Plany komputera innych graczy wskazują go w {count} wierszach. Te wiersze zostaną i będą wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
     ),
     modules: {
-      siegeOff: 'Dodatek „{name}” się wyłącza: ten gracz ma w nim twierdzę albo jest jego ostatnim celem.',
+      siegeOff:
+        'Mechanika „{name}” się wyłącza: ten gracz ma w niej twierdzę albo jest jej ostatnim celem. Na razie nie da się jej włączyć z powrotem; przywróci ją tylko cofnięcie.',
       siege: forms(
-        'Dodatek „{name}” traci {count} cel, w którym ten gracz atakuje albo jest atakowany.',
-        'Dodatek „{name}” traci {count} cele, w których ten gracz atakuje albo jest atakowany.',
-        'Dodatek „{name}” traci {count} celów, w których ten gracz atakuje albo jest atakowany.',
+        'Mechanika „{name}” traci {count} cel, w którym ten gracz atakuje albo jest atakowany.',
+        'Mechanika „{name}” traci {count} cele, w których ten gracz atakuje albo jest atakowany.',
+        'Mechanika „{name}” traci {count} celów, w których ten gracz atakuje albo jest atakowany.',
       ),
-      gearSchedule: 'Dodatek „{name}” przestaje dostarczać uzbrojenie temu graczowi.',
+      gearSchedule: 'Mechanika „{name}” przestaje dostarczać uzbrojenie temu graczowi.',
       heroes: forms(
-        'Dodatek „{name}” traci {count} postać tego gracza.',
-        'Dodatek „{name}” traci {count} postacie tego gracza.',
-        'Dodatek „{name}” traci {count} postaci tego gracza.',
+        'Mechanika „{name}” traci {count} postać tego gracza.',
+        'Mechanika „{name}” traci {count} postacie tego gracza.',
+        'Mechanika „{name}” traci {count} postaci tego gracza.',
       ),
-      deathDrops: 'Dodatek „{name}” przestaje dotyczyć tego gracza.',
-      off: 'Dodatek „{name}” się wyłącza: bez tego gracza nie zostaje w nim nikt.',
+      deathDrops: 'Mechanika „{name}” przestaje dotyczyć tego gracza.',
+      off: 'Mechanika „{name}” się wyłącza: bez tego gracza nie zostaje w niej nikt.',
     },
     lastPerson:
       'Na mapie nie zostanie żaden gracz, którym może zagrać człowiek: gra nie wczyta mapy, dopóki takiego nie dodasz.',

@@ -111,7 +111,7 @@ export const rules = {
       places: 'Места',
       groups: 'Группы',
       signals: 'Дань и сигналы',
-      addons: 'Дополнения',
+      addons: 'Механики',
     },
     toolsLabel: 'Инструменты списка правил',
     seatWords: 'игрок, игрока, игроку, игроком, игроке',

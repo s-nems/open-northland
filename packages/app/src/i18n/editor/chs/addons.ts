@@ -2,11 +2,12 @@ import type { EditorMessages } from '../eng/index.js';
 import { shell } from './shell.js';
 
 export const addons = {
-  heading: '对局附加功能',
-  intro: '地图可以开启并设置的现成机制。每个附加功能在右侧都有自己的表单。',
-  listLabel: '附加功能',
+  heading: '玩法机制',
+  intro: '地图可以开启并设置的现成机制。每个机制在右侧都有自己的表单。',
+  listLabel: '机制',
   stateOn: '已开启',
   stateOff: '已关闭',
+  lockedState: 'locked',
   siegeState: '已开启 · 进攻：{count}',
   gearState: '已开启 · 补给：{count}',
   heroesState: '已开启 · 人物：{count}',
@@ -36,9 +37,9 @@ export const addons = {
     on: '已开启',
     off: '已关闭',
     offBar: '已关闭。下面是开启时会写入的内容。',
-    offNote: '附加功能关闭期间，游戏不会收到它的任何设置。',
-    offToast: '附加功能“{name}”已关闭。在你关闭编辑器之前，编辑器会记住它的设置。',
-    switchLabel: '开启附加功能“{name}”',
+    offNote: '机制关闭期间，游戏不会收到它的任何设置。',
+    offToast: '机制“{name}”已关闭。在你关闭编辑器之前，编辑器会记住它的设置。',
+    switchLabel: '开启机制“{name}”',
     toPlayers: '前往“玩家”阶段',
     coordinatesHint: '将光标指向地图时，可在底栏的“位置”中读出坐标。',
     unset: {
@@ -74,6 +75,8 @@ export const addons = {
     goods: { add: '添加物资', remove: '删除：{name}' },
   },
   siege: {
+    frozen:
+      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
     needsSeats: '围城至少需要三名玩家：要塞的玩家、一个进攻目标和进攻它的进攻者。请在“玩家”阶段添加。',
     timelineLabel: '第一个小时内的进攻：{times}',
     timelineNone: '第一个小时内没有进攻。',
@@ -276,7 +279,7 @@ export const addons = {
       grants: { add: '添加配给', remove: '删除配给' },
       upgrades: { add: '添加武器升级', remove: '删除武器升级' },
     },
-    lastSeat: '补给至少需要一名玩家。若不想让任何人获得补给，请关闭此附加功能。',
+    lastSeat: '补给至少需要一名玩家。若不想让任何人获得补给，请关闭此机制。',
     lastGood: '配给至少需要一种物资。',
     allUpgraded: '每件武器在本次补给中都已有升级。',
     refusals: {
@@ -335,7 +338,7 @@ export const addons = {
     tables: { placed: { add: '添加英雄', remove: '删除英雄' } },
     refusals: {
       full: '放不下更多了：最多 {max} 个。',
-      last: '此附加功能至少需要一位英雄。若一个都不要，请关闭此附加功能。',
+      last: '此机制至少需要一位英雄。若一个都不要，请关闭此机制。',
       fullGear: '英雄携带的物品已达上限：{max} 件。',
     },
     steps: {
@@ -356,7 +359,7 @@ export const addons = {
     },
   },
   deathDrops: {
-    needsSeats: '此附加功能至少需要一名玩家。请在“玩家”阶段添加。',
+    needsSeats: '此机制至少需要一名玩家。请在“玩家”阶段添加。',
     sections: { seats: '谁什么也不留下' },
     sectionNotes: {
       seats: '这些玩家的人物阵亡时，其武器、护甲和携带的物资随之消失：任何人都无法拾取。',
@@ -364,7 +367,7 @@ export const addons = {
     fields: { seats: '玩家' },
     refusals: {
       full: '放不下更多了：最多 {max} 个。',
-      last: '此附加功能至少需要一名玩家。若想让所有玩家的阵亡者都留下战利品，请关闭此附加功能。',
+      last: '此机制至少需要一名玩家。若想让所有玩家的阵亡者都留下战利品，请关闭此机制。',
     },
     steps: {
       on: '阵亡者不留战利品：开启',
@@ -385,7 +388,7 @@ export const addons = {
   mode: {
     pick: '选择地图',
     ownRules: '无：这张地图自己的规则',
-    waits: '请先选择本模式所属的地图；选择后即开启此附加功能。',
+    waits: '请先选择本模式所属的地图；选择后即开启此机制。',
     needsMaps: '游戏中没有其他地图可让这张地图作为它的模式。',
     sections: { mode: '模式' },
     sectionNotes: { mode: '菜单会把这张地图列在它所属的地图旁，显示模式名称并附一句介绍。' },

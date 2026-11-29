@@ -2,11 +2,12 @@ import type { EditorMessages } from '../eng/index.js';
 import { shell } from './shell.js';
 
 export const addons = {
-  heading: 'Dodatki do rozgrywki',
-  intro: 'Gotowe mechaniki, które mapa włącza i ustawia. Każdy dodatek ma własny formularz po prawej.',
-  listLabel: 'Dodatki',
+  heading: 'Mechaniki rozgrywki',
+  intro: 'Gotowe mechaniki, które mapa włącza i ustawia. Każda mechanika ma własny formularz po prawej.',
+  listLabel: 'Mechaniki',
   stateOn: 'włączone',
   stateOff: 'wyłączone',
+  lockedState: 'zablokowane',
   siegeState: 'włączone · ataki: {count}',
   gearState: 'włączone · dostawy: {count}',
   heroesState: 'włączone · postacie: {count}',
@@ -39,9 +40,9 @@ export const addons = {
     on: 'Włączone',
     off: 'Wyłączone',
     offBar: 'Wyłączone. Poniżej to, co zapisze włączenie.',
-    offNote: 'Dopóki dodatek jest wyłączony, gra nie dostaje jego ustawień.',
-    offToast: 'Dodatek „{name}” wyłączony. Edytor pamięta jego ustawienia, dopóki go nie zamkniesz.',
-    switchLabel: 'Włącz dodatek „{name}”',
+    offNote: 'Dopóki mechanika jest wyłączona, gra nie dostaje jej ustawień.',
+    offToast: 'Mechanika „{name}” wyłączona. Edytor pamięta jej ustawienia, dopóki go nie zamkniesz.',
+    switchLabel: 'Włącz mechanikę „{name}”',
     toPlayers: 'Przejdź do etapu Gracze',
     coordinatesHint: 'Współrzędne odczytasz w polu „Pozycja” na dolnym pasku, wskazując miejsce na mapie.',
     unset: {
@@ -75,6 +76,8 @@ export const addons = {
     goods: { add: 'Dodaj towar', remove: 'Usuń: {name}' },
   },
   siege: {
+    frozen:
+      'Oblężenie jest w przebudowie. Na razie nie można go włączać ani zmieniać, żeby mapy nie zepsuły się po zmianie. Mapa, która już je ma, zachowuje je bez zmian.',
     needsSeats:
       'Oblężenie potrzebuje co najmniej trzech graczy: gracza twierdzy, celu ataku i napastnika, który go atakuje. Dodaj ich w etapie Gracze.',
     timelineLabel: 'Ataki w pierwszej godzinie: {times}',
@@ -312,7 +315,7 @@ export const addons = {
       grants: { add: 'Dodaj przydział', remove: 'Usuń przydział' },
       upgrades: { add: 'Dodaj ulepszenie broni', remove: 'Usuń ulepszenie broni' },
     },
-    lastSeat: 'Dostawy potrzebują co najmniej jednego gracza. Żeby nikt ich nie dostawał, wyłącz dodatek.',
+    lastSeat: 'Dostawy potrzebują co najmniej jednego gracza. Żeby nikt ich nie dostawał, wyłącz mechanikę.',
     lastGood: 'Przydział potrzebuje co najmniej jednego towaru.',
     allUpgraded: 'Każda broń ma już ulepszenie w tej dostawie.',
     refusals: {
@@ -377,7 +380,7 @@ export const addons = {
     },
     refusals: {
       full: 'Więcej się nie zmieści: najwyżej {max}.',
-      last: 'Dodatek potrzebuje co najmniej jednego bohatera. Żeby żadnego nie było, wyłącz dodatek.',
+      last: 'Mechanika potrzebuje co najmniej jednego bohatera. Żeby żadnego nie było, wyłącz mechanikę.',
       fullGear: 'Bohater nosi już najwięcej przedmiotów, ile może: {max}.',
     },
     steps: {
@@ -398,7 +401,7 @@ export const addons = {
     },
   },
   deathDrops: {
-    needsSeats: 'Dodatek potrzebuje co najmniej jednego gracza. Dodaj go w etapie Gracze.',
+    needsSeats: 'Mechanika potrzebuje co najmniej jednego gracza. Dodaj go w etapie Gracze.',
     sections: { seats: 'Kto nic nie zostawia' },
     sectionNotes: {
       seats:
@@ -407,7 +410,7 @@ export const addons = {
     fields: { seats: 'Gracze' },
     refusals: {
       full: 'Więcej się nie zmieści: najwyżej {max}.',
-      last: 'Dodatek potrzebuje co najmniej jednego gracza. Żeby polegli wszystkich graczy zostawiali łupy, wyłącz dodatek.',
+      last: 'Mechanika potrzebuje co najmniej jednego gracza. Żeby polegli wszystkich graczy zostawiali łupy, wyłącz mechanikę.',
     },
     steps: {
       on: 'bez łupów po poległych: włączenie',
@@ -430,7 +433,7 @@ export const addons = {
   mode: {
     pick: 'wybierz mapę',
     ownRules: 'żadnej: własne zasady tej mapy',
-    waits: 'Najpierw wybierz mapę, której to tryb; wybór włączy dodatek.',
+    waits: 'Najpierw wybierz mapę, której to tryb; wybór włączy mechanikę.',
     needsMaps: 'Gra nie ma innej mapy, której ta mogłaby być trybem.',
     sections: { mode: 'Tryb' },
     sectionNotes: {

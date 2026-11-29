@@ -518,9 +518,9 @@ export const texts = {
     group: 'Gruppo «{label}»',
     groupNumber: 'Gruppo n. {number}',
     addons: {
-      siege: 'Aggiunte: Assedio',
-      gearSchedule: 'Aggiunte: Forniture di armi nel tempo',
-      heroes: 'Aggiunte: Eroi',
+      siege: 'Meccaniche: Assedio',
+      gearSchedule: 'Meccaniche: Forniture di armi nel tempo',
+      heroes: 'Meccaniche: Eroi',
     },
     page: 'Briefing «{label}»',
     map: 'Mappa',

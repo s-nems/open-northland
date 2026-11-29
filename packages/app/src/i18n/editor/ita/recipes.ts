@@ -277,8 +277,6 @@ export const recipes = {
       'Un giocatore guidato dal computer attacca senza alcuna regola. Lo imposti nella fase Giocatori.',
     timed: 'A orari fissi.',
     timedText: 'Lo fanno queste regole pronte. Impostale qui sotto.',
-    siege: 'Con un lungo assedio e forze crescenti.',
-    siegeText: "Per questo c'è l'aggiunta «Assedio» nella scheda Aggiunte.",
     attacker: 'Chi attacca',
     tribe: 'Tribù delle truppe',
     troops: 'Quali truppe',

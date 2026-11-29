@@ -2,12 +2,13 @@ import type { EditorMessages } from '../eng/index.js';
 import { shell } from './shell.js';
 
 export const addons = {
-  heading: 'Zusätze zum Spiel',
+  heading: 'Spielmechaniken',
   intro:
-    'Fertige Mechaniken, die eine Karte einschaltet und einstellt. Jeder Zusatz hat rechts sein Formular.',
-  listLabel: 'Zusätze',
+    'Fertige Mechaniken, die eine Karte einschaltet und einstellt. Jede Mechanik hat rechts ihr Formular.',
+  listLabel: 'Mechaniken',
   stateOn: 'an',
   stateOff: 'aus',
+  lockedState: 'locked',
   siegeState: 'an · Angriffe: {count}',
   gearState: 'an · Lieferungen: {count}',
   heroesState: 'an · Figuren: {count}',
@@ -44,9 +45,9 @@ export const addons = {
     on: 'An',
     off: 'Aus',
     offBar: 'Aus. Darunter steht, was das Einschalten schreibt.',
-    offNote: 'Solange der Zusatz aus ist, bekommt das Spiel keine seiner Einstellungen.',
-    offToast: 'Zusatz „{name}“ ausgeschaltet. Der Editor behält seine Einstellungen, bis du ihn schließt.',
-    switchLabel: 'Zusatz „{name}“ einschalten',
+    offNote: 'Solange die Mechanik aus ist, bekommt das Spiel keine ihrer Einstellungen.',
+    offToast: 'Mechanik „{name}“ ausgeschaltet. Der Editor behält ihre Einstellungen, bis du ihn schließt.',
+    switchLabel: 'Mechanik „{name}“ einschalten',
     toPlayers: 'Zum Arbeitsschritt Spieler',
     coordinatesHint:
       'Die Koordinaten liest du im Feld „Position“ der unteren Leiste ab, während du auf die Karte zeigst.',
@@ -82,6 +83,8 @@ export const addons = {
     goods: { add: 'Ware hinzufügen', remove: 'Löschen: {name}' },
   },
   siege: {
+    frozen:
+      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
     needsSeats:
       'Eine Belagerung braucht mindestens drei Spieler: den der Festung, ein Angriffsziel und den Angreifer, der es angreift. Füge sie im Arbeitsschritt Spieler hinzu.',
     timelineLabel: 'Angriffe in der ersten Stunde: {times}',
@@ -326,7 +329,7 @@ export const addons = {
       upgrades: { add: 'Waffentausch hinzufügen', remove: 'Waffentausch löschen' },
     },
     lastSeat:
-      'Die Lieferungen brauchen mindestens einen Spieler. Soll sie niemand bekommen, schalte den Zusatz aus.',
+      'Die Lieferungen brauchen mindestens einen Spieler. Soll sie niemand bekommen, schalte die Mechanik aus.',
     lastGood: 'Eine Zuteilung braucht mindestens eine Ware.',
     allUpgraded: 'Jede Waffe hat in dieser Lieferung schon einen Tausch.',
     refusals: {
@@ -386,7 +389,7 @@ export const addons = {
     tables: { placed: { add: 'Held hinzufügen', remove: 'Held löschen' } },
     refusals: {
       full: 'Mehr passt hier nicht: höchstens {max}.',
-      last: 'Der Zusatz braucht mindestens einen Helden. Soll es keinen geben, schalte den Zusatz aus.',
+      last: 'Die Mechanik braucht mindestens einen Helden. Soll es keinen geben, schalte die Mechanik aus.',
       fullGear: 'Der Held trägt schon so viele Gegenstände, wie er kann: {max}.',
     },
     steps: {
@@ -407,7 +410,7 @@ export const addons = {
     },
   },
   deathDrops: {
-    needsSeats: 'Der Zusatz braucht mindestens einen Spieler. Füge einen im Arbeitsschritt Spieler hinzu.',
+    needsSeats: 'Die Mechanik braucht mindestens einen Spieler. Füge einen im Arbeitsschritt Spieler hinzu.',
     sections: { seats: 'Wer nichts zurücklässt' },
     sectionNotes: {
       seats:
@@ -416,7 +419,7 @@ export const addons = {
     fields: { seats: 'Spieler' },
     refusals: {
       full: 'Mehr passt hier nicht: höchstens {max}.',
-      last: 'Der Zusatz braucht mindestens einen Spieler. Sollen alle Gefallenen Beute hinterlassen, schalte den Zusatz aus.',
+      last: 'Die Mechanik braucht mindestens einen Spieler. Sollen alle Gefallenen Beute hinterlassen, schalte die Mechanik aus.',
     },
     steps: {
       on: 'Keine Beute von Gefallenen: eingeschaltet',
@@ -439,7 +442,7 @@ export const addons = {
   mode: {
     pick: 'Karte wählen',
     ownRules: 'keine: die eigenen Regeln dieser Karte',
-    waits: 'Wähle zuerst die Karte, deren Modus dies ist; die Wahl schaltet den Zusatz ein.',
+    waits: 'Wähle zuerst die Karte, deren Modus dies ist; die Wahl schaltet die Mechanik ein.',
     needsMaps: 'Das Spiel hat keine andere Karte, deren Modus diese sein könnte.',
     sections: { mode: 'Modus' },
     sectionNotes: {

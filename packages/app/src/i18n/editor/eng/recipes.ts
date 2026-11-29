@@ -262,8 +262,6 @@ export const recipes = {
       'A player the Computer controls attacks without any rules. You set that in the Players stage.',
     timed: 'At set times.',
     timedText: 'These rules do that. Set them up below.',
-    siege: 'A long siege with growing forces.',
-    siegeText: 'The add-on “Siege” in the Add-ons tab does that.',
     attacker: 'Who attacks',
     tribe: 'Tribe of the troops',
     troops: 'Which troops',

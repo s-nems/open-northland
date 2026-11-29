@@ -56,18 +56,18 @@ export const players = {
     ),
     modules: {
       siegeOff:
-        'Der Zusatz „{name}“ wird ausgeschaltet: Dieser Spieler hält darin die Festung oder ist sein letztes Ziel.',
+        'Die Mechanik „{name}“ wird ausgeschaltet: Dieser Spieler hält darin die Festung oder ist ihr letztes Ziel. Vorerst lässt sie sich nicht wieder einschalten; nur Rückgängig holt sie zurück.',
       siege: counted(
-        'Der Zusatz „{name}“ verliert {count} Ziel, in dem dieser Spieler angreift oder angegriffen wird.',
-        'Der Zusatz „{name}“ verliert {count} Ziele, in denen dieser Spieler angreift oder angegriffen wird.',
+        'Die Mechanik „{name}“ verliert {count} Ziel, in dem dieser Spieler angreift oder angegriffen wird.',
+        'Die Mechanik „{name}“ verliert {count} Ziele, in denen dieser Spieler angreift oder angegriffen wird.',
       ),
-      gearSchedule: 'Der Zusatz „{name}“ liefert diesem Spieler keine Ausrüstung mehr.',
+      gearSchedule: 'Die Mechanik „{name}“ liefert diesem Spieler keine Ausrüstung mehr.',
       heroes: counted(
-        'Der Zusatz „{name}“ verliert {count} Figur dieses Spielers.',
-        'Der Zusatz „{name}“ verliert {count} Figuren dieses Spielers.',
+        'Die Mechanik „{name}“ verliert {count} Figur dieses Spielers.',
+        'Die Mechanik „{name}“ verliert {count} Figuren dieses Spielers.',
       ),
-      deathDrops: 'Der Zusatz „{name}“ gilt nicht mehr für diesen Spieler.',
-      off: 'Der Zusatz „{name}“ wird ausgeschaltet: Ohne diesen Spieler bleibt niemand darin.',
+      deathDrops: 'Die Mechanik „{name}“ gilt nicht mehr für diesen Spieler.',
+      off: 'Die Mechanik „{name}“ wird ausgeschaltet: Ohne diesen Spieler bleibt niemand darin.',
     },
     lastPerson:
       'Auf der Karte bleibt kein Spieler, den ein Mensch übernehmen kann: Das Spiel lädt sie erst, wenn du einen hinzufügst.',

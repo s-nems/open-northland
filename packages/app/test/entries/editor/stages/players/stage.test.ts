@@ -324,12 +324,12 @@ describe('the Players stage', () => {
     expect((control('offers.g1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
   });
 
-  it('deleting a raider of the siege says the add-on loses its target', async () => {
+  it('deleting a raider of the siege says the mechanic loses its target', async () => {
     const { model } = await openPlayersStage({ ...siegeScript() }, 'scenario');
     click(control('seat.4.remove') as Element);
     const asked = document.querySelector('.editor-dialog');
     expect(asked?.textContent).toContain(
-      'Dodatek „Oblężenie” traci 1 cel, w którym ten gracz atakuje albo jest atakowany.',
+      'Mechanika „Oblężenie” traci 1 cel, w którym ten gracz atakuje albo jest atakowany.',
     );
     click(asked?.querySelector('.on-button--primary') as Element);
     await drawn();

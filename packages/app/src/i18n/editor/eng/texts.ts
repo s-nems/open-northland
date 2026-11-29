@@ -507,9 +507,9 @@ export const texts = {
     group: 'Group "{label}"',
     groupNumber: 'Group no. {number}',
     addons: {
-      siege: 'Add-ons: Siege',
-      gearSchedule: 'Add-ons: Gear deliveries over time',
-      heroes: 'Add-ons: Heroes',
+      siege: 'Mechanics: Siege',
+      gearSchedule: 'Mechanics: Gear deliveries over time',
+      heroes: 'Mechanics: Heroes',
     },
     page: 'Briefing "{label}"',
     map: 'Map',

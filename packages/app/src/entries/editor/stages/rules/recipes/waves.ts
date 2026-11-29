@@ -114,12 +114,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   };
   const heading = element('b', '');
   write(heading, said.question);
-  question.append(
-    heading,
-    answer(said.byItself, said.byItselfText),
-    answer(said.timed, said.timedText),
-    answer(said.siege, said.siegeText),
-  );
+  question.append(heading, answer(said.byItself, said.byItselfText), answer(said.timed, said.timedText));
 
   const attackerField = seatField(ctx, 'recipe.waves.attacker', said.attacker, attacker, (seat) => {
     draft.attacker = seat;

@@ -163,7 +163,7 @@ export interface RulesStage {
   travelled(): void;
   /** Open group `id` of the main map in „Grupy”, the keyboard in its form; any other id is left alone. */
   openGroup(id: string): void;
-  /** Open add-on `addon` in „Dodatki”, the keyboard in its form. */
+  /** Open add-on `addon` in „Mechaniki”, the keyboard in its form. */
   openAddon(addon: Addon): void;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
@@ -232,7 +232,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   setStyleVar(root, '--editor-rules-list-min', `${RULES_LIST_MIN_PX}px`);
   setStyleVar(root, '--editor-rules-opened-min', `${RULES_OPENED_MIN_PX}px`);
   const left = element('div', 'editor-rules__left');
-  /** The points of the add-on form that shows, which the map draws while the Dodatki tab is open. */
+  /** The points of the add-on form that shows, which the map draws while the Mechaniki tab is open. */
   let addonPoints: readonly FormPoint[] = [];
   // A pick ends as soon as the open rule, the tab, the place or group chosen or the script it was armed
   // for changes.
@@ -351,7 +351,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openTribute: (id) => leaveRule(() => things.signals.open(id)),
     openThing: (id) => leaveRule(() => things.openThing(id)),
   });
-  // The right column shows the opened rule, or what the Dodatki or Trybuty i sygnały tab has chosen.
+  // The right column shows the opened rule, or what the Mechaniki or Trybuty i sygnały tab has chosen.
   const right = element('div', 'editor-rules__right');
   right.append(opened.element);
   root.append(left, right);

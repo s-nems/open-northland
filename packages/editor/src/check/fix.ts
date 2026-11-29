@@ -15,7 +15,7 @@ import type {
 import type { CatalogueText, StageId } from '../model/index.js';
 import type { ProblemSubject } from './subject.js';
 
-/** An add-on of the Dodatki tab: a module of the script, or the map's mode in the meta document. */
+/** An add-on of the Mechaniki tab: a module of the script, or the map's mode in the meta document. */
 export type AddonName = keyof ScriptDocument['modules'] | 'mode';
 
 /**

@@ -11,7 +11,7 @@ import {
 } from './module.js';
 import { computerSeats, type SeatListRefusal, toggledSeat } from './seats.js';
 
-// The death drops of a map's modules (the „Łupy po poległych” form of the Dodatki tab): a fallen
+// The death drops of a map's modules (the „Łupy po poległych” form of the Mechaniki tab): a fallen
 // character of a withheld seat drops nothing, everything it wore and carried stays with its bones.
 
 export type DeathDrops = ModuleOf<'deathDrops'>;

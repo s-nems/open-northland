@@ -510,9 +510,9 @@ export const texts = {
     group: 'Gruppe „{label}“',
     groupNumber: 'Gruppe Nr. {number}',
     addons: {
-      siege: 'Zusätze: Belagerung',
-      gearSchedule: 'Zusätze: Ausrüstungslieferungen',
-      heroes: 'Zusätze: Helden',
+      siege: 'Mechaniken: Belagerung',
+      gearSchedule: 'Mechaniken: Ausrüstungslieferungen',
+      heroes: 'Mechaniken: Helden',
     },
     page: 'Einleitung „{label}“',
     map: 'Karte',

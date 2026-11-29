@@ -360,7 +360,7 @@ interface ScriptDocument {
   readonly start: Start;
   readonly folders: readonly Folder[];           // rules in run order
   readonly computer: readonly ComputerSeat[];    // the per-seat `[AIData]` programs, ascending by seat
-  readonly modules: MapModules;                  // the "Dodatki"
+  readonly modules: MapModules;                  // the "Mechaniki"
   readonly unparsed: readonly RawSection[];      // lines no reader decodes, kept verbatim
 }
 type Seat = number;                              // 0..15
@@ -756,7 +756,7 @@ receives it.
 
 ### Modules
 
-`modules` is the "Dodatki" tab of the Rules stage and lives in the script document as today. Its
+`modules` is the "Mechaniki" tab of the Rules stage and lives in the script document as today. Its
 shape is `MapModules` of `packages/data/src/map-modules/schema.ts` with three changes: no per-module
 `version` (the format version covers them), every `MapNotice` `title` and `detail` is a `TextId`, and
 `MapHero.nameStringId` becomes `name: TextId`. Coordinates stay inline nodes and every bound stays

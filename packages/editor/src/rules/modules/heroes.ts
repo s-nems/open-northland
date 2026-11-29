@@ -20,7 +20,7 @@ import {
 } from './module.js';
 import { changedRow, type Rows, rowAt, withoutRow } from './rows.js';
 
-// The heroes of a map's modules (the „Bohaterowie” form of the Dodatki tab): defenders placed once at
+// The heroes of a map's modules (the „Bohaterowie” form of the Mechaniki tab): defenders placed once at
 // match start, each holding his ground; the game's map escalation places them.
 
 export type Heroes = ModuleOf<'heroes'>;

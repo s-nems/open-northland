@@ -2,11 +2,12 @@ import type { EditorMessages } from '../eng/index.js';
 import { shell } from './shell.js';
 
 export const addons = {
-  heading: 'Aggiunte alla partita',
-  intro: 'Meccaniche pronte che la mappa attiva e imposta. Ogni aggiunta ha il suo modulo a destra.',
-  listLabel: 'Aggiunte',
+  heading: 'Meccaniche di gioco',
+  intro: 'Meccaniche pronte che la mappa attiva e imposta. Ogni meccanica ha il suo modulo a destra.',
+  listLabel: 'Meccaniche',
   stateOn: 'attiva',
   stateOff: 'disattivata',
+  lockedState: 'locked',
   siegeState: 'attiva · attacchi: {count}',
   gearState: 'attiva · forniture: {count}',
   heroesState: 'attiva · personaggi: {count}',
@@ -45,9 +46,9 @@ export const addons = {
     on: 'Attivo',
     off: 'Disattivato',
     offBar: "Disattivato. Qui sotto c'è ciò che scriverà l'attivazione.",
-    offNote: "Finché l'aggiunta è disattivata, il gioco non riceve le sue impostazioni.",
-    offToast: "Aggiunta «{name}» disattivata. L'editor ricorda le sue impostazioni finché non lo chiudi.",
-    switchLabel: "Attiva l'aggiunta «{name}»",
+    offNote: 'Finché la meccanica è disattivata, il gioco non riceve le sue impostazioni.',
+    offToast: "Meccanica «{name}» disattivata. L'editor ricorda le sue impostazioni finché non lo chiudi.",
+    switchLabel: 'Attiva la meccanica «{name}»',
     toPlayers: 'Vai alla fase Giocatori',
     coordinatesHint:
       'Leggi le coordinate nel campo «Posizione» della barra in basso mentre punti sulla mappa.',
@@ -86,6 +87,8 @@ export const addons = {
     goods: { add: 'Aggiungi una merce', remove: 'Elimina: {name}' },
   },
   siege: {
+    frozen:
+      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
     needsSeats:
       "L'assedio richiede almeno tre giocatori: quello della fortezza, un bersaglio e l'assalitore che lo attacca. Aggiungili nella fase Giocatori.",
     timelineLabel: 'Attacchi nella prima ora: {times}',
@@ -329,7 +332,8 @@ export const addons = {
       grants: { add: "Aggiungi un'assegnazione", remove: "Elimina l'assegnazione" },
       upgrades: { add: 'Aggiungi un cambio di arma', remove: 'Elimina il cambio di arma' },
     },
-    lastSeat: "Le forniture richiedono almeno un giocatore. Perché nessuno le riceva, disattiva l'aggiunta.",
+    lastSeat:
+      'Le forniture richiedono almeno un giocatore. Perché nessuno le riceva, disattiva la meccanica.',
     lastGood: "Un'assegnazione richiede almeno una merce.",
     allUpgraded: 'Ogni arma ha già un cambio in questa fornitura.',
     refusals: {
@@ -389,7 +393,7 @@ export const addons = {
     tables: { placed: { add: 'Aggiungi un eroe', remove: "Elimina l'eroe" } },
     refusals: {
       full: 'Qui non ci sta altro: al massimo {max}.',
-      last: "L'aggiunta richiede almeno un eroe. Per non averne nessuno, disattiva l'aggiunta.",
+      last: 'La meccanica richiede almeno un eroe. Per non averne nessuno, disattiva la meccanica.',
       fullGear: "L'eroe porta già tutti gli oggetti che può: {max}.",
     },
     steps: {
@@ -410,7 +414,7 @@ export const addons = {
     },
   },
   deathDrops: {
-    needsSeats: "L'aggiunta richiede almeno un giocatore. Aggiungilo nella fase Giocatori.",
+    needsSeats: 'La meccanica richiede almeno un giocatore. Aggiungilo nella fase Giocatori.',
     sections: { seats: 'Chi non lascia nulla' },
     sectionNotes: {
       seats:
@@ -419,7 +423,7 @@ export const addons = {
     fields: { seats: 'Giocatori' },
     refusals: {
       full: 'Qui non ci sta altro: al massimo {max}.',
-      last: "L'aggiunta richiede almeno un giocatore. Perché i caduti di tutti lascino bottino, disattiva l'aggiunta.",
+      last: 'La meccanica richiede almeno un giocatore. Perché i caduti di tutti lascino bottino, disattiva la meccanica.',
     },
     steps: {
       on: 'nessun bottino dai caduti: attivazione',
@@ -442,7 +446,7 @@ export const addons = {
   mode: {
     pick: 'scegli una mappa',
     ownRules: 'nessuna: le regole proprie di questa mappa',
-    waits: "Scegli prima la mappa di cui questa è una modalità; la scelta attiva l'aggiunta.",
+    waits: 'Scegli prima la mappa di cui questa è una modalità; la scelta attiva la meccanica.',
     needsMaps: "Il gioco non ha un'altra mappa di cui questa possa essere una modalità.",
     sections: { mode: 'Modalità' },
     sectionNotes: {

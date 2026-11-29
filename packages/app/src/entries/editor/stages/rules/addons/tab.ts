@@ -1,5 +1,6 @@
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, touchesScope } from '@open-northland/editor/model';
+import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -18,6 +19,9 @@ import './addons.css';
 /** The add-ons a map switches on, in the order the tab lists them. */
 const ADDONS = ['siege', 'gearSchedule', 'heroes', 'deathDrops', 'demobilizedStart', 'mode'] as const;
 export type Addon = (typeof ADDONS)[number];
+/** The add-ons the editor shows but keeps as the map holds them: the siege's design is to change, and a
+ *  siege written now would not fit it. */
+const LOCKED: ReadonlySet<Addon> = new Set(['siege']);
 
 export interface AddonsTabDeps {
   readonly words: EditorMessages['rules']['addons'];
@@ -38,7 +42,7 @@ export interface AddonsTabDeps {
   readonly subMaps: HTMLElement;
 }
 
-/** The Dodatki tab: the list of add-ons in the left column, the chosen one's form in the right. */
+/** The Mechaniki tab: the list of add-ons in the left column, the chosen one's form in the right. */
 export interface AddonsTab {
   readonly list: HTMLElement;
   readonly detail: HTMLElement;
@@ -96,12 +100,15 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
     const note = element('small', '');
     write(note, words.kinds[addon].note);
     const state = element('span', 'editor-addons__state');
+    const stateText = element('span', '');
+    if (LOCKED.has(addon)) state.append(element('span', '', GLYPH.lock));
+    state.append(stateText);
     control.append(mark, name, note, state);
     control.addEventListener('click', () => choose(addon));
     const item = element('li', '');
     item.append(control);
     rows.append(item);
-    return { addon, control, mark, state };
+    return { addon, control, mark, state: stateText };
   });
   const keyboardFocused = keyboardFocusWithin(rows);
   rows.addEventListener('keydown', (event) => {
@@ -156,7 +163,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
       setAttribute(control, 'aria-current', String(current));
       setAttribute(control, 'tabindex', current ? '0' : '-1');
       setAttribute(mark, 'data-on', String(text !== words.stateOff));
-      write(state, text);
+      write(state, LOCKED.has(addon) ? words.lockedState : text);
     }
     formOf(chosen);
     for (const [addon, form] of forms) {

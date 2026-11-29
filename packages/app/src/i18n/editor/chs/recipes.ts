@@ -269,8 +269,6 @@ export const recipes = {
     byItselfText: '由电脑控制的玩家无需任何规则就会进攻。在“玩家”阶段设置即可。',
     timed: '在设定的时间进攻。',
     timedText: '这些现成规则就是做这个的。请在下面设置。',
-    siege: '以兵力不断增长的长期围城进攻。',
-    siegeText: '“附加功能”标签页中的“围城”就是做这个的。',
     attacker: '谁进攻',
     tribe: '部队的民族',
     troops: '哪些部队',

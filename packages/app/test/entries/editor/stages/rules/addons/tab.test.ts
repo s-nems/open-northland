@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 
-import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { commitScriptEdit, setSiegeNumber } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../../../../editor/test/fixtures/map.js';
+import { modulesScript } from '../../../../../../../editor/test/fixtures/modules.js';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { siegeScript } from '../../../../../../../editor/test/fixtures/siege.js';
+import { isDisabled } from '../../../../../../src/hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../../src/i18n/index.js';
 import {
   click,
@@ -15,6 +17,7 @@ import {
   notes,
   openAddons,
   settle,
+  shownForm,
   switchOf,
   tabs,
   type,
@@ -22,14 +25,18 @@ import {
 } from '../../../../../support/addons-tab.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../../support/keyboard-focus.js';
 
+/** „Dostawy uzbrojenia w czasie”, the form the shared behaviour of the forms is tried on. */
+const GEAR = 1;
 const siegeOf = (model: MapModel) => model.main.script.modules.siege;
-const open = (script: ScriptDocument) => openAddons(script);
+const open = (script: ScriptDocument, addon = 0) => openAddons(script, addon);
 
 useAddonsPage();
 
-describe('the Dodatki tab', () => {
-  it('lists the add-ons with their state and opens the siege form beside them', async () => {
+describe('the Mechaniki tab', () => {
+  it('names the tab and lists the mechanics with their state, the siege locked beside its form', async () => {
     const { words } = await open(siegeScript());
+    expect(tabs().at(-1)?.textContent).toBe('Mechaniki');
+    expect(document.querySelector('.editor-addons__list')?.getAttribute('aria-label')).toBe('Mechaniki');
     const rows = [...document.querySelectorAll('.editor-addons__row')];
     expect(rows.map((row) => row.querySelector('b')?.textContent)).toEqual([
       'Oblężenie',
@@ -39,14 +46,15 @@ describe('the Dodatki tab', () => {
       'Start bez wojska',
       'Tryb tej mapy',
     ]);
-    expect(rows[0]?.querySelector('.editor-addons__state')?.textContent).toBe('włączone · ataki: 2');
+    expect(rows[0]?.querySelector('.editor-addons__state')?.textContent).toBe('zablokowane');
+    expect(rows[0]?.querySelector('.editor-addons__state svg')).not.toBeNull();
     expect(rows[0]?.querySelector('.editor-addons__mark')?.getAttribute('data-on')).toBe('true');
     expect(document.querySelector('.editor-addon__title')?.textContent).toBe(words.kinds.siege.name);
     expect(input('guardBase').value).toBe('100');
     expect(input('launches.1.atSeconds').value).toBe('1:00:00');
   });
 
-  it('walks the add-ons with the arrows once the keyboard put the focus there, each beside its form', async () => {
+  it('walks the mechanics with the arrows once the keyboard put the focus there, each beside its form', async () => {
     const { words } = await open(siegeScript());
     const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-addons__row')];
     focusArrivesBy('keyboard');
@@ -71,58 +79,76 @@ describe('the Dodatki tab', () => {
     expect(rows().at(-1)?.getAttribute('aria-current')).toBe('true');
   });
 
-  it('switches a new siege on as one undo step with its points marked to set, and off with a toast', async () => {
-    const { model, history, words, toasts } = await open(rulesScript());
-    expect(switchOf().getAttribute('aria-checked')).toBe('false');
-    expect(input('guardBase').disabled).toBe(true);
+  it("shows a map's siege unchangeable under its note: no control enabled, and nothing typed or pressed edits it", async () => {
+    const { model, history, words } = await open(siegeScript());
+    const [siege, strings] = [siegeOf(model), model.main.strings];
+    const form = shownForm();
+    expect(form.querySelector('.editor-addon__locked')?.textContent).toBe(words.siege.frozen);
+    // A pick's options stand in its list, which a disabled pick does not open.
+    const enabled = [
+      ...form.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button:not([role="option"])'),
+    ].filter((node) => !node.disabled && !isDisabled(node) && node.closest('[hidden]') === null);
+    expect(enabled.map((node) => node.getAttribute('data-key') ?? node.className)).toEqual([]);
     click(switchOf());
-    expect(siegeOf(model)?.stronghold.seat).toBe(2);
-    expect(history.nextUndo?.name.key).toBe('rules.addons.siege.steps.on');
-    expect(input('guardBase').disabled).toBe(false);
-    const unset = () =>
-      [...document.querySelectorAll('.editor-addon__point[data-unset="true"] input')].map((node) =>
-        node.getAttribute('data-key'),
-      );
-    expect(unset()).toEqual(['keepPoint.x', 'keepPoint.y', 'targets.0.march.x', 'targets.0.march.y']);
-    type('keepPoint.x', '3');
-    expect(unset()).toEqual(['targets.0.march.x', 'targets.0.march.y']);
-    click(switchOf());
-    expect(toasts).toEqual([formatMessage(words.form.offToast, { name: words.kinds.siege.name })]);
-    history.undo();
-    history.undo();
-    expect(siegeOf(model)).toBeUndefined();
-    expect(switchOf().getAttribute('aria-checked')).toBe('false');
-  });
-
-  it('keeps the values of a siege switched off for the session, and writes them when it is on again', async () => {
-    const { model } = await open(siegeScript());
     type('guardBase', '75');
-    click(switchOf());
-    expect(siegeOf(model)).toBeUndefined();
-    expect(input('guardBase').value).toBe('75');
-    click(switchOf());
-    expect(siegeOf(model)?.guard.base).toBe(75);
+    type('launches.0.atSeconds', '10:00');
+    type('attackNotice.title', 'Nowy');
+    click(control<HTMLButtonElement>('part.porters'));
+    expect(siegeOf(model)).toBe(siege);
+    expect(model.main.strings).toBe(strings);
+    expect(history.nextUndo).toBeNull();
+    expect(notes()).toEqual([]);
   });
 
-  it('says it cut a value to its bound, what form it reads, and takes a pasted point', async () => {
-    const { model, words } = await open(siegeScript());
-    type('guardBase', '9999');
-    expect(siegeOf(model)?.guard.base).toBe(2000);
-    expect(notes()).toEqual([formatMessage(words.form.input.clamped, { value: '2000' })]);
-    type('guardBase', '12, 40');
-    expect(input('guardBase').value).toBe('2000');
+  it('keeps a map without a siege from switching one on, its form only the note', async () => {
+    const { model, history, words } = await open(rulesScript());
+    expect(switchOf().getAttribute('aria-checked')).toBe('false');
+    expect(isDisabled(switchOf())).toBe(true);
+    click(switchOf());
+    expect(siegeOf(model)).toBeUndefined();
+    expect(history.nextUndo).toBeNull();
+    expect(shownForm().querySelector('.editor-addon__locked')?.textContent).toBe(words.siege.frozen);
+    expect(shownForm().querySelectorAll('input')).toHaveLength(0);
+  });
+
+  it('follows the siege as another stage or an undo changes it, and stops at dispose', async () => {
+    const { model, history, stage } = await open(siegeScript());
+    const field = input('guardBase');
+    commitScriptEdit(model, history, setSiegeNumber(model.main.script, 'guardBase', 120));
+    expect(field.value).toBe('120');
+    stage.dispose();
+    commitScriptEdit(model, history, setSiegeNumber(model.main.script, 'guardBase', 130));
+    expect(field.value).toBe('120');
+  });
+
+  it('keeps the values of a schedule switched off for the session, says so, and writes them when it is on again', async () => {
+    const { model, words, toasts } = await open(modulesScript(), GEAR);
+    type('steps.1.grants.0.chancePct', '75');
+    click(switchOf());
+    expect(model.main.script.modules.gearSchedule).toBeUndefined();
+    expect(toasts).toEqual([formatMessage(words.form.offToast, { name: words.kinds.gearSchedule.name })]);
+    expect(input('steps.1.grants.0.chancePct').value).toBe('75');
+    click(switchOf());
+    expect(model.main.script.modules.gearSchedule?.steps[1]?.grants[0]?.chancePct).toBe(75);
+  });
+
+  it('says it cut a value to its bound and what form it reads', async () => {
+    const { model, words } = await open(modulesScript(), GEAR);
+    type('steps.1.grants.0.chancePct', '9999');
+    expect(model.main.script.modules.gearSchedule?.steps[1]?.grants[0]?.chancePct).toBe(100);
+    expect(notes()).toEqual([formatMessage(words.form.input.clamped, { value: '100' })]);
+    type('steps.1.grants.0.chancePct', '12, 40');
+    expect(input('steps.1.grants.0.chancePct').value).toBe('100');
     expect(notes()).toEqual([words.form.input.number]);
-    type('keepPoint.x', '2, 3');
-    expect(siegeOf(model)?.stronghold).toMatchObject({ x: 2, y: 3 });
   });
 
   it('keeps a note through the leave that said it, and lets it go when the author leaves the field again', async () => {
-    const { words } = await open(siegeScript());
-    const field = input('guardBase');
+    const { words } = await open(modulesScript(), GEAR);
+    const field = input('steps.1.grants.0.chancePct');
     field.focus();
-    type('guardBase', '9999');
+    type('steps.1.grants.0.chancePct', '9999');
     field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    expect(notes()).toEqual([formatMessage(words.form.input.clamped, { value: '2000' })]);
+    expect(notes()).toEqual([formatMessage(words.form.input.clamped, { value: '100' })]);
     await settle();
     field.focus();
     field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
@@ -130,21 +156,21 @@ describe('the Dodatki tab', () => {
   });
 
   it('puts back what the map holds on the first Esc and leaves the field for the form on the next', async () => {
-    await open(siegeScript());
-    const field = input('guardBase');
+    await open(modulesScript(), GEAR);
+    const field = input('steps.1.grants.0.chancePct');
     field.focus();
-    field.value = '50';
+    field.value = '20';
     const pressEsc = () =>
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     pressEsc();
-    expect(field.value).toBe('100');
+    expect(field.value).toBe('50');
     expect(document.activeElement).toBe(field);
     pressEsc();
-    expect(document.activeElement).toBe(document.querySelector('.editor-addon'));
+    expect(document.activeElement).toBe(shownForm());
   });
 
   it('keeps the bulk selection of the rule list when Esc leaves a field of the form', async () => {
-    await open(siegeScript());
+    await open(modulesScript(), GEAR);
     const [rules] = tabs();
     if (rules === undefined) throw new Error('no Reguły tab');
     click(rules);
@@ -154,114 +180,31 @@ describe('the Dodatki tab', () => {
     expect(picked()).toBe(2);
     const addons = tabs().at(-1);
     if (addons !== undefined) click(addons);
-    input('guardBase').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    input('steps.1.grants.0.chancePct').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
     click(rules);
     expect(picked()).toBe(2);
   });
 
-  it('names the attack whose time another would take, and shows again what the map holds', async () => {
-    const { model, words } = await open(siegeScript());
-    type('launches.0.atSeconds', '1:00:00');
-    expect(notes()).toEqual([formatMessage(words.siege.refusals.sameTime, { n: 2, time: '1:00:00' })]);
-    expect(input('launches.0.atSeconds').value).toBe('30:00');
-    expect(siegeOf(model)?.attacks.launches.map((launch) => launch.atSeconds)).toEqual([1800, 3600]);
-  });
-
-  it('takes the focus along with a retimed attack to the row it moved to', async () => {
-    await open(siegeScript());
-    type('launches.0.atSeconds', '70:00');
-    // Tab after the change lands in the next field of the row the attack left.
-    input('launches.0.landMen').focus();
-    await settle();
-    expect(document.activeElement?.getAttribute('data-key')).toBe('launches.1.landMen');
-    expect(input('launches.1.atSeconds').value).toBe('1:10:00');
-    expect(
-      document.querySelector('[data-row="launches.1"]')?.classList.contains('editor-addon__row--moved'),
-    ).toBe(true);
-  });
-
-  it('hands a new row its first field and keeps the focus on a control drawn anew', async () => {
-    await open(siegeScript());
-    click(control<HTMLButtonElement>('launches.add'));
-    expect(document.activeElement?.getAttribute('data-key')).toBe('launches.2.atSeconds');
-    control<HTMLButtonElement>('waves.1.delete').focus();
-    click(control<HTMLButtonElement>('waves.1.delete'));
-    expect(document.activeElement?.getAttribute('data-key')).toBe('waves.add');
-  });
-
-  it('says in the picker which part a seat swaps with, and after the pick what was swapped', async () => {
-    const { model, words } = await open(siegeScript());
-    const options = [
-      ...document.querySelectorAll('[data-key="strongholdSeat"] ~ [role="listbox"] [role="option"]'),
-    ];
-    const labelOf = (seat: number) =>
-      options
-        .map((option) => option.querySelector('.on-res-select-option-label')?.textContent ?? '')
-        .find((label) => label.startsWith(`gracz ${seat} `)) ?? '';
-    const pick = options.find((option) => option.textContent?.startsWith('gracz 3 '));
-    if (!(pick instanceof HTMLButtonElement)) throw new Error('no seat 3 to pick');
-    expect(pick.textContent).toContain(formatMessage(words.siege.swapWith, { role: 'napastnik 1' }));
-    const [stronghold, raider] = [labelOf(5), labelOf(3)];
-    click(pick);
-    expect(siegeOf(model)?.stronghold.seat).toBe(3);
-    expect(siegeOf(model)?.attacks.targets[0]?.raider).toBe(5);
-    expect(notes()).toEqual([
-      formatMessage(words.siege.swapped, {
-        first: raider,
-        firstRole: 'twierdza',
-        second: stronghold,
-        secondRole: 'napastnik 1',
-      }),
-    ]);
-  });
-
-  it("refuses a seat swap an imported siege's seats cannot take, beside the field", async () => {
-    const script = siegeScript();
-    const siege = script.modules.siege;
-    if (siege === undefined) throw new Error('no fixture siege');
-    // An imported siege may target its own stronghold seat: the swap would make a raider a target.
-    const imported = ScriptSchema.parse({
-      ...script,
-      modules: { siege: { ...siege, stronghold: { ...siege.stronghold, seat: 0 } } },
-    });
-    const { words } = await open(imported);
-    const pick = [
-      ...document.querySelectorAll('[data-key="strongholdSeat"] ~ [role="listbox"] [role="option"]'),
-    ].find((option) => option.textContent?.startsWith('gracz 3 '));
-    if (pick === undefined) throw new Error('no seat 3 to pick');
-    click(pick);
-    expect(notes()).toEqual([words.siege.refusals.roles]);
+  it('names the delivery whose time another would take, and shows again what the map holds', async () => {
+    const { model, words } = await open(modulesScript(), GEAR);
+    type('steps.0.atSeconds', '1:45:00');
+    expect(notes()).toEqual([formatMessage(words.gearSchedule.refusals.sameTime, { n: 2, time: '1:45:00' })]);
+    expect(input('steps.0.atSeconds').value).toBe('1:00:00');
+    expect(model.main.script.modules.gearSchedule?.steps.map((step) => step.atSeconds)).toEqual([3600, 6300]);
   });
 
   it('warns while a written notice title is emptied, before it goes', async () => {
-    const { words } = await open(siegeScript());
-    const title = input('attackNotice.title');
+    const { words } = await open(modulesScript(), GEAR);
+    const title = input('steps.0.notice.title');
     title.value = '';
     title.dispatchEvent(new Event('input'));
     expect(notes()).toEqual([words.form.notice.emptied]);
   });
-
-  it('offers the Players stage while the map has too few players for a siege', async () => {
-    const script = rulesScript();
-    const { stages } = await open({ ...script, seats: script.seats.slice(0, 2) });
-    const players = [...document.querySelectorAll<HTMLButtonElement>('.editor-addon__needs button')];
-    expect(players).toHaveLength(1);
-    players[0]?.click();
-    expect(stages).toEqual(['players']);
-  });
-
-  it('draws the form only for changes of the siege, its texts or the players, and stops at dispose', async () => {
-    const { model, history, stage } = await open(siegeScript());
-    const field = input('guardBase');
-    commitScriptEdit(model, history, setSiegeNumber(model.main.script, 'guardBase', 120));
-    expect(field.value).toBe('120');
-    stage.dispose();
-    commitScriptEdit(model, history, setSiegeNumber(model.main.script, 'guardBase', 130));
-    expect(field.value).toBe('120');
-  });
 });
 
-describe('the Dodatki tab of a sub-map', () => {
+describe('the Mechaniki tab of a sub-map', () => {
   /** „Bez łupów po poległych”, which switches on without players. */
   const DROPS = 3;
 

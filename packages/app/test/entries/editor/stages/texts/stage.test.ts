@@ -70,7 +70,7 @@ describe('the Texts stage', () => {
       '#1 „Powitanie”Imię postaci · i jeszcze 1 miejsce',
       '#1 „Powitanie”Cel misji',
       '#2 „Stary cel”Cel misji · reguła pominięta w grze',
-      'Dodatki: Dostawy uzbrojenia w czasieTytuł komunikatu',
+      'Mechaniki: Dostawy uzbrojenia w czasieTytuł komunikatu',
     ]);
     const links = [...document.querySelectorAll('.editor-texts__link:not([hidden])')];
     click(links[1] as Element);
@@ -100,7 +100,7 @@ describe('the Texts stage', () => {
         .find((row) => row.querySelector('.editor-texts__where')?.textContent?.startsWith(where))
         ?.querySelector('.editor-texts__link:not([hidden])');
     click(link('Grupa nr 200') as Element);
-    click(link('Dodatki') as Element);
+    click(link('Mechaniki') as Element);
     expect(openedThings).toEqual([
       { kind: 'group', group: 'g1' },
       { kind: 'addon', addon: 'gearSchedule' },
@@ -339,7 +339,7 @@ describe('the Texts stage', () => {
     const search = document.querySelector('.editor-texts__search input') as HTMLInputElement;
     search.value = 'bron';
     search.dispatchEvent(new Event('input'));
-    expect(places()).toEqual(['Dodatki: Dostawy uzbrojenia w czasieTytuł komunikatu']);
+    expect(places()).toEqual(['Mechaniki: Dostawy uzbrojenia w czasieTytuł komunikatu']);
     key(search, { key: 'Escape' });
     expect(places()).toHaveLength(8);
   });

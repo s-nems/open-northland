@@ -261,8 +261,6 @@ export const recipes = {
     byItselfText: 'Gracz sterowany przez Komputer atakuje bez żadnych reguł. Ustawisz to w etapie Gracze.',
     timed: 'O ustalonej porze.',
     timedText: 'To robią te gotowe reguły. Ustaw je poniżej.',
-    siege: 'Długim oblężeniem z rosnącymi siłami.',
-    siegeText: 'Do tego jest dodatek „Oblężenie” w zakładce Dodatki.',
     attacker: 'Kto atakuje',
     tribe: 'Plemię wojska',
     troops: 'Jakie wojsko',

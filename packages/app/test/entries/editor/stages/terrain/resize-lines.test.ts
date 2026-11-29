@@ -81,7 +81,7 @@ describe('the lines of a resize', () => {
       'punkt Plaża: używa go 1 reguła (#3), jej pole zostanie puste',
       'punkt Plaża: wskazuje go 1 pole planu komputera, zostanie puste',
       'obszar Wioska: żadna reguła go nie używa',
-      'oblężenie: wyłączy się, bo jego twierdza albo każdy cel leży w uciętej części',
+      'oblężenie: wyłączy się, bo jego twierdza albo każdy cel leży w uciętej części, a na razie nie da się go włączyć z powrotem',
       'bohaterowie: 2',
       '3 przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
       'obszary pogody przycięte do nowej mapy: 1',

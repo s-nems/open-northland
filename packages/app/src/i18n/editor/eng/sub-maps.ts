@@ -1,7 +1,7 @@
 /** `one` for the count 1, `many` for every other; English has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
 
-/** Sub-maps: the switch on the top bar, their list under the add-ons, adding and deleting one. */
+/** Sub-maps: the switch on the top bar, their list under the mechanics, adding and deleting one. */
 export const subMaps = {
   main: 'Main map',
   switchTip: 'This map has sub-maps. Choose here which one you edit.',

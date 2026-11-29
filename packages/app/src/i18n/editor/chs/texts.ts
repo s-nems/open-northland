@@ -457,9 +457,9 @@ export const texts = {
     group: '群组“{label}”',
     groupNumber: '群组 {number} 号',
     addons: {
-      siege: '附加功能：围城',
-      gearSchedule: '附加功能：定时装备补给',
-      heroes: '附加功能：英雄',
+      siege: '机制：围城',
+      gearSchedule: '机制：定时装备补给',
+      heroes: '机制：英雄',
     },
     page: '简报“{label}”',
     map: '地图',

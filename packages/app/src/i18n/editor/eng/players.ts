@@ -56,18 +56,19 @@ export const players = {
       "Other players' computer plans name it in {count} lines. They stay and name a player the map lacks; the game loads the map all the same.",
     ),
     modules: {
-      siegeOff: 'The add-on “{name}” switches off: this player holds its stronghold or is its last target.',
+      siegeOff:
+        'The mechanic “{name}” switches off: this player holds its stronghold or is its last target. For now it cannot be switched back on; only undo brings it back.',
       siege: counted(
-        'The add-on “{name}” loses {count} target in which this player attacks or is attacked.',
-        'The add-on “{name}” loses {count} targets in which this player attacks or is attacked.',
+        'The mechanic “{name}” loses {count} target in which this player attacks or is attacked.',
+        'The mechanic “{name}” loses {count} targets in which this player attacks or is attacked.',
       ),
-      gearSchedule: 'The add-on “{name}” no longer delivers gear to this player.',
+      gearSchedule: 'The mechanic “{name}” no longer delivers gear to this player.',
       heroes: counted(
-        'The add-on “{name}” loses {count} character of this player.',
-        'The add-on “{name}” loses {count} characters of this player.',
+        'The mechanic “{name}” loses {count} character of this player.',
+        'The mechanic “{name}” loses {count} characters of this player.',
       ),
-      deathDrops: 'The add-on “{name}” no longer applies to this player.',
-      off: 'The add-on “{name}” switches off: without this player nobody is left in it.',
+      deathDrops: 'The mechanic “{name}” no longer applies to this player.',
+      off: 'The mechanic “{name}” switches off: without this player nobody is left in it.',
     },
     lastPerson:
       'No player a person can take is left on the map: the game will not load it until you add one.',

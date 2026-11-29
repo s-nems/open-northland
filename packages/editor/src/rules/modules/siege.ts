@@ -12,7 +12,7 @@ import {
   switchModule,
 } from './module.js';
 
-// The siege of a map's modules (the „Oblężenie” form of the Dodatki tab); the game's map escalation
+// The siege of a map's modules (the „Oblężenie” form of the Mechaniki tab); the game's map escalation
 // plays it. Each edit keeps the module valid for the format.
 
 export type Siege = ModuleOf<'siege'>;
