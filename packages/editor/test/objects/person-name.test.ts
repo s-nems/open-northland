@@ -1,0 +1,75 @@
+import type { ScriptDocument } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { commitDocumentEdit, createHistory, type History } from '../../src/history/index.js';
+import { type MapModel, openMapModel } from '../../src/model/index.js';
+import {
+  type PersonNameEdit,
+  personName,
+  removePersonName,
+  setPersonName,
+} from '../../src/objects/person-name.js';
+import { openedFixture } from '../fixtures/map.js';
+
+const STEP = { key: 'objects.properties.steps.name', params: {} };
+
+function commit(model: MapModel, history: History, edit: PersonNameEdit): void {
+  expect(edit.refused).toBeNull();
+  commitDocumentEdit(model, history, { stage: 'objects', subMap: null, step: STEP, swaps: edit.swaps });
+}
+
+/** The fixture's model with its main script made by `edit`. */
+function modelWith(edit: (script: ScriptDocument) => ScriptDocument): MapModel {
+  const model = openMapModel(openedFixture().map);
+  model.setDocument(null, 'script', edit(model.main.script), ['units', 'rules']);
+  return model;
+}
+
+describe('a placed person’s name', () => {
+  it('gives a person without a group one of his own, and taking the name away leaves the map as it was', () => {
+    const model = openMapModel(openedFixture().map);
+    const [script, strings] = [model.main.script, model.main.strings];
+    const history = createHistory();
+    commit(model, history, setPersonName(model, null, 'u1', '  Bjarni '));
+    const name = personName(model.main.script, 'u1');
+    if (name?.kind !== 'named') throw new Error('u1 is named');
+    expect(model.main.strings.texts[name.text]).toEqual({ pol: 'Bjarni' });
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ group: name.group });
+    // The other person keeps no name.
+    expect(personName(model.main.script, 'u2')).toEqual({ kind: 'unnamed', group: null });
+
+    commit(model, history, setPersonName(model, null, 'u1', 'Bjarni Mocny'));
+    expect(model.main.strings.texts[name.text]).toEqual({ pol: 'Bjarni Mocny' });
+
+    commit(model, history, removePersonName(model, null, 'u1'));
+    expect(model.main.script).toEqual(script);
+    expect(model.main.strings).toEqual(strings);
+  });
+
+  it('names only the first person carrying his group’s number, as the game does', () => {
+    const model = modelWith((script) => ({
+      ...script,
+      groups: [{ id: 'g1', kind: 'people', number: 1 }],
+      units: script.units.map((unit) => ({ ...unit, group: 'g1' }) as ScriptDocument['units'][number]),
+    }));
+    expect(personName(model.main.script, 'u1')).toEqual({ kind: 'unnamed', group: 'g1' });
+    expect(personName(model.main.script, 'u2')).toEqual({ kind: 'second', group: 'g1', first: 'u1' });
+    expect(setPersonName(model, null, 'u2', 'Olaf').swaps).toEqual([]);
+  });
+
+  it('keeps a text another group shares and a group the rules name when the name goes', () => {
+    const model = modelWith((script) => ({
+      ...script,
+      groups: [
+        { id: 'g1', kind: 'people', number: 1, name: 't1', label: 'Wodzowie' },
+        { id: 'g2', kind: 'people', number: 2, name: 't1' },
+      ],
+      units: script.units.map(
+        (unit) => ({ ...unit, group: unit.id === 'u1' ? 'g1' : 'g2' }) as ScriptDocument['units'][number],
+      ),
+    }));
+    commit(model, createHistory(), removePersonName(model, null, 'u1'));
+    expect(model.main.script.groups[0]).toEqual({ id: 'g1', kind: 'people', number: 1, label: 'Wodzowie' });
+    expect(model.main.strings.texts.t1).toEqual({ pol: 'Witaj' });
+    expect(personName(model.main.script, 'u2')).toEqual({ kind: 'named', group: 'g2', text: 't1' });
+  });
+});

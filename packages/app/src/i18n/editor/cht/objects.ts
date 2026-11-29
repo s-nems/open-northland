@@ -714,6 +714,21 @@ export const objects = {
     erasesSame: '移除同一類別的物件',
   },
   properties: {
+    identity: {
+      title: 'Identity',
+      name: 'Name ({language})',
+      nameTip:
+        "The name the game shows for this person. You write it in the map's main language; add the other languages in Texts and files. His group holds the name: without one he gets his own.",
+      noName: 'no name',
+      removeName: 'Remove the name',
+      removeNameTip: 'Removes the name in every language. The person stays on the map.',
+      second:
+        "The game gives his group's name only to the group's first person on the map: {first}. This person cannot have a name.",
+      missing: 'Not translated: {languages}.',
+      joint: ', ',
+      translate: 'Translations in Texts and files',
+      groupsFull: 'The map already holds as many groups as it can, and a name needs a group.',
+    },
     kinds: {
       building: '建築',
       person: '人',
@@ -960,6 +975,7 @@ export const objects = {
       notShared: '{slots}：並非每個選取者都能攜帶。',
     },
     steps: {
+      name: 'name: {kind}',
       owner: '擁有者：{kind}',
       level: '等級：{kind}',
       job: '職業：{kind}',

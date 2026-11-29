@@ -120,6 +120,15 @@ export {
   sharedBody,
 } from './person-fields.js';
 export {
+  nameShares,
+  ownName,
+  type PersonName,
+  type PersonNameEdit,
+  personName,
+  removePersonName,
+  setPersonName,
+} from './person-name.js';
+export {
   DENSITY,
   type HerdSowing,
   herdSowing,

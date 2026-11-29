@@ -291,6 +291,7 @@ async function openedStage(
     openPlayers: () => {},
     openGroup: (id) => seen.opened.push(id),
     openRule: (id) => seen.opened.push(id),
+    openText: (text) => seen.opened.push(text),
     clipboard,
   });
   document.body.append(stage.element);

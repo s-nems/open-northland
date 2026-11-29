@@ -1,4 +1,4 @@
-import type { GroundTable, GroupId, RuleId, Seat } from '@open-northland/data/map-format';
+import type { GroundTable, GroupId, RuleId, Seat, TextId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -165,6 +165,8 @@ export interface ObjectsStageDeps {
   readonly openGroup: (id: GroupId) => void;
   /** Open rule `id` in Reguły, leaving the way back here. */
   readonly openRule: (id: RuleId) => void;
+  /** Open text `text`'s row in Teksty i pliki, leaving the way back here. */
+  readonly openText: (text: TextId) => void;
   /** The objects copied, which outlives the open map. */
   readonly clipboard: ObjectClipboard;
   /** Whether a popover or a dialog holds the keys. */
@@ -509,6 +511,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     clothing: deps.clothing,
     openGroup: (id, at) => selectBlock.openGroup(id, at),
     move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
+    openText: deps.openText,
   });
   const owned = ownedUnits.names;
   options.element.append(ownedUnits.placingKit.element);

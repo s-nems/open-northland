@@ -29,6 +29,7 @@ import { clothingSection } from './clothing.js';
 import type { Crew } from './crew.js';
 import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
 import { experienceSection } from './experience.js';
+import { type IdentityDeps, identitySection } from './identity.js';
 import type { OwnedNames } from './names.js';
 import type { PeopleLinks } from './people-links.js';
 import type { OwnedPlacing } from './placing.js';
@@ -56,10 +57,11 @@ export type UnitStep =
   | 'experience'
   | 'hitpoints'
   | 'scale'
-  | 'behaviour';
+  | 'behaviour'
+  | 'name';
 
 /** What the properties read and do. */
-export interface OwnedPropertiesDeps {
+export interface OwnedPropertiesDeps extends Omit<IdentityDeps, 'words' | 'scope' | 'names'> {
   readonly words: EditorMessages;
   /** The main map or the sub-map the view shows, whose units it edits. */
   readonly scope: MapScopeModel;
@@ -112,7 +114,7 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
 
 /**
  * The inspector of one building, person, vehicle or signpost: the header with its picture, name, kind
- * and owner, then its sections in the order an author thinks of them: „Podstawy”, a person's „Cechy”, „Wygląd”,
+ * and owner, then its sections in the order an author thinks of them: a person's „Tożsamość”, „Podstawy”, a person's „Cechy”, „Wygląd”,
  * „Doświadczenie”, „Zachowanie” and „Wyposażenie”, a person's „Dom i praca” or a building's people, a building's „Zapasy w budynku” and
  * „Oferty handlowe”, a vehicle's „Ładunek”, and „Skrypty”; and the line „Z mapy: …” naming what the unit keeps that no field
  * edits. Each edit is one undo step; a refused one says why beside its control.
@@ -129,6 +131,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   const notices = new Map<string, string>();
   let shown: OwnedUnit | null = null;
   let drawnScript: ScriptDocument | null = null;
+  let drawnStrings: object | null = null;
   /** Set while the properties are drawn: a control the drawing takes away commits as it loses the
    *  keyboard, and the drawing its edit asks for waits until this one is done. */
   let drawing = false;
@@ -188,6 +191,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   };
   /** The sections in the order the inspector lays them; a kind of unit shows those that answer it. */
   const sections: readonly Section<OwnedUnit>[] = [
+    identitySection(deps, notes),
     basicsSection(deps, notes),
     traits,
     clothingSection(deps),
@@ -247,7 +251,10 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     const unit = shown;
     setHidden(root, unit === null);
     if (unit === null) return;
-    if (!keep) drawnScript = scope.script;
+    if (!keep) {
+      drawnScript = scope.script;
+      drawnStrings = scope.strings;
+    }
     const key = focusedKey(root);
     frame.lay(header(unit), [
       ...inspectorSections(
@@ -262,10 +269,11 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   return {
     element: root,
     show(unit) {
-      const script = scope.script;
+      const { script, strings } = scope;
       // An edit clears what the edits before it said.
-      if (script !== drawnScript) notices.clear();
-      if (unit === shown && script === drawnScript) return;
+      const edited = script !== drawnScript || strings !== drawnStrings;
+      if (edited) notices.clear();
+      if (unit === shown && !edited) return;
       shown = unit;
       draw();
     },

@@ -1,7 +1,8 @@
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextId, UnitId } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { OwnedUnit } from '@open-northland/editor/objects';
+import { mapTexts } from '@open-northland/editor/texts';
 import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -67,6 +68,8 @@ export interface OwnedUnitsDeps {
   readonly openGroup: OwnedPropertiesDeps['openGroup'];
   /** A unit's typed „Pozycja”, which moves it as a drag of it does. */
   readonly move: OwnedPropertiesDeps['move'];
+  /** Open text `text`'s row in Teksty i pliki, leaving the way back here. */
+  readonly openText: (text: TextId) => void;
 }
 
 /** The catalogue's kinds of the units a seat owns: of each playable people the buildings it raises, the
@@ -153,6 +156,14 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     });
     if (placed.length > 0) map.units.hold(placed);
   };
+  const commitSwaps: OwnedPropertiesDeps['commitSwaps'] = (swaps, step, unit) =>
+    commitDocumentEdit(model, deps.history, {
+      stage: 'objects',
+      subMap: scope.subMap,
+      step: { key: `objects.properties.steps.${step}`, params: { kind: names.unitName(unit) } },
+      swaps,
+    });
+  const texts = mapTexts(model);
   const links = createPeopleLinks({ words: deps.words, scope, choices, names, placing, map, commit });
   const crew = createCrew({ words: deps.words, scope, choices, names, map, commit, select: deps.select });
   // A crew's pick takes the map's click as a link's does.
@@ -186,6 +197,10 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     owners: deps.owners,
     houseLevels: content.houseLevels,
     commit,
+    model,
+    commitSwaps,
+    languages: () => texts.languages(),
+    openText: deps.openText,
     links: deps.links,
     clothing: deps.clothing,
     openGroup: deps.openGroup,

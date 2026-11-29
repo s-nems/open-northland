@@ -729,6 +729,21 @@ export const objects = {
     erasesSame: 'usuwa obiekty tej samej kategorii',
   },
   properties: {
+    identity: {
+      title: 'Tożsamość',
+      name: 'Imię ({language})',
+      nameTip:
+        'Imię, które gra pokazuje przy tym człowieku. Piszesz je w głównym języku mapy, inne języki dopiszesz w etapie Teksty i pliki. Imię trzyma jego grupa: bez grupy dostanie własną.',
+      noName: 'bez imienia',
+      removeName: 'Usuń imię',
+      removeNameTip: 'Usuwa imię we wszystkich językach. Człowiek zostaje na mapie.',
+      second:
+        'Imię jego grupy gra daje tylko pierwszemu z niej na mapie: {first}. Ten człowiek imienia mieć nie może.',
+      missing: 'Brak tłumaczenia: {languages}.',
+      joint: ', ',
+      translate: 'Tłumaczenia w etapie Teksty i pliki',
+      groupsFull: 'Mapa ma już najwięcej grup, ile może, a imię potrzebuje grupy.',
+    },
     kinds: {
       building: 'budynek',
       person: 'człowiek',
@@ -977,6 +992,7 @@ export const objects = {
       notShared: '{slots}: nie każdy z zaznaczonych może to nosić.',
     },
     steps: {
+      name: 'imię: {kind}',
       owner: 'właściciel: {kind}',
       level: 'poziom: {kind}',
       job: 'zawód: {kind}',

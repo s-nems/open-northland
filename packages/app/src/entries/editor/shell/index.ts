@@ -658,6 +658,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       rules.select(id);
       trailBack('objects', words.objects.select.linkTrail, () => objects.returned());
     },
+    openText(text) {
+      openStage('texts');
+      texts.openText(deps.scope.subMap, text);
+      trailBack('objects', words.objects.select.linkTrail, () => objects.returned());
+    },
     clipboard: deps.objectClipboard,
     map: {
       canvas: deps.canvas,

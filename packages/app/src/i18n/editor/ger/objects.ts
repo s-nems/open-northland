@@ -743,6 +743,21 @@ export const objects = {
     erasesSame: 'entfernt Objekte derselben Kategorie',
   },
   properties: {
+    identity: {
+      title: 'Identity',
+      name: 'Name ({language})',
+      nameTip:
+        "The name the game shows for this person. You write it in the map's main language; add the other languages in Texts and files. His group holds the name: without one he gets his own.",
+      noName: 'no name',
+      removeName: 'Remove the name',
+      removeNameTip: 'Removes the name in every language. The person stays on the map.',
+      second:
+        "The game gives his group's name only to the group's first person on the map: {first}. This person cannot have a name.",
+      missing: 'Not translated: {languages}.',
+      joint: ', ',
+      translate: 'Translations in Texts and files',
+      groupsFull: 'The map already holds as many groups as it can, and a name needs a group.',
+    },
     kinds: {
       building: 'Gebäude',
       person: 'Mensch',
@@ -994,6 +1009,7 @@ export const objects = {
       notShared: '{slots}: Nicht jeder Gewählte darf das tragen.',
     },
     steps: {
+      name: 'name: {kind}',
       owner: 'Besitzer: {kind}',
       level: 'Stufe: {kind}',
       job: 'Beruf: {kind}',
