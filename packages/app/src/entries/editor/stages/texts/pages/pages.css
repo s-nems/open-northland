@@ -59,7 +59,7 @@
 }
 .on-hud .editor-pages__row {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 1px 10px;
   width: 100%;
@@ -80,14 +80,6 @@
   background: #efd28f2e;
   box-shadow: inset 4px 0 var(--bronze-hi);
 }
-/* A page's corner folded down: the mark of a briefing page. */
-.on-hud .editor-pages__mark {
-  grid-row: span 2;
-  width: 12px;
-  height: 15px;
-  border: 2px solid #f6ecd4;
-  border-radius: 1px 5px 1px 1px;
-}
 /* Two lines, so a name that ends with the rule showing the page still reads; the tip holds it whole. */
 .on-hud .editor-pages__name {
   display: -webkit-box;
@@ -101,7 +93,7 @@
 }
 /* The rule that shows a page whose own label says little, on a line of its own. */
 .on-hud .editor-pages__where {
-  grid-column: 2;
+  grid-column: 1;
   color: var(--text-hi);
   font-size: 12.5px;
   overflow-wrap: anywhere;
@@ -120,13 +112,13 @@
   margin: 0;
 }
 .on-hud .editor-pages__state {
-  grid-column: 2;
+  grid-column: 1;
   color: var(--text);
   font-size: 12.5px;
 }
 .on-hud .editor-pages__rules {
   grid-row: 1 / span 2;
-  grid-column: 3;
+  grid-column: 2;
   color: var(--text);
   font-size: 12.5px;
   white-space: nowrap;
@@ -144,6 +136,11 @@
   scrollbar-width: thin;
 }
 .on-hud .editor-pages__page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.on-hud .editor-pages__sides {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -155,7 +152,7 @@
   max-width: 900px;
 }
 .on-hud .editor-pages__head {
-  /* The page's name and „Podgląd obok” stay in reach while a long form scrolls under them. */
+  /* The page's name and the book-beside button stay in reach while a long form scrolls under them. */
   position: sticky;
   top: -12px;
   z-index: 1;
@@ -166,13 +163,10 @@
   background: var(--deep);
 }
 .on-hud .editor-pages__namenote {
-  margin: 2px 0 8px 30px;
+  margin: 2px 0 8px;
 }
 .on-hud .editor-pages__namenote[data-refused="true"] {
   color: #ffc9b8;
-}
-.on-hud .editor-pages__head .editor-pages__mark {
-  flex: none;
 }
 .on-hud .editor-pages__name-field {
   flex: 1;
@@ -220,6 +214,13 @@
   border-left: 3px solid var(--bronze-hi);
   background: #0003;
   color: var(--text-hi);
+}
+/* An icon alone, square at the editor's least target. */
+.on-hud .editor-pages__jump {
+  flex-shrink: 0;
+  min-width: var(--editor-min-target);
+  min-height: var(--editor-min-target);
+  padding: 2px 7px;
 }
 .on-hud .editor-pages__uses {
   display: flex;
@@ -396,7 +397,7 @@
   color: #ffb3a5;
 }
 
-/* „Podgląd obok”: the book takes the list's place, so a narrow window shows it beside the form. */
+/* The book-beside button pressed: the book takes the list's place, so a narrow window shows it beside the form. */
 .on-hud .editor-pages[data-preview="beside"] {
   grid-template-columns: minmax(0, 1fr);
 }

@@ -12,6 +12,7 @@ import {
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { showStored } from '../../../shell/stored-text.js';
 import { createFieldPair, type PairView, textField } from '../field-pair.js';
 import { createFileSlot, type FileSlot, type FileSlotView } from '../files/slot.js';
@@ -79,7 +80,10 @@ export interface PageEditorEvents {
 }
 
 export interface PageEditor {
+  /** The name, the texts and the files of the page. */
   readonly element: HTMLElement;
+  /** The rules that show the page, which the tab places under the preview. */
+  readonly usedBy: HTMLElement;
   show(view: PageEditorView): void;
   /** Put the keyboard in the name, its words selected. */
   focusName(): void;
@@ -99,10 +103,10 @@ export interface PageEditor {
   focusFile(language: Language | null, from: 'near' | 'afar'): boolean;
   /** Put the keyboard on the refusal beside that slot. */
   focusRefusal(language: Language | null): void;
-  /** Offer „Podgląd obok” beside the name while the preview stands under the form, pressed while it
+  /** Offer the book-beside button by the name while the preview stands under the form, pressed while it
    *  stands beside it in place of the page list. */
   offerPreview(offered: boolean, beside: boolean): void;
-  /** Put the keyboard on „Podgląd obok”. */
+  /** Put the keyboard on the book-beside button. */
   focusPreview(): void;
 }
 
@@ -111,7 +115,8 @@ export interface PageEditor {
  * the editor its title and text beside their translations, the slot of its picture and a recording
  * slot per shown language; for a converted page the note that it keeps its own layout, a field per
  * paragraph beside its translation, with a mark where a picture, a view of the map or a recording
- * stands, and „Zastąp stroną edytora”; then the rules that show it. A field commits when it is left.
+ * stands, and „Zastąp stroną edytora”. The rules that show the page stand apart, in `usedBy`. A field
+ * commits when it is left.
  */
 export function createPageEditor(
   words: TextsWords,
@@ -135,7 +140,6 @@ export function createPageEditor(
 
   let shown: PageEditorView | null = null;
   const head = element('header', 'editor-pages__head');
-  const mark = element('i', 'editor-pages__mark');
   // Under the name, what it is for; after an emptied name, that a page needs one. A line rather than a
   // tip, which would cover the title's language tag beneath.
   const nameNote = note(own.nameTip);
@@ -162,12 +166,12 @@ export function createPageEditor(
   write(remove, own.delete);
   setTip(remove, own.deleteTip);
   remove.addEventListener('click', () => events.delete());
-  const jump = button('on-button editor-pages__jump');
-  write(jump, own.previewJump);
+  const jump = button('on-button editor-pages__jump', SHELL_GLYPH.bookBeside);
+  setAttribute(jump, 'aria-label', own.previewJump);
   setTip(jump, own.previewJumpTip);
   jump.addEventListener('click', () => events.preview());
   setHidden(jump, true);
-  head.append(mark, name, jump, remove);
+  head.append(name, jump, remove);
 
   const pair = (part: PagePart, caption: string, rows: number | null, max: number | null) =>
     createFieldPair({
@@ -232,7 +236,10 @@ export function createPageEditor(
 
   const uses = element('ul', 'editor-pages__uses');
   const usesNone = note(own.usesNone);
-  root.append(head, nameNote, made, converted.element, heading(own.uses), uses, usesNone);
+  // The rules that show the page stand under the preview, so the form leads straight into the book.
+  const usedBy = element('section', 'editor-pages__usedby');
+  usedBy.append(heading(own.uses), uses, usesNone);
+  root.append(head, nameNote, made, converted.element);
 
   /** Each rule's link, kept while the page shows it, so a commit never replaces a link being pressed. */
   const links = new Map<string, { readonly item: HTMLElement; readonly link: HTMLButtonElement }>();
@@ -262,6 +269,7 @@ export function createPageEditor(
 
   return {
     element: root,
+    usedBy,
     show(view) {
       if (shown?.label !== view.label) sayName(false);
       shown = view;
@@ -283,7 +291,7 @@ export function createPageEditor(
     offerPreview(offered, beside) {
       setHidden(jump, !offered);
       setAttribute(jump, 'aria-pressed', String(beside));
-      write(jump, beside ? own.previewList : own.previewJump);
+      setTip(jump, beside ? own.previewList : own.previewJumpTip);
     },
     focusText(part, language) {
       (part === 'title' ? title : body).focus(language);

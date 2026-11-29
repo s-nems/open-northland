@@ -166,6 +166,15 @@ export function buttonNamed(name: string): HTMLButtonElement {
   return found;
 }
 
+/** The language bar's chip of the optional language named `name`. */
+export function languageChip(name: string): HTMLElement {
+  const found = [...document.querySelectorAll<HTMLElement>('.editor-texts__lang-main')].find(
+    (chip) => chip.querySelector('b')?.textContent === name,
+  );
+  if (found === undefined) throw new Error(`no language chip ${name}`);
+  return found;
+}
+
 /** The model tells the stage a change after the step, in a microtask. */
 export const settled = () => Promise.resolve();
 

@@ -106,7 +106,7 @@ export function createPageList(words: PagesWords, events: PageListEvents): PageL
     const where = element('small', 'editor-pages__where editor-maptext');
     const state = element('small', 'editor-pages__state');
     const rules = element('span', 'editor-pages__rules');
-    pick.append(element('i', 'editor-pages__mark'), name, where, state, rules);
+    pick.append(name, where, state, rules);
     pick.addEventListener('click', () => events.pick(key));
     item.append(pick);
     const made = { item, pick, name, where, state, rules };

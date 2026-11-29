@@ -144,8 +144,8 @@ export interface TextsStage {
   /** Open text `text` of the main map (null) or sub-map `subMap` in „Teksty reguł”, the keyboard on
    *  its row in the second language shown, else in the required one. */
   openText(subMap: SubMapId | null, text: TextId): void;
-  /** Open „Teksty reguł” on the texts `language` misses, the keyboard on the first of them, as the
-   *  language's chip does. */
+  /** Open „Teksty reguł” on the texts `language` misses, that language beside the required one, the
+   *  keyboard on the first of them. */
   showMissing(language: Language): void;
   /** Open „Mapa”, the keyboard on the description in the required language. */
   openDescription(): void;
@@ -175,9 +175,9 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   /** The tab last drawn, whose recording stops when another one opens. */
   let drawnTab: TextsTab = tab;
   let filter: TableFilter = 'rules';
-  /** The second column, a view choice of the session. */
+  /** The one optional language shown beside the required one, whatever the tab; a view choice of the
+   *  session, none at the start. */
   let beside: Language | null = null;
-  let besideChosen = false;
   /** Languages the author added that no text carries yet; they last for the session. */
   const added = new Set<Language>();
   let search = '';
@@ -232,20 +232,9 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   // ---------- the frame: language bar, tabs, panels ----------
   const root = element('div', 'editor-texts');
   const bar = createLanguageBar(own, names, deps.frame, {
-    pick(language, byKeyboard) {
-      // A language that misses only paragraphs of converted pages: the first of them opens.
-      if (texts.missingCount(language) === 0 && missingIn(language).length > 0) {
-        openMissingParagraph(language);
-        return;
-      }
-      const off = tab === 'ruleTexts' && filter === 'missing' && beside === language;
-      filter = off ? 'rules' : 'missing';
-      beside = language;
-      besideChosen = true;
-      tab = 'ruleTexts';
-      clearSearch();
+    pick(language) {
+      beside = beside === language ? null : language;
       relist();
-      if (byKeyboard && !off) tableView.focusFirstMissing();
     },
     remove: askToRemove,
     add(language) {
@@ -260,7 +249,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       };
       added.add(language);
       beside = language;
-      besideChosen = true;
       history.record(
         sessionChange(
           step,
@@ -269,12 +257,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         ),
       );
       render();
-    },
-    beside(language) {
-      beside = language;
-      besideChosen = true;
-      if (language === null && filter === 'missing') filter = 'rules';
-      relist();
     },
   });
   const tabs = createTabRow(TEXTS_TABS, own.tabs, own.tabsLabel, (next) => {
@@ -527,10 +509,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   /** The text an undo or redo changed, in the language it changed in: the map's name or description on
    *  „Mapa”, a record's cell in „Teksty reguł”. */
   function showChanged({ place, language }: TextChange): void {
-    if (language !== required() && optional().includes(language)) {
-      beside = language;
-      besideChosen = true;
-    }
+    if (language !== required() && optional().includes(language)) beside = language;
     if (place.kind === 'title' || place.kind === 'description') {
       tab = 'map';
       render();
@@ -643,7 +622,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     const [first] = missingIn(language);
     if (first === undefined) return;
     beside = language;
-    besideChosen = true;
     tab = 'pages';
     render();
     pages.revealParagraph(first.place, language, first.block);
@@ -660,8 +638,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         // A paragraph of a converted page emptied in the language shows the player nothing.
         missing: texts.missingCount(language) + missingIn(language).length,
       })),
-      pressed: tab === 'ruleTexts' && filter === 'missing' ? beside : null,
-      beside,
+      pressed: beside,
       free: LANGUAGES.filter((language) => language !== main && !others.includes(language)),
     };
   }
@@ -722,7 +699,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     drawnTab = tab;
     const others = optional();
     if (beside !== null && !others.includes(beside)) beside = null;
-    if (!besideChosen && beside === null) beside = others[0] ?? null;
     if (filter === 'missing' && beside === null) filter = 'rules';
     const main = required();
     const other = beside;
@@ -839,7 +815,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     showMissing(language) {
       filter = 'missing';
       beside = language;
-      besideChosen = true;
       tab = 'ruleTexts';
       clearSearch();
       relist();

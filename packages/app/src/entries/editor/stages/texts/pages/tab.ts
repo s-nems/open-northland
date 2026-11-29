@@ -182,6 +182,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   let selected: string | null = null;
   /** The language the preview reads, a view choice of the session. */
   let previewLanguage: Language | null = null;
+  /** The bar's second language the preview last turned to: a new one turns the book to it. */
+  let previewFor: Language | null = null;
   let rows: readonly PageRow[] = [];
   let dialog: EditorDialog | null = null;
   /** What the list's search reads, a view choice of the session. */
@@ -326,7 +328,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     },
     { media: deps.files.media, pictureUrl },
   );
-  page.append(editor.element, book.element);
+  // The book stays in view beside a long form only as far as the form goes, never over the rules.
+  const sides = element('div', 'editor-pages__sides');
+  sides.append(editor.element, book.element);
+  page.append(sides, editor.usedBy);
   const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => placePreview());
   sized?.observe(root);
   const empty = element('div', 'editor-pages__empty');
@@ -336,7 +341,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   const current = (): PageRow | undefined => rows.find((row) => row.key === selected);
   /** The preview stands beside the form in place of the page list, a view choice of the session. */
   let besidePreview = false;
-  /** Says where the preview stands, and offers „Podgląd obok” while the window is too narrow for the
+  /** Says where the preview stands, and offers the book-beside button while the window is too narrow for the
    *  list, the form and the book side by side. */
   function placePreview(): void {
     root.dataset.preview = besidePreview ? 'beside' : 'under';
@@ -357,8 +362,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   let typingTimer: ReturnType<typeof setTimeout> | null = null;
   /** The pages the list's search found when its words last changed; null while it reads nothing. */
   let found: ReadonlySet<string> | null = null;
-  /** Esc in a field that holds nothing typed: the keyboard goes to the page's row, or to „Podgląd
-   *  obok” while the list is away. */
+  /** Esc in a field that holds nothing typed: the keyboard goes to the page's row, or to the
+   *  book-beside button while the list is away. */
   function leaveField(): void {
     if (besidePreview) editor.focusPreview();
     else list.focusCurrent();
@@ -608,6 +613,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   function bookView(row: PageRow): PageBookView {
     const main = required();
     const beside = deps.beside();
+    if (beside !== previewFor) {
+      previewFor = beside;
+      previewLanguage = beside ?? main;
+    }
     if (previewLanguage !== main && previewLanguage !== beside) previewLanguage = main;
     const shown = previewLanguage ?? main;
     const scope = scopeOf(model, row.subMap);

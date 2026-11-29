@@ -9,19 +9,10 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import {
-  type DropdownChoice,
-  type DropdownHandle,
-  dropdownControl,
-} from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { paintMark } from '../../shell/marks.js';
 import { createPopover, type Popover } from '../../shell/popover.js';
-
-/** The select's choice of no second column. */
-const ALONE = 'alone';
-type BesideChoice = Language | typeof ALONE;
 
 /** An optional language of the map and the texts it misses. */
 export interface LanguageChip {
@@ -33,19 +24,17 @@ export interface LanguageBarView {
   readonly required: Language;
   /** In registry order. */
   readonly optional: readonly LanguageChip[];
-  /** The language whose missing texts the table lists. */
+  /** The one optional language shown beside the required one, which is always on. */
   readonly pressed: Language | null;
-  readonly beside: Language | null;
   /** The game's languages the map does not hold yet. */
   readonly free: readonly Language[];
 }
 
 export interface LanguageBarEvents {
-  /** A chip pressed: its missing texts, or off again; `byKeyboard` when Enter or Space pressed it. */
-  pick(language: Language, byKeyboard: boolean): void;
+  /** A chip pressed: its language beside the required one in place of any other, or off again. */
+  pick(language: Language): void;
   remove(language: Language): void;
   add(language: Language): void;
-  beside(language: Language | null): void;
 }
 
 export interface LanguageBar {
@@ -73,11 +62,11 @@ const CHIP_WALK: Readonly<Record<string, (at: number, count: number) => number>>
 };
 
 /**
- * The language bar: the required language, one chip per optional language with
- * its missing count and a remove button, „Dodaj język” with the game's languages the map lacks,
- * „Pokaż obok” and the fallback line. Language names are the game's own, each in its own language.
- * The chips are one tab stop: the arrows, Home and End walk them, and Delete removes the one the
- * keyboard is on.
+ * The language bar: the required language, always pressed, one chip per optional language with its
+ * missing count and a remove button, „Dodaj język” with the game's languages the map lacks, and the
+ * fallback line. At most one optional chip is pressed: its language shows beside the required one.
+ * Language names are the game's own, each in its own language. The chips are one tab stop: the
+ * arrows, Home and End walk them, and Delete removes the one the keyboard is on.
  */
 export function createLanguageBar(
   words: EditorMessages['texts'],
@@ -90,7 +79,10 @@ export function createLanguageBar(
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', bar.label);
   const chips = element('div', 'editor-texts__langs');
-  const required = element('span', 'editor-texts__lang editor-texts__lang--required');
+  // Pressed for good: a press leaves it on.
+  const required = button('editor-texts__lang editor-texts__lang--required');
+  setAttribute(required, 'aria-pressed', 'true');
+  setDisabled(required, true);
   const requiredName = element('b', '');
   const requiredWord = element('small', '');
   write(requiredWord, bar.required);
@@ -98,13 +90,9 @@ export function createLanguageBar(
   setTip(required, bar.requiredTip);
   const add = button('on-button', GLYPH.plus);
   add.append(bar.add);
-  const besideLabel = element('label', 'editor-texts__beside');
-  const besideWord = element('span', '');
-  write(besideWord, bar.beside);
-  let besideSelect: DropdownHandle<BesideChoice> | null = null;
   const fallback = element('p', 'editor-note editor-texts__fallback');
   chips.append(required, add);
-  root.append(chips, besideLabel, fallback);
+  root.append(chips, fallback);
 
   // Made on its first use: the frame it keeps inside stands once the shell is built.
   let addPopover: Popover | null = null;
@@ -147,8 +135,7 @@ export function createLanguageBar(
     const mark = element('span', 'editor-mark');
     const word = element('small', '');
     main.append(name, mark, word);
-    // A press by the keyboard is a click with no pointer detail.
-    main.addEventListener('click', (event) => events.pick(language, event.detail === 0));
+    main.addEventListener('click', () => events.pick(language));
     const remove = button('editor-texts__lang-remove', GLYPH.close);
     remove.setAttribute('aria-label', formatMessage(bar.removeLabel, { language: names[language] }));
     setTip(remove, bar.remove);
@@ -187,11 +174,6 @@ export function createLanguageBar(
     addPopover.toggle();
   });
 
-  const besideEntries = (view: LanguageBarView): DropdownChoice<BesideChoice>[] => [
-    { id: ALONE, label: formatMessage(bar.besideNone, { language: names[view.required] }) },
-    ...view.optional.map(({ language }) => ({ id: language, label: names[language] })),
-  ];
-
   return {
     element: root,
     openPopover: () => (addPopover?.open === true ? addPopover : undefined),
@@ -209,7 +191,7 @@ export function createLanguageBar(
         setAttribute(parts.main, 'aria-pressed', String(pressed));
         paintMark(parts.mark, missing > 0 ? 'warnings' : 'started', String(missing));
         write(parts.word, missing > 0 ? bar.missing : bar.complete);
-        setTip(parts.main, pressed ? bar.hideMissing : bar.showMissing);
+        setTip(parts.main, pressed ? bar.besideOff : bar.besideOn);
         return parts.root;
       });
       const languages = view.optional.map((chip) => chip.language);
@@ -221,22 +203,6 @@ export function createLanguageBar(
       const full = view.free.length === 0;
       setDisabled(add, full);
       setTip(add, full ? bar.allAdded : '');
-      const active = view.beside ?? ALONE;
-      if (besideSelect === null) {
-        besideSelect = dropdownControl({
-          label: bar.beside,
-          className: 'on-res-select',
-          entries: besideEntries(view),
-          active,
-          onPick: (id) => events.beside(id === ALONE ? null : id),
-        });
-        besideSelect.root.classList.add('on-res-field');
-        besideLabel.append(besideWord, besideSelect.root);
-      } else {
-        besideSelect.setEntries(besideEntries(view));
-        besideSelect.setActive(active);
-      }
-      besideSelect.setDisabled(view.optional.length === 0);
       write(fallback, formatMessage(bar.fallback, { inLanguage: words.inLanguage[view.required] }));
     },
     dispose() {

@@ -10,6 +10,7 @@ import {
   click,
   fakeUploads,
   key,
+  languageChip,
   later,
   openTextsStage,
   picture,
@@ -46,10 +47,11 @@ function documents(): MapDocuments {
   return { ...map, main: { ...map.main, script: { ...script, folders: [{ ...first, rules }, ...rest] } } };
 }
 
-/** The Texts stage over {@link documents} on „Odprawy”. */
+/** The Texts stage over {@link documents} on „Odprawy”, English beside Polish. */
 async function open() {
   const opened = await openTextsStage(documents());
   click(tabNamed('Odprawy'));
+  click(languageChip('English'));
   return opened;
 }
 
@@ -548,17 +550,26 @@ describe('the Odprawy tab', () => {
     expect(rows()[2]).toEqual(['Rozmowa z kupcem', 'z przekonwertowanej mapy', '2 reguły']);
   });
 
-  it('shows the page in the mission book in the language picked, a missing text in another', async () => {
-    await open();
+  it('turns the mission book to the language put beside, flips it back, a missing text in another', async () => {
+    await openTextsStage(documents());
+    click(tabNamed('Odprawy'));
     const book = () => document.querySelector('.editor-pages__book');
     const title = () => book()?.querySelector('.on-book__title')?.textContent;
     const prose = () => book()?.querySelector('.on-book__p')?.textContent;
+    const flip = (name: string) =>
+      [...document.querySelectorAll('.editor-pages__previewhead button')].find(
+        (button) => button.textContent === name,
+      );
+    const switcher = () => document.querySelector('.editor-pages__previewhead .on-segmented');
     expect([title(), prose()]).toEqual(['Wstęp', 'Eryk przybił do brzegu.']);
-    const english = [...document.querySelectorAll('.editor-pages__previewhead button')].find(
-      (button) => button.textContent === 'English',
-    );
-    click(english as Element);
+    expect(switcher()?.hasAttribute('hidden')).toBe(true);
+    click(languageChip('English'));
     expect([title(), prose()]).toEqual(['Introduction', 'Eryk przybił do brzegu.']);
+    expect(switcher()?.hasAttribute('hidden')).toBe(false);
+    click(flip('Polski') as Element);
+    expect(title()).toBe('Wstęp');
+    click(flip('English') as Element);
+    expect(title()).toBe('Introduction');
     const notes = () =>
       [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
     // The session holds no bytes of the fixture's files.
@@ -629,6 +640,7 @@ describe('the slots of a page`s files', () => {
     const uploads = fakeUploads();
     const opened = await openTextsStage(map, uploads.converter);
     click(tabNamed('Odprawy'));
+    click(languageChip('English'));
     return { ...opened, answers: uploads.answers };
   }
 

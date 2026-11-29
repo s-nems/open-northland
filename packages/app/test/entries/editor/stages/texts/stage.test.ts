@@ -11,6 +11,7 @@ import {
   buttonNamed,
   click,
   key,
+  languageChip,
   NO_UPLOADS,
   openTextsStage,
   settled,
@@ -19,11 +20,13 @@ import {
   tabNamed,
 } from '../../../../support/texts-stage.js';
 
-/** The Texts stage over the texts fixture, whose English misses 8 texts, on „Teksty reguł”. */
+/** The Texts stage over the texts fixture, whose English misses 8 texts, on „Teksty reguł” with
+ *  English beside Polish. */
 async function open(kind: MetaDocument['kind'] = 'scenario') {
   const { map } = textsFixture();
   const opened = await openTextsStage({ ...map, meta: { ...map.meta, kind } });
   click(tabNamed('Teksty reguł'));
+  click(languageChip('English'));
   return opened;
 }
 
@@ -178,6 +181,7 @@ describe('the Texts stage', () => {
     const before = Number(/\d+/.exec(german()?.textContent ?? '')?.[0]);
     click(tabNamed('Teksty reguł'));
     click(german() as Element);
+    click(buttonNamed('Tylko brakujące'));
     expect(document.querySelector('.editor-texts__pagesline')?.textContent).toContain(
       '1 akapit odpraw czeka na tłumaczenie po niemiecku.',
     );
@@ -209,20 +213,49 @@ describe('the Texts stage', () => {
     expect(document.querySelector('dialog')?.textContent).toContain('Deutsch');
   });
 
-  it('opens the missing texts of a language from its chip, the count the same as the list', async () => {
+  it('shows the required language always and at most one more beside it, the open tab staying', async () => {
+    const { model } = await open();
+    const strings = model.main.strings;
+    const texts = { ...strings.texts, t1: { ...strings.texts.t1, ger: 'Baue eine Siedlung' } };
+    model.setDocument(null, 'strings', { ...strings, texts }, ['texts']);
+    await settled();
+    const pressed = () =>
+      [...document.querySelectorAll('.editor-texts__langs [aria-pressed="true"] b')].map(
+        (name) => name.textContent,
+      );
+    const heads = () =>
+      [...document.querySelectorAll('.editor-texts__headcell')].map((head) => head.textContent);
+    expect(pressed()).toEqual(['Polski', 'English']);
+    click(tabNamed('Odprawy'));
+    click(languageChip('Deutsch'));
+    expect(pressed()).toEqual(['Polski', 'Deutsch']);
+    expect(tabNamed('Odprawy').getAttribute('aria-selected')).toBe('true');
+    click(languageChip('Deutsch'));
+    expect(pressed()).toEqual(['Polski']);
+    click(document.querySelector('.editor-texts__lang--required') as Element);
+    expect(pressed()).toEqual(['Polski']);
+    expect(tabNamed('Odprawy').getAttribute('aria-selected')).toBe('true');
+    click(tabNamed('Teksty reguł'));
+    expect(heads()).toEqual(['Gdzie', 'Polski wymagany']);
+    click(languageChip('English'));
+    expect(heads()).toEqual(['Gdzie', 'Polski wymagany', 'English']);
+    click(tabNamed('Mapa'));
+    click(tabNamed('Teksty reguł'));
+    expect(pressed()).toEqual(['Polski', 'English']);
+  });
+
+  it('lists the texts the language beside misses under „Tylko brakujące”, the count the same as the list', async () => {
     await open();
-    expect(chip()?.textContent).toBe('English8brakuje');
-    click(chip() as Element);
+    click(buttonNamed('Tylko brakujące'));
     expect(countLine()).toBe('Brakuje 8 tekstów po angielsku, w tym 5 poza regułami.');
     expect(places()).toHaveLength(8);
     click(chip() as Element);
-    expect(places()).toHaveLength(8);
     expect(countLine()).toBe('8 tekstów reguł i graczy.');
   });
 
   it('commits a cell as one undo step and keeps its row in the missing list', async () => {
     const { model, history } = await open();
-    click(chip() as Element);
+    click(buttonNamed('Tylko brakujące'));
     commit(cell('Gracz 1', 'eng'), ' Franks ');
     expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie', eng: 'Franks' });
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.translation', params: {} });
@@ -281,7 +314,7 @@ describe('the Texts stage', () => {
     await open();
     const stops = () => [...document.querySelectorAll<HTMLElement>('.editor-texts__rows [tabindex="0"]')];
     expect(stops()).toEqual([cell('Gracz 0', 'pol')]);
-    click(chip() as Element);
+    click(buttonNamed('Tylko brakujące'));
     expect(stops()).toHaveLength(1);
     expect(stops()[0]?.closest('[data-missing]')).not.toBeNull();
   });

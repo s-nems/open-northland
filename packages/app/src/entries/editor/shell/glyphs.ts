@@ -21,6 +21,9 @@ export const SHELL_GLYPH = {
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M4 12h12M12 8l4 4-4 4"/></svg>',
   restore:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M16 12H4M8 8l-4 4 4 4"/></svg>',
+  /* A column of form lines beside an open book: the preview stands beside the fields. */
+  bookBeside:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M2 5h6v14H2ZM4 9h2M4 12h2M4 15h2M10 7c2.5-1 4.5-1 6 .7v11c-1.5-1.7-3.5-1.7-6-.7ZM22 7c-2.5-1-4.5-1-6 .7v11c1.5-1.7 3.5-1.7 6-.7Z"/></svg>',
   /* A cog with eight teeth round its hub. */
   gear: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.2-1.1 2.4 2.4-1.1 2.2.9 1.7 2.4.5v3.4l-2.4.5-.9 1.7 1.1 2.2-2.4 2.4-2.2-1.1-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.2 1.1-2.4-2.4 1.1-2.2-.9-1.7L3 13.7v-3.4l2.4-.5.9-1.7-1.1-2.2 2.4-2.4 2.2 1.1 1.7-.9Z"/><circle cx="12" cy="12" r="3"/></svg>',
 } as const;
