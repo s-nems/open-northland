@@ -38,6 +38,7 @@ export const help = {
     pick: 'preleva dalla mappa cosa dipingere',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Posiziona: singolo, a pennello',
+    squad: 'Place with a person: a squad in ranks',
     catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'variante successiva, precedente',
     frame: 'seleziona un rettangolo, sposta la selezione',

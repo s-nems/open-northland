@@ -5,7 +5,8 @@ import {
   type Seat,
   type UnitId,
 } from '@open-northland/data/map-format';
-import { freeId, type IdRefusal } from '../model/index.js';
+import { MILITARY_ROW_SPACING } from '@open-northland/sim';
+import { freeId, freeIds, type IdRefusal } from '../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../players/kits.js';
 import { nodesWithin, placeShapes, type StartGround, type StartNode } from '../players/placing.js';
 import { type Start, startOf } from '../players/start-units.js';
@@ -89,6 +90,53 @@ export function unitsNear(units: readonly Unit[]): UnitsNear {
       for (let x = column - 1; x <= column + 1; x++) near.push(...(squares.get(keyOf(x, y)) ?? []));
     return near;
   };
+}
+
+/** A person to place, its id and node not yet given. */
+export type NewPerson = Extract<NewOwnedUnit, { readonly kind: 'person' }>;
+
+/**
+ * The nodes of a fill dragged from node `from` to node `to`: ranks across the rectangle between them, a
+ * person on every node of a rank and the ranks as far apart as a group of fighters stands in the game
+ * ({@link MILITARY_ROW_SPACING} node rows, so every rank has the same half-node shift). The rank of `from`
+ * comes first, and each rank from `from`'s side.
+ */
+export function formationCells(from: StartNode, to: StartNode): StartNode[] {
+  const across = to.hx >= from.hx ? 1 : -1;
+  const down = to.hy >= from.hy ? MILITARY_ROW_SPACING : -MILITARY_ROW_SPACING;
+  const files = Math.abs(to.hx - from.hx) + 1;
+  const ranks = Math.floor(Math.abs(to.hy - from.hy) / MILITARY_ROW_SPACING) + 1;
+  const cells: StartNode[] = [];
+  for (let rank = 0; rank < ranks; rank++)
+    for (let file = 0; file < files; file++)
+      cells.push({ hx: from.hx + file * across, hy: from.hy + rank * down });
+  return cells;
+}
+
+/**
+ * `script` with a person like `person` on each of `cells` under new ids, in their order, as one edit; or
+ * why not: the ids ran out, or the script would hold more units than the format takes. The cells are nodes
+ * of their own, each one {@link ownedRefusal} lets the person stand on: a person stands on his node alone
+ * and pushes nobody, so the people of one fill never stand in each other's way. Its cost is a pass over
+ * the units.
+ */
+export function placePeople(
+  script: ScriptDocument,
+  person: NewPerson,
+  cells: readonly StartNode[],
+): { readonly script: ScriptDocument; readonly placed: readonly Unit[] } | OwnedRefused {
+  if (script.units.length + cells.length > MAX_LONG_LIST_ENTRIES) return { refused: 'unitsFull' };
+  const ids = freeIds(
+    'u',
+    script.units.map((unit) => unit.id),
+    cells.length,
+  );
+  if (ids === null) return { refused: 'noFreeId' };
+  const placed = cells.flatMap((at, index) => {
+    const id = ids[index];
+    return id === undefined ? [] : [{ ...person, id, hx: at.hx, hy: at.hy }];
+  });
+  return { script: { ...script, units: [...script.units, ...placed] }, placed };
 }
 
 /** A seat's start and the nodes of its surroundings, as `hy * width + hx`, which a unit placed there joins. */

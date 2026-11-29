@@ -149,6 +149,7 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
       rows: [
         { keys: inputs.catalogue, does: does.catalogue },
         { keys: both(letter(SINGLE_LETTER), letter(BRUSH_LETTER)), does: does.place },
+        { keys: inputs.drag, does: does.squad },
         { keys: objectKey('erase'), does: words.objects.tools.erase },
         { keys: both(VARIANT_KEY, plus(SHIFT, VARIANT_KEY)), does: does.variant },
       ],

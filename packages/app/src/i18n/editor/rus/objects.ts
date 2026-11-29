@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Клавиша: {key}. Esc возвращает сюда с любого инструмента.',
     place: 'Поставить',
     placeTip:
-      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A drag lays people as a whole squad, in ranks. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Клавиши: {single} по одному, {brush} кистью',
     erase: 'Ластик',
     eraseTip: 'Убирает объекты под кистью. Почву не трогает.',
@@ -132,7 +132,8 @@ export const objects = {
     cancelled: 'Стирание прервано, ничего не убрано.',
   },
   scatter: {
-    ownedOff: 'Здания и людей ставят только по одному.',
+    ownedOff: 'Buildings, vehicles and signposts are placed singly only.',
+    peopleOff: 'People are placed singly or as a whole squad: drag over the map.',
     landOff: 'Кисть сеет только на суше, а это стоит только на воде: ставь его по одному.',
     herds: { one: '{count} стадо', few: '{count} стада', many: '{count} стад' },
     presets: {
@@ -667,6 +668,7 @@ export const objects = {
     places: 'ставит: {kind}',
     refused: 'ничего не ставит: {reason}',
     takes: 'берёт вид',
+    squad: 'drag: lays a squad in ranks',
     variants: 'следующий или предыдущий вариант',
     selects: 'выделяет',
     deselects: 'снимает выделение',
@@ -887,6 +889,7 @@ export const objects = {
     jumpTrail: 'Открыт этап «Объекты»',
     linkTrail: 'Из свойств объекта',
   },
+  squad: '{count} × {kind}',
   picked: 'Взято с карты: {kind}.',
   nothingToPick: 'Здесь нет объекта, который можно взять.',
   notOffered: 'Вида «{kind}» нет в каталоге, поэтому его нельзя поставить.',
@@ -894,6 +897,7 @@ export const objects = {
     scatter: 'рассыпание: {preset} ({count})',
     place: 'установка: {kind}',
     herd: 'стадо: {kind} ({count})',
+    squad: 'squad: {kind} ({count})',
     shoal: 'косяк рыбы ({count})',
     erase: 'удаление объектов ({count})',
     paste: 'вставка объектов ({count})',

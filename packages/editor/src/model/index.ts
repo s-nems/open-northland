@@ -3,7 +3,7 @@ export type { AssetFiles } from './asset-files.js';
 export { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 export { type CellShift, type ModelChange, touchesScope } from './changes.js';
 export { HEAP_BYTES_PER_TEXT_CHAR, textChars } from './heap.js';
-export { freeId, freeLabel, type IdRefusal } from './ids.js';
+export { freeId, freeIds, freeLabel, type IdRefusal } from './ids.js';
 export {
   type DocumentRef,
   type EditedDocument,

@@ -38,6 +38,7 @@ export const help = {
     pick: 'берёт с карты, чем рисовать',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Поставить: по одному, кистью',
+    squad: 'Place with a person: a squad in ranks',
     catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'следующий, предыдущий вариант',
     frame: 'выделяет прямоугольник, двигает выделенное',

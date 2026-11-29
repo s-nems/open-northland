@@ -17,6 +17,7 @@ import {
   type NewOwnedUnit,
   placeAnimals,
   placeLandscapeObject,
+  placePeople,
   placeShoal,
   type ShoalRefusal,
   shoalRefusal,
@@ -34,6 +35,7 @@ import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
 import type { OwnedPlacing } from './owned/placing.js';
+import { squadPlanner } from './owned/squad.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species. */
@@ -100,6 +102,11 @@ export interface PlaceToolDeps {
   readonly putDown: () => void;
 }
 
+/** Whether `entry` is a person's kind, which a drag lays as a squad. */
+const isPerson = (entry: CatalogueEntry): entry is OwnedEntry =>
+  entry.thing === 'owned' && entry.kind === 'person';
+const nodeOf = (at: Tile): LatticeNode => ({ hx: at.col, hy: at.row });
+
 /** The key the mouse line names for taking a kind, as the keyboard prints it. */
 const ALT_KEY = 'Alt';
 
@@ -138,7 +145,8 @@ export interface PlaceTool {
  * also replaces the left button's hint, and a click there places nothing and says why. Alt + click takes
  * the kind, level and owner of the object drawn front-most under the pointer, and while Alt is held the
  * hint says so. The ghost hides over the object just placed until the pointer leaves its node or the
- * history steps.
+ * history steps. A person's press places on the release instead: a drag lays a squad in ranks over the
+ * rectangle it spans, each body marked and their count at the pointer, as one undo step.
  */
 export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const { words, model, scope, map } = deps;
@@ -154,6 +162,9 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   let altHeld = false;
   /** Set from a press that placed until its release, which then places nothing more. */
   let placedOnPress = false;
+  /** A drag laying people in ranks: the node pressed and the one the pointer is on. */
+  let squad: { readonly from: Tile; readonly to: Tile } | null = null;
+  const planSquad = squadPlanner(deps.owned, () => scope.script);
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
@@ -161,12 +172,14 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
     does: words.mouse.takes,
   };
-  // While Alt is held the left button's hint says what Alt + click does already.
-  const tellMouse = (left: string): void =>
+  const squadKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.squad };
+  // While Alt is held the left button's hint says what Alt + click does already; a person's kind says
+  // that a drag lays a squad.
+  const tellMouse = (left: string, person = false): void =>
     map.setMouse({
       left,
       right: words.mouse.erasesSame,
-      keys: altHeld ? deps.keys() : [takeKey, ...deps.keys()],
+      keys: [...(altHeld ? [] : [takeKey]), ...(person ? [squadKey] : []), ...deps.keys()],
     });
 
   /** The nodes the units stand on, read again once the script changed. */
@@ -287,8 +300,13 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         });
     }
     const placesText = formatMessage(words.mouse.places, { kind: placing.entry.label });
+    const person = isPerson(entry);
+    if (squad !== null && entry.thing === 'owned') {
+      drawSquad(squad, entry, placing);
+      return;
+    }
     if (hover === null) {
-      tellMouse(altHeld ? words.mouse.takes : placesText);
+      tellMouse(altHeld ? words.mouse.takes : placesText, person);
       map.ghost(null);
       map.units.hover(null, false);
       return;
@@ -296,7 +314,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const { at, offMap } = hover;
     const reason = offMap ? words.refusals.outsideMap : refusalAt(at, placing);
     const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
-    tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText));
+    tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText), person);
     const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
     if (overPlaced || altHeld || offMap) map.units.hover(null, false);
     if (overPlaced || altHeld) {
@@ -324,6 +342,86 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       refusal: reason,
       note: null,
     });
+  };
+  /** The people a drag from `laid.from` to `laid.to` lays, or why none: the person `placing` names, and
+   *  the nodes the planner lets him stand on. */
+  const squadOf = (laid: NonNullable<typeof squad>, entry: OwnedEntry, placing: Placing) => {
+    const { unit, refusal } = ownedTrial(laid.from, entry, placing);
+    if (unit?.kind !== 'person') return { person: null, cells: [], refusal: refusal ?? words.refusals.taken };
+    const plan = planSquad(unit, nodeOf(laid.from), nodeOf(laid.to));
+    return { person: unit, ...plan };
+  };
+  /** The drag's people as marks on their nodes in the owner's colour, and at the pointer how many of
+   *  which kind it lays, or why none. */
+  const drawSquad = (laid: NonNullable<typeof squad>, entry: OwnedEntry, placing: Placing): void => {
+    const { person, cells, refusal } = squadOf(laid, entry, placing);
+    const text = formatMessage(words.squad, { count: cells.length, kind: entry.label });
+    tellMouse(
+      refusal === null
+        ? formatMessage(words.mouse.places, { kind: text })
+        : formatMessage(words.mouse.refused, { reason: refusal }),
+      true,
+    );
+    map.units.hover(
+      person === null || refusal !== null
+        ? null
+        : cells.map((at) => ({ ...person, id: PREVIEW_UNIT_ID, ...at })),
+      false,
+    );
+    map.ghost({
+      sprite: null,
+      hx: laid.to.col,
+      hy: laid.to.row,
+      others: [],
+      ring: placing.owner === null ? null : map.ownerColour(placing.owner),
+      amount: null,
+      refusal,
+      note: refusal === null ? text : null,
+    });
+  };
+  /** Lay the people of a drag as one undo step, a drag that stayed on its node placing one as a click. */
+  const lay = (laid: NonNullable<typeof squad>): void => {
+    if (laid.from.col === laid.to.col && laid.from.row === laid.to.row) {
+      place(laid.from);
+      return;
+    }
+    const placing = deps.placing(laid.from);
+    const { entry } = placing;
+    if (entry.thing !== 'owned') return;
+    const { person, cells, refusal } = squadOf(laid, entry, placing);
+    if (person === null || refusal !== null) {
+      refused(refusal ?? words.refusals.taken);
+      draw();
+      return;
+    }
+    const laidDown = placePeople(scope.script, person, cells);
+    if ('refused' in laidDown) {
+      refused(deps.owned.refusalText(laidDown, false));
+      draw();
+      return;
+    }
+    ownEdit = true;
+    try {
+      commitDocumentEdit(model, deps.history, {
+        stage: 'objects',
+        subMap: scope.subMap,
+        step: { key: 'objects.steps.squad', params: { kind: entry.label, count: cells.length } },
+        swaps: [
+          {
+            document: 'script',
+            subMap: scope.subMap,
+            base: scope.script,
+            next: laidDown.script,
+            parts: ['units'],
+          },
+        ],
+      });
+    } finally {
+      ownEdit = false;
+    }
+    map.units.hold(laidDown.placed);
+    placedAt = laid.to;
+    draw();
   };
   /** Place what `placing` names at `at`; whether it placed anything. */
   const placeAt = (at: Tile, placing: Placing): boolean => {
@@ -471,17 +569,34 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         dragging(at) {
           placedOnPress = false;
           if (altHeld || hover?.offMap === true) return;
+          // A person's press starts a squad, which the release lays.
+          if (isPerson(deps.placing(at).entry)) {
+            squad = { from: at, to: at };
+            draw();
+            return;
+          }
           place(at);
           placedOnPress = true;
+        },
+        dropped() {
+          squad = null;
+          draw();
         },
         hovering(at, offMap) {
           if (at?.col !== placedAt?.col || at?.row !== placedAt?.row) placedAt = null;
           hover = at === null ? null : { at, offMap };
+          if (squad !== null && at !== null && !offMap) squad = { from: squad.from, to: at };
           draw();
         },
         picked(at, _size, press) {
           const pressPlaced = placedOnPress;
           placedOnPress = false;
+          const laid = squad;
+          squad = null;
+          if (laid !== null && !press.alt) {
+            lay(laid);
+            return;
+          }
           if (pressPlaced) return;
           if (press.alt) take(at, press);
           else if (hover?.offMap === true) refused(words.refusals.outsideMap);
@@ -489,6 +604,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         },
         cancelled() {
           armed = false;
+          squad = null;
           hover = null;
           map.ghost(null);
           map.units.hover(null, false);
@@ -501,6 +617,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     release() {
       if (!armed) return;
       armed = false;
+      squad = null;
       hover = null;
       map.ghost(null);
       map.units.hover(null, false);

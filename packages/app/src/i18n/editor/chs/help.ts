@@ -38,6 +38,7 @@ export const help = {
     pick: '从地图取用要画的内容',
     brush: 'smaller, larger brush, road width, eraser',
     place: '放置：单个，画笔',
+    squad: 'Place with a person: a squad in ranks',
     catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: '下一个、上一个变体',
     frame: '框选矩形，移动所选',

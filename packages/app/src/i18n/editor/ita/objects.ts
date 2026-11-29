@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Tasto: {key}. Esc torna qui da ogni strumento.',
     place: 'Posa',
     placeTip:
-      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A drag lays people as a whole squad, in ranks. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Tasti: {single} uno alla volta, {brush} con il pennello',
     erase: 'Gomma',
     eraseTip: "Toglie gli oggetti sotto il pennello. Il suolo resta com'è.",
@@ -144,7 +144,8 @@ export const objects = {
     cancelled: 'Cancellazione interrotta, non è stato tolto nulla.',
   },
   scatter: {
-    ownedOff: 'Edifici e persone si posano solo uno alla volta.',
+    ownedOff: 'Buildings, vehicles and signposts are placed singly only.',
+    peopleOff: 'People are placed singly or as a whole squad: drag over the map.',
     landOff: "Il pennello semina solo sulla terra, e questo sta solo sull'acqua: posalo uno alla volta.",
     herds: { one: '{count} branco', few: '{count} branchi', many: '{count} branchi' },
     presets: {
@@ -675,6 +676,7 @@ export const objects = {
     places: 'posa: {kind}',
     refused: 'non posa niente: {reason}',
     takes: 'prende il tipo',
+    squad: 'drag: lays a squad in ranks',
     variants: 'variante successiva o precedente',
     selects: 'seleziona',
     deselects: 'deseleziona',
@@ -899,6 +901,7 @@ export const objects = {
     jumpTrail: 'Aperta la fase Oggetti',
     linkTrail: "Dalle proprietà dell'oggetto",
   },
+  squad: '{count} × {kind}',
   picked: 'Preso dalla mappa: {kind}.',
   nothingToPick: "Qui non c'è nessun oggetto da prendere.",
   notOffered: '«{kind}» non è nel catalogo, quindi non si può posare.',
@@ -906,6 +909,7 @@ export const objects = {
     scatter: 'spargimento: {preset} ({count})',
     place: 'posa: {kind}',
     herd: 'branco: {kind} ({count})',
+    squad: 'squad: {kind} ({count})',
     shoal: 'banco di pesci ({count})',
     erase: 'rimozione di oggetti ({count})',
     paste: 'oggetti incollati ({count})',

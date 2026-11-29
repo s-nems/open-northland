@@ -37,6 +37,7 @@ export const help = {
     pick: 'picks what to paint from the map',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Place: singly, with the brush',
+    squad: 'Place with a person: a squad in ranks',
     catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'next, previous variant',
     frame: 'selects a rectangle, moves the selection',

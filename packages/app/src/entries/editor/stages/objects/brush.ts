@@ -52,7 +52,7 @@ export function presetBrush(
 /**
  * The brush of one kind alone, `level` being a herd's size; for the shoal, `fishing`'s. A building, a
  * person, a vehicle or a signpost and a kind that never stands on land are placed singly only: their
- * reason why instead.
+ * reason why instead. A unit stands only where the game's load rules let it, which a sowing does not ask.
  */
 export function kindBrush(
   entry: CatalogueEntry,
@@ -63,7 +63,8 @@ export function kindBrush(
   const { scatter } = words;
   switch (entry.thing) {
     case 'owned':
-      return { refusal: scatter.ownedOff };
+      // People are laid as a squad by a drag of single placing, which keeps the game's ranks.
+      return { refusal: entry.kind === 'person' ? scatter.peopleOff : scatter.ownedOff };
     case 'shoal':
       return fishing;
     case 'herd':

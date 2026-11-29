@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Klawisz: {key}. Z każdego narzędzia wraca tu Esc.',
     place: 'Postaw',
     placeTip:
-      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem. Bierze go też kliknięcie rodzaju w katalogu, a Esc odkłada.',
+      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem. Ludzi przeciągnięciem stawiasz całym oddziałem, w szeregach. Bierze go też kliknięcie rodzaju w katalogu, a Esc odkłada.',
     placeKeys: 'Klawisze: {single} pojedynczo, {brush} pędzlem',
     erase: 'Gumka',
     eraseTip: 'Usuwa obiekty pod pędzlem. Podłoża nie rusza.',
@@ -125,7 +125,8 @@ export const objects = {
     cancelled: 'Usuwanie przerwane, nic nie zniknęło.',
   },
   scatter: {
-    ownedOff: 'Budynki i ludzi stawiasz tylko pojedynczo.',
+    ownedOff: 'Budynki, wehikuły i drogowskazy stawiasz tylko pojedynczo.',
+    peopleOff: 'Ludzi stawiasz pojedynczo albo całym oddziałem: przeciągnij po mapie.',
     landOff: 'Pędzel sieje tylko na lądzie, a to stoi tylko na wodzie: stawiasz to pojedynczo.',
     herds: { one: '{count} stado', few: '{count} stada', many: '{count} stad' },
     presets: {
@@ -659,6 +660,7 @@ export const objects = {
     places: 'stawia: {kind}',
     refused: 'nic nie stawia: {reason}',
     takes: 'pobiera rodzaj',
+    squad: 'przeciągnięty stawia oddział w szeregach',
     variants: 'następny albo poprzedni wariant',
     selects: 'zaznacza',
     deselects: 'odznacza',
@@ -882,6 +884,7 @@ export const objects = {
     jumpTrail: 'Otwarto etap Obiekty',
     linkTrail: 'Z właściwości obiektu',
   },
+  squad: '{count} × {kind}',
   picked: 'Pobrano z mapy: {kind}.',
   nothingToPick: 'Tu nie stoi żaden obiekt do pobrania.',
   notOffered: 'Rodzaju „{kind}” nie ma w katalogu, więc nie da się go postawić.',
@@ -889,6 +892,7 @@ export const objects = {
     scatter: 'rozsianie: {preset} ({count})',
     place: 'postawienie: {kind}',
     herd: 'stado: {kind} ({count})',
+    squad: 'oddział: {kind} ({count})',
     shoal: 'ławica ryb ({count})',
     erase: 'usunięcie obiektów ({count})',
     paste: 'wklejenie obiektów ({count})',

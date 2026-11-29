@@ -71,9 +71,11 @@ export {
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
 export { editLandscapeObject, ownable, setOwners, setShoalFish } from './object-edit.js';
 export {
+  formationCells,
   isOwnedUnit,
   joinedStart,
   type NewOwnedUnit,
+  type NewPerson,
   type OwnedChange,
   type OwnedRefusal,
   type OwnedRefused,
@@ -81,6 +83,7 @@ export {
   type OwnedUnit,
   ownedRefusal,
   placeOwned,
+  placePeople,
   restandOwned,
   type Sails,
   type StartReach,

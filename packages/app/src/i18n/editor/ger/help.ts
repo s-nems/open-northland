@@ -38,6 +38,7 @@ export const help = {
     pick: 'nimmt von der Karte, was gemalt wird',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Platzieren: einzeln, mit dem Pinsel',
+    squad: 'Place with a person: a squad in ranks',
     catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'nächste, vorige Variante',
     frame: 'wählt ein Rechteck, verschiebt die Auswahl',

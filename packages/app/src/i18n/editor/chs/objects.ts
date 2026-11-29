@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: '按键：{key}。在任何工具下按 Esc 都会回到这里。',
     place: '放置',
     placeTip:
-      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A drag lays people as a whole squad, in ranks. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: '按键：{single} 逐个，{brush} 画笔',
     erase: '橡皮擦',
     eraseTip: '移除画笔下的物体，不动地面。',
@@ -115,7 +115,8 @@ export const objects = {
     cancelled: '擦除已中止，没有移除任何东西。',
   },
   scatter: {
-    ownedOff: '建筑和人只能逐个放置。',
+    ownedOff: 'Buildings, vehicles and signposts are placed singly only.',
+    peopleOff: 'People are placed singly or as a whole squad: drag over the map.',
     landOff: '画笔只在陆地上播撒，而它只能放在水上：请逐个放置。',
     herds: { one: '{count} 群', few: '{count} 群', many: '{count} 群' },
     presets: {
@@ -643,6 +644,7 @@ export const objects = {
     places: '放置：{kind}',
     refused: '什么也不放：{reason}',
     takes: '取用种类',
+    squad: 'drag: lays a squad in ranks',
     variants: '下一个或上一个变体',
     selects: '选中',
     deselects: '取消选中',
@@ -854,6 +856,7 @@ export const objects = {
     jumpTrail: '已打开“物体”阶段',
     linkTrail: '来自物体的属性',
   },
+  squad: '{count} × {kind}',
   picked: '已从地图取用：{kind}。',
   nothingToPick: '这里没有可取用的物体。',
   notOffered: '“{kind}”不在目录中，所以无法放置。',
@@ -861,6 +864,7 @@ export const objects = {
     scatter: '散布：{preset}（{count}）',
     place: '放置：{kind}',
     herd: '兽群：{kind}（{count}）',
+    squad: 'squad: {kind} ({count})',
     shoal: '鱼群（{count}）',
     erase: '移除物体（{count}）',
     paste: '粘贴物体（{count}）',

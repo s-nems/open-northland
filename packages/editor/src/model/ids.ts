@@ -7,9 +7,20 @@ export function freeId<const Prefix extends string>(
   prefix: Prefix,
   taken: Iterable<string>,
 ): `${Prefix}${number}` | null {
+  return freeIds(prefix, taken, 1)?.[0] ?? null;
+}
+
+/** The ids an editor gives `count` new things of `prefix` at once, as {@link freeId} gives each in turn;
+ *  null where they would pass the largest `n` an id may carry. Its cost is a pass over `taken`. */
+export function freeIds<const Prefix extends string>(
+  prefix: Prefix,
+  taken: Iterable<string>,
+  count: number,
+): `${Prefix}${number}`[] | null {
   let largest = 0;
   for (const id of taken) largest = Math.max(largest, Number(id.slice(prefix.length)));
-  return largest >= LARGEST_ID_NUMBER ? null : `${prefix}${largest + 1}`;
+  if (largest + count > LARGEST_ID_NUMBER) return null;
+  return Array.from({ length: count }, (_, at): `${Prefix}${number}` => `${prefix}${largest + at + 1}`);
 }
 
 /** Why the editor made nothing new: the ids of its kind ran out, as a hostile map can make them. */

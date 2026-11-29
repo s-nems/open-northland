@@ -9,7 +9,7 @@ export const objects = {
     pointerKeys: 'Key: {key}. Esc returns here from any tool.',
     place: 'Place',
     placeTip:
-      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A drag lays people as a whole squad, in ranks. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Keys: {single} singly, {brush} with the brush',
     erase: 'Eraser',
     eraseTip: 'Removes the objects under the brush. Leaves the ground alone.',
@@ -127,7 +127,8 @@ export const objects = {
     cancelled: 'Erasing stopped, nothing was removed.',
   },
   scatter: {
-    ownedOff: 'Buildings and people are placed singly only.',
+    ownedOff: 'Buildings, vehicles and signposts are placed singly only.',
+    peopleOff: 'People are placed singly or as a whole squad: drag over the map.',
     landOff: 'The brush sows on land only, and this stands on water only: place it singly.',
     herds: { one: '{count} herd', few: '{count} herds', many: '{count} herds' },
     presets: {
@@ -658,6 +659,7 @@ export const objects = {
     places: 'places: {kind}',
     refused: 'places nothing: {reason}',
     takes: 'takes the kind',
+    squad: 'drag: lays a squad in ranks',
     variants: 'next or previous variant',
     selects: 'selects',
     deselects: 'deselects',
@@ -881,6 +883,7 @@ export const objects = {
     jumpTrail: 'Opened the Objects stage',
     linkTrail: 'From the object’s properties',
   },
+  squad: '{count} × {kind}',
   picked: 'Taken from the map: {kind}.',
   nothingToPick: 'No object stands here to take.',
   notOffered: '“{kind}” is not in the catalogue, so it cannot be placed.',
@@ -888,6 +891,7 @@ export const objects = {
     scatter: 'scattering: {preset} ({count})',
     place: 'placing: {kind}',
     herd: 'herd: {kind} ({count})',
+    squad: 'squad: {kind} ({count})',
     shoal: 'fish shoal ({count})',
     erase: 'removing objects ({count})',
     paste: 'pasting objects ({count})',

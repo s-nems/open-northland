@@ -1,12 +1,15 @@
 import { MAX_LONG_LIST_ENTRIES, NO_PEOPLE_NAME, type ScriptDocument } from '@open-northland/data/map-format';
+import { MILITARY_ROW_SPACING } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
+  formationCells,
   joinedStart,
   type OwnedChange,
   type OwnedScope,
   type OwnedUnit,
   ownedRefusal,
   placeOwned,
+  placePeople,
   restandOwned,
   setJob,
   setOwner,
@@ -128,6 +131,43 @@ describe('placing an owned unit', () => {
     expect(placeOwned(scriptOf([last]), person, { hx: 5, hy: 5 }, outside(scriptOf([last])))).toEqual({
       refused: 'noFreeId',
     });
+  });
+
+  it("lays a squad in the game's ranks over the dragged rectangle, from the node pressed", () => {
+    const from = { hx: 4, hy: 8 };
+    const to = { hx: 2, hy: 8 + 2 * MILITARY_ROW_SPACING + 1 };
+    expect(formationCells(from, to)).toEqual(
+      [8, 8 + MILITARY_ROW_SPACING, 8 + 2 * MILITARY_ROW_SPACING].flatMap((hy) =>
+        [4, 3, 2].map((hx) => ({ hx, hy })),
+      ),
+    );
+    expect(formationCells(from, from)).toEqual([from]);
+  });
+
+  it('places a squad as one edit under new ids, every one a person stands alone on, past the cap none', () => {
+    const script = scriptOf([HQ]);
+    const soldier = {
+      kind: 'person',
+      seat: 0,
+      tribe: 'viking',
+      job: 'soldier_sword',
+      equipment: { armor: 'armor_chain' },
+    } as const;
+    const cells = formationCells({ hx: 20, hy: 20 }, { hx: 21, hy: 22 });
+    // Each node of a squad stands its person beside the ones laid before him, so one trial per node holds.
+    let one = script;
+    for (const at of cells) {
+      expect(ownedRefusal({ ...soldier, id: 'u99', ...at }, null, outside(one))).toBeNull();
+      one = done(placeOwned(one, soldier, at, outside(one)));
+    }
+    const laid = placePeople(script, soldier, cells);
+    if ('refused' in laid) throw new Error('the squad was refused');
+    expect(laid.script.units).toEqual(one.units);
+    expect(laid.placed.map((unit) => unit.id)).toEqual(['u2', 'u3', 'u4', 'u5']);
+    const full = Array.from({ length: MAX_LONG_LIST_ENTRIES - 1 }, (_, at) =>
+      woman(`u${at + 1}`, at % SIZE, 199),
+    );
+    expect(placePeople(scriptOf(full), soldier, cells)).toEqual({ refused: 'unitsFull' });
   });
 
   it('sails a ship only on water and drives a cart only on land', () => {

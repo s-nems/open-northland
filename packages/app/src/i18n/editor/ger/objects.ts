@@ -11,7 +11,7 @@ export const objects = {
     pointerKeys: 'Taste: {key}. Esc kehrt von jedem Werkzeug hierher zurück.',
     place: 'Setzen',
     placeTip:
-      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A drag lays people as a whole squad, in ranks. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Tasten: {single} einzeln, {brush} mit dem Pinsel',
     erase: 'Radierer',
     eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Boden bleibt, wie er ist.',
@@ -136,7 +136,8 @@ export const objects = {
     cancelled: 'Radieren abgebrochen, nichts wurde entfernt.',
   },
   scatter: {
-    ownedOff: 'Gebäude und Menschen setzt du nur einzeln.',
+    ownedOff: 'Buildings, vehicles and signposts are placed singly only.',
+    peopleOff: 'People are placed singly or as a whole squad: drag over the map.',
     landOff: 'Der Pinsel sät nur an Land, und das steht nur auf Wasser: setze es einzeln.',
     herds: { one: '{count} Herde', few: '{count} Herden', many: '{count} Herden' },
     presets: {
@@ -672,6 +673,7 @@ export const objects = {
     places: 'setzt: {kind}',
     refused: 'setzt nichts: {reason}',
     takes: 'übernimmt die Art',
+    squad: 'drag: lays a squad in ranks',
     variants: 'nächste oder vorige Variante',
     selects: 'wählt aus',
     deselects: 'hebt die Auswahl auf',
@@ -899,6 +901,7 @@ export const objects = {
     jumpTrail: 'Arbeitsschritt Objekte geöffnet',
     linkTrail: 'Aus den Eigenschaften des Objekts',
   },
+  squad: '{count} × {kind}',
   picked: 'Von der Karte übernommen: {kind}.',
   nothingToPick: 'Hier steht kein Objekt zum Übernehmen.',
   notOffered: '„{kind}“ ist nicht im Katalog und lässt sich nicht setzen.',
@@ -906,6 +909,7 @@ export const objects = {
     scatter: 'Streuen: {preset} ({count})',
     place: 'Setzen: {kind}',
     herd: 'Herde: {kind} ({count})',
+    squad: 'squad: {kind} ({count})',
     shoal: 'Fischschwarm ({count})',
     erase: 'Objekte entfernen ({count})',
     paste: 'Objekte einfügen ({count})',
