@@ -412,13 +412,12 @@ describe('„Moje mapy”', () => {
     // Node's file, which a structured clone carries to the library's worker as a browser's does.
     Object.defineProperty(picker, 'files', { value: [new NodeFile([written.zip], 'Dolina.zip')] });
     picker.dispatchEvent(new Event('change'));
-    await vi.waitFor(() =>
-      expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
-        'Wczytano mapę jako „Dolina (kopia)”: na liście jest już mapa o tej nazwie.',
-      ),
+    // The toast comes first and the list after it, which ends with the keyboard on the new card.
+    await vi.waitFor(() => expect(document.activeElement).toBe(cardOf(LOADED_ID)?.querySelector('button')));
+    expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
+      'Wczytano mapę jako „Dolina (kopia)”: na liście jest już mapa o tej nazwie.',
     );
     expect(cards()).toHaveLength(3);
-    expect(document.activeElement).toBe(cardOf(LOADED_ID)?.querySelector('button'));
   });
 
   it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {

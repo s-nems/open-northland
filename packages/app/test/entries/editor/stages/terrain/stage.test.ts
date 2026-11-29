@@ -59,6 +59,10 @@ const TINT_TABLE = Array.from({ length: 256 }, (_, entry) =>
  * rock that no tool paints, with `tool` chosen. One client px is a node, so the vertex of the cell
  * (c, r) is the client point (2c + (r & 1), 2r).
  */
+/** The stages a test opened. Test files share one window, so each goes with its window listeners after
+ *  its test, or a later file's Esc lands in a stage nobody shows. */
+const opened: { dispose(): void }[] = [];
+
 async function stage(tool: ToolId = 'ground') {
   const cells = Array.from({ length: WIDTH * WIDTH }, () => MEADOW);
   cells[9 * WIDTH + 9] = WATER;
@@ -154,6 +158,7 @@ async function stage(tool: ToolId = 'ground') {
     scale: () => 1,
     hold: () => {},
   });
+  opened.push(view);
   document.body.append(view.element);
   view.shown(true);
   view.element.querySelector<HTMLButtonElement>(`[data-tool="${tool}"]`)?.click();
@@ -212,6 +217,7 @@ beforeEach(() => {
   };
 });
 afterEach(() => {
+  for (const view of opened.splice(0)) view.dispose();
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
