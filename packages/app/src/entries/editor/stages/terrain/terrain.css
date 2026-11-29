@@ -73,17 +73,6 @@
   hyphens: auto;
   text-align: center;
 }
-/* The pointer's tile lies across the grid, its glyph beside its name. */
-.on-hud .editor-tool--pointer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 34px;
-  margin-top: 8px;
-  padding: 4px 8px;
-}
 .on-hud .editor-tool:hover {
   background: linear-gradient(#8a6d4a, var(--wood));
   border-color: var(--bronze-lo);

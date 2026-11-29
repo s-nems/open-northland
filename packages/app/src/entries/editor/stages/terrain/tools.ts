@@ -1,5 +1,4 @@
-/** The Terrain stage's tools this grid shows, in the order of their groups: the pointer
- *  first, which paints nothing. */
+/** The Terrain stage's tools; the grid shows them in the order of `TOOL_ROWS`. */
 export const TOOL_IDS = [
   'pointer',
   'ground',
@@ -26,11 +25,11 @@ export function isBrushTool(tool: ToolId): tool is BrushToolId {
 
 export type ToolGroupId = 'painting' | 'region' | 'fixes' | 'relief' | 'weather';
 
-/** The grid's rows under the pointer, each of whole groups, so no group wraps. The grid is this many
- *  tools wide. */
+/** The grid's rows, each of whole groups, so no group wraps; the pointer, which paints nothing, closes
+ *  the last row under no group's name. The grid is this many tools wide. */
 export const TOOL_COLUMNS = 6;
 export const TOOL_ROWS: readonly (readonly {
-  readonly group: ToolGroupId;
+  readonly group: ToolGroupId | null;
   readonly tools: readonly ToolId[];
 }[])[] = [
   [
@@ -41,6 +40,7 @@ export const TOOL_ROWS: readonly (readonly {
   [
     { group: 'relief', tools: ['height', 'smooth', 'noise', 'level'] },
     { group: 'weather', tools: ['weather'] },
+    { group: null, tools: ['pointer'] },
   ],
 ];
 

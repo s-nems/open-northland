@@ -17,16 +17,16 @@ export interface ToolGrid {
 }
 
 /**
- * The stage's tools: the pointer first, across the grid, then tiles six to a row under the
- * names of their groups, one tab stop walked with the arrows, Home and End.
+ * The stage's tools: tiles six to a row under the names of their groups, one tab stop walked with the
+ * arrows, Home and End.
  */
 export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: ToolId) => void): ToolGrid {
   const grid = element('div', 'editor-tools');
   grid.setAttribute('role', 'toolbar');
   grid.setAttribute('aria-label', words.toolGrid);
   const tiles = new Map<ToolId, HTMLButtonElement>();
-  const tileOf = (id: ToolId, className: string): HTMLButtonElement => {
-    const tile = button(className, TOOL_GLYPH[id]);
+  const tileOf = (id: ToolId): HTMLButtonElement => {
+    const tile = button('editor-tool', TOOL_GLYPH[id]);
     const name = element('span', '');
     write(name, words.tools[id].name);
     tile.append(name);
@@ -37,9 +37,7 @@ export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: 
     tiles.set(id, tile);
     return tile;
   };
-  // The pointer, which paints nothing, takes a line of its own over the painting tools.
-  grid.append(tileOf('pointer', 'editor-tool editor-tool--pointer'));
-  const lines: ToolId[][] = [['pointer']];
+  const lines: ToolId[][] = [];
   for (const row of TOOL_ROWS) {
     const labels = element('div', 'editor-tools__row');
     const line = element('div', 'editor-tools__row');
@@ -47,11 +45,11 @@ export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: 
     for (const { group, tools } of row) {
       const label = element('h3', 'editor-tools__group');
       label.style.gridColumn = `span ${tools.length}`;
-      write(label, words.groups[group]);
+      if (group !== null) write(label, words.groups[group]);
       labels.append(label);
       for (const id of tools) {
         ids.push(id);
-        line.append(tileOf(id, 'editor-tool'));
+        line.append(tileOf(id));
       }
     }
     lines.push(ids);

@@ -489,9 +489,14 @@ describe('the Terrain stage', () => {
     expect(document.activeElement).toBe(square);
     const level = view.element.querySelector<HTMLElement>('[data-tool="level"]');
     level?.focus();
-    level?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
-    const focused = document.activeElement;
-    expect(focused instanceof HTMLElement ? focused.dataset.tool : undefined).toBe('pointer');
+    const walkedTo = (key: string): string | undefined => {
+      level?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      const focused = document.activeElement;
+      return focused instanceof HTMLElement ? focused.dataset.tool : undefined;
+    };
+    expect(walkedTo('Home')).toBe('ground');
+    level?.focus();
+    expect(walkedTo('End')).toBe('pointer');
   });
 
   it('brings what an undone stroke changed into view', async () => {
