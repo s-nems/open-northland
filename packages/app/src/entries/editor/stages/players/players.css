@@ -400,6 +400,10 @@
   padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--bronze) 30%, transparent);
 }
+/* A block's own action stands clear of the line that explains it. */
+.on-hud .editor-players__block > .editor-note + .on-button {
+  margin-top: 8px;
+}
 .on-hud .editor-players__label {
   margin: 0 0 6px;
   color: var(--bronze-hi);
