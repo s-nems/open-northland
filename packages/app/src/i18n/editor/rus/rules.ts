@@ -392,7 +392,11 @@ export const rules = {
     rawCondition:
       'Игра не понимает эту строку и читает её как всегда выполненное условие. Строка остаётся в карте без изменений.',
     rawAction: 'Игра не понимает эту строку и ничего с ней не делает. Строка остаётся в карте без изменений.',
-    notRun: 'Игра пропускает эту строку.',
+    notRunAction: 'The game does not run this action yet and skips it.',
+    notRunBlocks:
+      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+    notRunUndecided:
+      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
     repeatLine:
       'ActivateMission этого правила: редактор дописывает эту строку в конце, чтобы правило повторялось.',
     optionalTip: 'Дополнительная часть, может остаться пустой. Нажмите, чтобы добавить её в предложение.',

@@ -363,7 +363,11 @@ export const rules = {
       'The game does not understand this line and reads it as a condition that always holds. The line stays in the map as it is.',
     rawAction:
       'The game does not understand this line and does nothing with it. The line stays in the map as it is.',
-    notRun: 'The game skips this line.',
+    notRunAction: 'The game does not run this action yet and skips it.',
+    notRunBlocks:
+      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+    notRunUndecided:
+      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
     repeatLine: 'ActivateMission of this rule: the editor writes this line last, so the rule repeats.',
     optionalTip: 'An optional part, which may stay empty. Click to add it to the sentence.',
     flip: 'switch',

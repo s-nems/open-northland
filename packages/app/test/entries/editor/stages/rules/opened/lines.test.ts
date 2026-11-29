@@ -82,18 +82,17 @@ describe('the lines of the opened rule', () => {
   });
 
   it('says why the game reads a line otherwise than its sentence', () => {
-    const lines = conditionLines(
-      rule({
-        conditions: [
-          { op: 'raw', tokens: ['NumberOfHumansNearPos', '1'] },
-          { op: 'IsLandscapePlayer10ConstructionSignOnPoint', point: 'p1' },
-          { op: 'PlayerDied', player: 2 },
-        ],
-      }),
-      ONCE,
-      context,
-    );
-    expect(lines.map((line) => line.note)).toEqual(['raw', 'notRun', null]);
+    const conditions: Rule['conditions'] = [
+      { op: 'raw', tokens: ['NumberOfHumansNearPos', '1'] },
+      { op: 'IsLandscapePlayer10ConstructionSignOnPoint', point: 'p1' },
+      { op: 'PlayerDied', player: 2 },
+    ];
+    const notes = (require: Rule['require']) =>
+      conditionLines(rule({ require, conditions }), ONCE, context).map((line) => line.note);
+    // A condition the game cannot check keeps a rule that needs every condition known from firing.
+    expect(notes('all')).toEqual(['raw', 'blocks', null]);
+    expect(notes('none')).toEqual(['raw', 'blocks', null]);
+    expect(notes('any')).toEqual(['raw', 'undecided', null]);
   });
 
   it('lists the slots left empty in order, a slot of a shown optional part with that part', () => {

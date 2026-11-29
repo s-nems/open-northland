@@ -316,7 +316,11 @@ export const rules = {
     },
     rawCondition: '遊戲不理解這一行，將其視為始終成立的條件。這一行原樣保留在地圖中。',
     rawAction: '遊戲不理解這一行，不會對它做任何事。這一行原樣保留在地圖中。',
-    notRun: '遊戲會跳過這一行。',
+    notRunAction: 'The game does not run this action yet and skips it.',
+    notRunBlocks:
+      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+    notRunUndecided:
+      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
     repeatLine: '這條規則的 ActivateMission：編輯器把這一行寫在最後，讓規則重複。',
     optionalTip: '附加部分，可以留空。點擊即可加入句子。',
     flip: '切換',

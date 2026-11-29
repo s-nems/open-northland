@@ -39,7 +39,9 @@ export type LineWords = Pick<
   | 'removeLine'
   | 'rawCondition'
   | 'rawAction'
-  | 'notRun'
+  | 'notRunAction'
+  | 'notRunBlocks'
+  | 'notRunUndecided'
 > & { readonly slots: Readonly<Record<string, string>> };
 
 /** What a line's own controls do. A line of a moving list moves one row up or down. */
@@ -123,7 +125,11 @@ export function slotNoun(
 export const lineKey = (list: LineList, index: number, control: string): string =>
   `${list}:${index}:${control}`;
 
-const NOTES = { raw: { conditions: 'rawCondition', actions: 'rawAction' }, notRun: 'notRun' } as const;
+const NOTES = {
+  skipped: 'notRunAction',
+  blocks: 'notRunBlocks',
+  undecided: 'notRunUndecided',
+} as const;
 
 /**
  * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a
@@ -232,7 +238,8 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   body.append(names);
   if (view.note !== null) {
     const note = element('small', 'editor-rule__note');
-    write(note, words[view.note === 'raw' ? NOTES.raw[view.list] : NOTES.notRun]);
+    const raw = view.list === 'conditions' ? 'rawCondition' : 'rawAction';
+    write(note, words[view.note === 'raw' ? raw : NOTES[view.note]]);
     body.append(note);
   }
 

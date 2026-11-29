@@ -44,9 +44,10 @@ export interface LineView {
   readonly sentence: Sentence;
   /** The script names it writes, for „Oryginalne nazwy”. */
   readonly names: readonly string[];
-  /** Why the game does not play it as the sentence reads: a line no table reads, or one of an opcode
-   *  the game does not run. */
-  readonly note: 'raw' | 'notRun' | null;
+  /** Why the game does not play it as the sentence reads: a line no table reads; an action the game
+   *  skips; a condition the game cannot check, which keeps its rule from firing or leaves the firing to
+   *  the other conditions. */
+  readonly note: 'raw' | 'skipped' | 'blocks' | 'undecided' | null;
   /** The pause the editor writes as the last condition of a repeating rule. */
   readonly pause: boolean;
   /** The shortcut the action starts, on while it writes both lines. */
@@ -198,9 +199,16 @@ export interface EmptySlot {
 const scriptName = (line: GoalLine | ResultLine): string =>
   line.op === 'raw' ? (line.tokens[0] ?? '') : line.op;
 
-function noteOf(line: GoalLine | ResultLine, list: LineList): LineView['note'] {
+/** The rules a condition the game cannot check keeps from firing: one of them holds only while every
+ *  condition is known. The game counts such a condition as unknown and fires a rule only when its other
+ *  conditions decide it either way. */
+const BLOCKED_BY_UNKNOWN: ReadonlySet<Rule['require']> = new Set(['all', 'none']);
+
+function noteOf(line: GoalLine | ResultLine, list: LineList, require: Rule['require']): LineView['note'] {
   if (line.op === 'raw') return 'raw';
-  return runsInGame(list === 'conditions' ? 'goals' : 'results', line.op) ? null : 'notRun';
+  if (runsInGame(list === 'conditions' ? 'goals' : 'results', line.op)) return null;
+  if (list === 'actions') return 'skipped';
+  return BLOCKED_BY_UNKNOWN.has(require) ? 'blocks' : 'undecided';
 }
 
 /** The conditions of `rule`, each `TimeGone` read in the role the rule gives it. */
@@ -215,7 +223,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       index,
       sentence,
       names: [scriptName(line)],
-      note: noteOf(line, 'conditions'),
+      note: noteOf(line, 'conditions', rule.require),
       pause: index === pause && reading === 'pause',
       shortcut: null,
       flips:
@@ -273,7 +281,7 @@ export function actionLines(
       index,
       sentence,
       names: lines.map(scriptName),
-      note: noteOf(line, 'actions'),
+      note: noteOf(line, 'actions', rule.require),
       pause: false,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
       flips:

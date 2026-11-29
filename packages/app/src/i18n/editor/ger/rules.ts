@@ -364,7 +364,11 @@ export const rules = {
       'Das Spiel versteht diese Zeile nicht und liest sie als stets erfüllte Bedingung. Die Zeile bleibt unverändert in der Karte.',
     rawAction:
       'Das Spiel versteht diese Zeile nicht und macht nichts mit ihr. Die Zeile bleibt unverändert in der Karte.',
-    notRun: 'Das Spiel überspringt diese Zeile.',
+    notRunAction: 'The game does not run this action yet and skips it.',
+    notRunBlocks:
+      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+    notRunUndecided:
+      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
     repeatLine:
       'ActivateMission dieser Regel: Der Editor schreibt diese Zeile ans Ende, damit sich die Regel wiederholt.',
     optionalTip: 'Ein zusätzlicher Teil, der leer bleiben kann. Klicken, um ihn in den Satz aufzunehmen.',

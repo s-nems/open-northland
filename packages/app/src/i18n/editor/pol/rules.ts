@@ -385,7 +385,11 @@ export const rules = {
     rawCondition:
       'Gra nie rozumie tej linii i czyta ją jako warunek zawsze spełniony. Linia zostaje w mapie bez zmian.',
     rawAction: 'Gra nie rozumie tej linii i nic z nią nie robi. Linia zostaje w mapie bez zmian.',
-    notRun: 'Gra pomija tę linię.',
+    notRunAction: 'Gra nie wykonuje jeszcze tego skutku i go pomija.',
+    notRunBlocks:
+      'Gra nie umie jeszcze sprawdzić tego warunku, więc ta reguła nigdy nie zadziała: potrzebuje wszystkich warunków rozstrzygniętych.',
+    notRunUndecided:
+      'Gra nie umie jeszcze sprawdzić tego warunku i go pomija: reguła zadziała tylko wtedy, gdy wystarczą jej pozostałe warunki.',
     repeatLine: 'ActivateMission tej reguły: edytor dopisuje tę linię na końcu, żeby reguła się powtarzała.',
     optionalTip: 'Część dodatkowa, może zostać pusta. Kliknij, żeby ją dopisać do zdania.',
     flip: 'zamień',

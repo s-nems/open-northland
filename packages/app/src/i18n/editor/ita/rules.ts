@@ -365,7 +365,11 @@ export const rules = {
     rawCondition:
       "Il gioco non capisce questa riga e la legge come una condizione sempre soddisfatta. La riga resta nella mappa così com'è.",
     rawAction: "Il gioco non capisce questa riga e non ne fa nulla. La riga resta nella mappa così com'è.",
-    notRun: 'Il gioco salta questa riga.',
+    notRunAction: 'The game does not run this action yet and skips it.',
+    notRunBlocks:
+      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+    notRunUndecided:
+      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
     repeatLine:
       "ActivateMission di questa regola: l'editor scrive questa riga in fondo, perché la regola si ripeta.",
     optionalTip: 'Una parte aggiuntiva, che può restare vuota. Fai clic per aggiungerla alla frase.',
