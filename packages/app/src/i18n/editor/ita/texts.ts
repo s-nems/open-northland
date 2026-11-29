@@ -196,14 +196,15 @@ export const texts = {
       startPlaceholder: 'Start writing…',
       who: 'Who speaks',
       whoPlaceholder: 'Who speaks',
-      handle: 'Drag to move. Alt+↑ and Alt+↓ move it too.',
+      handle: 'Drag to move. Alt with the up or down arrow moves it too.',
       kinds: { picture: 'Picture', voice: 'Narrator recording' },
       pictureWaits: 'Choose a picture below',
       voiceWaits: 'Choose a recording below',
       voiceNone: 'no recording in this language',
       play: 'Play the recording',
       pause: 'Pause the recording',
-      objectHint: 'Delete removes it, Alt+↑ and Alt+↓ move it, Enter starts a paragraph under it.',
+      objectHint:
+        'Delete removes it, Alt with the up or down arrow moves it, Enter starts a paragraph under it.',
       openRule: 'Open the rule that shows this page',
       laidOtherwise:
         'This page is laid out otherwise in: {languages}. Layout changes leave those as they are.',

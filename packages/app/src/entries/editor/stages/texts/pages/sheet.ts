@@ -781,12 +781,7 @@ export function createSheet(
     },
     valueAs(key, mode) {
       const cell = cellOf(key, 'base');
-      if (cell === undefined) return '';
-      const held = cell.mode;
-      cell.be(mode);
-      const value = cell.value();
-      cell.be(held);
-      return value;
+      return cell === undefined ? '' : cell.storedAs(cell.words(), mode);
     },
     focus(key, side = 'base', at = 'end') {
       const each = partsOf(key);

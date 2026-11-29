@@ -45,7 +45,8 @@ export function toolbarView(
   if (!view.editable) return off(offs.absent);
   const [first] = acted;
   const texts = acted.filter((each) => each.row.kind === 'text');
-  const lead = texts[0];
+  // Of several rows the first plain paragraph speaks for them: it takes every control.
+  const lead = texts.find((each) => styleOf(each) === 'text') ?? texts[0];
   if (first === undefined) return off(offs.noCaret);
   if (lead === undefined || lead.row.kind !== 'text') return off(offs.object);
   const base = view.languages.base;

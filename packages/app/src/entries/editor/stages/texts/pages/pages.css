@@ -11,7 +11,7 @@
     grid-template-columns: 250px minmax(0, 1fr);
   }
 }
-.on-hud :is(.editor-pages__form, .editor-pages__empty, .editor-pages__laid)[hidden] {
+.on-hud :is(.editor-pages__form, .editor-pages__empty, .editor-pages__laid, .editor-pages__namenote)[hidden] {
   display: none;
 }
 
@@ -30,7 +30,7 @@
 /* In a tab too narrow for the list beside a sheet, the list stands over the open page. */
 .on-hud .editor-pages[data-narrow="true"] {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(120px, 30%) minmax(0, 1fr);
+  grid-template-rows: minmax(150px, 34%) minmax(0, 1fr);
 }
 .on-hud .editor-pages[data-narrow="true"] .editor-pages__list {
   border-right: 0;
@@ -150,8 +150,6 @@
 }
 .on-hud .editor-pages__namenote {
   margin: 2px 0 8px;
-}
-.on-hud .editor-pages__namenote[data-refused="true"] {
   color: #ffc9b8;
 }
 .on-hud .editor-pages__name-field {

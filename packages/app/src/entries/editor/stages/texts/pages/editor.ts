@@ -81,13 +81,13 @@ export function createPageEditor(
 
   let shown: PageEditorView | null = null;
   const head = element('header', 'editor-pages__head');
-  // Under the name, what it is for; after an emptied name, that a page needs one.
-  const nameNote = note(own.nameTip);
+  // Under the name after it was emptied, that a page needs one; what it is for is its tip.
+  const nameNote = note(own.nameEmpty);
   nameNote.classList.add('editor-pages__namenote');
   const sayName = (refused: boolean): void => {
-    write(nameNote, refused ? own.nameEmpty : own.nameTip);
-    nameNote.dataset.refused = String(refused);
+    setHidden(nameNote, !refused);
   };
+  sayName(false);
   const { control: name } = textField(
     quietTextField(element('input', 'editor-pages__name-field editor-maptext')),
     words,
@@ -101,7 +101,7 @@ export function createPageEditor(
   );
   name.addEventListener('input', () => sayName(false));
   setAttribute(name, 'aria-label', own.name);
-  setAttribute(name, 'aria-description', own.nameTip);
+  setTip(name, own.nameTip);
   const remove = button('on-button');
   write(remove, own.delete);
   setTip(remove, own.deleteTip);

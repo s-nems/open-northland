@@ -40,9 +40,10 @@ export interface SheetCell {
   /** Hold the words as `mode` does from now on. */
   be(mode: CellMode): void;
   readonly mode: CellMode;
-  /** The words as the page stores them, and `words` in the field's place as it would store them. */
+  /** The words as the page stores them, and `words` in the field's place as it would store them,
+   *  held as `as` where the cell is asked for another mode than its own. */
   value(): string;
-  storedAs(words: string): string;
+  storedAs(words: string, as?: CellMode): string;
   /** The words of the field as they read now. */
   words(): string;
   /** Whether the cell holds typing the map does not. */
@@ -127,6 +128,9 @@ export function createSheetCell(): SheetCell {
   setHidden(stale, true);
 
   let mode: CellMode = 'plain';
+  /** The author set the mode, and the words the map held when the cell last showed. */
+  let forced = false;
+  let shownText = '';
   /** The parts as the map's words last filled them. */
   let stored = { who: '', text: '' };
   const fill = (): void => {
@@ -146,11 +150,11 @@ export function createSheetCell(): SheetCell {
 
   /** `words` in the field as the page stores them: a signature between its tildes, a spoken line
    *  after its speaker. */
-  const storedAs = (words: string): string => {
+  const storedAs = (words: string, as: CellMode = mode): string => {
     const text = words.trim();
-    if (mode === 'signature') return ownLook(text).kind === 'signature' ? text : signatureLine(text);
+    if (as === 'signature') return ownLook(text).kind === 'signature' ? text : signatureLine(text);
     const name = textOf(who).trim();
-    return mode === 'speech' && name !== '' && text !== '' ? spokenLine(name, text) : text;
+    return as === 'speech' && name !== '' && text !== '' ? spokenLine(name, text) : text;
   };
 
   return {
@@ -171,8 +175,11 @@ export function createSheetCell(): SheetCell {
       const focused = root.contains(document.activeElement);
       const holds = focused && typed();
       stored = parts;
-      // A cell the author turned into a spoken line or a signature keeps that while the caret is in it.
-      if (next !== 'plain' || !focused) mode = next;
+      // A cell the author turned into a spoken line or a signature keeps that while the caret is in
+      // it and the map's words stay: an undo shows what the map holds.
+      if (view.text !== shownText) forced = false;
+      shownText = view.text;
+      if (next !== 'plain' || !(focused && forced)) mode = next;
       if (!holds) fill();
       dress(view.look);
       field.dataset.placeholder = view.placeholder;
@@ -188,6 +195,7 @@ export function createSheetCell(): SheetCell {
     dress,
     be(next) {
       mode = next;
+      forced = true;
       setHidden(who, mode !== 'speech');
       root.classList.toggle('on-book__speech', mode === 'speech');
       if (mode === 'signature') field.className = 'editor-sheet__field on-book__sign';

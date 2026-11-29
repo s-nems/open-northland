@@ -58,7 +58,7 @@ import {
   pageTextIds,
   pageUses,
 } from './rows.js';
-import type { SheetSide } from './sheet.js';
+import type { ActiveRow, SheetSide } from './sheet.js';
 import {
   fileBlockAt,
   type PageSheet,
@@ -68,6 +68,7 @@ import {
   type RowTarget,
   slotPlace,
 } from './sheet-rows.js';
+import { styleOf } from './sheet-tools.js';
 import './pages.css';
 import './sheet.css';
 
@@ -458,7 +459,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       const row = current();
       const lead = sheet?.lead ?? null;
       const acted = editor.sheet.acted();
-      const ats = acted.flatMap((each) => (each.row.kind === 'text' ? (each.row.at ?? []) : []));
+      // An alignment or an ink goes to the plain paragraphs alone: the book sets the rest its own way.
+      const takes = (each: ActiveRow): boolean =>
+        each.row.kind === 'text' && (look.style !== undefined || styleOf(each) === 'text');
+      const ats = acted.flatMap((each) => (takes(each) ? (each.row.at ?? []) : []));
       if (row === undefined || lead === null || ats.length === 0) return;
       commit(setTextLook(model, { subMap: row.subMap, page: row.id, lead }, ats, look));
       refocus();
@@ -561,7 +565,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     }
     selected = pageKey({ subMap, id: made.page });
     deps.commit(made.edit);
-    editor.focusName();
+    // The author starts in the page's title, as on a sheet of paper.
+    if (!land(0, 0)) editor.focusName();
   }
 
   function rename(value: string): void {

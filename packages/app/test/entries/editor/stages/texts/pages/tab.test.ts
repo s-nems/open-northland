@@ -236,11 +236,12 @@ describe('the Odprawy tab', () => {
     expect(document.querySelectorAll('.editor-pages__row[tabindex="0"]')).toHaveLength(1);
   });
 
-  it('adds the next free „Strona n” as one undo step, the keyboard in its name', async () => {
+  it('adds the next free „Strona n” as one undo step, the caret in its empty title over an empty paragraph', async () => {
     const { model, history } = await open();
     click(buttonNamed('Nowa strona'));
     expect(current()).toBe('Strona 3');
-    expect(document.activeElement).toBe(nameField());
+    expect(document.activeElement).toBe(fields()[0]);
+    expect(fields().map((field) => field.dataset.placeholder)).toEqual(['Tytuł', 'Zacznij pisać…']);
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.newPage', params: {} });
     history.undo();
     await settled();
@@ -722,6 +723,37 @@ describe('the slots of a page`s files', () => {
     history.undo();
     expect(model.meta.assets.map((asset) => asset.id)).not.toContain(fiord);
     expect(blocksOf(model)).toContainEqual({ kind: 'picture', asset: PICTURE });
+  });
+
+  it('puts a file in the block it was picked for though the block moved meanwhile, and in „Pliki” alone when the block went', async () => {
+    const { model, toasts, answers } = await openWithUploads();
+    const pictureOf = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="picture"]');
+    const slow = later();
+    answers.set('fiord.png', slow.answer);
+    upload(pictureSlot(), 'fiord.png', 'image/png');
+    pictureOf()?.focus();
+    pictureOf()?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(blocksOf(model).map((block) => block.kind)).toEqual(['title', 'body', 'picture', 'voice']);
+    slow.settle(picture(30, 20, { width: 30, height: 20 }));
+    await ticks();
+    const moved = blocksOf(model)[2];
+    expect(moved?.kind === 'picture' && moved.asset !== PICTURE).toBe(true);
+
+    const gone = later();
+    answers.set('zatoka.png', gone.answer);
+    upload(pictureSlot(), 'zatoka.png', 'image/png');
+    pictureOf()?.focus();
+    pictureOf()?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }),
+    );
+    gone.settle(picture(40, 20, { width: 40, height: 20 }));
+    await ticks();
+    expect(blocksOf(model).map((block) => block.kind)).toEqual(['title', 'body', 'voice']);
+    expect(toasts.at(-1)).toBe(
+      'Strona zmieniła się, zanim plik się wczytał. „zatoka.png” czeka w Plikach: wstaw go jeszcze raz.',
+    );
   });
 
   it('says a file whose page went while it converted stays in „Pliki” alone, and names no file left unused', async () => {

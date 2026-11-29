@@ -6,14 +6,12 @@
   --book-win: 348px;
   --sheet-pad: 34px;
   --sheet-gap: 16px;
-  --sheet-rail: 24px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
   margin: 2px 0 18px;
-  padding-left: var(--sheet-rail);
 }
 .on-hud
   :is(
@@ -425,10 +423,11 @@
   min-width: 0;
 }
 
-/* ---------- the grip in the margin ---------- */
+/* ---------- the grip in the sheet's left margin ---------- */
 .on-hud .editor-sheet__handle {
   position: absolute;
-  left: 0;
+  z-index: 2;
+  left: 7px;
   display: grid;
   place-items: center;
   width: 20px;
@@ -437,12 +436,12 @@
   border: 0;
   border-radius: 3px;
   background: none;
-  color: var(--bronze-hi);
-  opacity: 0.55;
+  color: var(--ink-muted);
+  opacity: 0.45;
   cursor: grab;
 }
 .on-hud .editor-sheet__handle:hover {
-  background: #fff1;
+  background: #0001;
   opacity: 1;
 }
 
@@ -454,4 +453,18 @@
 .on-hud.editor .editor-sheet .editor-sheet__object:focus-visible {
   outline: 2px solid var(--book-red);
   box-shadow: none;
+}
+
+/* In a wide tab the sheets stand larger, as the game's book does in a large window. */
+@container (width >= 1320px) {
+  .on-hud .editor-sheet__page {
+    zoom: 1.2;
+  }
+}
+
+/* A tab narrower than a sheet shows it smaller, whole. */
+@container (width < 430px) {
+  .on-hud .editor-sheet__page {
+    zoom: 0.9;
+  }
 }
