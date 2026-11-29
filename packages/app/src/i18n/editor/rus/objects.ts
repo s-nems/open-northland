@@ -6,11 +6,12 @@ export const objects = {
   tools: {
     label: 'Инструменты',
     pointer: 'Указатель',
-    pointerTip: 'Обычный курсор: выделяет объекты, чтобы изменить, перенести, скопировать или удалить их.',
+    pointerTip:
+      'The plain cursor: selects objects to change, move, copy or delete them. The catalogue stays under it, and a click on a kind takes up Place.',
     pointerKeys: 'Клавиша: {key}. Esc возвращает сюда с любого инструмента.',
     place: 'Поставить',
     placeTip:
-      'Ставит объекты: по одному, каждый точно туда, где щёлкнешь, или кистью, которая рассыпает их одним мазком.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Клавиши: {single} по одному, {brush} кистью',
     erase: 'Ластик',
     eraseTip: 'Убирает объекты под кистью. Почву не трогает.',
@@ -68,6 +69,10 @@ export const objects = {
   fromCategories: 'Из подходящих категорий',
   onlyHidden: 'К «{query}» подходят только скрытые изображения, которые обычно не ставят.',
   catalogue: 'Объекты, которые можно поставить',
+  shelf: {
+    label: 'To place',
+    tip: 'Opens or folds the catalogue under the properties of the selection. A click on a kind takes up Place.',
+  },
   mode: {
     label: 'Как ставит',
     single: 'По одному',
@@ -791,7 +796,7 @@ export const objects = {
   select: {
     filter: 'Прямоугольник берёт',
     all: 'Всё',
-    allTip: 'Прямоугольник выделяет всё, что охватит.',
+    filterTip: 'What a click and a rectangle on the map take: everything or one category.',
     empty:
       'Щёлкните объект на карте, чтобы выделить его. Shift + щелчок добавляет или убирает его, а перетаскивание с пустого места выделяет прямоугольник.',
     count: {

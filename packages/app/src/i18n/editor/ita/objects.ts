@@ -6,11 +6,12 @@ export const objects = {
   tools: {
     label: 'Strumenti',
     pointer: 'Puntatore',
-    pointerTip: 'Il cursore normale: seleziona gli oggetti per cambiarli, spostarli, copiarli o eliminarli.',
+    pointerTip:
+      'The plain cursor: selects objects to change, move, copy or delete them. The catalogue stays under it, and a click on a kind takes up Place.',
     pointerKeys: 'Tasto: {key}. Esc torna qui da ogni strumento.',
     place: 'Posa',
     placeTip:
-      'Posa oggetti: uno alla volta, ciascuno esattamente dove clicchi, o con il pennello, che li sparge con un tratto.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Tasti: {single} uno alla volta, {brush} con il pennello',
     erase: 'Gomma',
     eraseTip: "Toglie gli oggetti sotto il pennello. Il suolo resta com'è.",
@@ -76,6 +77,10 @@ export const objects = {
   fromCategories: 'Dalle categorie corrispondenti',
   onlyHidden: 'Per «{query}» corrispondono solo grafiche nascoste, che di solito non si posano.',
   catalogue: 'Oggetti da posare',
+  shelf: {
+    label: 'To place',
+    tip: 'Opens or folds the catalogue under the properties of the selection. A click on a kind takes up Place.',
+  },
   mode: {
     label: 'Come posa',
     single: 'Uno alla volta',
@@ -799,7 +804,7 @@ export const objects = {
   select: {
     filter: 'Il rettangolo prende',
     all: 'Tutto',
-    allTip: 'Un rettangolo seleziona tutto ciò che copre.',
+    filterTip: 'What a click and a rectangle on the map take: everything or one category.',
     empty:
       'Clicca un oggetto sulla mappa per selezionarlo. Maiusc + clic lo aggiunge o lo toglie, e un trascinamento da un punto vuoto seleziona un rettangolo.',
     count: {

@@ -7,11 +7,11 @@ export const objects = {
     label: 'Werkzeuge',
     pointer: 'Zeiger',
     pointerTip:
-      'Der normale Mauszeiger: wählt Objekte aus, um sie zu ändern, zu verschieben, zu kopieren oder zu entfernen.',
+      'The plain cursor: selects objects to change, move, copy or delete them. The catalogue stays under it, and a click on a kind takes up Place.',
     pointerKeys: 'Taste: {key}. Esc kehrt von jedem Werkzeug hierher zurück.',
     place: 'Setzen',
     placeTip:
-      'Setzt Objekte: einzeln, jedes genau dort, wo du klickst, oder mit dem Pinsel, der sie mit einem Strich verstreut.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Tasten: {single} einzeln, {brush} mit dem Pinsel',
     erase: 'Radierer',
     eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Boden bleibt, wie er ist.',
@@ -73,6 +73,10 @@ export const objects = {
   fromCategories: 'Aus passenden Kategorien',
   onlyHidden: 'Zu „{query}“ passen nur ausgeblendete Grafiken, die man normalerweise nicht setzt.',
   catalogue: 'Objekte zum Setzen',
+  shelf: {
+    label: 'To place',
+    tip: 'Opens or folds the catalogue under the properties of the selection. A click on a kind takes up Place.',
+  },
   mode: {
     label: 'Wie es setzt',
     single: 'Einzeln',
@@ -798,7 +802,7 @@ export const objects = {
   select: {
     filter: 'Rechteck wählt',
     all: 'Alles',
-    allTip: 'Ein Rechteck wählt alles aus, was es umfasst.',
+    filterTip: 'What a click and a rectangle on the map take: everything or one category.',
     empty:
       'Klicke ein Objekt auf der Karte an, um es auszuwählen. Umschalt + Klick fügt es hinzu oder nimmt es heraus, und Ziehen von einer leeren Stelle wählt ein Rechteck aus.',
     count: {

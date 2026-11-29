@@ -4,11 +4,12 @@ export const objects = {
   tools: {
     label: 'Tools',
     pointer: 'Pointer',
-    pointerTip: 'The plain cursor: selects objects to change, move, copy or delete them.',
+    pointerTip:
+      'The plain cursor: selects objects to change, move, copy or delete them. The catalogue stays under it, and a click on a kind takes up Place.',
     pointerKeys: 'Key: {key}. Esc returns here from any tool.',
     place: 'Place',
     placeTip:
-      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke.',
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: 'Keys: {single} singly, {brush} with the brush',
     erase: 'Eraser',
     eraseTip: 'Removes the objects under the brush. Leaves the ground alone.',
@@ -66,6 +67,10 @@ export const objects = {
   fromCategories: 'From matching categories',
   onlyHidden: 'Only hidden graphics match “{query}”, the kind an author does not place.',
   catalogue: 'Objects to place',
+  shelf: {
+    label: 'To place',
+    tip: 'Opens or folds the catalogue under the properties of the selection. A click on a kind takes up Place.',
+  },
   mode: {
     label: 'How it places',
     single: 'Singly',
@@ -781,7 +786,7 @@ export const objects = {
   select: {
     filter: 'Rectangle takes',
     all: 'Everything',
-    allTip: 'A rectangle selects everything it covers.',
+    filterTip: 'What a click and a rectangle on the map take: everything or one category.',
     empty:
       'Click an object on the map to select it. Shift + click adds or removes it, and a drag from an empty spot selects a rectangle.',
     count: {

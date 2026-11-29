@@ -6,10 +6,12 @@ export const objects = {
   tools: {
     label: '工具',
     pointer: '指针',
-    pointerTip: '普通光标：选择物体，以便修改、移动、复制或删除。',
+    pointerTip:
+      'The plain cursor: selects objects to change, move, copy or delete them. The catalogue stays under it, and a click on a kind takes up Place.',
     pointerKeys: '按键：{key}。在任何工具下按 Esc 都会回到这里。',
     place: '放置',
-    placeTip: '放置物体：逐个放置，每个都正好放在点击处；或用画笔一笔撒下一片。',
+    placeTip:
+      'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke. A click on a kind in the catalogue takes it up too, and Esc puts it down.',
     placeKeys: '按键：{single} 逐个，{brush} 画笔',
     erase: '橡皮擦',
     eraseTip: '移除画笔下的物体，不动地面。',
@@ -54,6 +56,10 @@ export const objects = {
   fromCategories: '来自相符的类别',
   onlyHidden: '只有作者通常不放置的隐藏图形与“{query}”相符。',
   catalogue: '可放置的物体',
+  shelf: {
+    label: 'To place',
+    tip: 'Opens or folds the catalogue under the properties of the selection. A click on a kind takes up Place.',
+  },
   mode: {
     label: '放置方式',
     single: '逐个',
@@ -762,7 +768,7 @@ export const objects = {
   select: {
     filter: '矩形选取',
     all: '全部',
-    allTip: '矩形选中它覆盖的一切。',
+    filterTip: 'What a click and a rectangle on the map take: everything or one category.',
     empty: '在地图上点击物体即可选中。Shift + 点击可加入或移出，从空白处拖动可框选一个矩形。',
     count: { one: '已选中 {count} 个物体', few: '已选中 {count} 个物体', many: '已选中 {count} 个物体' },
     kindCount: '{kind}：{count}',

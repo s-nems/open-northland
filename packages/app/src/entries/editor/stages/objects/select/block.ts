@@ -52,6 +52,8 @@ export interface SelectBlockDeps {
   readonly open: () => boolean;
   /** The stage's panel, which takes the keyboard back. */
   readonly panel: HTMLElement;
+  /** The selection changed to `count` things, before the keyboard finds what holds it. */
+  readonly changed: (count: number) => void;
 }
 
 /** „Zaznacz” of the Obiekty stage with its block. */
@@ -210,6 +212,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
             },
       pasting: tool.pasting(),
     });
+    deps.changed(count);
     // A control the selection's change took away hands the keyboard to the panel.
     const focused = document.activeElement;
     const lost =

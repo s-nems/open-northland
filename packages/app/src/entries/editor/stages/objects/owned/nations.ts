@@ -14,13 +14,11 @@ export interface NationSwitch {
   readonly element: HTMLElement;
   /** The people the switch stands on. */
   nation(): string;
-  /** The chosen owner is of people `tribe`: the switch moves to it unless the author picked another by
-   *  hand on this visit. */
+  /** The chosen owner is of people `tribe`: the switch moves to it unless the author picked one by
+   *  hand. */
   follow(tribe: string | undefined): void;
-  /** The author picked people `tribe`, which the owner no longer moves on this visit. */
+  /** The author picked people `tribe`, which the owner no longer moves for the session. */
   pick(tribe: string): void;
-  /** The stage opened again: the owner moves the switch again. */
-  newVisit(): void;
 }
 
 /**
@@ -77,9 +75,6 @@ export function createNationSwitch(
     pick(tribe) {
       picked = true;
       move(tribe);
-    },
-    newVisit() {
-      picked = false;
     },
   };
   draw();

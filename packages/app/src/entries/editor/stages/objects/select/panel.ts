@@ -1,4 +1,4 @@
-import type { CategoryFilter } from '@open-northland/editor/objects';
+import { type CategoryFilter, OBJECT_CATEGORIES } from '@open-northland/editor/objects';
 import {
   button,
   element,
@@ -8,10 +8,10 @@ import {
   setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
+import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
-import { createCategoryChips } from '../category-chips.js';
 
 /** The keys of the actions, as the keyboard prints them. */
 const KEY_NAMES = { copy: 'Ctrl + C', paste: 'Ctrl + V', remove: 'Delete', deselect: 'Esc' } as const;
@@ -44,21 +44,32 @@ export interface SelectPanel {
 }
 
 /**
- * The block of „Zaznacz”: „Zaznaczaj” with „wszystko” and
- * one chip per category, the properties of what is selected (they scroll), and one row of the four
- * actions „Kopiuj”, „Wklej”, „Usuń” and „Odznacz”, each saying in its tooltip what it waits for, with
- * a line of what the clipboard holds, which other maps of the session paste too.
+ * The block of „Zaznacz”: „Zaznaczaj” as one dropdown of „wszystko” and the categories, the properties
+ * of what is selected (they scroll), and one row of the four actions „Kopiuj”, „Wklej”, „Usuń” and
+ * „Odznacz”, each saying in its tooltip what it waits for, with a line of what the clipboard holds,
+ * which other maps of the session paste too. With nothing selected and nothing copied the actions and
+ * that line leave, so the catalogue under the block keeps the room.
  */
 export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
   const { words } = deps;
   const own = words.select;
   const tag = bcp47Tag();
   const root = element('div', 'editor-objects__select');
-  const chips = createCategoryChips(
-    words,
-    { caption: own.filter, all: own.all, allTip: own.allTip },
-    deps.filter,
-  );
+  const filterRow = element('div', 'editor-objects__field');
+  const filterCaption = element('span', 'editor-objects__caption');
+  write(filterCaption, own.filter);
+  const filter = dropdownControl<CategoryFilter>({
+    label: own.filter,
+    className: 'on-res-select',
+    entries: [
+      { id: 'all', label: own.all },
+      ...OBJECT_CATEGORIES.map((id) => ({ id, label: words.categories[id].label })),
+    ],
+    active: 'all',
+    onPick: (id) => deps.filter(id),
+  });
+  setTip(filterRow, own.filterTip);
+  filterRow.append(filterCaption, filter.root);
   const empty = element('p', 'editor-note');
   write(empty, own.empty);
   const props = element('div', 'editor-objects__selected');
@@ -75,12 +86,16 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
   row.append(...buttons.map(({ control }) => control));
   const roving = rovingGrid(row, (): GridLines => [buttons.map(({ control }) => control)]);
   const held = element('p', 'editor-note');
-  root.append(...chips.parts, props, row, held);
+  root.append(filterRow, props, row, held);
   return {
     element: root,
     show(state) {
-      chips.show(state.filter);
+      filter.setActive(state.filter);
       setHidden(empty, state.selected > 0);
+      root.toggleAttribute('data-selected', state.selected > 0);
+      const idle = state.selected === 0 && state.copied === null && !state.pasting;
+      setHidden(row, idle);
+      setHidden(held, idle);
       for (const { action, control } of buttons) {
         const waits = action === 'paste' ? state.copied === null : state.selected === 0;
         setDisabled(control, waits);

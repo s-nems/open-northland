@@ -813,6 +813,91 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it('opens on the pointer over the catalogue, whose kind takes up „Postaw” and whose chips only browse, and folds it under a selection', async () => {
+    const { stage, canvas, seen } = await openedStage();
+    const pressedTool = () =>
+      stage.element.querySelector('.editor-objects__tool[aria-pressed="true"] > span:last-child')
+        ?.textContent;
+    const catalogueShown = () =>
+      stage.element.querySelector('.editor-objects__picker:not([hidden])') !== null;
+    const chosenTile = () =>
+      stage.element.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')
+        ?.textContent;
+    const head = () => stage.element.querySelector<HTMLButtonElement>('.editor-objects__shelf-head');
+    expect([pressedTool(), catalogueShown()]).toEqual(['Wskaźnik', true]);
+    chooseChip(stage.element, 'Inne');
+    expect([pressedTool(), seen.pick, chosenTile()]).toEqual(['Wskaźnik', null, 'Palisada']);
+    chooseChip(stage.element, 'Drzewa');
+    [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tile')]
+      .find((tile) => tile.textContent === 'Buk 2')
+      ?.click();
+    expect([pressedTool(), seen.tools.at(-1), seen.pick === null]).toEqual(['Postaw', 'Postaw', false]);
+    // Esc puts „Postaw” down for the pointer, the catalogue staying with the kind it armed.
+    expect(stage.putDown()).toBe(true);
+    expect([pressedTool(), catalogueShown(), chosenTile()]).toEqual(['Wskaźnik', true, 'Buk 2']);
+    expect(stage.element.querySelector('.editor-objects__catalogue')?.getAttribute('data-armed')).toBe(
+      'false',
+    );
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    expect([catalogueShown(), head()?.hidden, head()?.getAttribute('aria-expanded')]).toEqual([
+      false,
+      false,
+      'false',
+    ]);
+    head()?.click();
+    expect([catalogueShown(), head()?.getAttribute('aria-expanded')]).toEqual([true, 'true']);
+    click(canvas, STONE_AT.col, STONE_AT.row);
+    expect(catalogueShown()).toBe(true);
+    pressEscape();
+    expect([catalogueShown(), head()?.hidden]).toEqual([true, true]);
+    stage.dispose();
+  });
+
+  it('comes back to the tool, the armed kind, the category, the people, the search and the scroll the author left', async () => {
+    const { stage, seen } = await openedStage();
+    const catalogue = stage.element.querySelector<HTMLElement>('.editor-objects__catalogue');
+    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    if (catalogue === null || search === null) throw new Error('no catalogue or search');
+    chooseTile(stage.element, 'Buk 1');
+    chooseChip(stage.element, 'Ludzie');
+    stage.element.querySelector<HTMLButtonElement>('.editor-objects__nation[aria-label="Frank"]')?.click();
+    search.value = 'kob';
+    search.dispatchEvent(new Event('input'));
+    const scrolled = 40;
+    catalogue.scrollTop = scrolled;
+    const shown = () => ({
+      tool: stage.element.querySelector('.editor-objects__tool[aria-pressed="true"] > span:last-child')
+        ?.textContent,
+      armed: seen.pick !== null && !seen.released,
+      kind: stage.element.querySelector('.editor-objects__tile[aria-selected="true"]')?.textContent,
+      nation: stage.element
+        .querySelector('.editor-objects__nation[aria-pressed="true"]')
+        ?.getAttribute('aria-label'),
+      search: search.value,
+      scroll: catalogue.scrollTop,
+    });
+    const left = shown();
+    expect(left).toEqual({
+      tool: 'Postaw',
+      armed: true,
+      kind: 'Kobieta',
+      nation: 'Frank',
+      search: 'kob',
+      scroll: scrolled,
+    });
+    stage.left();
+    // A hidden list keeps no scroll.
+    catalogue.scrollTop = 0;
+    stage.opened();
+    expect(shown()).toEqual(left);
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    expect(stage.element.querySelector('.editor-objects__chip[aria-pressed="true"]')?.textContent).toBe(
+      'Ludzie',
+    );
+    stage.dispose();
+  });
+
   it('keeps the keyboard on a tile chosen by keyboard', async () => {
     const { stage } = await placingStage();
     const tile = stage.element.querySelector<HTMLButtonElement>('.editor-objects__tile');
@@ -1102,17 +1187,18 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  it('hands the keyboard to the pointer’s tile when putting „Postaw” down hides the control that held it', async () => {
+  it('hands the keyboard to the pointer’s tile when putting „Postaw” down hides the control that held it, and leaves it on the catalogue', async () => {
     const { stage, pick } = await placingStage();
     const pointerTile =
       stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL];
-    stage.element.querySelector<HTMLButtonElement>('.editor-objects__tile')?.focus();
+    stage.element.querySelector<HTMLButtonElement>('.editor-objects__lead .on-segmented button')?.focus();
     pick.cancelled();
     expect(document.activeElement).toBe(pointerTile);
     stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
-    stage.element.querySelector<HTMLInputElement>('.editor-objects__search input')?.focus();
+    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    search?.focus();
     stage.putDown();
-    expect(document.activeElement).toBe(pointerTile);
+    expect(document.activeElement).toBe(search);
     stage.dispose();
   });
 
@@ -1250,15 +1336,10 @@ describe('„Zaznacz” of the Objects stage', () => {
     drag(canvas, { col: 0, row: 0 }, { col: 5, row: 3 });
     // The tree, the stone, the wall, the shoal and both carriers.
     expect(title()?.textContent).toBe('Zaznaczono 6 obiektów');
-    const chip = (label: string) =>
-      [
-        ...stage.element.querySelectorAll<HTMLButtonElement>(
-          '.editor-objects__select .editor-objects__filter',
-        ),
-      ]
-        .find((each) => each.textContent === label)
-        ?.click();
-    chip('Ławice ryb');
+    stage.element.querySelector<HTMLButtonElement>('.editor-objects__select .on-res-select-btn')?.click();
+    [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__select [role="option"]')]
+      .find((each) => each.textContent === 'Ławice ryb')
+      ?.click();
     drag(canvas, { col: 0, row: 0 }, { col: 5, row: 3 });
     expect(title()?.textContent).toBe('Ławica ryb');
     click(canvas, TREE_AT.col, TREE_AT.row, true);

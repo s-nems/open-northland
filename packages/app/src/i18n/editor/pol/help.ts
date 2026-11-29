@@ -17,6 +17,7 @@ export const help = {
     minimap: 'Klik na minimapie',
     drag: 'Przeciągnięcie',
     click: 'klik',
+    catalogue: 'Klik w katalogu',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -37,6 +38,7 @@ export const help = {
     pick: 'pobiera z mapy, czym malować',
     brush: 'mniejszy, większy pędzel, szerokość drogi, gumka',
     place: 'Postaw: pojedynczo, pędzlem',
+    catalogue: 'bierze Postaw z tym rodzajem; Esc wraca do Wskaźnika, katalog zostaje',
     variant: 'następny, poprzedni wariant',
     frame: 'zaznacza prostokąt, przenosi zaznaczone',
     addRemove: 'dodaje lub odejmuje z zaznaczenia',

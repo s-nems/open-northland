@@ -17,6 +17,7 @@ export const help = {
     minimap: 'Щелчок по миникарте',
     drag: 'Перетаскивание',
     click: 'щелчок',
+    catalogue: 'Click in the catalogue',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -37,6 +38,7 @@ export const help = {
     pick: 'берёт с карты, чем рисовать',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Поставить: по одному, кистью',
+    catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'следующий, предыдущий вариант',
     frame: 'выделяет прямоугольник, двигает выделенное',
     addRemove: 'добавляет в выделение или убирает',

@@ -1,5 +1,6 @@
 /* The Obiekty stage: the tool tiles, then the tool's block, whose catalogue alone
-   scrolls and shrinks first so the options under it stay in view. */
+   scrolls and shrinks first so the options under it stay in view. Under the pointer the catalogue
+   takes the room the selection's block leaves; with a selection the two share the block. */
 
 .on-hud .editor-stage__body.editor-objects {
   display: flex;
@@ -163,8 +164,44 @@
   gap: 4px 6px;
 }
 /* A line or a block whose every part is hidden takes no gap either. */
-.on-hud :is(.editor-objects__for, .editor-objects__options):not(:has(> :not([hidden]))) {
+.on-hud
+  :is(.editor-objects__for, .editor-objects__options, .editor-objects__lead):not(:has(> :not([hidden]))) {
   display: none;
+}
+.on-hud .editor-objects__lead > [hidden] {
+  display: none;
+}
+/* The catalogue with its heading, which shows only under a selection: open, it shares the block with
+   the selection half and half and keeps a line of tiles; folded, it is its heading alone. */
+.on-hud .editor-objects__shelf {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.on-hud .editor-objects__shelf:has(> .editor-objects__picker[hidden]) {
+  flex: none;
+}
+.on-hud.editor .editor-objects__shelf-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: var(--editor-min-target);
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+  background: none;
+  color: var(--bronze-hi);
+  font: 700 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.on-hud .editor-objects__shelf-head::before {
+  content: "\25B8";
+}
+.on-hud .editor-objects__shelf-head[aria-expanded="true"]::before {
+  content: "\25BE";
 }
 /* The one part that scrolls and takes the height left; under two rows of tiles the block scrolls. */
 .on-hud .editor-objects__catalogue {
@@ -176,6 +213,10 @@
   background: #0003;
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
+}
+/* Sharing the block with a selection, the catalogue keeps one line of tiles. */
+.on-hud .editor-objects__shelf[data-split] .editor-objects__catalogue {
+  min-height: 84px;
 }
 /* The catalogue shrinks first and stops at its least height; the picker never shrinks below what it
    holds, so the options under it never cover it. */
@@ -374,6 +415,9 @@
     .editor-objects__chest-count,
     .editor-objects__list,
     .editor-objects__picker,
+    .editor-objects__shelf,
+    .editor-objects__shelf-head,
+    .editor-objects__actions,
     .editor-objects__options,
     .editor-objects__properties,
     .editor-objects__props,
@@ -472,13 +516,16 @@
 }
 
 /* „Zaznacz”'s block: the filter, what is selected, which scrolls, and the row of its actions, which
-   never scrolls off. */
+   never scrolls off. With nothing selected it is a short line over the catalogue. */
 .on-hud .editor-objects__select {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+}
+.on-hud .editor-objects__select[data-selected] {
+  flex: 1 1 0;
 }
 .on-hud .editor-objects__selected {
   display: flex;

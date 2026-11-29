@@ -69,6 +69,9 @@ export interface Picker<Entry> {
   firstOf(category: ObjectCategory): Entry | undefined;
   /** What the narrowing bar offers changed: the tiles follow. */
   refresh(): void;
+  /** How far the tiles are scrolled, in px, which `scrollTo` gives back. */
+  scrolled(): number;
+  scrollTo(top: number): void;
   dispose(): void;
 }
 
@@ -111,7 +114,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
       else draw();
       // The list opens on the armed entry where the category holds it, else at its top.
       if (held && chosen !== null) tiles.reveal(chosen);
-      else tiles.top();
+      else tiles.scrollTo(0);
     });
     return { id, chip };
   });
@@ -259,6 +262,8 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
       return shown.find(kinds.leads) ?? shown[0];
     },
     refresh: () => draw(),
+    scrolled: () => tiles.scrolled(),
+    scrollTo: (top) => tiles.scrollTo(top),
     dispose: () => tiles.dispose(),
   };
   return picker;

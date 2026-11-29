@@ -6,11 +6,12 @@ export const objects = {
   tools: {
     label: 'Narzędzia',
     pointer: 'Wskaźnik',
-    pointerTip: 'Zwykły kursor: zaznacza obiekty, żeby je zmienić, przenieść, skopiować albo usunąć.',
+    pointerTip:
+      'Zwykły kursor: zaznacza obiekty, żeby je zmienić, przenieść, skopiować albo usunąć. Katalog zostaje pod spodem, a kliknięcie rodzaju bierze Postaw.',
     pointerKeys: 'Klawisz: {key}. Z każdego narzędzia wraca tu Esc.',
     place: 'Postaw',
     placeTip:
-      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem.',
+      'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem. Bierze go też kliknięcie rodzaju w katalogu, a Esc odkłada.',
     placeKeys: 'Klawisze: {single} pojedynczo, {brush} pędzlem',
     erase: 'Gumka',
     eraseTip: 'Usuwa obiekty pod pędzlem. Podłoża nie rusza.',
@@ -64,6 +65,10 @@ export const objects = {
   fromCategories: 'Z pasujących kategorii',
   onlyHidden: 'Do „{query}” pasują tylko ukryte grafiki, których autor zwykle nie stawia.',
   catalogue: 'Obiekty do postawienia',
+  shelf: {
+    label: 'Do postawienia',
+    tip: 'Rozwija albo zwija katalog pod właściwościami zaznaczenia. Kliknięcie rodzaju bierze Postaw.',
+  },
   mode: {
     label: 'Jak stawia',
     single: 'Pojedynczo',
@@ -782,7 +787,7 @@ export const objects = {
   select: {
     filter: 'Zaznaczaj',
     all: 'Wszystko',
-    allTip: 'Prostokąt zaznacza wszystko, co obejmie.',
+    filterTip: 'Co bierze kliknięcie i prostokąt na mapie: wszystko albo jedna kategoria.',
     empty:
       'Kliknij obiekt na mapie, żeby go zaznaczyć. Shift + klik dodaje go albo odejmuje, a przeciągnięcie od pustego miejsca zaznacza prostokąt.',
     count: {

@@ -17,6 +17,7 @@ export const help = {
     minimap: 'Clic sulla minimappa',
     drag: 'Trascina',
     click: 'clic',
+    catalogue: 'Click in the catalogue',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -37,6 +38,7 @@ export const help = {
     pick: 'preleva dalla mappa cosa dipingere',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Posiziona: singolo, a pennello',
+    catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'variante successiva, precedente',
     frame: 'seleziona un rettangolo, sposta la selezione',
     addRemove: 'aggiunge o toglie dalla selezione',

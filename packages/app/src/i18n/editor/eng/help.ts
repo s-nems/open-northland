@@ -15,6 +15,7 @@ export const help = {
     minimap: 'Click on the minimap',
     drag: 'Drag',
     click: 'click',
+    catalogue: 'Click in the catalogue',
   },
   /** A row's scope after what it does: the stages it works on. */
   scoped: '{does} ({scope})',
@@ -36,6 +37,7 @@ export const help = {
     pick: 'picks what to paint from the map',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Place: singly, with the brush',
+    catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'next, previous variant',
     frame: 'selects a rectangle, moves the selection',
     addRemove: 'adds to or removes from the selection',

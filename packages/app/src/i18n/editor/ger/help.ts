@@ -17,6 +17,7 @@ export const help = {
     minimap: 'Klick auf die Minikarte',
     drag: 'Ziehen',
     click: 'Klick',
+    catalogue: 'Click in the catalogue',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -37,6 +38,7 @@ export const help = {
     pick: 'nimmt von der Karte, was gemalt wird',
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Platzieren: einzeln, mit dem Pinsel',
+    catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'nächste, vorige Variante',
     frame: 'wählt ein Rechteck, verschiebt die Auswahl',
     addRemove: 'fügt zur Auswahl hinzu oder nimmt heraus',

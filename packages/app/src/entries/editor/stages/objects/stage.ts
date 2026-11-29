@@ -195,10 +195,11 @@ export interface ObjectsStage {
 }
 
 /**
- * The Obiekty stage: the pointer, which selects, „Postaw” and „Gumka”; for „Postaw” the
- * catalogue of the presets and the content's kinds, how it places them, singly or with the brush, and
- * the options of the choice, and for „Gumka” what it takes off and its width. Choosing a single kind
- * places singly, a preset brushes; P and B switch. What the author chooses lives for the session; every
+ * The Obiekty stage: the pointer, which selects, „Postaw” and „Gumka”; the catalogue of the presets and
+ * the content's kinds, which shows under the pointer's selection too, where a click on a kind takes up
+ * „Postaw” with it; how „Postaw” places, singly or with the brush, and the options of the choice, and
+ * for „Gumka” what it takes off and its width. Choosing a single kind places singly, a preset brushes;
+ * P and B switch. What the author chooses, the catalogue's place among it, lives for the session; every
  * placement and every stroke is one undo step.
  */
 export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
@@ -246,6 +247,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let tool: ToolId = 'pointer';
   let mode: PlaceMode = 'single';
   let open = false;
+  /** Whether the catalogue shows under the properties of a selection; with nothing selected it always
+   *  shows. */
+  let shelfOpen = false;
+  /** How far the catalogue's tiles were scrolled as the author left the stage. */
+  let catalogueScroll = 0;
+  /** How many things the pointer holds selected. */
+  let selectedCount = 0;
   let chosen: PlaceChoice = first;
   /** Whether the author chose the armed kind himself, rather than a category or the nation switch. */
   let chosenByHand = false;
@@ -376,10 +384,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     onChoose(entry, remembered) {
       // A kind of another people, from „Ostatnie”, takes the switch to its people.
       if (entry.thing === 'owned' && !ofNation(entry, nations.nation())) nations.pick(entry.tribe);
-      // A category arms its first kind itself; every other choice is the author's.
+      // A category arms its first kind itself while „Postaw” is taken up, and only chooses it under the
+      // pointer; every other choice is the author's and takes up „Postaw”.
       chosenByHand = remembered;
       if (remembered) picker.remember(entry);
-      select(entry);
+      select(entry, remembered || tool === 'place');
     },
   });
   // „Pojedynczo” and „Pędzlem”, the way „Postaw” places, named by their own words, and „Ostatnie” on the
@@ -388,13 +397,22 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const modes = createSegmented(MODES, words.mode.label, (next) => pickMode(next));
   const syncModeKeys = walkStripWithArrows(modes.element);
   leadRow.append(modes.element, picker.recent);
+  // The catalogue under its heading, which folds it under the properties of a selection.
+  const shelf = element('div', 'editor-objects__shelf');
+  const shelfHead = button('editor-objects__shelf-head');
+  write(shelfHead, words.shelf.label);
+  setTip(shelfHead, words.shelf.tip);
+  shelfHead.addEventListener('click', () => {
+    shelfOpen = !shelfOpen;
+    layShelf();
+  });
+  shelf.append(shelfHead, leadRow, picker.element);
   const variantLine = element('p', 'editor-note editor-objects__variant');
   variantLine.setAttribute('aria-live', 'polite');
   const eraseOptions = createEraseOptions(words, (next) => {
     eraser = { ...eraser, ...next };
     show();
   });
-  block.append(leadRow, picker.element, variantLine, options.element, eraseOptions.element);
   root.append(toolRow, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
@@ -443,7 +461,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     scatters: () => open && tool === 'place' && mode === 'brush' && !deps.busy(),
     chose: () => show(),
   });
-  block.append(scatter.options);
   /** What a stroke and a preset's variants read besides the map. */
   const sowingContent: ScatterContent = {
     grounds: content.grounds,
@@ -669,9 +686,20 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     selects: () => open && tool === 'pointer' && !deps.busy() && !ownedUnits.peopleLinks.picking(),
     open: () => open,
     panel: root,
+    changed(count) {
+      selectedCount = count;
+      layShelf();
+    },
   });
   const selectTool = selectBlock.tool;
-  block.append(selectBlock.element);
+  block.append(
+    selectBlock.element,
+    shelf,
+    variantLine,
+    options.element,
+    eraseOptions.element,
+    scatter.options,
+  );
 
   /** The kind of the catalogue Alt + click took. */
   function takenEntry(taken: Taken): CatalogueEntry | undefined {
@@ -697,8 +725,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const single = placing && mode === 'single';
     const brushing = placing && mode === 'brush';
     const kind = chosen.thing === 'preset' ? null : chosen;
-    picker.element.hidden = !placing;
-    setHidden(leadRow, !placing);
+    layShelf();
+    setHidden(modes.element, !placing);
     // The options hold while placing singly, and while the brush sows a herd, whose size is the brush's.
     options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
     eraseOptions.element.hidden = tool !== 'erase';
@@ -738,6 +766,20 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     // A control the tool took with it hands the keyboard to the tool's tile, never to the page.
     if (held instanceof HTMLElement && root.contains(held) && held.closest('[hidden]') !== null)
       toolTiles.find(({ id }) => id === tool)?.tile.focus({ preventScroll: true });
+  }
+  /** The catalogue as the tool and the selection stand: under the pointer whole while nothing is
+   *  selected, and with a selection folded to its heading unless the author opened it, when the two share
+   *  the block at a fixed split, so a change of the selection moves neither. */
+  function layShelf(): void {
+    const pointing = tool === 'pointer';
+    const selecting = pointing && selectedCount > 0;
+    const browsing = tool === 'place' || (pointing && (!selecting || shelfOpen));
+    setHidden(shelf, tool === 'erase');
+    setHidden(shelfHead, !selecting);
+    setAttribute(shelfHead, 'aria-expanded', String(browsing));
+    shelf.toggleAttribute('data-split', selecting && shelfOpen);
+    setHidden(picker.element, !browsing);
+    setHidden(leadRow, !browsing);
   }
   /** The status bar names the tool armed, the pointer none. */
   function tellTool(): void {
@@ -807,17 +849,18 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         ofNation(entry, nations.nation()),
     );
     const next = same ?? picker.firstOf(categoryOf(chosen));
-    if (next !== undefined) select(next);
+    if (next !== undefined) select(next, tool === 'place');
   }
-  /** Place `choice` from now on with „Postaw”, the way the author chose, or by its own: a single kind
-   *  singly, a preset with the brush. */
-  function select(choice: PlaceChoice): void {
+  /** Place `choice` from now on with „Postaw”, taken up where `arm` says, the way the author chose, or
+   *  by its own: a single kind singly, a preset with the brush. */
+  function select(choice: PlaceChoice, arm = true): void {
     chosen = choice;
     variant = 0;
     shownVariants = [];
     shownVariant = null;
     offeredHere = true;
-    chooseMode(modePicked ?? (choice.thing === 'preset' ? 'brush' : 'single'), false);
+    if (arm) chooseMode(modePicked ?? (choice.thing === 'preset' ? 'brush' : 'single'), false);
+    else show();
   }
 
   keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
@@ -921,8 +964,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   return {
     element: root,
     opened() {
+      // The tab pressed again while the stage shows leaves the catalogue where it is.
+      if (!open) picker.scrollTo(catalogueScroll);
       open = true;
-      nations.newVisit();
       followOwner();
       foot.shown(true);
       showShoals();
@@ -937,6 +981,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       // Another stage opening while this one was not open leaves that stage's mouse line alone.
       if (!open) return;
       open = false;
+      // Read while the stage still shows: a hidden list scrolls nowhere.
+      if (!picker.element.hidden) catalogueScroll = picker.scrolled();
       foot.shown(false);
       showShoals();
       placeTool.release();

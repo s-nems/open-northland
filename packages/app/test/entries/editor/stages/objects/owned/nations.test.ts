@@ -26,7 +26,7 @@ function opened(initial: string | undefined) {
 }
 
 describe('the nation switch', () => {
-  it("starts on the owner's people and follows the owner until the author picks one by hand on this visit", () => {
+  it("starts on the owner's people and follows the owner until the author picks one by hand", () => {
     const { nations, moves, pressed } = opened('frank');
     expect([nations.nation(), pressed()]).toEqual(['frank', ['Frankowie']]);
     nations.follow('saracen');
@@ -34,9 +34,7 @@ describe('the nation switch', () => {
     nations.element.querySelector<HTMLButtonElement>('button')?.click();
     nations.follow('frank');
     expect([nations.nation(), pressed()]).toEqual(['viking', ['Wikingowie']]);
-    nations.newVisit();
-    nations.follow('frank');
-    expect(moves).toEqual(['saracen', 'viking', 'frank']);
+    expect(moves).toEqual(['saracen', 'viking']);
   });
 
   it('starts on the first people for an owner of none it lists, and ignores such an owner', () => {
