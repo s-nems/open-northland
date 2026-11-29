@@ -17,7 +17,6 @@ export const library = {
   size: '{size} MiB',
   copyOf: '地图“{name}”的副本',
   copyOfGone: '已不存在的地图的副本',
-  openNow: '当前已打开',
   unnamed: '无名地图',
   missing: '这张地图缺少部分文件，因此无法打开。',
   unreadable: {

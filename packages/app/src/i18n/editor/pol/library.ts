@@ -17,7 +17,6 @@ export const library = {
   size: '{size} MiB',
   copyOf: 'Kopia mapy „{name}”',
   copyOfGone: 'Kopia mapy, której już nie ma',
-  openNow: 'Otwarta teraz',
   unnamed: 'Mapa bez nazwy',
   missing: 'Brakuje części plików tej mapy, więc nie da się jej otworzyć.',
   unreadable: {

@@ -145,7 +145,6 @@ describe('„Moje mapy”', () => {
     const { library, opened } = await twoMaps();
     library.show();
     await vi.waitFor(() => expect(cards()).toHaveLength(2));
-    expect(cardOf(COPY_ID)?.textContent).toContain('Otwarta teraz');
     expect(document.querySelector('.editor-library__note')?.hasAttribute('hidden')).toBe(false);
     const remove = [...(cardOf(COPY_ID)?.querySelectorAll('button') ?? [])].find(
       (node) => node.textContent === 'Usuń',

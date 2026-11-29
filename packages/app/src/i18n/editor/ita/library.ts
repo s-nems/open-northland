@@ -17,7 +17,6 @@ export const library = {
   size: '{size} MiB',
   copyOf: 'Copia della mappa «{name}»',
   copyOfGone: 'Copia di una mappa che non esiste più',
-  openNow: 'Aperta ora',
   unnamed: 'Mappa senza nome',
   missing: 'Mancano alcuni file di questa mappa, quindi non si può aprire.',
   unreadable: {

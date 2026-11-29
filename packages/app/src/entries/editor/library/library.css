@@ -81,15 +81,6 @@
   font-size: 13px;
   line-height: 1.35;
 }
-.on-hud .editor-card__open {
-  align-self: flex-start;
-  margin: 0;
-  padding: 1px 8px;
-  border: 1px solid var(--bronze-hi);
-  border-radius: 999px;
-  color: var(--bronze-hi);
-  font-size: 12px;
-}
 .on-hud .editor-card__actions {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

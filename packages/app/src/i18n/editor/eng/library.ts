@@ -17,7 +17,6 @@ export const library = {
   size: '{size} MiB',
   copyOf: 'Copy of "{name}"',
   copyOfGone: 'Copy of a map that is gone',
-  openNow: 'Open now',
   unnamed: 'Map without a name',
   missing: 'Some files of this map are missing, so it cannot be opened.',
   unreadable: {

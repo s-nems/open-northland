@@ -17,7 +17,6 @@ export const library = {
   size: '{size} МиБ',
   copyOf: 'Копия карты «{name}»',
   copyOfGone: 'Копия карты, которой больше нет',
-  openNow: 'Открыта сейчас',
   unnamed: 'Карта без названия',
   missing: 'Не хватает части файлов этой карты, поэтому её нельзя открыть.',
   unreadable: {
