@@ -786,7 +786,7 @@ export const objects = {
     chestRulesNone: 'No rule waits for this chest to be opened.',
     chestRuleAdd: 'Add a rule for when this chest is opened',
     chestRuleAddTip:
-      'Makes a rule that runs when someone opens this chest and opens it in the Rules stage. Add its results: goods, a briefing, a troop, anything.',
+      'Makes a rule that runs when someone opens this chest and opens it in the Scripts stage. Add its results: goods, a briefing, a troop, anything.',
     chestAreaName: 'Chest {number}',
     chestRuleName: '{area} opened',
     actions: '對選取內容的操作',

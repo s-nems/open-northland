@@ -815,7 +815,7 @@ export const objects = {
     chestRulesNone: 'Żadna reguła nie czeka na otwarcie tej skrzyni.',
     chestRuleAdd: 'Dodaj regułę po otwarciu tej skrzyni',
     chestRuleAddTip:
-      'Tworzy regułę, która zadziała, gdy ktoś otworzy tę skrzynię, i otwiera ją w etapie Reguły. Dopisz jej skutki: towary, odprawę, oddział, cokolwiek.',
+      'Tworzy regułę, która zadziała, gdy ktoś otworzy tę skrzynię, i otwiera ją w etapie Skrypty. Dopisz jej skutki: towary, odprawę, oddział, cokolwiek.',
     chestAreaName: 'Skrzynia {number}',
     chestRuleName: '{area} otwarta',
     actions: 'Działania na zaznaczeniu',
