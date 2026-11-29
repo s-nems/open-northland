@@ -62,6 +62,12 @@ describe('„Pokaż na mapie”', () => {
     expect(seen.zoomed[0]).toBeLessThan(SCALE);
   });
 
+  it("centres an area on its own centre rather than its box's middle", () => {
+    const { show, seen } = shower();
+    show({ kind: 'nodes', box: { x0: 0, x1: 6, y0: 0, y1: 6 }, centre: { hx: 2, hy: 2 } });
+    expect([seen.centred, seen.rings]).toEqual([[{ x: 20, y: 20 }], [{ x: 20, y: 20 }]]);
+  });
+
   it('frames the members of a group as the box around them', () => {
     expect(placeAround([])).toBeNull();
     expect(placeAround([{ hx: 3, hy: 4 }])).toEqual(nodePlace(3, 4));

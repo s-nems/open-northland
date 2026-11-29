@@ -10,11 +10,17 @@ import type { MapPoint } from './place-marker.js';
 /** How much room a framed place leaves around it, as a share of its size. An editor design value. */
 const FRAME_MARGIN = 1.25;
 
+/** A node of the map's half-cell lattice. */
+interface Node {
+  readonly hx: number;
+  readonly hy: number;
+}
+
 /** A place the view can be moved to, in half-cell nodes: one node, or the nodes an area, a square or the
- *  members of a group cover. */
+ *  members of a group cover, centred on `centre` where the place has one, else on the box's middle. */
 export type MapPlace =
-  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }
-  | { readonly kind: 'nodes'; readonly box: NodeRange };
+  | ({ readonly kind: 'node' } & Node)
+  | { readonly kind: 'nodes'; readonly box: NodeRange; readonly centre?: Node };
 
 /** Move the view to `place` and ring it. Nothing else changes: the selection, the tool, the open form and
  *  the history stay as they are. */
@@ -23,7 +29,7 @@ export type ShowPlace = (place: MapPlace) => void;
 export const nodePlace = (hx: number, hy: number): MapPlace => ({ kind: 'node', hx, hy });
 
 /** The box of nodes holding every one of `nodes`; null for none. */
-export function placeAround(nodes: readonly { readonly hx: number; readonly hy: number }[]): MapPlace | null {
+export function placeAround(nodes: readonly Node[]): MapPlace | null {
   const [first, ...rest] = nodes;
   if (first === undefined) return null;
   if (rest.length === 0) return nodePlace(first.hx, first.hy);
@@ -52,9 +58,8 @@ export interface PlaceShowerDeps {
 export function createPlaceShower(deps: PlaceShowerDeps): ShowPlace {
   return (place) => {
     deps.giveMap();
-    const box =
-      place.kind === 'node' ? { x0: place.hx, x1: place.hx, y0: place.hy, y1: place.hy } : place.box;
-    const shown = deps.worldBox(box);
+    const nodeBox = ({ hx, hy }: Node): NodeRange => ({ x0: hx, x1: hx, y0: hy, y1: hy });
+    const shown = deps.worldBox(place.kind === 'node' ? nodeBox(place) : place.box);
     if (place.kind === 'nodes') {
       const view = deps.camera.uncoveredView();
       const room = Math.min(
@@ -63,7 +68,10 @@ export function createPlaceShower(deps: PlaceShowerDeps): ShowPlace {
       );
       if (room < 1) deps.camera.zoomTo((deps.camera.camera().scale ?? 1) * room);
     }
-    const centre = { x: (shown.minX + shown.maxX) / 2, y: (shown.minY + shown.maxY) / 2 };
+    // A big place's corners stand on ground of other heights: its own centre is where it is.
+    const middle =
+      place.kind === 'nodes' && place.centre !== undefined ? deps.worldBox(nodeBox(place.centre)) : shown;
+    const centre = { x: (middle.minX + middle.maxX) / 2, y: (middle.minY + middle.maxY) / 2 };
     deps.camera.centreOn(centre.x, centre.y);
     deps.ring(centre);
   };

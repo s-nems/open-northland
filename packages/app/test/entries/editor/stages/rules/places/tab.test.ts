@@ -243,7 +243,7 @@ describe('the Miejsca tab', () => {
     const show = form().querySelector<HTMLButtonElement>('.editor-show-on-map') as HTMLButtonElement;
     expect(show.getAttribute('aria-label')).toBe('Pokaż na mapie: Wioska');
     click(show);
-    expect(map.placesShown()).toEqual([{ kind: 'nodes', box: { x0: 0, x1: 5, y0: 0, y1: 3 } }]);
+    expect(map.placesShown()).toMatchObject([{ kind: 'nodes', box: { x0: 0, x1: 5, y0: 0, y1: 3 } }]);
     expect([history.nextUndo, map.armed(), nameField().value]).toEqual([step, null, 'Wioska']);
   });
 

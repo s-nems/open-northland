@@ -177,7 +177,9 @@ export function placeBox(place: Place, nodes: NodeGrid): NodeRange {
 /** A place's mark as the view shows it: a point's node, or the nodes an area or a square covers. */
 export function markPlace(spot: Spot, nodes: NodeGrid): MapPlace {
   const covered = coveredBox(spot, nodes);
-  return covered === null ? nodePlace(spot.hx, spot.hy) : { kind: 'nodes', box: covered };
+  return covered === null
+    ? nodePlace(spot.hx, spot.hy)
+    : { kind: 'nodes', box: covered, centre: { hx: spot.hx, hy: spot.hy } };
 }
 
 export const mapPlaceOf = (place: Place, nodes: NodeGrid): MapPlace => markPlace(spotOf(place), nodes);
