@@ -46,7 +46,7 @@ import { type GroundColours, loadGroundColours } from './ground-colours.js';
 import { type GroundSwatch, loadGroundSwatches } from './ground-swatches.js';
 import type { HexNamesDeps } from './hex-names.js';
 import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
-import { createTribeArt, type TribeArt } from './tribe-art.js';
+import { createTribeArt, createWorldGate, type WorldGate } from './tribe-art.js';
 import { createDrawnWaves, type DrawnWaves } from './waves.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
 import { drawnScript } from './world/drawn-script.js';
@@ -200,19 +200,20 @@ export async function buildMapScene(
   const content = realContent?.content ?? null;
   const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
-  let art: TribeArt | null = null;
-  /** Counts the worlds built after the first, so one waiting for art gives way to a later one. */
-  let arrived = 0;
-  const { host, first } = startWorld(model, subMap, ir, content, ({ world, request, units }) => {
-    const at = ++arrived;
-    const show = (): void => {
-      if (at === arrived) drawn?.show(world, request, units);
-    };
-    // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base
-    // people's look; the units it placed show as their marks meanwhile.
-    if (art === null) show();
-    else void art.ready(worldTribes(request.script, request.entities ?? undefined, ir)).then(show);
-  });
+  // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base
+  // people's look; the units it placed show as their marks meanwhile. Before the art, no world draws.
+  let gate: WorldGate<BuiltWorld> | null = null;
+  const started = startWorld(model, subMap, ir, content, (later) =>
+    gate?.arrive(later, worldTribes(later.request.script, later.request.entities ?? undefined, ir)),
+  );
+  const { first } = started;
+  const host: EditorWorldHost = {
+    ...started.host,
+    dispose() {
+      gate?.close();
+      started.host.dispose();
+    },
+  };
   let built = false;
   try {
     await boot.begin('sprites');
@@ -220,8 +221,17 @@ export async function buildMapScene(
     const goods = content?.goods ?? sandboxGoods();
     const tribes = worldTribes(opened?.script ?? null, opened?.entities, ir);
     const growing = await loadGrowingWorldSpriteSheet(pack, ir, goods, params, tribes);
-    art = createTribeArt(growing, tribes);
-    const tribeArt = art;
+    let renderer: WorldRenderer | null = null;
+    const art = createTribeArt(
+      {
+        async grow(tribe) {
+          await growing.grow(tribe);
+          renderer?.sheetGrew();
+        },
+      },
+      tribes,
+    );
+    gate = createWorldGate(art, ({ world, request, units }) => drawn?.show(world, request, units));
     const bodies = worldBodySheet(growing.sheet, pack, terrain, ir);
     await boot.begin('terrain');
     let textures: TerrainTextureSet;
@@ -238,7 +248,7 @@ export async function buildMapScene(
       loadGuiStrings(localeParam(params)),
     ]);
     const scriptNow = () => (drawn === null ? request.script : drawn.shown().script);
-    const renderer = await createWorldRenderer(app, params, bodies.sheet, (player) =>
+    renderer = await createWorldRenderer(app, params, bodies.sheet, (player) =>
       playerColour(scriptNow(), player),
     );
     const ground = createGroundScene(terrain, mapGroundTable(ir));
@@ -337,7 +347,7 @@ export async function buildMapScene(
       }),
       ownerColour: (player) => teamSwatch(playerColour(scriptNow(), player)),
       prepareTribe(tribe) {
-        void tribeArt.ready([tribe]);
+        void art.ready([tribe]);
       },
     };
   } finally {

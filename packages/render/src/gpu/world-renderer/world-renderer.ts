@@ -445,6 +445,12 @@ export class WorldRenderer {
     this.roadShards.replaced();
   }
 
+  /** The sheet the renderer was made with took another people's looks or pages, which may reach further
+   *  from their anchors than the ones it measured. */
+  sheetGrew(): void {
+    this.pool.sheetGrew();
+  }
+
   /** Hand the terrain the roads the viewer saw change since the last frame: one compare per frame, a
    *  diff per changed shard, and a recheck of the unseen changes when the sight moves. */
   private syncRoads(snapshot: WorldSnapshot): void {

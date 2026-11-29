@@ -1,5 +1,5 @@
-import type { JobRequirement } from '@open-northland/data';
-import { systems } from '@open-northland/sim';
+import { type JobRequirement, PLACED_HITPOINTS_MAX } from '@open-northland/data';
+import { parseCommandEnvelope, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { WOOD_YIELD_PER_NODE } from '../../../src/catalog/felling.js';
@@ -157,6 +157,13 @@ describe('admin spawn command mapping', () => {
     expect(personSpawnCommand(presetOf('man'), { ...person, experience: [[7, 50]] })).toMatchObject({
       experience: [[7, 50]],
     });
+  });
+
+  it('holds a pool past the bound an imported spawn passes to it, so the replay reads back', () => {
+    const cmd = personSpawnCommand(presetOf('man'), { ...person, hitpoints: 2 * PLACED_HITPOINTS_MAX });
+    expect(cmd).toMatchObject({ hitpoints: PLACED_HITPOINTS_MAX });
+    const logged = JSON.parse(JSON.stringify({ v: 2, origin: 'admin', command: cmd }));
+    expect(parseCommandEnvelope(logged)).toEqual(logged);
   });
 
   it('every job experience clears each need and training row of the content', () => {

@@ -1,3 +1,4 @@
+import { PLACED_HITPOINTS_MAX, PLACED_HITPOINTS_MIN } from '@open-northland/data';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { goodIconMarkup } from '../good-art.js';
 import { GLYPH } from '../icons.js';
@@ -105,13 +106,16 @@ export function createSpawnTab(
   const hitpointsField = element('span', 'on-res-field on-admin__number');
   const hitpoints = quietTextField(element('input', ''));
   hitpoints.type = 'number';
-  hitpoints.min = '0';
+  hitpoints.min = String(PLACED_HITPOINTS_MIN);
+  hitpoints.max = String(PLACED_HITPOINTS_MAX);
   hitpoints.value = String(spec.hitpoints);
   // A spawn press `preventDefault()`s its mousedown, which keeps the field focused, so a `change`
   // commit would never come before that click.
   hitpoints.addEventListener('input', () => {
     const value = Number.parseInt(hitpoints.value, 10);
-    handlers.onHitpoints(Number.isFinite(value) ? Math.max(0, value) : 0);
+    handlers.onHitpoints(
+      Number.isFinite(value) ? Math.min(PLACED_HITPOINTS_MAX, Math.max(PLACED_HITPOINTS_MIN, value)) : 0,
+    );
   });
   hitpointsField.append(hitpoints);
   hitpointsRow.append(hitpointsField);

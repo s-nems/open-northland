@@ -491,7 +491,7 @@ export class SpritePool {
   private readonly bloodCoats = new BloodCoats();
   private readonly epoch = new FrameEpoch();
   /** What each kind can draw around its anchor; a kind absent here is culled by the scene's box alone. */
-  private readonly reaches: KindReaches;
+  private reaches: KindReaches;
   /** Whether this pass culls by the same boxes as the last one: the screen's alone, the camera, screen
    *  and cast shear unchanged. */
   private cullsStand = false;
@@ -576,6 +576,13 @@ export class SpritePool {
       (ref) => this.captureSinkingHull(ref),
       () => this.buildingDamage.effectArt(),
     );
+  }
+
+  /** The sheet took more looks or pages: measure what each kind can draw again, once, and cull the next
+   *  pass whole by the new reaches. */
+  sheetGrew(): void {
+    this.reaches = kindReaches(this.sheet);
+    this.cullScreenOnly = false;
   }
 
   /**

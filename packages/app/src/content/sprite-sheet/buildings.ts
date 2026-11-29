@@ -35,23 +35,36 @@ export async function loadBuildingSheet(
   shadowStems: ReadonlyMap<string, string>,
 ): Promise<BuildingSheet> {
   const families: Record<string, SpriteLayer> = {};
-  /** Load the families of `of` its binding draws from and not loaded yet; the loaded ones of them. */
+  /** Each page's load, in flight or done, which a later ask for the same page shares. */
+  const pageLoads = new Map<string, Promise<void>>();
+  const loadPage = (layer: string): Promise<void> => {
+    let load = pageLoads.get(layer);
+    if (load === undefined) {
+      load = loadLayer(layer, shadowStems.get(layer)).then(
+        (page) => {
+          families[layer] = page;
+        },
+        (err: unknown) => {
+          // A real decode bug still surfaces, and a later ask tries the page again.
+          if (!(err instanceof MissingAtlasError)) {
+            pageLoads.delete(layer);
+            throw err;
+          }
+          // Undecoded content: the types on this page fall back to the base tribe's body, which looks
+          // right enough to go unnoticed without a word here.
+          diag.warn('content', `building page '${layer}' is not decoded - falling back`);
+        },
+      );
+      pageLoads.set(layer, load);
+    }
+    return load;
+  };
+  /** Load the families of `of` its binding draws from; the loaded ones of them. */
   const loadFamilies = async (of: WorldTribes): Promise<BuildingFamily[]> => {
     const candidates = candidateFamilies(ir, of);
     const wanted = referencedFamilyLayers(buildingBinding(ir, of, candidates));
     await Promise.all(
-      candidates
-        .filter((family) => wanted.has(family.layer) && families[family.layer] === undefined)
-        .map(async (family) => {
-          try {
-            families[family.layer] = await loadLayer(family.layer, shadowStems.get(family.layer));
-          } catch (err) {
-            if (!(err instanceof MissingAtlasError)) throw err; // a real decode bug still surfaces
-            // Undecoded content: the types on this page fall back to the base tribe's body, which looks
-            // right enough to go unnoticed without a word here.
-            diag.warn('content', `building page '${family.layer}' is not decoded - falling back`);
-          }
-        }),
+      candidates.filter((family) => wanted.has(family.layer)).map((family) => loadPage(family.layer)),
     );
     return candidates.filter((family) => families[family.layer] !== undefined);
   };

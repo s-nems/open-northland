@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, PLACED_HITPOINTS_MAX, PLACED_HITPOINTS_MIN } from '@open-northland/data';
 import { type Command, systems } from '@open-northland/sim';
 import { VIKING } from '../../catalog/buildings.js';
 import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
@@ -111,10 +111,17 @@ export interface PersonSpawnOptions {
   readonly player: number;
   /** The spawned settler's tribe, which decides whose buildings it may staff. */
   readonly tribe: number;
-  /** `<= 0` defers to the sim's default settler pool. */
+  /** `<= 0` defers to the sim's default settler pool; a pool is held to the placed bounds. */
   readonly hitpoints: number;
   readonly x: number;
   readonly y: number;
+}
+
+/** A spawn's own hit point pool, held to the bounds an imported spawn passes, so its replay reads back;
+ *  none for a non-positive one, which takes the sim's default. */
+function ownPool(hitpoints: number): { readonly hitpoints?: number } {
+  if (hitpoints <= 0) return {};
+  return { hitpoints: Math.min(PLACED_HITPOINTS_MAX, Math.max(PLACED_HITPOINTS_MIN, Math.trunc(hitpoints))) };
 }
 
 /** A person spawn; `experience` lines it starts with (see {@link everyJobExperience}). */
@@ -129,7 +136,7 @@ export function personSpawnCommand(
     y: opts.y,
     tribe: opts.tribe,
     owner: opts.player,
-    ...(opts.hitpoints > 0 ? { hitpoints: opts.hitpoints } : {}),
+    ...ownPool(opts.hitpoints),
     ...(opts.experience !== undefined && opts.experience.length > 0 ? { experience: opts.experience } : {}),
   };
 }
@@ -161,7 +168,7 @@ export function soldierSpawnCommand(opts: SoldierSpawnOptions): Command {
     y: opts.y,
     tribe: opts.tribe,
     owner: opts.player,
-    ...(opts.hitpoints > 0 ? { hitpoints: opts.hitpoints } : {}),
+    ...ownPool(opts.hitpoints),
     weaponTypeId: opts.weapon.weaponTypeId,
     ...(armor !== null ? { armorClass: armor.armorClass } : {}),
     ...(weapon !== undefined || armor !== null ? { equipment } : {}),
@@ -228,7 +235,7 @@ export function heroSpawnCommand(
     y: opts.y,
     tribe: preset.tribe,
     owner: opts.player,
-    ...(opts.hitpoints > 0 ? { hitpoints: opts.hitpoints } : {}),
+    ...ownPool(opts.hitpoints),
     ...(equipment !== undefined ? { equipment } : {}),
   };
 }
@@ -262,7 +269,7 @@ export function creatureSpawnCommand(
     y: opts.y,
     tribe: preset.tribe,
     owner: opts.player,
-    ...(opts.hitpoints > 0 ? { hitpoints: opts.hitpoints } : {}),
+    ...ownPool(opts.hitpoints),
   };
 }
 

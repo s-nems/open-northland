@@ -52,27 +52,37 @@ export async function loadCharacters(
   const animalSequences = sequencesFor(ir, ANIMAL_BODY_IMAGELIB);
   const layersByBody = new Map<string, LoadedLook>();
   const sequencesByBody = new Map<string, ReturnType<typeof bodySequences>>();
-  /** Load each body of `looks` not loaded yet, or loaded without a head they name, with every head they
-   *  name on it, and its sequences. A table composed before keeps the layers it was composed from. */
-  const loadBodies = async (looks: readonly ResolvedLook[]): Promise<void> => {
-    const wanted = new Set(
-      looks.flatMap((look) => {
-        const held = layersByBody.get(look.bodyStem);
-        const lacks = held === undefined || look.headStems.some((stem) => !held.headsByStem.has(stem));
-        return lacks ? [look.bodyStem] : [];
-      }),
-    );
-    const loaded = await loadLookLayers(looks.filter((look) => wanted.has(look.bodyStem)));
-    const bmdByStem = new Map(looks.map((look) => [look.bodyStem, look.bodyBmd]));
-    for (const [stem, layers] of loaded) {
+  /** Each body's load in flight, which a load of the same body waits for before it asks again. */
+  const bodyLoads = new Map<string, Promise<void>>();
+  /** Load body `stem` with every head `looks` name on it, and its sequences, unless it holds them already.
+   *  A table composed before keeps the layers it was composed from. */
+  const loadBody = (stem: string, looks: readonly ResolvedLook[]): Promise<void> => {
+    // A load that failed told its own caller; the next one asks again.
+    const before = (bodyLoads.get(stem) ?? Promise.resolve()).catch(() => undefined);
+    const load = before.then(async () => {
+      const held = layersByBody.get(stem);
+      const lacks =
+        held === undefined ||
+        looks.some((look) => look.headStems.some((head) => !held.headsByStem.has(head)));
+      if (!lacks) return;
+      const layers = (await loadLookLayers(looks)).get(stem);
+      // A body that 404s stays unloaded, so its looks fall back.
+      if (layers === undefined) return;
       layersByBody.set(stem, layers);
       sequencesByBody.set(
         stem,
         isAnimalBody(stem)
           ? playableSequences(animalSequences, layers.body.atlas)
-          : bodySequences(ir, bmdByStem.get(stem) ?? stem, layers.body.atlas),
+          : bodySequences(ir, looks[0]?.bodyBmd ?? stem, layers.body.atlas),
       );
-    }
+    });
+    bodyLoads.set(stem, load);
+    return load;
+  };
+  const loadBodies = async (looks: readonly ResolvedLook[]): Promise<void> => {
+    const byBody = new Map<string, ResolvedLook[]>();
+    for (const look of looks) byBody.set(look.bodyStem, [...(byBody.get(look.bodyStem) ?? []), look]);
+    await Promise.all([...byBody].map(([stem, of]) => loadBody(stem, of)));
   };
   const looksOf = (of: readonly number[]) => {
     const looksByTribe = resolveLooks(ir, of, palette);

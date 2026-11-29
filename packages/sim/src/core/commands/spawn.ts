@@ -62,8 +62,8 @@ export type SpawnCommand =
       readonly x: number;
       readonly y: number;
       readonly tribe: number;
-      /** The settler's max hitpoint pool. Omit (or a non-positive value) for the stage-appropriate pool
-       *  above; an imported payload holds it to the placed bounds (`PLACED_HITPOINTS_MIN`..`MAX`). */
+      /** The settler's max hitpoint pool, `PLACED_HITPOINTS_MIN`..`MAX`, which an imported payload is
+       *  refused past; omit it for the stage-appropriate pool above. */
       readonly hitpoints?: number;
       /** A combatant's worn armor class (a `[armortype]` tier 1..4; stamps an `Armor` component), which
        *  selects the damage column an incoming hit reads. Omit (or a non-positive value) for an

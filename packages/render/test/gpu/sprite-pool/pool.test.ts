@@ -2,12 +2,13 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { Container, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { type Camera, ONE, tileToScreen, type Viewport } from '../../../src/data/projection/index.js';
+import type { ByJobTable } from '../../../src/data/sprites/settler-bindings.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { SelectionGraphics } from '../../../src/gpu/selection/sprite-effect.js';
 import type { TargetTone } from '../../../src/gpu/selection/style.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
 import { SNAP_DISTANCE } from '../../../src/gpu/sprite-pool/presentation/motion.js';
-import type { SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
+import type { SettlerCharacter, SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { entity, snapshotOf } from '../../support/fixtures.js';
 
@@ -221,6 +222,29 @@ describe('SpritePool - entities off the screen', () => {
     expect(pool.anchorOf(2)).toBeUndefined();
     expect(layer.children.length).toBe(1);
     expect(pool.drawnItems().map((item) => item.ref)).toEqual([1]);
+  });
+
+  it("measures again how far a settler reaches once the sheet took another people's taller look", () => {
+    const PEOPLE = 3;
+    /** Tall enough for a body standing hundreds of px under the screen to rise into it. */
+    const TALL = 600;
+    const far = settler(2, 4, 26, { Settler: { tribe: PEOPLE } });
+    const byTribe: Record<number, ByJobTable<SettlerCharacter>> = {};
+    const characters = settlerSheet.characters;
+    if (characters === undefined) throw new Error('no characters');
+    const sheet: SpriteSheet = { ...settlerSheet, characters: { ...characters, byTribe } };
+    const pool = new SpritePool(new Container(), new TextureCache(), sheet);
+    pool.reconcile(poolFrame(snapshotOf([far]), FRAMES_EVERYTHING));
+    expect(pool.anchorOf(2)).toBeUndefined();
+    const tall = { x: 0, y: 0, width: 16, height: TALL, offsetX: -8, offsetY: -TALL };
+    const body = {
+      source: new TextureSource({ width: 64, height: TALL }),
+      atlas: { width: 32, height: TALL, frames: new Map([[SETTLER_BODY, tall]]) },
+    };
+    byTribe[PEOPLE] = { byJob: {}, default: { body, binding: { idle: SETTLER_BODY } } };
+    pool.sheetGrew();
+    pool.reconcile({ ...poolFrame(snapshotOf([far], 2), FRAMES_EVERYTHING), tick: 1 });
+    expect(pool.anchorOf(2)).toBeDefined();
   });
 
   it('culls a settler lifted above the top edge though its unlifted anchor is on screen', () => {
