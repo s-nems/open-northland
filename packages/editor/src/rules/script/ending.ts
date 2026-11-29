@@ -174,7 +174,10 @@ function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players
           ? [{ good: line.good, amount: line.amount }]
           : [],
       );
-      return goods.length > 0 && goods.length === rule.conditions.length ? alone({ choice, goods }) : null;
+      // A rule of more goods than the ending lists is the author's own.
+      const read =
+        goods.length > 0 && goods.length <= MAP_GOAL_GOODS_MAX && goods.length === rule.conditions.length;
+      return read ? alone({ choice, goods }) : null;
     }
     case 'inhabitants':
       if (first?.op !== 'Population' || first.amount === null) return null;

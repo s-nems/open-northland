@@ -1,3 +1,4 @@
+import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
 import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
@@ -74,6 +75,17 @@ describe('how the match ends', () => {
       ],
     });
     expect(readEnding(goods.meta, goods.script)).toMatchObject({ written: 'current', setting: several });
+    // A rule of more goods than an ending lists is the author's own.
+    const more = withRule(goods.script, 'r6', (rule) => ({
+      ...rule,
+      conditions: Array.from({ length: MAP_GOAL_GOODS_MAX + 1 }, () => ({
+        op: 'GoodsGlobal' as const,
+        player: 0,
+        good: 'wood',
+        amount: 1,
+      })),
+    }));
+    expect(readEnding(goods.meta, more)).toMatchObject({ written: 'edited', setting: null });
     const soldiers = setEnding(scenario(), rulesScript(), { choice: 'soldiers', amount: 50 }, LABEL);
     expect(ruleOf(soldiers.script, 'r6').conditions).toEqual([
       { op: 'NumberOfSoldiers', player: 0, amount: 50 },
