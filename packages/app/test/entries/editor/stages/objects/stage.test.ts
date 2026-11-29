@@ -15,7 +15,10 @@ import {
   createObjectClipboard,
   type ObjectClipboard,
 } from '../../../../../src/entries/editor/stages/objects/select/clipboard.js';
-import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
+import {
+  createObjectsStage,
+  SELECTION_LETTERS,
+} from '../../../../../src/entries/editor/stages/objects/stage.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { CHOICES, WORLD } from '../../../../support/players-stage.js';
 
@@ -1376,6 +1379,43 @@ describe('„Zaznacz” of the Objects stage', () => {
     click(canvas, TREE_AT.col, TREE_AT.row);
     pressEscape();
     expect(seen.selected.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
+  it('cuts with Ctrl + X, duplicates with Ctrl + D and takes every object with Ctrl + A from any tool', async () => {
+    const clipboard = createObjectClipboard();
+    const { stage, model, history, canvas, seen } = await selectingStage(undefined, undefined, clipboard);
+    const { lanes, names } = model.main.terrain;
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    key(SELECTION_LETTERS.cut, { ctrlKey: true });
+    expect(lanes.objectType[nodeOf(TREE_AT)]).toBe(NO_OBJECT);
+    expect(clipboard.held).not.toBeNull();
+    history.undo();
+    click(canvas, STONE_AT.col, STONE_AT.row);
+    expect(stage.framed()).toEqual({
+      x0: STONE_AT.col,
+      x1: STONE_AT.col,
+      y0: STONE_AT.row,
+      y1: STONE_AT.row,
+    });
+    // The browser's own Ctrl + D would bookmark the page.
+    const duplicate = new KeyboardEvent('keydown', {
+      key: SELECTION_LETTERS.duplicate,
+      ctrlKey: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(duplicate);
+    expect([duplicate.defaultPrevented, seen.mouse.at(-1)]).toEqual([true, 'wkleja']);
+    click(canvas, EMPTY_AT.col, EMPTY_AT.row);
+    expect(names.objects[lanes.objectType[nodeOf(EMPTY_AT)] ?? NO_OBJECT]).toBe('stone 01');
+    pressEscape();
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL]?.click();
+    key(SELECTION_LETTERS.all, { ctrlKey: true });
+    expect(seen.tools.at(-1)).toBeNull();
+    expect(seen.selected.at(-1)).toEqual(
+      expect.arrayContaining([nodeOf(TREE_AT), nodeOf(STONE_AT), nodeOf(EMPTY_AT)]),
+    );
+    expect(stage.framed()).toMatchObject({ x0: 0, y0: 0 });
     stage.dispose();
   });
 

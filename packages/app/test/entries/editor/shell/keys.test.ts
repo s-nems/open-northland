@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  brushStepOf,
+  FIRST_STAGE_DIGIT,
   type FieldTyping,
+  FRAME_LETTER,
+  GRID_LETTER,
   gridWalk,
   handleShellKey,
+  LAST_STAGE_DIGIT,
   lineWalk,
   rowWalk,
+  SEARCH_LETTER,
   type ShellKeyActions,
   shellKeyOf,
   watchFieldTyping,
@@ -114,6 +120,32 @@ describe('shellKeyOf', () => {
       expect(keyAt(field, { key, code: key, isComposing: true })).toBeNull();
   });
 
+  it('frames with F, shows the grid with Ctrl + G and opens a stage with its digit, outside a text field', () => {
+    const page = document.body;
+    const field = page.appendChild(document.createElement('input'));
+    expect(keyAt(page, { key: FRAME_LETTER, code: 'KeyF' })).toBe('frame');
+    expect(keyAt(page, { ctrlKey: true, key: GRID_LETTER, code: 'KeyG' })).toBe('grid');
+    expect(keyAt(page, { key: String(FIRST_STAGE_DIGIT), code: 'Digit1' })).toEqual({ stage: 0 });
+    expect(keyAt(page, { key: String(LAST_STAGE_DIGIT), code: 'Digit6' })).toEqual({ stage: 5 });
+    // A layout that types another character on the digit's key still opens the stage printed on it.
+    expect(keyAt(page, { key: '&', code: 'Digit1' })).toEqual({ stage: 0 });
+    expect(keyAt(page, { key: String(LAST_STAGE_DIGIT + 1), code: 'Digit7' })).toBeNull();
+    expect(keyAt(page, { key: '0', code: 'Digit0' })).toBeNull();
+    for (const init of [
+      { key: FRAME_LETTER, code: 'KeyF' },
+      { ctrlKey: true, key: GRID_LETTER, code: 'KeyG' },
+      { key: '1', code: 'Digit1' },
+    ])
+      expect(keyAt(field, init)).toBeNull();
+  });
+
+  it('finds with Ctrl + F from anywhere, a text field included', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    expect(keyAt(document.body, { ctrlKey: true, key: SEARCH_LETTER, code: 'KeyF' })).toBe('search');
+    expect(keyAt(field, { metaKey: true, key: SEARCH_LETTER, code: 'KeyF' })).toBe('search');
+    expect(keyAt(field, { ctrlKey: true, shiftKey: true, key: 'F', code: 'KeyF' })).toBeNull();
+  });
+
   it('switches a toggle once while its key is held, while undo steps on', () => {
     const page = document.body;
     expect(keyAt(page, { key: 'v', code: 'KeyV', repeat: true })).toBeNull();
@@ -124,7 +156,7 @@ describe('shellKeyOf', () => {
 
 describe('handleShellKey', () => {
   /** The shell's actions as a log, with a popover that may be open and a map that may be armed. */
-  function shell(popoverOpen: boolean, mapArmed = false, continuous = false, held = false) {
+  function shell(popoverOpen: boolean, mapArmed = false, continuous = false, held = false, searches = true) {
     const done: string[] = [];
     let open = popoverOpen;
     let armed = mapArmed;
@@ -155,6 +187,13 @@ describe('handleShellKey', () => {
       travel: (direction) => done.push(direction),
       walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
       flatView: () => done.push('flat'),
+      grid: () => done.push('grid'),
+      frame: () => done.push('frame'),
+      search: () => {
+        done.push('search');
+        return searches;
+      },
+      stage: (index) => done.push(`stage ${index}`),
       held: () => held,
     };
     const press = (init: KeyboardEventInit, answered = false): boolean => {
@@ -244,12 +283,46 @@ describe('handleShellKey', () => {
     expect(covered.done).toEqual([]);
   });
 
+  it("keeps Ctrl + F from the browser's find only where the stage has a search field", () => {
+    const find = { ctrlKey: true, key: SEARCH_LETTER, code: 'KeyF' };
+    const found = shell(false);
+    expect(found.press(find)).toBe(true);
+    const none = shell(false, false, false, false, false);
+    expect(none.press(find)).toBe(false);
+    const covered = shell(true);
+    expect(covered.press(find)).toBe(false);
+    expect([found.done, none.done, covered.done]).toEqual([['search'], ['search'], []]);
+  });
+
+  it('opens a stage with its digit, frames and shows the grid, but opens no stage from a dialog', () => {
+    const { done, press, actions } = shell(false);
+    press({ key: '3', code: 'Digit3' });
+    press({ key: FRAME_LETTER, code: 'KeyF' });
+    press({ ctrlKey: true, key: GRID_LETTER, code: 'KeyG' });
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    const inside = dialog.appendChild(document.createElement('button'));
+    inside.addEventListener('keydown', (event) => handleShellKey(event, actions, TYPING), { once: true });
+    inside.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: '1', code: 'Digit1' }));
+    expect(done).toEqual(['stage 2', 'frame', 'grid']);
+  });
+
   it('undoes and redoes through a continuous pick, which goes on', () => {
     const { done, press } = shell(false, true, true);
     press({ ctrlKey: true, key: 'z', code: 'KeyZ' });
     press({ ctrlKey: true, key: 'y', code: 'KeyY' });
     press({ key: 'Escape', code: 'Escape' });
     expect(done).toEqual(['undo', 'redo', 'disarm']);
+  });
+});
+
+describe('brushStepOf', () => {
+  it('steps with the brackets and with the comma and the full stop, by character or by the key', () => {
+    const step = (key: string, code: string) => brushStepOf(new KeyboardEvent('keydown', { key, code }));
+    expect([step('[', 'BracketLeft'), step(']', 'BracketRight')]).toEqual([-1, 1]);
+    expect([step(',', 'Comma'), step('.', 'Period')]).toEqual([-1, 1]);
+    // A layout that types other characters on those keys, as a German one types ü and + on the brackets.
+    expect([step('ü', 'BracketLeft'), step('+', 'BracketRight')]).toEqual([-1, 1]);
+    expect(step('a', 'KeyA')).toBeNull();
   });
 });
 

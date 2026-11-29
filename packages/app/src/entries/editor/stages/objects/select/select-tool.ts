@@ -29,6 +29,7 @@ import {
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
+import { joinedRange, type NodeRange } from '../../../layers/range.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import type { ToolHint } from '../../../shell/mouse-line.js';
 import { createSelectInput, type SelectPointer } from '../../../shell/select-input.js';
@@ -86,14 +87,18 @@ export interface SelectTool {
   select(set: ObjectSet): void;
   /** Whether a paste follows the pointer. */
   pasting(): boolean;
-  /** „Kopiuj”: the selection into the clipboard. */
-  copy(): void;
+  /** „Kopiuj”: the selection into the clipboard; false after saying why it holds none. */
+  copy(): boolean;
   /** „Wklej”: the clipboard's ghost follows the pointer, a click pastes; says why not without one. */
   paste(): void;
   /** „Usuń”: take the selection off the map, asking first where that loses more than the objects. */
   remove(): void;
   /** „Odznacz”. */
   deselect(): void;
+  /** Ctrl + A: every thing of the map „Zaznaczaj” takes, or why not where they are too many. */
+  selectAll(): void;
+  /** The box of nodes the selection stands on, null for none. */
+  box(): NodeRange | null;
   /** The node `thing` stands on, null for one the map no longer holds. */
   nodeOfThing(thing: Thing): LatticeNode | null;
   /** Move `thing` to node `to`, as its typed position asks; why not in words, or null once it moved or
@@ -539,11 +544,11 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       const copied = copyObjects(scope, selection);
       if (copied === 'nothing') {
         deps.toast(own.needsSelection);
-        return;
+        return false;
       }
       if (copied === 'tooMany') {
         deps.toast(tooManyText(setSize(selection)));
-        return;
+        return false;
       }
       const { meta } = model;
       deps.clipboard.held = {
@@ -552,6 +557,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       };
       deps.changed();
       draw();
+      return true;
     },
     paste() {
       if (deps.clipboard.held === null) {
@@ -591,6 +597,22 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       });
     },
     deselect: () => setSelection(NO_OBJECTS),
+    selectAll() {
+      const last = { col: nodeWidth() - 1, row: scope.terrain.height * HALF_CELLS_PER_CELL - 1 };
+      const taken = thingsIn(scope, deps.kinds, { col: 0, row: 0 }, last, deps.filter(), NO_OBJECTS);
+      if ('count' in taken) deps.toast(tooManyText(taken.count));
+      else setSelection(taken);
+    },
+    box() {
+      const width = nodeWidth();
+      let box: NodeRange | null = null;
+      for (const node of selectedNodes()) {
+        const hx = node % width;
+        const hy = Math.floor(node / width);
+        box = joinedRange(box, { x0: hx, x1: hx, y0: hy, y1: hy });
+      }
+      return box;
+    },
     nodeOfThing,
     moveTo(thing, to) {
       const from = nodeOfThing(thing);

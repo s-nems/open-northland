@@ -98,6 +98,7 @@ import { createSubMapActions } from '../sub-maps/actions.js';
 import { createSubMapList } from '../sub-maps/list.js';
 import { createScopeSwitch } from '../sub-maps/switch.js';
 import { createUploadConverter } from '../uploads/convert.js';
+import { ACTUAL_SIZE } from '../view/camera.js';
 import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
@@ -766,12 +767,25 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       shown.minY >= view.minY &&
       shown.maxY <= view.maxY;
     if (inside) return;
-    const room = Math.min(
+    const room = roomFor(shown, view);
+    const scale = camera.camera().scale ?? 1;
+    if (room < 1) camera.zoomTo(scale * room);
+    camera.centreOn((shown.minX + shown.maxX) / 2, (shown.minY + shown.maxY) / 2);
+  }
+  /** How many times the world box `shown` with its margin fits into `view` across and down, the lesser. */
+  function roomFor(shown: Viewport, view: Viewport): number {
+    return Math.min(
       (view.maxX - view.minX) / Math.max(1, (shown.maxX - shown.minX) * FIT_MARGIN),
       (view.maxY - view.minY) / Math.max(1, (shown.maxY - shown.minY) * FIT_MARGIN),
     );
-    const scale = camera.camera().scale ?? 1;
-    if (room < 1) camera.zoomTo(scale * room);
+  }
+  /** F: the open stage's selection fills the view, else the whole map, zoomed in no closer than 100 %. */
+  function frameView(): void {
+    const { width, height } = nodeBounds(deps.terrain);
+    const selected = stage === 'terrain' ? terrain.framed() : stage === 'objects' ? objects.framed() : null;
+    const shown = worldBoxOf(selected ?? { x0: 0, x1: width - 1, y0: 0, y1: height - 1 });
+    const scale = (camera.camera().scale ?? 1) * roomFor(shown, camera.uncoveredView());
+    camera.zoomTo(Math.min(ACTUAL_SIZE, scale));
     camera.centreOn((shown.minX + shown.maxX) / 2, (shown.minY + shown.maxY) / 2);
   }
   /** The trail `label` that leads back to stage `to`, where `back` gives the keyboard back as the author
@@ -1420,6 +1434,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     travel,
     walk: (direction) => check.step(direction),
     flatView: () => viewBar.toggle('flat'),
+    grid: () => viewBar.toggle('grid'),
+    frame: frameView,
+    search: () => panels.focusSearch(stage),
+    stage(index) {
+      const next = STAGES[index];
+      if (next !== undefined) openStage(next);
+    },
     held: () => hold.held,
   };
   /** Whether a popover the browser shows is open, which closes itself on Esc. */

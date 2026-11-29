@@ -11,13 +11,29 @@ export type ShellKey =
   | 'save'
   | 'escape'
   | 'nextProblem'
-  | 'previousProblem';
+  | 'previousProblem'
+  | 'frame'
+  | 'grid'
+  | 'search'
+  | StageKey;
+
+/** A digit that opens a stage: its place in the stages' working order, from 0. */
+export interface StageKey {
+  readonly stage: number;
+}
 
 /** The shell's letters; a stage's tool letters never reuse them. */
 export const FLAT_VIEW_LETTER = 'v';
 export const SAVE_LETTER = 's';
 export const UNDO_LETTER = 'z';
 export const REDO_LETTER = 'y';
+/** F frames the selection or the whole map; with Ctrl, F finds in the open stage and G shows the grid. */
+export const FRAME_LETTER = 'f';
+export const SEARCH_LETTER = 'f';
+export const GRID_LETTER = 'g';
+/** The digits that open the stages, 1 the first. */
+export const FIRST_STAGE_DIGIT = 1;
+export const LAST_STAGE_DIGIT = 6;
 /** The shell's keys that reach it from anywhere. */
 export const HELP_KEY = 'F1';
 export const PLAY_KEY = 'F5';
@@ -26,12 +42,43 @@ export const ESCAPE_KEY = 'Escape';
 
 const LATIN_LETTER = /^[a-z]$/i;
 const LETTER_CODE_PREFIX = 'Key';
+const DIGIT = /^[0-9]$/;
+const DIGIT_CODE = /^Digit([0-9])$/;
 
 /** The letter a key types, or on a layout without Latin letters the letter printed on its key. */
 export function letterOf(event: KeyboardEvent): string | null {
   if (LATIN_LETTER.test(event.key)) return event.key.toLowerCase();
   if (event.code.startsWith(LETTER_CODE_PREFIX))
     return event.code.slice(LETTER_CODE_PREFIX.length).toLowerCase();
+  return null;
+}
+
+/** The digit a key types, or on a layout that types another character there the digit printed on its
+ *  key. */
+export function digitOf(event: KeyboardEvent): number | null {
+  if (DIGIT.test(event.key)) return Number(event.key);
+  const printed = DIGIT_CODE.exec(event.code)?.[1];
+  return printed === undefined || event.key.length !== 1 ? null : Number(printed);
+}
+
+/** The keys that step the armed brush, the road's width or the eraser's size: the brackets, and the
+ *  comma and the full stop a layout that types brackets only with AltGr reaches bare. Each by the
+ *  character the layout types, else by the key's place. */
+export const SMALLER_KEY = '[';
+export const LARGER_KEY = ']';
+export const SMALLER_BARE_KEY = ',';
+export const LARGER_BARE_KEY = '.';
+const SMALLER_KEYS: readonly string[] = [SMALLER_KEY, SMALLER_BARE_KEY];
+const LARGER_KEYS: readonly string[] = [LARGER_KEY, LARGER_BARE_KEY];
+const SMALLER_CODES: ReadonlySet<string> = new Set(['BracketLeft', 'Comma']);
+const LARGER_CODES: ReadonlySet<string> = new Set(['BracketRight', 'Period']);
+
+/** The step a brush size key asks, larger (1) or smaller (-1); null for any other key. */
+export function brushStepOf(event: KeyboardEvent): 1 | -1 | null {
+  if (SMALLER_KEYS.includes(event.key)) return -1;
+  if (LARGER_KEYS.includes(event.key)) return 1;
+  if (SMALLER_CODES.has(event.code)) return -1;
+  if (LARGER_CODES.has(event.code)) return 1;
   return null;
 }
 
@@ -64,8 +111,8 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
  * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field the
  * letters are the field's, and so are undo and redo while the field holds typing it has not committed
- * (`typing`): its typing first, then the editor's steps. F1, F5, F8, Esc and Ctrl+S reach the shell
- * from anywhere; F5 with any modifier, since the browser's own would reload the page.
+ * (`typing`): its typing first, then the editor's steps. F1, F5, F8, Esc, Ctrl+S and Ctrl+F reach the
+ * shell from anywhere; F5 with any modifier, since the browser's own would reload the page.
  * A held key that toggles or walks acts once.
  */
 export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey | null {
@@ -81,15 +128,23 @@ export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey 
   const letter = letterOf(event);
   // The browser's own Ctrl+S would save the page, so the key is the editor's wherever the focus is.
   if ((event.ctrlKey || event.metaKey) && letter === SAVE_LETTER) return event.shiftKey ? null : 'save';
+  // Ctrl+F finds in the open stage from a field as well; the browser's find answers where it has none.
+  if ((event.ctrlKey || event.metaKey) && letter === SEARCH_LETTER && !event.shiftKey)
+    return event.repeat ? null : 'search';
   const steps = (event.ctrlKey || event.metaKey) && (letter === UNDO_LETTER || letter === REDO_LETTER);
   if (isFieldKey(event) && (!steps || typing(event.target))) return null;
   if (event.ctrlKey || event.metaKey) {
     if (letter === UNDO_LETTER) return event.shiftKey ? 'redo' : 'undo';
     if (letter === REDO_LETTER && !event.shiftKey) return 'redo';
+    if (letter === GRID_LETTER && !event.shiftKey && !event.repeat) return 'grid';
     return null;
   }
   if (event.shiftKey || event.repeat) return null;
   if (letter === FLAT_VIEW_LETTER) return 'flatView';
+  if (letter === FRAME_LETTER) return 'frame';
+  const digit = digitOf(event);
+  if (digit !== null && digit >= FIRST_STAGE_DIGIT && digit <= LAST_STAGE_DIGIT)
+    return { stage: digit - FIRST_STAGE_DIGIT };
   return null;
 }
 
@@ -107,6 +162,13 @@ export interface ShellKeyActions {
   readonly travel: (direction: 'undo' | 'redo') => void;
   readonly walk: (direction: 1 | -1) => void;
   readonly flatView: () => void;
+  readonly grid: () => void;
+  /** Frame the open stage's selection, else the whole map. */
+  readonly frame: () => void;
+  /** Put the keyboard in the open stage's search field; false where it shows none. */
+  readonly search: () => boolean;
+  /** Open the stage at `index` of the working order. */
+  readonly stage: (index: number) => void;
   /** Whether the editor is held still, as while a copy saves: then no key of the shell answers. */
   readonly held: () => boolean;
 }
@@ -120,6 +182,12 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
     return;
   }
   const open = actions.openPopover();
+  const inDialog = event.target instanceof Element && event.target.closest('dialog') !== null;
+  if (key === 'search') {
+    // The browser's own find answers where the editor has no search to offer.
+    if (open === undefined && !inDialog && actions.search()) event.preventDefault();
+    return;
+  }
   if (key === 'escape') {
     // Esc undoes the innermost thing only: a control that answered it itself, as a search field emptying
     // its text or a stroke taken back, keeps it; then a popover, a dialog or an armed pick closes; then
@@ -135,9 +203,11 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
   else if (key === 'save') {
     if (!event.repeat) actions.save();
   } else if (open !== undefined) return;
-  else if (key === 'play') {
+  else if (typeof key === 'object') {
+    // A dialog asking something keeps the stage it asks on.
+    if (!inDialog) actions.stage(key.stage);
+  } else if (key === 'play') {
     // A dialog asking something answers first; a held key starts once.
-    const inDialog = event.target instanceof Element && event.target.closest('dialog') !== null;
     if (!event.repeat && !inDialog) actions.play();
   } else if (key === 'undo' || key === 'redo') {
     // A continuous pick steps through what it made and goes on; any other pick ends first.
@@ -145,6 +215,8 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
     if (armed?.continuous !== true) armed?.close();
     actions.travel(key);
   } else if (key === 'nextProblem' || key === 'previousProblem') actions.walk(key === 'nextProblem' ? 1 : -1);
+  else if (key === 'grid') actions.grid();
+  else if (key === 'frame') actions.frame();
   else actions.flatView();
 }
 

@@ -57,7 +57,7 @@ export const TOOL_LETTERS: Readonly<Record<ToolId, string>> = {
   smooth: 'g',
   noise: 'n',
   level: 't',
-  weather: 'p',
+  weather: 'k',
 };
 
 /** What Alt + click takes from the map for a brush: the ground the painting tools

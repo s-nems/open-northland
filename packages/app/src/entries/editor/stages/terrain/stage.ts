@@ -33,7 +33,7 @@ import { createNumberField } from '../../controls/number-field.js';
 import { createSlider } from '../../controls/slider.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
-import { letterOf } from '../../shell/keys.js';
+import { brushStepOf, LARGER_KEY, letterOf, SMALLER_KEY } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { walkStripWithArrows } from '../../shell/strip-keys.js';
@@ -167,6 +167,8 @@ export interface TerrainStage {
   brushed(): boolean;
   /** One step of that brush's size, larger (1) or smaller (-1), as `]` and `[` take. */
   resizeBrush(direction: 1 | -1): void;
+  /** The nodes of „Zaznacz”'s selection while that tool is chosen, which F frames; else null. */
+  framed(): NodeRange | null;
   dispose(): void;
 }
 
@@ -174,10 +176,6 @@ const ALT_KEY = 'Alt';
 const PASTE_LETTER = 'v';
 const ESC_KEY = 'Esc';
 const ENTER_KEY = 'Enter';
-const SMALLER_KEY = '[';
-const LARGER_KEY = ']';
-const SMALLER_CODE = 'BracketLeft';
-const LARGER_CODE = 'BracketRight';
 /** The colour a tint swatch is multiplied over where the map's pages give its ground none: a meadow's. */
 const FALLBACK_TINT_SAMPLE = 0x6f9a48;
 
@@ -805,11 +803,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
         region.paste();
         return;
       }
-      const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
-      const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if ((smaller || larger) && sized()) {
+      const step = brushStepOf(event);
+      if (step !== null && sized()) {
         event.preventDefault();
-        choose(steppedSize(options, larger ? 1 : -1));
+        choose(steppedSize(options, step));
         return;
       }
       // A held letter chooses its tool once.
@@ -865,6 +862,17 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
     brushed: () => open && sized(),
     resizeBrush: (direction) => choose(steppedSize(options, direction)),
+    framed() {
+      const cells = options.tool === 'select' ? region.selection() : null;
+      if (cells === null) return null;
+      // A cell's vertex stands on node `(2c + (r & 1), 2r)`: the box reaches the odd rows' half step.
+      return {
+        x0: HALF_CELLS_PER_CELL * cells.minCol,
+        x1: HALF_CELLS_PER_CELL * cells.maxCol + 1,
+        y0: HALF_CELLS_PER_CELL * cells.minRow,
+        y1: HALF_CELLS_PER_CELL * cells.maxRow,
+      };
+    },
     dispose() {
       lifetime.abort();
       input.dispose();

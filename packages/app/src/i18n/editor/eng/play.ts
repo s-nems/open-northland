@@ -1,6 +1,6 @@
 export const play = {
   label: 'Play',
-  tip: 'Saves the map and starts an ordinary game on it (F5)',
+  tip: 'Checks the map, saves it once you confirm and starts an ordinary game on it (F5)',
   refused: {
     title: 'This map cannot be played yet',
     count: {

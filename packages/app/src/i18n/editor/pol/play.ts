@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const play = {
   label: 'Zagraj',
-  tip: 'Zapisuje mapę i zaczyna na niej zwykłą grę (F5)',
+  tip: 'Sprawdza mapę, po potwierdzeniu zapisuje ją i zaczyna na niej zwykłą grę (F5)',
   refused: {
     title: 'Na tej mapie nie da się jeszcze zagrać',
     count: {

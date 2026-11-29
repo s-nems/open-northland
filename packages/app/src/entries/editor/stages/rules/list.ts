@@ -126,9 +126,9 @@ export interface RuleList {
 const FOLD_KEYS: Readonly<Record<string, boolean>> = { ArrowRight: true, ArrowLeft: false };
 /** The keys that step a line, with which Shift takes the rules it passes into the selection. */
 const STEPS = new Set(['ArrowDown', 'ArrowUp']);
-const DELETE_KEY = 'Delete';
-const RENAME_KEY = 'F2';
-const ALL_LETTER = 'a';
+export const DELETE_KEY = 'Delete';
+export const RENAME_KEY = 'F2';
+export const ALL_LETTER = 'a';
 
 const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.folder}` : `r ${item.rule}`);
 const isFolder = (item: ListItem): boolean => item.kind === 'folder';

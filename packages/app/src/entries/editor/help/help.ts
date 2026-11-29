@@ -1,25 +1,39 @@
+import { STAGES, type StageId } from '@open-northland/editor/model';
 import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import {
+  FIRST_STAGE_DIGIT,
   FLAT_VIEW_LETTER,
+  FRAME_LETTER,
+  GRID_LETTER,
   HELP_KEY,
+  LARGER_BARE_KEY,
+  LARGER_KEY,
+  LAST_STAGE_DIGIT,
   PLAY_KEY,
   PROBLEM_KEY,
   REDO_LETTER,
   SAVE_LETTER,
+  SEARCH_LETTER,
+  SMALLER_BARE_KEY,
+  SMALLER_KEY,
   UNDO_LETTER,
 } from '../shell/keys.js';
 import {
   BRUSH_LETTER,
-  LARGER_KEY,
   TOOLS as OBJECT_TOOLS,
   REMOVE_KEYS,
+  SELECTION_LETTERS,
   SINGLE_LETTER,
-  SMALLER_KEY,
   VARIANT_KEY,
 } from '../stages/objects/stage.js';
+import {
+  ALL_LETTER as ALL_RULES_LETTER,
+  RENAME_KEY,
+  DELETE_KEY as RULE_DELETE_KEY,
+} from '../stages/rules/list.js';
 import { CHECK_SECONDS } from '../stages/rules/reading.js';
 import { KEY_NAMES as REGION_KEYS } from '../stages/terrain/region/region-tool.js';
 import { TOOL_IDS, TOOL_LETTERS } from '../stages/terrain/tools.js';
@@ -31,6 +45,9 @@ const PERCENT = 100;
 const CTRL = 'Ctrl';
 const SHIFT = 'Shift';
 const ALT = 'Alt';
+/** The keys of the Texts table, as the keyboard prints them. */
+const TAB = 'Tab';
+const ENTER = 'Enter';
 /** The points of „Jak to działa”, in their order. */
 const NOTES = [
   'stroke',
@@ -38,6 +55,8 @@ const NOTES = [
   'firstSave',
   'play',
   'check',
+  'jump',
+  'paste',
   'seats',
   'rules',
   'once',
@@ -58,6 +77,9 @@ interface ShortcutGroup {
 
 const both = (...keys: readonly string[]): string => keys.join(', ');
 const plus = (...keys: readonly string[]): string => keys.join(' + ');
+/** Keys that do the same, each a pair: `[ ] / , .`. */
+const either = (...pairs: readonly (readonly [string, string])[]): string =>
+  pairs.map((pair) => pair.join(' ')).join(' / ');
 const letter = (key: string): string => key.toUpperCase();
 const ctrl = (key: string): string => plus(CTRL, letter(key));
 
@@ -73,12 +95,20 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
     least: Math.round(EDITOR_ZOOM_RANGE.min * PERCENT),
     most: Math.round(EDITOR_ZOOM_RANGE.max * PERCENT),
   };
+  /** A row of `does` that works only on the stages `stages`, which it names after what it does. */
+  const scoped = (keys: string, what: string, ...stages: readonly StageId[]): Shortcut => ({
+    keys,
+    does: formatMessage(words.help.scoped, {
+      does: what,
+      scope: stages.map((stage) => words[stage].name).join(words.shell.listJoiner),
+    }),
+  });
+  const stages = { first: words[STAGES[0]].name, last: words[STAGES[STAGES.length - 1] ?? STAGES[0]].name };
   return [
     {
       title: groups.view,
       rows: [
         { keys: mouse.wheel, does: formatMessage(does.zoom, zoom) },
-        { keys: plus(ALT, mouse.wheel), does: does.wheelBrush },
         { keys: both(mouse.middle, plus(mouse.space, mouse.left)), does: does.grab },
         { keys: both(inputs.arrows, inputs.edge), does: does.pan },
         {
@@ -86,8 +116,10 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
           does: does.zoomKeys,
         },
         { keys: plus(CTRL, ACTUAL_SIZE_KEY), does: does.actualSize },
+        { keys: letter(FRAME_LETTER), does: does.fit },
         { keys: inputs.minimap, does: does.minimap },
         { keys: letter(FLAT_VIEW_LETTER), does: does.flat },
+        { keys: ctrl(GRID_LETTER), does: does.grid },
       ],
     },
     {
@@ -97,7 +129,11 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
         { keys: mouse.right, does: does.opposite },
         { keys: REGION_KEYS.deselect, does: does.putDown },
         { keys: plus(ALT, mouse.left), does: does.pick },
-        { keys: both(SMALLER_KEY, LARGER_KEY), does: does.brush },
+        {
+          keys: either([SMALLER_KEY, LARGER_KEY], [SMALLER_BARE_KEY, LARGER_BARE_KEY]),
+          does: does.brush,
+        },
+        { keys: plus(ALT, mouse.wheel), does: does.wheelBrush },
         { keys: letter(TOOL_LETTERS.pointer), does: words.terrain.tools.pointer.name },
       ],
     },
@@ -119,12 +155,33 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
     {
       title: groups.selection,
       rows: [
-        { keys: inputs.drag, does: does.frame },
-        { keys: plus(SHIFT, inputs.click), does: does.addRemove },
-        { keys: both(REGION_KEYS.copy, REGION_KEYS.cut, REGION_KEYS.paste), does: does.clipboard },
-        { keys: REGION_KEYS.move, does: does.move },
-        { keys: both(REGION_KEYS.mirrorX, REGION_KEYS.mirrorY), does: does.mirror },
-        { keys: both(REGION_KEYS.halfTurn, REGION_KEYS.quarterTurn), does: does.turn },
+        scoped(inputs.drag, does.frame, 'terrain', 'objects'),
+        scoped(plus(SHIFT, inputs.click), does.addRemove, 'objects'),
+        scoped(ctrl(SELECTION_LETTERS.all), does.all, 'terrain', 'objects'),
+        scoped(
+          both(ctrl(SELECTION_LETTERS.copy), ctrl(SELECTION_LETTERS.cut), ctrl(SELECTION_LETTERS.paste)),
+          does.clipboard,
+          'terrain',
+          'objects',
+        ),
+        scoped(ctrl(SELECTION_LETTERS.duplicate), does.duplicate, 'objects'),
+        scoped(both(...REMOVE_KEYS), does.remove, 'objects'),
+        scoped(REGION_KEYS.move, does.move, 'terrain'),
+        scoped(both(REGION_KEYS.mirrorX, REGION_KEYS.mirrorY), does.mirror, 'terrain'),
+        scoped(both(REGION_KEYS.halfTurn, REGION_KEYS.quarterTurn), does.turn, 'terrain'),
+      ],
+    },
+    {
+      title: groups.lists,
+      rows: [
+        scoped(ctrl(ALL_RULES_LETTER), does.allRules, 'rules'),
+        scoped(both(plus(CTRL, inputs.click), plus(SHIFT, inputs.click)), does.pickRules, 'rules'),
+        scoped(plus(SHIFT, inputs.arrows), does.stepRules, 'rules'),
+        scoped(RULE_DELETE_KEY, does.removeRule, 'rules'),
+        scoped(RENAME_KEY, does.renameFolder, 'rules'),
+        scoped(both(TAB, plus(SHIFT, TAB)), does.nextCell, 'texts'),
+        scoped(both(ENTER, plus(SHIFT, ENTER)), does.enterCell, 'texts'),
+        scoped(plus(CTRL, inputs.arrows), does.moveCell, 'texts'),
       ],
     },
     {
@@ -132,7 +189,8 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
       rows: [
         { keys: ctrl(UNDO_LETTER), does: does.undo },
         { keys: both(plus(CTRL, SHIFT, letter(UNDO_LETTER)), ctrl(REDO_LETTER)), does: does.redo },
-        { keys: both(...REMOVE_KEYS), does: does.remove },
+        { keys: `${FIRST_STAGE_DIGIT}-${LAST_STAGE_DIGIT}`, does: formatMessage(does.stage, stages) },
+        { keys: ctrl(SEARCH_LETTER), does: does.search },
       ],
     },
     {
@@ -189,6 +247,10 @@ export function fillHelp(body: HTMLElement, words: EditorMessages): void {
     confirm: words.shell.play.start.confirm,
     check: words.check.name,
     repeat: words.rules.opened.repeat,
+    objects: words.objects.name,
+    terrain: words.terrain.name,
+    pointer: words.terrain.tools.pointer.name,
+    paste: ctrl(SELECTION_LETTERS.paste),
   };
   for (const note of NOTES) {
     const point = element('li', '');

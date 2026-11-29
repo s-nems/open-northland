@@ -102,6 +102,8 @@ export interface RegionTool {
   mode(): RegionMode;
   /** Whether a selection stands, which Esc and the right button let go of. */
   selected(): boolean;
+  /** The cells selected, null for none. */
+  selection(): CellBox | null;
   /** Ctrl + V: the ghost of the clipboard follows the pointer; says why not without one. */
   paste(): void;
   dispose(): void;
@@ -111,6 +113,7 @@ export interface RegionTool {
 const UNREAD_GROUND = 0x808080;
 /** The letters of the tool's actions, with Ctrl or Cmd for the clipboard's. */
 const LETTERS = {
+  all: 'a',
   copy: 'c',
   cut: 'x',
   paste: 'v',
@@ -120,6 +123,7 @@ const LETTERS = {
   halfTurn: 'o',
 } as const;
 export const KEY_NAMES = {
+  all: 'Ctrl + A',
   copy: 'Ctrl + C',
   cut: 'Ctrl + X',
   paste: 'Ctrl + V',
@@ -468,6 +472,13 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     moving = { ...copiedEntry(copyRegion(scope, selection, rules), source()), from: selection };
     setMode('move');
   }
+  /** Ctrl + A: the whole map, a paste given up for it; a move keeps its source. */
+  function selectAll(): void {
+    if (mode === 'move') return;
+    const { width, height } = terrain();
+    selection = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
+    setMode('select');
+  }
   function deselect(): void {
     selection = null;
     if (mode === 'move') moving = null;
@@ -611,7 +622,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       };
       if (command) {
         if (event.shiftKey) return;
-        if (letter === LETTERS.copy) act(copy);
+        if (letter === LETTERS.all) act(selectAll);
+        else if (letter === LETTERS.copy) act(copy);
         else if (letter === LETTERS.cut) act(cut);
         else if (letter === LETTERS.paste) act(paste);
         return;
@@ -655,6 +667,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     },
     mode: () => mode,
     selected: () => selection !== null,
+    selection: () => selection,
     paste,
     dispose() {
       lifetime.abort();

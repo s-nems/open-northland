@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const play = {
   label: '開始遊戲',
-  tip: '儲存地圖，並在這張地圖上開始一局普通遊戲（F5）',
+  tip: 'Checks the map, saves it once you confirm and starts an ordinary game on it (F5)',
   refused: {
     title: '這張地圖還不能玩',
     count: {

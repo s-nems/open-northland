@@ -81,7 +81,7 @@ export const STROKE = {
     { name: 'tint, radius 5', key: 'c', size: 11, keeps: false, swatch: 40 },
     { name: 'tint, radius 12', key: 'c', size: 25, keeps: false, swatch: 40 },
     { name: 'road, width 3', key: 'a', roadWidth: 3, keeps: false },
-    { name: 'weather area', key: 'p', keeps: false, area: true, diagonal: true },
+    { name: 'weather area', key: 'k', keeps: false, area: true, diagonal: true },
   ],
 };
 

@@ -26,7 +26,7 @@ import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
 import { SHELL_GLYPH } from '../../shell/glyphs.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
-import { letterOf } from '../../shell/keys.js';
+import { brushStepOf, letterOf } from '../../shell/keys.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
@@ -87,17 +87,12 @@ const VARIANT_LETTER = 'r';
 export const VARIANT_KEY = 'R';
 const SHIFT_KEY = 'Shift';
 const LEFT_BUTTON = 0;
-/** The keys that take the selection off the map, and the letters of the clipboard's
- *  keys with Ctrl or Cmd. */
+/** The keys that take the selection off the map, and the letters of the pointer's keys with Ctrl or
+ *  Cmd: the clipboard's, the duplicate's and the whole map's. */
 export const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
-const COPY_LETTER = 'c';
-const PASTE_LETTER = 'v';
+export const SELECTION_LETTERS = { copy: 'c', cut: 'x', paste: 'v', duplicate: 'd', all: 'a' } as const;
 /** „Rozmiar gumki” as the stage opens. An editor design value. */
 const ERASER_SIZE = 5;
-export const SMALLER_KEY = '[';
-export const LARGER_KEY = ']';
-const SMALLER_CODE = 'BracketLeft';
-const LARGER_CODE = 'BracketRight';
 
 /** What the stage reads of the content and the view. */
 export interface ObjectsContent {
@@ -191,6 +186,8 @@ export interface ObjectsStage {
   brushed(): boolean;
   /** One step of that brush's size, larger (1) or smaller (-1), as `]` and `[` take. */
   resizeBrush(direction: 1 | -1): void;
+  /** The nodes of the pointer's selection while the pointer is chosen, which F frames; else null. */
+  framed(): NodeRange | null;
   /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
   readonly amounts: AmountSource;
   dispose(): void;
@@ -231,6 +228,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       putDown: () => false,
       brushed: () => false,
       resizeBrush: () => {},
+      framed: () => null,
       amounts,
       dispose: () => {},
     };
@@ -862,29 +860,35 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (change.kind === 'fish') showShoals();
   });
 
-  // Each tool's letter, and P and B the way „Postaw” places. R
-  // steps the variant single placing shows. `[` and `]` change the width of the brush of „Postaw” or
-  // „Gumka”. Ctrl + C copies the selection of the pointer, and Ctrl + V from any tool takes up the pointer
-  // and its paste.
+  // Each tool's letter, and P and B the way „Postaw” places. R steps the variant single placing shows.
+  // The brush size keys change the width of the brush of „Postaw” or „Gumka”. Ctrl + C, X and D copy,
+  // cut and duplicate the selection of the pointer; Ctrl + V and Ctrl + A from any tool take up the
+  // pointer and paste or select every object of the map.
   window.addEventListener(
     'keydown',
     (event) => {
       if (!open || event.altKey || isFieldKey(event) || deps.busy()) return;
       if (event.ctrlKey || event.metaKey) {
         const letter = letterOf(event);
-        if (event.shiftKey || event.repeat || (letter !== COPY_LETTER && letter !== PASTE_LETTER)) return;
+        const command = Object.entries(SELECTION_LETTERS).find(([, key]) => key === letter)?.[0];
+        if (event.shiftKey || event.repeat || event.defaultPrevented || command === undefined) return;
+        // The browser's own Ctrl + D would bookmark the page.
         event.preventDefault();
-        if (letter === PASTE_LETTER) {
+        if (command === 'paste' || command === 'all') {
           if (tool !== 'pointer') chooseTool('pointer');
-          selectTool.paste();
-        } else if (tool === 'pointer') selectTool.copy();
+          if (command === 'paste') selectTool.paste();
+          else selectTool.selectAll();
+        } else if (tool !== 'pointer') return;
+        else if (command === 'copy') selectTool.copy();
+        else if (command === 'cut') {
+          if (selectTool.copy()) selectTool.remove();
+        } else if (selectTool.copy()) selectTool.paste();
         return;
       }
-      const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
-      const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if (sized() && (smaller || larger)) {
+      const step = brushStepOf(event);
+      if (sized() && step !== null) {
         event.preventDefault();
-        resizeBrush(larger ? 1 : -1);
+        resizeBrush(step);
         return;
       }
       if (tool === 'pointer' && setSize(selectTool.selected()) > 0 && REMOVE_KEYS.has(event.key)) {
@@ -966,6 +970,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     brushed: () => open && sized(),
     resizeBrush,
+    framed: () => (tool === 'pointer' ? selectTool.box() : null),
     amounts,
     dispose() {
       lifetime.abort();

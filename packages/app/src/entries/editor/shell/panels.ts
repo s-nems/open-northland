@@ -10,10 +10,14 @@ export interface StagePanels {
   /** Hand the keyboard to the first control of `stage` a Tab reaches, without the ring a key gives it,
    *  so the arrows go on panning the map until a key walks there; false when the stage has none. */
   focusFirst(stage: StageId): boolean;
+  /** Put the keyboard in the first search field `stage` shows, its text selected; false where it shows
+   *  none. */
+  focusSearch(stage: StageId): boolean;
 }
 
 /** The controls a Tab stops at. */
 const TAB_STOPS = 'button, input, select, textarea, [tabindex]';
+const SEARCH_FIELDS = 'input[type="search"]';
 
 /** What a stage puts in its panel: its body, controls of its own in its header, and a foot under the
  *  body that stays while the body scrolls. */
@@ -65,6 +69,8 @@ export function createStagePanels(
     panel.append(section);
     return { stage, section };
   });
+  const sectionOf = (stage: StageId): HTMLElement | undefined =>
+    sections.find((one) => one.stage === stage)?.section;
   return {
     element: panel,
     show(stage) {
@@ -72,13 +78,25 @@ export function createStagePanels(
     },
     stretches: (stage) => contents[stage].stretches === true,
     focusFirst(stage) {
-      const section = sections.find((one) => one.stage === stage)?.section;
+      const section = sectionOf(stage);
       const first = [...(section?.querySelectorAll<HTMLElement>(TAB_STOPS) ?? [])].find(
         (control) =>
           control.tabIndex >= 0 && !control.matches(':disabled') && control.closest('[hidden]') === null,
       );
       first?.focus({ preventScroll: true, focusVisible: false });
       return first !== undefined;
+    },
+    focusSearch(stage) {
+      const field = [...(sectionOf(stage)?.querySelectorAll<HTMLInputElement>(SEARCH_FIELDS) ?? [])].find(
+        (input) =>
+          !input.disabled &&
+          input.closest('[hidden]') === null &&
+          // A field a stylesheet hides counts as none; a document without layout shows every field.
+          (typeof input.checkVisibility !== 'function' || input.checkVisibility()),
+      );
+      field?.focus();
+      field?.select();
+      return field !== undefined;
     },
   };
 }

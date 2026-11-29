@@ -27,6 +27,7 @@ import {
 import type { OutlineCentre, OutlineShape } from '../../../../../src/entries/editor/brush/outline.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import { LARGER_BARE_KEY, SMALLER_BARE_KEY } from '../../../../../src/entries/editor/shell/keys.js';
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
 import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
 import {
@@ -35,7 +36,7 @@ import {
 } from '../../../../../src/entries/editor/stages/terrain/region/clipboard.js';
 import type { RegionOverlayView } from '../../../../../src/entries/editor/stages/terrain/region/region-overlay.js';
 import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
-import type { ToolId } from '../../../../../src/entries/editor/stages/terrain/tools.js';
+import { TOOL_LETTERS, type ToolId } from '../../../../../src/entries/editor/stages/terrain/tools.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
 
@@ -332,7 +333,7 @@ describe('the Terrain stage', () => {
     expect(Array.from(terrain.lanes.elevation).every((height) => height === 20)).toBe(true);
   });
 
-  it('steps the brush with [ and ] inside its range and outlines it under the pointer', async () => {
+  it('steps the brush with [ and ] or , and . inside its range and outlines it under the pointer', async () => {
     const { view, key, seen } = await stage();
     view.hover({ col: 8, row: 6 });
     // A size 3 brush on the vertex of the cell (4, 3), half a cell past its outermost vertices.
@@ -342,6 +343,11 @@ describe('the Terrain stage', () => {
     key('[');
     key('[');
     key('[');
+    expect(seen.outline?.shape.reach).toBe(0.5);
+    // The comma and the full stop, which a layout typing brackets only with AltGr reaches bare.
+    key(LARGER_BARE_KEY);
+    expect(seen.outline?.shape.reach).toBe(1.5);
+    key(SMALLER_BARE_KEY);
     expect(seen.outline?.shape.reach).toBe(0.5);
     view.shown(false);
     expect(seen.outline?.at).toBeNull();
@@ -564,7 +570,7 @@ describe('the Terrain stage', () => {
 
   it('draws a weather area with a drag, changes the selected one and removes it, each a step', async () => {
     const { view, model, history, key, atNode, stepName, terrain } = await stage();
-    key('p');
+    key(TOOL_LETTERS.weather);
     const before = Array.from(terrain.lanes.elevation);
     atNode('pointerdown', 2, 2);
     atNode('pointermove', 10, 8);
@@ -698,7 +704,7 @@ describe('the Terrain stage', () => {
       opened.model.setDocument(null, 'script', { ...script, start: { ...script.start, weather: areas } }, [
         'terrain',
       ]);
-      opened.key('p');
+      opened.key(TOOL_LETTERS.weather);
       return opened;
     };
     const click = (
@@ -1046,6 +1052,22 @@ describe('the Terrain stage', () => {
     expect(seen.region?.selection).toBeNull();
     history.undo();
     expect(terrain.lanes.materials[4 * WIDTH + 4]).not.toBe(water);
+  });
+
+  it('selects the whole map with Ctrl + A under „Zaznacz”, which F frames as its nodes', async () => {
+    const { view, key, seen } = await stage();
+    key('s');
+    expect(view.framed()).toBeNull();
+    key('a', { ctrlKey: true });
+    expect(seen.region?.selection?.cells).toEqual({
+      minCol: 0,
+      maxCol: WIDTH - 1,
+      minRow: 0,
+      maxRow: WIDTH - 1,
+    });
+    expect(view.framed()).toEqual({ x0: 0, x1: 2 * WIDTH - 1, y0: 0, y1: 2 * (WIDTH - 1) });
+    key('q');
+    expect(view.framed()).toBeNull();
   });
 
   it('moves a selection with D only on the drop, as one step its objects and units go along with, and an undo puts them back', async () => {

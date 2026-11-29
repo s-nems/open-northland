@@ -18,7 +18,7 @@ import {
 } from '../../layers/catalogue.js';
 import type { HeightRange } from '../../layers/land-heights.js';
 import { mouseGlyph } from '../glyphs.js';
-import { FLAT_VIEW_LETTER, keyboardFocusWithin } from '../keys.js';
+import { FLAT_VIEW_LETTER, GRID_LETTER, keyboardFocusWithin } from '../keys.js';
 import { createPopover, type Popover } from '../popover.js';
 import { LAYER_GLYPH } from './glyphs.js';
 import { createLegend } from './legend.js';
@@ -26,7 +26,10 @@ import { createLegend } from './legend.js';
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
 
 /** The layers a key of the shell switches, by the key's printed letter. */
-const LAYER_KEYS: Readonly<Partial<Record<ViewLayerId, string>>> = { flat: FLAT_VIEW_LETTER.toUpperCase() };
+const LAYER_KEYS: Readonly<Partial<Record<ViewLayerId, string>>> = {
+  flat: FLAT_VIEW_LETTER.toUpperCase(),
+  grid: `Ctrl + ${GRID_LETTER.toUpperCase()}`,
+};
 
 /** A toggle further than this outside the strip's box is out of sight. */
 const SIGHT_TOLERANCE_PX = 0.5;
