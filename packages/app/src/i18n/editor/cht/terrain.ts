@@ -505,6 +505,7 @@ export const terrain = {
         animals: '動物',
         fish: '魚群',
         effects: '效果',
+        goods: 'goods',
         other: '其他物件',
         buildings: '建築',
         people: '人員',

@@ -27,6 +27,7 @@ const GROUNDS = groundTable({
   ],
 });
 const ROCK = landscapeKinds({
+  goods: [],
   landscape: [{ typeId: 15, id: 'rock', maxValency: 6, allowedOnEverything: true }],
   landscapeGfx: [{ editName: 'rock 01', logicType: 15, maxValency: 4, frames: [0, 1, 2, 3] }],
 }).get('rock 01');

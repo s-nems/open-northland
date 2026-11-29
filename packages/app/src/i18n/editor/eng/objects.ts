@@ -34,9 +34,14 @@ export const objects = {
       tip: 'Fog, waterfalls, shore waves, fire and smoke.',
       words: 'effect fog waterfall wave fire smoke',
     },
+    goods: {
+      label: 'Goods',
+      tip: 'Goods lying on the ground: food, materials, tools, weapons, armour, potions and amulets.',
+      words: 'goods good pile food material tool weapon armour potion amulet',
+    },
     other: {
       label: 'Other',
-      tip: 'Chests, crops, decor, blockers, walls and gates.',
+      tip: 'Chests, decor, ruins, bridges, blockers, walls, gates and story characters.',
       words: 'other',
     },
     buildings: {
@@ -94,6 +99,7 @@ export const objects = {
     animals: { one: '{count} animal', few: '{count} animals', many: '{count} animals' },
     fish: { one: '{count} shoal', few: '{count} shoals', many: '{count} shoals' },
     effects: { one: '{count} effect', few: '{count} effects', many: '{count} effects' },
+    goods: { one: '{count} good', few: '{count} goods', many: '{count} goods' },
     other: { one: '{count} other object', few: '{count} other objects', many: '{count} other objects' },
     buildings: { one: '{count} building', few: '{count} buildings', many: '{count} buildings' },
     people: { one: '{count} person', few: '{count} people', many: '{count} people' },
@@ -109,7 +115,7 @@ export const objects = {
     filter: 'What the eraser removes',
     all: 'Everything',
     allTip:
-      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects, the rest, buildings, people, vehicles and signposts.',
+      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects, goods, the rest, buildings, people, vehicles and signposts.',
     size: 'Eraser size',
     sizeTip: 'Make the eraser smaller or larger: [ and ]',
     note: 'Removes the objects under the eraser and leaves the ground alone. One stroke is one undo step. For objects of a rule’s group and for their links the eraser asks first.',
@@ -549,7 +555,7 @@ export const objects = {
     },
   },
   groups: {
-    chests: 'Chests and goods',
+    chests: 'Chests and gathered pieces',
     walls: 'Walls and gates',
     decor: 'Decor',
     rest: 'Other',

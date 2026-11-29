@@ -36,6 +36,11 @@ export const objects = {
       tip: 'Nebbia, cascate, onde sulla riva, fuoco e fumo.',
       words: 'effetto nebbia cascata onda fuoco fumo',
     },
+    goods: {
+      label: 'Goods',
+      tip: 'Goods lying on the ground: food, materials, tools, weapons, armour, potions and amulets.',
+      words: 'goods good pile food material tool weapon armour potion amulet',
+    },
     other: {
       label: 'Altro',
       tip: 'Casse, grano, decorazioni, blocchi, mura e porte.',
@@ -107,6 +112,7 @@ export const objects = {
     animals: { one: '{count} animale', few: '{count} animali', many: '{count} animali' },
     fish: { one: '{count} banco', few: '{count} banchi', many: '{count} banchi' },
     effects: { one: '{count} effetto', few: '{count} effetti', many: '{count} effetti' },
+    goods: { one: '{count} good', few: '{count} goods', many: '{count} goods' },
     other: { one: '{count} altro oggetto', few: '{count} altri oggetti', many: '{count} altri oggetti' },
     buildings: { one: '{count} edificio', few: '{count} edifici', many: '{count} edifici' },
     people: { one: '{count} persona', few: '{count} persone', many: '{count} persone' },
@@ -566,7 +572,7 @@ export const objects = {
     },
   },
   groups: {
-    chests: 'Casse e merci',
+    chests: 'Chests and gathered pieces',
     walls: 'Mura e porte',
     decor: 'Decorazioni',
     rest: 'Altro',

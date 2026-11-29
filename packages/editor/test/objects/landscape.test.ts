@@ -26,13 +26,16 @@ const GROUNDS = groundTable({
 });
 const STEP = { name: { key: 'objects.steps.place', params: {} }, stage: 'objects' } as const;
 
-/** A tree, a wall, a gate and a fog of the content, with the logic rows they name. */
+/** A tree, a wall, a gate, a fog and a pile of bricks of the content, with the logic rows they name, and
+ *  a good kept by no pile on the type that stands anywhere. */
 const ROWS: LandscapeRows = {
+  goods: [{ landscapeType: 50 }, { landscapeType: 1 }, {}],
   landscape: [
     { typeId: 1, id: 'void', maxValency: 100, allowedOnEverything: true },
     { typeId: 4, id: 'tree', maxValency: 5, allowedOnLand: true },
     { typeId: 15, id: 'rock', maxValency: 6, allowedOnLand: true },
     { typeId: 21, id: 'gold_mine', maxValency: 6, allowedOnLand: true },
+    { typeId: 50, id: 'brick', maxValency: 8, allowedOnLand: true },
     {
       typeId: 82,
       id: 'wall',
@@ -58,6 +61,7 @@ const ROWS: LandscapeRows = {
     // A still picture of an effect group: an object.
     { editName: 'crystal 01', editGroups: ['xMissionCD_effects'], logicType: 1, frames: [{ bobIds: [0] }] },
     { editName: 'flowers 01', editGroups: ['meadows flowers'], logicType: 1, frames: [0] },
+    { editName: 'brick pile 01', editGroups: ['good piles all'], logicType: 50, maxValency: 8, frames: [0] },
     { editName: 'lost 01', logicType: 99 },
     { editName: 'tree 01', logicType: 15 },
   ],
@@ -86,12 +90,19 @@ function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
 }
 
 describe('landscape kinds', () => {
-  it('sorts each graphic into a category by its IR kind, and the moving effects by their edit group', () => {
-    expect(
-      ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'crystal 01', 'flowers 01', 'lost 01'].map(
-        (name) => kind(name).category,
-      ),
-    ).toEqual(['trees', 'rocks', 'deposits', 'other', 'effects', 'other', 'other', 'other']);
+  it('sorts each graphic into a category by its IR kind, a good by its landscape type, and the moving effects by their edit group', () => {
+    const names = ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'crystal 01', 'flowers 01'];
+    expect([...names, 'brick pile 01', 'lost 01'].map((name) => kind(name).category)).toEqual([
+      'trees',
+      'rocks',
+      'deposits',
+      'other',
+      'effects',
+      'other',
+      'other',
+      'goods',
+      'other',
+    ]);
   });
 
   it('takes the ground, the owner and the highest level from the graphic and its logic row', () => {

@@ -265,12 +265,12 @@ export function objectCatalogue(
               : kind.category === 'trees' || harvest !== undefined
                 ? { kind: 'growth' }
                 : { kind: 'size' };
-    const goods = chest !== undefined || pile !== undefined || stages.has(graphic?.index ?? -1);
+    const gathered = chest !== undefined || stages.has(graphic?.index ?? -1);
     const group: OtherGroup | null =
       kind.category !== 'other'
         ? null
         : otherGroupOf({
-            goods,
+            gathered,
             ownable: kind.ownable,
             editGroups: graphic?.editGroups ?? [],
             family: familyOf(kind.name),

@@ -23,6 +23,11 @@ export const objects = {
     animals: { label: '動物', tip: '成群的動物。', words: '動物 獸群 獵物' },
     fish: { label: '魚群', tip: '水中的魚。', words: '魚 魚群 漁場' },
     effects: { label: '效果', tip: '霧、瀑布、岸邊的浪、火和煙。', words: '效果 霧 瀑布 浪 火 煙' },
+    goods: {
+      label: 'Goods',
+      tip: 'Goods lying on the ground: food, materials, tools, weapons, armour, potions and amulets.',
+      words: 'goods good pile food material tool weapon armour potion amulet',
+    },
     other: {
       label: '其他',
       tip: '箱子、莊稼、裝飾、障礙物、城牆和城門。',
@@ -82,6 +87,7 @@ export const objects = {
     animals: { one: '{count} 隻動物', few: '{count} 隻動物', many: '{count} 隻動物' },
     fish: { one: '{count} 個魚群', few: '{count} 個魚群', many: '{count} 個魚群' },
     effects: { one: '{count} 個效果', few: '{count} 個效果', many: '{count} 個效果' },
+    goods: { one: '{count} good', few: '{count} goods', many: '{count} goods' },
     other: { one: '{count} 個其他物件', few: '{count} 個其他物件', many: '{count} 個其他物件' },
     buildings: { one: '{count} 座建築', few: '{count} 座建築', many: '{count} 座建築' },
     people: { one: '{count} 人', few: '{count} 人', many: '{count} 人' },
@@ -535,7 +541,7 @@ export const objects = {
     },
   },
   groups: {
-    chests: '箱子和貨物',
+    chests: 'Chests and gathered pieces',
     walls: '城牆和城門',
     decor: '裝飾',
     rest: '其他',

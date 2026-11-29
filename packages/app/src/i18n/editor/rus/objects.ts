@@ -36,6 +36,11 @@ export const objects = {
       tip: 'Туман, водопады, прибой, огонь и дым.',
       words: 'эффект туман водопад волна огонь дым',
     },
+    goods: {
+      label: 'Goods',
+      tip: 'Goods lying on the ground: food, materials, tools, weapons, armour, potions and amulets.',
+      words: 'goods good pile food material tool weapon armour potion amulet',
+    },
     other: {
       label: 'Другое',
       tip: 'Сундуки, посевы, украшения, преграды, стены и ворота.',
@@ -99,6 +104,7 @@ export const objects = {
     animals: { one: '{count} животное', few: '{count} животных', many: '{count} животных' },
     fish: { one: '{count} косяк', few: '{count} косяка', many: '{count} косяков' },
     effects: { one: '{count} эффект', few: '{count} эффекта', many: '{count} эффектов' },
+    goods: { one: '{count} good', few: '{count} goods', many: '{count} goods' },
     other: { one: '{count} другой объект', few: '{count} других объекта', many: '{count} других объектов' },
     buildings: { one: '{count} здание', few: '{count} здания', many: '{count} зданий' },
     people: { one: '{count} человек', few: '{count} человека', many: '{count} человек' },
@@ -559,7 +565,7 @@ export const objects = {
     },
   },
   groups: {
-    chests: 'Сундуки и товары',
+    chests: 'Chests and gathered pieces',
     walls: 'Стены и ворота',
     decor: 'Украшения',
     rest: 'Прочее',

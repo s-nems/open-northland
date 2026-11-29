@@ -4,8 +4,8 @@ export type OtherGroup = (typeof OTHER_GROUPS)[number];
 
 /** What a graphic of „Inne” is, as the catalogue reads it. */
 export interface OtherGraphic {
-  /** A chest, a goods pile or a stage of a gatherer's work. */
-  readonly goods: boolean;
+  /** A chest or a stage of a gatherer's work, as a felled trunk. */
+  readonly gathered: boolean;
   /** A player may own it: a wall or a gate. */
   readonly ownable: boolean;
   readonly editGroups: readonly string[];
@@ -75,10 +75,10 @@ const FAMILY_PARTS: Readonly<Record<string, OtherGroup>> = {
   cadaver: 'ruins',
 };
 
-/** The part of „Inne” a graphic shows in: goods first, then walls, then the part its family or edit
+/** The part of „Inne” a graphic shows in: chests and gathered pieces first, then walls, then the part its family or edit
  *  group names, decor that stands anywhere, and the rest. */
 export function otherGroupOf(graphic: OtherGraphic): OtherGroup {
-  if (graphic.goods) return 'chests';
+  if (graphic.gathered) return 'chests';
   if (graphic.ownable || WALL_FAMILIES.has(graphic.family)) return 'walls';
   const byFamily = FAMILY_PARTS[graphic.family];
   if (byFamily !== undefined) return byFamily;

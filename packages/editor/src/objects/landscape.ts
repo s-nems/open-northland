@@ -18,6 +18,7 @@ export const OBJECT_CATEGORIES = [
   'animals',
   'fish',
   'effects',
+  'goods',
   'other',
   'buildings',
   'people',
@@ -85,6 +86,8 @@ function moves(graphic: {
 
 /** The landscape rows the catalogue reads, which the content's rows satisfy. */
 export interface LandscapeRows {
+  /** The goods, whose landscape type (`goods.ini` `landscapetype`) a pile of the good lies on. */
+  readonly goods: readonly { readonly landscapeType?: number | undefined }[];
   readonly landscape: readonly {
     readonly typeId: number;
     readonly id: string;
@@ -130,9 +133,24 @@ export interface LandscapeKind {
   readonly states: number;
 }
 
-/** Every graphic of `rows` with a name, by name; the first of a repeated name, as the game's loader joins. */
+/** The landscape types a good lies on as a pile: a good's own type, never the type that stands anywhere,
+ *  which the goods kept by no pile (animals, vehicles, chests) share with untyped graphics. */
+function goodTypes(rows: LandscapeRows): ReadonlySet<number> {
+  const anywhere = new Set(
+    rows.landscape.flatMap((row) => (row.allowedOnEverything === true ? [row.typeId] : [])),
+  );
+  return new Set(
+    rows.goods.flatMap(({ landscapeType }) =>
+      landscapeType === undefined || anywhere.has(landscapeType) ? [] : [landscapeType],
+    ),
+  );
+}
+
+/** Every graphic of `rows` with a name, by name; the first of a repeated name, as the game's loader joins.
+ *  A graphic of a good's landscape type is a good. */
 export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, LandscapeKind> {
   const logic = new Map(rows.landscape.map((row) => [row.typeId, row]));
+  const goods = goodTypes(rows);
   const kinds = new Map<string, LandscapeKind>();
   for (const graphic of rows.landscapeGfx) {
     const { editName } = graphic;
@@ -143,7 +161,9 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
       (graphic.editGroups ?? []).some((group) => EFFECT_EDIT_GROUPS.has(group)) && moves(graphic);
     kinds.set(editName, {
       name: editName,
-      category: effect ? 'effects' : (CATEGORY_OF_KIND[type?.id ?? ''] ?? 'other'),
+      category: effect
+        ? 'effects'
+        : (CATEGORY_OF_KIND[type?.id ?? ''] ?? (goods.has(graphic.logicType) ? 'goods' : 'other')),
       ground:
         type === undefined
           ? ANY_GROUND

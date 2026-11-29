@@ -505,6 +505,7 @@ export const terrain = {
         animals: '动物',
         fish: '鱼群',
         effects: '效果',
+        goods: 'goods',
         other: '其他物体',
         buildings: '建筑',
         people: '人员',

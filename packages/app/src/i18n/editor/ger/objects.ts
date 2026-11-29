@@ -37,6 +37,11 @@ export const objects = {
       tip: 'Nebel, Wasserfälle, Uferwellen, Feuer und Rauch.',
       words: 'effekt nebel wasserfall welle feuer rauch',
     },
+    goods: {
+      label: 'Goods',
+      tip: 'Goods lying on the ground: food, materials, tools, weapons, armour, potions and amulets.',
+      words: 'goods good pile food material tool weapon armour potion amulet',
+    },
     other: {
       label: 'Andere',
       tip: 'Kisten, Getreide, Dekoration, Sperren, Mauern und Tore.',
@@ -104,6 +109,7 @@ export const objects = {
     animals: { one: '{count} Tier', few: '{count} Tiere', many: '{count} Tiere' },
     fish: { one: '{count} Schwarm', few: '{count} Schwärme', many: '{count} Schwärme' },
     effects: { one: '{count} Effekt', few: '{count} Effekte', many: '{count} Effekte' },
+    goods: { one: '{count} good', few: '{count} goods', many: '{count} goods' },
     other: { one: '{count} anderes Objekt', few: '{count} andere Objekte', many: '{count} andere Objekte' },
     buildings: { one: '{count} Gebäude', few: '{count} Gebäude', many: '{count} Gebäude' },
     people: { one: '{count} Person', few: '{count} Personen', many: '{count} Personen' },
@@ -564,7 +570,7 @@ export const objects = {
     },
   },
   groups: {
-    chests: 'Kisten und Waren',
+    chests: 'Chests and gathered pieces',
     walls: 'Mauern und Tore',
     decor: 'Dekoration',
     rest: 'Sonstiges',

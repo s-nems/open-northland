@@ -176,7 +176,7 @@ const WORDS = {
     other: { label: 'Inne', words: 'inne kwiaty' },
   },
   groups: {
-    chests: 'Skrzynie i towary',
+    chests: 'Skrzynie i urobek',
     walls: 'Mury i bramy',
     plants: 'Roślinność',
     bridges: 'Mosty i przystanie',
@@ -262,7 +262,7 @@ describe('the objects catalogue', () => {
     expect([defaultLevel(wall), wall.kind.highest, wall.kind.ownable]).toEqual([100, 100, true]);
   });
 
-  it('puts „Inne” in its parts, hides the rarely placed and orders the rocks by size', () => {
+  it('puts the goods apart and „Inne” in its parts, hides the rarely placed and orders the rocks by size', () => {
     const named = catalogue();
     expect(
       [
@@ -276,7 +276,13 @@ describe('the objects catalogue', () => {
         'skeleton 01',
         'beech 01',
       ].map((name) => named.get(name)?.group),
-    ).toEqual(['chests', 'chests', 'walls', 'walls', 'plants', 'ruins', 'decor', 'rest', null]);
+    ).toEqual(['chests', null, 'walls', 'walls', 'plants', 'ruins', 'decor', 'rest', null]);
+    // A good's piles are „Towary”, apart from „Inne”, by the good's landscape type.
+    expect(
+      ['goods bread', 'stone pile 01', 'stone heap 01', 'chest 01'].map(
+        (name) => named.get(name)?.kind.category,
+      ),
+    ).toEqual(['goods', 'goods', 'goods', 'other']);
     // Only the players' signs, passing states and a plain picture of displacement maps hide; debris shows.
     expect(
       [...named.values()]

@@ -36,9 +36,14 @@ export const objects = {
       tip: 'Mgła, wodospady, fale przy brzegu, ogień i dym.',
       words: 'efekt mgła wodospad fala ogień dym',
     },
+    goods: {
+      label: 'Towary',
+      tip: 'Towary leżące na ziemi: jedzenie, materiały, narzędzia, broń, zbroje, mikstury i amulety.',
+      words: 'towar stos jedzenie materiał narzędzie broń zbroja mikstura amulet',
+    },
     other: {
       label: 'Inne',
-      tip: 'Skrzynie, zboże, ozdoby, blokady, mury i bramy.',
+      tip: 'Skrzynie, ozdoby, ruiny, mosty, blokady, mury, bramy i postacie z misji.',
       words: 'inne',
     },
     buildings: { label: 'Budynki', tip: 'Budynki graczy.', words: 'budynek dom chata warsztat' },
@@ -92,6 +97,7 @@ export const objects = {
     animals: { one: '{count} zwierzę', few: '{count} zwierzęta', many: '{count} zwierząt' },
     fish: { one: '{count} ławica', few: '{count} ławice', many: '{count} ławic' },
     effects: { one: '{count} efekt', few: '{count} efekty', many: '{count} efektów' },
+    goods: { one: '{count} towar', few: '{count} towary', many: '{count} towarów' },
     other: { one: '{count} inny obiekt', few: '{count} inne obiekty', many: '{count} innych obiektów' },
     buildings: { one: '{count} budynek', few: '{count} budynki', many: '{count} budynków' },
     people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
@@ -107,7 +113,7 @@ export const objects = {
     filter: 'Co usuwa gumka',
     all: 'Wszystko',
     allTip:
-      'Wszystko pod gumką: rośliny, skały, złoża, zwierzęta, ryby, efekty, inne, budynki, ludzie, wehikuły i drogowskazy.',
+      'Wszystko pod gumką: rośliny, skały, złoża, zwierzęta, ryby, efekty, towary, inne, budynki, ludzie, wehikuły i drogowskazy.',
     size: 'Rozmiar gumki',
     sizeTip: 'Zmniejsz lub zwiększ gumkę: [ i ]',
     note: 'Usuwa obiekty pod gumką, podłoża nie rusza. Jedno pociągnięcie to jedno cofnięcie. O obiekty z grup reguł i o ich powiązania gumka najpierw zapyta.',
@@ -551,7 +557,7 @@ export const objects = {
     },
   },
   groups: {
-    chests: 'Skrzynie i towary',
+    chests: 'Skrzynie i urobek',
     walls: 'Mury i bramy',
     decor: 'Ozdoby',
     rest: 'Pozostałe',

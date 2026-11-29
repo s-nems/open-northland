@@ -31,6 +31,7 @@ const GROUNDS = groundTable({
   ],
 });
 const TREES = landscapeKinds({
+  goods: [],
   landscape: [{ typeId: 4, id: 'tree', maxValency: 3, allowedOnEverything: true }],
   landscapeGfx: [
     { editName: 'beech 01', logicType: 4, maxValency: 3, frames: [0, 1, 2] },
@@ -43,6 +44,7 @@ const SECOND_TREE = TREES.get('beech 02');
 const PALISADE_TYPE = 9;
 /** A palisade of „Inne”, a wall a player may own. */
 const PALISADE = landscapeKinds({
+  goods: [],
   landscape: [
     {
       typeId: PALISADE_TYPE,
