@@ -102,6 +102,7 @@ export {
   type SharedField,
   setBehaviourBit,
   setBody,
+  setGathers,
   sharedBit,
   sharedBody,
 } from './person-fields.js';

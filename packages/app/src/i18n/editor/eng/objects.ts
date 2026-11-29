@@ -795,6 +795,11 @@ export const objects = {
       },
     },
     job: 'Trade',
+    gathers: 'Gathers',
+    gathersAny: 'everything his trade gathers',
+    gathersTip:
+      'The one good this person looks for by his flag, instead of everything his trade gathers. The game follows it for a gatherer without a workplace.',
+    gathersIgnored: 'His trade does not gather this good off the map, so the game passes this choice over.',
     noPeople: 'Man of no people',
     noPeopleNote:
       'The game places him idle and draws him nowhere, and he counts as an adult man of his player. His trade cannot change: you can move him, give him to another player or delete him.',
@@ -805,6 +810,9 @@ export const objects = {
     positionRange: 'A position from 0 to {most}.',
     refused: 'Not changed: {reason}.',
     stock: 'Stock in the building',
+    cargo: 'Cargo',
+    cargoRoom: 'Aboard: {count} of {most}. The game does not load what the vehicle has no room for.',
+    cargoNone: 'This vehicle carries no goods: the game passes this cargo over.',
     fromMap: 'From the map: {fields}',
     separator: ', ',
     fromMapTip:
@@ -813,8 +821,6 @@ export const objects = {
       crew: 'place in a crew',
       experience: 'experience',
       behaviour: 'behaviour',
-      gathers: 'gathered good',
-      load: 'load',
     },
     links: {
       workers: 'Workers',
@@ -904,6 +910,8 @@ export const objects = {
       remove: 'removal: {kind}',
       link: 'home or work: {kind}',
       addWorker: 'new worker: {kind}',
+      cargo: 'cargo: {kind}',
+      gathers: 'gathered good: {kind}',
       equipment: 'equipment: {kind}',
       hitpoints: 'hit points: {kind}',
       scale: 'size: {kind}',

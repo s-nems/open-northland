@@ -1,8 +1,15 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { ofNoPeople } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { type LatticeNode, type OwnedUnit, setJob, setOwner } from '@open-northland/editor/objects';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import {
+  type LatticeNode,
+  type OwnedUnit,
+  setGathers,
+  setJob,
+  setOwner,
+} from '@open-northland/editor/objects';
+import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
+import { element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
@@ -19,7 +26,16 @@ import type { OwnedPlacing } from './placing.js';
 type Unit = ScriptDocument['units'][number];
 
 /** The keys of the section's controls, which the keyboard finds again once they are drawn anew. */
-const KEYS = { owner: 'unit.owner', level: 'unit.level', job: 'unit.job', x: 'unit.x', y: 'unit.y' } as const;
+const KEYS = {
+  owner: 'unit.owner',
+  level: 'unit.level',
+  job: 'unit.job',
+  gathers: 'unit.gathers',
+  x: 'unit.x',
+  y: 'unit.y',
+} as const;
+/** The dropdown entry that frees a gatherer to take whatever his trade gathers; no good's slug is empty. */
+const ANY_GOOD = '';
 
 export interface BasicsDeps {
   readonly words: EditorMessages;
@@ -27,6 +43,7 @@ export interface BasicsDeps {
   readonly scope: MapScopeModel;
   readonly choices: PlayerChoices;
   readonly placing: OwnedPlacing;
+  readonly goodIcons: GoodIconPainter;
   /** The players a unit may belong to, by script number. */
   readonly owners: () => readonly OwnerChoice[];
   /** The levels the chain of house record `house` has, from the lowest. */
@@ -35,7 +52,7 @@ export interface BasicsDeps {
    *  they did not hold, show until the world has them. */
   readonly commit: (
     next: ScriptDocument,
-    step: 'owner' | 'level' | 'job',
+    step: 'owner' | 'level' | 'job' | 'gathers',
     unit: OwnedUnit,
     placed?: readonly Unit[],
   ) => void;
@@ -48,7 +65,7 @@ export interface BasicsDeps {
 /**
  * „Podstawy” of a building, person, vehicle or signpost: „Właściciel”, the players' chips, with „20 dzikie”
  * pressed for a converted unit of player 20, which can be given to a player and not back, and what the
- * change does to a crew; a building's level; a person's trade; and „Pozycja (hexy)”. A refused move or
+ * change does to a crew; a building's level; a person's trade and the good a gatherer is held to; and „Pozycja (hexy)”. A refused move or
  * level says why beside its control.
  */
 export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<OwnedUnit> {
@@ -144,13 +161,41 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return inspectorRow(own.job, [pick.root]);
   }
 
+  /** „Zbiera”: the one good a gatherer is held to, or whatever his trade gathers. Shown for a trade the
+   *  game holds to a good, and for a person whose map names a good anyway, which says the game passes it
+   *  over. */
+  function gathersRow(unit: Extract<OwnedUnit, { kind: 'person' }>): HTMLElement[] {
+    const goods = deps.choices.gatherGoods(unit.job);
+    const held = unit.gathers;
+    const ignored = held !== undefined && !goods.some((good) => good.slug === held);
+    if (goods.length === 0 && held === undefined) return [];
+    const pick = dropdownControl<string>({
+      label: own.gathers,
+      className: 'on-res-select',
+      entries: [
+        { id: ANY_GOOD, label: own.gathersAny },
+        ...goods.map(({ slug, name }) => ({ id: slug, label: name, goodId: slug })),
+        ...(ignored
+          ? [{ id: held, label: contentName(deps.words, deps.choices, 'good', held), goodId: held }]
+          : []),
+      ],
+      active: held ?? ANY_GOOD,
+      icons: deps.goodIcons,
+      onPick: (good) =>
+        deps.commit(setGathers(scope.script, unit.id, good === ANY_GOOD ? undefined : good), 'gathers', unit),
+    });
+    pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.gathers);
+    setTip(pick.button, own.gathersTip);
+    return [inspectorRow(own.gathers, [pick.root, ...(ignored ? [inspectorNote(own.gathersIgnored)] : [])])];
+  }
+
   return (unit) => ({
     id: 'basics',
     title: own.basics,
     rows: [
       ownerRow(unit),
       ...(unit.kind === 'building' ? levelRow(unit) : []),
-      ...(unit.kind === 'person' ? [jobRow(unit)] : []),
+      ...(unit.kind === 'person' ? [jobRow(unit), ...gathersRow(unit)] : []),
       positionRow({
         words: deps.words,
         terrain: scope.terrain,

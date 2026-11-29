@@ -2,7 +2,13 @@ import { MISSION_BEHAVIOUR, PLACED_SCALE_FULL_PCT } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { setJob } from '../../src/objects/owned.js';
-import { setBehaviourBit, setBody, sharedBit, sharedBody } from '../../src/objects/person-fields.js';
+import {
+  setBehaviourBit,
+  setBody,
+  setGathers,
+  sharedBit,
+  sharedBody,
+} from '../../src/objects/person-fields.js';
 import { playersScript } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -72,5 +78,14 @@ describe('person fields', () => {
       { ...SOLDIER, job: 'child_male' },
     ]);
     expect(people(setJob(scriptOf([boss]), 'u1', 'carrier', rules))).toEqual([{ ...boss, job: 'carrier' }]);
+  });
+
+  it('holds a gatherer to one good and frees him again, leaving his other fields', () => {
+    const collector: Person = { ...SOLDIER, job: 'collector', behaviour: IGNORES_ORDERS };
+    const script = scriptOf([collector]);
+    const held = setGathers(script, 'u1' as UnitId, 'wood');
+    expect(people(held)).toEqual([{ ...collector, gathers: 'wood' }]);
+    expect(setGathers(held, 'u1' as UnitId, 'wood')).toBe(held);
+    expect(people(setGathers(held, 'u1' as UnitId, undefined))).toEqual([collector]);
   });
 });

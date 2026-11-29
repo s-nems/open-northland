@@ -73,6 +73,8 @@ export const CHOICES: PlayerChoices = {
   monsters: [{ tribe: MONSTER, job: 'soldier_unarmed', name: NAMES[MONSTER] ?? MONSTER }],
   wonders: [],
   body: { takes: () => true, pool: () => HUMAN_POOL },
+  gatherGoods: (job) => (job === 'collector' ? [{ slug: 'wood', name: 'Drewno' }] : []),
+  cargo: () => undefined,
   goods: [{ slug: 'wood', name: 'Drewno' }],
   equipment: {
     held: () => [],

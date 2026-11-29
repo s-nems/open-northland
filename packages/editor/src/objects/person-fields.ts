@@ -103,3 +103,13 @@ export function bodyOfJob(person: Person, job: string, takes: BodyTakes): Person
   if (takes(job)) return person;
   return withField(withField(person, 'hitpoints', undefined), 'scalePct', undefined);
 }
+
+/** `script` with person `id` held to gather `good` alone, or whatever his trade gathers with undefined;
+ *  the very script where that changes nothing. */
+export function setGathers(script: ScriptDocument, id: UnitId, good: string | undefined): ScriptDocument {
+  return editPeople(script, new Set([id]), (person) => {
+    if (person.gathers === good) return person;
+    const { gathers: _, ...rest } = person;
+    return good === undefined ? rest : { ...rest, gathers: good };
+  });
+}

@@ -4,15 +4,17 @@ import type { OwnedUnit } from '@open-northland/editor/objects';
 import { setStock } from '@open-northland/editor/players';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { createOffersBlock } from '../../../units/offers.js';
 import { stockList } from '../../../units/stock.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { controlName } from '../../players/seat-row.js';
 import { buildingName, contentName } from '../../players/view.js';
-import type { InspectorNotes, Section } from '../inspector/parts.js';
+import { type InspectorNotes, inspectorNote, type Section } from '../inspector/parts.js';
 
 /** The key of the stock's controls, which the keyboard finds again once they are drawn anew. */
 const STOCK_KEY = 'unit.stock';
+const CARGO_KEY = 'unit.cargo';
 
 export interface StorageDeps {
   readonly words: EditorMessages;
@@ -21,7 +23,7 @@ export interface StorageDeps {
   readonly choices: PlayerChoices;
   readonly goodIcons: GoodIconPainter;
   /** Put `next` in place as one undo step named `step` of `unit`. */
-  readonly commit: (next: ScriptDocument, step: 'stock' | 'offer', unit: OwnedUnit) => void;
+  readonly commit: (next: ScriptDocument, step: 'stock' | 'offer' | 'cargo', unit: OwnedUnit) => void;
 }
 
 /** Whether `unit` is a building that stores and trades: a wonder is only built, it holds no goods and
@@ -62,6 +64,59 @@ export function stockSection(deps: StorageDeps, notes: InspectorNotes): Section<
           return null;
         },
       }),
+    };
+  };
+}
+
+/**
+ * „Ładunek”: the goods a vehicle starts with, among those its type carries, up to the room it has for all
+ * of them together. Original behavior: the game stows a map's cargo in order until the vehicle is full and
+ * drops the rest, and takes nothing of a good the type does not carry.
+ */
+export function cargoSection(deps: StorageDeps, notes: InspectorNotes): Section<OwnedUnit> {
+  const { scope } = deps;
+  const own = deps.words.objects.properties;
+  return (unit) => {
+    if (unit.kind !== 'vehicle') return null;
+    const cargo = deps.choices.cargo(unit.vehicle);
+    const stock = unit.stock ?? [];
+    if (cargo === undefined && stock.length === 0) return null;
+    const aboard = stockCount(stock);
+    const room = cargo?.room ?? 0;
+    const count = (good: string): number => stock.find((row) => row.good === good)?.count ?? 0;
+    // A good's most is what the others leave of the room; one with no room left is not offered.
+    const slots = new Map(
+      [...(cargo?.goods ?? [])].flatMap((good): [string, number][] => {
+        const most = room - (aboard - count(good));
+        return most > 0 ? [[good, most]] : [];
+      }),
+    );
+    return {
+      id: 'cargo',
+      title: own.cargo,
+      count: aboard,
+      rows: [
+        ...stockList({
+          words: deps.words,
+          title: own.cargo,
+          key: CARGO_KEY,
+          stock,
+          enabled: true,
+          goods: deps.choices.goods,
+          slots,
+          goodName: (good) => contentName(deps.words, deps.choices, 'good', good),
+          goodIcons: deps.goodIcons,
+          told: notes.told,
+          set(good, next, at, note) {
+            deps.commit(setStock(scope.script, unit.id, good, next), 'cargo', unit);
+            if (note !== '') notes.keep(at, note);
+            return null;
+          },
+        }),
+        inspectorNote(
+          cargo === undefined ? own.cargoNone : formatMessage(own.cargoRoom, { count: aboard, most: room }),
+        ),
+      ],
     };
   };
 }

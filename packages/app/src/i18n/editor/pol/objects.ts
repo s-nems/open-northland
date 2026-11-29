@@ -796,6 +796,11 @@ export const objects = {
       },
     },
     job: 'Zawód',
+    gathers: 'Zbiera',
+    gathersAny: 'wszystko, co zbiera jego zawód',
+    gathersTip:
+      'Jeden towar, którego ten człowiek ma szukać przy swojej fladze, zamiast wszystkiego, co zbiera jego zawód. Gra słucha tego u zbieracza bez miejsca pracy.',
+    gathersIgnored: 'Jego zawód nie zbiera tego towaru z mapy, więc gra pominie ten wybór.',
     noPeople: 'Człowiek bez ludu',
     noPeopleNote:
       'Gra stawia go bez pracy i nigdzie go nie rysuje, a liczy się jako dorosły mężczyzna gracza. Zawodu nie zmienisz: możesz go przenieść, oddać innemu graczowi albo usunąć.',
@@ -806,6 +811,9 @@ export const objects = {
     positionRange: 'Pozycja od 0 do {most}.',
     refused: 'Nie zmieniono: {reason}.',
     stock: 'Zapasy w budynku',
+    cargo: 'Ładunek',
+    cargoRoom: 'Na pokładzie {count} z {most}. Czego wehikuł nie zmieści, tego gra nie załaduje.',
+    cargoNone: 'Ten wehikuł nie wozi towarów: gra pominie ten ładunek.',
     fromMap: 'Z mapy: {fields}',
     separator: ', ',
     fromMapTip:
@@ -814,8 +822,6 @@ export const objects = {
       crew: 'miejsce w załodze',
       experience: 'doświadczenie',
       behaviour: 'zachowanie',
-      gathers: 'zbierany towar',
-      load: 'ładunek',
     },
     links: {
       workers: 'Pracownicy',
@@ -905,6 +911,8 @@ export const objects = {
       remove: 'usunięcie: {kind}',
       link: 'dom lub praca: {kind}',
       addWorker: 'nowy pracownik: {kind}',
+      cargo: 'ładunek: {kind}',
+      gathers: 'zbierany towar: {kind}',
       equipment: 'wyposażenie: {kind}',
       hitpoints: 'punkty życia: {kind}',
       scale: 'rozmiar: {kind}',

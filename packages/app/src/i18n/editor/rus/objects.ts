@@ -804,6 +804,11 @@ export const objects = {
       },
     },
     job: 'Профессия',
+    gathers: 'Gathers',
+    gathersAny: 'everything his trade gathers',
+    gathersTip:
+      'The one good this person looks for by his flag, instead of everything his trade gathers. The game follows it for a gatherer without a workplace.',
+    gathersIgnored: 'His trade does not gather this good off the map, so the game passes this choice over.',
     noPeople: 'Человек без народа',
     noPeopleNote:
       'Игра ставит его без дела и нигде не рисует, а считается он взрослым мужчиной своего игрока. Профессию не изменить: его можно передвинуть, отдать другому игроку или удалить.',
@@ -814,6 +819,9 @@ export const objects = {
     positionRange: 'Позиция от 0 до {most}.',
     refused: 'Не изменено: {reason}.',
     stock: 'Запасы в здании',
+    cargo: 'Cargo',
+    cargoRoom: 'Aboard: {count} of {most}. The game does not load what the vehicle has no room for.',
+    cargoNone: 'This vehicle carries no goods: the game passes this cargo over.',
     fromMap: 'С карты: {fields}',
     separator: ', ',
     fromMapTip:
@@ -822,8 +830,6 @@ export const objects = {
       crew: 'место в экипаже',
       experience: 'опыт',
       behaviour: 'поведение',
-      gathers: 'собираемый товар',
-      load: 'груз',
     },
     links: {
       workers: 'Работники',
@@ -914,6 +920,8 @@ export const objects = {
       remove: 'удаление: {kind}',
       link: 'дом или работа: {kind}',
       addWorker: 'новый работник: {kind}',
+      cargo: 'cargo: {kind}',
+      gathers: 'gathered good: {kind}',
       equipment: 'снаряжение: {kind}',
       hitpoints: 'hit points: {kind}',
       scale: 'size: {kind}',

@@ -157,7 +157,9 @@ export {
 export { HITPOINTS_PER_REPAIR_STEP, REPAIR_CREW_LIMIT } from './economy/repair.js';
 export { insideBuildingReservedZone } from './economy/reserved-decor.js';
 export { startTreeGrowth, TREE_GROWTH_PERIOD_TICKS } from './economy/tree-growth.js';
-export { jobUsesWorkFlag } from './economy/work-flag.js';
+// The harvest gate a placed gatherer's good passes at spawn, and a vehicle's cargo budget: the map editor
+// offers what the spawn takes.
+export { jobCanHarvestGood, jobUsesWorkFlag } from './economy/work-flag.js';
 export { HEALING_DRAUGHT_BELOW_PCT } from './equipment/draughts.js';
 export { BARE_HANDS_WORK_FACTOR_PCT, scaledTakenDamage } from './equipment/effects.js';
 export { CARRYING_WEAR_FACTOR } from './equipment/wear.js';
@@ -460,6 +462,7 @@ export {
   vehicleStockGood,
 } from './vehicles/index.js';
 export { VEHICLE_CARGO_SPILL_RADIUS } from './vehicles/remove.js';
+export { vehicleLineCap } from './vehicles/stock.js';
 export { cellOfNode } from './vision/gates.js';
 export {
   BUILDING_VISION_NODES,

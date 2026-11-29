@@ -90,6 +90,12 @@ export interface PlayerChoices {
   /** The wonders, by name, each with the people whose house records draw it. */
   readonly wonders: readonly (NamedSlug & { readonly tribe: string })[];
   readonly body: BodyChoices;
+  /** The goods a person of trade `job` may be held to gather off the map, by name: those the game's work
+   *  flag takes for the trade. None for a trade that gathers nothing by a flag. */
+  gatherGoods(job: string): readonly NamedSlug[];
+  /** What vehicle type `vehicle` carries: the goods it takes, and how many units in all. Undefined for a
+   *  type that carries nothing or that the content lacks. */
+  cargo(vehicle: string): { readonly room: number; readonly goods: ReadonlySet<string> } | undefined;
   /** Every good, by name. */
   readonly goods: readonly NamedSlug[];
   readonly equipment: EquipmentChoices;
@@ -347,6 +353,22 @@ export function playerChoices(
     body: {
       takes: systems.mayTakeOwnBody,
       pool: (slug) => systems.unitHitpoints(content, tribes.get(slug)?.typeId ?? NO_TRIBE),
+    },
+    gatherGoods(job) {
+      const jobType = content.jobs.find((row) => row.id === job)?.typeId;
+      if (jobType === undefined) return [];
+      return named(
+        'good',
+        content.goods.filter((good) => systems.jobCanHarvestGood({ content }, jobType, good.typeId)),
+      );
+    },
+    cargo(vehicle) {
+      const type = content.vehicles.find((row) => row.id === vehicle);
+      if (type === undefined) return undefined;
+      const room = systems.vehicleLineCap(type);
+      const carried = new Set(type.cargoGoods);
+      const goods = new Set(content.goods.flatMap((good) => (carried.has(good.typeId) ? [good.id] : [])));
+      return room === 0 || goods.size === 0 ? undefined : { room, goods };
     },
     goods: named('good', content.goods),
     equipment: equipmentChoices(content, named('good', content.goods)),

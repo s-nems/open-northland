@@ -17,6 +17,7 @@ import {
 
 type Unit = ScriptDocument['units'][number];
 type Building = Extract<Unit, { kind: 'building' }>;
+type Vehicle = Extract<Unit, { kind: 'vehicle' }>;
 type Stock = NonNullable<Building['stock']>;
 
 /** What a building's house record and level are for a tribe. */
@@ -240,21 +241,25 @@ export function removeStart(
   return withoutUnitsAndTrades(script, ids);
 }
 
-/** `script` with the stock of building `id` set to `stock`, rows of no goods left out. */
+/** `script` with the stock of building or vehicle `id` set to `stock`, rows of no goods left out. */
 export function withStock(script: ScriptDocument, id: string, stock: readonly KitStock[]): ScriptDocument {
   return {
     ...script,
     units: script.units.map((unit) => {
-      if (unit.id !== id || unit.kind !== 'building') return unit;
+      if (unit.id !== id || (unit.kind !== 'building' && unit.kind !== 'vehicle')) return unit;
       const { stock: _, ...rest } = unit;
       return { ...rest, ...stockField(stock.filter((row) => row.count > 0)) };
     }),
   };
 }
 
-/** `script` with `count` of `good` in the stock of building `id`; 0 takes the good out. */
+/** `script` with `count` of `good` in the stock of building `id` or the cargo of vehicle `id`; 0 takes the
+ *  good out. */
 export function setStock(script: ScriptDocument, id: string, good: string, count: number): ScriptDocument {
-  const holder = script.units.find((unit): unit is Building => unit.id === id && unit.kind === 'building');
+  const holder = script.units.find(
+    (unit): unit is Building | Vehicle =>
+      unit.id === id && (unit.kind === 'building' || unit.kind === 'vehicle'),
+  );
   if (holder === undefined) return script;
   const rows = holder.stock ?? [];
   const held = rows.find((row) => row.good === good);
