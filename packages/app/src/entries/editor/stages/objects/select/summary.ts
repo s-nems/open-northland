@@ -14,6 +14,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.j
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 import { type OwnerChoice, paintOwnerChip } from '../options.js';
+import type { Person } from '../owned/equipment.js';
 import type { RuleLinks } from './rule-links.js';
 
 /** The key of the chips of „Właściciel wszystkich”, which the keyboard finds again once they are drawn
@@ -33,6 +34,8 @@ export interface SelectionSummaryDeps {
   readonly unitLabel: (unit: OwnedUnit) => string;
   /** The players a wall, a gate or a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
+  /** „Wyposażenie” of the selected people, which equips all of them at once. */
+  readonly equipment: (people: readonly Person[]) => readonly HTMLElement[];
   readonly links: RuleLinks;
 }
 
@@ -46,7 +49,8 @@ export interface SelectionSummary {
 /**
  * Several objects: „Zaznaczono 14 obiektów”, the count per kind,
  * „Właściciel wszystkich” when every one of them can have an owner, which gives them all one in one undo
- * step and says before that a crew leaves a vehicle of another owner, and the groups they are in.
+ * step and says before that a crew leaves a vehicle of another owner, „Wyposażenie” of the people among
+ * them, and the groups they are in.
  */
 export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSummary {
   const { model, scope, words } = deps;
@@ -153,8 +157,15 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
         list.append(line);
       }
       const units = scope.script.units.filter((unit) => set.units.has(unit.id) && unit.kind !== 'signpost');
+      const people = units.filter((unit): unit is Person => unit.kind === 'person');
       const groups = deps.links.groupsOf(units);
-      setChildren(body, [title, list, ...ownerRow(set), ...(groups === null ? [] : [groups])]);
+      setChildren(body, [
+        title,
+        list,
+        ...ownerRow(set),
+        ...deps.equipment(people),
+        ...(groups === null ? [] : [groups]),
+      ]);
       if (key !== null) focusFirstKey(root, [key], root);
     },
   };

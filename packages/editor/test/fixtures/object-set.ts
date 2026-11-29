@@ -73,6 +73,7 @@ export const CARRIER: Unit = {
   group: 'g1',
   attachedTo: ['u5'],
   crews: { vehicle: 'u6', inside: true },
+  equipment: { misc: ['mead'] },
 };
 /** Where the copy of everything lands whole, its shoal on the water. */
 export const FITS = { hx: 16, hy: 20 };

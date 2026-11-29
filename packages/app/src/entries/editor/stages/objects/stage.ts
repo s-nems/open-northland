@@ -482,6 +482,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
   });
   const owned = ownedUnits.names;
+  options.element.append(ownedUnits.placingEquipment.element);
   const foot = createFindFoot({
     words,
     scope: () => scope,
@@ -533,7 +534,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   /** What a click of single placing puts on node `at`, off the map with null. */
   const placingAt = (at: Tile | null): Placing => {
     if (chosen.thing !== 'preset')
-      return { entry: chosen, level: placedLevelOf(chosen), owner: ownerFor(chosen), refusal: null };
+      return {
+        entry: chosen,
+        level: placedLevelOf(chosen),
+        owner: ownerFor(chosen),
+        equipment: ownedUnits.placingEquipment.of(chosen),
+        refusal: null,
+      };
     const found = variantsAt(at);
     const before = shownVariants;
     const offered = !('reason' in found);
@@ -657,6 +664,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
       if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;
       if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
+      if (taken.thing === 'owned' && entry.thing === 'owned')
+        ownedUnits.placingEquipment.take(entry, taken.equipment);
       chosenByHand = true;
       picker.remember(entry);
       select(entry);
@@ -754,6 +763,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     );
     syncModeKeys();
     if (kind !== null) options.show(kind, levelOf(kind), ownerFor(kind), single);
+    ownedUnits.placingEquipment.show(single ? kind : null);
     // The owner stands over the tiles, out of the options' block, and goes with the options.
     if (options.element.hidden) setHidden(options.owner, true);
     eraseOptions.show(eraser);

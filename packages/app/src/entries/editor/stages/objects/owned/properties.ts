@@ -19,7 +19,7 @@ import type { PlayerChoices } from '../../players/choices.js';
 import { controlName } from '../../players/seat-row.js';
 import { buildingName, contentName } from '../../players/view.js';
 import { type OwnerChoice, paintOwnerChip } from '../options.js';
-import { type EquipmentBlockDeps, equipmentBlock } from './equipment.js';
+import { type EquipmentBlockDeps, equipmentBlock, peopleHolder } from './equipment.js';
 import type { OwnedNames } from './names.js';
 import type { LinkNotes, PeopleLinks } from './people-links.js';
 import type { OwnedPlacing } from './placing.js';
@@ -130,8 +130,6 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     words: deps.words,
     choices: deps.choices,
     goodIcons: deps.goodIcons,
-    script: () => scope.script,
-    commit: (next, unit) => deps.commit(next, 'equipment', unit),
   };
   const ownerChips = element('div', 'editor-objects__owners');
   ownerChips.setAttribute('role', 'radiogroup');
@@ -347,7 +345,15 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       positionRow(unit),
       ...deps.peopleLinks.rows(unit, linkNotes),
     ];
-    if (unit.kind === 'person') nodes.push(...equipmentBlock(equipment, unit));
+    if (unit.kind === 'person') {
+      const holder = peopleHolder(
+        [unit],
+        own.equipment.nothing,
+        () => scope.script,
+        (next) => deps.commit(next, 'equipment', unit),
+      );
+      if (holder !== null) nodes.push(...equipmentBlock(equipment, holder));
+    }
     if (unit.kind === 'building') {
       nodes.push(
         ...stockList({

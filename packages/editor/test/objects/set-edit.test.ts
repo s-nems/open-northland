@@ -42,7 +42,7 @@ function commit(model: MapModel, request: SetRequest) {
 }
 
 describe('a set of objects', () => {
-  it('pasted elsewhere gives its units new ids outside their groups, ties to each other kept, as one undo step back byte for byte', () => {
+  it('pasted elsewhere gives its units new ids outside their groups, ties to each other and goods kept, as one undo step back byte for byte', () => {
     const model = opened();
     const copied = copiedOf(model, { ...everything(), shoals: new Set() });
     const before = textsOf(model);
@@ -53,7 +53,11 @@ describe('a set of objects', () => {
     const pasted = script.units.slice(-4);
     expect(pasted.map((unit) => unit.id)).toEqual(['u9', 'u10', 'u11', 'u12']);
     const carrier = pasted.find((unit) => unit.kind === 'person');
-    expect(carrier).toMatchObject({ attachedTo: ['u9'], crews: { vehicle: 'u10', inside: true } });
+    expect(carrier).toMatchObject({
+      attachedTo: ['u9'],
+      crews: { vehicle: 'u10', inside: true },
+      equipment: { misc: ['mead'] },
+    });
     expect(carrier !== undefined && 'group' in carrier).toBe(false);
     expect(edit.left).toMatchObject({ homes: 0, crews: 0, groups: 1 });
     expect(edit.landed.units).toEqual(new Set(['u9', 'u10', 'u11', 'u12']));

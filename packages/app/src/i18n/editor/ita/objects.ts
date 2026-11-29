@@ -788,6 +788,8 @@ export const objects = {
       civilian: 'Un civile non porta né armi né armatura.',
       hero: "Un eroe tiene l'arma, l'armatura e le scarpe della sua classe. Porta solo ciò che funziona senza bisogni: pozioni curative e amuleti.",
       nothing: 'Donne e bambini non portano nulla.',
+      mixed: 'mixed',
+      notShared: '{slots}: not everyone selected may carry this.',
     },
     steps: {
       owner: 'proprietario: {kind}',
@@ -911,5 +913,6 @@ export const objects = {
     owners: 'proprietario di oggetti ({count})',
     object: 'modifica: {kind}',
     fish: 'pesci di un banco ({count})',
+    equipment: 'equipment of people ({count})',
   },
 } as const satisfies EditorMessages['objects'];

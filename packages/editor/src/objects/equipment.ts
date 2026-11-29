@@ -31,34 +31,60 @@ const heldOf = (equipment: PersonEquipment | undefined): Held => ({
   misc: equipment?.misc ?? [],
 });
 
+/** What several people hold at one place: the same good, or none, for every one of them, or goods that
+ *  differ between them. */
+export type SharedGood = { readonly kind: 'same'; readonly good: string | null } | { readonly kind: 'mixed' };
+
+/** What every equipment of `held` holds at `place`; the same nothing for no equipment at all. */
+export function sharedAt(held: readonly (PersonEquipment | undefined)[], place: EquipmentPlace): SharedGood {
+  const goods = new Set(held.map((equipment) => heldAt(equipment, place)));
+  if (goods.size > 1) return { kind: 'mixed' };
+  const [good = null] = goods;
+  return { kind: 'same', good };
+}
+
 /**
- * `script` with person `id` holding `good` at `place`, or nothing there for null; the very script where
- * that changes nothing or `id` names no person. Carried goods close up, so the list holds no gap and a
- * good put past its end takes the first free place; one past the last place changes nothing.
+ * `equipment` holding `good` at `place`, or nothing there for null: undefined once it holds nothing, the
+ * very equipment where that changes nothing. Carried goods close up, so the list holds no gap and a good
+ * put past its end takes the first free place; one past the last place changes nothing.
+ */
+export function equipmentWith(
+  equipment: PersonEquipment | undefined,
+  place: EquipmentPlace,
+  good: string | null,
+): PersonEquipment | undefined {
+  if (heldAt(equipment, place) === good) return equipment;
+  const held = heldOf(equipment);
+  if (typeof place !== 'number') return equipmentOf({ ...held, [place]: good ?? undefined });
+  const misc = [...held.misc];
+  if (good === null) misc.splice(place, 1);
+  else if (place < misc.length) misc[place] = good;
+  else if (misc.length < EQUIP_MISC_PLACES) misc.push(good);
+  else return equipment;
+  return equipmentOf({ ...held, misc });
+}
+
+/**
+ * `script` with every person of `ids` holding `good` at `place`, or nothing there for null, as
+ * {@link equipmentWith} gives it; the very script where that changes nothing. An id of no person is
+ * passed over. Its cost is a pass over the units.
  */
 export function setEquipment(
   script: ScriptDocument,
-  id: UnitId,
+  ids: ReadonlySet<UnitId>,
   place: EquipmentPlace,
   good: string | null,
 ): ScriptDocument {
-  const at = script.units.findIndex((unit) => unit.id === id);
-  const unit = script.units[at];
-  if (unit?.kind !== 'person' || heldAt(unit.equipment, place) === good) return script;
-  const held = heldOf(unit.equipment);
-  let next: Held;
-  if (typeof place === 'number') {
-    const misc = [...held.misc];
-    if (good === null) misc.splice(place, 1);
-    else if (place < misc.length) misc[place] = good;
-    else if (misc.length < EQUIP_MISC_PLACES) misc.push(good);
-    else return script;
-    next = { ...held, misc };
-  } else next = { ...held, [place]: good ?? undefined };
-  const equipment = equipmentOf(next);
-  const { equipment: _replaced, ...rest } = unit;
-  const person = equipment === undefined ? rest : { ...rest, equipment };
-  return { ...script, units: script.units.map((each, index) => (index === at ? person : each)) };
+  let changed = false;
+  const units = script.units.map((unit) => {
+    if (unit.kind !== 'person' || !ids.has(unit.id)) return unit;
+    const equipment = equipmentWith(unit.equipment, place, good);
+    if (equipment === unit.equipment) return unit;
+    changed = true;
+    const { equipment: _replaced, ...rest } = unit;
+    return equipment === undefined ? rest : { ...rest, equipment };
+  });
+  return changed ? { ...script, units } : script;
 }
 
 /** `equipment` with only the goods trade `job` may hold; undefined once none is left. */

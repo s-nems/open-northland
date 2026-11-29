@@ -770,6 +770,8 @@ export const objects = {
       civilian: 'A civilian carries no weapon and no armour.',
       hero: 'A hero keeps the weapon, armour and shoes of his class. He carries only what works without needs: healing potions and amulets.',
       nothing: 'Women and children carry nothing.',
+      mixed: 'mixed',
+      notShared: '{slots}: not everyone selected may carry this.',
     },
     steps: {
       owner: 'owner: {kind}',
@@ -893,5 +895,6 @@ export const objects = {
     owners: 'owner of objects ({count})',
     object: 'change: {kind}',
     fish: 'fish of a shoal ({count})',
+    equipment: 'equipment of people ({count})',
   },
 } as const;

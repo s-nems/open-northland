@@ -5,90 +5,152 @@ import {
   type PersonEquipmentSlot,
   type ScriptDocument,
 } from '@open-northland/data/map-format';
-import { type EquipmentPlace, heldAt, type OwnedUnit, setEquipment } from '@open-northland/editor/objects';
+import {
+  type EquipmentPlace,
+  type OwnedUnit,
+  type SharedGood,
+  setEquipment,
+  sharedAt,
+} from '@open-northland/editor/objects';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
 import { countedLabel } from '../../players/context.js';
 
-type Person = Extract<OwnedUnit, { kind: 'person' }>;
+export type Person = Extract<OwnedUnit, { kind: 'person' }>;
 
 /** The keys of the block's pickers, which the keyboard finds again once they are drawn anew. */
 const KEY = 'unit.equipment';
 /** The dropdown entry that empties a place. */
 const NONE = '';
+/** The dropdown entry a place shows where the people hold different goods; no good's slug has a star. */
+const MIXED = '*mixed*';
+/** What the block picks: a slot, or the carried places. */
+type Category = Extract<EquipCategory, PersonEquipmentSlot | 'misc'>;
+/** The categories in the order the block lists them, the carried places last. */
+const CATEGORIES: readonly Category[] = [...PERSON_EQUIPMENT_SLOTS, 'misc'];
 
 /** The game's name of each slot, as its equipment window shows it. */
-const SLOT_WORDS: Readonly<
-  Record<PersonEquipmentSlot, keyof ReturnType<typeof messages>['hud']['equipmentSlots']>
-> = {
+const SLOT_WORDS: Readonly<Record<Category, keyof ReturnType<typeof messages>['hud']['equipmentSlots']>> = {
   armor: 'armor',
   boots: 'boots',
   tool: 'tools',
+  misc: 'misc',
 };
 
 export interface EquipmentBlockDeps {
   readonly words: EditorMessages;
   readonly choices: PlayerChoices;
   readonly goodIcons: GoodIconPainter;
-  readonly script: () => ScriptDocument;
-  /** Put `next` in place as one undo step of `unit`'s equipment. */
-  readonly commit: (next: ScriptDocument, unit: Person) => void;
+}
+
+/** Whom a block of „Wyposażenie” equips: one placed person, the kind „Postaw” places, or the people of a
+ *  selection. */
+export interface EquipmentHolder {
+  /** Their trades, each once. */
+  readonly jobs: readonly string[];
+  /** How many of them it stands for, which the title counts; none for one person or a kind. */
+  readonly count?: number;
+  /** What they hold at `place`. */
+  held(place: EquipmentPlace): SharedGood;
+  /** How many carried places the most laden of them fills. */
+  readonly carried: number;
+  /** The note shown where none of them may hold anything; nothing at all without it. */
+  readonly empty?: string;
+  /** Give each of them `good` at `place`, or empty it with null. */
+  pick(place: EquipmentPlace, good: string | null): void;
 }
 
 /**
- * „Wyposażenie” of a placed person: a line naming the weapon his trade gives or why he holds none, a
- * picker per slot his trade may fill with the goods it may hold there, each by the game's icon and name,
- * and the four carried places, „brak” emptying one. Nothing for a man of no people; a note alone for a
- * person who holds nothing, a woman or a child.
+ * „Wyposażenie”: a line naming the weapon the trade gives or why it holds none, a picker per slot every
+ * one of the trades may fill with the goods all of them may hold there, each by the game's icon and name,
+ * and the four carried places, „brak” emptying one. A place where the people differ shows „różne”, and
+ * one line names the slots only some of them may fill.
  */
-export function equipmentBlock(deps: EquipmentBlockDeps, unit: Person): HTMLElement[] {
-  if (ofNoPeople(unit.tribe, unit.job)) return [];
+export function equipmentBlock(deps: EquipmentBlockDeps, holder: EquipmentHolder): HTMLElement[] {
   const own = deps.words.objects.properties.equipment;
   const slotNames = messages().hud.equipmentSlots;
   const { equipment } = deps.choices;
-  const held = (slot: EquipCategory) => equipment.held(unit.job, slot);
-  const title = countedLabel(own.title);
-  // A slot the trade fills shows, and one holding a good it may not hold, so it can be emptied.
-  const slots = PERSON_EQUIPMENT_SLOTS.filter(
-    (slot) => held(slot).length > 0 || heldAt(unit.equipment, slot) !== null,
+  const { jobs } = holder;
+  const title = countedLabel(own.title, holder.count);
+  /** The goods every trade may hold in `slot`, in the order the first trade lists them. */
+  const shared = (slot: Category): readonly NamedSlug[] => {
+    const [first, ...others] = jobs;
+    if (first === undefined) return [];
+    return equipment
+      .held(first, slot)
+      .filter(({ slug }) =>
+        others.every((job) => equipment.held(job, slot).some((each) => each.slug === slug)),
+      );
+  };
+  const keeps = (place: EquipmentPlace): boolean => {
+    const held = holder.held(place);
+    return held.kind === 'same' && held.good !== null;
+  };
+  // A slot shows where every trade may fill it, and where all hold the same good, so it can be emptied.
+  const slots = PERSON_EQUIPMENT_SLOTS.filter((slot) => shared(slot).length > 0 || keeps(slot));
+  const carried = shared('misc');
+  const carries = carried.length > 0 || holder.carried > 0;
+  const shown = new Set<Category>([...slots, ...(carries ? (['misc'] as const) : [])]);
+  const absent = CATEGORIES.filter(
+    (slot) => !shown.has(slot) && jobs.some((job) => equipment.held(job, slot).length > 0),
   );
-  const carried = held('misc');
-  const carries = carried.length > 0 || unit.equipment?.misc !== undefined;
-  if (slots.length === 0 && !carries) return [title, note(own.nothing)];
+  const absentLine =
+    absent.length === 0
+      ? []
+      : [
+          note(
+            formatMessage(own.notShared, {
+              slots: absent
+                .map((slot) => slotNames[SLOT_WORDS[slot]])
+                .join(deps.words.objects.properties.separator),
+            }),
+          ),
+        ];
+  if (shown.size === 0) {
+    if (absentLine.length > 0) return [title, ...absentLine];
+    return holder.empty === undefined ? [] : [title, note(holder.empty)];
+  }
 
   const pick = (place: EquipmentPlace, caption: string, goods: readonly NamedSlug[]) => {
-    const good = heldAt(unit.equipment, place);
-    // A good the trade may not hold, a map's own, stays shown until it is changed.
+    const held = holder.held(place);
+    const good = held.kind === 'same' ? held.good : null;
+    // A good the trades may not hold, a map's own, stays shown until it is changed.
     const kept = good !== null && !goods.some((each) => each.slug === good);
+    const entries: DropdownChoice<string>[] = [
+      ...(held.kind === 'mixed' ? [{ id: MIXED, label: own.mixed, disabled: true }] : []),
+      { id: NONE, label: own.none },
+      ...goods.map(({ slug, name }) => ({ id: slug, label: name, goodId: slug })),
+      ...(kept ? [{ id: good, label: deps.choices.name('good', good) ?? good, goodId: good }] : []),
+    ];
     const control = dropdownControl<string>({
       label: caption,
       className: 'on-res-select',
-      entries: [
-        { id: NONE, label: own.none },
-        ...goods.map(({ slug, name }) => ({ id: slug, label: name, goodId: slug })),
-        ...(kept ? [{ id: good, label: deps.choices.name('good', good) ?? good, goodId: good }] : []),
-      ],
-      active: good ?? NONE,
+      entries,
+      active: held.kind === 'mixed' ? MIXED : (good ?? NONE),
       icons: deps.goodIcons,
-      onPick: (id) => deps.commit(setEquipment(deps.script(), unit.id, place, id === NONE ? null : id), unit),
+      onPick: (id) => {
+        if (id !== MIXED) holder.pick(place, id === NONE ? null : id);
+      },
     });
     control.button.setAttribute(KEY_ATTRIBUTE, `${KEY}.${place}`);
     return control.root;
   };
 
-  const nodes: HTMLElement[] = [title, note(weaponLine(deps, unit))];
+  const [job] = jobs;
+  const nodes: HTMLElement[] = [title];
+  if (jobs.length === 1 && job !== undefined) nodes.push(note(weaponLine(deps, job)));
   for (const slot of slots) {
     const caption = slotNames[SLOT_WORDS[slot]];
-    nodes.push(field(caption, pick(slot, caption, held(slot))));
+    nodes.push(field(caption, pick(slot, caption, shared(slot))));
   }
   if (carries) {
     // One place past the goods carried, so the next one takes the first free place.
-    const places = Math.min((unit.equipment?.misc?.length ?? 0) + 1, EQUIP_MISC_PLACES);
+    const places = Math.min(holder.carried + 1, EQUIP_MISC_PLACES);
     const pickers: HTMLElement[] = [];
     for (let place = 0; place < places; place++) {
       pickers.push(pick(place, formatMessage(own.place, { number: place + 1 }), carried));
@@ -97,19 +159,43 @@ export function equipmentBlock(deps: EquipmentBlockDeps, unit: Person): HTMLElem
     list.append(...pickers);
     nodes.push(field(slotNames.misc, list));
   }
+  nodes.push(...absentLine);
   return nodes;
 }
 
+/** Whom a block equips: `people` of `script`, a man of no people left out as no pick would write him
+ *  whole, `empty` said where none may hold anything; each pick is put in place by `commit`. Null where
+ *  nobody is left. */
+export function peopleHolder(
+  people: readonly Person[],
+  empty: string,
+  script: () => ScriptDocument,
+  commit: (next: ScriptDocument) => void,
+): EquipmentHolder | null {
+  const equipped = people.filter((person) => !ofNoPeople(person.tribe, person.job));
+  if (equipped.length === 0) return null;
+  const ids = new Set(equipped.map((person) => person.id));
+  const held = equipped.map((person) => person.equipment);
+  return {
+    jobs: [...new Set(equipped.map((person) => person.job))],
+    ...(people.length > 1 ? { count: equipped.length } : {}),
+    held: (place) => sharedAt(held, place),
+    carried: Math.max(...held.map((each) => each?.misc?.length ?? 0)),
+    empty,
+    pick: (place, good) => commit(setEquipment(script(), ids, place, good)),
+  };
+}
+
 /** What the person holds in the weapon slot without a pick: his class weapon, or why none. */
-function weaponLine(deps: EquipmentBlockDeps, unit: Person): string {
+function weaponLine(deps: EquipmentBlockDeps, job: string): string {
   const own = deps.words.objects.properties.equipment;
-  switch (deps.choices.equipment.wearer(unit.job)) {
+  switch (deps.choices.equipment.wearer(job)) {
     case 'hero':
       return own.hero;
     case 'civilian':
       return own.civilian;
     case 'fighter': {
-      const weapon = deps.choices.equipment.classWeapon(unit.job);
+      const weapon = deps.choices.equipment.classWeapon(job);
       return weapon === undefined ? own.bareHanded : formatMessage(own.weapon, { weapon: weapon.name });
     }
   }

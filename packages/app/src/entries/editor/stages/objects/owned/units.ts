@@ -9,10 +9,12 @@ import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
+import { equipmentBlock, type Person, peopleHolder } from './equipment.js';
 import { ownedOn } from './hit.js';
 import { type OwnedNames, ownedNames } from './names.js';
 import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
+import { createPlacingEquipment, type PlacingEquipment } from './placing-equipment.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
 
 /** The buildings, people, vehicles and signposts of the Obiekty stage. */
@@ -22,8 +24,13 @@ export interface OwnedUnits {
   readonly properties: OwnedProperties;
   /** The home and workplace links, whose lines the selection draws. */
   readonly peopleLinks: PeopleLinks;
-  /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people and owner; null for
-   *  none. */
+  /** The goods „Postaw” gives the people it places. */
+  readonly placingEquipment: PlacingEquipment;
+  /** „Wyposażenie” of the selected `people`, each pick one undo step for all of them; nothing where
+   *  none of them takes equipment. */
+  peopleEquipment(people: readonly Person[]): HTMLElement[];
+  /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people, owner and a person's
+   *  equipment; null for none. */
   takenAt(hx: number, hy: number): Omit<Extract<Taken, { thing: 'owned' }>, 'thing'> | null;
 }
 
@@ -122,11 +129,28 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     peopleLinks,
     move: deps.move,
   });
+  const equipment = { words: deps.words, choices, goodIcons: deps.goodIcons };
   return {
     names,
     placing,
     properties,
     peopleLinks,
+    placingEquipment: createPlacingEquipment(equipment),
+    peopleEquipment(people) {
+      const holder = peopleHolder(
+        people,
+        deps.words.objects.properties.equipment.nothing,
+        () => scope.script,
+        (next) =>
+          commitDocumentEdit(model, deps.history, {
+            stage: 'objects',
+            subMap: scope.subMap,
+            step: { key: 'objects.steps.equipment', params: { count: people.length } },
+            swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
+          }),
+      );
+      return holder === null ? [] : equipmentBlock(equipment, holder);
+    },
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;
@@ -138,7 +162,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           return { kind: unit.kind, slug: type?.building ?? '', tribe, owner };
         }
         case 'person':
-          return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner };
+          return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner, equipment: unit.equipment };
         case 'vehicle':
           return { kind: unit.kind, slug: unit.vehicle, tribe: unit.tribe, owner };
         case 'signpost':

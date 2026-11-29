@@ -19,6 +19,7 @@ import {
   createObjectsStage,
   SELECTION_LETTERS,
 } from '../../../../../src/entries/editor/stages/objects/stage.js';
+import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { CHOICES, WORLD } from '../../../../support/players-stage.js';
 
@@ -111,6 +112,7 @@ async function openedStage(
   openSeat: (seat: number) => void = () => {},
   clipboard: ObjectClipboard = createObjectClipboard(),
   subMap: typeof SUB_MAP | null = null,
+  choices: PlayerChoices = CHOICES,
 ) {
   if (TREE === undefined || SECOND_TREE === undefined || PALISADE === undefined)
     throw new Error('no tree or palisade kind');
@@ -208,7 +210,7 @@ async function openedStage(
       nationEmblem: () => null,
       houseLevels: () => [0],
     },
-    choices: CHOICES,
+    choices,
     map: {
       canvas,
       nodeAt: (x, y) => ({ col: x, row: y }),
@@ -275,6 +277,44 @@ async function placingStage() {
   const { pick } = opened.seen;
   if (pick === null) throw new Error('the stage armed nothing');
   return { ...opened, pick };
+}
+
+/** A soldier who may wear one armour, beside the woman, who holds nothing. */
+const ARMED_CHOICES: PlayerChoices = {
+  ...CHOICES,
+  people: [...CHOICES.people, { slug: 'soldier_sword', name: 'Miecznik' }],
+  goods: [...CHOICES.goods, { slug: 'armor_chain', name: 'Kolczuga' }],
+  equipment: {
+    held: (job, slot) =>
+      job === 'soldier_sword' && slot === 'armor' ? [{ slug: 'armor_chain', name: 'Kolczuga' }] : [],
+    holds: (job, good) => job === 'soldier_sword' && good === 'armor_chain',
+    wearer: (job) => (job === 'soldier_sword' ? 'fighter' : 'civilian'),
+    classWeapon: () => undefined,
+  },
+};
+/** Free nodes of the fixture the soldiers and the woman are placed on. */
+const ARMED_AT = [
+  { col: 5, row: 5 },
+  { col: 7, row: 7 },
+];
+const BARE_AT = { col: 11, row: 11 };
+const WOMAN_AT = { col: 9, row: 9 };
+
+/** The stage with „Postaw” taken up, offering {@link ARMED_CHOICES}. */
+async function armedStage() {
+  const opened = await openedStage(undefined, undefined, undefined, null, ARMED_CHOICES);
+  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+  const { pick } = opened.seen;
+  if (pick === null) throw new Error('the stage armed nothing');
+  return { ...opened, pick };
+}
+/** Pick the choice labelled `label` of the dropdown `key` within `root`. */
+function pickIn(root: HTMLElement | null, key: string, label: string): void {
+  const option = [
+    ...(root?.querySelectorAll<HTMLElement>(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`) ?? []),
+  ].find((node) => node.textContent?.startsWith(label));
+  if (option === undefined) throw new Error(`no choice ${label} in ${key}`);
+  option.click();
 }
 
 /** Choose the catalogue's tile labelled `label`, „Postaw” taken up first. */
@@ -515,6 +555,61 @@ describe('the Objects stage', () => {
     expect(seen.ghosts.at(-1)).toBe('zajęte: carrier (nie ma w grze), gracz 0 (niebieski)');
     pick.picked({ col: 1, row: 1 }, 1, { alt: false, clientX: 0, clientY: 0 });
     expect(model.main.script.units).toHaveLength(units + 1);
+    stage.dispose();
+  });
+
+  it('places people with the goods chosen for their kind, takes them with Alt + click and equips a selection at once', async () => {
+    const { stage, model, history, canvas, pick } = await armedStage();
+    const kit = () => stage.element.querySelector<HTMLElement>('.editor-objects__kit');
+    const armour = (at: { col: number; row: number }) =>
+      model.main.script.units.find(
+        (unit) => unit.hx === at.col && unit.hy === at.row && unit.kind === 'person',
+      );
+    const PRESS = { alt: false, clientX: 0, clientY: 0 };
+    chooseChip(stage.element, 'Ludzie');
+    chooseTile(stage.element, 'Miecznik');
+    pickIn(kit(), 'unit.equipment.armor', 'Kolczuga');
+    for (const at of ARMED_AT) pick.picked(at, 1, PRESS);
+    expect(ARMED_AT.map((at) => armour(at))).toEqual(
+      ARMED_AT.map(() => expect.objectContaining({ equipment: { armor: 'armor_chain' } })),
+    );
+    // A kind that holds nothing shows no choice and places nobody armed.
+    chooseTile(stage.element, 'Kobieta');
+    expect(kit()?.hidden).toBe(true);
+    pick.picked(WOMAN_AT, 1, PRESS);
+    expect(armour(WOMAN_AT)).not.toHaveProperty('equipment');
+    // Back on the soldier the choice stands; emptied, Alt + click on an armed one takes it again.
+    chooseTile(stage.element, 'Miecznik');
+    pickIn(kit(), 'unit.equipment.armor', 'brak');
+    pick.picked(BARE_AT, 1, PRESS);
+    expect(armour(BARE_AT)).not.toHaveProperty('equipment');
+    const [first] = ARMED_AT;
+    if (first === undefined) throw new Error('no node');
+    pick.picked(first, 1, { ...PRESS, alt: true });
+    expect(kit()?.querySelector('[data-key="unit.equipment.armor"]')?.textContent).toContain('Kolczuga');
+
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    const block = () =>
+      [
+        ...stage.element.querySelectorAll<HTMLElement>(
+          '.editor-objects__selected .editor-objects__properties',
+        ),
+      ].find((view) => !view.hidden) ?? null;
+    const soldiers = [...ARMED_AT, BARE_AT];
+    for (const [at, node] of soldiers.entries()) click(canvas, node.col, node.row, at > 0);
+    click(canvas, WOMAN_AT.col, WOMAN_AT.row, true);
+    // The woman holds no armour, so the block names the slot she lacks.
+    expect(block()?.querySelector('[data-key="unit.equipment.armor"]')).toBeNull();
+    expect(block()?.textContent).toContain('Zbroja: nie każdy z zaznaczonych może to nosić.');
+    click(canvas, WOMAN_AT.col, WOMAN_AT.row, true);
+    expect(block()?.querySelector('[data-key="unit.equipment.armor"]')?.textContent).toContain('różne');
+    pickIn(block(), 'unit.equipment.armor', 'Kolczuga');
+    expect(soldiers.map((at) => armour(at))).toEqual(
+      soldiers.map(() => expect.objectContaining({ equipment: { armor: 'armor_chain' } })),
+    );
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.equipment', params: { count: 3 } });
+    history.undo();
+    expect(armour(BARE_AT)).not.toHaveProperty('equipment');
     stage.dispose();
   });
 

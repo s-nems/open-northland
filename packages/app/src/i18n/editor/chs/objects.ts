@@ -752,6 +752,8 @@ export const objects = {
       civilian: '平民不携带武器和护甲。',
       hero: '英雄保留其类别固有的武器、护甲和鞋子。他只携带不依赖需求就能生效的物品：治疗药水和护符。',
       nothing: '妇女和儿童不携带任何东西。',
+      mixed: 'mixed',
+      notShared: '{slots}: not everyone selected may carry this.',
     },
     steps: {
       owner: '所有者：{kind}',
@@ -866,5 +868,6 @@ export const objects = {
     owners: '物体的所有者（{count}）',
     object: '修改：{kind}',
     fish: '鱼群中的鱼（{count}）',
+    equipment: 'equipment of people ({count})',
   },
 } as const satisfies EditorMessages['objects'];

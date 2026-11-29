@@ -771,6 +771,8 @@ export const objects = {
       civilian: 'Cywil nie nosi broni ani zbroi.',
       hero: 'Bohater ma stałą broń, zbroję i buty swojej klasy. Nosi tylko to, co działa bez potrzeb: mikstury lecznicze i amulety.',
       nothing: 'Kobiety i dzieci nic nie noszą.',
+      mixed: 'różne',
+      notShared: '{slots}: nie każdy z zaznaczonych może to nosić.',
     },
     steps: {
       owner: 'właściciel: {kind}',
@@ -894,5 +896,6 @@ export const objects = {
     owners: 'właściciel obiektów ({count})',
     object: 'zmiana: {kind}',
     fish: 'ryby w ławicy ({count})',
+    equipment: 'wyposażenie ludzi ({count})',
   },
 } as const satisfies EditorMessages['objects'];

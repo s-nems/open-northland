@@ -14,8 +14,11 @@ export {
   type EquipmentHolds,
   type EquipmentPlace,
   equipmentOfJob,
+  equipmentWith,
   heldAt,
+  type SharedGood,
   setEquipment,
+  sharedAt,
 } from './equipment.js';
 export {
   type BuildingOn,

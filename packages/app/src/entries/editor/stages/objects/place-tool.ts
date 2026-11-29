@@ -1,5 +1,10 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
+import {
+  type GroundTable,
+  MAX_FISH_SWARMS,
+  MAX_LONG_LIST_ENTRIES,
+  type PersonEquipment,
+} from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
@@ -47,14 +52,18 @@ export type Taken =
       readonly slug: string;
       readonly tribe: string;
       readonly owner: number | null;
+      /** A person's goods, which people placed of his kind take. */
+      readonly equipment?: PersonEquipment | undefined;
     };
 
-/** What one click of „Postaw” places on a node: the kind, its level and its owner, and why what the
- *  author chose takes nothing there before the node's own rules ask, null where it takes this kind. */
+/** What one click of „Postaw” places on a node: the kind, its level and its owner, a person's goods, and
+ *  why what the author chose takes nothing there before the node's own rules ask, null where it takes
+ *  this kind. */
 export interface Placing {
   readonly entry: CatalogueEntry;
   readonly level: number;
   readonly owner: number | null;
+  readonly equipment?: PersonEquipment | undefined;
   readonly refusal: string | null;
 }
 
@@ -102,6 +111,7 @@ interface OwnedTried {
   readonly script: object;
   readonly entry: OwnedEntry;
   readonly owner: number | null;
+  readonly equipment: PersonEquipment | undefined;
   readonly at: Tile;
   readonly refusal: string | null;
   readonly unit: NewOwnedUnit | null;
@@ -189,25 +199,30 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   };
   /** The last trial of an owned unit, which a pointer resting on its node and the click there share. */
   let tried: OwnedTried | null = null;
-  /** The owned unit of `entry` for `owner` tried on `at`, as the map stands. */
-  const ownedTrial = (at: Tile, entry: OwnedEntry, owner: number | null): OwnedTried => {
+  /** The owned unit `placing` names tried on `at`, as the map stands. */
+  const ownedTrial = (at: Tile, entry: OwnedEntry, placing: Placing): OwnedTried => {
     const { script } = scope;
+    const { owner, equipment } = placing;
     const same =
       tried?.script === script &&
       tried.entry === entry &&
       tried.owner === owner &&
+      tried.equipment === equipment &&
       tried.at.col === at.col &&
       tried.at.row === at.row;
     if (same && tried !== null) return tried;
-    const unit = deps.owned.unitOf(entry, owner);
+    const made = deps.owned.unitOf(entry, owner);
+    const unit =
+      'refusal' in made || made.kind !== 'person' || equipment === undefined ? made : { ...made, equipment };
     const node = { hx: at.col, hy: at.row };
     tried =
       'refusal' in unit
-        ? { script, entry, owner, at, refusal: unit.refusal, unit: null, shown: null }
+        ? { script, entry, owner, equipment, at, refusal: unit.refusal, unit: null, shown: null }
         : {
             script,
             entry,
             owner,
+            equipment,
             at,
             refusal: deps.owned.refusalAt(unit, node),
             unit,
@@ -220,7 +235,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const { entry } = placing;
     if (placing.refusal !== null) return placing.refusal;
     if (entry.thing === 'owned') {
-      return ownedTrial(at, entry, placing.owner).refusal;
+      return ownedTrial(at, entry, placing).refusal;
     }
     if (entry.thing === 'shoal') {
       const refusal = shoalRefusal(terrain, deps.grounds, { hx: at.col, hy: at.row, count: placing.level });
@@ -289,7 +304,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       return;
     }
     // A building shows as the game's own ghost of it, on the ground it would take.
-    const shown = entry.thing === 'owned' && !offMap ? ownedTrial(at, entry, placing.owner).shown : null;
+    const shown = entry.thing === 'owned' && !offMap ? ownedTrial(at, entry, placing).shown : null;
     map.units.hover(shown?.kind === 'building' ? [shown] : null, reason !== null);
     // A herd shows each node an animal takes, and how many of the herd fit where fewer do.
     const herd = entry.thing === 'herd' && reason === null ? herdAt(at, placing.level) : [];
@@ -315,7 +330,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const { entry, level } = placing;
     const node = { hx: at.col, hy: at.row };
     if (entry.thing === 'owned') {
-      const { unit } = ownedTrial(at, entry, placing.owner);
+      const { unit } = ownedTrial(at, entry, placing);
       const trial = unit === null ? null : deps.owned.place(unit, node);
       if (trial === null || 'refusal' in trial) return false;
       commitDocumentEdit(model, deps.history, {
