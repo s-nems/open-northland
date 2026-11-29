@@ -390,8 +390,17 @@ export const rules = {
       unlockGood: 'Снимает запрет карты и даёт открытие: две строки скрипта',
     },
     rawCondition:
-      'Игра не понимает эту строку и читает её как всегда выполненное условие. Строка остаётся в карте без изменений.',
-    rawAction: 'Игра не понимает эту строку и ничего с ней не делает. Строка остаётся в карте без изменений.',
+      'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
+    rawAction:
+      'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
+    rawValues:
+      'A value in this line lies outside what the line takes, so the editor cannot show it as a sentence. The game reads it as written.',
+    rawLine: 'script line',
+    rawNote:
+      'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
+    rawUnread: 'Write at least one word, and close every quote.',
+    rawTyped: 'The editor now reads this line as a sentence.',
+    rawKept: 'The editor still does not read this line, so it stays text.',
     notRunAction: 'The game does not run this action yet and skips it.',
     notRunBlocks:
       'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',

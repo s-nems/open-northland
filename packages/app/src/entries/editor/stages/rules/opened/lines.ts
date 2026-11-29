@@ -19,6 +19,8 @@ import {
   NO_OWN_GROUPS,
   type PeopleLine,
   type RuleSituation,
+  rawLineKnown,
+  rawLineText,
   repeatTimes,
   resultSentence,
   runsInGame,
@@ -35,6 +37,14 @@ import { seatIn } from '../short.js';
 
 export type LineList = 'conditions' | 'actions';
 
+/** The field of a raw line's one slot: its text, which the author edits as a whole. */
+export const RAW_FIELD = 'raw';
+
+/** A raw line as „Warunki” or „Skutki” show it: its tokens as one slot of text. */
+const rawSlot = (tokens: readonly string[]): Sentence => [
+  { kind: 'slot', field: RAW_FIELD, text: rawLineText(tokens) },
+];
+
 /** A line of the opened rule as „Warunki” or „Skutki” show it: an action row a shortcut wrote reads as
  *  one line. */
 export interface LineView {
@@ -44,10 +54,11 @@ export interface LineView {
   readonly sentence: Sentence;
   /** The script names it writes, for „Oryginalne nazwy”. */
   readonly names: readonly string[];
-  /** Why the game does not play it as the sentence reads: a line no table reads; an action the game
+  /** Why the game does not play it as the sentence reads: a line the game does not know, or whose values
+   *  no typed form of its opcode holds; an action the game
    *  skips; a condition the game cannot check, which keeps its rule from firing or leaves the firing to
    *  the other conditions. */
-  readonly note: 'raw' | 'skipped' | 'blocks' | 'undecided' | null;
+  readonly note: 'raw' | 'rawValues' | 'skipped' | 'blocks' | 'undecided' | null;
   /** The pause the editor writes as the last condition of a repeating rule. */
   readonly pause: boolean;
   /** The shortcut the action starts, on while it writes both lines. */
@@ -205,7 +216,7 @@ const scriptName = (line: GoalLine | ResultLine): string =>
 const BLOCKED_BY_UNKNOWN: ReadonlySet<Rule['require']> = new Set(['all', 'none']);
 
 function noteOf(line: GoalLine | ResultLine, list: LineList, require: Rule['require']): LineView['note'] {
-  if (line.op === 'raw') return 'raw';
+  if (line.op === 'raw') return rawLineKnown(list, line.tokens) ? 'rawValues' : 'raw';
   if (runsInGame(list === 'conditions' ? 'goals' : 'results', line.op)) return null;
   if (list === 'actions') return 'skipped';
   return BLOCKED_BY_UNKNOWN.has(require) ? 'blocks' : 'undecided';
@@ -217,7 +228,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
   const { pause } = repeatTimes(rule);
   return rule.conditions.map((line, index) => {
     const reading = readings[index];
-    const sentence = goalSentence(line, context, reading);
+    const sentence = line.op === 'raw' ? rawSlot(line.tokens) : goalSentence(line, context, reading);
     return {
       list: 'conditions',
       index,
@@ -273,7 +284,12 @@ export function actionLines(
     // The shortcut's switch stands beside the row, so its words are not read twice.
     const read = actionRowSentence(rule.actions, row, context, true);
     const offer = isPeopleLine(line) ? equipment.offer(line) : 'none';
-    const sentence = offer === 'offered' ? read : withoutHidden(read, EQUIPMENT_FIELD);
+    const sentence =
+      line.op === 'raw'
+        ? rawSlot(line.tokens)
+        : offer === 'offered'
+          ? read
+          : withoutHidden(read, EQUIPMENT_FIELD);
     const marks: LineMark[] =
       offer === 'refused' ? [{ key: EQUIPMENT_MARK, ...equipment.refused, tone: 'quiet' }] : [];
     return {

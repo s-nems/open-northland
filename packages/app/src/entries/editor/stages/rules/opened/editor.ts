@@ -140,7 +140,10 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       host: root,
       optional: within === null ? null : { label: optionalLabel(within), shown },
       noun: slotNoun(opened, field, within),
-      refocus: () => keys.some(focusKey),
+      // A line that became another, as a raw line read anew, gives the keyboard to its first control.
+      refocus: () => {
+        if (!keys.some(focusKey)) focusLine(line.list, line.index);
+      },
       reopen: () =>
         keys.some((key) => {
           const control = withData('focus', key);

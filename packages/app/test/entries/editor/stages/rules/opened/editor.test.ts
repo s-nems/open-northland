@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { TABLES } from '../../../../../../../map-import/test/support/maps.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../../support/keyboard-focus.js';
 import {
   buttonNamed,
@@ -22,6 +23,10 @@ const lines = (list: 'conditions' | 'actions') =>
   );
 const control = (key_: string) =>
   [...document.querySelectorAll<HTMLElement>('[data-focus]')].find((node) => node.dataset.focus === key_);
+
+vi.mock('../../../../../../src/entries/editor/stages/rules/slots/raw-names.js', () => ({
+  rawLineNames: () => Promise.resolve(TABLES.script),
+}));
 
 beforeEach(stubRulesLayout);
 afterEach(() => {
@@ -570,5 +575,31 @@ describe('the opened rule', () => {
     expect(document.querySelector('.editor-rule__lead > span')?.textContent).toBe(
       words.rules.opened.atStartAndOnSwitch,
     );
+  });
+
+  it('edits a raw line as text: a text the editor reads becomes a sentence, one undo step back', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(5));
+    const raw = control('conditions:1:slot:raw');
+    if (raw === undefined) throw new Error('no raw line');
+    expect(raw.textContent).toBe('NumberOfHumansNearPos 1 2');
+    click(raw);
+    const field = document.querySelector<HTMLInputElement>('.editor-slot-menu__input--raw');
+    if (field === null) throw new Error('no raw text field');
+    field.value = 'IfMissionIsActive "open';
+    key(field, { key: 'Enter' });
+    expect(document.querySelector('.editor-slot-menu')?.textContent).toContain('zamknij każdy cudzysłów');
+    field.value = 'IfMissionIsActive 0';
+    key(field, { key: 'Enter' });
+    await vi.waitFor(() =>
+      expect(rulesOf(model)[4]?.conditions[1]).toEqual({ op: 'IfMissionIsActive', rule: 'r1' }),
+    );
+    expect(history.nextUndo?.name.key).toBe('rules.steps.changeCondition');
+    expect(control('conditions:1:slot:raw')).toBeUndefined();
+    history.undo();
+    expect(rulesOf(model)[4]?.conditions[1]).toEqual({
+      op: 'raw',
+      tokens: ['NumberOfHumansNearPos', '1', '2'],
+    });
   });
 });

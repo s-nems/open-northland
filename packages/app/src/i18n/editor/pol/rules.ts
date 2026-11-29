@@ -383,8 +383,17 @@ export const rules = {
       unlockGood: 'Zdejmuje zakaz mapy i daje odkrycie: dwie linie skryptu',
     },
     rawCondition:
-      'Gra nie rozumie tej linii i czyta ją jako warunek zawsze spełniony. Linia zostaje w mapie bez zmian.',
-    rawAction: 'Gra nie rozumie tej linii i nic z nią nie robi. Linia zostaje w mapie bez zmian.',
+      'Gra nie zna tego warunku i czyta go jako zawsze spełniony. Linia zostaje w mapie bez zmian, dopóki nie poprawisz jej tekstu.',
+    rawAction:
+      'Gra nie zna tego skutku i nic z nim nie robi. Linia zostaje w mapie bez zmian, dopóki nie poprawisz jej tekstu.',
+    rawValues:
+      'Jakaś wartość wychodzi poza to, co ta linia przyjmuje, więc edytor nie pokaże jej jako zdania. Gra czyta ją tak, jak jest zapisana.',
+    rawLine: 'linia skryptu',
+    rawNote:
+      'Słowa linii skryptu po kolei, oddzielone spacjami; słowo ze spacją w środku idzie w cudzysłów. Linię, którą edytor zna, zamieni na zwykłe zdanie.',
+    rawUnread: 'Wpisz co najmniej jedno słowo i zamknij każdy cudzysłów.',
+    rawTyped: 'Edytor czyta teraz tę linię jako zdanie.',
+    rawKept: 'Edytor nadal nie rozpoznaje tej linii, więc zostaje tekstem.',
     notRunAction: 'Gra nie wykonuje jeszcze tego skutku i go pomija.',
     notRunBlocks:
       'Gra nie umie jeszcze sprawdzić tego warunku, więc ta reguła nigdy nie zadziała: potrzebuje wszystkich warunków rozstrzygniętych.',

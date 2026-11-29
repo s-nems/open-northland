@@ -314,8 +314,18 @@ export const rules = {
       unlockJob: '解除地圖禁令並給予發現：腳本中的兩行',
       unlockGood: '解除地圖禁令並給予發現：腳本中的兩行',
     },
-    rawCondition: '遊戲不理解這一行，將其視為始終成立的條件。這一行原樣保留在地圖中。',
-    rawAction: '遊戲不理解這一行，不會對它做任何事。這一行原樣保留在地圖中。',
+    rawCondition:
+      'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
+    rawAction:
+      'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
+    rawValues:
+      'A value in this line lies outside what the line takes, so the editor cannot show it as a sentence. The game reads it as written.',
+    rawLine: 'script line',
+    rawNote:
+      'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
+    rawUnread: 'Write at least one word, and close every quote.',
+    rawTyped: 'The editor now reads this line as a sentence.',
+    rawKept: 'The editor still does not read this line, so it stays text.',
     notRunAction: 'The game does not run this action yet and skips it.',
     notRunBlocks:
       'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',

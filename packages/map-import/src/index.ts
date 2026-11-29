@@ -40,7 +40,9 @@ export {
   selectMapOverlay,
 } from './overlays.js';
 export { collectPagePictures, type EncodedPicture, type PagePictures } from './pictures.js';
+export { type EditedLine, type EditedLineScript, liftEditedLine } from './script/edited-line.js';
 export { type LiftedScript, liftScript, type ScriptSource } from './script/lift.js';
+export { type ScriptNames, scriptNames } from './script/names.js';
 export type {
   ChangeKind,
   DropReason,

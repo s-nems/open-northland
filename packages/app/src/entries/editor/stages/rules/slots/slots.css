@@ -7,6 +7,10 @@
   gap: 8px;
   width: 340px;
 }
+/* A raw line's text runs long: its popover takes the width of a script line. An editor design value. */
+.on-hud .editor-slot-menu--raw {
+  width: 480px;
+}
 .on-hud .editor-choices {
   display: flex;
   flex-direction: column;
@@ -111,6 +115,12 @@
   flex: 1 1 0;
   min-width: 0;
   font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-slot-menu__input--raw {
+  font:
+    12.5px ui-monospace,
+    Menlo,
+    monospace;
 }
 .on-hud .editor-slot-menu__tag {
   padding: 2px 6px;

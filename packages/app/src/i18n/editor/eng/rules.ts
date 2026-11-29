@@ -360,9 +360,17 @@ export const rules = {
       unlockGood: 'Lifts the map ban and gives the discovery: two lines of the script',
     } satisfies { readonly [S in Shortcut]: string },
     rawCondition:
-      'The game does not understand this line and reads it as a condition that always holds. The line stays in the map as it is.',
+      'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
     rawAction:
-      'The game does not understand this line and does nothing with it. The line stays in the map as it is.',
+      'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
+    rawValues:
+      'A value in this line lies outside what the line takes, so the editor cannot show it as a sentence. The game reads it as written.',
+    rawLine: 'script line',
+    rawNote:
+      'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
+    rawUnread: 'Write at least one word, and close every quote.',
+    rawTyped: 'The editor now reads this line as a sentence.',
+    rawKept: 'The editor still does not read this line, so it stays text.',
     notRunAction: 'The game does not run this action yet and skips it.',
     notRunBlocks:
       'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',

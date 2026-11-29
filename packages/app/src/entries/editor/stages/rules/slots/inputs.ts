@@ -134,9 +134,11 @@ export function typedValue(spec: TypedSpec): TypedField {
 export interface TextSpec {
   readonly label: string;
   readonly text: string;
-  readonly tag: string;
+  /** The language the text is in, shown before the field; none for a text of no language. */
+  readonly tag?: string;
   readonly done: string;
-  readonly take: (text: string) => void;
+  /** Take the text; false while it is refused, the popover staying open. */
+  readonly take: (text: string) => boolean | undefined;
   /** Tab on a field the author left as it was: back to where the popover came from. */
   readonly leave: () => void;
 }
@@ -149,7 +151,7 @@ export function typedText(spec: TextSpec): {
 } {
   const line = element('div', 'editor-slot-menu__entry');
   const tag = element('span', 'editor-slot-menu__tag');
-  write(tag, spec.tag);
+  write(tag, spec.tag ?? '');
   const input = quietTextField(
     element('input', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--text'),
   );
@@ -158,12 +160,9 @@ export function typedText(spec: TextSpec): {
   input.setAttribute('aria-label', spec.label);
   const ok = button('on-button on-button--primary');
   write(ok, spec.done);
-  line.append(tag, input, ok);
+  line.append(...(spec.tag === undefined ? [] : [tag]), input, ok);
   const changed = (): boolean => input.value !== spec.text;
-  const take = (): boolean => {
-    spec.take(input.value);
-    return true;
-  };
+  const take = (): boolean => spec.take(input.value) !== false;
   input.addEventListener('keydown', (event) => {
     if (event.key === ENTER) {
       event.preventDefault();

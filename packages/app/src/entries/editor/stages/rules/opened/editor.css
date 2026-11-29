@@ -77,6 +77,8 @@
   background: linear-gradient(var(--parchment-hi), var(--parchment));
   color: var(--ink);
   line-height: 1.45;
+  justify-content: flex-start;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 /* A link inside the opened rule's words: a warning's way to its control, another rule. */
@@ -272,6 +274,14 @@
 }
 .on-hud .editor-option[aria-pressed="true"]::before {
   content: "✓ ";
+}
+/* A line the editor does not read: its script text as one slot, word for word. */
+.on-hud .editor-slot--raw {
+  font:
+    700 12.5px ui-monospace,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
 }
 /* The script names: shown under every line while „Oryginalne nazwy” is on. */
 .on-hud .editor-rule__op {
