@@ -1,4 +1,4 @@
-import type { Rule, RuleId } from '@open-northland/data/map-format';
+import type { Rule } from '@open-northland/data/map-format';
 import { duration, repeatsUnpaced, type SentenceContext } from '@open-northland/editor/rules';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -14,8 +14,8 @@ const WARNING_SIGN = '!';
 export interface RemarksDeps {
   readonly words: EditorMessages;
   readonly context: SentenceContext;
-  /** Whether a line of another rule the game plays switches rule `id` on. */
-  readonly switchedOnByOthers: (id: RuleId) => boolean;
+  /** Whether `rule` is off at the start and nothing brings it into play (`outOfPlay`). */
+  readonly outOfPlay: (rule: Rule) => boolean;
   /** Give the control with focus key `key` the keyboard, and outline its row. */
   readonly land: (key: string) => void;
 }
@@ -77,8 +77,7 @@ export function createRemarks(deps: RemarksDeps): {
       ];
     });
     if (named.length > 0) remarks.push({ kind: 'fill', lines: named });
-    if (!rule.active && !deps.switchedOnByOthers(rule.id))
-      remarks.push({ kind: 'link', link: { text: opened.neverOn, key: 'active' } });
+    if (deps.outOfPlay(rule)) remarks.push({ kind: 'link', link: { text: opened.neverOn, key: 'active' } });
     if (repeatsUnpaced(rule)) {
       const time = duration(deps.context.checkSeconds, deps.context);
       const text = formatMessage(opened.unpaced, { time });

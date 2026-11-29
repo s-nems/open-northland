@@ -52,6 +52,8 @@ export interface ScriptIndex {
 
 /** The action that switches a rule on. */
 const SWITCH_ON: ResultOp = 'ActivateMission';
+/** The condition that judges another rule's conditions whether that rule is on or not. */
+const ASK: GoalOp = 'CheckMission';
 /** The holder of every use in the computer seats. */
 const COMPUTER = Symbol('computer seats');
 type Holder = RuleId | typeof COMPUTER;
@@ -164,12 +166,18 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
   };
 }
 
-/** Whether a line of another rule the game plays switches rule `id` on: a rule off at the start that
- *  nothing else switches on never fires. */
-export function switchedOnByOthers(index: ScriptIndex, id: RuleId): boolean {
-  return index
-    .usesOf(id)
-    .some((use) => use.where === 'line' && use.op === SWITCH_ON && use.rule !== id && !use.skipped);
+/**
+ * Whether `rule` is off at the start and nothing brings it into play: no line of another rule the game
+ * plays switches it on, so it never fires. A rule without actions whose conditions another rule asks
+ * after is in play: that question judges them whether the rule is on or not.
+ */
+export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
+  if (rule.active) return false;
+  const byOthers = (op: GoalOp | ResultOp) =>
+    index
+      .usesOf(rule.id)
+      .some((use) => use.where === 'line' && use.op === op && use.rule !== rule.id && !use.skipped);
+  return !byOthers(SWITCH_ON) && (rule.actions.length > 0 || !byOthers(ASK));
 }
 
 function ruleUses(rule: Rule): Held {

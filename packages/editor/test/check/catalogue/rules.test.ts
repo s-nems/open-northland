@@ -62,6 +62,19 @@ describe('the rule traps', () => {
     ]);
   });
 
+  it('leaves out a rule without actions whose conditions another rule the game plays asks after', () => {
+    const ask = (id: string) => ({ op: 'CheckMission', rule: id });
+    const rows = ruleRows([
+      rule('r1', { conditions: [ask('r2'), ask('r3')] }),
+      rule('r2', { active: false, require: 'none' }),
+      rule('r3', { active: false, actions: [{ op: 'ActivateMission', rule: 'r1' }] }),
+      rule('r4', { active: false }),
+      rule('r5', { skip: true, conditions: [ask('r4')] }),
+    ]).filter((row) => row.check === 'rules.neverSwitchedOn');
+    // An action of an asked rule still never runs, and a skipped rule asks nothing.
+    expect(rows.map((row) => row.subject)).toEqual(['/r3', '/r4']);
+  });
+
   it('names a rule that waits for any of no conditions, and a pause that paces nothing', () => {
     const seen = { op: 'PlayerDied', player: 0 };
     const pause = { op: 'TimeGone', seconds: 60 };

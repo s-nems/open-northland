@@ -24,6 +24,7 @@ import {
   hasEmptyField,
   labelTaken,
   moveRules,
+  outOfPlay as outOfPlayIn,
   type Referent,
   readEnding,
   replaceInRules,
@@ -32,7 +33,6 @@ import {
   setFolderLabel,
   setRules,
   shiftPlan,
-  switchedOnByOthers as switchedOnBy,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { element, setHidden, setStyleVar, write } from '../../../../hud/dom/parts/dom.js';
@@ -343,7 +343,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       opened.focusName();
     },
     delete: (id) => askToDelete([id]),
-    switchedOnByOthers,
+    outOfPlay,
     openStage: deps.openStage,
     openPage: deps.openPage,
     openText: deps.openText,
@@ -622,9 +622,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     return isFiltering(query());
   }
   // ---------- drawing ----------
-  /** Whether a line of another rule the game plays switches rule `id` on. */
-  function switchedOnByOthers(id: RuleId): boolean {
-    return switchedOnBy(index, id);
+  /** Whether `rule` is off at the start and nothing brings it into play. */
+  function outOfPlay(rule: Rule): boolean {
+    return outOfPlayIn(index, rule);
   }
   /** The seats as the search knows them: the forms of the seat word, and each seat's running text from
    *  its number on, read again when the seats or their names change. */
@@ -669,7 +669,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       namesSeat: () => seatUsers?.has(rule.id) === true,
       warnings: warningsOf(rule.id),
       unfilled: () => hasEmptyField(rule),
-      unused: () => !rule.active && !switchedOnByOthers(rule.id),
+      unused: () => outOfPlay(rule),
       uses: users?.has(rule.id) === true,
       text: () => reading.search(rule),
     };

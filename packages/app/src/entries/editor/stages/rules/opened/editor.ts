@@ -40,7 +40,7 @@ const MOVING_LISTS: ReadonlySet<LineList> = new Set(['actions']);
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
 
-export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, 'switchedOnByOthers'> {
+export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, 'outOfPlay'> {
   /** The documents a drawn rule reads; a new one among them draws it anew. */
   readonly documents: () => readonly unknown[];
   /** Commit an edit that may change the rule's pace, and say how it did; `removed` is the line it took
@@ -288,7 +288,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   const remarks = createRemarks({
     words,
     context: reading.context,
-    switchedOnByOthers: deps.switchedOnByOthers,
+    outOfPlay: deps.outOfPlay,
     land(key) {
       if (focusKey(key)) flash(document.activeElement);
     },

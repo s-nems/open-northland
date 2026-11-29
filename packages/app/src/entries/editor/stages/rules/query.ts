@@ -36,8 +36,8 @@ export interface RuleFacts {
   readonly warnings: number;
   /** A line of it holds a field left empty; read only while its filter is on. */
   readonly unfilled: () => boolean;
-  /** Off at the start, and no other rule the game plays switches it on; read only while its filter
-   *  is on. */
+  /** Off at the start, and nothing brings it into play (`outOfPlay`); read only while its filter is
+   *  on. */
   readonly unused: () => boolean;
   /** A line of it names the thing of „Które używają”. */
   readonly uses: boolean;

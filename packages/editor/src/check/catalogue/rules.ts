@@ -4,7 +4,7 @@ import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
-import { type ScriptIndex, switchedOnByOthers } from '../../rules/script/used-by.js';
+import { outOfPlay, type ScriptIndex } from '../../rules/script/used-by.js';
 import type { Check, Finding } from '../checker.js';
 import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 
@@ -39,7 +39,7 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
 
 /**
  * The traps in the rules the game plays, of the main map and of each sub-map: a
- * rule off at the start that no other rule switches on, one waiting for any of no conditions, a
+ * rule off at the start that nothing brings into play, one waiting for any of no conditions, a
  * repeating rule whose last time paces nothing, a line acting on everyone without a group, and a wait
  * for nobody of a group alive where nothing fills the group. A rule „Pomiń w grze” plays as nothing and
  * is no trap.
@@ -69,7 +69,7 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
       findings.push(
         finding(model, check, ruleSubject(subMap, rule), { key: check }, { kind: 'rule', rule: rule.id }),
       );
-    if (!rule.active && !switchedOnByOthers(index, rule.id)) atRule('rules.neverSwitchedOn');
+    if (outOfPlay(index, rule)) atRule('rules.neverSwitchedOn');
     if (rule.require === 'any' && rule.conditions.length === 0) atRule('rules.anyWithoutConditions');
     if (rule.require !== 'all' && repeatTimes(rule).pause !== undefined) atRule('rules.pauseUnpaced');
     forEachTypedLine(rule, ({ list, index: at, line, fields }) => {

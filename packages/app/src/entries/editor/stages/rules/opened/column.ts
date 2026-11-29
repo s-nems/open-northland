@@ -1,4 +1,4 @@
-import type { PageId, RuleId, TextId, TributeId } from '@open-northland/data/map-format';
+import type { PageId, Rule, RuleId, TextId, TributeId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
@@ -76,8 +76,8 @@ export interface RuleColumnDeps {
   readonly duplicated: (copy: RuleId, source: RuleId) => void;
   /** Ask about deleting rule `id`. */
   readonly delete: (id: RuleId) => void;
-  /** Whether a line of another rule the game plays switches rule `id` on. */
-  readonly switchedOnByOthers: (id: RuleId) => boolean;
+  /** Whether `rule` is off at the start and nothing brings it into play (`outOfPlay`). */
+  readonly outOfPlay: (rule: Rule) => boolean;
   /** Open another stage of the editor. */
   readonly openStage: (stage: StageId) => void;
   /** Open briefing page `page` in Teksty i pliki, with the trail `trail` back to the slot `back`
@@ -180,7 +180,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     pick: (id, list) => openRulePicker(id, list, ''),
     openSlot: (target) => slots.open(target),
     followSlot: (target) => slots.follow(target),
-    switchedOnByOthers: deps.switchedOnByOthers,
+    outOfPlay: deps.outOfPlay,
     openText: deps.openText,
     openThing: deps.openThing,
     toast: deps.toast,

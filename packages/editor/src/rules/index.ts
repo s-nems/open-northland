@@ -306,10 +306,10 @@ export {
 export { addTributeOpening, type TributeOpening } from './script/tributes.js';
 export {
   type IndexedRule,
+  outOfPlay,
   type RuleSituation,
   type ScriptIndex,
   scriptIndex,
-  switchedOnByOthers,
   type Use,
 } from './script/used-by.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
