@@ -393,7 +393,7 @@ interface SeatEntry {
   readonly seat: Seat;
   readonly type: 'human' | 'computer' | 'none'; // the roster's PLAYER_TYPE; `computer` lowers to today's `ai`, as in `offers`
   readonly tribe: string;                      // tribe slug: viking, frank, byzantine, saracen, egypt, weresnake, werewolf
-  readonly colour: 'blue' | 'red' | 'yellow' | 'cyan' | 'green' | 'purple' | 'grey' | 'orange' | 'neon' | 'black';
+  readonly colour: string;                     // a PLAYER_COLOR_NAMES name: the original's ten (blue … black), then 14 more
   readonly name?: TextId;                      // `nametribe`
   readonly shortName?: TextId;                 // `nametribeshort`
   readonly neverDies?: true;                   // `playerneverdies`
@@ -1039,9 +1039,9 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
 3. **Units** split by kind into `TerrainEntities` in stored order; unit references become anchor nodes,
    groups `missionId` numbers, group names, palettes and trades `humanNames`, `humanPalettes` and
    `tradeAgreements` rows.
-4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the colour its code 0..9,
-   `name` and `shortName` a `MapText` from the strings document (none for an empty record), a
-   `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions, papers, match goals,
+4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the colour its id 0..23
+   (0..9 the original's codes), `name` and `shortName` a `MapText` from the strings document (none
+   for an empty record), a `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions, papers, match goals,
    trades and computer seats turn slugs into the codes today's schema holds.
    The lines a document keeps unparsed are read back after the typed rows of their section, by the
    reader the importer read the original's sections with (`packages/data/src/script-lines/`): a row

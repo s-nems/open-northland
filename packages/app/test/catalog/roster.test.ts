@@ -1,3 +1,4 @@
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { PLAYER_COLORS } from '@open-northland/formats/player-palette';
 import { TEAM_HUMANS } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +7,6 @@ import {
   DEFAULT_CHARACTER,
   findCharacter,
   headLabel,
-  PLAYER_COLOR_NAMES,
   PLAYER_SWATCH_COLORS,
   pickWalkRow,
   VIKING_CHARACTERS,

@@ -6,12 +6,12 @@ import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
 import {
   MAP_GOAL_GOODS_MAX,
   MAP_MULTIPLAYER_GOALS_MAX,
-  MAP_PLAYER_COLORS,
   MAP_RELATION_FLAG_KEYS,
   MAP_SPECIAL_ITEM_KIND_COUNT,
   MAP_WEATHER_DENSITY_FULL,
   type MapPlayerSlot,
   MapWeatherRectangle,
+  PLAYER_COLOR_NAMES,
 } from '../schema/maps/script.js';
 import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { setOf } from './canonical.js';
@@ -100,7 +100,7 @@ const SeatEntry = z.strictObject({
   seat: Seat,
   type: SeatControl,
   tribe: ContentName,
-  colour: z.enum(MAP_PLAYER_COLORS),
+  colour: z.enum(PLAYER_COLOR_NAMES),
   name: TextId.optional(),
   shortName: TextId.optional(),
   neverDies: z.literal(true).optional(),

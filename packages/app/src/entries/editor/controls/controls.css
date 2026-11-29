@@ -67,3 +67,38 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* A colour palette: swatches without words, the chosen one framed, a worn one carrying its seat's
+   number. */
+.on-hud .editor-colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--editor-min-target));
+  gap: 4px;
+}
+.on-hud .editor-colours__swatch {
+  display: grid;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  padding: 0;
+  border: 1px solid #000a;
+  border-radius: 3px;
+  background: var(--editor-colour-fill, #999);
+  box-shadow: inset 0 0 0 1px #fff3;
+  color: var(--editor-colour-ink, #14110c);
+  font: 700 13px / 1 var(--font-body);
+}
+.on-hud .editor-colours__swatch:hover {
+  outline: 2px solid var(--bronze-lo);
+  outline-offset: 1px;
+}
+.on-hud .editor-colours__swatch[data-taken="true"] {
+  box-shadow: inset 0 0 0 2px #0006;
+}
+.on-hud .editor-colours__swatch[aria-pressed="true"] {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 0 0 2px var(--editor-colour-ink, #14110c),
+    0 0 6px #efd28f88;
+}

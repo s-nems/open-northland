@@ -27,6 +27,29 @@ export const MAP_PLAYER_COLORS = [
 /** How many player-colour ids the original defines (`PLAYER_COLOR_ID_MAXIMUM`): ids are `0..9`. */
 export const MAP_PLAYER_COLOR_COUNT = MAP_PLAYER_COLORS.length;
 
+/**
+ * Every player (team) colour the game draws by name, slot order = colour id: the original's ten, then
+ * 14 extras the asset pipeline tones (`PLAYER_COLORS` in `@open-northland/formats`). Blue is the
+ * human player's default.
+ */
+export const PLAYER_COLOR_NAMES = [
+  ...MAP_PLAYER_COLORS,
+  'spring',
+  'teal',
+  'azure',
+  'indigo',
+  'magenta',
+  'pink',
+  'maroon',
+  'navy',
+  'khaki',
+  'brown',
+  'forest',
+  'plum',
+  'white',
+  'lavender',
+] as const;
+
 /** Original behavior: the tribe a `sethuman` name no table holds reads as. It has no people, so nothing
  *  draws its humans. */
 export const NO_PEOPLE_TRIBE = 0;
@@ -48,7 +71,8 @@ export function isCivilizationTribe(tribe: number): boolean {
 /**
  * One `player <slot> <type> <tribe> <colorId>` roster row. `type` is `PLAYER_TYPE_HUMAN 1` (a seat a
  * person may take), `PLAYER_TYPE_AI 2` (script-driven), or `PLAYER_TYPE_NONE 0` (closed); `tribeId` is the `TRIBE_TYPE_HUMAN_*` code
- * (1 viking … 7 egypt) and `colorId` the `PLAYER_COLOR_ID_*` code (0 blue … 9 black).
+ * (1 viking … 7 egypt) and `colorId` a {@link PLAYER_COLOR_NAMES} index: the `PLAYER_COLOR_ID_*` code
+ * (0 blue … 9 black) for the original's ten, past them a colour only this game draws.
  */
 export const MapPlayerSlot = z.strictObject({
   /** 0-based player slot id - the same key `StaticObjects` placements and diplomacy rows use. */
@@ -59,7 +83,7 @@ export const MapPlayerSlot = z.strictObject({
     .number()
     .int()
     .min(0)
-    .max(MAP_PLAYER_COLOR_COUNT - 1),
+    .max(PLAYER_COLOR_NAMES.length - 1),
   /** The slot's authored display name (`playermisc` `nametribe` string id resolved against each of the
    *  map's string tables), when the map ships one. */
   name: MapText.optional(),

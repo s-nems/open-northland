@@ -1,4 +1,4 @@
-import { MAP_PLAYER_COLORS } from '@open-northland/data';
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { clipDirs, GALLERY_DIRS } from '@open-northland/render';
 import type { BobSeqRow } from '../content/ir/rows.js';
 import { lookStem } from '../content/settler-gfx/index.js';
@@ -26,32 +26,10 @@ export const DEFAULT_CHARACTER_PALETTE = 'test_human_00';
 /** The palette slug of the indexed (recolourable) atlas the human palette LUT is read through. */
 export const INDEXED_CHARACTER_PALETTE = 'indexed';
 
-/**
- * The 24 player (team) colour names, slot order = player id, mirroring the pipeline's `PLAYER_COLORS`:
- * the original's 10 (`playerNN.pcx`) then 14 toned extras. Blue is the human player's default.
- */
-export const PLAYER_COLOR_NAMES = [
-  ...MAP_PLAYER_COLORS,
-  'spring',
-  'teal',
-  'azure',
-  'indigo',
-  'magenta',
-  'pink',
-  'maroon',
-  'navy',
-  'khaki',
-  'brown',
-  'forest',
-  'plum',
-  'white',
-  'lavender',
-] as const;
-
 export const PLAYER_COLOR_COUNT = PLAYER_COLOR_NAMES.length;
 
 /**
- * One flat `0xRRGGBB` per player id for UI swatches, slot order = {@link PLAYER_COLOR_NAMES}. An
+ * One flat `0xRRGGBB` per player id for UI swatches, slot order = `PLAYER_COLOR_NAMES`. An
  * approximation: the real team colours exist only as band-limited ramps in the player palette recipes,
  * so each name gets one hand-picked representative at its `playerNN.pcx` or tone.
  */

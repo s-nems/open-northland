@@ -1,4 +1,4 @@
-import { MAP_PLAYER_COLORS } from '@open-northland/data';
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
 import { teamSwatch } from '../../../view/accessibility/team-colour.js';
@@ -29,7 +29,7 @@ export function seatInk(colour: number): number {
 }
 
 /** A seat's lobby colour. */
-export type SeatColour = (typeof MAP_PLAYER_COLORS)[number];
+export type SeatColour = (typeof PLAYER_COLOR_NAMES)[number];
 
 /** A seat's chip in CSS colours: its lobby colour, and the ink its number reads in on it. */
 export interface SeatChip {
@@ -43,13 +43,13 @@ const cssColour = (colour: number): string => `#${colour.toString(HEX_RADIX).pad
 
 /** The chip of a seat in `colour`, as the team colour setting shows it. */
 export function seatChipOf(colour: SeatColour): SeatChip {
-  const fill = teamSwatch(MAP_PLAYER_COLORS.indexOf(colour));
+  const fill = teamSwatch(PLAYER_COLOR_NAMES.indexOf(colour));
   return { fill: cssColour(fill), ink: cssColour(seatInk(fill)) };
 }
 
 /** A lobby colour as running text names it, in lower case: „czerwony”. */
 export function seatColourName(colour: SeatColour): string {
-  const name = messages().animation.playerColors[MAP_PLAYER_COLORS.indexOf(colour)] ?? colour;
+  const name = messages().animation.playerColors[PLAYER_COLOR_NAMES.indexOf(colour)] ?? colour;
   return name.toLocaleLowerCase(bcp47Tag());
 }
 

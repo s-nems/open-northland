@@ -1,4 +1,4 @@
-import { MAP_PLAYER_COLORS } from '@open-northland/data';
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { type ScriptDocument, SEAT_MAX, type Seat, type SubMapId } from '@open-northland/data/map-format';
 import { type IdRefusal, type MapContent, scopeOf } from '../model/index.js';
 import { newTextId, recordsSwap, writeRecord } from '../texts/records.js';
@@ -25,15 +25,11 @@ export function freeSeats(script: ScriptDocument): readonly Seat[] {
   return Array.from({ length: SEAT_LIMIT }, (_, seat) => seat).filter((seat) => !taken.has(seat));
 }
 
-/** The first lobby colour no seat of `seats` wears; once each is worn, the first that the fewest wear. */
+/** The first lobby colour no seat of `seats` wears, in id order so the original's ten come first. The
+ *  game has more colours than a map has seats, so one is always free. */
 function freeColour(seats: readonly SeatEntry[]): SeatColour {
-  const worn = new Map<SeatColour, number>();
-  for (const entry of seats) worn.set(entry.colour, (worn.get(entry.colour) ?? 0) + 1);
-  let best: SeatColour = MAP_PLAYER_COLORS[0];
-  for (const colour of MAP_PLAYER_COLORS) {
-    if ((worn.get(colour) ?? 0) < (worn.get(best) ?? 0)) best = colour;
-  }
-  return best;
+  const worn = new Set(seats.map((entry) => entry.colour));
+  return PLAYER_COLOR_NAMES.find((colour) => !worn.has(colour)) ?? PLAYER_COLOR_NAMES[0];
 }
 
 /**

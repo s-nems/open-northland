@@ -84,8 +84,9 @@ function asLine(line: ScriptLine): MapScriptLine {
   return { key: line.key, values: [...line.values] };
 }
 
-/** `player <slot> <type> <tribe> <colorId>` to a roster row, or undefined when malformed. The range
- *  checks mirror the `MapScript` schema so an out-of-range row degrades to `misc`. */
+/** `player <slot> <type> <tribe> <colorId>` to a roster row, or undefined when malformed, so an
+ *  out-of-range row degrades to `misc`. A script line names only the original's ten colours; the
+ *  schema's wider range is for rows the map format lowers. */
 function playerRow(p: ScriptLine, code: TokenCode): MapScript['players'][number] | undefined {
   const [slotRaw, typeRaw, tribeRaw, colorRaw] = p.values;
   const player = safeInt(slotRaw);

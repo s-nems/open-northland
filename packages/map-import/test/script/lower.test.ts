@@ -1,7 +1,9 @@
-import { lowerScript } from '@open-northland/data/map-format';
+import { MapScript, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { lowerScript, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { CONVERSION_VIEW } from '../support/maps.js';
-import { liftIni, ruleOf, scriptOf } from '../support/script.js';
+import { liftScript } from '../../src/script/lift.js';
+import { CONVERSION_VIEW, TABLES } from '../support/maps.js';
+import { LATTICE, liftIni, ruleOf, scriptOf } from '../support/script.js';
 
 /** The script the game reads of the lifted document of `ini`, over the test content. */
 function relowered(ini: string) {
@@ -47,6 +49,20 @@ describe('a lifted script, lowered', () => {
     expect(lines(script.misc)).toEqual(
       expect.arrayContaining(['nametribe 0 50', 'playerneverdies 1', 'noseenfirstmessage 0 1']),
     );
+  });
+
+  it('carries a colour past the original ten through the game script and back', () => {
+    const { document } = liftIni('[playerdata]\nplayer 0 1 1 0\n');
+    const widened = ScriptDocument.parse({
+      ...document,
+      seats: document.seats.map((entry) => ({ ...entry, colour: 'azure' })),
+    });
+    const { script } = lowerScript(widened, CONVERSION_VIEW.joins);
+    expect(MapScript.parse(script).players.map((row) => row.colorId)).toEqual([
+      PLAYER_COLOR_NAMES.indexOf('azure'),
+    ]);
+    const back = liftScript({ id: 'wyspa', script, entities: undefined, lattice: LATTICE }, TABLES.script);
+    expect(back.document.seats.map((entry) => entry.colour)).toEqual(['azure']);
   });
 
   it('gives back the program the mission decoder read', () => {

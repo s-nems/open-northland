@@ -180,6 +180,12 @@ describe('script document', () => {
     expect(accepts(blank({ units: [trained(0)] }))).toBe(false);
   });
 
+  it('dresses a seat in any colour the game draws, and refuses a name it has not', () => {
+    const seat = (colour: string) => blank({ seats: [{ seat: 0, type: 'human', tribe: 'viking', colour }] });
+    expect(accepts(seat('lavender'))).toBe(true);
+    expect(accepts(seat('mauve'))).toBe(false);
+  });
+
   it('relates two different seats, and locks a pair with its lower seat first', () => {
     expect(accepts(blank({ relations: [{ from: 2, to: 2, stance: 'friend' }] }))).toBe(false);
     expect(accepts(blank({ relationLocks: [{ kind: 'hide', a: 3, b: 0 }] }))).toBe(false);

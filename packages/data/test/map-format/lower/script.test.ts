@@ -288,7 +288,7 @@ describe('lowerScript, roster', () => {
       seats: [{ seat: 0, type: 'human', tribe: 'viking', colour: 'blue' }],
       unparsed: [
         { section: 'playerdata', key: 'player', values: ['17', '2', '99', '3'] },
-        // A second row of a seat, and a colour the game has not, make no row.
+        // A second row of a seat, and a colour the original has not, make no row.
         { section: 'playerdata', key: 'player', values: ['0', '1', '2', '1'] },
         { section: 'playerdata', key: 'player', values: ['4', '1', '1', '12'] },
         { section: 'playerdata', key: 'diplomacy', values: ['0', '17', '3'] },

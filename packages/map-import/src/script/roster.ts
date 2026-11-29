@@ -1,10 +1,10 @@
 import {
-  MAP_PLAYER_COLORS,
   MAP_SEAT_LINE_SECTIONS,
   MAP_SPECIAL_ITEM_KIND_COUNT,
   MAP_WEATHER_DENSITY_FULL,
   type MapScript,
   type MapSectionLine,
+  PLAYER_COLOR_NAMES,
 } from '@open-northland/data';
 import {
   FIRST_SEEN_KEY,
@@ -99,7 +99,7 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
   const seats = new Map<number, SeatEntry>();
   for (const { player, type, tribeId, colorId } of script.players) {
     const tribe = names.placedTribe.typed(tribeId)?.slug;
-    const colour = MAP_PLAYER_COLORS[colorId];
+    const colour = PLAYER_COLOR_NAMES[colorId];
     const row = [player, PLAYER_TYPE_CODES[type], tribeId, colorId];
     if (!isSeat(player)) keep('seatPastSeats', 'playerdata', 'player', row);
     else if (tribe === undefined || colour === undefined)

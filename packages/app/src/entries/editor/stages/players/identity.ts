@@ -1,4 +1,4 @@
-import { MAP_PLAYER_COLORS } from '@open-northland/data';
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import {
   isBlankPlan,
@@ -19,9 +19,10 @@ import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { createColourPalette } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
-import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { type SeatColour, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
 import { showStored, writeStored } from '../../shell/stored-text.js';
 import { lifts, liftsOf } from './bans.js';
 import { noteLine, noticeLine, type PlayersContext, withHeld } from './context.js';
@@ -50,12 +51,6 @@ function lobbyWords(text: string): string {
     absent: lobby.vacantAbsent,
     idle: lobby.vacantIdle,
   });
-}
-
-/** A round swatch of the CSS colour `fill`, as an image a dropdown's choice shows. */
-function swatchImage(fill: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="${fill}" stroke="#000" stroke-opacity=".6"/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 /** A dropdown of the game's look in its field, its button keyed. */
@@ -123,10 +118,9 @@ export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): 
     name.select();
   });
 
-  const colour = pickField('', '', (id) => {
-    const picked = MAP_PLAYER_COLORS.find((each) => each === id);
+  const colour = createColourPalette<SeatColour>('', (picked) => {
     const script = ctx.scope.script;
-    if (picked !== undefined && shown !== null)
+    if (shown !== null)
       ctx.commit(scriptEdit(playerStep('colour', { seat: shown }), script, setColour(script, shown, picked)));
   });
   const tribe = pickField('', '', (id) => {
@@ -148,7 +142,7 @@ export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): 
   nameNote.clearsOnLeaving(nameLine);
   root.append(
     nameLine,
-    formLine(own.identity.colour, colour.root),
+    formLine(own.identity.colour, colour.element),
     formLine(own.identity.tribe, tribe.root, tribeNotice.element, tribeNote),
     formLine(own.identity.control, control.root, says),
     formLine(own.identity.team, teamHolder, teamNotice.element),
@@ -271,22 +265,25 @@ export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): 
       name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
 
       const colourNames = messages().animation.playerColors;
-      keyed(colour.dropdown.button, 'colour', seat);
-      colour.dropdown.button.setAttribute('aria-label', formatMessage(own.row.colourLabel, { seat }));
-      colour.dropdown.setEntries(
-        MAP_PLAYER_COLORS.map((id, at) => {
+      colour.element.setAttribute('aria-label', formatMessage(own.row.colourLabel, { seat }));
+      colour.show(
+        PLAYER_COLOR_NAMES.map((id, at) => {
           const wearer = view.script.seats.find((other) => other.seat !== seat && other.colour === id);
+          const named = colourNames[at] ?? id;
+          // A worn colour shows its wearer's number; picking it swaps the two colours.
           return {
             id,
-            label: colourNames[at] ?? id,
-            image: swatchImage(seatChipOf(id).fill),
-            ...(wearer === undefined
-              ? {}
-              : { detail: formatMessage(own.row.colourSwap, { seat: wearer.seat }) }),
+            ...seatChipOf(id),
+            name:
+              wearer === undefined
+                ? named
+                : `${named} (${formatMessage(own.row.colourSwap, { seat: wearer.seat })})`,
+            ...(wearer === undefined ? {} : { mark: String(wearer.seat) }),
           };
         }),
+        entry.colour,
+        rowKey(seat, 'colour'),
       );
-      colour.dropdown.setActive(entry.colour);
 
       const known = ctx.choices.tribes.map((choice) => ({ id: choice.slug, label: choice.name }));
       // A monster tribe stays; a tribe the game lacks may be changed to a civilization.

@@ -1,3 +1,4 @@
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import {
   createHumanPaletteIdentity,
   DEFAULT_FACING,
@@ -32,7 +33,6 @@ import {
   TALK_ATOMIC,
 } from '../../catalog/atomics.js';
 import { JOB_BABY_FEMALE, JOB_CHILD_FEMALE, JOB_HEROINE_BOW, JOB_WOMAN } from '../../catalog/jobs.js';
-import { PLAYER_COLOR_NAMES } from '../../catalog/roster.js';
 import { animalBinding } from '../../content/animal-gfx/bindings.js';
 import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
 import {

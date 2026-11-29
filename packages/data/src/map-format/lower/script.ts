@@ -1,9 +1,9 @@
 import type { TerrainEntities } from '../../schema/maps/entities.js';
 import {
-  MAP_PLAYER_COLORS,
   type MapMission,
   type MapScript,
   type MapSectionLine,
+  PLAYER_COLOR_NAMES,
 } from '../../schema/maps/script.js';
 import type { MapText } from '../../schema/maps/strings.js';
 import { emptyScriptRows, foldScriptSection, type ScriptRows } from '../../script-lines/sections.js';
@@ -121,7 +121,7 @@ function lowerRoster(
       player: seat,
       type: SEAT_PLAYER_TYPES[entry.type],
       tribeId: names.seatTribe(entry.tribe, `seats.${index}.tribe`),
-      colorId: MAP_PLAYER_COLORS.indexOf(entry.colour),
+      colorId: PLAYER_COLOR_NAMES.indexOf(entry.colour),
       ...(name === undefined ? {} : { name }),
     });
     if (entry.name !== undefined) seatLine(SEAT_LINE_KEYS.name, seat, idNumber(entry.name));

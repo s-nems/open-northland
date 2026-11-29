@@ -1,3 +1,4 @@
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
@@ -49,12 +50,12 @@ describe('addSeats', () => {
     expect(controls(addSeats(playersScript(), 'scenario', 3))).toEqual(['human', 'computer', 'computer']);
   });
 
-  it('stops at the sixteenth seat, and a colour worn by every other seat goes to the one fewest wear', () => {
+  it('stops at the sixteenth seat, each in its own colour, the original ten first', () => {
     const full = addSeats(playersScript(), 'skirmish', SEAT_LIMIT + 2);
     expect(full.seats.map((entry) => entry.seat)).toEqual(
       Array.from({ length: SEAT_LIMIT }, (_, seat) => seat),
     );
-    expect(full.seats[10]?.colour).toBe('blue');
+    expect(full.seats.map((entry) => entry.colour)).toEqual(PLAYER_COLOR_NAMES.slice(0, SEAT_LIMIT));
     expect(addSeats(full, 'skirmish', 1)).toBe(full);
   });
 });
@@ -63,6 +64,11 @@ describe('seat settings', () => {
   it('a colour another player wears swaps the two', () => {
     const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] });
     expect(setColour(script, 0, 'red').seats.map((entry) => entry.colour)).toEqual(['red', 'blue']);
+  });
+
+  it('a seat takes a colour past the original ten', () => {
+    const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] });
+    expect(setColour(script, 1, 'lavender').seats.map((entry) => entry.colour)).toEqual(['blue', 'lavender']);
   });
 
   it('a new tribe takes the seat bans written for its former tribe and leaves the others', () => {
