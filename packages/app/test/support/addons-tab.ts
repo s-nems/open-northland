@@ -25,6 +25,7 @@ const CHOICES: ContentChoices = {
   weapons: ['spear_wooden', 'spear_iron', 'sword_long'].map(choice),
   arming: () => [],
   species: [],
+  wildSpecies: [],
   jobs: [],
   ages: [],
   vehicles: [],

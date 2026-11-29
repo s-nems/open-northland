@@ -142,6 +142,7 @@ describe('„Gotowe reguły”', () => {
       'Otwórz przejście',
       'Do mapy podrzędnej i z powrotem',
       'Skrzynia z własną nagrodą',
+      'Legowisko zwierząt',
     ]);
     expect(cards.every((each) => each.querySelector('.editor-recipe__picture svg') !== null)).toBe(true);
     // A form says before any field that it writes its rules once and never opens on them again.

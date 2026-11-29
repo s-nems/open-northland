@@ -6,6 +6,7 @@ import {
   type FolderId,
   GoalLine,
   type GroupId,
+  holdsTime,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
@@ -325,7 +326,9 @@ function folderFor(
   );
   next = { ...next, folders };
   for (const rule of rules) {
-    if (rule.repeat === true) next = setRepeat(next, rule.id, true).script;
+    // A repeating rule paced by a time of its own keeps its conditions in their order, so a time written
+    // last stays its pause; one without a time takes the editor's pause, as „Powtarzaj” gives it.
+    if (rule.repeat === true && !holdsTime(rule.conditions)) next = setRepeat(next, rule.id, true).script;
     if (rule.goal !== undefined) {
       if (rule.active) next = setRule(next, rule.id, { setting: 'visible', value: true }).script;
       next = setRule(next, rule.id, { setting: 'goalText', value: rule.goal }).script;
@@ -346,6 +349,7 @@ function addTo(rules: readonly Rule[], spec: RecipeRule): Rule[] {
     require: spec.require ?? 'all',
     conditions: [...spec.conditions],
     actions: [...spec.actions],
+    ...(spec.repeat === true && holdsTime(spec.conditions) ? { repeat: true } : {}),
   };
   if (hasEmptyField(rule)) throw new Error(`rules: a recipe left a field of ${spec.label} empty`);
   return inserted(rules, rules.length, rule, MAX_LONG_LIST_ENTRIES);

@@ -122,6 +122,7 @@ export {
 export { commitRecipe } from './recipes/commit.js';
 export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
 export { type FollowUp, type FollowUpNames, followUp } from './recipes/follow-up.js';
+export { type AnimalLair, animalLair, LAIR_RANGE, type LairNames } from './recipes/lair.js';
 export { type Meeting, type MeetingNames, meeting } from './recipes/meeting.js';
 export {
   type Ask,

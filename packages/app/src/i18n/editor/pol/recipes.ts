@@ -71,6 +71,7 @@ export const recipes = {
     passage: 'Otwórz przejście',
     subMap: 'Do mapy podrzędnej i z powrotem',
     chest: 'Skrzynia z własną nagrodą',
+    lair: 'Legowisko zwierząt',
   },
   notes: {
     opening: 'Gracz zaczyna od odprawy i widzi główny cel w księdze misji.',
@@ -93,6 +94,7 @@ export const recipes = {
     passage: 'Obiekty znikają z mapy albo zamieniają się w inne i otwierają drogę.',
     subMap: 'Ktoś wchodzi do mapy podrzędnej i wraca jej wyjściem.',
     chest: 'Otwarcie skrzyni daje to, co wybierzesz.',
+    lair: 'Co pewien czas pojawia się dzikie zwierzę, aż w okolicy będzie ich tyle, ile wybierzesz.',
   },
   trigger: {
     title: 'Kiedy',
@@ -563,5 +565,21 @@ export const recipes = {
     rule: 'Skrzynia otwarta',
     pageLabel: 'Skrzynia otwarta',
     parts: { chest: 'skrzynia', player: 'kto ją dostaje' },
+  },
+  lair: {
+    point: 'Gdzie się pojawiają',
+    pointProposed: 'Legowisko',
+    species: 'Jakie zwierzęta',
+    seconds: 'Co ile',
+    most: 'Najwyżej ile w okolicy',
+    range: 'Zasięg liczenia (hexy)',
+    rangeNote:
+      'Zwierzęta wędrują od legowiska: przy małym zasięgu legowisko ich nie widzi i dokłada za dużo.',
+    shared: 'Dwa legowiska jednego gatunku bliżej niż dwa zasięgi dzielą jeden limit.',
+    dense: 'W gęstym lesie zwierzęta pasą się dalej, więc limit może się przekroczyć o jedno albo dwa.',
+    full: 'Legowisko pełne',
+    spawn: 'Legowisko',
+    area: 'Okolica legowiska',
+    parts: { point: 'gdzie się pojawiają', species: 'jakie zwierzęta' },
   },
 } as const satisfies EditorMessages['rules']['recipes'];

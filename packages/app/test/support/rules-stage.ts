@@ -33,6 +33,7 @@ export const NO_CHOICES: ContentChoices = {
   weapons: [],
   arming: () => [],
   species: [],
+  wildSpecies: [],
   jobs: [],
   ages: [],
   vehicles: [],

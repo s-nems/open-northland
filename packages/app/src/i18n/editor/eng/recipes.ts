@@ -70,6 +70,7 @@ export const recipes = {
     passage: 'Open a path',
     subMap: 'Into a sub-map and back',
     chest: 'Chest with its own reward',
+    lair: 'Animal lair',
   },
   notes: {
     opening: 'The player starts with a briefing and sees the main objective in the mission book.',
@@ -93,6 +94,7 @@ export const recipes = {
     passage: 'Objects vanish from the map or turn into others and open a way.',
     subMap: 'Someone enters a sub-map and comes back by its exit.',
     chest: 'Opening a chest gives what you choose.',
+    lair: 'A wild animal appears every so often, until the area holds as many as you choose.',
   },
   trigger: {
     title: 'When',
@@ -561,5 +563,20 @@ export const recipes = {
     rule: 'Chest opened',
     pageLabel: 'Chest opened',
     parts: { chest: 'chest', player: 'who gets it' },
+  },
+  lair: {
+    point: 'Where they appear',
+    pointProposed: 'Lair',
+    species: 'Which animals',
+    seconds: 'Every',
+    most: 'At most how many around',
+    range: 'Counting range (hexes)',
+    rangeNote: 'The animals roam from the lair: with a small range it loses sight of them and adds too many.',
+    shared: 'Two lairs of one species closer than two ranges share one limit.',
+    dense: 'In dense forest the animals graze further, so the limit may be passed by one or two.',
+    full: 'Lair full',
+    spawn: 'Lair',
+    area: 'Lair area',
+    parts: { point: 'where they appear', species: 'which animals' },
   },
 } as const;

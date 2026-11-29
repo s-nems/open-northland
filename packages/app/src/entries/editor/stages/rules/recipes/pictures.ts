@@ -22,6 +22,7 @@ const PICTURES: Readonly<Record<RecipeId, readonly [keyof typeof GLYPH, keyof ty
   passage: ['gate', 'road'],
   subMap: ['map', 'go'],
   chest: ['chest', 'star'],
+  lair: ['heart', 'replay'],
 };
 
 /** A recipe's picture, drawn by the editor rather than painted: a strip of land

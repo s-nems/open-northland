@@ -14,6 +14,7 @@ import { createDefeatForm } from './defeat.js';
 import type { RecipeContext } from './fields.js';
 import { createDefeatedForm, createKilledForm, createMessageForm } from './follow-ups.js';
 import { createJoinsForm } from './joins.js';
+import { createLairForm } from './lair.js';
 import { createMeetingForm } from './meeting.js';
 import { createObjectiveForm } from './objective.js';
 import { createOpeningForm } from './opening.js';
@@ -53,6 +54,7 @@ const FORMS: Readonly<Record<RecipeId, (ctx: RecipeContext) => RecipeView>> = {
   passage: createPassageForm,
   subMap: createSubMapForm,
   chest: createChestForm,
+  lair: createLairForm,
 };
 
 export interface RecipePanelDeps {

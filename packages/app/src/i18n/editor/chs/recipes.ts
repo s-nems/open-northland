@@ -69,6 +69,7 @@ export const recipes = {
     passage: '打开通道',
     subMap: 'Into a sub-map and back',
     chest: 'Chest with its own reward',
+    lair: 'Animal lair',
   },
   notes: {
     opening: '玩家以一页简报开局，并在任务之书中看到主要目标。',
@@ -92,6 +93,7 @@ export const recipes = {
     passage: 'Objects vanish from the map or turn into others and open a way.',
     subMap: 'Someone enters a sub-map and comes back by its exit.',
     chest: 'Opening a chest gives what you choose.',
+    lair: 'A wild animal appears every so often, until the area holds as many as you choose.',
   },
   trigger: {
     title: '何时',
@@ -625,6 +627,24 @@ export const recipes = {
     parts: {
       chest: 'chest',
       player: 'who gets it',
+    },
+  },
+  lair: {
+    point: '出现地点',
+    pointProposed: 'Lair',
+    species: 'Which animals',
+    seconds: 'Every',
+    most: 'At most how many around',
+    range: 'Counting range (hexes)',
+    rangeNote: 'The animals roam from the lair: with a small range it loses sight of them and adds too many.',
+    shared: 'Two lairs of one species closer than two ranges share one limit.',
+    dense: 'In dense forest the animals graze further, so the limit may be passed by one or two.',
+    full: 'Lair full',
+    spawn: 'Lair',
+    area: 'Lair area',
+    parts: {
+      point: '出现地点',
+      species: 'which animals',
     },
   },
 } as const satisfies EditorMessages['rules']['recipes'];

@@ -69,6 +69,8 @@ export interface ContentChoices {
   arming(job: string): readonly ArmingChoice[];
   /** The tribes of the animals. */
   readonly species: readonly ContentChoice[];
+  /** The tribes of the animals nobody claims as livestock. */
+  readonly wildSpecies: readonly ContentChoice[];
   /** Every job but an animal's age. */
   readonly jobs: readonly ContentChoice[];
   /** The jobs an animal takes for its age. */
@@ -127,6 +129,9 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
   const cart = (vehicle: (typeof vehicles)[number]) =>
     !systems.isShipVehicle(vehicle) && !systems.isSiegeVehicle(vehicle);
   const animalTribes = new Set(content.animals.map((animal) => animal.tribeType));
+  const livestock = new Set(
+    content.animals.filter((animal) => animal.catchable).map((animal) => animal.tribeType),
+  );
   const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
   const logicTypes = new Map(content.landscape.map((type) => [type.typeId, type]));
   // The clips each sound id plays, as the game's sound bank binds them.
@@ -186,6 +191,12 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
     species: choices(
       'tribe',
       content.tribes.filter((tribe) => animalTribes.has(tribe.typeId)).map((tribe) => tribe.id),
+    ),
+    wildSpecies: choices(
+      'tribe',
+      content.tribes
+        .filter((tribe) => animalTribes.has(tribe.typeId) && !livestock.has(tribe.typeId))
+        .map((tribe) => tribe.id),
     ),
     jobs: choices('job', [
       ...new Set(content.jobs.map((job) => job.id).filter((slug) => !ANIMAL_AGES.includes(slug))),
