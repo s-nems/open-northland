@@ -8,7 +8,7 @@ export const addons = {
   listLabel: 'Mechaniken',
   stateOn: 'an',
   stateOff: 'aus',
-  lockedState: 'locked',
+  lockedState: 'gesperrt',
   siegeState: 'an · Angriffe: {count}',
   gearState: 'an · Lieferungen: {count}',
   heroesState: 'an · Figuren: {count}',
@@ -84,7 +84,7 @@ export const addons = {
   },
   siege: {
     frozen:
-      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
+      'Die Belagerung wird umgebaut. Vorerst lässt sie sich weder einschalten noch ändern, damit Karten nach dem Umbau nicht kaputtgehen. Eine Karte, die schon eine hat, behält sie unverändert.',
     needsSeats:
       'Eine Belagerung braucht mindestens drei Spieler: den der Festung, ein Angriffsziel und den Angreifer, der es angreift. Füge sie im Arbeitsschritt Spieler hinzu.',
     timelineLabel: 'Angriffe in der ersten Stunde: {times}',

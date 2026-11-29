@@ -7,7 +7,7 @@ export const addons = {
   listLabel: '機制',
   stateOn: '已開啟',
   stateOff: '已關閉',
-  lockedState: 'locked',
+  lockedState: '已鎖定',
   siegeState: '已開啟 · 進攻：{count}',
   gearState: '已開啟 · 補給：{count}',
   heroesState: '已開啟 · 人物：{count}',
@@ -76,7 +76,7 @@ export const addons = {
   },
   siege: {
     frozen:
-      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
+      '圍城正在重做。目前無法開啟或修改，以免地圖在改動後損壞。已有圍城的地圖會原樣保留。',
     needsSeats: '圍城至少需要三名玩家：要塞的玩家、一個進攻目標和進攻它的進攻者。請在「玩家」階段新增。',
     timelineLabel: '第一個小時內的進攻：{times}',
     timelineNone: '第一個小時內沒有進攻。',

@@ -7,7 +7,7 @@ export const addons = {
   listLabel: 'Meccaniche',
   stateOn: 'attiva',
   stateOff: 'disattivata',
-  lockedState: 'locked',
+  lockedState: 'bloccato',
   siegeState: 'attiva · attacchi: {count}',
   gearState: 'attiva · forniture: {count}',
   heroesState: 'attiva · personaggi: {count}',
@@ -88,7 +88,7 @@ export const addons = {
   },
   siege: {
     frozen:
-      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
+      'L’assedio è in rifacimento. Per ora non si può attivare né modificare, così le mappe non si rompono dopo il cambiamento. Una mappa che lo ha già lo conserva invariato.',
     needsSeats:
       "L'assedio richiede almeno tre giocatori: quello della fortezza, un bersaglio e l'assalitore che lo attacca. Aggiungili nella fase Giocatori.",
     timelineLabel: 'Attacchi nella prima ora: {times}',

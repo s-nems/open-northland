@@ -7,7 +7,7 @@ export const addons = {
   listLabel: 'Механики',
   stateOn: 'включено',
   stateOff: 'выключено',
-  lockedState: 'locked',
+  lockedState: 'заблокировано',
   siegeState: 'включено · атак: {count}',
   gearState: 'включено · поставок: {count}',
   heroesState: 'включено · персонажей: {count}',
@@ -80,7 +80,7 @@ export const addons = {
   },
   siege: {
     frozen:
-      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
+      'Осада переделывается. Пока её нельзя ни включить, ни изменить, чтобы карты не сломались после изменений. Карта, в которой она уже есть, сохраняет её без изменений.',
     needsSeats:
       'Для осады нужны хотя бы три игрока: игрок крепости, цель атаки и нападающий, который её атакует. Добавьте их на этапе «Игроки».',
     timelineLabel: 'Атаки за первый час: {times}',
