@@ -45,6 +45,7 @@ import { button, element, setHidden, write } from '../../../../../hud/dom/parts/
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
 import { nodeBounds } from '../../../../../view/picking.js';
+import { createFlash } from '../../../shell/flash.js';
 import { createNote } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../../rules/addons/choices.js';
@@ -165,6 +166,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const panes = { computer: pane('computer'), conditions: pane('conditions'), tasks: pane('tasks') };
   let open: PlanTab = 'computer';
   const openPane = (): HTMLElement => panes[open];
+  /** Outlines the line a jump from afar lands on, so a mouse user sees it while it was in view. */
+  const lit = createFlash();
   /** The first node of the plan `selector` finds, on any tab. */
   const find = (selector: string): HTMLElement | null => {
     for (const tab of PLAN_TABS) {
@@ -394,7 +397,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   // ---------- a line's links ----------
   /** Go to line `at` of `list`, named `label`, leaving the trail back to control `from`, `fromName`. */
   const goTo = (list: LineList, at: number, label: string, from: string, fromName: string): void => {
-    focusLine(list, at);
+    lit.show(focusLine(list, at));
     deps.trail(label, {
       label: formatMessage(words.shell.trailBack, { stage: fromName }),
       run: () => {
@@ -622,26 +625,31 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     control.scrollIntoView({ block: 'nearest' });
     return true;
   }
-  function focusLine(list: LineList, at: number, unfilledFirst = false): void {
-    focusLineKey(lineKey(list, at, 'line'), unfilledFirst);
+  function focusLine(list: LineList, at: number, unfilledFirst = false): HTMLElement | null {
+    return focusLineKey(lineKey(list, at, 'line'), unfilledFirst);
   }
   /** Open the tab of the line of `key` and put the keyboard on its first control, or with
-   *  `unfilledFirst` on the first slot it has yet to fill; whether the plan shows the line. */
-  function focusLineKey(key: string, unfilledFirst = false): boolean {
+   *  `unfilledFirst` on the first slot it has yet to fill; the line, null while the plan lacks it. */
+  function focusLineKey(key: string, unfilledFirst = false): HTMLElement | null {
     const line = find(`[data-line="${CSS.escape(key)}"]`);
     const first =
       (unfilledFirst ? line?.querySelector<HTMLElement>('[data-focus][data-empty]') : null) ??
       line?.querySelector<HTMLElement>('[data-focus]');
-    if (line === null || first === null || first === undefined) return false;
+    if (line === null || first === null || first === undefined) return null;
     reveal(line);
     first.focus({ preventScroll: true });
     line.scrollIntoView({ block: 'nearest' });
-    return true;
+    return line;
   }
+  /** Land on the field `path` names, coming from afar, and outline its line, or the control outside a
+   *  line, for a moment. */
   function focusPath(path: readonly (string | number)[]): void {
     const [list, index] = path;
-    if (!focusControl(pathKey(path)) && typeof index === 'number')
-      focusLine(list === 'tasks' ? 'actions' : 'conditions', index);
+    if (focusControl(pathKey(path))) {
+      const landed = document.activeElement;
+      lit.show(landed instanceof HTMLElement ? (landed.closest<HTMLElement>('[data-line]') ?? landed) : null);
+    } else if (typeof index === 'number')
+      lit.show(focusLine(list === 'tasks' ? 'actions' : 'conditions', index));
   }
 
   /** The places the plan names, drawn on the map with their names. */
@@ -715,7 +723,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     seat: () => shown,
     refresh,
     focus(key) {
-      if (focusControl(key) || focusLineKey(key)) return;
+      if (focusControl(key) || focusLineKey(key) !== null) return;
       // A line an undo took away leaves the keyboard on its list's add button.
       const [list] = key.split(':');
       const add = list === 'conditions' ? KEYS.addCondition : list === 'actions' ? KEYS.addTask : null;
@@ -736,6 +744,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       deps.marks.showTab({ kind: 'none' });
     },
     dispose() {
+      lit.dispose();
       slots.dispose();
       adding?.dispose();
       listing?.dispose();
