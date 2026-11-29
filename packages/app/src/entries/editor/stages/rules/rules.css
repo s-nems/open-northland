@@ -120,17 +120,17 @@
 .on-hud .editor-rules__tools {
   display: flex;
   flex-shrink: 0;
-  flex-wrap: wrap;
   gap: 4px;
   padding: 6px 12px 4px;
 }
-/* The search's least width, an editor design value: its short placeholder whole, the four buttons beside
-   it at 1366 px in most languages. */
+/* The bar stays one row: the search gives way down to its least width, an editor design value that
+   still shows a few typed letters, and the list's least width holds the buttons beside it. */
 .on-hud .editor-rules__tools {
-  --editor-rules-search-min: 150px;
+  --editor-rules-search-wish: 150px;
+  --editor-rules-search-min: 72px;
 }
 .on-hud .editor-rules__search {
-  flex: 1 1 var(--editor-rules-search-min);
+  flex: 1 1 var(--editor-rules-search-wish);
   min-width: var(--editor-rules-search-min);
   min-height: var(--editor-min-target);
   padding-block: 0;
