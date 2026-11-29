@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   type Command,
   cellAnchorNode,
@@ -84,7 +85,7 @@ function build(sim: Simulation): void {
   sim.world.mut(bait, Health).hitpoints = ENDURANCE;
   for (const passive of [dummy, doomed, bait]) {
     sim.world.mut(passive, Stance).mode = systems.MILITARY_MODE.IGNORE;
-    components.setMissionBehaviour(sim.world, passive, components.MISSION_BEHAVIOUR.PASSIVE, true);
+    components.setMissionBehaviour(sim.world, passive, MISSION_BEHAVIOUR.PASSIVE, true);
   }
   const frostedWalker = spawnSettlerAtNode(
     sim,
