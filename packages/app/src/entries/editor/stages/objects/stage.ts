@@ -264,22 +264,34 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let chosenByHand = false;
   /** Which of a preset's variants single placing shows, counted round the ones a node offers. */
   let variant = 0;
-  /** The owner of a wall or a gate, null for „niczyje”, and of a unit. */
+  /** The owner of a wall or a gate, null for „niczyje”, of a unit, and of a herd, null for wild. */
   let owner: number | null = null;
   let unitOwner: number | null = null;
+  let herdOwner: number | null = null;
+  // A closed player is not in the match, so a unit or a herd given to one would vanish from the view at once.
+  const openSeats = (): number[] =>
+    scope.script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat]));
+  /** The owner a herd is placed for: the one chosen while the match holds it, else wild. */
+  const herdOwnerNow = (): number | null =>
+    herdOwner !== null && openSeats().includes(herdOwner) ? herdOwner : null;
   /** The owner a unit is placed for: the one chosen while the map lists it, else the lowest player. */
   const unitOwnerNow = (): number | null => {
-    // A closed player is not in the match, so a unit given to one would vanish from the view at once.
-    const seats = scope.script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat]));
+    const seats = openSeats();
     return unitOwner !== null && seats.includes(unitOwner)
       ? unitOwner
       : seats.length === 0
         ? null
         : Math.min(...seats);
   };
-  /** The owner a placement of `entry` takes: a wall's, a unit's, none for the other kinds. */
+  /** The owner a placement of `entry` takes: a wall's, a unit's, a herd's, none for the other kinds. */
   const ownerFor = (entry: CatalogueEntry): number | null =>
-    entry.thing === 'owned' ? unitOwnerNow() : ownable(entry) ? owner : null;
+    entry.thing === 'owned'
+      ? unitOwnerNow()
+      : entry.thing === 'herd'
+        ? herdOwnerNow()
+        : ownable(entry)
+          ? owner
+          : null;
   let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
   /** The number last chosen for each kind: a landscape kind's level, a herd's size, a shoal's fish. */
   const levels = new Map<CatalogueEntry, number>();
@@ -355,7 +367,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (chosen.thing === 'owned') {
         unitOwner = next;
         followOwner();
-      } else owner = next;
+      } else if (chosen.thing === 'herd') herdOwner = next;
+      else owner = next;
       show();
     },
     starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
@@ -452,7 +465,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } =>
     choice.thing === 'preset'
       ? presetBrush(choice, words, kinds)
-      : kindBrush(choice, levelOf(choice), words, fishing);
+      : kindBrush(choice, levelOf(choice), ownerFor(choice), words, fishing);
   /** The brush of the choice; one placed singly only never brushes, so it stands for none. */
   let brush: BrushSource = fishing;
   const scatter = createScatterBlock({
@@ -676,6 +689,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (taken.thing === 'shoal') keepLevel(entry, taken.count);
       if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
       if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;
+      if (taken.thing === 'herd') herdOwner = taken.owner;
       if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
       if (taken.thing === 'owned' && entry.thing === 'owned') ownedUnits.placingKit.take(entry, taken.kit);
       chosenByHand = true;

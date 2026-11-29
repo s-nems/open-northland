@@ -60,6 +60,13 @@ describe('placing a herd', () => {
     expect(history.nextUndo).toBeNull();
   });
 
+  it('places a herd that belongs to a player from the start', () => {
+    const model = opened();
+    const owned = deers([{ hx: 20, hy: 20 }]).map((animal) => ({ ...animal, seat: 1 }));
+    expect(placeAnimals(model, createHistory(), null, owned, STEP)).toBeNull();
+    expect(model.main.script.units.find((unit) => unit.kind === 'animal')?.seat).toBe(1);
+  });
+
   it('spreads a herd a cell apart over nodes an animal can walk and no unit stands on', () => {
     const model = opened();
     const { terrain, script } = model.main;

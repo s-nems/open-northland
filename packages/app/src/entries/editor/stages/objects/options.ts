@@ -69,7 +69,7 @@ interface LevelChoice {
 }
 
 /**
- * The options of „Postaw”: „Właściciel” for a kind that can have one, with „niczyje”
+ * The options of „Postaw”: „Właściciel” for a kind that can have one, with „niczyje” („dzikie” for a herd)
  * and one chip per player on the player's colour; the object level under its own word for a kind with
  * more than one, a chest's contents by reward with a search, and what an empty chest means;
  * a herd's size and a shoal's fish, typed. The properties of a selected object show the same fields.
@@ -228,21 +228,26 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       if (entry.thing === 'herd') herd.field.show(level);
       if (entry.thing === 'shoal') shoal.field.show(level);
       const unit = entry.thing === 'owned';
-      const ownable = (entry.thing === 'landscape' && entry.kind.ownable) || unit;
+      const animals = entry.thing === 'herd';
+      const ownable = (entry.thing === 'landscape' && entry.kind.ownable) || unit || animals;
       setHidden(ownerRow, !ownable);
       if (ownable) {
         // A unit always has an owner, never a closed player, which the match leaves out; a wall or a gate
-        // may stay „niczyje”.
-        const owners = deps.owners().filter((owner) => !unit || !owner.closed);
+        // may stay „niczyje”, and a herd wild.
+        const owners = deps.owners().filter((owner) => !(unit || animals) || !owner.closed);
         const choices: readonly (OwnerChoice | null)[] = unit ? owners : [null, ...owners];
         ownerChips = choices.map((choice) => {
           const control = chip(choice?.seat ?? null);
           paintChip(control, choice);
+          if (choice === null && animals) {
+            write(control, words.options.wildAnimal);
+            setTip(control, words.options.wildAnimalTip);
+          }
           setAttribute(control, 'aria-checked', String((choice?.seat ?? null) === owner));
           return control;
         });
         setChildren(chips, ownerChips);
-        setHidden(noPlayers, owners.length > 0 || unit);
+        setHidden(noPlayers, owners.length > 0 || unit || animals);
         setChildren(starts, unit ? startLines(owners, owner) : []);
         roving.rest();
       }

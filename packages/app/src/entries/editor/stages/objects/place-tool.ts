@@ -48,7 +48,7 @@ import type { PersonKit } from './owned/placing-kit.js';
 import { squadPlanner } from './owned/squad.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
- *  or an animal's species. */
+ *  or an animal's species and owner, null for wild. */
 export type Taken =
   | {
       readonly thing: 'landscape';
@@ -57,7 +57,7 @@ export type Taken =
       readonly owner: number | null;
     }
   | { readonly thing: 'shoal'; readonly count: number }
-  | { readonly thing: 'herd'; readonly species: string }
+  | { readonly thing: 'herd'; readonly species: string; readonly owner: number | null }
   | {
       readonly thing: 'owned';
       readonly kind: OwnedEntry['kind'];
@@ -692,7 +692,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           model,
           deps.history,
           null,
-          nodes.map((node) => ({ ...node, species: entry.species })),
+          nodes.map((node) => ({ ...node, species: entry.species, seat: placing.owner ?? undefined })),
           { name, stage: 'objects' },
         ) === null;
       // A species the world shown has no animal of shows as marks until the world built next has it.
@@ -759,7 +759,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       (unit) => unit.kind === 'animal' && unit.hx === at.col && unit.hy === at.row,
     );
     if (animal?.kind === 'animal') {
-      deps.took({ thing: 'herd', species: animal.species });
+      deps.took({
+        thing: 'herd',
+        species: animal.species,
+        owner: animal.seat === 'wild' ? null : animal.seat,
+      });
       return;
     }
     const owned = deps.ownedAt(at.col, at.row);

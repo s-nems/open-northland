@@ -207,6 +207,7 @@ async function openedStage(
           thing: 'herd',
           species: 'deers',
           label: 'Jeleń',
+          livestock: false,
           search: { name: ['jeleń'], graphic: [], category: [] },
         },
       ],

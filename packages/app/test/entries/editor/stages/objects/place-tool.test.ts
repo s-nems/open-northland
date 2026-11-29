@@ -62,7 +62,13 @@ const CLICK = { alt: false, clientX: 0, clientY: 0 };
 const ALT_CLICK = { ...CLICK, alt: true };
 
 const SEARCH = { name: [], graphic: [], category: [] };
-const DEER: CatalogueEntry = { thing: 'herd', species: 'deers', label: 'Jeleń', search: SEARCH };
+const DEER: CatalogueEntry = {
+  thing: 'herd',
+  species: 'deers',
+  label: 'Jeleń',
+  livestock: false,
+  search: SEARCH,
+};
 const SHOAL: CatalogueEntry = { thing: 'shoal', label: 'Ławica ryb', search: SEARCH };
 /** No settler walks node column 5 of the fixture, its water, nor the land node (2, 3). */
 const UNWALKED_COLUMN = 5;
@@ -280,8 +286,17 @@ describe('the place tool', () => {
     pick.picked(FREE_NODE, 0, ALT_CLICK);
     expect(seen.took).toEqual([
       { thing: 'shoal', count: 4 },
-      { thing: 'herd', species: 'deers' },
+      { thing: 'herd', species: 'deers', owner: null },
     ]);
+  });
+
+  it("places a herd as the chosen player's and takes that owner back with Alt + click", async () => {
+    const { model, pick, seen } = await armedTool({ entry: DEER, level: 2, owner: 1 });
+    pick.picked(FREE_NODE, 0, CLICK);
+    const deer = model.main.script.units.filter((unit) => unit.kind === 'animal');
+    expect(deer.map((unit) => unit.seat)).toEqual([1, 1]);
+    pick.picked(FREE_NODE, 0, ALT_CLICK);
+    expect(seen.took).toEqual([{ thing: 'herd', species: 'deers', owner: 1 }]);
   });
 
   it('says at the pointer and after placing how many of a herd fit where fewer do', async () => {

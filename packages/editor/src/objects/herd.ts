@@ -3,6 +3,7 @@ import {
   type GroundTable,
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
+  type Seat,
   type SubMapId,
 } from '@open-northland/data/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
@@ -99,13 +100,14 @@ export function herdNodes(
   return herd.map((spot) => spot.node);
 }
 
-/** One wild animal to place: its species and its node. */
+/** One animal to place: its species, its node and the player it belongs to, wild where absent. */
 export interface PlacedAnimal extends LatticeNode {
   readonly species: string;
+  readonly seat?: Seat | undefined;
 }
 
 /**
- * Place each of `animals` on the main map or sub-map `subMap` as a wild unit of its own with a new id, all
+ * Place each of `animals` on the main map or sub-map `subMap` as a unit of its own with a new id, all
  * as one undo step named by `step`; or say why none is placed. The step's change is recorded in
  * `history`.
  */
@@ -125,9 +127,9 @@ export function placeAnimals(
     'u',
     script.units.map((unit) => unit.id),
   );
-  for (const { species, hx, hy } of animals) {
+  for (const { species, hx, hy, seat } of animals) {
     if (id === null) return 'noFreeId';
-    units.push({ id, kind: 'animal', hx, hy, seat: 'wild', species });
+    units.push({ id, kind: 'animal', hx, hy, seat: seat ?? 'wild', species });
     id = freeId('u', [id]);
   }
   commitDocumentEdit(model, history, {

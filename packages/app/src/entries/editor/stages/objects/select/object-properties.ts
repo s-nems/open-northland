@@ -16,7 +16,7 @@ import { compareLabels, formatMessage } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
 import type { ShowPlace } from '../../../shell/show-on-map.js';
-import type { LandscapeEntry, ShoalEntry } from '../catalogue.js';
+import type { HerdEntry, LandscapeEntry, ShoalEntry } from '../catalogue.js';
 import type { ChestRewardName } from '../chest-choices.js';
 import {
   createInspectorFrame,
@@ -31,6 +31,7 @@ import { positionRow } from '../inspector/position-row.js';
 import { familyOf } from '../names.js';
 import { createPlaceOptions, type OwnerChoice } from '../options.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
+import { animalOwnerRow } from './animal-owner.js';
 import { createChestRules } from './chest-rules.js';
 import type { Thing } from './hit.js';
 import type { RuleLinks } from './rule-links.js';
@@ -50,9 +51,11 @@ export interface ObjectPropertiesDeps {
   /** The catalogue's landscape kinds, and its shoal. */
   readonly landscape: readonly LandscapeEntry[];
   readonly shoal: ShoalEntry | null;
+  /** The catalogue's animal species by slug. */
+  readonly herds: ReadonlyMap<string, HerdEntry>;
   /** The game's name of an animal species by its slug. */
   readonly speciesLabel: (species: string) => string;
-  /** The players a wall or a gate may belong to. */
+  /** The players a wall, a gate or an animal may belong to. */
   readonly owners: () => readonly OwnerChoice[];
   /** What a chest of `kind` with contents type `contents` hands out, null for nothing. */
   readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
@@ -93,6 +96,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
   root.append(frame.element);
   const byName = new Map(deps.landscape.map((entry) => [entry.kind.name, entry]));
   const animalBehaviour = animalBehaviourSection({ words, model, scope, history: deps.history });
+  const animalOwner = animalOwnerRow(deps);
   const chestRules = createChestRules({ words, model, scope, history: deps.history, links: deps.links });
   /** What the last edit of a control said beside it, until the next edit. */
   const notices = new Map<string, string>();
@@ -235,7 +239,11 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
           ...(owner === undefined ? {} : { owner }),
           paint: (image) => deps.pictures.animal(image, unit.species),
         }),
-        [basics([position(thing, unit)]), animalBehaviour([unit]), deps.links.of(unit)],
+        [
+          basics([animalOwner([unit], words.objects.options.owner), position(thing, unit)]),
+          animalBehaviour([unit]),
+          deps.links.of(unit),
+        ],
       );
     }
     const at = nodeOf(thing.node);

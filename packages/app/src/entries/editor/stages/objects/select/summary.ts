@@ -12,6 +12,7 @@ import { element, setHidden, setTip, write } from '../../../../../hud/dom/parts/
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
+import type { HerdEntry } from '../catalogue.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import {
   createInspectorFrame,
@@ -25,6 +26,7 @@ import {
 import type { OwnerChoice } from '../options.js';
 import type { Person } from '../owned/equipment.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
+import { animalOwnerSection } from './animal-owner.js';
 import type { RuleLinks } from './rule-links.js';
 
 /** The key of the chips of „Właściciel wszystkich”, which the keyboard finds again once they are drawn
@@ -45,8 +47,10 @@ export interface SelectionSummaryDeps {
   readonly landscapeLabel: (name: string) => string;
   readonly speciesLabel: (species: string) => string;
   readonly unitLabel: (unit: OwnedUnit) => string;
-  /** The players a wall, a gate or a unit may belong to. */
+  /** The players a wall, a gate, a unit or an animal may belong to. */
   readonly owners: () => readonly OwnerChoice[];
+  /** The catalogue's animal species by slug. */
+  readonly herds: ReadonlyMap<string, HerdEntry>;
   /** The sections of the selected people, each edit of which changes all of them at once. */
   readonly people: (people: readonly Person[]) => readonly SectionView[];
   readonly links: RuleLinks;
@@ -78,6 +82,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
   root.append(frame.element);
   const ownerChips = createOwnerChips(words.objects, own.ownerAll, OWNER_KEY);
   const animalBehaviour = animalBehaviourSection({ words, model, scope, history: deps.history });
+  const animalOwner = animalOwnerSection(deps);
 
   /** Each kind's name and how many of it the set holds, the most first. */
   const kindCounts = (set: ObjectSet): [string, number][] => {
@@ -190,6 +195,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       const key = focusedKey(root);
       const units = scope.script.units.filter((unit) => set.units.has(unit.id) && unit.kind !== 'signpost');
       const people = units.filter((unit): unit is Person => unit.kind === 'person');
+      const animals = units.filter((unit) => unit.kind === 'animal');
       const common = ownable(scope, set, deps.kinds) ? commonOwner(set) : undefined;
       const owner =
         common === undefined || common === null
@@ -207,8 +213,9 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
           [
             kindsSection(kinds),
             ownerSection(set),
+            animalOwner(animals, animals.length === count ? own.ownerAll : own.ownerAnimals),
             ...deps.people(people),
-            animalBehaviour(units.filter((unit) => unit.kind === 'animal')),
+            animalBehaviour(animals),
             deps.links.groupsOf(units),
           ],
           deps.folds,

@@ -630,6 +630,11 @@ export const objects = {
     herdSizeRefused: '獸群有 {least} 到 {most} 隻動物。',
     shoalFishTip: '魚群中魚的數量，{least} 到 {most} 條。',
     shoalFishRefused: '魚群有 {least} 到 {most} 條魚。',
+    wildAnimal: 'wild',
+    wildAnimalTip: 'Wild: it belongs to no player.',
+    ownedLivestock:
+      'Belongs to the player: his breeder takes it in, and until then it grazes by his buildings. An enemy scout can steal it.',
+    ownedBeast: 'Belongs to the player: hunters leave it alone, and if it can fight, it fights his enemies.',
   },
   refusals: {
     outsideMap: '在地圖外',
@@ -995,6 +1000,7 @@ export const objects = {
       },
     },
     ownerAll: '全部物件的擁有者',
+    ownerAnimals: 'Owner of the animals',
     crewSet:
       '選取的內容裡有載具的乘員。遊戲只讓載具擁有者的人乘坐載具：更換擁有者後，其他玩家的人會離開載具。',
     kinds: {
@@ -1098,5 +1104,6 @@ export const objects = {
     scale: 'size of people ({count})',
     behaviour: 'behaviour of people ({count})',
     animalBehaviour: 'behaviour of animals ({count})',
+    animalOwner: 'owner of animals ({count})',
   },
 } as const satisfies EditorMessages['objects'];

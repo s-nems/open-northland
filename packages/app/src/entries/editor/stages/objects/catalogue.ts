@@ -76,13 +76,15 @@ export interface LandscapeEntry {
   readonly search: SearchWords;
 }
 
-/** An animal species, which „Postaw” places as a herd of wild animals. */
+/** An animal species, which „Postaw” places as a herd, wild or a player's. */
 export interface HerdEntry {
   readonly thing: 'herd';
   /** The species' IR slug, which an animal unit names. */
   readonly species: string;
   /** The game's name of the species. */
   readonly label: string;
+  /** Whether it is livestock, which a player's breeder keeps; another species a player owns only fights. */
+  readonly livestock: boolean;
   readonly search: SearchWords;
 }
 
@@ -405,6 +407,7 @@ export function unitEntries(
       thing: 'herd',
       species,
       label,
+      livestock: animal.catchable,
       search: { name: textWords(label), graphic: textWords(species), category: categoryWords('animals') },
     });
   }

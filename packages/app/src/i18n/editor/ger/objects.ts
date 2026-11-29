@@ -659,6 +659,11 @@ export const objects = {
     herdSizeRefused: 'Eine Herde hat {least} bis {most} Tiere.',
     shoalFishTip: 'Wie viele Fische der Schwarm hat, {least} bis {most}.',
     shoalFishRefused: 'Ein Schwarm hat {least} bis {most} Fische.',
+    wildAnimal: 'wild',
+    wildAnimalTip: 'Wild: it belongs to no player.',
+    ownedLivestock:
+      'Belongs to the player: his breeder takes it in, and until then it grazes by his buildings. An enemy scout can steal it.',
+    ownedBeast: 'Belongs to the player: hunters leave it alone, and if it can fight, it fights his enemies.',
   },
   refusals: {
     outsideMap: 'außerhalb der Karte',
@@ -1034,6 +1039,7 @@ export const objects = {
       },
     },
     ownerAll: 'Besitzer aller',
+    ownerAnimals: 'Owner of the animals',
     crewSet:
       'In der Auswahl ist die Besatzung eines Fahrzeugs. Das Spiel setzt in ein Fahrzeug nur Menschen seines Besitzers: nach einem Besitzerwechsel verlässt ein Mensch eines anderen Spielers die Besatzung.',
     kinds: {
@@ -1143,5 +1149,6 @@ export const objects = {
     scale: 'size of people ({count})',
     behaviour: 'behaviour of people ({count})',
     animalBehaviour: 'behaviour of animals ({count})',
+    animalOwner: 'owner of animals ({count})',
   },
 } as const satisfies EditorMessages['objects'];

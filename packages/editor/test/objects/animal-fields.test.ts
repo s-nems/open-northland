@@ -1,7 +1,12 @@
 import { ANIMAL_FLAG } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { setAnimalFlag, sharedAnimalFlag } from '../../src/objects/animal-fields.js';
+import {
+  setAnimalFlag,
+  setAnimalOwner,
+  sharedAnimalFlag,
+  sharedAnimalOwner,
+} from '../../src/objects/animal-fields.js';
 import { playersScript } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -32,5 +37,15 @@ describe('animal fields', () => {
     expect(setAnimalFlag(sterile, both, ANIMAL_FLAG.NEVER_BREEDS, true)).toBe(sterile);
     const back = setAnimalFlag(sterile, both, ANIMAL_FLAG.NEVER_BREEDS, false);
     expect(animals(back)[0]).toEqual(BEAR);
+  });
+
+  it('gives the selected animals to a player and back to the wild, leaving the others', () => {
+    const script: ScriptDocument = { ...playersScript(), units: [BEAR, { ...BEAR, id: 'u2' }] };
+    const first = new Set(['u1']) as ReadonlySet<Unit['id']>;
+    const given = setAnimalOwner(script, first, 1);
+    expect(animals(given).map((animal) => animal.seat)).toEqual([1, 'wild']);
+    expect(sharedAnimalOwner(animals(given))).toEqual({ kind: 'mixed' });
+    expect(setAnimalOwner(given, first, 1)).toBe(given);
+    expect(animals(setAnimalOwner(given, first, 'wild'))[0]).toEqual(BEAR);
   });
 });

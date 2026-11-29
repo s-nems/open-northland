@@ -11,6 +11,7 @@ import {
   MAX_DICTIONARY_NAMES,
   MAX_FISH_SWARMS,
   nodeKindsInBox,
+  type Seat,
   type SubMapId,
 } from '@open-northland/data/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
@@ -79,7 +80,13 @@ export type Sown =
       readonly kind: LandscapeKind;
       readonly level: number;
     }
-  | { readonly thing: 'animal'; readonly hx: number; readonly hy: number; readonly species: string }
+  | {
+      readonly thing: 'animal';
+      readonly hx: number;
+      readonly hy: number;
+      readonly species: string;
+      readonly seat?: Seat | undefined;
+    }
   | { readonly thing: 'shoal'; readonly hx: number; readonly hy: number; readonly count: number };
 
 /**
@@ -560,7 +567,7 @@ function herdStamper(
       centres.push({ x, y });
       for (const node of nodes) {
         taken.add(nodeIndex(terrain, node.hx, node.hy));
-        sown.push({ thing: 'animal', ...node, species: part.species });
+        sown.push({ thing: 'animal', ...node, species: part.species, seat: sowing.seat });
       }
       return 1;
     },

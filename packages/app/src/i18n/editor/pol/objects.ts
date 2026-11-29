@@ -646,6 +646,11 @@ export const objects = {
     herdSizeRefused: 'Stado liczy od {least} do {most} zwierząt.',
     shoalFishTip: 'Ile ryb ma ławica, od {least} do {most}.',
     shoalFishRefused: 'Ławica ma od {least} do {most} ryb.',
+    wildAnimal: 'dzikie',
+    wildAnimalTip: 'Dzikie: nie należy do żadnego gracza.',
+    ownedLivestock:
+      'Należy do gracza: przygarnie je jego hodowca, a do tego czasu pasie się przy jego budynkach. Zwiadowca wroga może je ukraść.',
+    ownedBeast: 'Należy do gracza: myśliwi na nie nie polują, a jeśli umie walczyć, walczy z jego wrogami.',
   },
   refusals: {
     outsideMap: 'poza mapą',
@@ -1018,6 +1023,7 @@ export const objects = {
       },
     },
     ownerAll: 'Właściciel wszystkich',
+    ownerAnimals: 'Właściciel zwierząt',
     crewSet:
       'W zaznaczeniu jest załoga wehikułu. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
     kinds: {
@@ -1125,5 +1131,6 @@ export const objects = {
     scale: 'rozmiar ludzi ({count})',
     behaviour: 'zachowanie ludzi ({count})',
     animalBehaviour: 'zachowanie zwierząt ({count})',
+    animalOwner: 'właściciel zwierząt ({count})',
   },
 } as const satisfies EditorMessages['objects'];

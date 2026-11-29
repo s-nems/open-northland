@@ -654,6 +654,11 @@ export const objects = {
     herdSizeRefused: 'В стаде от {least} до {most} животных.',
     shoalFishTip: 'Сколько рыб в косяке, от {least} до {most}.',
     shoalFishRefused: 'В косяке от {least} до {most} рыб.',
+    wildAnimal: 'wild',
+    wildAnimalTip: 'Wild: it belongs to no player.',
+    ownedLivestock:
+      'Belongs to the player: his breeder takes it in, and until then it grazes by his buildings. An enemy scout can steal it.',
+    ownedBeast: 'Belongs to the player: hunters leave it alone, and if it can fight, it fights his enemies.',
   },
   refusals: {
     outsideMap: 'за пределами карты',
@@ -1028,6 +1033,7 @@ export const objects = {
       },
     },
     ownerAll: 'Владелец всех',
+    ownerAnimals: 'Owner of the animals',
     crewSet:
       'В выделении есть экипаж машины. Игра сажает в машину только людей её владельца: после смены владельца человек другого игрока покинет экипаж.',
     kinds: {
@@ -1131,5 +1137,6 @@ export const objects = {
     scale: 'size of people ({count})',
     behaviour: 'behaviour of people ({count})',
     animalBehaviour: 'behaviour of animals ({count})',
+    animalOwner: 'owner of animals ({count})',
   },
 } as const satisfies EditorMessages['objects'];

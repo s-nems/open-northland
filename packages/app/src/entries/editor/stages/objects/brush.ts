@@ -50,13 +50,15 @@ export function presetBrush(
 }
 
 /**
- * The brush of one kind alone, `level` being a herd's size; for the shoal, `fishing`'s. A building, a
+ * The brush of one kind alone, `level` being a herd's size and `owner` its player, wild with null; for the
+ * shoal, `fishing`'s. A building, a
  * person, a vehicle or a signpost and a kind that never stands on land are placed singly only: their
  * reason why instead. A unit stands only where the game's load rules let it, which a sowing does not ask.
  */
 export function kindBrush(
   entry: CatalogueEntry,
   level: number,
+  owner: number | null,
   words: ObjectWords,
   fishing: BrushSource,
 ): BrushSource | { readonly refusal: string } {
@@ -69,9 +71,9 @@ export function kindBrush(
       return fishing;
     case 'herd':
       return {
-        key: `herd:${entry.species}:${level}`,
+        key: `herd:${entry.species}:${level}:${owner ?? 'wild'}`,
         label: entry.label,
-        sowing: herdSowing(entry.species, level),
+        sowing: herdSowing(entry.species, level, owner ?? undefined),
         parts: [entry.label],
         habitat: false,
         grows: false,

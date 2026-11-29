@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data/map-format';
 import type { LandscapeKind, ObjectCategory } from './landscape.js';
 
 /**
@@ -105,6 +106,8 @@ export interface HerdSowing {
   readonly category: 'animals';
   readonly parts: readonly HerdPart[];
   readonly spacing: number;
+  /** The player the herds belong to; wild where absent. */
+  readonly seat?: Seat;
 }
 
 /** What a stroke of fish shoals sows: the cells' width between two shoals at „Gęstość” 3. */
@@ -442,8 +445,8 @@ function alone(
 }
 
 /** The sowing of herds of `species` alone, `size` animals each, as far apart as the preset that sows the
- *  species keeps them, else as game. */
-export function herdSowing(species: string, size: number): HerdSowing {
+ *  species keeps them, else as game; player `seat`'s, wild without one. */
+export function herdSowing(species: string, size: number, seat?: Seat): HerdSowing {
   const preset = SCATTER_PRESETS.find(
     (each) => each.sows === 'herds' && each.parts.some((part) => part.species === species),
   );
@@ -453,5 +456,6 @@ export function herdSowing(species: string, size: number): HerdSowing {
     category: 'animals',
     parts: [{ weight: 1, species, herd: { least: size, most: size } }],
     spacing,
+    ...(seat === undefined ? {} : { seat }),
   };
 }

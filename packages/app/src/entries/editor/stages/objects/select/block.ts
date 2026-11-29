@@ -14,7 +14,13 @@ import {
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { focusFirstKey } from '../../../shell/control-key.js';
-import { type CatalogueEntry, type LandscapeEntry, pictureOf, type ShoalEntry } from '../catalogue.js';
+import {
+  type CatalogueEntry,
+  type HerdEntry,
+  type LandscapeEntry,
+  pictureOf,
+  type ShoalEntry,
+} from '../catalogue.js';
 import type { SectionFolds, SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
@@ -134,6 +140,11 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
     return name === undefined ? null : landscapeLabel(name);
   };
+  const herds = new Map(
+    deps.catalogue.flatMap((entry): [string, HerdEntry][] =>
+      entry.thing === 'herd' ? [[entry.species, entry]] : [],
+    ),
+  );
   const thumbs = createObjectThumbs();
   const objectProperties = createObjectProperties({
     words: deps.words,
@@ -144,6 +155,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     kinds: deps.kinds,
     landscape: deps.catalogue.filter((entry): entry is LandscapeEntry => entry.thing === 'landscape'),
     shoal: deps.catalogue.find((entry): entry is ShoalEntry => entry.thing === 'shoal') ?? null,
+    herds,
     speciesLabel: content.speciesLabel,
     owners: deps.owners,
     chestReward: content.chestReward,
@@ -172,6 +184,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     speciesLabel: content.speciesLabel,
     unitLabel: owned.names.unitName,
     owners: deps.owners,
+    herds,
     people: owned.peopleSections,
     links,
     folds: deps.folds,

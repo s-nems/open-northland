@@ -645,6 +645,11 @@ export const objects = {
     herdSizeRefused: 'A herd has {least} to {most} animals.',
     shoalFishTip: 'How many fish the shoal holds, {least} to {most}.',
     shoalFishRefused: 'A shoal holds {least} to {most} fish.',
+    wildAnimal: 'wild',
+    wildAnimalTip: 'Wild: it belongs to no player.',
+    ownedLivestock:
+      'Belongs to the player: his breeder takes it in, and until then it grazes by his buildings. An enemy scout can steal it.',
+    ownedBeast: 'Belongs to the player: hunters leave it alone, and if it can fight, it fights his enemies.',
   },
   refusals: {
     outsideMap: 'off the map',
@@ -1018,6 +1023,7 @@ export const objects = {
       },
     },
     ownerAll: 'Owner of all',
+    ownerAnimals: 'Owner of the animals',
     crewSet:
       'The selection holds a vehicle crew. The game seats in a vehicle only people of its owner: after an owner change a person of another player leaves the crew.',
     kinds: {
@@ -1125,5 +1131,6 @@ export const objects = {
     scale: 'size of people ({count})',
     behaviour: 'behaviour of people ({count})',
     animalBehaviour: 'behaviour of animals ({count})',
+    animalOwner: 'owner of animals ({count})',
   },
 } as const;
