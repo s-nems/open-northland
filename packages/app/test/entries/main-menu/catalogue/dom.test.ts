@@ -3,6 +3,7 @@ import { catalogBrowseEntry, MAP_TYPE } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLIENT_BUILD } from '../../../../src/build-version.js';
 import { catalogFileUrl, catalogThumbnailUrl } from '../../../../src/content/map-source/index.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,
@@ -341,7 +342,7 @@ it('offers no play of a map of the editor the game will not load, and says why',
         pack: null,
         release: '0.9.0',
         // Found by this build, whose stages a list trusts.
-        build: null,
+        build: CLIENT_BUILD,
         refused: [
           { stage: 'playable', refusals: [{ reason: 'playable.noPersonSeat', params: {} }], omitted: 0 },
         ],
