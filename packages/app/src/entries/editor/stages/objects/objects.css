@@ -356,11 +356,14 @@
   color: var(--ink);
   font-weight: 700;
 }
-/* How many chest contents the search leaves, on a line of its own. */
+/* How many chest contents the search leaves, and what an empty chest means, each on a line of its own. */
 .on-hud .editor-objects__chest-count {
   flex: 1 0 100%;
   color: var(--muted);
   font-size: 12px;
+}
+.on-hud .editor-objects__chest-empty {
+  flex: 1 0 100%;
 }
 /* The parts laid out as flex or grid still leave when hidden. */
 .on-hud

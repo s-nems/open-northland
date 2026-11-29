@@ -317,11 +317,14 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     draw();
   };
   // Only a change that can touch what is selected reads the selection again: a stroke of another tool
-  // over the map costs it nothing while no object of the kind it writes is selected.
+  // over the map costs it nothing while no object of the kind it writes is selected. A change of the
+  // script reaches a selected chest too, whose properties list the rules that wait for it.
   const stopListening = model.listen((change) => {
     if (change.subMap !== scope.subMap) return;
     const touches =
-      (change.kind === 'document' && change.document === 'script' && selection.units.size > 0) ||
+      (change.kind === 'document' &&
+        change.document === 'script' &&
+        selection.units.size + selection.nodes.size > 0) ||
       (change.kind === 'fish' && selection.shoals.size > 0) ||
       (change.kind === 'nodes' && OBJECT_LANES.has(change.lane) && selection.nodes.size > 0) ||
       change.kind === 'terrain';

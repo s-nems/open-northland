@@ -176,6 +176,12 @@ export {
   shiftTimes,
 } from './script/bulk.js';
 export {
+  addChestOpenedRule,
+  CHEST_WATCH_RANGE,
+  type ChestRuleNames,
+  chestWatchers,
+} from './script/chests.js';
+export {
   type DeletedLines,
   type DeletedRules,
   deleteFromScript,

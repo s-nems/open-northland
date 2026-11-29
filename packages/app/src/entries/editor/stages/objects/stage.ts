@@ -46,6 +46,7 @@ import {
   rarelyPlaced,
   type ShoalEntry,
 } from './catalogue.js';
+import type { ChestRewardName } from './chest-choices.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
@@ -104,8 +105,8 @@ export interface ObjectsContent {
   readonly measure: ObjectMeasure;
   /** The sprite the map's loader gives a kind at a level. */
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
-  /** What a chest of `kind` with contents type `contents` hands out, null for no reward of its own. */
-  readonly chestReward: (kind: ChestKind, contents: number) => string | null;
+  /** What a chest of `kind` with contents type `contents` hands out, null for nothing. */
+  readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
   /** The label of the landscape graphic of content index `index`, which the hex line names it by; null
    *  for one the catalogue lacks. */
   readonly graphicLabel: (index: number) => string | null;

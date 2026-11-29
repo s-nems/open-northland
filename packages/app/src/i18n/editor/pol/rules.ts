@@ -83,6 +83,7 @@ export const rules = {
     openTribute: 'reguła otwierająca trybut',
     paidRule: 'reguła czekająca na zapłatę',
     sendingRule: 'reguła nadająca sygnał',
+    chestRule: 'reguła po otwarciu skrzyni',
     joinGroup: 'dodanie do grupy',
     leaveGroup: 'usunięcie z grupy',
     duplicateRule: 'powielenie reguły',

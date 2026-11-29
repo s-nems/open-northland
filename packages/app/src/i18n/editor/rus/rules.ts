@@ -83,6 +83,7 @@ export const rules = {
     openTribute: 'правило, назначающее дань',
     paidRule: 'правило, ждущее оплаты',
     sendingRule: 'правило, подающее сигнал',
+    chestRule: 'rule for when a chest is opened',
     joinGroup: 'добавление в группу',
     leaveGroup: 'удаление из группы',
     duplicateRule: 'дублирование правила',

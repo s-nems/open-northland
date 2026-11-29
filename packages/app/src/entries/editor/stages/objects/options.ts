@@ -20,6 +20,7 @@ import { createSearchField } from '../../shell/search-field.js';
 import { seatInk } from '../../shell/seat-ink.js';
 import { depositUnits } from './amounts.js';
 import { type CatalogueEntry, type LandscapeEntry, type LevelField, objectSearchWords } from './catalogue.js';
+import { type ChestRewardName, chestChoices } from './chest-choices.js';
 
 /** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, whether
  *  it is closed, which no unit is given to, and whether it has a start, which only an open player is
@@ -37,8 +38,8 @@ export interface PlaceOptionsDeps {
   readonly words: EditorMessages['objects'];
   /** The map's players as they stand now. */
   readonly owners: () => readonly OwnerChoice[];
-  /** What a chest of `kind` with contents type `contents` hands out, null for no reward of its own. */
-  readonly chestReward: (kind: ChestKind, contents: number) => string | null;
+  /** What a chest of `kind` with contents type `contents` hands out, null for nothing. */
+  readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
   readonly onLevel: (level: number) => void;
   readonly onOwner: (owner: number | null) => void;
   /** The ways to Gracze a unit's owner offers: „Postaw start” of a player without a start and the stage
@@ -60,18 +61,17 @@ export interface PlaceOptions {
   show(entry: CatalogueEntry, level: number, owner: number | null, placing: boolean): void;
 }
 
-/** A level the field offers: its value, its words, and whether it belongs to the chest types without a
- *  reward of their own. */
+/** A level the field offers: its value, its words, and the heading it is listed under, if any. */
 interface LevelChoice {
   readonly level: number;
   readonly label: string;
-  readonly unrewarded: boolean;
+  readonly group: string | null;
 }
 
 /**
  * The options of „Postaw”: „Właściciel” for a kind that can have one, with „niczyje”
  * and one chip per player on the player's colour; the object level under its own word for a kind with
- * more than one, a chest's contents with a search and the types without a reward of their own apart;
+ * more than one, a chest's contents by reward with a search, and what an empty chest means;
  * a herd's size and a shoal's fish, typed. The properties of a selected object show the same fields.
  */
 export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
@@ -112,7 +112,10 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   // How many contents the chest search leaves, as the author types.
   const chestCount = element('span', 'editor-objects__chest-count');
   chestCount.setAttribute('aria-live', 'polite');
-  levelRow.append(levelLabel, chestSearch.element, chestCount, levels.root);
+  // Under an empty chest: that its rule pays.
+  const chestEmpty = element('p', 'editor-note editor-objects__chest-empty');
+  write(chestEmpty, words.options.chestEmptyNote);
+  levelRow.append(levelLabel, chestSearch.element, chestCount, levels.root, chestEmpty);
   // A herd's size and a shoal's fish, typed: each a field of its own, as their ranges differ.
   const countRow = (
     caption: string,
@@ -165,27 +168,27 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const showLevels = (): void => {
     if (shown === null) return;
     const query = shown.entry.level.kind === 'chest' ? objectSearchWords(chestSearch.input.value) : [];
-    const matching = shown.choices.filter((choice) => findsWords(choice.label, query));
+    const matching = shown.choices.filter((choice) =>
+      findsWords(choice.group === null ? choice.label : `${choice.label}\n${choice.group}`, query),
+    );
     chestCount.hidden = query.length === 0;
     write(
       chestCount,
       formatMessage(words.options.chestMatches, { count: matching.length, total: shown.choices.length }),
     );
-    const entry = (choice: LevelChoice) => ({
-      id: String(choice.level),
-      label: choice.label,
-      ...(choice.unrewarded
-        ? { short: formatMessage(words.options.chestNothing, { contents: choice.level }) }
-        : {}),
-    });
-    const rewarded = matching.filter((choice) => !choice.unrewarded).map(entry);
-    const unrewarded = matching.filter((choice) => choice.unrewarded).map(entry);
-    const entries: DropdownEntry<string>[] =
-      unrewarded.length === 0
-        ? rewarded
-        : [...rewarded, { group: words.options.chestGroupNothing, choices: unrewarded }];
+    const entry = (choice: LevelChoice) => ({ id: String(choice.level), label: choice.label });
+    const entries: DropdownEntry<string>[] = [];
+    for (const choice of matching) {
+      const last = entries.at(-1);
+      if (choice.group === null) entries.push(entry(choice));
+      else if (last !== undefined && 'group' in last && last.group === choice.group)
+        entries[entries.length - 1] = { group: last.group, choices: [...last.choices, entry(choice)] };
+      else entries.push({ group: choice.group, choices: [entry(choice)] });
+    }
     levels.setEntries(entries);
     levels.setActive(String(shown.level));
+    const held = shown.choices.find((choice) => choice.level === shown?.level);
+    setHidden(chestEmpty, shown.entry.level.kind !== 'chest' || held === undefined || held.group !== null);
   };
   /** „gracz 3 (Kupcy z południa) nie ma startu. Postaw start” for the chosen player while it has none, or
    *  with no player at all the line that leads to the Players stage. One line, so the
@@ -246,6 +249,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       const field: LevelField = entry.thing === 'landscape' ? entry.level : { kind: 'fixed' };
       setHidden(levelRow, field.kind === 'fixed');
       setHidden(chestSearch.element, field.kind !== 'chest');
+      setHidden(chestEmpty, field.kind !== 'chest');
       if (field.kind === 'fixed') {
         shown = null;
         chestSearch.input.value = '';
@@ -257,7 +261,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       // Another kind starts with the whole list.
       if (shown?.entry !== entry) chestSearch.input.value = '';
       if (entry.thing !== 'landscape') return;
-      shown = { entry, choices: levelChoices(words, entry, field, deps.chestReward), level };
+      shown = { entry, choices: levelChoices(words, entry, field, level, deps.chestReward), level };
       showLevels();
     },
   };
@@ -296,17 +300,23 @@ function captionOf(words: EditorMessages['objects'], field: Exclude<LevelField, 
   }
 }
 
-/** The levels a kind offers, from the lowest up, each under its kind's words. */
+/** The levels a kind offers, from the lowest up, each under its kind's words; a chest's by its reward
+ *  for one at `held`. */
 function levelChoices(
   words: EditorMessages['objects'],
   entry: LandscapeEntry,
   field: Exclude<LevelField, { kind: 'fixed' }>,
+  held: number,
   chestReward: PlaceOptionsDeps['chestReward'],
 ): LevelChoice[] {
   const highest = entry.kind.highest;
   const { options } = words;
+  if (field.kind === 'chest')
+    return chestChoices(options, highest, held, (contents) => chestReward(field.chest, contents)).map(
+      (choice) => ({ level: choice.contents, label: choice.label, group: choice.group }),
+    );
   const choiceOf = (level: number): LevelChoice => {
-    const plain = (label: string): LevelChoice => ({ level, label, unrewarded: false });
+    const plain = (label: string): LevelChoice => ({ level, label, group: null });
     switch (field.kind) {
       case 'growth':
         return plain(
@@ -320,12 +330,6 @@ function levelChoices(
         return plain(String(level));
       case 'size':
         return plain(formatMessage(options.sizeState, { level, highest }));
-      case 'chest': {
-        const reward = chestReward(field.chest, level);
-        return reward === null
-          ? { level, label: String(level), unrewarded: true }
-          : plain(formatMessage(options.chestReward, { contents: level, reward }));
-      }
     }
   };
   return Array.from({ length: highest }, (_, at) => choiceOf(at + 1));

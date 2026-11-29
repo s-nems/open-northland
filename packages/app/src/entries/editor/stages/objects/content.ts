@@ -20,7 +20,21 @@ import { creatureName } from '../../../../view/unit-controls/action-hint/nature-
 import type { DrawnLandscape } from '../../view/landscape.js';
 import { objectMeasure, woodTrees } from './amounts.js';
 import { type CatalogueEntry, categoryOf, objectCatalogue, unitEntries } from './catalogue.js';
+import type { ChestRewardKind } from './chest-choices.js';
 import type { ObjectsContent } from './stage.js';
+
+/** The group of „Zawartość skrzyni” each kind of the game's chest rewards is listed under: a workshop's
+ *  paper among the papers. */
+const REWARD_GROUP: Readonly<
+  Record<Exclude<ReturnType<typeof systems.resolveChestReward>['kind'], 'nothing'>, ChestRewardKind>
+> = {
+  goods: 'goods',
+  paper: 'papers',
+  workshop: 'papers',
+  settlers: 'settlers',
+  animals: 'animals',
+  vehicle: 'vehicles',
+};
 
 /** What the Obiekty stage reads of the content and of the map's drawn landscape. A chest's reward
  *  names a paper as the game would hand it out with papers allowed. */
@@ -65,7 +79,11 @@ export function objectsContent(
     grounds: mapGroundTable(ir),
     measure: objectMeasure(kinds, woodTrees(ir, content.goods)),
     sprite: (name, level) => landscape.sprite(name, level),
-    chestReward: (kind, contents) => chestRewardLabel(naming, kind, contents),
+    chestReward(kind, contents) {
+      const reward = systems.resolveChestReward(content, kind, contents).kind;
+      const label = chestRewardLabel(naming, kind, contents);
+      return reward === 'nothing' || label === null ? null : { kind: REWARD_GROUP[reward], label };
+    },
     graphicLabel: (index) => labels.get(names.get(index) ?? '') ?? null,
     speciesLabel(species) {
       const tribe = content.tribes.find((row) => row.id === species);

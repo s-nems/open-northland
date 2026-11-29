@@ -69,6 +69,7 @@ export const rules = {
     openTribute: 'Eröffnungsregel eines Tributs',
     paidRule: 'Regel, die auf die Zahlung wartet',
     sendingRule: 'Regel, die ein Signal sendet',
+    chestRule: 'rule for when a chest is opened',
     joinGroup: 'zur Gruppe hinzufügen',
     leaveGroup: 'aus der Gruppe nehmen',
     duplicateRule: 'Regel duplizieren',

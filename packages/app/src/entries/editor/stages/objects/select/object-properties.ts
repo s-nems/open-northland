@@ -17,8 +17,10 @@ import { createNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
 import type { LandscapeEntry, ShoalEntry } from '../catalogue.js';
+import type { ChestRewardName } from '../chest-choices.js';
 import { familyOf } from '../names.js';
 import { createPlaceOptions, type OwnerChoice } from '../options.js';
+import { createChestRules } from './chest-rules.js';
 import type { Thing } from './hit.js';
 import type { RuleLinks } from './rule-links.js';
 
@@ -41,8 +43,8 @@ export interface ObjectPropertiesDeps {
   readonly speciesLabel: (species: string) => string;
   /** The players a wall or a gate may belong to. */
   readonly owners: () => readonly OwnerChoice[];
-  /** What a chest of `kind` with contents type `contents` hands out, null for no reward of its own. */
-  readonly chestReward: (kind: ChestKind, contents: number) => string | null;
+  /** What a chest of `kind` with contents type `contents` hands out, null for nothing. */
+  readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
   readonly links: RuleLinks;
   /** Move the thing on node `from` to node `to`; why not in words, or null once it moved. */
   readonly move: (thing: Thing, to: LatticeNode) => string | null;
@@ -58,7 +60,7 @@ export interface ObjectProperties {
 /**
  * The properties of one landscape object, the shoals on a node or an animal: the title with the kind; for a
  * landscape object „Rodzaj”, the kinds of its family, the owner of a wall or a gate and its level under its
- * own word as „Postaw” offers them; a shoal's fish; an animal's „Grupy” and „Używają go reguły”; and „Pozycja
+ * own word as „Postaw” offers them, and for a chest the rules that wait for its opening; a shoal's fish; an animal's „Grupy” and „Używają go reguły”; and „Pozycja
  * (hexy)”, whose typed node moves it as the map lets it. Each edit is one undo step; a refused one says why
  * beside its control.
  */
@@ -70,6 +72,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
   const body = element('div', 'editor-objects__props');
   root.append(body);
   const byName = new Map(deps.landscape.map((entry) => [entry.kind.name, entry]));
+  const chestRules = createChestRules({ words, model, scope, history: deps.history, links: deps.links });
   /** What the last edit of a control said beside it, until the next edit. */
   const notices = new Map<string, string>();
   let shown: Thing | null = null;
@@ -250,6 +253,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     if (entry !== undefined) {
       options.show(entry, held.level, held.owner, false);
       parts.push(options.element, said('level'), said('owner'));
+      if (entry.level.kind === 'chest') parts.push(...chestRules.parts(at));
     }
     parts.push(positionRow(thing, at));
     return parts.filter((part): part is HTMLElement => part !== null);

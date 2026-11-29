@@ -233,7 +233,7 @@ export function addShortcut(
 
 /** The steps of a new rule that holds one line for the author to finish: a rule that waits for a
  *  tribute's payment, or one that sends a signal. */
-export type LinedRuleStep = 'paidRule' | 'sendingRule';
+export type LinedRuleStep = 'paidRule' | 'sendingRule' | 'chestRule';
 
 /** The script with a new rule at `place` named `label`, on at the start, holding `added` alone; one step
  *  named `step`, refused once the rule ids ran out. */

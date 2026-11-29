@@ -60,6 +60,7 @@ export type RuleStep =
   | 'openTribute'
   | 'paidRule'
   | 'sendingRule'
+  | 'chestRule'
   | 'joinGroup'
   | 'leaveGroup'
   | 'duplicateRule'

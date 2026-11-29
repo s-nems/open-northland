@@ -29,12 +29,17 @@ export interface RuleLinks {
   of(unit: Unit): HTMLElement[];
   /** „Grupy” of several units: each group one of them is in; null where none is in a group. */
   groupsOf(units: readonly Unit[]): HTMLElement | null;
+  /** Rules `ids` as links that open each, up to six, or `none` without any. */
+  ruleList(ids: readonly RuleId[], none: string): HTMLElement;
+  /** Open rule `id` in Reguły, the keyboard coming back to the control of key `at`. */
+  openRule(id: RuleId, at: string): void;
 }
 
 /**
  * „Grupy”, the groups a unit is in as links that open each group's form in Reguły, or the line that says
  * where a unit joins a group; and „Używają go reguły”, the rules that name its group, or that count the
  * units of its owner no group holds while it is in none, up to six links `#n „name”` that open the rule.
+ * The same links list the rules that wait for a chest.
  */
 export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
   const own = deps.words.objects.select;
@@ -88,7 +93,24 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
       ? number
       : formatMessage(own.ruleLink, { number, name: found.rule.label });
   };
+  const ruleList = (ids: readonly RuleId[], none: string): HTMLElement => {
+    const used = element('span', 'editor-objects__links');
+    if (ids.length === 0) write(used, none);
+    for (const id of ids.slice(0, MOST_RULE_LINKS)) {
+      const key = `links.rule.${id}`;
+      used.append(link(ruleText(id), key, () => deps.openRule(id, key)));
+    }
+    const more = ids.length - MOST_RULE_LINKS;
+    if (more > 0) {
+      const rest = element('span', 'editor-note');
+      write(rest, formatMessage(pluralForm(more, own.usedByMore, tag), { count: more }));
+      used.append(rest);
+    }
+    return used;
+  };
   return {
+    ruleList,
+    openRule: (id, at) => deps.openRule(id, at),
     of(unit) {
       const group = groupOf(unit);
       const groups =
@@ -99,19 +121,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
               return none;
             })()
           : groupLinks([group]);
-      const rules = rulesOf(unit);
-      const used = element('span', 'editor-objects__links');
-      if (rules.length === 0) write(used, own.usedByNone);
-      for (const id of rules.slice(0, MOST_RULE_LINKS)) {
-        const key = `links.rule.${id}`;
-        used.append(link(ruleText(id), key, () => deps.openRule(id, key)));
-      }
-      const more = rules.length - MOST_RULE_LINKS;
-      if (more > 0) {
-        const rest = element('span', 'editor-note');
-        write(rest, formatMessage(pluralForm(more, own.usedByMore, tag), { count: more }));
-        used.append(rest);
-      }
+      const used = ruleList(rulesOf(unit), own.usedByNone);
       return unit.kind === 'signpost'
         ? [field(own.usedBy, used)]
         : [field(own.groups, groups), field(own.usedBy, used)];
