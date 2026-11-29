@@ -29,6 +29,8 @@ import { settleResizedGround } from './ground.js';
 export interface ResizeLosses extends TerrainLosses, ScriptLosses {
   /** The briefing's views onto a node cut off: each goes, so its page no longer moves the view. */
   readonly views: number;
+  /** The briefing's map views round a node cut off: each goes, so its page no longer shows that place. */
+  readonly mapViews: number;
   /** Warnings marked „Tak ma być” on cells cut off. */
   readonly marks: number;
 }
@@ -38,6 +40,7 @@ export interface ResizeLosses extends TerrainLosses, ScriptLosses {
 export interface ResizeStrays {
   readonly places: number;
   readonly views: number;
+  readonly mapViews: number;
 }
 
 /** What a resize would do, as the author sees it before: where it puts the map, what it cuts off, and
@@ -87,8 +90,14 @@ function resizedDocuments(map: MapContent, subMap: SubMapId | null, request: Res
   const corner = frame.west !== 0 || frame.north !== 0;
   const preview: ResizePreview = {
     frame,
-    lost: { ...terrainLosses(terrain, frame), ...documents.lost, views: pages.cut, marks: marks.removed },
-    strays: { places: documents.strayPlaces, views: pages.strays },
+    lost: {
+      ...terrainLosses(terrain, frame),
+      ...documents.lost,
+      views: pages.cut,
+      mapViews: pages.cutMapViews,
+      marks: marks.removed,
+    },
+    strays: { places: documents.strayPlaces, views: pages.strays, mapViews: pages.strayMapViews },
     rawLines: corner ? rawLinesOf(script) : 0,
   };
   return { preview, script: documents.script, briefing: pages.briefing, meta: marks.meta };
@@ -110,8 +119,8 @@ export function previewResize(
 /**
  * The resize `request` of the scope `subMap` of `map`, its other scopes left as they are: the terrain
  * in its new frame (`movedTerrain`), the script with everything on the map at its moved node and what
- * the frame cuts off taken out (`movedScript`), the briefing's views onto a node moved
- * (`movedBriefing`), the marks on its cells moved, and what goes. Throws a
+ * the frame cuts off taken out (`movedScript`), the briefing's moves of the view and map
+ * views onto a node moved (`movedBriefing`), the marks on its cells moved, and what goes. Throws a
  * RangeError for a size `sideRefusal` refuses.
  */
 export function planResize(map: MapContent, subMap: SubMapId | null, request: ResizeRequest): MapResize {
@@ -144,6 +153,7 @@ export function losesAnything(lost: ResizeLosses): boolean {
     lost.heroes !== null ||
     lost.startPositions > 0 ||
     lost.views > 0 ||
+    lost.mapViews > 0 ||
     lost.marks > 0
   );
 }

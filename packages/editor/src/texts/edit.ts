@@ -60,6 +60,7 @@ export type TextStep =
   | 'blankLines'
   | 'pagePicture'
   | 'pageVoice'
+  | 'pageView'
   | 'toSkirmish'
   | 'toScenario';
 

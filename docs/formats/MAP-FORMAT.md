@@ -893,7 +893,11 @@ type PageBlock =
   | { readonly kind: 'speech'; readonly speaker: TextId; readonly text: TextId }   // a line the speaker says
   | { readonly kind: 'picture'; readonly asset: AssetId }
   | { readonly kind: 'voice'; readonly assets: Partial<Record<Language, AssetId>> }   // one recording per language, in at least one
-  | { readonly kind: 'blank'; readonly lines: number };   // 1..20
+  | { readonly kind: 'blank'; readonly lines: number }   // 1..20
+  | { readonly kind: 'view'; readonly shows: PageView };
+type PageView =                                     // what the book draws, live
+  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }   // the map round the node
+  | { readonly kind: 'human' | 'figure'; readonly group: GroupId };   // the map round the group's first person, following him, or him alone on a card
 ```
 
 A converted page keeps its `HypertextBlock`s; a `picture` block's `file` is `<assetId>.png` or
@@ -904,10 +908,12 @@ clip number in decimal without leading zeros. An empty `voices`, a language in i
 voice block with no recording refuses the map. The importer labels a converted page with its first
 title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`. The editor writes the
 `text` of a converted page's `text` block in one language, which holds no empty line. It sets a
-block's `style`, `align`, `color`, a `blank` block's `lines` and a `picture`, and adds, moves and
-removes blocks, in the language the author reads the page in and in each other language whose blocks
-are of the same kinds in the same order; a language laid out otherwise keeps its blocks. A block it
-adds is a `text` with an empty `text`, a `blank` or a `picture`; it adds no `icons` or `callback`.
+block's `style`, `align`, `color`, a `blank` block's `lines`, a `picture` and the one icon of an
+`icons` row that holds one, and adds, moves and removes blocks, in the language the author reads the
+page in and in each other language whose blocks are of the same kinds in the same order; a language
+laid out otherwise keeps its blocks. A block it adds is a `text` with an empty `text`, a `blank`, a
+`picture` or a centred `icons` row of one icon, as an editor page's `view` lowers; it adds no
+`callback`. A `view` names a group of kind `people`, which the scope's script holds.
 The book passes over a `text` with an empty `text`, except that a page's first `title` is its title
 even then, and a later `title` only a sub-heading. So in each language other than the author's, a
 heading the editor adds, or an empty `body` it makes a heading, before that language's first `title`
@@ -1058,7 +1064,9 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    role its block states (`prose`, `signature`, `speech` with the speaker's name), each voice block into a
    callback whose clip is numbered on from the largest clip any converted page names, page by page in
    document order and in block order within a page (`editorPageClips`), so the map's one table of
-   recordings by language and clip serves every page.
+   recordings by language and clip serves every page. Each view becomes a centred `icons` row of one
+   user icon, as the original pages hold them: `[1, hx, hy, 0]` for a node, `[2, n, 0, 0]` round a
+   person and `[0, n, 0, 0]` for him alone, `n` the number of the view's group.
 
 Lowering refuses a document with a reason and the path of the value (`ScriptNotLowered`): an empty
 field, an id that names nothing, an id used twice, a name the content has no record for. The game

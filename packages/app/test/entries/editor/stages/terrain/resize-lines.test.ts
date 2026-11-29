@@ -26,6 +26,7 @@ const NOTHING: ResizeLosses = {
   heroes: null,
   startPositions: 0,
   views: 0,
+  mapViews: 0,
   marks: 0,
 };
 
@@ -122,10 +123,11 @@ describe('the lines of a resize', () => {
 
   it('says what stood off the map already and moves on with it', async () => {
     const words = (await loadEditorMessages('pol')).terrain.resize;
-    expect(strayLines(words, { places: 2, views: 1 })).toEqual([
+    expect(strayLines(words, { places: 2, views: 1, mapViews: 2 })).toEqual([
       '2 miejsca leżały poza mapą już przed zmianą: przesuwają się razem z nią.',
       '1 przesunięcie widoku gry w odprawie pokazywało miejsce poza mapą już przed zmianą: przesuwa się razem z nią.',
+      '2 widoki mapy w odprawie pokazywały miejsca poza mapą już przed zmianą: przesuwają się razem z nią.',
     ]);
-    expect(strayLines(words, { places: 0, views: 0 })).toEqual([]);
+    expect(strayLines(words, { places: 0, views: 0, mapViews: 0 })).toEqual([]);
   });
 });

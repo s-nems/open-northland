@@ -39,6 +39,7 @@ import {
 import { searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import type { MapPick } from '../../shell/armed.js';
 import type { EditorDialog } from '../../shell/dialog.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { typedMapName } from '../../shell/map-text.js';
@@ -102,6 +103,8 @@ export interface TextsStageDeps {
     subMap: SubMapId | null,
     nodes: readonly { readonly hx: number; readonly hy: number }[],
   ) => void;
+  /** Arm the map the view shows for `pick`: the place a map view of a page shows. */
+  readonly arm: (pick: MapPick) => void;
   /** Open the Rules stage on a people group or an add-on of the main map, leaving the trail `trail`
    *  back here. */
   readonly openInRules: (thing: RulesThing, trail: string) => void;
@@ -381,6 +384,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       files.reveal(id);
     },
     showNodes: deps.showNodes,
+    arm: deps.arm,
   });
   panels.pages.append(pages.element);
 

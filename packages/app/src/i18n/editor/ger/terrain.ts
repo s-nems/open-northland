@@ -578,6 +578,11 @@ export const terrain = {
         few: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',
         many: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',
       },
+      mapViews: {
+        one: '{count} map view in the briefing shows the part that is cut: it goes from its page',
+        few: '{count} map views in the briefing show the part that is cut: they go from their pages',
+        many: '{count} map views in the briefing show the part that is cut: they go from their pages',
+      },
       roads: 'Straßen-Hexfelder',
       tinted: 'getönte Felder',
       handFixed: 'von Hand korrigierte Felder',
@@ -600,6 +605,11 @@ export const terrain = {
       one: '{count} Schwenk der Spielansicht in der Einleitung zeigte schon vor der Änderung eine Stelle außerhalb der Karte: Er verschiebt sich mit ihr.',
       few: '{count} Schwenks der Spielansicht in der Einleitung zeigten schon vor der Änderung Stellen außerhalb der Karte: Sie verschieben sich mit ihr.',
       many: '{count} Schwenks der Spielansicht in der Einleitung zeigten schon vor der Änderung Stellen außerhalb der Karte: Sie verschieben sich mit ihr.',
+    },
+    strayMapViews: {
+      one: '{count} map view in the briefing showed a spot off the map before the change already: it moves with the map.',
+      few: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
+      many: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
     },
     undo: 'Rückgängig (Strg + Z) bringt die Karte von vor der Größenänderung zurück.',
     cancel: 'Abbrechen',

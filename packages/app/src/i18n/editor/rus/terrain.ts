@@ -569,6 +569,11 @@ export const terrain = {
         few: '{count} перемещения игрового вида в брифинге показывают обрезаемую часть: они пропадут, и страницы больше не переместят туда вид',
         many: '{count} перемещений игрового вида в брифинге показывают обрезаемую часть: они пропадут, и страницы больше не переместят туда вид',
       },
+      mapViews: {
+        one: '{count} map view in the briefing shows the part that is cut: it goes from its page',
+        few: '{count} map views in the briefing show the part that is cut: they go from their pages',
+        many: '{count} map views in the briefing show the part that is cut: they go from their pages',
+      },
       roads: 'гексы дороги',
       tinted: 'окрашенные клетки',
       handFixed: 'клетки, исправленные вручную',
@@ -591,6 +596,11 @@ export const terrain = {
       one: '{count} перемещение игрового вида в брифинге уже до изменения показывало точку за пределами карты: оно сдвигается вместе с ней.',
       few: '{count} перемещения игрового вида в брифинге уже до изменения показывали точки за пределами карты: они сдвигаются вместе с ней.',
       many: '{count} перемещений игрового вида в брифинге уже до изменения показывали точки за пределами карты: они сдвигаются вместе с ней.',
+    },
+    strayMapViews: {
+      one: '{count} map view in the briefing showed a spot off the map before the change already: it moves with the map.',
+      few: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
+      many: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
     },
     undo: 'Отмена (Ctrl + Z) возвращает карту, какой она была до изменения размера.',
     cancel: 'Отмена',

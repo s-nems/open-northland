@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { AssetId } from '@open-northland/data/map-format';
+import type { AssetId, PageView } from '@open-northland/data/map-format';
 import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -10,6 +10,7 @@ import { createFileSlot, type FileSlot } from '../files/slot.js';
 import type { FileWordsContext } from '../files/words.js';
 import type { RowLook } from './sheet-reading.js';
 import type { SheetObject, SheetVoiceSlot } from './sheet-rows.js';
+import { createSheetView, drawLens } from './sheet-view.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -25,6 +26,12 @@ export interface SheetObjectEvents {
   readonly showOnMap: SheetShowOnMap;
   /** Open the first rule that shows the page, where the author sets what the game does beside it. */
   openRule(from: HTMLElement): void;
+  /** A map view shows `shows` from now on. */
+  view(shows: PageView): void;
+  /** Arm the map for the place a map view shows. */
+  pickPlace(): void;
+  /** Take the object off the page, as Delete does. */
+  remove(): void;
 }
 
 export interface SheetObjectView {
@@ -123,6 +130,11 @@ export function mirrorObject(
     const line = voiceLine(words, toggle);
     line.show(object.slots.find((slot) => slot.language === language));
     root.append(line.element);
+  } else if (object.kind === 'view') {
+    // A view shows the same place in every language.
+    const host = element('div', '');
+    if (!view.pending) drawLens(host, object);
+    root.append(host);
   } else {
     const chip = element('span', 'editor-sheet__chip editor-maptext');
     write(chip, object.label);
@@ -139,9 +151,9 @@ export interface SheetShowOnMap {
 
 /**
  * A thing of the sheet the author does not type: a picture as the book sets it, a recording as a small
- * player, or a block of a converted page as a quiet chip. It takes the keyboard as one thing; while it
- * holds it, a panel under it offers its file, or says what the chip does for the player and how an
- * author's own page does the same.
+ * player, a map view, or a block of a converted page as a quiet chip. It takes the keyboard as one
+ * thing; while it holds it, a panel under it offers its file or what the view shows, or says what the
+ * chip does for the player and how an author's own page does the same.
  */
 export function createSheetObject(
   words: TextsWords,
@@ -170,8 +182,9 @@ export function createSheetObject(
   const hint = element('p', 'editor-sheet__hint');
   write(hint, sheet.objectHint);
   const showChip = createShowOnMap(events.showOnMap.words);
-  panel.append(explain, slots, showChip.element, inFiles, toRule, hint);
-  root.append(face, waits, voice.element, chip, panel);
+  const view = createSheetView(words, events);
+  panel.append(explain, slots, view.controls, showChip.element, inFiles, toRule, hint);
+  root.append(face, waits, voice.element, view.lens, chip, panel);
   // A press inside the panel is the panel's: the sheet's keys and drags leave it alone.
   panel.addEventListener('keydown', (event) => event.stopPropagation());
   panel.addEventListener('dragstart', (event) => event.preventDefault());
@@ -211,24 +224,27 @@ export function createSheetObject(
 
   return {
     element: root,
-    show(view) {
-      shown = view;
-      const { object } = view;
+    show(shownView) {
+      shown = shownView;
+      const { object } = shownView;
       root.dataset.kind = object.kind;
-      root.dataset.pending = String(view.pending);
-      setHidden(face, object.kind !== 'picture' || view.pending);
-      setHidden(waits, !view.pending);
-      setHidden(voice.element, object.kind !== 'voice' || view.pending);
+      root.dataset.pending = String(shownView.pending);
+      setHidden(face, object.kind !== 'picture' || shownView.pending);
+      setHidden(waits, !shownView.pending);
+      setHidden(voice.element, object.kind !== 'voice' || shownView.pending);
       setHidden(chip, object.kind !== 'chip');
-      setHidden(explain, object.kind !== 'chip');
+      // A view waiting for what it shows says so in its place on the sheet.
+      setHidden(explain, object.kind !== 'chip' && (object.kind !== 'view' || shownView.pending));
       setHidden(inFiles, object.kind !== 'chip' || object.file === null);
-      const nodes = object.kind === 'chip' ? object.nodes : [];
+      setHidden(view.lens, object.kind !== 'view' || shownView.pending);
+      setHidden(view.controls, object.kind !== 'view');
+      const nodes = object.kind === 'chip' || object.kind === 'view' ? object.nodes : [];
       showChip.set(nodes.length === 0 ? null : () => events.showOnMap.show(nodes));
-      setHidden(toRule, object.kind !== 'chip' || object.mark !== 'move' || !view.ruled);
-      setHidden(slots, object.kind === 'chip');
+      setHidden(toRule, object.kind !== 'chip' || object.mark !== 'move' || !shownView.ruled);
+      setHidden(slots, object.kind === 'chip' || object.kind === 'view');
       switch (object.kind) {
         case 'picture': {
-          figure(face, object, view.look);
+          figure(face, object, shownView.look);
           write(waits, sheet.pictureWaits);
           const { row, slot } = slotOf(null);
           slot.show(object.slot);
@@ -247,6 +263,14 @@ export function createSheetObject(
             }),
           );
           setAttribute(root, 'aria-label', sheet.kinds.voice);
+          break;
+        }
+        case 'view': {
+          view.show(object, shownView.pending);
+          write(waits, sheet.viewWaits);
+          const { shows } = object;
+          write(explain, shows === null ? '' : sheet.view.explain[shows.kind]);
+          setAttribute(root, 'aria-label', object.label);
           break;
         }
         case 'chip':

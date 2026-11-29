@@ -88,6 +88,10 @@ export const groups = {
       '{count} membro sulla mappa resterà senza gruppo.',
       '{count} membri sulla mappa resteranno senza gruppo.',
     ),
+    views: counted(
+      '{count} map view in the briefings shows this group: it goes with it.',
+      '{count} map views in the briefings show this group: they go with it.',
+    ),
     computer: 'Il piano del computer ({seats}) perde questo gruppo.',
   },
 } as const satisfies EditorMessages['rules']['groups'];

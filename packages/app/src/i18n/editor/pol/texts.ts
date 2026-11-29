@@ -37,6 +37,7 @@ export const texts = {
     mapPicture: 'obraz mapy: {name}',
     pagePicture: 'obraz odprawy: {name}',
     pageVoice: 'nagranie lektora: {name}',
+    pageView: 'widok mapy odprawy',
     toSkirmish: 'zmiana rodzaju mapy: Potyczka',
     toScenario: 'zmiana rodzaju mapy: Scenariusz',
   },
@@ -130,7 +131,7 @@ export const texts = {
       other: 'Edytor nie zna tego polecenia.',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
-        view: 'Księga rysuje tu widok mapy albo postać z gry. Własna strona jeszcze tego nie wstawia: zamiast widoku wstaw obraz przyciskiem „Obraz”.',
+        view: 'Kilka widoków z gry obok siebie. Własna strona robi to samo: wstaw przyciskiem „Widok mapy” kilka widoków jeden pod drugim, a księga postawi je obok siebie.',
         move: 'Gdy gracz czyta tę stronę, widok gry przesuwa się w to miejsce. Na własnej stronie zrobisz to w regule, która ją pokazuje: dodaj tam skutek „przesuń kamerę do punktu” albo „śledź kamerą pierwszą osobę z grupy”.',
         voice:
           'Od tego miejsca lektor czyta stronę. Na własnej stronie wstawisz nagranie przyciskiem „Nagranie”.',
@@ -170,10 +171,11 @@ export const texts = {
       colour: 'Kolor tekstu',
       colours: { ink: 'Atrament księgi', red: 'Czerwony', dimmed: 'Przygaszony' },
       insert: 'Wstaw',
-      inserts: { picture: 'Obraz', voice: 'Nagranie' },
+      inserts: { picture: 'Obraz', voice: 'Nagranie', view: 'Widok mapy' },
       insertTips: {
         picture: 'Wstaw obraz pod akapitem, w którym stoi kursor',
         voice: 'Wstaw nagranie lektora pod akapitem, w którym stoi kursor',
+        view: 'Wstaw widok mapy pod akapitem, w którym stoi kursor',
       },
       keyed: '{text} ({keys})',
       plain: 'Księga misji nie zna pogrubień ani kursywy.',
@@ -198,9 +200,32 @@ export const texts = {
       who: 'Kto mówi',
       whoPlaceholder: 'Kto mówi',
       handle: 'Przeciągnij, żeby przenieść. Alt ze strzałką w górę lub w dół też przesuwa.',
-      kinds: { picture: 'Obraz', voice: 'Nagranie lektora' },
+      kinds: { picture: 'Obraz', voice: 'Nagranie lektora', view: 'Widok mapy' },
       pictureWaits: 'Wybierz obraz poniżej',
       voiceWaits: 'Wybierz nagranie poniżej',
+      viewWaits: 'Wskaż miejsce na mapie albo wybierz grupę ludzi poniżej',
+      view: {
+        shows: 'Co pokazuje',
+        kinds: { node: 'Mapę wokół miejsca', human: 'Mapę wokół postaci', figure: 'Samą postać' },
+        explain: {
+          node: 'Księga pokaże żywy obraz mapy wokół tego miejsca, a pod nim przycisk „Pokaż na mapie”.',
+          human:
+            'Księga pokaże żywy obraz mapy wokół pierwszej postaci z grupy i będzie za nią podążać. Gdy w grupie nikogo nie ma, nic tu nie pokaże.',
+          figure:
+            'Księga pokaże samą postać z grupy na małej karcie. Kilka takich widoków jeden pod drugim stanie w księdze obok siebie.',
+        },
+        place: 'Miejsce: hex x {x}, y {y}',
+        pick: 'Wskaż na mapie',
+        pickTip: 'Kliknij na mapie miejsce, wokół którego księga pokaże widok',
+        group: 'Grupa ludzi',
+        noGroup: 'Wybierz grupę',
+        noGroups: 'Mapa nie ma jeszcze grup ludzi. Dodasz je w Skryptach, w zakładce Grupy.',
+        missing: 'nr {number}, której mapa nie ma',
+        remove: 'Usuń widok',
+        banner: 'Kliknij miejsce, wokół którego księga pokaże mapę',
+        mouse: 'wybiera środek widoku mapy',
+        otherScope: 'Ta strona należy do innej mapy. Przełącz na nią mapę u góry, żeby wskazać miejsce.',
+      },
       voiceNone: 'brak nagrania w tym języku',
       play: 'Odtwórz nagranie',
       pause: 'Wstrzymaj nagranie',

@@ -2,8 +2,10 @@ import type { HypertextColor, Language } from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
+  type Group,
   isPictureAsset,
   type Page,
+  type PageView,
   type RuleId,
   type SubMapId,
   type TextId,
@@ -23,6 +25,7 @@ import {
   removeRows,
   renamePage,
   setBlockPicture,
+  setBlockView,
   setBlockVoice,
   setConvertedText,
   setGapBefore,
@@ -37,6 +40,7 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { hasWords, searchWords } from '../../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../../../i18n/index.js';
+import type { MapPick } from '../../../shell/armed.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import { noteCard } from '../../../shell/panels.js';
@@ -118,6 +122,8 @@ export interface PagesTabDeps {
     subMap: SubMapId | null,
     nodes: readonly { readonly hx: number; readonly hy: number }[],
   ) => void;
+  /** Arm the map the view shows for `pick`, which a map view of a page of that map takes its place by. */
+  readonly arm: (pick: MapPick) => void;
 }
 
 export interface PagesTab {
@@ -187,8 +193,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   let seen = seenPages(model);
   /** The open page's sheet as last drawn. */
   let sheet: PageSheet | null = null;
-  /** A picture or a recording the toolbar added, waiting for its file; `uploading` names the slot a
-   *  file converts for, its language or null for the picture. */
+  /** A picture, a recording or a map view the toolbar added, waiting for its file or what it shows;
+   *  `uploading` names the slot a file converts for, its language or null for the picture. */
   let pending: (PendingObject & { readonly uploading?: { readonly language: Language | null } }) | null =
     null;
   /** The pages the list's search found when its words last changed; null while it reads nothing. */
@@ -276,7 +282,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     for (const [key, target] of sheet?.targets ?? []) if (is(target)) return key;
     return null;
   }
-  const isPending = (target: RowTarget): boolean => target.kind === 'file' && target.adds;
+  const isPending = (target: RowTarget): boolean =>
+    (target.kind === 'file' || target.kind === 'view') && target.adds;
   const keyAt = (at: number): string | null => keyWhere((target) => target.at === at && !isPending(target));
   /** The kinds of the open page's blocks in the language they are read in. */
   function kinds(): readonly string[] {
@@ -465,6 +472,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         if (place !== null) deps.files.dismiss(place);
         editor.sheet.focusSlot(key, language, 'near');
       },
+      view: setView,
+      pickPlace,
       toggle: (id) => deps.files.media.toggle(id),
       openFile: (id) => deps.openFile(id),
       showOnMap: {
@@ -480,6 +489,46 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       },
       leave: () => list.focusCurrent(),
     };
+  }
+
+  /** The map view of row `key`, or the one waiting for what it shows, shows `shows`: the keyboard lands
+   *  on it. */
+  function setView(key: string, shows: PageView): void {
+    const target = targetOf(key);
+    const where = target?.kind === 'view' ? blockAt(target.at) : null;
+    if (target?.kind !== 'view' || where === null) return;
+    const edit = setBlockView(model, where, shows, target.adds);
+    if (edit === null) return;
+    // The waiting row goes before the step draws the page.
+    if (target.adds) pending = null;
+    commit(edit);
+    const landed = target.adds ? keyAt(where.at) : key;
+    if (landed === null || !editor.sheet.focus(landed)) list.focusCurrent();
+  }
+
+  /** „Wskaż na mapie” of the map view of row `key`: the map arms, and the place clicked is the one the
+   *  view shows. A page of another map than the one the view shows says so instead. */
+  function pickPlace(key: string): void {
+    const row = current();
+    if (row === undefined) return;
+    const own = words.texts.pages.sheet.view;
+    if (row.subMap !== deps.scope.subMap) {
+      deps.toast(own.otherScope);
+      return;
+    }
+    const place = (at: { readonly col: number; readonly row: number }): void =>
+      setView(key, { kind: 'node', hx: at.col, hy: at.row });
+    deps.arm({
+      purpose: own.banner,
+      mouse: own.mouse,
+      drag: null,
+      stays: false,
+      picked: place,
+      enter: place,
+      cancelled: () => {
+        if (!editor.sheet.focus(key)) list.focusCurrent();
+      },
+    });
   }
 
   function toolbarEvents(): PageEditorEvents['toolbar'] {
@@ -541,7 +590,13 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         const under = active === null ? null : (targetOf(active.key)?.at ?? null);
         pending = { page: row.key, at: under === null ? sheet.view.length : under + 1, kind };
         show();
-        editor.sheet.focusSlot(PENDING_KEY, kind === 'picture' ? null : sheet.lead, 'near');
+        if (kind !== 'view') {
+          editor.sheet.focusSlot(PENDING_KEY, kind === 'picture' ? null : sheet.lead, 'near');
+          return;
+        }
+        // A new view starts with the place it shows, picked on the map; its panel offers a group instead.
+        editor.sheet.focus(PENDING_KEY);
+        if (row.subMap === deps.scope.subMap) pickPlace(PENDING_KEY);
       },
     };
   }
@@ -713,6 +768,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         localeTag: deps.localeTag,
         required: required(),
         beside: deps.beside(),
+        groupName,
       },
       pending,
     );
@@ -721,6 +777,14 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       sheet: sheet.view,
       uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use) })),
     };
+  }
+
+  /** A group as the sheet names it: „„Bjarni””, or its number without a name. */
+  function groupName(group: Group): string {
+    const { values } = words.rules.vocabulary;
+    return group.label === undefined
+      ? formatMessage(values.numbered, { number: group.number })
+      : formatMessage(values.quoted, { text: group.label });
   }
 
   function listRows(listed: readonly PageRow[]): PageListRow[] {

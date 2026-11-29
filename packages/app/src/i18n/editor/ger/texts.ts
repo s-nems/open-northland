@@ -40,6 +40,7 @@ export const texts = {
     mapPicture: 'Kartenbild: {name}',
     pagePicture: 'Bild der Einleitung: {name}',
     pageVoice: 'Sprecheraufnahme: {name}',
+    pageView: 'briefing map view',
     toSkirmish: 'Kartenart geändert: Gefecht',
     toScenario: 'Kartenart geändert: Szenario',
   },
@@ -128,7 +129,7 @@ export const texts = {
       other: 'Der Editor kennt diesen Befehl nicht.',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
-        view: 'Das Buch zeichnet hier eine Ansicht der Karte oder eine Figur des Spiels. Deine eigene Seite kann das noch nicht einfügen: Setze dort stattdessen mit der Schaltfläche „Bild“ ein Bild ein.',
+        view: 'Several views of the game side by side. Your own page does the same: insert several views one under another with "Map view", and the book sets them side by side.',
         move: 'Während der Spieler diese Seite liest, schwenkt die Spielansicht an diese Stelle. Auf deiner eigenen Seite machst du das in der Regel, die die Seite zeigt: Füge dort die Folge „bewege die Kamera zum Punkt“ oder „folge der ersten Person aus Gruppe mit der Kamera“ hinzu.',
         voice:
           'Ab hier liest der Sprecher die Seite vor. Auf deiner eigenen Seite fügst du eine Aufnahme mit der Schaltfläche „Aufnahme“ ein.',
@@ -167,10 +168,11 @@ export const texts = {
       colour: 'Textfarbe',
       colours: { ink: 'Tinte des Buchs', red: 'Rot', dimmed: 'Gedämpft' },
       insert: 'Einfügen',
-      inserts: { picture: 'Bild', voice: 'Aufnahme' },
+      inserts: { picture: 'Bild', voice: 'Aufnahme', view: 'Map view' },
       insertTips: {
         picture: 'Ein Bild unter dem Absatz einfügen, in dem der Cursor steht',
         voice: 'Eine Sprecheraufnahme unter dem Absatz einfügen, in dem der Cursor steht',
+        view: 'Insert a map view under the paragraph the cursor is in',
       },
       keyed: '{text} ({keys})',
       plain: 'Das Missionsbuch kennt weder Fett- noch Kursivschrift.',
@@ -196,9 +198,32 @@ export const texts = {
       who: 'Wer spricht',
       whoPlaceholder: 'Wer spricht',
       handle: 'Zum Verschieben ziehen. Auch Alt mit Pfeil nach oben oder unten verschiebt.',
-      kinds: { picture: 'Bild', voice: 'Sprecheraufnahme' },
+      kinds: { picture: 'Bild', voice: 'Sprecheraufnahme', view: 'Map view' },
       pictureWaits: 'Wähle unten ein Bild',
       voiceWaits: 'Wähle unten eine Aufnahme',
+      viewWaits: 'Pick a spot on the map or choose a people group below',
+      view: {
+        shows: 'Shows',
+        kinds: { node: 'Map around a spot', human: 'Map around a person', figure: 'The person alone' },
+        explain: {
+          node: 'The book shows a live picture of the map around this spot, with a "Show on map" button under it.',
+          human:
+            'The book shows a live picture of the map around the first person of the group and follows them. With nobody in the group it shows nothing here.',
+          figure:
+            'The book shows the person of the group alone on a small card. Several such views one under another stand side by side in the book.',
+        },
+        place: 'Spot: hex x {x}, y {y}',
+        pick: 'Pick on the map',
+        pickTip: 'Click the spot on the map the book shows the view around',
+        group: 'People group',
+        noGroup: 'Choose a group',
+        noGroups: 'The map has no people groups yet. Add them under Scripts, tab Groups.',
+        missing: 'no. {number}, which the map lacks',
+        remove: 'Remove view',
+        banner: 'Click the spot the book shows the map around',
+        mouse: 'picks the middle of the map view',
+        otherScope: 'This page belongs to another map. Switch to that map at the top to pick a spot.',
+      },
       voiceNone: 'keine Aufnahme in dieser Sprache',
       play: 'Aufnahme abspielen',
       pause: 'Aufnahme anhalten',

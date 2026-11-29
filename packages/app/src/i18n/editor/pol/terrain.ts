@@ -569,6 +569,11 @@ export const terrain = {
         few: '{count} przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
         many: '{count} przesunięć widoku gry w odprawie pokazuje uciętą część: znikną, a strony nie przesuną już tam widoku',
       },
+      mapViews: {
+        one: '{count} widok mapy w odprawie pokazuje uciętą część: zniknie ze swojej strony',
+        few: '{count} widoki mapy w odprawie pokazują uciętą część: znikną ze swoich stron',
+        many: '{count} widoków mapy w odprawie pokazuje uciętą część: znikną ze swoich stron',
+      },
       roads: 'hexy drogi',
       tinted: 'zabarwione pola',
       handFixed: 'pola poprawione ręcznie',
@@ -591,6 +596,11 @@ export const terrain = {
       one: '{count} przesunięcie widoku gry w odprawie pokazywało miejsce poza mapą już przed zmianą: przesuwa się razem z nią.',
       few: '{count} przesunięcia widoku gry w odprawie pokazywały miejsca poza mapą już przed zmianą: przesuwają się razem z nią.',
       many: '{count} przesunięć widoku gry w odprawie pokazywało miejsca poza mapą już przed zmianą: przesuwają się razem z nią.',
+    },
+    strayMapViews: {
+      one: '{count} widok mapy w odprawie pokazywał miejsce poza mapą już przed zmianą: przesuwa się razem z nią.',
+      few: '{count} widoki mapy w odprawie pokazywały miejsca poza mapą już przed zmianą: przesuwają się razem z nią.',
+      many: '{count} widoków mapy w odprawie pokazywało miejsca poza mapą już przed zmianą: przesuwają się razem z nią.',
     },
     undo: 'Cofnij (Ctrl + Z) przywraca mapę sprzed zmiany rozmiaru.',
     cancel: 'Anuluj',

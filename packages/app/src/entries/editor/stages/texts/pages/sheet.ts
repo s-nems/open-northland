@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { AssetId } from '@open-northland/data/map-format';
+import type { AssetId, PageView } from '@open-northland/data/map-format';
 import { displayTitle, quotedWords } from '../../../../../hud/dom/mission-book/page-segments.js';
 import {
   element,
@@ -65,6 +65,10 @@ export interface SheetEvents {
   pick(key: string, language: Language | null, id: AssetId | null): void;
   upload(key: string, language: Language | null, file: File): void;
   dismiss(key: string, language: Language | null): void;
+  /** The map view of row `key` shows `shows` from now on. */
+  view(key: string, shows: PageView): void;
+  /** Arm the map for the place the map view of row `key` shows. */
+  pickPlace(key: string): void;
   toggle(id: AssetId): void;
   openFile(id: AssetId): void;
   readonly showOnMap: SheetShowOnMap;
@@ -153,7 +157,7 @@ function lookName(row: SheetRow, look: RowLook): string {
 /**
  * The open page as one sheet of the mission book the author types straight into: every heading and
  * paragraph a field set as the book sets it, stitched into one text by the keys, with pictures,
- * recordings and a converted page's chips on lines of their own. With a second language the same rows
+ * recordings, map views and a converted page's chips on lines of their own. With a second language the same rows
  * stand on a second sheet beside it, or under it in a narrow tab, taking translations alone.
  */
 export function createSheet(
@@ -229,6 +233,9 @@ export function createSheet(
       pick: (language, id) => events.pick(key(), language, id),
       upload: (language, file) => events.upload(key(), language, file),
       dismiss: (language) => events.dismiss(key(), language),
+      view: (shows) => events.view(key(), shows),
+      pickPlace: () => events.pickPlace(key()),
+      remove: () => events.remove([key()]),
       toggle: events.toggle,
       openFile: events.openFile,
       showOnMap: events.showOnMap,

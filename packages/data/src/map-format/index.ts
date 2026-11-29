@@ -27,8 +27,10 @@ export {
   MAX_BLANK_LINES,
   type Page,
   type PageBlock,
+  PageView,
   uniqueLabel,
   untitledPageLabel,
+  viewIcon,
 } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
 export {

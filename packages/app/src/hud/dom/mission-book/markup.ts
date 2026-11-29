@@ -75,16 +75,25 @@ function figure(picture: HypertextPicture, url: string | null): string {
   return `<figure class="on-book__fig"><span class="on-book__plate">${img('on-book__img')}</span></figure>`;
 }
 
+/** The size the book draws a view of `box` at, a map view one of `across` side by side (design px). */
+export function viewSize(
+  box: Pick<UserIconBox, 'w' | 'h'>,
+  card: boolean,
+  across: number,
+): { readonly w: number; readonly h: number } {
+  if (card) return { w: Math.round(box.w * CARD_ZOOM), h: Math.round(box.h * CARD_ZOOM) };
+  const w = Math.floor((FIGURE.w - (across - 1) * VIEW_GAP) / across);
+  return { w, h: Math.round((w * box.h) / box.w) };
+}
+
 function views(icons: readonly HypertextUserIcon[], ctx: FlowContext): string {
   const boxes = icons.flatMap((icon) => ctx.iconBox(icon) ?? []);
   if (boxes.length === 0) return '';
   const maps = boxes.filter((b) => b.soloFill === undefined);
   const across = Math.min(VIEWS_ACROSS, Math.max(1, maps.length));
-  const mapW = Math.floor((FIGURE.w - (across - 1) * VIEW_GAP) / across);
   const cells = boxes.map((box) => {
     const card = box.soloFill !== undefined;
-    const w = card ? Math.round(box.w * CARD_ZOOM) : mapW;
-    const h = card ? Math.round(box.h * CARD_ZOOM) : Math.round((mapW * box.h) / box.w);
+    const { w, h } = viewSize(box, card, across);
     const index = ctx.views.push({ icon: box, zoom: card ? CARD_ZOOM : 1 }) - 1;
     // A card whose human is gone gets no hole, so the page paints its fill; over a hole the renderer does.
     const fill =

@@ -61,3 +61,32 @@ export function callbackView([kind, a, b]: readonly [number, number, number]): B
   const group = CENTRE_ON_GROUP[kind];
   return group === undefined ? null : { kind: 'group', group, id: a };
 }
+
+/** What a briefing's `<usericon:kind,a,b,_>` draws in the mission book: kind 1 the map round half-cell
+ *  node (a, b), kind 2 the map round the first human stamped with mission id `a`, following him, and
+ *  kind 0 that human alone on a card. */
+export type BriefingIconSubject =
+  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }
+  | { readonly kind: 'human' | 'figure'; readonly id: number };
+
+const ICON_FIGURE = 0;
+const ICON_MAP_AT_NODE = 1;
+const ICON_MAP_AT_HUMAN = 2;
+
+/** The subject a user icon draws, or null for a kind the book draws nothing for. */
+export function iconSubject([kind, a, b]: readonly [
+  number,
+  number,
+  number,
+  number,
+]): BriefingIconSubject | null {
+  if (kind === ICON_MAP_AT_NODE) return { kind: 'node', hx: a, hy: b };
+  if (kind === ICON_MAP_AT_HUMAN) return { kind: 'human', id: a };
+  return kind === ICON_FIGURE ? { kind: 'figure', id: a } : null;
+}
+
+/** The user icon that draws `subject`, its unused numbers 0 as the original pages hold them. */
+export function subjectIcon(subject: BriefingIconSubject): [number, number, number, number] {
+  if (subject.kind === 'node') return [ICON_MAP_AT_NODE, subject.hx, subject.hy, 0];
+  return [subject.kind === 'human' ? ICON_MAP_AT_HUMAN : ICON_FIGURE, subject.id, 0, 0];
+}

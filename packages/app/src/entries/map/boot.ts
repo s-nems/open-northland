@@ -5,6 +5,7 @@ import {
   listedForMultiplayer,
   type MapDocuments,
   type MetaDocument,
+  type ScriptDocument,
   type StringsDocument,
   type SubMapId,
   validateMap,
@@ -165,6 +166,8 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly subMap: MetaDocument['subMaps'][number] | null;
   readonly briefing: BriefingDocument | null;
   readonly strings: StringsDocument | null;
+  /** The script's groups, whose numbers a briefing's view of a person draws by. */
+  readonly groups: ScriptDocument['groups'];
   readonly tribes: WorldTribes;
   /** The roster as the session plays it, each seat on the civilization the lobby chose. */
   readonly seatedPlayers: MapScript['players'];
@@ -459,6 +462,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       subMap,
       briefing,
       strings,
+      groups: scriptDocument?.groups ?? [],
       tribes,
       seatedPlayers: seating.players,
       staticObjects,

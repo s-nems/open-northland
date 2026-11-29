@@ -35,6 +35,10 @@
     .editor-sheet__play,
     .editor-sheet__explain,
     .editor-sheet__slots,
+    .editor-sheet__view,
+    .editor-sheet__viewcontrols,
+    .editor-sheet__viewplace,
+    .editor-sheet__viewgroup,
     .editor-sheet__panel > .on-button
   )[hidden] {
   display: none;
@@ -466,6 +470,85 @@
 .on-hud .editor-sheet__handle:hover {
   background: #0001;
   opacity: 1;
+}
+
+/* ---------- map views ---------- */
+/* A map view as the book frames it: its mat, the lens dark where the game shows the world live or a
+   figure card's fill, and what it shows written on it. */
+.on-hud .editor-sheet__view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0.3em 0 0.9em;
+}
+.on-hud .editor-sheet__lens {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  background: #1d2420;
+  color: #9fae9a;
+}
+.on-hud .editor-sheet .editor-sheet__lens .on-glyph {
+  width: 44px;
+  height: 44px;
+  opacity: 0.6;
+}
+.on-hud .editor-sheet__view[data-card="true"] .editor-sheet__lens {
+  color: var(--ink);
+}
+.on-hud .editor-sheet__view[data-card="true"] .editor-sheet__lens .on-glyph {
+  width: 30px;
+  height: 30px;
+}
+.on-hud .editor-sheet__view[data-card="false"] .editor-sheet__lensname {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 12px;
+  background: #1a1510e0;
+  color: var(--bronze-hi);
+  font: 700 12px / 1.35 var(--font-body);
+  text-align: center;
+}
+.on-hud .editor-sheet__view[data-card="true"] .editor-sheet__lensname {
+  max-width: 200px;
+  color: var(--ink-muted);
+  font: 500 12.5px / 1.4 var(--font-body);
+}
+.on-hud .editor-sheet__viewcontrols {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.on-hud .editor-sheet__viewcaption {
+  color: var(--bronze);
+  font: 700 10.5px var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.on-hud .editor-sheet__viewcontrols .editor-sheet__group {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.on-hud .editor-sheet__viewplace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.on-hud .editor-sheet__viewgroup {
+  width: 100%;
+  min-width: 0;
+}
+.on-hud .editor-sheet__viewgroup .on-res-select {
+  flex: 1;
 }
 
 /* The caret marks the field the keyboard is in, and a frame the object: neither takes the editor's ring. */

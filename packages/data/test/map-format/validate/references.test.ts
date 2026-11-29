@@ -231,7 +231,7 @@ describe('references stage', () => {
     });
   });
 
-  it('takes a picture where a page shows one and a recording where it plays one', () => {
+  it('takes a picture where a page shows one, a recording where it plays one and a group a view shows', () => {
     const image = picture(1);
     const voice = recording(2);
     const assets = { [image.id]: image.file, [voice.id]: voice.file };
@@ -243,6 +243,7 @@ describe('references stage', () => {
         { kind: 'picture', asset: voice.id },
         { kind: 'voice', assets: { pol: image.id, eng: voice.id } },
         { kind: 'speech', speaker: 't2', text: 't1' },
+        { kind: 'view', shows: { kind: 'human', group: 'g99' } },
       ],
     };
     const converted = {
@@ -261,6 +262,7 @@ describe('references stage', () => {
       'references.dangling @ briefing pages.0.layout.0.text',
       'references.dangling @ briefing pages.0.layout.3.speaker',
       'references.dangling @ briefing pages.0.layout.3.text',
+      'references.dangling @ briefing pages.0.layout.4.shows.group',
     ]);
   });
 

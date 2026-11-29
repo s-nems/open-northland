@@ -37,6 +37,7 @@ export const texts = {
     mapPicture: 'изображение карты: {name}',
     pagePicture: 'изображение брифинга: {name}',
     pageVoice: 'запись диктора: {name}',
+    pageView: 'briefing map view',
     toSkirmish: 'смена типа карты: Схватка',
     toScenario: 'смена типа карты: Сценарий',
   },
@@ -131,7 +132,7 @@ export const texts = {
       other: 'Редактор не знает этой команды.',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
-        view: 'Здесь книга рисует вид карты или фигуру из игры. Ваша страница пока не может вставить такое: вместо вида вставьте изображение кнопкой «Изображение».',
+        view: 'Several views of the game side by side. Your own page does the same: insert several views one under another with "Map view", and the book sets them side by side.',
         move: 'Пока игрок читает эту страницу, вид игры перемещается в это место. На своей странице это делается в правиле, которое её показывает: добавьте туда последствие «наведи камеру на точку» или «следи камерой за первым человеком из группы».',
         voice: 'С этого места диктор читает страницу. На своей странице запись вставляется кнопкой «Запись».',
         other:
@@ -171,10 +172,11 @@ export const texts = {
       colour: 'Цвет текста',
       colours: { ink: 'Чернила книги', red: 'Красный', dimmed: 'Приглушённый' },
       insert: 'Вставить',
-      inserts: { picture: 'Изображение', voice: 'Запись' },
+      inserts: { picture: 'Изображение', voice: 'Запись', view: 'Map view' },
       insertTips: {
         picture: 'Вставить изображение под абзацем, в котором стоит курсор',
         voice: 'Вставить запись диктора под абзацем, в котором стоит курсор',
+        view: 'Insert a map view under the paragraph the cursor is in',
       },
       keyed: '{text} ({keys})',
       plain: 'В книге миссии нет жирного шрифта и курсива.',
@@ -200,9 +202,32 @@ export const texts = {
       who: 'Кто говорит',
       whoPlaceholder: 'Кто говорит',
       handle: 'Перетащите, чтобы переместить. Alt со стрелкой вверх или вниз тоже перемещает.',
-      kinds: { picture: 'Изображение', voice: 'Запись диктора' },
+      kinds: { picture: 'Изображение', voice: 'Запись диктора', view: 'Map view' },
       pictureWaits: 'Выберите изображение ниже',
       voiceWaits: 'Выберите запись ниже',
+      viewWaits: 'Pick a spot on the map or choose a people group below',
+      view: {
+        shows: 'Shows',
+        kinds: { node: 'Map around a spot', human: 'Map around a person', figure: 'The person alone' },
+        explain: {
+          node: 'The book shows a live picture of the map around this spot, with a "Show on map" button under it.',
+          human:
+            'The book shows a live picture of the map around the first person of the group and follows them. With nobody in the group it shows nothing here.',
+          figure:
+            'The book shows the person of the group alone on a small card. Several such views one under another stand side by side in the book.',
+        },
+        place: 'Spot: hex x {x}, y {y}',
+        pick: 'Pick on the map',
+        pickTip: 'Click the spot on the map the book shows the view around',
+        group: 'People group',
+        noGroup: 'Choose a group',
+        noGroups: 'The map has no people groups yet. Add them under Scripts, tab Groups.',
+        missing: 'no. {number}, which the map lacks',
+        remove: 'Remove view',
+        banner: 'Click the spot the book shows the map around',
+        mouse: 'picks the middle of the map view',
+        otherScope: 'This page belongs to another map. Switch to that map at the top to pick a spot.',
+      },
       voiceNone: 'нет записи на этом языке',
       play: 'Воспроизвести запись',
       pause: 'Приостановить запись',

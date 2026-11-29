@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { callbackView } from '@open-northland/data';
+import { callbackView, iconSubject } from '@open-northland/data';
 
 export type Path = readonly (string | number)[];
 
@@ -19,8 +19,25 @@ function isNodeView(record: Readonly<Record<string, unknown>>): boolean {
   return callbackView(args as [number, number, number])?.kind === 'node';
 }
 
+/** The places in a briefing's row of user icons of each icon that shows the map round a node. */
+function iconNodes(
+  record: Readonly<Record<string, unknown>>,
+  path: Path,
+): { path: Path; keys: readonly string[] }[] {
+  const { kind, icons } = record;
+  if (kind !== 'icons' || !Array.isArray(icons)) return [];
+  return icons.flatMap((icon: unknown, at) =>
+    Array.isArray(icon) &&
+    icon.every(Number.isInteger) &&
+    iconSubject(icon as [number, number, number, number])?.kind === 'node'
+      ? [{ path: [...path, 'icons', at], keys: VIEW_NODE }]
+      : [],
+  );
+}
+
 /** Every node of `value`, found by its shape: an object holding a whole number under both keys of a
- *  coordinate pair, or a briefing's view onto a node, wherever it lies. */
+ *  coordinate pair, a briefing's view onto a node or a user icon of the map round one, wherever it
+ *  lies. */
 export function nodesIn(
   value: unknown,
   path: Path = [],
@@ -29,6 +46,7 @@ export function nodesIn(
   if (typeof value !== 'object' || value === null) return [];
   const record = value as Readonly<Record<string, unknown>>;
   if (isNodeView(record)) return [{ path: [...path, 'args'], keys: VIEW_NODE }];
+  if (record.kind === 'icons') return iconNodes(record, path);
   const own = PAIRS.filter(([x, y]) => Number.isInteger(record[x]) && Number.isInteger(record[y])).map(
     (keys) => ({ path, keys }),
   );

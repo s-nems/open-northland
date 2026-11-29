@@ -567,6 +567,11 @@ export const terrain = {
         few: '{count} game view moves in the briefing show the part that is cut: they go, and their pages no longer move the view there',
         many: '{count} game view moves in the briefing show the part that is cut: they go, and their pages no longer move the view there',
       },
+      mapViews: {
+        one: '{count} map view in the briefing shows the part that is cut: it goes from its page',
+        few: '{count} map views in the briefing show the part that is cut: they go from their pages',
+        many: '{count} map views in the briefing show the part that is cut: they go from their pages',
+      },
       roads: 'road hexes',
       tinted: 'tinted cells',
       handFixed: 'cells fixed by hand',
@@ -589,6 +594,11 @@ export const terrain = {
       one: '{count} game view move in the briefing showed a spot off the map before the change already: it moves with the map.',
       few: '{count} game view moves in the briefing showed spots off the map before the change already: they move with the map.',
       many: '{count} game view moves in the briefing showed spots off the map before the change already: they move with the map.',
+    },
+    strayMapViews: {
+      one: '{count} map view in the briefing showed a spot off the map before the change already: it moves with the map.',
+      few: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
+      many: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
     },
     undo: 'Undo (Ctrl + Z) brings back the map as it was before the resize.',
     cancel: 'Cancel',

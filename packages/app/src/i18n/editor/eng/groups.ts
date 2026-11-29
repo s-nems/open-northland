@@ -81,6 +81,10 @@ export const groups = {
       '{count} member on the map is left without a group.',
       '{count} members on the map are left without a group.',
     ),
+    views: counted(
+      '{count} map view in the briefings shows this group: it goes with it.',
+      '{count} map views in the briefings show this group: they go with it.',
+    ),
     computer: 'The computer plan ({seats}) loses this group.',
   },
 } as const;

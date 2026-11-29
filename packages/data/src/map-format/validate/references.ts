@@ -130,6 +130,13 @@ export function referenceRefusals(
           const path = ['pages', pageAt, 'layout', blockAt, field];
           refusals.push(refusal('references.dangling', pages, path, { id }));
         }
+        if (block.kind !== 'view' || block.shows.kind === 'node') continue;
+        const id = block.shows.group;
+        const found = ids.groups.get(id);
+        const path = ['pages', pageAt, 'layout', blockAt, 'shows', 'group'];
+        if (found === undefined) refusals.push(refusal('references.dangling', pages, path, { id }));
+        else if (found !== 'people')
+          refusals.push(refusal('references.wrongKind', pages, path, { id, expected: 'people', found }));
       }
     }
   }

@@ -411,6 +411,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     goods: deps.choices.tributeGoods,
     commit,
     commitText,
+    commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     toast: deps.toast,
     scale: deps.scale,
     map,

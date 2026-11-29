@@ -99,7 +99,7 @@ describe('commit resize', () => {
     expect(model.main.briefing.pages).toEqual([
       { ...page, converted: { pol: [{ kind: 'callback', args: [ONTO_NODE, 26, 38] }] } },
     ]);
-    expect([plan.lost.views, plan.strays]).toEqual([0, { places: 0, views: 0 }]);
+    expect([plan.lost.views, plan.strays]).toEqual([0, { places: 0, views: 0, mapViews: 0 }]);
     history.undo();
     expect(model.main.briefing).toBe(briefing);
   });

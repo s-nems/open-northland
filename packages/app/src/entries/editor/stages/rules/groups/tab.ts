@@ -1,5 +1,5 @@
 import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/data/map-format';
-import { freeLabel, type MapScopeModel } from '@open-northland/editor/model';
+import { freeLabel, type MapContent, type MapScopeModel } from '@open-northland/editor/model';
 import {
   addGroup,
   type GroupKind,
@@ -8,6 +8,7 @@ import {
   type ScriptEdit,
   type ScriptIndex,
 } from '@open-northland/editor/rules';
+import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
@@ -27,11 +28,15 @@ const NO_MEMBERS: readonly Unit[] = [];
 
 export interface GroupsTabDeps {
   readonly words: EditorMessages;
+  /** The open map, whose briefing views of a person name its groups. */
+  readonly model: MapContent;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly commit: (edit: ScriptEdit) => void;
+  /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
+  readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
@@ -215,15 +220,23 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         const name = nameOf(group);
         const said = own.deleting;
         const placed = membersOf(group).length;
+        const views = groupViewsGone(deps.model, scope.subMap, group)?.count ?? 0;
+        const counted = (count: number, forms: typeof said.members): string[] =>
+          count === 0 ? [] : [formatMessage(pluralForm(count, forms, tag), { count })];
         return {
           title: formatMessage(said.title, { name }),
           confirm: said.confirm,
           deleted: formatMessage(said.deleted, { name }),
           lines: said.lines,
-          notes:
-            placed === 0 ? [] : [formatMessage(pluralForm(placed, said.members, tag), { count: placed })],
+          notes: [...counted(placed, said.members), ...counted(views, said.views)],
           computer: said.computer,
         };
+      },
+      // The briefing's views of a person of the group go with it, in the same step.
+      commitDeletion(group, edit) {
+        const views = groupViewsGone(deps.model, scope.subMap, group);
+        if (views === null) deps.commit(edit);
+        else deps.commitPage(edit, { ...views.edit, step: edit.step });
       },
       documents: () => [scope.strings, scope.briefing],
       shown: (group, anew) => deps.shown(group, group === null ? NO_MEMBERS : membersOf(group), anew),

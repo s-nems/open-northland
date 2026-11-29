@@ -92,6 +92,11 @@ export const groups = {
       'Na mapie {count} członków grupy zostanie bez grupy.',
       'Na mapie {count} członków grupy zostanie bez grupy.',
     ),
+    views: forms(
+      '{count} widok mapy w odprawach pokazuje tę grupę: zniknie razem z nią.',
+      '{count} widoki mapy w odprawach pokazują tę grupę: znikną razem z nią.',
+      '{count} widoków mapy w odprawach pokazuje tę grupę: znikną razem z nią.',
+    ),
     computer: 'Plan komputera ({seats}) straci tę grupę.',
   },
 } as const satisfies EditorMessages['rules']['groups'];

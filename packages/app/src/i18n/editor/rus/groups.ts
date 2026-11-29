@@ -84,6 +84,11 @@ export const groups = {
       'На карте {count} члена группы останутся без группы.',
       'На карте {count} членов группы останутся без группы.',
     ),
+    views: forms(
+      '{count} map view in the briefings shows this group: it goes with it.',
+      '{count} map views in the briefings show this group: they go with it.',
+      '{count} map views in the briefings show this group: they go with it.',
+    ),
     computer: 'План компьютера ({seats}) потеряет эту группу.',
   },
 } as const satisfies EditorMessages['rules']['groups'];

@@ -105,6 +105,7 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
       : []),
     ...(lost.heroes?.off === true ? [lines.heroesOff] : count(lines.heroes, lost.heroes?.removed ?? 0)),
     ...(lost.views > 0 ? [counted(lines.views, lost.views)] : []),
+    ...(lost.mapViews > 0 ? [counted(lines.mapViews, lost.mapViews)] : []),
     ...count(lines.weatherRemoved, lost.weather.removed),
     ...count(lines.weatherClipped, lost.weather.clipped),
     ...[...categories].flatMap(([category, amount]) => count(lines.categories[category], amount)),
@@ -131,6 +132,7 @@ export function strayLines(words: ResizeWords, strays: ResizeStrays): string[] {
   return [
     ...(strays.places > 0 ? [counted(words.strayPlaces, strays.places)] : []),
     ...(strays.views > 0 ? [counted(words.strayViews, strays.views)] : []),
+    ...(strays.mapViews > 0 ? [counted(words.strayMapViews, strays.mapViews)] : []),
   ];
 }
 

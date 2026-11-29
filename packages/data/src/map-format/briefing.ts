@@ -7,12 +7,15 @@ import {
   HypertextIconRow,
   HypertextParagraph,
   HypertextPicture,
+  type HypertextUserIcon,
 } from '../schema/gui/hypertext.js';
+import { subjectIcon } from '../schema/maps/briefing.js';
 import { ASSET_EXTENSIONS, PICTURE_TYPES, type PictureAsset } from './assets.js';
 import { boundedLists, MAX_LIST_ENTRIES } from './bounded.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
-import { ASSET_ID_HEX_DIGITS, AssetId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
+import { ASSET_ID_HEX_DIGITS, AssetId, GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
+import type { Group } from './script.js';
 import { clipText } from './strings.js';
 
 /** The most empty lines one blank block of an editor page holds. */
@@ -53,6 +56,27 @@ const ConvertedBlock = z.discriminatedUnion('kind', [
 /** The clip number of a converted page's voice callback `[2000, clip, 0]`, in decimal. */
 const ClipNumber = z.string().regex(/^(0|[1-9][0-9]*)$/);
 
+/** What a view of an editor page shows, as the book draws it: the map round half-cell node (hx, hy),
+ *  the map round the first placed person of people group `group`, following him, or that person alone
+ *  on a card. */
+export const PageView = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('node'), hx: z.number().int(), hy: z.number().int() }),
+  z.strictObject({ kind: z.literal('human'), group: GroupId }),
+  z.strictObject({ kind: z.literal('figure'), group: GroupId }),
+]);
+export type PageView = z.infer<typeof PageView>;
+
+/** The user icon that draws `view` in the book, a person's by the number of his people group among
+ *  `groups`; null for a group that is no people group of the scope. */
+export function viewIcon(
+  view: PageView,
+  groups: readonly Pick<Group, 'id' | 'kind' | 'number'>[],
+): HypertextUserIcon | null {
+  if (view.kind === 'node') return subjectIcon(view);
+  const group = groups.find((each) => each.id === view.group && each.kind === 'people');
+  return group === undefined ? null : subjectIcon({ kind: view.kind, id: group.number });
+}
+
 const PageBlock = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.enum(['title', 'body']),
@@ -71,6 +95,7 @@ const PageBlock = z.discriminatedUnion('kind', [
     assets: languageRecord(AssetId).refine(holdsEntries, 'holds no language'),
   }),
   z.strictObject({ kind: z.literal('blank'), lines: z.number().int().min(1).max(MAX_BLANK_LINES) }),
+  z.strictObject({ kind: z.literal('view'), shows: PageView }),
 ]);
 export type PageBlock = z.infer<typeof PageBlock>;
 
@@ -96,6 +121,7 @@ export function blockTexts(block: PageBlock): readonly BlockText[] {
     case 'picture':
     case 'voice':
     case 'blank':
+    case 'view':
       return [];
   }
 }

@@ -4,6 +4,7 @@ import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../editor/test/fixtures/texts.js';
 import { IN_THREAD_ENVELOPES } from '../../src/content/transfer/index.js';
+import type { MapPick } from '../../src/entries/editor/shell/armed.js';
 import type { GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
 import {
   createTextsStage,
@@ -58,6 +59,8 @@ export interface OpenedTexts {
   readonly openedPlayers: readonly number[];
   /** Every toast the stage showed, in order. */
   readonly toasts: readonly string[];
+  /** Every pick the stage armed the map for, the last one last. */
+  readonly picks: readonly MapPick[];
 }
 
 /** A converter for tests no upload reaches. */
@@ -132,6 +135,7 @@ export async function openTextsStage(
   const shownNodes: { subMap: string | null; nodes: readonly unknown[] }[] = [];
   const openedPlayers: number[] = [];
   const toasts: string[] = [];
+  const picks: MapPick[] = [];
   const stage = createTextsStage({
     words,
     model,
@@ -142,6 +146,7 @@ export async function openTextsStage(
     openRule: (rule, from) => opened.push({ rule, from }),
     openRuleIn: (subMap, rule) => openedElsewhere.push({ subMap, rule }),
     showNodes: (subMap, nodes) => shownNodes.push({ subMap, nodes }),
+    arm: (pick) => picks.push(pick),
     openInRules: (thing) => openedThings.push(thing),
     openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
@@ -161,6 +166,7 @@ export async function openTextsStage(
     openedThings,
     openedPlayers,
     toasts,
+    picks,
   };
 }
 

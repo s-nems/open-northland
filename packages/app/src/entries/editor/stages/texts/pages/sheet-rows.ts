@@ -1,7 +1,10 @@
 import {
+  type BriefingIconSubject,
   callbackClip,
   type HypertextAlign,
   type HypertextColor,
+  type HypertextUserIcon,
+  iconSubject,
   LANGUAGES,
   type Language,
   textReadingOrder,
@@ -11,14 +14,20 @@ import {
   type BookBlock,
   convertedPictureAsset,
   convertedPictureFile,
+  type Group,
+  type GroupId,
   isPictureAsset,
   type Page,
+  type PageView,
   type ParagraphRole,
+  type SubMapId,
   type TextId,
+  viewIcon,
 } from '@open-northland/data/map-format';
-import type { MapContent } from '@open-northland/editor/model';
-import { type ConvertedPage, laidLike, type MapTexts } from '@open-northland/editor/texts';
-import { userIconSubject } from '../../../../../hud/dom/mission-book/user-icons.js';
+import { type MapContent, scopeOf } from '@open-northland/editor/model';
+import { type ConvertedPage, laidLike, type MapTexts, soleIcon } from '@open-northland/editor/texts';
+import { viewSize } from '../../../../../hud/dom/mission-book/markup.js';
+import { VIEW_BITMAPS } from '../../../../../hud/dom/mission-book/user-icons.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { PageFiles } from '../files/panel.js';
@@ -33,12 +42,13 @@ import type { CellMode } from './sheet-cell.js';
 
 type TextsWords = EditorMessages['texts'];
 
-/** A picture or a recording the toolbar added, waiting for its file before the block at `at`. */
+/** A picture, a recording or a map view the toolbar added, waiting for its file or what it shows
+ *  before the block at `at`. */
 export interface PendingObject {
   /** The page it waits on. */
   readonly page: string;
   readonly at: number;
-  readonly kind: 'picture' | 'voice';
+  readonly kind: 'picture' | 'voice' | 'view';
 }
 
 /** The key of the row that waits for its file. */
@@ -58,6 +68,8 @@ export type RowTarget =
     }
   /** A picture or a recording, or one waiting for its file. */
   | { readonly kind: 'file'; readonly at: number; readonly adds: boolean }
+  /** A map view, or one waiting for what it shows. */
+  | { readonly kind: 'view'; readonly at: number; readonly adds: boolean }
   | { readonly kind: 'block'; readonly at: number };
 
 /** The words of a paragraph in one sheet. */
@@ -96,6 +108,22 @@ export interface SheetVoiceSlot {
   readonly name: string | null;
 }
 
+/** What a view of the sheet shows: the map round a node, or round a person of a people group or that
+ *  person alone. A converted page names the group by its number: `group` is the people group of the
+ *  scope under it, null for none. */
+export type ViewShows =
+  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }
+  | { readonly kind: 'human' | 'figure'; readonly group: GroupId | null; readonly number: number | null };
+
+/** A people group a view may show, as the sheet names it. */
+export interface ViewGroupChoice {
+  readonly id: GroupId;
+  readonly name: string;
+}
+
+/** A node of the page's map. */
+type MapNode = { readonly hx: number; readonly hy: number };
+
 /** What an author cannot type and the sheet sets as a thing on a line of its own. */
 export type SheetObject =
   | {
@@ -105,6 +133,18 @@ export type SheetObject =
       readonly slot: FileSlotView;
     }
   | { readonly kind: 'voice'; readonly slots: readonly SheetVoiceSlot[] }
+  | {
+      readonly kind: 'view';
+      /** Null while a new view waits for what it shows. */
+      readonly shows: ViewShows | null;
+      readonly label: string;
+      /** The size the book draws it at alone on its row, in design px, and whether it is a figure card. */
+      readonly box: { readonly w: number; readonly h: number; readonly card: boolean };
+      /** Where „Pokaż na mapie” takes the view: its node, or the first placed person of its group. */
+      readonly nodes: readonly MapNode[];
+      /** The people groups of the page's scope, which a view of a person picks from. */
+      readonly groups: readonly ViewGroupChoice[];
+    }
   /** A block of a converted page the editor moves and removes and does not change. */
   | {
       readonly kind: 'chip';
@@ -115,7 +155,7 @@ export type SheetObject =
       /** The map's file it plays, which its link opens in „Pliki”. */
       readonly file: AssetId | null;
       /** The nodes of the page's map it shows or moves the view to. */
-      readonly nodes: readonly { readonly hx: number; readonly hy: number }[];
+      readonly nodes: readonly MapNode[];
     };
 
 interface RowHead {
@@ -170,6 +210,8 @@ export interface SheetRowsDeps {
   readonly localeTag: string;
   readonly required: Language;
   readonly beside: Language | null;
+  /** How the sheet names a people group: „„Bjarni””, or its number without a name. */
+  readonly groupName: (group: Group) => string;
 }
 
 /** Where a slot of block `at` of `row` uploads into, read in `lead`. */
@@ -224,6 +266,7 @@ function pendingRow(
 ): Ungapped {
   const place = (language: Language | null) => slotPlace(row, lead, pending.at, true, language);
   const base = { key: PENDING_KEY, at: pending.at, pending: true, block: null };
+  if (pending.kind === 'view') return { ...base, ...viewObject(deps, row.subMap, null) };
   return pending.kind === 'picture'
     ? { ...base, kind: 'picture', size: null, slot: deps.files.view(null, place(null)) }
     : {
@@ -262,13 +305,76 @@ function pictureRow(
   };
 }
 
+/** The people groups of scope `subMap`, which a view of a person picks from. */
+function peopleGroups(deps: SheetRowsDeps, subMap: SubMapId | null): readonly Group[] {
+  return scopeOf(deps.model, subMap).script.groups.filter((group) => group.kind === 'people');
+}
+
+/** The view of `subject`, a converted page's user icon, as the sheet shows it: a person's group the
+ *  people group of the scope with its number. */
+function iconShows(deps: SheetRowsDeps, subMap: SubMapId | null, subject: BriefingIconSubject): ViewShows {
+  if (subject.kind === 'node') return subject;
+  const group = peopleGroups(deps, subMap).find((each) => each.number === subject.id);
+  return { kind: subject.kind, group: group?.id ?? null, number: subject.id };
+}
+
+/** An editor page's view as the sheet shows it, a person's group with the number the game knows it by. */
+function layoutShows(deps: SheetRowsDeps, subMap: SubMapId | null, view: PageView): ViewShows {
+  if (view.kind === 'node') return view;
+  const group = peopleGroups(deps, subMap).find((each) => each.id === view.group);
+  return { kind: view.kind, group: view.group, number: group?.number ?? null };
+}
+
+/** The map view of the sheet that shows `shows` in scope `subMap`, or waits for it for null. */
+function viewObject(
+  deps: SheetRowsDeps,
+  subMap: SubMapId | null,
+  shows: ViewShows | null,
+): Extract<SheetObject, { kind: 'view' }> {
+  const { marks, sheet } = deps.words.pages;
+  const groups = peopleGroups(deps, subMap);
+  const card = shows?.kind === 'figure';
+  const box = { ...viewSize(card ? VIEW_BITMAPS.card : VIEW_BITMAPS.map, card, 1), card };
+  const named = (each: Extract<ViewShows, { kind: 'human' | 'figure' }>): string => {
+    const group = groups.find((one) => one.id === each.group);
+    return group === undefined
+      ? formatMessage(sheet.view.missing, { number: each.number ?? '?' })
+      : deps.groupName(group);
+  };
+  const person = (group: GroupId | null): readonly MapNode[] => {
+    const first = scopeOf(deps.model, subMap).script.units.find(
+      (unit) => unit.kind === 'person' && unit.group === group,
+    );
+    return first === undefined || group === null ? [] : [{ hx: first.hx, hy: first.hy }];
+  };
+  return {
+    kind: 'view',
+    shows,
+    label:
+      shows === null
+        ? sheet.kinds.view
+        : shows.kind === 'node'
+          ? formatMessage(marks.viewNode, { x: shows.hx, y: shows.hy })
+          : formatMessage(shows.kind === 'human' ? marks.viewHuman : marks.viewFigure, { id: named(shows) }),
+    box,
+    nodes:
+      shows === null ? [] : shows.kind === 'node' ? [{ hx: shows.hx, hy: shows.hy }] : person(shows.group),
+    groups: groups.map((group) => ({ id: group.id, name: deps.groupName(group) })),
+  };
+}
+
+/** The block the book reads a view as: a row of its one user icon; null for one it draws nothing for. */
+function viewBlock(icon: HypertextUserIcon | null): BookBlock | null {
+  return icon === null ? null : { kind: 'icons', icons: [icon], align: 'center' };
+}
+
 function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject | null): PageSheet {
   const { required, beside, words, names } = deps;
   const layout = 'layout' in row.page ? row.page.layout : [];
   const shown = [required, ...(beside === null ? [] : [beside])];
   const list = rowList();
   const targets = new Map<string, RowTarget>();
-  const seen = { picture: 0, voice: 0 };
+  const seen = { picture: 0, voice: 0, view: 0 };
   const texts = new Map<TextId, number>();
   const table = words.table;
   for (const [at, block] of layout.entries()) {
@@ -360,6 +466,20 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
         targets.set(key, { kind: 'file', at, adds: false });
         break;
       }
+      case 'view': {
+        const key = `view/${++seen.view}`;
+        const shows = layoutShows(deps, row.subMap, block.shows);
+        const icon = viewIcon(block.shows, scopeOf(deps.model, row.subMap).script.groups);
+        list.push({
+          key,
+          at,
+          pending: false,
+          ...viewObject(deps, row.subMap, shows),
+          block: viewBlock(icon),
+        });
+        targets.set(key, { kind: 'view', at, adds: false });
+        break;
+      }
       case 'blank':
         list.blank(block.lines);
         break;
@@ -368,7 +488,11 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
   if (pending !== null && pending.at >= layout.length)
     list.push(pendingRow(row, deps, required, { ...pending, at: layout.length }, shown));
   if (pending !== null)
-    targets.set(PENDING_KEY, { kind: 'file', at: Math.min(pending.at, layout.length), adds: true });
+    targets.set(PENDING_KEY, {
+      kind: pending.kind === 'view' ? 'view' : 'file',
+      at: Math.min(pending.at, layout.length),
+      adds: true,
+    });
   return {
     view: {
       rows: list.rows,
@@ -388,6 +512,7 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
  *  player, and how an author's own page does the same. */
 function chipOf(
   deps: SheetRowsDeps,
+  subMap: SubMapId | null,
   page: ConvertedPage,
   mark: ConvertedMark,
 ): Extract<SheetObject, { kind: 'chip' }> {
@@ -407,19 +532,15 @@ function chipOf(
   switch (mark.kind) {
     case 'view': {
       // Each view by what it shows; one of a kind the book draws nothing for reads plainly.
-      const nodes = mark.icons.flatMap((icon) => {
-        const subject = userIconSubject(icon);
-        return subject?.kind === 'node' ? [{ hx: subject.hx, hy: subject.hy }] : [];
+      const views = mark.icons.map((icon) => {
+        const subject = iconSubject(icon);
+        return subject === null ? null : viewObject(deps, subMap, iconShows(deps, subMap, subject));
       });
-      const shown = mark.icons.map((icon) => {
-        const subject = userIconSubject(icon);
-        if (subject === null) return marks.view;
-        if (subject.kind === 'node') return formatMessage(marks.viewNode, { x: subject.hx, y: subject.hy });
-        return formatMessage(subject.kind === 'human' ? marks.viewHuman : marks.viewFigure, {
-          id: subject.id,
-        });
-      });
-      return chip(shown.join(marks.viewsJoiner), null, nodes);
+      return chip(
+        views.map((view) => view?.label ?? marks.view).join(marks.viewsJoiner),
+        null,
+        views.flatMap((view) => view?.nodes ?? []),
+      );
     }
     case 'voice': {
       const asset = page.voices?.[mark.language]?.[String(mark.clip)];
@@ -526,8 +647,18 @@ function convertedSheet(
         break;
       }
       case 'mark': {
+        // A row of one view is a view of the sheet, as an editor page's is; a row of several stays a chip.
+        const icon = soleIcon(block ?? undefined);
+        const subject = icon === null ? null : iconSubject(icon);
+        if (subject !== null) {
+          const key = `view/${each.at}`;
+          const shown = viewObject(deps, row.subMap, iconShows(deps, row.subMap, subject));
+          list.push({ key, at: each.at, pending: false, ...shown, block });
+          targets.set(key, { kind: 'view', at: each.at, adds: false });
+          break;
+        }
         const key = `chip/${each.at}`;
-        list.push({ key, at: each.at, pending: false, ...chipOf(deps, page, each.mark), block });
+        list.push({ key, at: each.at, pending: false, ...chipOf(deps, row.subMap, page, each.mark), block });
         targets.set(key, { kind: 'block', at: each.at });
         break;
       }
@@ -536,7 +667,11 @@ function convertedSheet(
   if (pending !== null && pending.at >= blocks.length)
     list.push(pendingRow(row, deps, lead, { ...pending, at: blocks.length }, []));
   if (pending !== null)
-    targets.set(PENDING_KEY, { kind: 'file', at: Math.min(pending.at, blocks.length), adds: true });
+    targets.set(PENDING_KEY, {
+      kind: pending.kind === 'view' ? 'view' : 'file',
+      at: Math.min(pending.at, blocks.length),
+      adds: true,
+    });
   // A language laid out otherwise keeps its blocks as they are when the author adds, moves or removes one.
   const laid = new Set(laidLike(page, lead));
   const otherwise = LANGUAGES.filter(

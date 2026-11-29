@@ -40,7 +40,7 @@ describe('an editor page in the mission book', () => {
     });
     const english = lowerPage(
       PAGE,
-      { strings: texts, assets: ASSETS, clips: new Map([['pg3', [7]]]) },
+      { strings: texts, assets: ASSETS, clips: new Map([['pg3', [7]]]), groups: [] },
       'eng',
     );
     expect(english.lang).toBe('pol');
@@ -57,9 +57,33 @@ describe('an editor page in the mission book', () => {
     });
   });
 
+  it('draws each view as the original pages do, a person`s by his group`s number, and none for a group it lacks', () => {
+    const page: LayoutPage = {
+      id: 'pg4',
+      label: 'Widoki',
+      layout: [
+        { kind: 'view', shows: { kind: 'node', hx: 40, hy: 12 } },
+        { kind: 'view', shows: { kind: 'human', group: 'g2' } },
+        { kind: 'view', shows: { kind: 'figure', group: 'g2' } },
+        { kind: 'view', shows: { kind: 'figure', group: 'g3' } },
+        { kind: 'view', shows: { kind: 'human', group: 'g9' } },
+      ],
+    };
+    const groups = [
+      { id: 'g2', kind: 'people', number: 7 },
+      { id: 'g3', kind: 'buildings', number: 8 },
+    ] as const;
+    const { blocks } = lowerPage(page, { strings: null, assets: [], clips: new Map(), groups }, 'pol');
+    expect(blocks).toEqual([
+      { kind: 'icons', icons: [[1, 40, 12, 0]], align: 'center' },
+      { kind: 'icons', icons: [[2, 7, 0, 0]], align: 'center' },
+      { kind: 'icons', icons: [[0, 7, 0, 0]], align: 'center' },
+    ]);
+  });
+
   it('sets the body`s paragraphs apart by the empty lines between them, a line break kept inside one', () => {
     const texts = strings({ t1: {}, t2: { pol: '\nPierwszy\nwiersz\n\nDrugi\n \n\nTrzeci\n\n' } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map() }, 'pol');
+    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol');
     expect(page.blocks).toEqual([
       { kind: 'text', style: 'body', text: 'Pierwszy\nwiersz', role: 'prose' },
       { kind: 'blank', lines: 1 },
@@ -68,7 +92,9 @@ describe('an editor page in the mission book', () => {
       { kind: 'text', style: 'body', text: 'Trzeci', role: 'prose' },
     ]);
     // No text at all reads in the reader's language.
-    expect(lowerPage(PAGE, { strings: strings({}), assets: [], clips: new Map() }, 'ger').lang).toBe('ger');
+    expect(
+      lowerPage(PAGE, { strings: strings({}), assets: [], clips: new Map(), groups: [] }, 'ger').lang,
+    ).toBe('ger');
   });
 
   it('sets each heading and paragraph in its own alignment and colour, in block order', () => {
@@ -83,7 +109,9 @@ describe('an editor page in the mission book', () => {
         { kind: 'title', text: 't3', align: 'right' },
       ],
     };
-    expect(lowerPage(page, { strings: texts, assets: [], clips: new Map() }, 'pol').blocks).toEqual([
+    expect(
+      lowerPage(page, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol').blocks,
+    ).toEqual([
       { kind: 'text', style: 'body', text: 'Pierwszy', align: 'center', color: 'dimmed', role: 'prose' },
       { kind: 'blank', lines: 1 },
       { kind: 'text', style: 'body', text: 'Drugi', align: 'center', color: 'dimmed', role: 'prose' },
@@ -114,7 +142,7 @@ describe('an editor page in the mission book', () => {
         { kind: 'signature', text: 't3' },
       ],
     };
-    const lowered = lowerPage(page, { strings: texts, assets: [], clips: new Map() }, 'pol');
+    const lowered = lowerPage(page, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol');
     expect(lowered.blocks).toEqual([
       { kind: 'text', style: 'body', text: 'by the river', role: 'prose' },
       { kind: 'text', style: 'body', text: 'Uwaga: wróg nadchodzi', role: 'prose' },
@@ -126,7 +154,7 @@ describe('an editor page in the mission book', () => {
 
   it('sets no more paragraphs than the book holds, however many the text has', () => {
     const texts = strings({ t1: {}, t2: { pol: 'akapit\n\n'.repeat(150_000) } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map() }, 'pol');
+    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol');
     expect(page.blocks.filter((block) => block.kind === 'text')).toHaveLength(MAX_PAGE_PARAGRAPHS);
   });
 });

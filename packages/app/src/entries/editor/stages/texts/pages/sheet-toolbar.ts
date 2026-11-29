@@ -1,4 +1,5 @@
 import type { HypertextAlign } from '@open-northland/data';
+import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,
   element,
@@ -22,7 +23,9 @@ const ALIGNS: readonly AlignChoice[] = [null, 'center', 'right', 'justify'];
 /** The inks the book draws a paragraph in, its own first, which a block holds as none. */
 export type ColourChoice = 'ink' | 'red' | 'dimmed';
 const COLOURS: readonly ColourChoice[] = ['ink', 'red', 'dimmed'];
-export type InsertChoice = 'picture' | 'voice';
+export type InsertChoice = 'picture' | 'voice' | 'view';
+const INSERTS: readonly InsertChoice[] = ['picture', 'voice', 'view'];
+const INSERT_GLYPHS = { picture: SHELL_GLYPH.picture, voice: SHELL_GLYPH.sound, view: GLYPH.map } as const;
 
 const ALIGN_GLYPHS = {
   left: SHELL_GLYPH.alignLeft,
@@ -71,8 +74,8 @@ export interface SheetToolbar {
 
 /**
  * The one toolbar over the sheet, acting on the paragraph the caret is in: its style, its alignment,
- * its ink, and a picture or a recording put under it. A control the paragraph cannot take is off, its
- * tip saying why. One of its controls stands in the Tab order; the arrows walk the rest.
+ * its ink, and a picture, a recording or a map view put under it. A control the paragraph cannot take
+ * is off, its tip saying why. One of its controls stands in the Tab order; the arrows walk the rest.
  */
 export function createSheetToolbar(words: SheetWords, events: ToolbarEvents): SheetToolbar {
   const root = element('div', 'editor-sheet__toolbar');
@@ -130,12 +133,8 @@ export function createSheetToolbar(words: SheetWords, events: ToolbarEvents): Sh
     return { choice, node };
   });
   const inserts = group(words.insert);
-  const insertButtons = (['picture', 'voice'] as const).map((choice) => {
-    const node = tool(
-      'editor-sheet__tool--wide',
-      SHELL_GLYPH[choice === 'picture' ? 'picture' : 'sound'],
-      () => events.insert(choice),
-    );
+  const insertButtons = INSERTS.map((choice) => {
+    const node = tool('editor-sheet__tool--wide', INSERT_GLYPHS[choice], () => events.insert(choice));
     const said = element('span', '');
     write(said, words.inserts[choice]);
     node.append(said);

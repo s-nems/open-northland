@@ -68,6 +68,7 @@ export const groups = {
     deleted: '已删除群组 {name}。',
     lines: anyCount('规则中有 {count} 行使用它。'),
     members: anyCount('地图上的 {count} 个成员将不再属于任何群组。'),
+    views: anyCount('{count} map views in the briefings show this group: they go with it.'),
     computer: '电脑计划（{seats}）将失去这个群组。',
   },
 } as const satisfies EditorMessages['rules']['groups'];

@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
-import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
+import {
+  type Page,
+  type ScriptDocument,
+  ScriptDocument as ScriptSchema,
+} from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import {
@@ -175,13 +179,28 @@ describe('the Grupy tab', () => {
     );
   });
 
-  it('asks before deleting a group rules and members use, emptying their fields in one step', async () => {
+  it('asks before deleting a group rules, members and map views use, emptying their fields and taking the views in one step', async () => {
     const { model, history } = await openTab();
+    const { briefing } = model.main;
+    const page = {
+      id: 'pg9',
+      label: 'Widoki',
+      layout: [{ kind: 'view', shows: { kind: 'human', group: 'g1' } }],
+    } satisfies Page;
+    model.setDocument(
+      null,
+      'briefing',
+      { ...briefing, pages: [...briefing.pages, structuredClone(page)] },
+      [],
+    );
+    const viewsOf = () => model.main.briefing.pages.find((each) => each.id === 'pg9');
     click(form().querySelector('.editor-thing__head .on-button') as Element);
     const dialog = document.querySelector('dialog[open]');
     expect(dialog?.querySelector('h2')?.textContent).toBe('Usunąć grupę „Bjarni”?');
     expect(dialog?.textContent).toContain('Na mapie 1 członek grupy zostanie bez grupy.');
+    expect(dialog?.textContent).toContain('1 widok mapy w odprawach pokazuje tę grupę: zniknie razem z nią.');
     click(dialogButton('Usuń grupę'));
+    expect(viewsOf()).toEqual({ ...page, layout: [] });
     expect(model.main.script.groups.map((group) => group.id)).toEqual(['g2', 'g3', 'g4']);
     expect(groupOf(model.main.script, 'u1')).toBeUndefined();
     expect(rulesOf(model).find((rule) => rule.id === 'r3')?.actions[0]).toEqual({
@@ -190,6 +209,8 @@ describe('the Grupy tab', () => {
       point: 'p1',
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.deleteGroup');
+    history.undo();
+    expect(viewsOf()).toEqual(page);
   });
 
   it('draws a window of a long list, opens hostile groups and refuses a new one once the ids ran out', async () => {

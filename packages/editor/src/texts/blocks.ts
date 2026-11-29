@@ -166,14 +166,14 @@ export function relaid(
 }
 
 /** `list` with `item` before place `at`, or at its end for its length; null past it. */
-function inserted<Item>(list: readonly Item[], at: number, item: Item): Item[] | null {
+export function inserted<Item>(list: readonly Item[], at: number, item: Item): Item[] | null {
   if (at < 0 || at > list.length) return null;
   return [...list.slice(0, at), item, ...list.slice(at)];
 }
 
 /** `list` with the item at `at` changed by `change`, which hands back the item to keep it and null
  *  where it does not apply; the same list for an item kept. */
-function changedAt<Item>(
+export function changedAt<Item>(
   list: readonly Item[],
   at: number,
   change: (item: Item) => Item | null,
@@ -186,7 +186,7 @@ function changedAt<Item>(
 }
 
 /** `list` without the item at `at`; null where it holds none. */
-function removedAt<Item>(list: readonly Item[], at: number): Item[] | null {
+export function removedAt<Item>(list: readonly Item[], at: number): Item[] | null {
   if (list[at] === undefined) return null;
   return [...list.slice(0, at), ...list.slice(at + 1)];
 }

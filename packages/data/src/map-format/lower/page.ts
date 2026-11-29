@@ -3,8 +3,9 @@ import type { HypertextBlock, HypertextParagraph } from '../../schema/gui/hypert
 import { callbackClip, voiceCallback } from '../../schema/maps/briefing.js';
 import { type Asset, isPictureAsset } from '../assets.js';
 import { MAX_LIST_ENTRIES } from '../bounded.js';
-import { type BriefingDocument, convertedPictureFile, type Page } from '../briefing.js';
+import { type BriefingDocument, convertedPictureFile, type Page, viewIcon } from '../briefing.js';
 import type { PageId, TextId } from '../ids.js';
+import type { Group } from '../script.js';
 import type { StringsDocument } from '../strings.js';
 
 /** A briefing page made in the editor: one layout, its texts in the strings document. */
@@ -46,12 +47,14 @@ export function editorPageClips(briefing: BriefingDocument): ReadonlyMap<PageId,
   return clips;
 }
 
-/** What an editor page reads beside its layout: its scope's texts, the map's assets, and the clips
- *  `editorPageClips` gives its scope's voice blocks. */
+/** What an editor page reads beside its layout: its scope's texts, the map's assets, the clips
+ *  `editorPageClips` gives its scope's voice blocks, and its scope's groups, which a view of a person
+ *  names. */
 export interface PageSources {
   readonly strings: StringsDocument | null;
   readonly assets: readonly Asset[];
   readonly clips: ReadonlyMap<PageId, readonly number[]>;
+  readonly groups: readonly Pick<Group, 'id' | 'kind' | 'number'>[];
 }
 
 /**
@@ -131,12 +134,13 @@ function addBody(blocks: BookBlock[], text: string, set: ParagraphSet): void {
  * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): each text reads
  * along the reader's text order, a title and each paragraph of a body with its alignment and colour,
  * a signature and a spoken line as one paragraph each, the book told which; a picture by the asset
- * that holds it, and each voice block a callback speaking its clip of `sources.clips`. The page reads
+ * that holds it, each voice block a callback speaking its clip of `sources.clips`, and each view a
+ * centred row of one user icon, as the original pages hold them. The page reads
  * in the language its first paragraph is shown in, else its first title, else the reader's.
  */
 export function lowerPage(
   page: LayoutPage,
-  { strings, assets, clips: scopeClips }: PageSources,
+  { strings, assets, clips: scopeClips, groups }: PageSources,
   lang: Language,
 ): PageText {
   const order = textReadingOrder(lang);
@@ -196,6 +200,11 @@ export function lowerPage(
       case 'blank':
         blocks.push({ kind: 'blank', lines: block.lines });
         break;
+      case 'view': {
+        const icon = viewIcon(block.shows, groups);
+        if (icon !== null) blocks.push({ kind: 'icons', icons: [icon], align: 'center' });
+        break;
+      }
     }
   }
   return { blocks, lang: bodyLang ?? titleLang ?? lang };

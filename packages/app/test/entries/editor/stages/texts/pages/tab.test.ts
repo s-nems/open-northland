@@ -624,18 +624,17 @@ describe('the sheet of a page', () => {
     expect(tool('Do środka').getAttribute('data-tip')).toBe('Styl ustawiasz na arkuszu w języku: Polski.');
   });
 
-  it('opens a converted page in the same sheet, its blocks the author cannot type as chips that say what they do', async () => {
-    const { model, history, stage, shownNodes } = await open();
+  it('opens a converted page in the same sheet, its view of the map one the author changes as on an own page', async () => {
+    const { model, history, stage, shownNodes, picks } = await open();
     setConverted(model);
     click(row('Stara strona'));
-    expect(lines().map((line) => line.dataset.look)).toEqual(['title', 'picture', 'para', 'picture', 'chip']);
-    const chip = document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="chip"]');
-    expect(chip?.getAttribute('aria-label')).toBe('Widok mapy wokół hexu x 4, y 4');
-    // „Pokaż na mapie” of the chip shows its node of the page's map, and makes no step.
+    expect(lines().map((line) => line.dataset.look)).toEqual(['title', 'picture', 'para', 'picture', 'view']);
+    const view = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="view"]');
+    expect(view()?.getAttribute('aria-label')).toBe('Widok mapy wokół hexu x 4, y 4');
+    // „Pokaż na mapie” of the view shows its node of the page's map, and makes no step.
     const step = history.nextUndo;
-    click(chip?.querySelector('.editor-show-on-map') as Element);
+    click(view()?.querySelector('.editor-show-on-map') as Element);
     expect([shownNodes, history.nextUndo]).toEqual([[{ subMap: null, nodes: [{ hx: 4, hy: 4 }] }], step]);
-    expect(chip?.querySelector('.editor-sheet__explain')?.textContent).toContain('wstaw obraz przyciskiem');
     change(fields()[1] as HTMLElement, 'Płyniemy na północ.');
     const converted = () => {
       const page = model.main.briefing.pages.find((each) => each.id === 'pg2');
@@ -643,14 +642,50 @@ describe('the sheet of a page', () => {
     };
     expect(converted().pol?.[2]).toMatchObject({ text: 'Płyniemy na północ.' });
     expect(converted().eng?.[2]).toMatchObject({ text: 'We sail north.' });
+    // „Wskaż na mapie” takes the place the map is clicked at, in every language laid alike.
+    click(view()?.querySelector('.editor-sheet__viewplace .on-button') as Element);
+    picks.at(-1)?.picked({ col: 30, row: 8 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    expect([converted().pol?.[4], converted().eng?.[4]]).toEqual([
+      { kind: 'icons', icons: [[1, 30, 8, 0]] },
+      { kind: 'icons', icons: [[1, 30, 8, 0]] },
+    ]);
+    expect(document.activeElement).toBe(view());
     // An undo of a change of its layout opens the page on the block, whichever language reads it.
-    chip?.focus();
-    press(chip as HTMLElement, 'Delete');
+    press(view() as HTMLElement, 'Delete');
     expect(converted().pol).toHaveLength(4);
     expect(converted().eng).toHaveLength(4);
     click(tabNamed('Mapa'));
     stage.travelled(stepName(history.undo()));
-    expect(document.activeElement).toBe(document.querySelector('.editor-sheet__object[data-kind="chip"]'));
+    expect(document.activeElement).toBe(view());
+  });
+
+  it('inserts a map view under the caret`s paragraph, the map armed for its place and a group of people offered instead', async () => {
+    const { model, history, picks } = await open();
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool('Wstaw widok mapy pod akapitem, w którym stoi kursor'));
+    const waiting = document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
+    expect(waiting?.parentElement).toBe(lines()[3]);
+    expect([picks.length, layoutOf(model)]).toEqual([
+      1,
+      ['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice'],
+    ]);
+    picks[0]?.picked({ col: 12, row: 40 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'node', hx: 12, hy: 40 } });
+    expect(document.querySelector('.editor-sheet__object[data-pending="true"]')).toBeNull();
+    const view = document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="view"]');
+    expect([document.activeElement, view?.getAttribute('aria-label')]).toEqual([
+      view,
+      'Widok mapy wokół hexu x 12, y 40',
+    ]);
+    // The person of a group instead: the fixture's one people group, named as the rules name it.
+    const kinds = [
+      ...(view?.querySelectorAll<HTMLElement>('.editor-sheet__viewcontrols .editor-sheet__tool') ?? []),
+    ];
+    click(kinds[2] as HTMLElement);
+    expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'figure', group: 'g1' } });
+    expect(view?.getAttribute('aria-label')).toBe('Postać z grupy nr 200');
+    history.undo();
+    expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'node', hx: 12, hy: 40 } });
   });
 
   it('inserts a picture under the caret`s paragraph, which waits for its file and enters the page with the one picked', async () => {

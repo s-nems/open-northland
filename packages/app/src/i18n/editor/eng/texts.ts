@@ -43,6 +43,7 @@ export const texts = {
     mapPicture: 'map picture: {name}',
     pagePicture: 'briefing picture: {name}',
     pageVoice: 'narrator recording: {name}',
+    pageView: 'briefing map view',
     toSkirmish: 'map kind change: Skirmish',
     toScenario: 'map kind change: Scenario',
   } satisfies Readonly<Record<TextStep | AssetStep, string>>,
@@ -135,7 +136,7 @@ export const texts = {
       other: 'The editor does not know this call.',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
-        view: 'The book draws a view of the map or a figure of the game here. Your own page cannot insert one yet: use the "Picture" button to put a picture there instead.',
+        view: 'Several views of the game side by side. Your own page does the same: insert several views one under another with "Map view", and the book sets them side by side.',
         move: 'While the player reads this page, the game view moves to this place. On your own page you do it in the rule that shows the page: add the result "move the camera to point" or "follow the first person of group with the camera" there.',
         voice:
           'From here the narrator reads the page. On your own page you insert a recording with the "Recording" button.',
@@ -172,10 +173,11 @@ export const texts = {
       colour: 'Text colour',
       colours: { ink: 'Book ink', red: 'Red', dimmed: 'Muted' },
       insert: 'Insert',
-      inserts: { picture: 'Picture', voice: 'Recording' },
+      inserts: { picture: 'Picture', voice: 'Recording', view: 'Map view' },
       insertTips: {
         picture: 'Insert a picture under the paragraph the cursor is in',
         voice: 'Insert a narrator recording under the paragraph the cursor is in',
+        view: 'Insert a map view under the paragraph the cursor is in',
       },
       keyed: '{text} ({keys})',
       plain: 'The mission book has no bold or italics.',
@@ -200,9 +202,32 @@ export const texts = {
       who: 'Who speaks',
       whoPlaceholder: 'Who speaks',
       handle: 'Drag to move. Alt with the up or down arrow moves it too.',
-      kinds: { picture: 'Picture', voice: 'Narrator recording' },
+      kinds: { picture: 'Picture', voice: 'Narrator recording', view: 'Map view' },
       pictureWaits: 'Choose a picture below',
       voiceWaits: 'Choose a recording below',
+      viewWaits: 'Pick a spot on the map or choose a people group below',
+      view: {
+        shows: 'Shows',
+        kinds: { node: 'Map around a spot', human: 'Map around a person', figure: 'The person alone' },
+        explain: {
+          node: 'The book shows a live picture of the map around this spot, with a "Show on map" button under it.',
+          human:
+            'The book shows a live picture of the map around the first person of the group and follows them. With nobody in the group it shows nothing here.',
+          figure:
+            'The book shows the person of the group alone on a small card. Several such views one under another stand side by side in the book.',
+        },
+        place: 'Spot: hex x {x}, y {y}',
+        pick: 'Pick on the map',
+        pickTip: 'Click the spot on the map the book shows the view around',
+        group: 'People group',
+        noGroup: 'Choose a group',
+        noGroups: 'The map has no people groups yet. Add them under Scripts, tab Groups.',
+        missing: 'no. {number}, which the map lacks',
+        remove: 'Remove view',
+        banner: 'Click the spot the book shows the map around',
+        mouse: 'picks the middle of the map view',
+        otherScope: 'This page belongs to another map. Switch to that map at the top to pick a spot.',
+      },
       voiceNone: 'no recording in this language',
       play: 'Play the recording',
       pause: 'Pause the recording',

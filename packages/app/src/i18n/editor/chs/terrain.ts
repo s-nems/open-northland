@@ -549,6 +549,11 @@ export const terrain = {
         few: '简报中有 {count} 次游戏视角移动指向被裁去的部分：它们会消失，页面不再把视角移到那里',
         many: '简报中有 {count} 次游戏视角移动指向被裁去的部分：它们会消失，页面不再把视角移到那里',
       },
+      mapViews: {
+        one: '{count} map view in the briefing shows the part that is cut: it goes from its page',
+        few: '{count} map views in the briefing show the part that is cut: they go from their pages',
+        many: '{count} map views in the briefing show the part that is cut: they go from their pages',
+      },
       roads: '道路格',
       tinted: '着色的地块',
       handFixed: '手动修正的地块',
@@ -571,6 +576,11 @@ export const terrain = {
       one: '简报中有 {count} 次游戏视角移动在更改之前就已指向地图之外：它们会随地图一起移动。',
       few: '简报中有 {count} 次游戏视角移动在更改之前就已指向地图之外：它们会随地图一起移动。',
       many: '简报中有 {count} 次游戏视角移动在更改之前就已指向地图之外：它们会随地图一起移动。',
+    },
+    strayMapViews: {
+      one: '{count} map view in the briefing showed a spot off the map before the change already: it moves with the map.',
+      few: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
+      many: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
     },
     undo: '撤销（Ctrl + Z）可恢复更改大小之前的地图。',
     cancel: '取消',

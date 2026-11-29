@@ -64,7 +64,12 @@ const written = (model: MapModel): string => writeMapDocument(BriefingDocument, 
 
 /** Every page of the map as the mission book reads it for a reader of each language. */
 function books(model: MapModel): ReadonlyMap<string, readonly HypertextBlock[] | null> {
-  const sources = { strings: model.main.strings, assets: model.meta.assets, clips: new Map() };
+  const sources = {
+    strings: model.main.strings,
+    assets: model.meta.assets,
+    clips: new Map(),
+    groups: model.main.script.groups,
+  };
   const read = new Map<string, readonly HypertextBlock[] | null>();
   for (const page of model.main.briefing.pages) {
     for (const language of LANGUAGES) {

@@ -53,3 +53,4 @@ export {
   writeParagraphs,
 } from './sheet.js';
 export { type TextUse, textUses } from './uses.js';
+export { type GroupViews, groupViewsGone, setBlockView, soleIcon } from './views.js';

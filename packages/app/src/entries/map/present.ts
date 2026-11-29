@@ -262,6 +262,7 @@ export async function presentMapWorld(
     strings: world.strings,
     assets: meta?.assets ?? [],
     clips: world.briefing === null ? new Map() : editorPageClips(world.briefing),
+    groups: world.groups,
   };
   const missionVoices = mapBriefingVoices(world.briefing, mapFiles);
   const campaign =

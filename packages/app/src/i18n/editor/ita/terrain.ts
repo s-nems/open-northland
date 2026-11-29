@@ -576,6 +576,11 @@ export const terrain = {
         few: '{count} spostamenti della vista di gioco nel briefing mostrano la parte tagliata: spariscono, e le loro pagine non spostano più la vista lì',
         many: '{count} spostamenti della vista di gioco nel briefing mostrano la parte tagliata: spariscono, e le loro pagine non spostano più la vista lì',
       },
+      mapViews: {
+        one: '{count} map view in the briefing shows the part that is cut: it goes from its page',
+        few: '{count} map views in the briefing show the part that is cut: they go from their pages',
+        many: '{count} map views in the briefing show the part that is cut: they go from their pages',
+      },
       roads: 'esagoni di strada',
       tinted: 'caselle tinte',
       handFixed: 'caselle ritoccate a mano',
@@ -598,6 +603,11 @@ export const terrain = {
       one: '{count} spostamento della vista di gioco nel briefing mostrava già prima del cambio un punto fuori dalla mappa: si sposta con la mappa.',
       few: '{count} spostamenti della vista di gioco nel briefing mostravano già prima del cambio punti fuori dalla mappa: si spostano con la mappa.',
       many: '{count} spostamenti della vista di gioco nel briefing mostravano già prima del cambio punti fuori dalla mappa: si spostano con la mappa.',
+    },
+    strayMapViews: {
+      one: '{count} map view in the briefing showed a spot off the map before the change already: it moves with the map.',
+      few: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
+      many: '{count} map views in the briefing showed spots off the map before the change already: they move with the map.',
     },
     undo: "Annulla (Ctrl + Z) riporta la mappa com'era prima del cambio di dimensione.",
     cancel: 'Annulla',

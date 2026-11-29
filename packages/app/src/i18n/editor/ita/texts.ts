@@ -40,6 +40,7 @@ export const texts = {
     mapPicture: 'immagine della mappa: {name}',
     pagePicture: 'immagine del briefing: {name}',
     pageVoice: 'registrazione del narratore: {name}',
+    pageView: 'briefing map view',
     toSkirmish: 'cambio del tipo di mappa: Schermaglia',
     toScenario: 'cambio del tipo di mappa: Scenario',
   },
@@ -128,7 +129,7 @@ export const texts = {
       other: "L'editor non conosce questo comando.",
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
-        view: "Qui il libro disegna una vista della mappa o una figura del gioco. La tua pagina non può ancora inserirne una: al suo posto metti un'immagine con il pulsante «Immagine».",
+        view: 'Several views of the game side by side. Your own page does the same: insert several views one under another with "Map view", and the book sets them side by side.',
         move: "Mentre il giocatore legge questa pagina, la vista di gioco si sposta in questo punto. Nella tua pagina lo fai nella regola che mostra la pagina: aggiungi lì l'effetto «sposta la telecamera sul punto» o «segui con la telecamera la prima persona del gruppo».",
         voice:
           'Da qui il narratore legge la pagina. Nella tua pagina inserisci una registrazione con il pulsante «Registrazione».',
@@ -170,10 +171,11 @@ export const texts = {
       colour: 'Colore del testo',
       colours: { ink: 'Inchiostro del libro', red: 'Rosso', dimmed: 'Attenuato' },
       insert: 'Inserisci',
-      inserts: { picture: 'Immagine', voice: 'Registrazione' },
+      inserts: { picture: 'Immagine', voice: 'Registrazione', view: 'Map view' },
       insertTips: {
         picture: "Inserisci un'immagine sotto il paragrafo in cui sta il cursore",
         voice: 'Inserisci una registrazione del narratore sotto il paragrafo in cui sta il cursore',
+        view: 'Insert a map view under the paragraph the cursor is in',
       },
       keyed: '{text} ({keys})',
       plain: 'Il libro delle missioni non conosce grassetto né corsivo.',
@@ -200,9 +202,32 @@ export const texts = {
       who: 'Chi parla',
       whoPlaceholder: 'Chi parla',
       handle: 'Trascina per spostare. Anche Alt con la freccia su o giù lo sposta.',
-      kinds: { picture: 'Immagine', voice: 'Registrazione del narratore' },
+      kinds: { picture: 'Immagine', voice: 'Registrazione del narratore', view: 'Map view' },
       pictureWaits: "Scegli un'immagine qui sotto",
       voiceWaits: 'Scegli una registrazione qui sotto',
+      viewWaits: 'Pick a spot on the map or choose a people group below',
+      view: {
+        shows: 'Shows',
+        kinds: { node: 'Map around a spot', human: 'Map around a person', figure: 'The person alone' },
+        explain: {
+          node: 'The book shows a live picture of the map around this spot, with a "Show on map" button under it.',
+          human:
+            'The book shows a live picture of the map around the first person of the group and follows them. With nobody in the group it shows nothing here.',
+          figure:
+            'The book shows the person of the group alone on a small card. Several such views one under another stand side by side in the book.',
+        },
+        place: 'Spot: hex x {x}, y {y}',
+        pick: 'Pick on the map',
+        pickTip: 'Click the spot on the map the book shows the view around',
+        group: 'People group',
+        noGroup: 'Choose a group',
+        noGroups: 'The map has no people groups yet. Add them under Scripts, tab Groups.',
+        missing: 'no. {number}, which the map lacks',
+        remove: 'Remove view',
+        banner: 'Click the spot the book shows the map around',
+        mouse: 'picks the middle of the map view',
+        otherScope: 'This page belongs to another map. Switch to that map at the top to pick a spot.',
+      },
       voiceNone: 'nessuna registrazione in questa lingua',
       play: 'Riproduci la registrazione',
       pause: 'Metti in pausa la registrazione',

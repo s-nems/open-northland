@@ -2,7 +2,7 @@
 
 import { ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import { commitScriptEdit, scriptIndex } from '@open-northland/editor/rules';
+import { commitScriptAndPageEdit, commitScriptEdit, scriptIndex } from '@open-northland/editor/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { createRuleMarks, guardPicks } from '../../../../../src/entries/editor/stages/rules/map-marks.js';
@@ -49,6 +49,7 @@ async function thingTabs() {
     goods: [],
     commit: (edit) => commitScriptEdit(model, history, edit),
     commitText: () => {},
+    commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     toast: () => {},
     scale: () => 1,
     map,

@@ -118,6 +118,9 @@ export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
   /** What a step from `before` to `now` changed among the tab's things; null for nothing. */
   readonly changed: (before: ScriptDocument, now: ScriptDocument) => ThingChange<Thing> | null;
   readonly deleting: (thing: Thing) => ThingDeleting;
+  /** Put the deletion `edit` of `thing` in place with what else it takes away; `commit` of the tab's
+   *  deps without it. */
+  readonly commitDeletion?: (thing: Thing, edit: ScriptEdit) => void;
   /** What the lists and the form read beside the script: a new one among them draws them anew. */
   readonly documents: () => readonly unknown[];
   /** The tab shows `thing`, chosen `anew` when it is another one than before; null for none. */
@@ -315,7 +318,9 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       const next = besides(id);
       spec.forget?.(thing);
       chosen = next;
-      deps.commit(deleteFromScript(script(), id));
+      const edit = deleteFromScript(script(), id);
+      if (spec.commitDeletion === undefined) deps.commit(edit);
+      else spec.commitDeletion(thing, edit);
       draw();
       deps.toast(said.deleted);
       if (next === null || !lists.focusRow(next)) lists.focusAdd(kind);

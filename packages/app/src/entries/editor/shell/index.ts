@@ -715,6 +715,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       if (subMap === deps.scope.subMap) showPlace(place);
       else showScope(subMap, null, { kind: 'place', place });
     },
+    arm: (pick) => armed.arm(pick),
     openInRules(thing, label) {
       openStage('rules');
       if (thing.kind === 'group') rules.openGroup(thing.group);

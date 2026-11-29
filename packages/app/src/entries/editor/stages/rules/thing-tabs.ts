@@ -1,6 +1,7 @@
 import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/editor/rules';
+import type { TextEdit } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import type { TributeGoodChoice } from './addons/choices.js';
@@ -28,6 +29,8 @@ export interface ThingTabsDeps {
   readonly goods: readonly TributeGoodChoice[];
   readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
+  /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
+  readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
@@ -116,6 +119,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   });
   const groups = createGroupsTab({
     ...shared,
+    commitPage: deps.commitPage,
     reveal: () => deps.reveal('groups'),
     map,
     marks,
