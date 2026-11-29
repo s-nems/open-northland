@@ -166,7 +166,7 @@ export const terrain = {
   square: 'Kwadrat',
   protect: 'Chroń ręcznie poprawione pola',
   protectTip:
-    'Pędzel omija pola poprawione ręcznie: zostawia ich styki podłoży i cień, a hexom z kółkiem w widoku „Chodzenie i budowa” szybkość chodzenia zapisaną w mapie. Na mapach z gry włączone od początku',
+    'Pędzel omija pola poprawione ręcznie: zostawia ich styki podłoży i cień, a hexom z kółkiem w widoku „Chodzenie i budowa” szybkość chodzenia zapisaną w mapie',
   mouse: {
     pickGround: 'pobiera podłoże',
     pickHeight: 'pobiera wysokość',

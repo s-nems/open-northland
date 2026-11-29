@@ -165,7 +165,7 @@ export const terrain = {
   circle: '圓形',
   square: '方形',
   protect: '保護手動修正的地塊',
-  protectTip: '畫筆會跳過手動修正的地塊，保留它們的地面銜接和陰影。遊戲中的地圖預設開啟',
+  protectTip: '畫筆會跳過手動修正的地塊，保留它們的地面銜接和陰影',
   mouse: {
     pickGround: '拾取地面',
     pickHeight: '拾取高度',

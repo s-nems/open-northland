@@ -164,7 +164,7 @@ export const terrain = {
   square: 'Square',
   protect: 'Protect hand-fixed cells',
   protectTip:
-    'The brush leaves the cells fixed by hand: it keeps their ground transitions and their shade, and on the hexes ringed in the "Walking and building" view the walking pace the map sets. On from the start on maps from the game',
+    'The brush leaves the cells fixed by hand: it keeps their ground transitions and their shade, and on the hexes ringed in the "Walking and building" view the walking pace the map sets',
   mouse: {
     pickGround: 'picks the ground',
     pickHeight: 'picks the height',

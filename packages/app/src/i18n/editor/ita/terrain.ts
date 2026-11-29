@@ -166,7 +166,7 @@ export const terrain = {
   square: 'Quadrato',
   protect: 'Proteggi le caselle ritoccate a mano',
   protectTip:
-    "Il pennello salta le caselle ritoccate a mano: lascia i loro raccordi e la loro ombra. Attivo dall'inizio sulle mappe del gioco",
+    "Il pennello salta le caselle ritoccate a mano: lascia i loro raccordi e la loro ombra",
   mouse: {
     pickGround: 'prende il suolo',
     pickHeight: "prende l'altezza",

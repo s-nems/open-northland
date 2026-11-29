@@ -245,6 +245,17 @@ describe('the Terrain stage', () => {
     expect([chosenTool(), seen.tool, view.putDown()]).toEqual(['pointer', null, false]);
   });
 
+  it('opens with „Chroń ręcznie poprawione pola” off and keeps it on once the author turns it on', async () => {
+    const { view } = await stage('pointer');
+    const protect = () =>
+      view.element.querySelector<HTMLButtonElement>('.on-switch[aria-label="Chroń ręcznie poprawione pola"]');
+    view.element.querySelector<HTMLButtonElement>('[data-tool="ground"]')?.click();
+    expect(protect()?.getAttribute('aria-checked')).toBe('false');
+    protect()?.click();
+    view.element.querySelector<HTMLButtonElement>('[data-tool="smooth"]')?.click();
+    expect(protect()?.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('paints a stroke as one undo step named after the tool and what it paints', async () => {
     const { terrain, history, key, pointer, stepName } = await stage();
     key('t');

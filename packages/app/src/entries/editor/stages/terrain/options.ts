@@ -34,6 +34,7 @@ export interface TerrainOptions {
   readonly smoothTarget: SmoothTarget;
   /** The height „Ustaw wysokość” sets. */
   readonly height: number;
+  /** „Chroń ręcznie poprawione pola”: off until the author turns it on, then kept for the session. */
   readonly protect: boolean;
   /** The entry of the colour table „Barwa” paints, and „Tylko ląd”. */
   readonly tint: number;
@@ -61,7 +62,7 @@ export function openingOptions(ground: string, water: string): TerrainOptions {
     lift: 'raise',
     smoothTarget: 'mean',
     height: HEIGHT_RANGE.initial,
-    protect: true,
+    protect: false,
     tint: NO_TINT,
     landOnly: false,
     road: 'lay',
