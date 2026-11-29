@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../src/history/index.js';
+import { type MapModel, openMapModel } from '../../src/model/index.js';
+import {
+  type BlockAt,
+  commitTextEdit,
+  joinParagraph,
+  moveRowTo,
+  removeRow,
+  setGapBefore,
+  swapRows,
+  type TextEdit,
+  writeParagraphs,
+} from '../../src/texts/index.js';
+import { textsFixture } from '../fixtures/texts.js';
+
+function opened() {
+  const model = openMapModel(textsFixture().map);
+  const history = createHistory();
+  const run = (edit: TextEdit | null): void => {
+    if (edit === null) throw new Error('nothing made');
+    commitTextEdit(model, history, edit);
+  };
+  return { model, history, run };
+}
+
+/** Block `at` of page `page` of the main map, read in Polish. */
+const at = (block: number, page: 'pg1' | 'pg2' = 'pg1'): BlockAt => ({
+  subMap: null,
+  page,
+  at: block,
+  lead: 'pol',
+});
+const pageOf = (model: MapModel, id: string) => model.main.briefing.pages.find((each) => each.id === id);
+/** The editor page `pg1` as its sheet reads: each block's kind, a text's Polish words after it. */
+const sheet = (model: MapModel) => {
+  const page = pageOf(model, 'pg1');
+  return (page !== undefined && 'layout' in page ? page.layout : []).map((block) =>
+    block.kind === 'title' || block.kind === 'body'
+      ? `${block.kind}:${model.main.strings.texts[block.text]?.pol ?? ''}`
+      : block.kind === 'blank'
+        ? `blank:${block.lines}`
+        : block.kind,
+  );
+};
+const converted = (model: MapModel) => {
+  const page = pageOf(model, 'pg2');
+  return page !== undefined && 'converted' in page ? page.converted : {};
+};
+
+describe('the sheet of an editor page', () => {
+  it('splits a paragraph in two with a paragraph gap between, one undo step', () => {
+    const { model, history, run } = opened();
+    run(writeParagraphs(model, at(2), ['Eryk przybił', 'do brzegu.']));
+    expect(sheet(model)).toEqual([
+      'title:Wstęp',
+      'picture',
+      'body:Eryk przybił',
+      'blank:1',
+      'body:do brzegu.',
+      'voice',
+    ]);
+    history.undo();
+    expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+    expect(model.main.strings.texts.t14).toBeUndefined();
+  });
+
+  it('makes a paragraph of each pasted line', () => {
+    const { model, run } = opened();
+    run(writeParagraphs(model, at(2), ['Raz.', 'Dwa.', 'Trzy.']));
+    expect(sheet(model).slice(2, 7)).toEqual(['body:Raz.', 'blank:1', 'body:Dwa.', 'blank:1', 'body:Trzy.']);
+  });
+
+  it('joins a paragraph to the one above with its translation, and drops its text', () => {
+    const { model, history, run } = opened();
+    run(writeParagraphs(model, at(2), ['Eryk przybił', 'do brzegu.']));
+    const lower = sheet(model).indexOf('body:do brzegu.');
+    run(joinParagraph(model, at(lower), 'Eryk przybił do brzegu.'));
+    expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+    expect(model.main.strings.texts.t14).toBeUndefined();
+    history.undo();
+    expect(sheet(model)).toContain('body:do brzegu.');
+    // A picture stands above the first paragraph: nothing to join.
+    expect(joinParagraph(model, at(2), 'x')).toBeNull();
+  });
+
+  it('holds the gap before a row as one run of empty lines, and none', () => {
+    const { model, run } = opened();
+    run(setGapBefore(model, at(2), 2));
+    expect(sheet(model)).toEqual([
+      'title:Wstęp',
+      'picture',
+      'blank:2',
+      'body:Eryk przybił do brzegu.',
+      'voice',
+    ]);
+    run(setGapBefore(model, at(3), 1));
+    expect(sheet(model)[2]).toBe('blank:1');
+    run(setGapBefore(model, at(3), 0));
+    expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+  });
+
+  it('moves a row past its neighbour and leaves the gap where it was', () => {
+    const { model, run } = opened();
+    run(setGapBefore(model, at(2), 1));
+    run(swapRows(model, at(3), -1));
+    expect(sheet(model)).toEqual([
+      'title:Wstęp',
+      'body:Eryk przybił do brzegu.',
+      'blank:1',
+      'picture',
+      'voice',
+    ]);
+    expect(swapRows(model, at(0), -1)).toBeNull();
+    run(moveRowTo(model, at(3), 0));
+    expect(sheet(model)[0]).toBe('picture');
+    run(moveRowTo(model, at(0), 5));
+    expect(sheet(model).at(-1)).toBe('picture');
+  });
+
+  it('removes a row with the empty lines before it', () => {
+    const { model, run } = opened();
+    run(setGapBefore(model, at(2), 2));
+    run(removeRow(model, at(3)));
+    expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'voice']);
+    // The paragraph's words stay as an unused text of the map.
+    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
+  });
+});
+
+describe('the sheet of a converted page', () => {
+  it('splits a paragraph in the language it is read in and gives the other an empty one', () => {
+    const { model, run } = opened();
+    run(writeParagraphs(model, at(0, 'pg2'), ['Stara', 'strona']));
+    expect(converted(model).pol?.map((block) => (block.kind === 'text' ? block.text : block.kind))).toEqual([
+      'Stara',
+      'blank',
+      'strona',
+    ]);
+    expect(converted(model).eng?.map((block) => (block.kind === 'text' ? block.text : block.kind))).toEqual([
+      'Old page',
+      'blank',
+      '',
+    ]);
+    run(joinParagraph(model, at(2, 'pg2'), 'Stara strona'));
+    expect(converted(model).pol).toHaveLength(1);
+    expect(converted(model).eng?.[0]).toMatchObject({ text: 'Old page' });
+  });
+});

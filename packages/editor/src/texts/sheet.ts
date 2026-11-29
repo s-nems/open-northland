@@ -1,0 +1,256 @@
+import { type HypertextBlock, LANGUAGES, type Language } from '@open-northland/data';
+import { MAX_BLANK_LINES, type PageBlock, type TextId } from '@open-northland/data/map-format';
+import type { RecordChange } from '../history/index.js';
+import { freeId, type MapContent } from '../model/index.js';
+import { type BlockAt, pageAt, relaid, textNamedOnlyByBlock } from './blocks.js';
+import type { TextEdit, TextStep } from './edit.js';
+import { withWords } from './records.js';
+
+/** What joins two paragraphs' words where one takes the other in. */
+const JOINER = ' ';
+/** The empty lines between two paragraphs a split or a paste makes: the book's plain paragraph gap. */
+const PARAGRAPH_GAP = 1;
+
+/**
+ * A piece of a page's blocks as an edit of its sheet lays them out, top down: the block at `keep`,
+ * with `text` its words in the page's lead language and with `absorbs` the words of another block
+ * joined to its own in every other language; empty lines; or a new paragraph of words `paragraph`,
+ * aligned and coloured like the block at `like`.
+ */
+export type SheetPiece =
+  | { readonly keep: number; readonly text?: string; readonly absorbs?: number }
+  | { readonly blank: number }
+  | { readonly paragraph: string; readonly like?: number };
+
+/** A page whose sheet an edit lays out, read in `lead`. */
+export type SheetAt = Omit<BlockAt, 'at'>;
+
+type TextBlock = Extract<PageBlock, { readonly text: TextId }>;
+const isText = (block: PageBlock | undefined): block is TextBlock =>
+  block?.kind === 'title' || block?.kind === 'body';
+const blankOf = (lines: number) =>
+  ({ kind: 'blank', lines: Math.min(MAX_BLANK_LINES, Math.max(1, Math.round(lines))) }) as const;
+
+/** `own` with `other` after it, or the one that holds words. */
+function joined(own: string, other: string): string {
+  return own === '' || other === '' ? `${own}${other}` : `${own}${JOINER}${other}`;
+}
+
+/**
+ * The map with the page at `where` laid out as `pieces`, as one step `step`: a block no piece keeps
+ * goes, an editor page's text with it where nothing else names it and no words are left in it. A
+ * converted page's languages laid out like its lead follow, a new paragraph empty in them. Null
+ * without the page, for a piece that names no block, and once the text ids ran out.
+ */
+export function reshapePage(
+  map: MapContent,
+  where: SheetAt,
+  step: TextStep,
+  pieces: readonly SheetPiece[],
+): TextEdit | null {
+  const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
+  const page = pageAt(map, { ...where, at: 0 });
+  if (scope === undefined || page === undefined) return null;
+  const { lead } = where;
+  const records = new Map<TextId, RecordChange>();
+  const texts = scope.strings.texts;
+  const taken = Object.keys(texts);
+  /** The words a text holds as the pieces read so far leave them. */
+  const wordsOf = (id: TextId) => records.get(id)?.after ?? texts[id] ?? {};
+  const write = (id: TextId, after: Partial<Record<Language, string>>): void => {
+    if (after !== wordsOf(id)) records.set(id, { before: texts[id], after });
+  };
+
+  const layout = (blocks: readonly PageBlock[]): readonly PageBlock[] | null => {
+    const next: PageBlock[] = [];
+    const kept = new Set<number>();
+    for (const piece of pieces) {
+      if ('blank' in piece) {
+        if (piece.blank > 0) next.push(blankOf(piece.blank));
+        continue;
+      }
+      if ('paragraph' in piece) {
+        const id = freeId('t', taken);
+        if (id === null) return null;
+        taken.push(id);
+        const like = piece.like === undefined ? undefined : blocks[piece.like];
+        const { kind: _, text: __, ...set } = isText(like) ? like : { kind: 'body', text: id };
+        records.set(id, { before: undefined, after: withWords({}, lead, piece.paragraph) });
+        next.push({ kind: 'body', text: id, ...set });
+        continue;
+      }
+      const block = blocks[piece.keep];
+      if (block === undefined) return null;
+      kept.add(piece.keep);
+      next.push(block);
+      if (!isText(block)) continue;
+      const taking = piece.absorbs === undefined ? undefined : blocks[piece.absorbs];
+      let words = wordsOf(block.text);
+      if (isText(taking)) {
+        const other = wordsOf(taking.text);
+        for (const language of LANGUAGES)
+          words = withWords(words, language, joined(words[language] ?? '', other[language] ?? ''));
+        if (textNamedOnlyByBlock(map, { ...where, at: piece.absorbs ?? 0 }) !== null)
+          records.set(taking.text, { before: texts[taking.text], after: undefined });
+      }
+      if (piece.text !== undefined) words = withWords(words, lead, piece.text);
+      write(block.text, words);
+    }
+    for (const [at, block] of blocks.entries()) {
+      if (kept.has(at) || !isText(block) || records.has(block.text)) continue;
+      const alone = textNamedOnlyByBlock(map, { ...where, at }) !== null;
+      if (alone && Object.keys(wordsOf(block.text)).length === 0)
+        records.set(block.text, { before: texts[block.text], after: undefined });
+    }
+    return next;
+  };
+
+  const converted = (blocks: readonly HypertextBlock[], language: Language) => {
+    const next: HypertextBlock[] = [];
+    for (const piece of pieces) {
+      if ('blank' in piece) {
+        if (piece.blank > 0) next.push(blankOf(piece.blank));
+        continue;
+      }
+      if ('paragraph' in piece) {
+        const like = piece.like === undefined ? undefined : blocks[piece.like];
+        const { align, color } = like?.kind === 'text' ? like : {};
+        next.push({
+          kind: 'text',
+          style: 'body',
+          text: language === lead ? piece.paragraph.trim() : '',
+          ...(align === undefined ? {} : { align }),
+          ...(color === undefined ? {} : { color }),
+        });
+        continue;
+      }
+      const block = blocks[piece.keep];
+      if (block === undefined) return null;
+      if (block.kind !== 'text') {
+        next.push(block);
+        continue;
+      }
+      const taking = piece.absorbs === undefined ? undefined : blocks[piece.absorbs];
+      let text = taking?.kind === 'text' ? joined(block.text, taking.text) : block.text;
+      if (language === lead && piece.text !== undefined) text = piece.text.trim();
+      next.push(text === block.text ? block : { ...block, text });
+    }
+    return next;
+  };
+  return relaid(map, { ...where, at: 0 }, step, { layout, converted }, records);
+}
+
+/** The blocks of the page at `where` in its lead language, by kind: what a sheet edit counts. */
+function kindsAt(map: MapContent, where: SheetAt): readonly string[] | null {
+  const page = pageAt(map, { ...where, at: 0 });
+  if (page === undefined) return null;
+  const blocks = 'layout' in page ? page.layout : (page.converted[where.lead] ?? []);
+  return blocks.map((block) => block.kind);
+}
+
+const isWords = (kind: string | undefined): boolean => kind === 'title' || kind === 'body' || kind === 'text';
+const keeps = (from: number, to: number): SheetPiece[] =>
+  Array.from({ length: Math.max(0, to - from) }, (_, at) => ({ keep: from + at }));
+
+/** The first block of the run of empty lines that ends right before block `at`; `at` without one. */
+function gapStart(kinds: readonly string[], at: number): number {
+  let from = at;
+  while (kinds[from - 1] === 'blank') from--;
+  return from;
+}
+
+/** The nearest block from `at` towards `by` that is no empty line; -1 for none. */
+function neighbour(kinds: readonly string[], at: number, by: -1 | 1): number {
+  for (let other = at + by; other >= 0 && other < kinds.length; other += by)
+    if (kinds[other] !== 'blank') return other;
+  return -1;
+}
+
+/**
+ * The map with the heading or paragraph at `where` holding `texts[0]` and a new paragraph after it for
+ * each further text, a paragraph gap between them: what Enter in the middle of a paragraph and a paste
+ * of several lines make. Null for another block.
+ */
+export function writeParagraphs(map: MapContent, where: BlockAt, texts: readonly string[]): TextEdit | null {
+  const kinds = kindsAt(map, where);
+  const [first, ...rest] = texts;
+  if (kinds === null || first === undefined || !isWords(kinds[where.at])) return null;
+  return reshapePage(map, where, rest.length === 0 ? 'pageText' : 'newBlock', [
+    ...keeps(0, where.at),
+    { keep: where.at, text: first },
+    ...rest.flatMap((text): SheetPiece[] => [{ blank: PARAGRAPH_GAP }, { paragraph: text, like: where.at }]),
+    ...keeps(where.at + 1, kinds.length),
+  ]);
+}
+
+/**
+ * The map with the heading or paragraph at `where` joined to the one above it, which then holds `text`
+ * in the lead language and both their words in every other; the empty lines between them go. Null
+ * where the block above is none of words.
+ */
+export function joinParagraph(map: MapContent, where: BlockAt, text: string): TextEdit | null {
+  const kinds = kindsAt(map, where);
+  if (kinds === null || !isWords(kinds[where.at])) return null;
+  const above = neighbour(kinds, where.at, -1);
+  if (!isWords(kinds[above])) return null;
+  return reshapePage(map, where, 'removeBlock', [
+    ...keeps(0, above),
+    { keep: above, text, absorbs: where.at },
+    ...keeps(where.at + 1, kinds.length),
+  ]);
+}
+
+/** The map with `lines` empty lines right before the block at `where`, none for 0, in place of those
+ *  it holds there. */
+export function setGapBefore(map: MapContent, where: BlockAt, lines: number): TextEdit | null {
+  const kinds = kindsAt(map, where);
+  if (kinds === null || kinds[where.at] === undefined) return null;
+  return reshapePage(map, where, 'blankLines', [
+    ...keeps(0, gapStart(kinds, where.at)),
+    { blank: lines },
+    ...keeps(where.at, kinds.length),
+  ]);
+}
+
+/** The map without the block at `where` and the empty lines right before it. */
+export function removeRow(map: MapContent, where: BlockAt): TextEdit | null {
+  const kinds = kindsAt(map, where);
+  if (kinds === null || kinds[where.at] === undefined) return null;
+  return reshapePage(map, where, 'removeBlock', [
+    ...keeps(0, gapStart(kinds, where.at)),
+    ...keeps(where.at + 1, kinds.length),
+  ]);
+}
+
+/** The map with the block at `where` and the nearest one towards `by` that is no empty line in each
+ *  other's place, the empty lines between them where they were. Null at the page's edge. */
+export function swapRows(map: MapContent, where: BlockAt, by: -1 | 1): TextEdit | null {
+  const kinds = kindsAt(map, where);
+  if (kinds === null || kinds[where.at] === undefined) return null;
+  const other = neighbour(kinds, where.at, by);
+  if (other < 0) return null;
+  return reshapePage(
+    map,
+    where,
+    'moveBlock',
+    kinds.map((_, at) => ({ keep: at === where.at ? other : at === other ? where.at : at })),
+  );
+}
+
+/** The map with the block at `where` moved to stand before the block at `to` and the empty lines
+ *  before that one, or at the page's end for its length. Null for a place that moves nothing. */
+export function moveRowTo(map: MapContent, where: BlockAt, to: number): TextEdit | null {
+  const kinds = kindsAt(map, where);
+  if (kinds === null || kinds[where.at] === undefined || to < 0 || to > kinds.length) return null;
+  const before = to === kinds.length ? to : gapStart(kinds, to);
+  if (before === where.at || before === where.at + 1) return null;
+  const rest = kinds.map((_, at) => at).filter((at) => at !== where.at);
+  const slot = rest.findIndex((at) => at >= before);
+  rest.splice(slot < 0 ? rest.length : slot, 0, where.at);
+  return reshapePage(
+    map,
+    where,
+    'moveBlock',
+    rest.map((keep) => ({ keep })),
+  );
+}

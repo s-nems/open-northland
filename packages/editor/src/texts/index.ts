@@ -49,4 +49,15 @@ export {
   startPageTranslation,
 } from './pages.js';
 export { type TextWords, type WrittenText, writtenText } from './records.js';
+export {
+  joinParagraph,
+  moveRowTo,
+  removeRow,
+  reshapePage,
+  type SheetAt,
+  type SheetPiece,
+  setGapBefore,
+  swapRows,
+  writeParagraphs,
+} from './sheet.js';
 export { type TextUse, textUses } from './uses.js';

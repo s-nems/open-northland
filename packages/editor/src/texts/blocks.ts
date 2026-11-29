@@ -59,7 +59,7 @@ export function laidLike(page: ConvertedPage, lead: Language): Language[] {
 /** What an edit makes of the blocks of a page: of an editor page's layout, and of a converted page's
  *  blocks in each language laid out like its lead. Each hands back the same list to keep it, or null
  *  where the edit does not apply there. */
-interface Relay {
+export interface Relay {
   readonly layout: (layout: readonly PageBlock[]) => readonly PageBlock[] | null;
   readonly converted: (blocks: Blocks, language: Language) => Blocks | null;
 }
@@ -107,14 +107,14 @@ function withConverted(page: ConvertedPage, converted: ConvertedPage['converted'
 }
 
 /** The page at `where`, or undefined without that scope or page. */
-function pageAt(map: MapContent, where: BlockAt): Page | undefined {
+export function pageAt(map: MapContent, where: BlockAt): Page | undefined {
   const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
   return scope?.briefing.pages.find((each) => each.id === where.page);
 }
 
 /** The edit that writes the page at `where` as `relay` lays it out, with `records` written beside it;
  *  null without that page, or where the edit does not apply to it. */
-function relaid(
+export function relaid(
   map: MapContent,
   where: BlockAt,
   step: TextStep,
