@@ -4,6 +4,7 @@ import {
   DENSITY,
   type FreeNodes,
   type LandscapeKind,
+  type ObjectCategory,
   type ScatterOptions,
 } from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
@@ -17,6 +18,10 @@ import type { ObjectsContent } from './stage.js';
 
 /** „Rozmiar pędzla” of „Postaw” brushing as the stage opens. An editor design value. */
 const SCATTER_SIZE = 7;
+/** The categories whose „Tylko tam, gdzie to rośnie” starts on: a deposit belongs to its own ground, ore
+ *  to the mountains and clay to the mud. Plants and rocks start off, so a stroke sows wherever it passes,
+ *  still each ground's own kinds where the mix has them. An editor design value. */
+const ONLY_WHERE_IT_GROWS: ReadonlySet<ObjectCategory> = new Set(['deposits']);
 
 export interface ScatterBlockDeps {
   readonly words: EditorMessages;
@@ -60,32 +65,37 @@ export interface ScatterBlock {
 }
 
 /**
- * The brush of „Postaw”: the brush, the density, the two switches and „Skład”, all kept
- * for the session, and the strokes on the map.
+ * The brush of „Postaw”: the brush, the density, the two switches, „Tylko tam, gdzie to rośnie” for each
+ * category, and „Skład”, all kept for the session, and the strokes on the map.
  */
 export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
   const { words, content, kinds } = deps;
-  let sowing: Omit<ScatterOptions, 'parts'> = {
+  let sowing: Omit<ScatterOptions, 'parts' | 'onlyWhereItGrows'> = {
     size: SCATTER_SIZE,
     density: DENSITY.initial,
-    onlyWhereItGrows: true,
     mixedAges: false,
   };
+  /** „Tylko tam, gdzie to rośnie” as the author set it for each category. */
+  const onlyWhere = new Map<ObjectCategory, boolean>();
+  const onlyWhereOf = (source: BrushSource): boolean =>
+    onlyWhere.get(source.sowing.category) ?? ONLY_WHERE_IT_GROWS.has(source.sowing.category);
   /** The parts „Skład” keeps on, by source; every part until the author turns one off. */
   const partsOn = new Map<string, ReadonlySet<number>>();
   const partsOf = (source: BrushSource): ReadonlySet<number> => partsOn.get(source.key) ?? allParts(source);
   // „Tylko tam, gdzie to rośnie” holds only where the editor knows where a kind grows.
   const options = (source: BrushSource): ScatterOptions => ({
     ...sowing,
-    onlyWhereItGrows: source.habitat && sowing.onlyWhereItGrows,
+    onlyWhereItGrows: source.habitat && onlyWhereOf(source),
     parts: partsOf(source),
   });
   const allParts = (source: BrushSource): ReadonlySet<number> =>
     new Set(source.parts.length === 0 ? [0] : source.parts.keys());
 
   const panel = createScatterOptions(words.objects, (next) => {
-    const { parts, ...rest } = next;
-    if (parts !== undefined) partsOn.set(deps.source().key, parts);
+    const { parts, onlyWhereItGrows, ...rest } = next;
+    const source = deps.source();
+    if (parts !== undefined) partsOn.set(source.key, parts);
+    if (onlyWhereItGrows !== undefined) onlyWhere.set(source.sowing.category, onlyWhereItGrows);
     sowing = { ...sowing, ...rest };
     deps.chose();
   });
@@ -112,7 +122,7 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
     show(shown) {
       panel.element.hidden = !shown;
       const source = deps.source();
-      panel.show(source, { ...sowing, parts: partsOf(source) });
+      panel.show(source, { ...sowing, onlyWhereItGrows: onlyWhereOf(source), parts: partsOf(source) });
       tool.refresh();
     },
     resize(step) {
