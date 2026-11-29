@@ -36,6 +36,8 @@ const NAMES: Readonly<Record<string, string>> = {
 export const HQ = 'hq';
 /** A vehicle's house of the fixture, which the game stands on the map as the vehicle. */
 export const CART_HOUSE = 'cart';
+/** The wood the fixture's headquarters holds, the one good it stores. */
+export const HQ_WOOD_SLOT = 150;
 /** The hit points every person of the fixture has without his own. */
 const HUMAN_POOL = 5000;
 export const CHOICES: PlayerChoices = {
@@ -47,6 +49,7 @@ export const CHOICES: PlayerChoices = {
   houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
   houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
   houseOfType: () => undefined,
+  stockSlots: (house) => (house === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
   footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
   houseWater: () => null,
   // The headquarters employs three carriers; a carrier may take a home and a workplace, a woman a home.

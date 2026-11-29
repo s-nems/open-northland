@@ -17,7 +17,7 @@ import {
   type StartNode,
 } from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
-import { systems } from '@open-northland/sim';
+import { stockSlotsForType, systems } from '@open-northland/sim';
 import { JOB_CHILD_FEMALE, JOB_CHILD_MALE, JOB_CIVILIST, JOB_WOMAN } from '../../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../../catalog/professions.js';
 import { heroFigures } from '../../../../content/settler-gfx/hero-figures.js';
@@ -52,6 +52,10 @@ export interface PlayerChoices {
   houseType(house: string, level: number): HouseType | undefined;
   /** The house record `tribe` puts building `slug` up as, at the building's first level. */
   houseOfType(slug: string, tribe: string): HouseRecord | undefined;
+  /** The goods a building of house record `house` at `level` stores, each with what its slot holds as the
+   *  game reads it before a lobby's storage rule multiplies a store's; undefined for a record the content
+   *  lacks. */
+  stockSlots(house: string, level: number): ReadonlyMap<string, number> | undefined;
   /** The ground the building of record `house` at `level` takes with its anchor at `at`, as the game's
    *  placement reads its footprint; null for one without a footprint. */
   footprint(house: string, level: number, at: StartNode): BuildingGround | null;
@@ -218,6 +222,23 @@ export function playerChoices(
     return levels.length === 0 ? undefined : recordOf(building.typeId, tribe, Math.min(...levels));
   };
   const houseType = (house: string, level: number) => types.get(recordKey(house, level));
+  const goodSlugs = new Map(content.goods.map((good) => [good.typeId, good.id]));
+  const slotsByType = new Map<number, ReadonlyMap<string, number>>();
+  const stockSlots = (house: string, level: number): ReadonlyMap<string, number> | undefined => {
+    const type = houseType(house, level);
+    if (type === undefined) return undefined;
+    let slots = slotsByType.get(type.typeId);
+    if (slots === undefined) {
+      const held = new Map<string, number>();
+      for (const [goodType, capacity] of stockSlotsForType(content, type.typeId)) {
+        const slug = goodSlugs.get(goodType);
+        if (slug !== undefined && capacity > 0) held.set(slug, capacity);
+      }
+      slots = held;
+      slotsByType.set(type.typeId, slots);
+    }
+    return slots;
+  };
   const isHeadquarters: HeadquartersTest = (house, level) =>
     houseType(house, level)?.building === systems.HEADQUARTERS_BUILDING_ID;
   const isVehicleHouse: HeadquartersTest = (house, level) => {
@@ -239,6 +260,7 @@ export function playerChoices(
     },
     houseType,
     houseOfType,
+    stockSlots,
     houseWater(house, level) {
       const type = houseType(house, level);
       const building = type === undefined ? undefined : buildings.get(type.typeId);

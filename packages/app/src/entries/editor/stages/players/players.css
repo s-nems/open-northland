@@ -471,6 +471,10 @@
   padding: 2px 0 2px 8px;
   border-left: 2px solid var(--wood-lo);
 }
+/* A stock row the building cannot hold as much of: the game keeps it, and the row says so. */
+.on-hud .editor-players__item--misfit {
+  border-left-color: var(--warning);
+}
 .on-hud .editor-players__paper {
   display: flex;
   flex: 1;

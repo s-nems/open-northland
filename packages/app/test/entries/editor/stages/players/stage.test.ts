@@ -13,6 +13,7 @@ import {
   DETAIL_TAB,
   drawn,
   HQ,
+  HQ_WOOD_SLOT,
   lastToastActions,
   openDetailTab,
   openPlayersStage,
@@ -796,9 +797,9 @@ describe('the Players stage', () => {
     count.value = '1500';
     count.dispatchEvent(new Event('change'));
     await drawn();
-    expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: 999 }] });
+    expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: HQ_WOOD_SLOT }] });
     expect(control('start.stock.wood.count')?.closest('.editor-stepper__holder')?.textContent).toContain(
-      'Najwyżej 999.',
+      `Najwyżej ${HQ_WOOD_SLOT}.`,
     );
     const women = () => model.main.script.units.filter((unit) => unit.kind === 'person').length;
     const modest = control('start.kit.modest') as HTMLElement;
@@ -808,7 +809,9 @@ describe('the Players stage', () => {
     // A start changed by hand is replaced only once the author says so, told what goes.
     const asked = document.querySelector('.editor-dialog');
     expect(asked?.textContent).toContain('Start ma 2 osoby.');
-    expect(asked?.textContent).toContain('999 towarów z magazynu kwatery zastąpią zapasy zestawu.');
+    expect(asked?.textContent).toContain(
+      `${HQ_WOOD_SLOT} towarów z magazynu kwatery zastąpią zapasy zestawu.`,
+    );
     expect(women()).toBe(2);
     click(asked?.querySelector('.on-button--primary') as Element);
     await drawn();

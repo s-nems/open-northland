@@ -388,6 +388,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
           stock: unit.stock ?? [],
           enabled: true,
           goods: deps.choices.goods,
+          slots: deps.choices.stockSlots(unit.house, unit.level),
           goodName: (good) => contentName(deps.words, deps.choices, 'good', good),
           goodIcons: deps.goodIcons,
           told: (at) => notices.get(at) ?? '',

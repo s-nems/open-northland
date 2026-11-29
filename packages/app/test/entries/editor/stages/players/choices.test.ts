@@ -83,4 +83,29 @@ describe('playerChoices', () => {
     expect(heroes('frank')).toEqual([]);
     expect(heroes('martian')).toEqual([]);
   });
+
+  it("reads a building's stock slots by its record and level, as the game's own table holds them", () => {
+    const base = sandboxContent();
+    const home = (level: number) => {
+      const building = base.buildings.find((row) => row.id === `home_level_0${level}`);
+      if (building === undefined) throw new Error(`the sandbox lacks home level ${level}`);
+      return building;
+    };
+    const record = (level: number) => ({
+      tribeId: VIKING,
+      typeId: home(level).typeId,
+      level,
+      bmd: 'data/engine2d/bin/bobs/ls_houses_viking.bmd',
+      paletteName: 'house01',
+      editName: 'viking house',
+      bobId: level,
+    });
+    const choices = playerChoices({ ...base, buildingBobs: [record(0), record(1)] }, names);
+    const slugOf = new Map(base.goods.map((good) => [good.typeId, good.id]));
+    for (const level of [0, 1]) {
+      const declared = home(level).stock.map((slot) => [slugOf.get(slot.goodType), slot.capacity]);
+      expect([...(choices.stockSlots('viking house', level) ?? [])]).toEqual(declared);
+    }
+    expect(choices.stockSlots('martian house', 0)).toBeUndefined();
+  });
 });

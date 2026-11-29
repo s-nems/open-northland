@@ -48,6 +48,10 @@ export function startHolds(ctx: PlayersContext, view: PlayersView, entry: SeatEn
       stock: start?.headquarters.stock ?? [],
       enabled: start !== undefined,
       goods: ctx.choices.goods,
+      slots:
+        start === undefined
+          ? undefined
+          : ctx.choices.stockSlots(start.headquarters.house, start.headquarters.level),
       goodName: (good) => contentName(ctx.words, ctx.choices, 'good', good),
       goodIcons: ctx.goodIcons,
       told: ctx.told,
