@@ -151,6 +151,7 @@ export function testVocabulary(): RuleVocabulary {
       density: '{percent}%',
       densityClamped: '{value} (counts {percent}%)',
       tint: 'tint {index}',
+      noTint: 'no tint',
       campaignMap: '{mission} of {campaign}',
       noText: '(no text)',
       list: ', ',

@@ -58,6 +58,8 @@ export const slots = {
   timeNote:
     'Minuti e secondi, per esempio 10:00. Vanno bene anche i soli secondi (600). 0 vuol dire subito, al prossimo controllo delle regole.',
   rangeNote: 'In esagoni, come li contano le regole e «Posizione». Da 0 a {max}.',
+  tintNote:
+    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
   picks: {
     point: 'Indica sulla mappa un nuovo punto',
     area: 'Indica sulla mappa una nuova area',

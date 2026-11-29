@@ -58,6 +58,8 @@ export const slots = {
   timeNote:
     'Minuten und Sekunden, zum Beispiel 10:00. Reine Sekunden (600) gehen auch. 0 heißt sofort, bei der nächsten Prüfung der Regeln.',
   rangeNote: 'In Hexfeldern, wie die Regeln und „Position“ zählen. Von 0 bis {max}.',
+  tintNote:
+    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
   picks: {
     point: 'Neuen Punkt auf der Karte wählen',
     area: 'Neues Gebiet auf der Karte wählen',

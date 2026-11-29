@@ -3,6 +3,7 @@ import {
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
   MISSION_WEATHER_DENSITY_SCALE,
+  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import {
   GOAL_FIELDS,
@@ -15,6 +16,7 @@ import {
   type TypedResult,
   UINT32_MAX,
 } from '@open-northland/data/map-format';
+import { NO_TINT } from '../terrain/tint-stroke.js';
 import { SEAT_TRIBE } from './catalogue.js';
 import type { Bounds } from './modules/module.js';
 import { COUNT_FIELD, countedPeople, isPeopleLine, PEOPLE_COUNT, peopleCount } from './script/people.js';
@@ -25,8 +27,8 @@ import type { SentenceNames } from './sentences/values.js';
 /** The ranges a line's own distance field offers, in hexes. An editor design value: a place's size
  *  takes the game's whole range instead. */
 export const RANGE_MAX = 2047;
-/** The vertex colour table's entries a tint names. */
-const TINT = { min: 1, max: 255 } as const;
+/** The vertex colour table's entries a tint names, {@link NO_TINT} taking the tint off. */
+const TINT = { min: NO_TINT, max: VERTEX_PALETTE_ENTRIES - 1 } as const;
 /** A weather density past this lays the full density. */
 const DENSITY_MAX = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
 /** The bits of a mask a field names one of. */

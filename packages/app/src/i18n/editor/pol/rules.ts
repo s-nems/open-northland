@@ -978,6 +978,7 @@ export const rules = {
       density: '{percent} %',
       densityClamped: '{value} (gra liczy {percent} %)',
       tint: 'nr {index} z palety barw',
+      noTint: 'brak, własny kolor ziemi',
       campaignMap: '{mission} z kampanii {campaign}',
       noText: '(bez tekstu)',
       list: ', ',

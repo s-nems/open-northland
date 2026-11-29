@@ -56,6 +56,8 @@ export const slots = {
   presets: '現成組合',
   timeNote: '分鐘和秒，例如 10:00。只寫秒數（600）也可以。0 表示立即，即下一次檢查規則時。',
   rangeNote: '以格為單位，與規則和「位置」的計法相同。從 0 到 {max}。',
+  tintNote:
+    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
   picks: { point: '在地圖上指定新點', area: '在地圖上指定新區域', square: '在地圖上指定新方形區域' },
   banners: {
     place: '在地圖上指定：{slot}',

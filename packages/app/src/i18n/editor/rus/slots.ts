@@ -58,6 +58,8 @@ export const slots = {
   timeNote:
     'Минуты и секунды, например 10:00. Можно и просто секунды (600). 0 значит сразу, при ближайшей проверке правил.',
   rangeNote: 'В гексах, как их считают правила и «Позиция». От 0 до {max}.',
+  tintNote:
+    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
   picks: {
     point: 'Указать на карте новую точку',
     area: 'Указать на карте новую область',

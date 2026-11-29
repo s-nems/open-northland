@@ -113,6 +113,8 @@ export interface RuleVocabulary {
     readonly densityClamped: string;
     /** A tint, by its `{index}` in the palette of tints. */
     readonly tint: string;
+    /** The tint that takes a tint off, the ground showing its own colour. */
+    readonly noTint: string;
     readonly campaignMap: string;
     readonly noText: string;
     /** Between the items of a list of traits or chest kinds. */

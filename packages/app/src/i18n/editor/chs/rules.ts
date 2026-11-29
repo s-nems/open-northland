@@ -805,6 +805,7 @@ export const rules = {
       density: '{percent}%',
       densityClamped: '{value}（游戏按 {percent}% 计算）',
       tint: '色板中的 {index} 号',
+      noTint: 'none, the ground’s own colour',
       campaignMap: '{mission}（战役 {campaign}）',
       noText: '（无文本）',
       list: '、',

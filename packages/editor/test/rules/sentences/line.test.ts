@@ -79,6 +79,7 @@ describe('line sentences', () => {
     ]);
     const tint = { op: 'SetVertexColor', area: 'a1', tint: 53 } as const;
     expect(result(tint)).toContain('tint=tint 53');
+    expect(result({ ...tint, tint: 0 })).toContain('tint=no tint');
     const landscape = { op: 'SetLandscape', point: 'p1', landscape: 'stone', force: false } as const;
     expect(result({ ...landscape, level: -1 })).toBe(
       'SetLandscape point="Beach" landscape=landscape:stone level=largest (place)',

@@ -56,6 +56,8 @@ export const slots = {
   timeNote:
     'Minutes and seconds, for example 10:00. Plain seconds (600) work too. 0 is at once, at the next check of the rules.',
   rangeNote: 'In hexes, as the rules and "Position" count them. From 0 to {max}.',
+  tintNote:
+    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
   picks: {
     point: 'Pick a new point on the map',
     area: 'Pick a new area on the map',

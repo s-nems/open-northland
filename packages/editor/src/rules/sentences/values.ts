@@ -14,6 +14,7 @@ import {
   type TypedResult,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data/map-format';
+import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { TRAIT_PRESETS } from '../catalogue.js';
 import { fill } from './template.js';
 import type { CountForms, RuleVocabulary } from './vocabulary.js';
@@ -217,7 +218,7 @@ function integerText(name: string, value: number, style: SlotStyle, context: Sen
       ? fill(values.density, { percent })
       : fill(values.densityClamped, { value: String(value), percent });
   }
-  if (name === 'tint') return fill(values.tint, { index: value });
+  if (name === 'tint') return value === NO_TINT ? values.noTint : fill(values.tint, { index: value });
   if (style.size && value < 0) return values.largest;
   if (name === 'sound') {
     const sound = context.names.sound(value);

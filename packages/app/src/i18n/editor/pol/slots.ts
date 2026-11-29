@@ -58,6 +58,7 @@ export const slots = {
   timeNote:
     'Minuty i sekundy, na przykład 10:00. Same sekundy (600) też działają. 0 to od razu, przy najbliższym sprawdzeniu reguł.',
   rangeNote: 'W hexach, tak jak liczą reguły i „Pozycja”. Od 0 do {max}.',
+  tintNote: '0 zdejmuje barwę: ziemia ma znów własny kolor. Od 1 do {max}: barwa z palety.',
   picks: {
     point: 'Wskaż na mapie nowy punkt',
     area: 'Wskaż na mapie nowy obszar',
