@@ -876,8 +876,11 @@ export const objects = {
     refused: 'Non cambiato: {reason}.',
     stock: "Scorte nell'edificio",
     cargo: 'Cargo',
-    cargoRoom: 'Aboard: {count} of {most}. The game does not load what the vehicle has no room for.',
+    cargoRoom: 'The game loads {count} of {most}, the goods in order from the top.',
     cargoNone: 'This vehicle carries no goods: the game passes this cargo over.',
+    cargoNotCarried: 'This vehicle does not carry it: the game passes this good over.',
+    cargoOver: 'There is room for {max}: the game does not load the rest.',
+    cargoNoRoom: 'No room is left: the game does not load this.',
     fromMap: 'Dalla mappa: {fields}',
     separator: ', ',
     fromMapTip:

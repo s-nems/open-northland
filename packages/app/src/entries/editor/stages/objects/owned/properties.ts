@@ -164,7 +164,9 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     return behaviourView(own.behaviours.title, behavioursOn(holder), behaviourRows(deps.words, holder));
   };
   const equipment: Section<OwnedUnit> = (unit) => {
-    if (unit.kind !== 'person' || !takesGoods(deps.choices, unit)) return null;
+    if (unit.kind !== 'person') return null;
+    // What a map already gives a monster stays in view, so the author can take it off.
+    if (!takesGoods(deps.choices, unit) && unit.equipment === undefined) return null;
     const holder = peopleHolder(
       [unit],
       own.equipment.nothing,

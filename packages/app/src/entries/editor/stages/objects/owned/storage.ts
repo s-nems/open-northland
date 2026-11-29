@@ -28,8 +28,7 @@ export interface StorageDeps {
 
 /** Whether `unit` is a building that stores and trades: a wonder is only built, it holds no goods and
  *  makes no offers. */
-function stores(deps: StorageDeps, unit: OwnedUnit): unit is Extract<OwnedUnit, { kind: 'building' }> {
-  if (unit.kind !== 'building') return false;
+function stores(deps: StorageDeps, unit: Extract<OwnedUnit, { kind: 'building' }>): boolean {
   const type = deps.choices.houseType(unit.house, unit.level)?.building;
   return !deps.choices.wonders.some((wonder) => wonder.slug === type);
 }
@@ -41,8 +40,10 @@ const stockCount = (stock: readonly { readonly count: number }[]): number =>
 export function stockSection(deps: StorageDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
   return (unit) => {
-    if (!stores(deps, unit)) return null;
+    if (unit.kind !== 'building') return null;
     const stock = unit.stock ?? [];
+    // What a map already keeps in a wonder stays in view, so the author can take it out.
+    if (!stores(deps, unit) && stock.length === 0) return null;
     return {
       id: 'stock',
       title: deps.words.objects.properties.stock,
@@ -81,20 +82,24 @@ export function cargoSection(deps: StorageDeps, notes: InspectorNotes): Section<
     const cargo = deps.choices.cargo(unit.vehicle);
     const stock = unit.stock ?? [];
     if (cargo === undefined && stock.length === 0) return null;
-    const aboard = stockCount(stock);
     const room = cargo?.room ?? 0;
-    const count = (good: string): number => stock.find((row) => row.good === good)?.count ?? 0;
-    // A good's most is what the others leave of the room; one with no room left is not offered.
-    const slots = new Map(
-      [...(cargo?.goods ?? [])].flatMap((good): [string, number][] => {
-        const most = room - (aboard - count(good));
-        return most > 0 ? [[good, most]] : [];
-      }),
-    );
+    // The game stows the rows in order: each takes what those before it left of the room, and a good the
+    // type does not carry takes none.
+    const slots = new Map<string, number>();
+    let aboard = 0;
+    for (const row of stock) {
+      if (cargo?.goods.has(row.good) !== true) continue;
+      const left = room - aboard;
+      slots.set(row.good, left);
+      aboard += Math.min(row.count, left);
+    }
+    // A good not aboard yet is offered while any room is left.
+    for (const good of cargo?.goods ?? [])
+      if (!slots.has(good) && aboard < room) slots.set(good, room - aboard);
     return {
       id: 'cargo',
       title: own.cargo,
-      count: aboard,
+      count: stockCount(stock),
       rows: [
         ...stockList({
           words: deps.words,
@@ -107,6 +112,12 @@ export function cargoSection(deps: StorageDeps, notes: InspectorNotes): Section<
           goodName: (good) => contentName(deps.words, deps.choices, 'good', good),
           goodIcons: deps.goodIcons,
           told: notes.told,
+          misfitText: (fit) =>
+            fit.kind === 'noSlot'
+              ? own.cargoNotCarried
+              : fit.max === 0
+                ? own.cargoNoRoom
+                : formatMessage(own.cargoOver, { max: fit.max }),
           set(good, next, at, note) {
             deps.commit(setStock(scope.script, unit.id, good, next), 'cargo', unit);
             if (note !== '') notes.keep(at, note);
@@ -139,8 +150,14 @@ export function offersSection(deps: StorageDeps, notes: InspectorNotes): Section
     tell: notes.keep,
     told: notes.told,
   });
+  /** Whether the map already has `building` trade: its group holds an offer. */
+  const trades = (building: Extract<OwnedUnit, { kind: 'building' }>): boolean => {
+    const group = scope.script.groups.find((each) => each.id === building.group);
+    return group?.kind === 'buildings' && (group.trades?.length ?? 0) > 0;
+  };
   return (unit) => {
-    if (!stores(deps, unit) || unit.seat === 'wild') return null;
+    if (unit.kind !== 'building' || unit.seat === 'wild') return null;
+    if (!stores(deps, unit) && !trades(unit)) return null;
     const seat = scope.script.seats.find((row) => row.seat === unit.seat);
     if (seat === undefined) return null;
     shown = unit;

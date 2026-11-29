@@ -859,8 +859,11 @@ export const objects = {
     refused: 'Nie zmieniono: {reason}.',
     stock: 'Zapasy w budynku',
     cargo: 'Ładunek',
-    cargoRoom: 'Na pokładzie {count} z {most}. Czego wehikuł nie zmieści, tego gra nie załaduje.',
+    cargoRoom: 'Gra załaduje {count} z {most}, towary po kolei od góry.',
     cargoNone: 'Ten wehikuł nie wozi towarów: gra pominie ten ładunek.',
+    cargoNotCarried: 'Ten wehikuł tego nie wozi: gra pominie ten towar.',
+    cargoOver: 'Zmieści się {max}: reszty gra nie załaduje.',
+    cargoNoRoom: 'Nie ma już miejsca: gra tego nie załaduje.',
     fromMap: 'Z mapy: {fields}',
     separator: ', ',
     fromMapTip:

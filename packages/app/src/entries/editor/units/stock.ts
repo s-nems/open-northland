@@ -32,6 +32,11 @@ export interface StockListSpec {
   /** Ask for `count` of `good`, `said` beside the control of key `at` once it is taken; 0 takes the good
    *  out. The words of why the map refused it, or null. */
   readonly set: (good: string, count: number, at: string, said: string) => string | null;
+  /** What the game does with a good that has no slot here, or more of it than `max`, where the holder is
+   *  no building; a building's words without it. */
+  readonly misfitText?: (
+    fit: { readonly kind: 'noSlot' } | { readonly kind: 'over'; readonly max: number },
+  ) => string;
 }
 
 /** How a stock row stands against its building's slot for the good. */
@@ -110,7 +115,11 @@ function misfit(
   const own = spec.words.players.start;
   row.classList.add('editor-players__item--misfit');
   const note = element('small', 'editor-players__converted');
-  write(note, fit.kind === 'noSlot' ? own.misfitNoSlot : formatMessage(own.misfitOver, { max: fit.max }));
+  write(
+    note,
+    spec.misfitText?.(fit) ??
+      (fit.kind === 'noSlot' ? own.misfitNoSlot : formatMessage(own.misfitOver, { max: fit.max })),
+  );
   row.querySelector('.editor-players__paper')?.append(note);
   const remove = button('editor-players__remove', GLYPH.close);
   remove.setAttribute(KEY_ATTRIBUTE, `${good.key}.remove`);
