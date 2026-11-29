@@ -897,13 +897,18 @@ title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`. T
 block's `style`, `align`, `color`, a `blank` block's `lines` and a `picture`, and adds, moves and
 removes blocks, in the language the author reads the page in and in each other language whose blocks
 are of the same kinds in the same order; a language laid out otherwise keeps its blocks. A block it
-adds is a `text` with an empty `text`, a `blank` or a `picture`; it adds no `icons` or `callback`. It
-gives a page a language it lacks as a copy of another language's blocks whose `text`s are empty,
-which the book passes over.
+adds is a `text` with an empty `text`, a `blank` or a `picture`; it adds no `icons` or `callback`.
+The book passes over a `text` with an empty `text`, except that a page's first `title` is its title
+even then, and a later `title` only a sub-heading. So in each language other than the author's, a
+heading the editor adds, or an empty `body` it makes a heading, before that language's first `title`
+is an empty `body` there. An edit that leaves no callback of a language playing a clip drops that
+clip from `voices[language]`. The editor gives a page a language it lacks as a copy of another
+language's blocks whose `text`s are empty.
 
 A page's `label` is the name the author and the rules' `{page}` slot see; the player never sees
 it. A layout's blocks stand in book order, any number of each kind; the editor starts a page with a
-`title` and a `body`, and a `title` or `body` block it adds names a text of its own.
+`title` and a `body`, and a `title` or `body` block it adds names a text of its own. Removing that
+block removes its text too while the text holds no words and nothing else names it.
 
 ## Assets
 

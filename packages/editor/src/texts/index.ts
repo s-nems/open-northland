@@ -12,6 +12,7 @@ export {
   setBlockPicture,
   setBlockStyle,
   setBlockVoice,
+  textNamedOnlyByBlock,
 } from './blocks.js';
 export {
   commitTextEdit,

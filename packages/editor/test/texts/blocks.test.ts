@@ -1,8 +1,9 @@
-import type { HypertextBlock } from '@open-northland/data';
+import { type HypertextBlock, voiceCallback } from '@open-northland/data';
 import {
   BriefingDocument,
   MAX_BLANK_LINES,
   MetaDocument,
+  type PageBlock,
   type PictureAsset,
   StringsDocument,
   validateMap,
@@ -25,7 +26,9 @@ import {
   setBlockPicture,
   setBlockStyle,
   setBlockVoice,
+  setConvertedText,
   type TextEdit,
+  textNamedOnlyByBlock,
 } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
@@ -106,16 +109,46 @@ describe('the blocks of an editor page', () => {
     expect(moveBlock(model, at(0), -1)).toBeNull();
     expect(moveBlock(model, at(4), 1)).toBeNull();
 
+    // The removed paragraph's text held no words and nothing else named it, so it goes in the same step.
     commitTextEdit(model, history, made(removeBlock(model, at(2))));
     expect(layoutOf(model)).toEqual(PG1);
-    // The removed paragraph's text stays for the Texts stage to list as unused.
+    expect(model.main.strings.texts.t14).toBeUndefined();
+    expect(valid(model, stored)).toBe(true);
+    history.undo();
     expect(model.main.strings.texts.t14).toEqual({});
 
     history.undo();
     history.undo();
-    history.undo();
     expect(layoutOf(model)).toEqual(PG1);
     expect(model.main.strings.texts.t14).toBeUndefined();
+  });
+
+  it('keeps a removed block`s text that holds words or that something else names', () => {
+    const { model, history } = opened();
+    const strings = model.main.strings;
+    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t1: {} } }, ['texts']);
+    const briefing = model.main.briefing;
+    const shared: PageBlock[] = [
+      ...PG1,
+      { kind: 'body', text: 't1' },
+      { kind: 'body', text: 't13' },
+      { kind: 'title', text: 't13' },
+    ];
+    const pages = briefing.pages.map((page) => (page.id === 'pg1' ? { ...page, layout: shared } : page));
+    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts']);
+
+    // `t10` holds words; the empty `t1` is a rule's goal text too; the empty `t13` names two blocks.
+    expect(textNamedOnlyByBlock(model, at(0))).toBe('t10');
+    expect(textNamedOnlyByBlock(model, at(4))).toBeNull();
+    expect(textNamedOnlyByBlock(model, at(5))).toBeNull();
+    expect(textNamedOnlyByBlock(model, at(1))).toBeNull();
+    for (const block of [5, 4, 0]) commitTextEdit(model, history, made(removeBlock(model, at(block))));
+    expect(model.main.strings.texts).toMatchObject({ t1: {}, t10: { pol: 'Wstęp' }, t13: {} });
+
+    // The last block naming `t13` takes it along.
+    expect(textNamedOnlyByBlock(model, at(3))).toBe('t13');
+    commitTextEdit(model, history, made(removeBlock(model, at(3))));
+    expect(model.main.strings.texts.t13).toBeUndefined();
   });
 
   it('adds a heading, an empty line at the end, and none once the text ids ran out', () => {
@@ -251,6 +284,71 @@ describe('the blocks of a converted page', () => {
 
     for (let step = 0; step < 6; step++) history.undo();
     expect(convertedOf(model)).toEqual(converted);
+  });
+
+  it('leaves every other language its title when a heading comes before it', () => {
+    const { model, history } = withPage();
+    const opening = () => [convertedOf(model).pol?.[0], convertedOf(model).eng?.[0]];
+    // Above the title the read language takes the empty heading as its title, English an empty paragraph.
+    commitTextEdit(model, history, made(addBlock(model, at(0, 'pg2'), 'title')));
+    expect(convertedOf(model).eng?.slice(0, 2)).toEqual([text(''), text('Voyage', 'title')]);
+    expect(opening()).toEqual([text('', 'title'), text('')]);
+    // Below it the heading is a sub-heading in every language.
+    commitTextEdit(model, history, made(addBlock(model, at(2, 'pg2'), 'title')));
+    expect(convertedOf(model).eng?.[2]).toEqual(text('', 'title'));
+
+    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'body')));
+    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'title')));
+    expect(opening()).toEqual([text('', 'title'), text('')]);
+    // A paragraph with words takes the heading as the read language does.
+    const written = setConvertedText(model, null, 'pg2', 'eng', 0, 'Prologue');
+    if (written === null || written === 'emptyLine') throw new Error('the paragraph takes words');
+    commitTextEdit(model, history, written);
+    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'body')));
+    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'title')));
+    expect(opening()).toEqual([text('', 'title'), text('Prologue', 'title')]);
+  });
+
+  it('lets a recording go with the last callback that plays it in a language', () => {
+    const { model, stored, history } = withPage();
+    const speech = (clip: number): HypertextBlock => ({ kind: 'callback', args: voiceCallback(clip) });
+    const voiced: ConvertedPage = {
+      ...page,
+      converted: {
+        pol: [text('Wyprawa', 'title'), speech(3), text('Płyniemy.'), speech(4), speech(3)],
+        eng: [text('Voyage', 'title'), speech(3), text('We sail.'), speech(4), speech(3)],
+        ger: [text('Reise', 'title'), speech(4)],
+      },
+      voices: { pol: { 3: VOICE_PL, 4: VOICE_PL }, eng: { 3: VOICE_EN }, ger: { 4: VOICE_EN } },
+    };
+    const briefing = model.main.briefing;
+    const pages = briefing.pages.map((each) => (each.id === 'pg2' ? voiced : each));
+    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts']);
+    const voicesOf = () => {
+      const held = model.main.briefing.pages.find((each) => each.id === 'pg2');
+      return held !== undefined && 'converted' in held ? held.voices : undefined;
+    };
+
+    // Another callback still plays clip 3.
+    commitTextEdit(model, history, made(removeBlock(model, at(1, 'pg2'))));
+    expect(voicesOf()).toBe(voiced.voices);
+    commitTextEdit(model, history, made(removeBlock(model, at(3, 'pg2'))));
+    expect(voicesOf()).toEqual({ pol: { 4: VOICE_PL }, ger: { 4: VOICE_EN } });
+    commitTextEdit(model, history, made(removeBlock(model, at(2, 'pg2'))));
+    commitTextEdit(model, history, made(removeBlock(model, { ...at(1, 'pg2'), lead: 'ger' })));
+    expect(voicesOf()).toBeUndefined();
+    expect(valid(model, stored)).toBe(true);
+    for (let step = 0; step < 4; step++) history.undo();
+    expect(voicesOf()).toBe(voiced.voices);
+  });
+
+  it('keeps a recording no callback of the page played', () => {
+    const { model, history } = opened();
+    commitTextEdit(model, history, made(addBlock(model, at(0, 'pg2'), 'blank')));
+    const held = model.main.briefing.pages.find((each) => each.id === 'pg2');
+    expect(held !== undefined && 'converted' in held ? held.voices : undefined).toEqual({
+      eng: { 1: VOICE_EN },
+    });
   });
 
   it('takes a picture into a block and adds one with the picture`s size, and sets no recording', () => {
