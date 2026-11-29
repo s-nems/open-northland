@@ -50,16 +50,17 @@ const CORPUS_TIMEOUT_MS = 600_000;
  *  content gives, so a rule change that loses ground fails here. */
 const MATERIAL_ROUND_TRIP_FLOOR = 0.996;
 /** The share of triangles of a material with block patterns that hold the pattern the editor's tile
- *  has at their cell: a floor under the content's 54.72%, so a broken tile table fails here. 103 of
- *  the 179 maps hold it on every such triangle and 49 on under 5%, which keeps the share this low. */
-const PATTERN_TILE_FLOOR = 0.54;
+ *  has at their cell: a floor under the content's 42.86%, so a broken tile table fails here. 99 of
+ *  the 227 maps hold it on every such triangle and 92 on under 5%, which keeps the share this low;
+ *  the original games' own maps tile 15% of theirs. */
+const PATTERN_TILE_FLOOR = 0.42;
 /** The share of land triangles with an overlay, stored or due, whose two layers the transition rule
- *  gives as stored, kind and corners: a floor under the content's 98.62%. Void triangles are left
+ *  gives as stored, kind and corners: a floor under the content's 98.58%. Void triangles are left
  *  out: maps store an overlay on some and none on others, and it never shows. */
 const TRANSITION_RULE_FLOOR = 0.985;
 /** The same share with a triangle that stores the rule's first layer twice counted as given: a floor
- *  under the content's 99.45%, so the rest of the difference stays what it is. */
-const TRANSITION_RULE_DOUBLED_FLOOR = 0.994;
+ *  under the content's 99.32%, so the rest of the difference stays what it is. */
+const TRANSITION_RULE_DOUBLED_FLOOR = 0.993;
 /** The share of nodes whose stored roughness the rule gives, before the exceptions: a floor under the
  *  content's 99.995% (1,537 exceptions). */
 const ROUGHNESS_RULE_FLOOR = 0.99994;

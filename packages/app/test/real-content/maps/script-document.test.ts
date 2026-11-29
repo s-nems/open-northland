@@ -51,7 +51,7 @@ import {
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
- * shipped corpus: 179 maps, 7,234 rules, 44,418 lines. The terrain corpus test holds what needs a
+ * shipped corpus: 227 maps, 7,940 rules, 49,160 lines. The terrain corpus test holds what needs a
  * map's decoded terrain: the format's stages and the save in the editor.
  */
 
@@ -133,13 +133,13 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     });
   }, CORPUS_TIMEOUT_MS);
 
-  it('type every line but 98 raw lines, on 17 maps', () => {
+  it('type every line but 99 raw lines, on 18 maps', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
     // A repeating rule's closing self-activation is the rule's `repeat`, no line.
-    expect(lines.length + repeats).toBe(44_417);
-    expect(lines.filter((line) => line.op === 'raw')).toHaveLength(98);
-    expect(maps.filter((map) => linesOf(map.script).some((line) => line.op === 'raw'))).toHaveLength(17);
+    expect(lines.length + repeats).toBe(49_160);
+    expect(lines.filter((line) => line.op === 'raw')).toHaveLength(99);
+    expect(maps.filter((map) => linesOf(map.script).some((line) => line.op === 'raw'))).toHaveLength(18);
   });
 
   it.runIf(hasScriptLiftReports())(
@@ -329,18 +329,21 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 
 /** The corpus's computer plans: seats, their conditions and tasks, and the fields their sentences show
  *  as slots, each written back. */
-const PLAN_ROWS = { seats: 702, conditions: 1228, tasks: 2352, fields: 15_388 };
-/** How the corpus's 527 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
-const REPEAT_PACES: Tally = { interval: 116, pause: 4, unpaced: 407 };
+const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_673 };
+/** How the corpus's 573 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
+const REPEAT_PACES: Tally = { interval: 119, pause: 4, unpaced: 450 };
 /** The corpus's action rows of two lines, by shortcut. */
-const SHORTCUT_PAIRS: Tally = { bothWays: 225, unlockHouse: 6, unlockJob: 6 };
+const SHORTCUT_PAIRS: Tally = { bothWays: 187, unlockHouse: 6, unlockJob: 6 };
 /** What `readEnding` reads for the corpus, by map kind, choice and what is written for it: every
  *  scenario ends by its own rules, and a skirmish by elimination unless its rules declare a player won
- *  or lost (28 maps, among them `czarnoksieznik_z_szeolu`), where the game adds no last-one-standing
+ *  or lost (35 maps, among them `czarnoksieznik_z_szeolu`), where the game adds no last-one-standing
  *  rule. `battle_for_the_four_hills_multiplayer` ends by elimination beside a row waiting for a win
- *  that no rule declares. */
+ *  that no rule declares. The original games' resource maps (9, among them
+ *  `multiplayer_001_ressourcen`) end by a goal row of several goods, which the editor reads as the
+ *  author's own and does not write. */
 const ENDING_READINGS: Tally = {
-  'scenario ownRules current': 134,
-  'skirmish eliminate current': 17,
-  'skirmish ownRules current': 28,
+  'scenario ownRules current': 158,
+  'skirmish eliminate current': 25,
+  'skirmish goods edited': 9,
+  'skirmish ownRules current': 35,
 };
