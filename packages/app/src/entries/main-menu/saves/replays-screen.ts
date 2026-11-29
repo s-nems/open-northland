@@ -193,6 +193,8 @@ function replayStoreAsSaves(store: {
           id: slot.id,
           name: slot.name,
           mapId: slot.mapId,
+          // A recording plays a map's main world, which the map listings name.
+          worldTitle: null,
           tick: slot.untilTick,
           entry: null,
           savedAt: slot.savedAt,
