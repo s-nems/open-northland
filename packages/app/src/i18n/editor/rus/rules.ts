@@ -32,7 +32,7 @@ const counts = (before: string, words: readonly [string, string, string], after:
 const SECOND = '[, второе %d в тексте: {second}]';
 
 export const rules = {
-  name: 'Правила',
+  name: 'Скрипты',
   summary: 'Что происходит во время партии и чем она заканчивается.',
   steps: {
     newRule: 'новое правило',

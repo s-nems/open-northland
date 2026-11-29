@@ -813,7 +813,7 @@ export const objects = {
     kind: 'Art',
     groups: 'Gruppen',
     noGroups:
-      'In keiner Gruppe. Zu einer Gruppe fügst du es im Arbeitsschritt Regeln hinzu, im Reiter Gruppen.',
+      'In keiner Gruppe. Zu einer Gruppe fügst du es im Arbeitsschritt Skripte hinzu, im Reiter Gruppen.',
     usedBy: 'Von Regeln verwendet',
     usedByNone: 'Keine Regel verwendet es.',
     usedByMore: {

@@ -64,7 +64,7 @@ export const players = {
     line: '遊戲如何結束：',
     trail: '遊戲如何結束',
     waiting: '{choice}，等待玩家',
-    change: '在「規則」中變更',
+    change: '在「腳本」中變更',
     choices: {
       eliminate: '最後的倖存者',
       eliminateScenario: '擊敗對手',

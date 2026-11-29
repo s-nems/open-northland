@@ -771,7 +771,7 @@ export const objects = {
     },
     kind: '种类',
     groups: '群组',
-    noGroups: '不在任何群组中。可在“规则”阶段的“群组”标签页把它加入群组。',
+    noGroups: '不在任何群组中。可在“脚本”阶段的“群组”标签页把它加入群组。',
     usedBy: '使用它的规则',
     usedByNone: '没有规则使用它。',
     usedByMore: { one: '还有 {count} 条规则', few: '还有 {count} 条规则', many: '还有 {count} 条规则' },

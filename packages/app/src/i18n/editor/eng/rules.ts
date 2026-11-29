@@ -17,7 +17,7 @@ const hexes = (before: string, after: string) =>
   counted(`${before} {range} hex ${after}`, `${before} {range} hexes ${after}`);
 
 export const rules = {
-  name: 'Rules',
+  name: 'Scripts',
   summary: 'What happens during the match and how it ends.',
   /** Undo steps, in words that complete „Undo: …”. */
   steps: {

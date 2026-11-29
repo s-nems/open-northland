@@ -32,7 +32,7 @@ const counts = (before: string, words: readonly [string, string, string], after:
 const SECOND = '[, drugie %d w tekście: {second}]';
 
 export const rules = {
-  name: 'Reguły',
+  name: 'Skrypty',
   summary: 'Co się dzieje w trakcie gry i jak się ona kończy.',
   steps: {
     newRule: 'nowa reguła',

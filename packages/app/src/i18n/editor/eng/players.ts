@@ -86,7 +86,7 @@ export const players = {
     line: 'How the match ends:',
     trail: 'How the match ends',
     waiting: '{choice}, waiting for players',
-    change: 'Change in Rules',
+    change: 'Change in Scripts',
     choices: {
       eliminate: 'Last one standing',
       eliminateScenario: 'Defeat the rivals',

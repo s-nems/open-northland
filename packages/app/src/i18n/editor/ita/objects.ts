@@ -813,7 +813,7 @@ export const objects = {
     },
     kind: 'Tipo',
     groups: 'Gruppi',
-    noGroups: 'In nessun gruppo. Lo aggiungi a un gruppo nella fase Regole, nella scheda Gruppi.',
+    noGroups: 'In nessun gruppo. Lo aggiungi a un gruppo nella fase Script, nella scheda Gruppi.',
     usedBy: 'Usato dalle regole',
     usedByNone: 'Nessuna regola lo usa.',
     usedByMore: {

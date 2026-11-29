@@ -67,7 +67,7 @@ describe('the trail', () => {
     walk(4).leave();
     expect(shown()).toBeNull();
     trail.show('Stage Objects opened', 'rules');
-    expect([shown(), next?.hidden]).toEqual(['Stage Objects openedBack to: Rules', true]);
+    expect([shown(), next?.hidden]).toEqual(['Stage Objects openedBack to: Scripts', true]);
   });
 
   it('tells when the author closed it, so the keyboard goes somewhere, and opens no stage', async () => {

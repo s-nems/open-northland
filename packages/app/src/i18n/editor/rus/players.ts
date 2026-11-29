@@ -100,7 +100,7 @@ export const players = {
     line: 'Как заканчивается игра:',
     trail: 'Как заканчивается игра',
     waiting: '{choice}, ждёт игроков',
-    change: 'Изменить в «Правилах»',
+    change: 'Изменить в «Скриптах»',
     choices: {
       eliminate: 'Последний на карте',
       eliminateScenario: 'Победа над соперниками',

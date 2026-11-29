@@ -795,7 +795,7 @@ export const objects = {
     },
     kind: 'Kind',
     groups: 'Groups',
-    noGroups: 'In no group. You add it to a group in the Rules stage, on the Groups tab.',
+    noGroups: 'In no group. You add it to a group in the Scripts stage, on the Groups tab.',
     usedBy: 'Used by rules',
     usedByNone: 'No rule uses it.',
     usedByMore: {

@@ -18,7 +18,7 @@ const hexes = (before: string, after: string) =>
 const SECOND = '[, zweites %d im Text: {second}]';
 
 export const rules = {
-  name: 'Regeln',
+  name: 'Skripte',
   summary: 'Was während der Partie geschieht und wie sie endet.',
   steps: {
     newRule: 'neue Regel',

@@ -86,7 +86,7 @@ export const players = {
     line: 'Wie das Spiel endet:',
     trail: 'Wie das Spiel endet',
     waiting: '{choice}, wartet auf Spieler',
-    change: 'In den Regeln ändern',
+    change: 'In den Skripten ändern',
     choices: {
       eliminate: 'Letzter auf der Karte',
       eliminateScenario: 'Gegner besiegen',

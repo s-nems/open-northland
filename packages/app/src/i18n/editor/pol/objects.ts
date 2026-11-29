@@ -796,7 +796,7 @@ export const objects = {
     },
     kind: 'Rodzaj',
     groups: 'Grupy',
-    noGroups: 'W żadnej grupie. Do grupy dodasz go w etapie Reguły, w zakładce Grupy.',
+    noGroups: 'W żadnej grupie. Do grupy dodasz go w etapie Skrypty, w zakładce Grupy.',
     usedBy: 'Używają go reguły',
     usedByNone: 'Żadna reguła go nie używa.',
     usedByMore: {

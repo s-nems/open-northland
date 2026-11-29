@@ -15,7 +15,7 @@ const anyCount = (text: string) => ({ one: text, few: text, many: text });
 const SECOND = '[，文字中的第二個 %d 為 {second}]';
 
 export const rules = {
-  name: '規則',
+  name: '腳本',
   summary: '對局中發生什麼，以及對局如何結束。',
   steps: {
     newRule: '新建規則',

@@ -97,7 +97,7 @@ describe('„Mapa wczytana”', () => {
     expect(lost).toContain('Pominięte budynki');
     expect(lost).not.toContain('jako tekst');
     expect(kept).toContain(': 2.');
-    expect(kept).toContain('„Reguły”');
+    expect(kept).toContain('„Skrypty”');
     expect(kept).toContain('„Sprawdzenie” wymienia');
   });
 

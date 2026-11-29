@@ -771,7 +771,7 @@ export const objects = {
     },
     kind: '種類',
     groups: '群組',
-    noGroups: '不在任何群組中。可在「規則」階段的「群組」分頁把它加入群組。',
+    noGroups: '不在任何群組中。可在「腳本」階段的「群組」分頁把它加入群組。',
     usedBy: '使用它的規則',
     usedByNone: '沒有規則使用它。',
     usedByMore: { one: '還有 {count} 條規則', few: '還有 {count} 條規則', many: '還有 {count} 條規則' },
