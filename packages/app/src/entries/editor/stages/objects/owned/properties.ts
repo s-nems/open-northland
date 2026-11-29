@@ -19,6 +19,7 @@ import type { PlayerChoices } from '../../players/choices.js';
 import { controlName } from '../../players/seat-row.js';
 import { buildingName, contentName } from '../../players/view.js';
 import { type OwnerChoice, paintOwnerChip } from '../options.js';
+import { bodyBlock, IGNORES_ORDERS, peopleBody } from './body.js';
 import { type EquipmentBlockDeps, equipmentBlock, peopleHolder } from './equipment.js';
 import type { OwnedNames } from './names.js';
 import type { LinkNotes, PeopleLinks } from './people-links.js';
@@ -40,7 +41,18 @@ const KEPT_FIELDS = ['crew', 'experience', 'behaviour', 'gathers', 'load'] as co
 type KeptField = (typeof KEPT_FIELDS)[number];
 
 /** The edits of a unit's properties, each an undo step of its own name. */
-export type UnitStep = 'owner' | 'level' | 'job' | 'stock' | 'offer' | 'link' | 'addWorker' | 'equipment';
+export type UnitStep =
+  | 'owner'
+  | 'level'
+  | 'job'
+  | 'stock'
+  | 'offer'
+  | 'link'
+  | 'addWorker'
+  | 'equipment'
+  | 'hitpoints'
+  | 'scale'
+  | 'orders';
 
 /** What the properties read and do. */
 export interface OwnedPropertiesDeps {
@@ -79,7 +91,8 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
     crew: unit.kind === 'person' && unit.crews !== undefined,
     experience: unit.kind === 'person' && (unit.experience?.length ?? 0) > 0,
-    behaviour: unit.kind === 'person' && unit.behaviour !== undefined,
+    // „Nie słucha rozkazów” edits one bit of the mask.
+    behaviour: unit.kind === 'person' && ((unit.behaviour ?? 0) & ~IGNORES_ORDERS) !== 0,
     gathers: unit.kind === 'person' && unit.gathers !== undefined,
     load: unit.kind === 'vehicle' && (unit.stock?.length ?? 0) > 0,
   };
@@ -209,12 +222,15 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       write(note, own.noPeopleNote);
       return field(own.job, value, note);
     }
-    const known = deps.choices.people.some((job) => job.slug === unit.job);
+    // A person may become one of his people's heroes, as a placed hero may take up a trade.
+    const jobs = [...deps.choices.people, ...deps.choices.heroesOf(unit.tribe)];
+    const known = jobs.some((job) => job.slug === unit.job);
+    const rules = { holds: deps.choices.equipment.holds, takesBody: deps.choices.body.takes };
     const pick = dropdownControl<string>({
       label: own.job,
       className: 'on-res-select',
       entries: [
-        ...deps.choices.people.map((job) => ({
+        ...jobs.map((job) => ({
           id: job.slug,
           label: job.name,
           ...(job.detail === undefined ? {} : { detail: job.detail }),
@@ -222,8 +238,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
         ...(known ? [] : [{ id: unit.job, label: contentName(deps.words, deps.choices, 'job', unit.job) }]),
       ],
       active: unit.job,
-      onPick: (job) =>
-        deps.commit(setJob(scope.script, unit.id, job, deps.choices.equipment.holds), 'job', unit),
+      onPick: (job) => deps.commit(setJob(scope.script, unit.id, job, rules), 'job', unit),
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.job);
     return field(own.job, pick.root);
@@ -346,6 +361,13 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       ...deps.peopleLinks.rows(unit, linkNotes),
     ];
     if (unit.kind === 'person') {
+      const body = peopleBody(
+        [unit],
+        deps.choices,
+        () => scope.script,
+        (next, step) => deps.commit(next, step, unit),
+      );
+      nodes.push(...bodyBlock(deps, body));
       const holder = peopleHolder(
         [unit],
         own.equipment.nothing,

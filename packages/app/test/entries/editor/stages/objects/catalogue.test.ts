@@ -184,6 +184,7 @@ const WORDS = {
     decor: 'Ozdoby',
     rest: 'Pozostałe',
   },
+  heroes: 'Bohaterowie',
   names: {
     numbered: '{name} {number}',
     snowy: '{name} w śniegu',
@@ -354,6 +355,7 @@ describe('the objects catalogue', () => {
           { slug: 'home', name: 'Dom', tribe: 'frank' },
         ],
         people: [{ slug: 'woman', name: 'Kobieta', tribe: 'viking' }],
+        heroes: [{ slug: 'hero_sword_bjarni', name: 'Bjarni', tribe: 'viking' }],
         vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
         signpost: 'Drogowskaz',
       },
@@ -361,13 +363,15 @@ describe('the objects catalogue', () => {
       'pl',
     );
     const vikings = owned.filter((entry) => ofNation(entry, 'viking'));
-    expect(vikings.map((entry) => [entry.label, categoryOf(entry)])).toEqual([
-      ['Dom', 'buildings'],
-      ['Kobieta', 'people'],
-      ['Wóz', 'vehicles'],
-      ['Drogowskaz', 'signposts'],
+    expect(vikings.map((entry) => [entry.label, categoryOf(entry), entry.hero])).toEqual([
+      ['Dom', 'buildings', false],
+      ['Kobieta', 'people', false],
+      ['Bjarni', 'people', true],
+      ['Wóz', 'vehicles', false],
+      ['Drogowskaz', 'signposts', false],
     ]);
     expect(searchCatalogue(vikings, 'vehicles').byCategory.map((entry) => entry.label)).toEqual(['Wóz']);
+    expect(searchCatalogue(vikings, 'bohater').byCategory.map((entry) => entry.label)).toEqual(['Bjarni']);
     // The Franks' switch shows their house and the signpost, which is of no people.
     expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.tribe)).toEqual([
       'frank',

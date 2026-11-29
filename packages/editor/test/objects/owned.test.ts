@@ -25,7 +25,7 @@ import { testGround } from '../fixtures/start-ground.js';
 type Unit = ScriptDocument['units'][number];
 
 const isHeadquarters = (house: string) => house === 'hq';
-const HOLDS_ANY = () => true;
+const HOLDS_ANY = { holds: () => true, takesBody: () => true };
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: 'hq', level: 0 };

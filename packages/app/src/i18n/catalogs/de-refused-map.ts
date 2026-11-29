@@ -63,6 +63,7 @@ export const deRefusedMap = {
       'Die Karte verwendet das Gebäude „{name}“ auf Stufe {level}, die diese Spielversion nicht hat.',
     unfitEquipment:
       'Eine Person mit dem Beruf „{job}“ hat „{good}“, das dieser Beruf an dieser Stelle nicht tragen kann.',
+    unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'Eine Regel gibt Leuten „{good}“, das in keinen Platz ihrer Ausrüstung passt.',
     offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
     unlistedModuleSeat: 'Ein Zusatz der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',

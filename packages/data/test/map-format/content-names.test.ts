@@ -38,7 +38,7 @@ const equipment = {
 
 describe('content names', () => {
   it('lists each name of the content once, by slug or EditName', () => {
-    expect(mapContentNames(rows, equipment)).toEqual({
+    expect(mapContentNames(rows, { equipment, bodies: ['carrier'] })).toEqual({
       tribes: ['viking', 'bears', 'butterflies'],
       species: ['bears', 'butterflies'],
       jobs: ['vehicle_cart', 'carrier'],
@@ -53,6 +53,7 @@ describe('content names', () => {
       transitions: ['meadow 1'],
       materials: ['meadow green', 'meadow all', 'misc'],
       equipment,
+      bodies: ['carrier'],
     });
   });
 });

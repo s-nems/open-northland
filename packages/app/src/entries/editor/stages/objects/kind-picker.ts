@@ -32,6 +32,8 @@ export interface KindPictures {
   readonly fish: (frame: HTMLElement, boxPx: number) => void;
 }
 
+const isHero = (entry: CatalogueEntry): boolean => entry.thing === 'owned' && entry.hero;
+
 /** What „Postaw” places: one kind of the content, or a preset's mix of kinds. */
 export type PlaceChoice = CatalogueEntry | PresetEntry;
 
@@ -42,9 +44,9 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets
- * under „Mieszanki” before its single kinds, „Inne” under its headings; each
- * tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a preset
- * while the brush is chosen, else a single kind.
+ * under „Mieszanki” before its single kinds, „Inne” under its headings, the people's heroes under
+ * „Bohaterowie” after the people; each tile's look. A chip leads to the first entry that keeps the way
+ * of placing `brushing` says: a preset while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
   words: EditorMessages['objects'],
@@ -65,6 +67,12 @@ export function placePickerKinds(
           heading: words.groups[group],
           entries: kinds.filter((entry) => entry.thing === 'landscape' && entry.group === group),
         }));
+      const heroes = kinds.filter(isHero);
+      if (heroes.length > 0)
+        return [
+          { heading: words.categories.people.label, entries: kinds.filter((entry) => !isHero(entry)) },
+          { heading: words.heroes, entries: heroes },
+        ];
       const presets = entries.filter((entry) => entry.thing === 'preset');
       if (presets.length === 0) return [{ heading: null, entries: kinds }];
       return [

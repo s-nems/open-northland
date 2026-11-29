@@ -117,6 +117,9 @@ export type SpawnCommand =
       /** The map's `[misc_humangraphics]` recipes for this settler, stamped as a `ScriptedLook`; omit
        *  (or leave empty) for a settler the map gave no look. */
       readonly paletteRecipes?: readonly string[];
+      /** How large the settler draws, in percent of its look's size (stamps a `VisualScale`); omit, or a
+       *  value outside the placed bounds (`PLACED_SCALE_MIN_PCT`..`PLACED_SCALE_MAX_PCT`), for full size. */
+      readonly scalePct?: number;
     }
   | {
       /**

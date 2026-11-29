@@ -98,13 +98,15 @@ export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as cons
 export type OwnedKind = (typeof OWNED_KINDS)[number];
 
 /** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
- *  by its type as a people raises it, a person by trade of a people, a vehicle by type of a people, or the
- *  signpost. */
+ *  by its type as a people raises it, a person by trade or as a hero of a people, a vehicle by type of a
+ *  people, or the signpost. */
 export interface OwnedEntry {
   readonly thing: 'owned';
   readonly kind: OwnedKind;
   /** The building type's, the trade's or the vehicle type's slug; empty for the signpost. */
   readonly slug: string;
+  /** A person who is one of the people's heroes, listed under „Bohaterowie”. */
+  readonly hero: boolean;
   /** The people's slug the unit is of, whatever people its owner is; empty for the signpost. */
   readonly tribe: string;
   readonly label: string;
@@ -196,6 +198,8 @@ export interface CatalogueWords {
   readonly categories: Readonly<Record<ObjectCategory, CategoryWords>>;
   /** The headings of „Inne”'s parts, which search finds a part's kinds by too. */
   readonly groups: Readonly<Record<OtherGroup, string>>;
+  /** The heading of the heroes in „Ludzie”, which search finds them by too. */
+  readonly heroes: string;
   readonly names: FamilyWords;
 }
 
@@ -411,6 +415,8 @@ export interface PeopleKind {
 export interface OwnedKinds {
   readonly buildings: readonly PeopleKind[];
   readonly people: readonly PeopleKind[];
+  /** The heroes of each people, which „Ludzie” lists apart. */
+  readonly heroes: readonly PeopleKind[];
   readonly vehicles: readonly PeopleKind[];
   readonly signpost: string;
 }
@@ -424,8 +430,9 @@ export const ofNation = (entry: CatalogueEntry, nation: string): boolean =>
 
 /**
  * The kinds of the units a seat owns: the buildings each playable people raises, the trades and life stages
- * a start's people take and the vehicles, each of every people, and the signpost, by the game's name and
- * ordered by it within its kind; search finds them by that name, their slug and their category's words.
+ * a start's people take, its heroes and the vehicles, each of every people, and the signpost, by the game's
+ * name and ordered by it within its kind; search finds them by that name, their slug and their category's
+ * words.
  */
 export function ownedEntries(
   kinds: OwnedKinds,
@@ -433,15 +440,17 @@ export function ownedEntries(
   locale: string,
 ): readonly OwnedEntry[] {
   const compare = compareLabels(locale);
-  const entriesOf = (kind: OwnedKind, rows: readonly PeopleKind[]): OwnedEntry[] => {
+  const entriesOf = (kind: OwnedKind, rows: readonly PeopleKind[], hero = false): OwnedEntry[] => {
     const { label, words: everyday } = words.categories[unitCategory(kind)];
-    const category = textWords(`${label} ${everyday}`);
+    // A hero is found by the heading he stands under too.
+    const category = textWords(`${label} ${everyday} ${hero ? words.heroes : ''}`);
     return [...rows]
       .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug))
       .map((row) => ({
         thing: 'owned',
         kind,
         slug: row.slug,
+        hero,
         tribe: row.tribe,
         label: row.name,
         search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
@@ -450,6 +459,7 @@ export function ownedEntries(
   return [
     ...entriesOf('building', kinds.buildings),
     ...entriesOf('person', kinds.people),
+    ...entriesOf('person', kinds.heroes, true),
     ...entriesOf('vehicle', kinds.vehicles),
     ...entriesOf('signpost', [{ slug: '', name: kinds.signpost, tribe: '' }]),
   ];

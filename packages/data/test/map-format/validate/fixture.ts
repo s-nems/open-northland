@@ -17,7 +17,7 @@ const cells = (value: number) => encodeLane(new Array<number>(CELLS).fill(value)
 export const NAMES: MapContentNames = {
   tribes: ['viking', 'bears'],
   species: ['bears'],
-  jobs: ['carrier', 'soldier'],
+  jobs: ['carrier', 'soldier', 'child_male'],
   goods: ['wood', 'stone', 'shoes', 'mead', 'armor_leather'],
   vehicles: ['handcart'],
   buildings: ['headquarters'],
@@ -39,6 +39,7 @@ export const NAMES: MapContentNames = {
       { job: 'soldier', goods: ['shoes', 'mead', 'armor_leather'] },
     ],
   },
+  bodies: ['carrier', 'soldier'],
 };
 
 type Fields = Readonly<Record<string, unknown>>;

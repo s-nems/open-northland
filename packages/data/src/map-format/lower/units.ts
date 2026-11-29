@@ -111,6 +111,8 @@ export function lowerUnits(
                 })),
               }),
           ...(unit.equipment === undefined ? {} : { equipment: unit.equipment }),
+          ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
+          ...(unit.scalePct === undefined ? {} : { scalePct: unit.scalePct }),
         });
         break;
       }

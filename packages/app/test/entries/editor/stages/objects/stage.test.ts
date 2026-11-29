@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { groundTable, MAX_LONG_LIST_ENTRIES, NO_PEOPLE_NAME } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
@@ -573,9 +573,9 @@ describe('the Objects stage', () => {
     expect(ARMED_AT.map((at) => armour(at))).toEqual(
       ARMED_AT.map(() => expect.objectContaining({ equipment: { armor: 'armor_chain' } })),
     );
-    // A kind that holds nothing shows no choice and places nobody armed.
+    // A kind that holds nothing shows no goods to choose and places nobody armed.
     chooseTile(stage.element, 'Kobieta');
-    expect(kit()?.hidden).toBe(true);
+    expect(kit()?.querySelector('[data-key^="unit.equipment"]')).toBeNull();
     pick.picked(WOMAN_AT, 1, PRESS);
     expect(armour(WOMAN_AT)).not.toHaveProperty('equipment');
     // Back on the soldier the choice stands; emptied, Alt + click on an armed one takes it again.
@@ -610,6 +610,66 @@ describe('the Objects stage', () => {
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.equipment', params: { count: 3 } });
     history.undo();
     expect(armour(BARE_AT)).not.toHaveProperty('equipment');
+    stage.dispose();
+  });
+
+  it('places a boss with his own hit points, size and orders, and sets them on a selection in one step', async () => {
+    const { stage, model, history, canvas, pick } = await armedStage();
+    const kit = () => stage.element.querySelector<HTMLElement>('.editor-objects__kit');
+    const personAt = (at: { col: number; row: number }) =>
+      model.main.script.units.find(
+        (unit): unit is Extract<typeof unit, { kind: 'person' }> =>
+          unit.hx === at.col && unit.hy === at.row && unit.kind === 'person',
+      );
+    const type = (root: HTMLElement | null, key: string, value: string): void => {
+      const field = root?.querySelector<HTMLInputElement>(`input[data-key="${key}"]`);
+      if (field === null || field === undefined) throw new Error(`no field ${key}`);
+      field.value = value;
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    };
+    chooseChip(stage.element, 'Ludzie');
+    chooseTile(stage.element, 'Miecznik');
+    // Empty, each field names the people's own.
+    expect(kit()?.querySelector<HTMLInputElement>('input[data-key="unit.hitpoints"]')?.placeholder).toBe(
+      '5000',
+    );
+    type(kit(), 'unit.hitpoints', '9999');
+    type(kit(), 'unit.scale', '200');
+    kit()?.querySelector<HTMLButtonElement>('[data-key="unit.orders"]')?.click();
+    const [first, second] = ARMED_AT;
+    if (first === undefined || second === undefined) throw new Error('no node');
+    pick.picked(first, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(personAt(first)).toMatchObject({
+      hitpoints: 9999,
+      scalePct: 200,
+      behaviour: MISSION_BEHAVIOUR.NOT_CONTROLLABLE,
+    });
+    // Past its bounds a field refuses and keeps what it held.
+    type(kit(), 'unit.scale', '300');
+    expect(kit()?.textContent).toContain('Od 50 do 200 procent.');
+    pick.picked(second, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(personAt(second)).toMatchObject({ scalePct: 200 });
+
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    click(canvas, first.col, first.row);
+    click(canvas, second.col, second.row, true);
+    const block = () =>
+      [
+        ...stage.element.querySelectorAll<HTMLElement>(
+          '.editor-objects__selected .editor-objects__properties',
+        ),
+      ].find((view) => !view.hidden) ?? null;
+    type(block(), 'unit.hitpoints', '300');
+    expect([personAt(first)?.hitpoints, personAt(second)?.hitpoints]).toEqual([300, 300]);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.hitpoints', params: { count: 2 } });
+    history.undo();
+    expect([personAt(first)?.hitpoints, personAt(second)?.hitpoints]).toEqual([9999, 9999]);
+    // Emptied, the field gives them their people's again.
+    type(block(), 'unit.scale', '');
+    expect([personAt(first), personAt(second)].map((person) => person?.scalePct)).toEqual([
+      undefined,
+      undefined,
+    ]);
     stage.dispose();
   });
 

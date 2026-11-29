@@ -210,6 +210,8 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         ...(p.vehicle !== undefined ? { vehicle: p.vehicle } : {}),
         ...(p.missionId !== undefined ? { missionId: p.missionId } : {}),
         ...(p.behaviourFlags !== undefined ? { behaviourFlags: p.behaviourFlags } : {}),
+        ...(p.hitpoints !== undefined ? { hitpoints: p.hitpoints } : {}),
+        ...(p.scalePct !== undefined ? { scalePct: p.scalePct } : {}),
       });
     }
   }

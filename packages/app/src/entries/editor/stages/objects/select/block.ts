@@ -39,7 +39,7 @@ export interface SelectBlockDeps {
   readonly catalogue: readonly CatalogueEntry[];
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** The stage's buildings, people, vehicles and signposts: their names, trials and properties. */
-  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleEquipment'>;
+  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleProperties'>;
   /** The players a wall, a gate or a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
   /** Open group `id` or rule `id` in Reguły, leaving the way back here. */
@@ -148,7 +148,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     speciesLabel: content.speciesLabel,
     unitLabel: owned.names.unitName,
     owners: deps.owners,
-    equipment: owned.peopleEquipment,
+    people: owned.peopleProperties,
     links,
   });
   const tool = createSelectTool({

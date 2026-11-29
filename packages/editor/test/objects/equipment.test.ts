@@ -76,7 +76,17 @@ describe('setEquipment', () => {
   it('takes off with a change of trade the goods the new trade may not hold', () => {
     const geared = scriptOf([{ ...SOLDIER, equipment: { armor: 'armor_chain', misc: ['mead'] } }]);
     const civilian = (_job: string, good: string) => good !== 'armor_chain';
-    expect(personOf(setJob(geared, 'u1', 'carrier', civilian)).equipment).toEqual({ misc: ['mead'] });
-    expect(personOf(setJob(geared, 'u1', 'woman', () => false))).toEqual({ ...SOLDIER, job: 'woman' });
+    const rules = (holds: (job: string, good: string) => boolean) => ({ holds, takesBody: () => true });
+    expect(personOf(setJob(geared, 'u1', 'carrier', rules(civilian))).equipment).toEqual({ misc: ['mead'] });
+    expect(
+      personOf(
+        setJob(
+          geared,
+          'u1',
+          'woman',
+          rules(() => false),
+        ),
+      ),
+    ).toEqual({ ...SOLDIER, job: 'woman' });
   });
 });

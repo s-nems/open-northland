@@ -1,4 +1,13 @@
 import { z } from 'zod';
+import {
+  PLACED_HITPOINTS_MAX,
+  PLACED_HITPOINTS_MIN,
+  PLACED_SCALE_FULL_PCT,
+  PLACED_SCALE_MAX_PCT,
+  PLACED_SCALE_MIN_PCT,
+  PlacedHitpoints,
+  PlacedScalePct,
+} from '../schema/actors/body.js';
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 
 // The bounds below are ours: they cap what one beat of a map from anywhere may ask of the simulation.
@@ -14,7 +23,6 @@ const MAX_CREW = 50;
 const MAX_SEATS = MAP_PLAYER_SLOTS;
 /** The largest half-cell coordinate a map point may name; the fit check holds it to the map's own size. */
 const MAX_MAP_POINT = 4096;
-const MAX_HITPOINTS = 1_000_000;
 /** The longest time a schedule may name: a hundred hours of play. */
 const MAX_SECONDS = 360_000;
 /** The shortest beat a repeating pulse may have, so a pulse never runs every few ticks. */
@@ -45,8 +53,6 @@ const MAX_SLUG = 64;
 const MIN_ENTRIES = 1;
 /** The least chance a gear grant is drawn with, in percent; a grant never drawn would give nothing. */
 const MIN_CHANCE_PCT = 1;
-/** The least a placed hero lives with. */
-const MIN_HITPOINTS = 1;
 
 const seconds = z.number().int().min(0).max(MAX_SECONDS);
 const interval = z.number().int().min(MIN_INTERVAL).max(MAX_SECONDS);
@@ -160,10 +166,6 @@ const MapGearGrant = z.strictObject({
  *  arms, as a soldier equipping it at a store does. */
 const MapWeaponUpgrade = z.strictObject({ from: slug, to: slug });
 
-/** The drawn sizes a hero may take, in percent: past them his art would crowd or vanish among the others. */
-const HERO_SCALE_MIN_PCT = 50;
-const HERO_SCALE_MAX_PCT = 200;
-
 /** The bounds of the gear schedule's fields as the schemas here hold them, for a form that offers them. */
 export const MAP_GEAR_SCHEDULE_BOUNDS = {
   seats: MAX_SEATS,
@@ -181,12 +183,12 @@ export const MAP_HEROES_BOUNDS = {
   placed: MAX_LIST,
   minEntries: MIN_ENTRIES,
   equipment: MAX_LIST,
-  minHitpoints: MIN_HITPOINTS,
-  hitpoints: MAX_HITPOINTS,
-  minScalePct: HERO_SCALE_MIN_PCT,
-  maxScalePct: HERO_SCALE_MAX_PCT,
+  minHitpoints: PLACED_HITPOINTS_MIN,
+  hitpoints: PLACED_HITPOINTS_MAX,
+  minScalePct: PLACED_SCALE_MIN_PCT,
+  maxScalePct: PLACED_SCALE_MAX_PCT,
   /** The drawn size of a hero without one of his own. */
-  fullScalePct: FULL_PCT,
+  fullScalePct: PLACED_SCALE_FULL_PCT,
   mapPoint: MAX_MAP_POINT,
   slug: MAX_SLUG,
 } as const;
@@ -373,13 +375,13 @@ export function mapModuleSchemas<
     tribe: slug,
     x: mapPoint,
     y: mapPoint,
-    hitpoints: z.number().int().min(MIN_HITPOINTS).max(MAX_HITPOINTS),
+    hitpoints: PlacedHitpoints,
     equipment: z.array(slug).max(MAX_LIST).default([]),
     ...heroName,
     /** Marked the way a map marks its heroes: the owner-coloured hero glow, and needs that never fall. */
     hero: z.boolean().default(false),
     /** How large he draws, in percent of his look's size, about his feet; absent draws him at full size. */
-    scalePct: z.number().int().min(HERO_SCALE_MIN_PCT).max(HERO_SCALE_MAX_PCT).optional(),
+    scalePct: PlacedScalePct.optional(),
   });
 
   /** The defenders placed once, at match start. None comes back. */

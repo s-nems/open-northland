@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../../src/map-format/lanes.js';
+import {
+  PLACED_HITPOINTS_MAX,
+  PLACED_SCALE_FULL_PCT,
+  PLACED_SCALE_MAX_PCT,
+  PLACED_SCALE_MIN_PCT,
+} from '../../../src/schema/actors/body.js';
 import { EQUIP_MISC_PLACES } from '../../../src/schema/actors/equipment.js';
 import {
   draft,
@@ -29,11 +35,32 @@ describe('shape stage', () => {
     ]);
   });
 
-  it("refuses on a converted original what only the editor writes: a person's equipment and a result of ours", () => {
+  it("refuses a person's hit points or size past their bounds, a fraction, and full size written out", () => {
+    const person = (body: object) => draft({ script: script({ units: [{ ...PERSON, ...body }] }) });
+    expect(refusalsOf(person({ hitpoints: 9999, scalePct: PLACED_SCALE_MAX_PCT }))).toEqual([]);
+    for (const body of [
+      { hitpoints: 0 },
+      { hitpoints: PLACED_HITPOINTS_MAX + 1 },
+      { hitpoints: 2.5 },
+      { scalePct: PLACED_SCALE_MIN_PCT - 1 },
+      { scalePct: PLACED_SCALE_MAX_PCT + 1 },
+      { scalePct: 120.5 },
+      { scalePct: PLACED_SCALE_FULL_PCT },
+    ]) {
+      const [field] = Object.keys(body);
+      expect(refusalsOf(person(body))).toEqual([`shape.invalid @ script units.0.${field}`]);
+    }
+  });
+
+  it("refuses on a converted original what only the editor writes: a person's gear and body, a result of ours", () => {
     const original = originalMeta('maps/dolina');
-    const equipped = script({ units: [{ ...PERSON, equipment: { boots: 'shoes' } }] });
+    const equipped = script({
+      units: [{ ...PERSON, equipment: { boots: 'shoes' }, hitpoints: 9999, scalePct: PLACED_SCALE_MAX_PCT }],
+    });
     expect(refusalsOf(draft({ meta: original, script: equipped }))).toEqual([
       'shape.editorOnly @ script units.0.equipment',
+      'shape.editorOnly @ script units.0.hitpoints',
+      'shape.editorOnly @ script units.0.scalePct',
     ]);
     const actions = [
       { op: 'EquipHumans', people: 'untagged', good: 'mead' },

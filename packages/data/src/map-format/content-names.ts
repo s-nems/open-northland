@@ -18,6 +18,14 @@ export interface MapEquipmentNames {
   readonly holders: readonly { readonly job: string; readonly goods: readonly string[] }[];
 }
 
+/** What the game's rules let the people a map places hold and be, as lists of their answers. */
+export interface MapPeopleRules {
+  readonly equipment: MapEquipmentNames;
+  /** The jobs whose person may take a hit point pool and a drawn size of his own; a job absent keeps
+   *  his stage's, as a baby or a child does. */
+  readonly bodies: readonly string[];
+}
+
 /**
  * Every name of the running data pack a map document may hold, plain JSON so it crosses to a worker.
  * A name is spelled as the content spells it: a slug is a record's `id`, the others are EditNames.
@@ -46,6 +54,7 @@ export interface MapContentNames {
   /** The ground materials: each pattern's smallest edit group. */
   readonly materials: readonly string[];
   readonly equipment: MapEquipmentNames;
+  readonly bodies: readonly string[];
 }
 
 interface Slug {
@@ -70,8 +79,8 @@ export interface ContentNameRows extends GroundRows {
   readonly gfxPatternTransitions: readonly EditName[];
 }
 
-/** The names of a content set, each once, in content order, with the goods its people may hold. */
-export function mapContentNames(ir: ContentNameRows, equipment: MapEquipmentNames): MapContentNames {
+/** The names of a content set, each once, in content order, with what its people may hold and be. */
+export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): MapContentNames {
   const animalTribes = new Set<number | undefined>();
   for (const { tribeType } of ir.animals) if (tribeType !== undefined) animalTribes.add(tribeType);
   const levelsByHouse = new Map<string, Set<number>>();
@@ -94,7 +103,8 @@ export function mapContentNames(ir: ContentNameRows, equipment: MapEquipmentName
     patterns: editNames(ir.gfxPatterns),
     transitions: editNames(ir.gfxPatternTransitions),
     materials: [...materialTable(groundView(ir)).names],
-    equipment,
+    equipment: people.equipment,
+    bodies: people.bodies,
   };
 }
 

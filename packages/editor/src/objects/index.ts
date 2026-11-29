@@ -90,9 +90,18 @@ export {
   setJob,
   setOwner,
   startReach,
+  type TradeRules,
   type UnitsNear,
   unitsNear,
 } from './owned.js';
+export {
+  type BodyTakes,
+  type SharedField,
+  setBehaviourBit,
+  setBody,
+  sharedBit,
+  sharedBody,
+} from './person-fields.js';
 export {
   DENSITY,
   type HerdSowing,

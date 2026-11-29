@@ -1,6 +1,11 @@
-import { parseContentSet } from '@open-northland/data';
+import {
+  PLACED_SCALE_FULL_PCT,
+  PLACED_SCALE_MAX_PCT,
+  PLACED_SCALE_MIN_PCT,
+  parseContentSet,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Health } from '../../../src/components/index.js';
+import { Health, VisualScale } from '../../../src/components/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
@@ -57,5 +62,25 @@ describe('createSettler - spawn hitpoints', () => {
     );
     if (e === null) throw new Error('spawn failed');
     expect(world.get(e, Health)).toEqual({ hitpoints: ORDERED_POOL, max: ORDERED_POOL });
+  });
+});
+
+describe('createSettler - drawn size', () => {
+  it('draws a settler at a placed size within the bounds, else at full size', () => {
+    const world = new World();
+    const spawn = (scalePct: number) => {
+      const e = createSettler(
+        world,
+        testContent(),
+        new Rng(1),
+        { ...spec(VIKING), scalePct },
+        new PersonalNames(1, []),
+      );
+      if (e === null) throw new Error('spawn failed');
+      return world.tryGet(e, VisualScale);
+    };
+    expect(spawn(PLACED_SCALE_MAX_PCT)).toEqual({ pct: PLACED_SCALE_MAX_PCT });
+    expect(spawn(PLACED_SCALE_FULL_PCT)).toBeUndefined();
+    expect(spawn(PLACED_SCALE_MIN_PCT - 1)).toBeUndefined();
   });
 });

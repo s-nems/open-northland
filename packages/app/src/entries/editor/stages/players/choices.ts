@@ -7,7 +7,7 @@ import {
   type FootprintCell,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
-import type { EquipmentHolds, LinkRules } from '@open-northland/editor/objects';
+import type { BodyTakes, EquipmentHolds, LinkRules } from '@open-northland/editor/objects';
 import {
   type BanKind,
   type BuildingGround,
@@ -20,6 +20,7 @@ import type { SentenceNames } from '@open-northland/editor/rules';
 import { systems } from '@open-northland/sim';
 import { JOB_CHILD_FEMALE, JOB_CHILD_MALE, JOB_CIVILIST, JOB_WOMAN } from '../../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../../catalog/professions.js';
+import { heroFigures } from '../../../../content/settler-gfx/hero-figures.js';
 import { WEAPON_GOOD_SLUG_BY_JOB } from '../../../../game/sandbox/ids/weapons.js';
 import { compareLabels } from '../../../../i18n/index.js';
 
@@ -57,8 +58,11 @@ export interface PlayerChoices {
   readonly houseWater: HouseWaterOf;
   /** What a building and a person are to a person's home and workplace link. */
   readonly linkRules: LinkRules;
-  /** What a person may be, by name: a life stage, a trade, a soldier class or a hero. */
+  /** What a person may be, by name: a life stage, a trade or a soldier class. */
   readonly people: readonly NamedSlug[];
+  /** The heroes a person of people `tribe` may be, by name: those it draws with the hero's own figure. */
+  heroesOf(tribe: string): readonly NamedSlug[];
+  readonly body: BodyChoices;
   /** Every good, by name. */
   readonly goods: readonly NamedSlug[];
   readonly equipment: EquipmentChoices;
@@ -78,6 +82,13 @@ export interface EquipmentChoices {
   wearer(job: string): 'hero' | 'fighter' | 'civilian';
   /** The weapon good a person of trade `job` holds by his class; undefined for a trade without one. */
   classWeapon(job: string): NamedSlug | undefined;
+}
+
+/** What a placed person may be given of his own. */
+export interface BodyChoices {
+  readonly takes: BodyTakes;
+  /** The hit points a person of people `tribe` has without his own. */
+  pool(tribe: string): number;
 }
 
 /** The kinds of content name the stage shows. */
@@ -106,6 +117,8 @@ const START_STAGES: ReadonlySet<number> = new Set([
 ]);
 
 const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], house: [], good: [] };
+/** The tribe type no people has, which a tribe the content lacks reads as. */
+const NO_TRIBE = -1;
 
 interface Typed {
   readonly typeId: number;
@@ -144,6 +157,13 @@ export function playerChoices(
   ]);
   const goods = content.goods.filter((good) => made.has(good.typeId));
   const tribes = new Map(content.tribes.map((tribe) => [tribe.id, tribe]));
+  const jobRows = new Map(content.jobs.map((job) => [job.typeId, job]));
+  const heroRows = new Map<number, Typed[]>();
+  for (const { tribe, job } of heroFigures(content)) {
+    const row = jobRows.get(job);
+    if (row !== undefined) heroRows.set(tribe, [...(heroRows.get(tribe) ?? []), row]);
+  }
+  const heroesOf = new Map([...heroRows].map(([tribe, rows]) => [tribe, named('job', rows)]));
   const known: Readonly<Record<NamedKind, ReadonlySet<string>>> = {
     tribe: new Set(tribes.keys()),
     job: new Set(content.jobs.map((row) => row.id)),
@@ -247,6 +267,14 @@ export function playerChoices(
       'job',
       content.jobs.filter((job) => jobs.includes(job) || START_STAGES.has(job.typeId)),
     ),
+    heroesOf(slug) {
+      const tribe = tribes.get(slug)?.typeId;
+      return heroesOf.get(tribe ?? NO_TRIBE) ?? [];
+    },
+    body: {
+      takes: systems.mayTakeOwnBody,
+      pool: (slug) => systems.unitHitpoints(content, tribes.get(slug)?.typeId ?? NO_TRIBE),
+    },
     goods: named('good', content.goods),
     equipment: equipmentChoices(content, named('good', content.goods)),
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),

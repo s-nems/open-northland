@@ -12,8 +12,8 @@ import type { SoundBank, SoundQuality } from '@open-northland/data';
 import type { OggOpusDecoder } from '@open-northland/formats/audio/opus';
 import { timedAudioContext } from '../../diag/audio-context.js';
 import type { ContentIr } from '../ir/rows.js';
+import { heroFigures } from '../settler-gfx/hero-figures.js';
 import { contentUrl } from '../url.js';
-import { heroFigures } from './hero-figures.js';
 import { WIELDER_SOUNDS } from './wielder-sounds.js';
 
 /**

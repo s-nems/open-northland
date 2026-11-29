@@ -13,6 +13,7 @@ import { type Start, startOf } from '../players/start-units.js';
 import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
 import { type EquipmentHolds, equipmentOfJob } from './equipment.js';
+import { type BodyTakes, bodyOfJob } from './person-fields.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -290,19 +291,22 @@ export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat:
   };
 }
 
-/** `script` with the person of `id` taking up trade `job`, its other fields kept but the goods the new
- *  trade may not hold; a man of no people, whose tribe holds no people's name either, keeps his. */
-export function setJob(
-  script: ScriptDocument,
-  id: UnitId,
-  job: string,
-  holds: EquipmentHolds,
-): ScriptDocument {
+/** What a trade lets its person hold and be: the goods he may hold, and whether he takes a body of his
+ *  own. */
+export interface TradeRules {
+  readonly holds: EquipmentHolds;
+  readonly takesBody: BodyTakes;
+}
+
+/** `script` with the person of `id` taking up trade `job`, its other fields kept but the goods and the
+ *  body of his own the new trade may not take; a man of no people, whose tribe holds no people's name
+ *  either, keeps his. */
+export function setJob(script: ScriptDocument, id: UnitId, job: string, rules: TradeRules): ScriptDocument {
   const at = script.units.findIndex((unit) => unit.id === id);
   const unit = script.units[at];
   if (unit?.kind !== 'person' || unit.job === job || ofNoPeople(unit.tribe, unit.job)) return script;
-  const { equipment: _held, ...rest } = unit;
-  const equipment = equipmentOfJob(unit.equipment, job, holds);
+  const { equipment: _held, ...rest } = bodyOfJob(unit, job, rules.takesBody);
+  const equipment = equipmentOfJob(unit.equipment, job, rules.holds);
   const person = equipment === undefined ? { ...rest, job } : { ...rest, job, equipment };
   return { ...script, units: script.units.map((each, index) => (index === at ? person : each)) };
 }

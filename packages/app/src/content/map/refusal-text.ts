@@ -148,6 +148,10 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
         ? reasons.damaged
         : formatMessage(reasons.unfitEquipment, { job, good });
     }
+    case 'contentNames.unfitBody': {
+      const job = stringParam(params, 'job');
+      return job === undefined ? reasons.damaged : formatMessage(reasons.unfitBody, { job });
+    }
     case 'contentNames.notEquipment': {
       const good = stringParam(params, 'good');
       return good === undefined ? reasons.damaged : formatMessage(reasons.notEquipment, { good });

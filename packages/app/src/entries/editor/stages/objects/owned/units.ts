@@ -1,3 +1,4 @@
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
@@ -9,12 +10,13 @@ import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
+import { bodyBlock, IGNORES_ORDERS, peopleBody } from './body.js';
 import { equipmentBlock, type Person, peopleHolder } from './equipment.js';
 import { ownedOn } from './hit.js';
 import { type OwnedNames, ownedNames } from './names.js';
 import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
-import { createPlacingEquipment, type PlacingEquipment } from './placing-equipment.js';
+import { createPlacingKit, type PersonKit, type PlacingKit } from './placing-kit.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
 
 /** The buildings, people, vehicles and signposts of the Obiekty stage. */
@@ -24,13 +26,13 @@ export interface OwnedUnits {
   readonly properties: OwnedProperties;
   /** The home and workplace links, whose lines the selection draws. */
   readonly peopleLinks: PeopleLinks;
-  /** The goods „Postaw” gives the people it places. */
-  readonly placingEquipment: PlacingEquipment;
-  /** „Wyposażenie” of the selected `people`, each pick one undo step for all of them; nothing where
-   *  none of them takes equipment. */
-  peopleEquipment(people: readonly Person[]): HTMLElement[];
+  /** What „Postaw” gives the people it places of their own. */
+  readonly placingKit: PlacingKit;
+  /** „Punkty życia”, „Rozmiar”, „Nie słucha rozkazów” and „Wyposażenie” of the selected `people`, each
+   *  edit one undo step for all of them. */
+  peopleProperties(people: readonly Person[]): HTMLElement[];
   /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people, owner and a person's
-   *  equipment; null for none. */
+   *  kit; null for none. */
   takenAt(hx: number, hy: number): Omit<Extract<Taken, { thing: 'owned' }>, 'thing'> | null;
 }
 
@@ -56,7 +58,8 @@ export interface OwnedUnitsDeps {
 }
 
 /** The catalogue's kinds of the units a seat owns: of each playable people the buildings it raises, the
- *  trades it may take up with the life stages a start's people take, and the vehicles; the signpost. */
+ *  trades it may take up with the life stages a start's people take, its heroes, and the vehicles; the
+ *  signpost. */
 export function ownedCatalogue(
   choices: PlayerChoices,
   content: OwnedUnitsDeps['content'],
@@ -76,6 +79,9 @@ export function ownedCatalogue(
         .filter(({ slug }) => own.has(slug) || !trades.has(slug))
         .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug }));
     }),
+    heroes: choices.tribes.flatMap((tribe) =>
+      choices.heroesOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
+    ),
     vehicles: choices.tribes.flatMap((tribe) =>
       content.vehicles.map(({ slug }) => ({
         slug,
@@ -135,21 +141,27 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     placing,
     properties,
     peopleLinks,
-    placingEquipment: createPlacingEquipment(equipment),
-    peopleEquipment(people) {
+    placingKit: createPlacingKit(equipment),
+    peopleProperties(people) {
+      if (people.length === 0) return [];
+      const commitPeople = (next: ScriptDocument, step: 'equipment' | 'hitpoints' | 'scale' | 'orders') =>
+        commitDocumentEdit(model, deps.history, {
+          stage: 'objects',
+          subMap: scope.subMap,
+          step: { key: `objects.steps.${step}`, params: { count: people.length } },
+          swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
+        });
+      const body = bodyBlock(
+        equipment,
+        peopleBody(people, choices, () => scope.script, commitPeople),
+      );
       const holder = peopleHolder(
         people,
         deps.words.objects.properties.equipment.nothing,
         () => scope.script,
-        (next) =>
-          commitDocumentEdit(model, deps.history, {
-            stage: 'objects',
-            subMap: scope.subMap,
-            step: { key: 'objects.steps.equipment', params: { count: people.length } },
-            swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
-          }),
+        (next) => commitPeople(next, 'equipment'),
       );
-      return holder === null ? [] : equipmentBlock(equipment, holder);
+      return [...body, ...(holder === null ? [] : equipmentBlock(equipment, holder))];
     },
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
@@ -161,8 +173,15 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           const tribe = [...content.tribeTypes].find(([, typeId]) => typeId === type?.tribe)?.[0] ?? '';
           return { kind: unit.kind, slug: type?.building ?? '', tribe, owner };
         }
-        case 'person':
-          return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner, equipment: unit.equipment };
+        case 'person': {
+          const kit: PersonKit = {
+            equipment: unit.equipment,
+            hitpoints: unit.hitpoints,
+            scalePct: unit.scalePct,
+            behaviour: (unit.behaviour ?? 0) & IGNORES_ORDERS,
+          };
+          return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner, kit };
+        }
         case 'vehicle':
           return { kind: unit.kind, slug: unit.vehicle, tribe: unit.tribe, owner };
         case 'signpost':

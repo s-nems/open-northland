@@ -4,7 +4,7 @@ import type { EquipCategory } from '../../schema/actors/equipment.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
 import { type LineValue, storedIn } from '../lines.js';
-import { ofNoPeople, PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '../script.js';
+import { ofNoPeople, PERSON_BODY_FIELDS, PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '../script.js';
 import {
   type ContentNameKind,
   type FindingDocument,
@@ -31,6 +31,8 @@ export interface ContentNameIndex extends MapModulesContentNames {
   readonly equipSlots: ReadonlyMap<string, EquipCategory>;
   /** The goods a person of each job may hold from the start. */
   readonly holders: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The jobs whose person may take a body of his own. */
+  readonly bodies: ReadonlySet<string>;
 }
 
 export function contentNameIndex(names: MapContentNames): ContentNameIndex {
@@ -50,6 +52,7 @@ export function contentNameIndex(names: MapContentNames): ContentNameIndex {
     houses: new Map(names.houses.map((house) => [house.name, new Set(house.levels)])),
     equipSlots: new Map(names.equipment.goods.map(({ good, slot }) => [good, slot])),
     holders: new Map(names.equipment.holders.map(({ job, goods }) => [job, new Set(goods)])),
+    bodies: new Set(names.bodies),
   };
 }
 
@@ -108,7 +111,8 @@ const ANY_HOUSE_TYPE = 'any';
 /**
  * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
  * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
- * are ones his job may hold, and a line that gives people a good gives one a slot takes.
+ * are ones his job may hold, his own hit points and size are a grown person's, and a line that gives
+ * people a good gives one a slot takes.
  */
 export function contentNameRefusals(
   map: MapDocuments,
@@ -201,6 +205,12 @@ export function contentNameRefusals(
           refusals.push(
             refusal('contentNames.unfitEquipment', at, where, { job: unit.job, good: held.good }),
           );
+      }
+      // A job the pack lacks is refused by its name already; a man of no people is a grown man.
+      const keepsStage = !noPeople && index.jobs.has(unit.job) && !index.bodies.has(unit.job);
+      for (const field of PERSON_BODY_FIELDS) {
+        if (keepsStage && unit[field] !== undefined)
+          refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job: unit.job }));
       }
       for (const [entry, { track }] of (unit.experience ?? []).entries()) {
         // A fight track is a number the content has no record for.

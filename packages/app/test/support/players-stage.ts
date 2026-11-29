@@ -35,6 +35,8 @@ const NAMES: Readonly<Record<string, string>> = {
 export const HQ = 'hq';
 /** A vehicle's house of the fixture, which the game stands on the map as the vehicle. */
 export const CART_HOUSE = 'cart';
+/** The hit points every person of the fixture has without his own. */
+const HUMAN_POOL = 5000;
 export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   bansOf: () => ({ job: [], house: [], good: [] }),
@@ -52,6 +54,8 @@ export const CHOICES: PlayerChoices = {
     person: (job) => ({ home: job === 'carrier' || job === 'woman', work: job === 'carrier' }),
   },
   people: [{ slug: 'woman', name: 'Kobieta' }],
+  heroesOf: () => [],
+  body: { takes: () => true, pool: () => HUMAN_POOL },
   goods: [{ slug: 'wood', name: 'Drewno' }],
   equipment: {
     held: () => [],

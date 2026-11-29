@@ -72,6 +72,9 @@ export type AuthoredPlacement =
       /** What the settler holds from the start, good names resolved to good typeIds; a soldier's
        *  weapon slot is left to his class. */
       equipment?: SettlerEquipment;
+      /** The settler's own hit point pool and drawn size in percent. */
+      hitpoints?: number;
+      scalePct?: number;
     }
   | {
       /** A `setvehicle` row: the type by its `[vehicletype]` name, for an occupied seat only. */
@@ -284,6 +287,8 @@ export function resolveAuthoredPlacements(
       ...(nameStringId !== undefined ? { nameStringId } : {}),
       ...(paletteRecipes !== undefined ? { paletteRecipes } : {}),
       ...(equipment?.held !== undefined ? { equipment: equipment.held } : {}),
+      ...(h.hitpoints !== undefined ? { hitpoints: h.hitpoints } : {}),
+      ...(h.scalePct !== undefined ? { scalePct: h.scalePct } : {}),
     });
   }
   let skippedAnimals = 0;

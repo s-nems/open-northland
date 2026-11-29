@@ -482,7 +482,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
   });
   const owned = ownedUnits.names;
-  options.element.append(ownedUnits.placingEquipment.element);
+  options.element.append(ownedUnits.placingKit.element);
   const foot = createFindFoot({
     words,
     scope: () => scope,
@@ -538,7 +538,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         entry: chosen,
         level: placedLevelOf(chosen),
         owner: ownerFor(chosen),
-        equipment: ownedUnits.placingEquipment.of(chosen),
+        kit: ownedUnits.placingKit.of(chosen),
         refusal: null,
       };
     const found = variantsAt(at);
@@ -664,8 +664,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
       if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;
       if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
-      if (taken.thing === 'owned' && entry.thing === 'owned')
-        ownedUnits.placingEquipment.take(entry, taken.equipment);
+      if (taken.thing === 'owned' && entry.thing === 'owned') ownedUnits.placingKit.take(entry, taken.kit);
       chosenByHand = true;
       picker.remember(entry);
       select(entry);
@@ -763,7 +762,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     );
     syncModeKeys();
     if (kind !== null) options.show(kind, levelOf(kind), ownerFor(kind), single);
-    ownedUnits.placingEquipment.show(single ? kind : null);
+    ownedUnits.placingKit.show(single ? kind : null);
     // The owner stands over the tiles, out of the options' block, and goes with the options.
     if (options.element.hidden) setHidden(options.owner, true);
     eraseOptions.show(eraser);

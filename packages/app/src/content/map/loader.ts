@@ -87,7 +87,12 @@ export function mapContentNamesOf(ir: ContentIr): MapContentNames | null {
       gfxPatternPointTypes,
       trianglePatternTypes,
     },
-    equipmentNames(ir),
+    {
+      equipment: equipmentNames(ir),
+      bodies: (ir.jobs ?? []).flatMap((job) =>
+        job.id !== undefined && systems.mayTakeOwnBody(job.id) ? [job.id] : [],
+      ),
+    },
   );
 }
 

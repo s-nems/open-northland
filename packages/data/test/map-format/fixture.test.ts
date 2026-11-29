@@ -53,6 +53,7 @@ const NAMES: MapContentNames = {
     ],
     holders: [{ job: 'warden', goods: ['axe', 'mead'] }],
   },
+  bodies: ['porter', 'warden'],
 };
 
 const META_SUFFIX = MAP_DOCUMENT_SUFFIXES.meta;

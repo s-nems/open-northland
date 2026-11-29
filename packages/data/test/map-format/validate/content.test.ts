@@ -183,6 +183,19 @@ describe('content name stage', () => {
     ]);
   });
 
+  it('refuses hit points or a size of his own on a child, never on a grown person or a man of no people', () => {
+    const body = { hitpoints: 9999, scalePct: 150 };
+    const units = [
+      { ...PERSON, ...body },
+      { ...PERSON, id: 'u2', job: 'child_male', ...body },
+      { ...PERSON, id: 'u3', tribe: 'none', job: 'none', ...body },
+    ];
+    expect(refused({ units })).toEqual([
+      'contentNames.unfitBody @ script units.1.hitpoints',
+      'contentNames.unfitBody @ script units.1.scalePct',
+    ]);
+  });
+
   it('refuses a line that gives people a good no slot takes', () => {
     const actions = [
       { op: 'EquipHumans', people: 'untagged', good: 'wood' },

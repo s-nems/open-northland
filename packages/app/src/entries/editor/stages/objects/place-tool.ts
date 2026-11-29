@@ -1,10 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import {
-  type GroundTable,
-  MAX_FISH_SWARMS,
-  MAX_LONG_LIST_ENTRIES,
-  type PersonEquipment,
-} from '@open-northland/data/map-format';
+import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
@@ -35,6 +30,7 @@ import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
 import type { OwnedPlacing } from './owned/placing.js';
+import type { PersonKit } from './owned/placing-kit.js';
 import { squadPlanner } from './owned/squad.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
@@ -54,18 +50,18 @@ export type Taken =
       readonly slug: string;
       readonly tribe: string;
       readonly owner: number | null;
-      /** A person's goods, which people placed of his kind take. */
-      readonly equipment?: PersonEquipment | undefined;
+      /** A person's kit, which people placed of his kind take. */
+      readonly kit?: PersonKit | undefined;
     };
 
-/** What one click of „Postaw” places on a node: the kind, its level and its owner, a person's goods, and
+/** What one click of „Postaw” places on a node: the kind, its level and its owner, a person's kit, and
  *  why what the author chose takes nothing there before the node's own rules ask, null where it takes
  *  this kind. */
 export interface Placing {
   readonly entry: CatalogueEntry;
   readonly level: number;
   readonly owner: number | null;
-  readonly equipment?: PersonEquipment | undefined;
+  readonly kit?: PersonKit | undefined;
   readonly refusal: string | null;
 }
 
@@ -118,7 +114,7 @@ interface OwnedTried {
   readonly script: object;
   readonly entry: OwnedEntry;
   readonly owner: number | null;
-  readonly equipment: PersonEquipment | undefined;
+  readonly kit: PersonKit | undefined;
   readonly at: Tile;
   readonly refusal: string | null;
   readonly unit: NewOwnedUnit | null;
@@ -215,27 +211,27 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** The owned unit `placing` names tried on `at`, as the map stands. */
   const ownedTrial = (at: Tile, entry: OwnedEntry, placing: Placing): OwnedTried => {
     const { script } = scope;
-    const { owner, equipment } = placing;
+    const { owner, kit } = placing;
     const same =
       tried?.script === script &&
       tried.entry === entry &&
       tried.owner === owner &&
-      tried.equipment === equipment &&
+      tried.kit === kit &&
       tried.at.col === at.col &&
       tried.at.row === at.row;
     if (same && tried !== null) return tried;
     const made = deps.owned.unitOf(entry, owner);
     const unit =
-      'refusal' in made || made.kind !== 'person' || equipment === undefined ? made : { ...made, equipment };
+      'refusal' in made || made.kind !== 'person' || kit === undefined ? made : { ...made, ...kit };
     const node = { hx: at.col, hy: at.row };
     tried =
       'refusal' in unit
-        ? { script, entry, owner, equipment, at, refusal: unit.refusal, unit: null, shown: null }
+        ? { script, entry, owner, kit, at, refusal: unit.refusal, unit: null, shown: null }
         : {
             script,
             entry,
             owner,
-            equipment,
+            kit,
             at,
             refusal: deps.owned.refusalAt(unit, node),
             unit,

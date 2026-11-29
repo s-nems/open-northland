@@ -82,6 +82,7 @@ export const objects = {
   },
   mixes: 'Смеси',
   singles: 'Отдельные виды',
+  heroes: 'Heroes',
   variant: {
     line: 'Вариант {at} из {count}: {kind}. Следующий: {key}.',
     one: 'У этого объекта один вариант.',
@@ -773,6 +774,22 @@ export const objects = {
         full: 'здание заполнено',
       },
     },
+    body: {
+      hitpoints: 'Hit points',
+      hitpointsTip:
+        'How many hit points this person starts with. He heals up to them too, and experience does not change them. Empty: as many as everyone of his people has.',
+      hitpointsRange: 'From {least} to {most}.',
+      ofPeople: 'as his people',
+      scale: 'Size (%)',
+      scaleTip:
+        'How large he stands on the map, in percent of the usual size. It changes only his look. Empty: {full}.',
+      scaleRange: 'From {least} to {most} percent.',
+      orders: 'Ignores orders',
+      ordersTip:
+        'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+      mixed: 'mixed',
+      stage: 'Children keep the hit points and size of their age.',
+    },
     equipment: {
       title: 'Снаряжение',
       none: 'нет',
@@ -795,6 +812,9 @@ export const objects = {
       link: 'дом или работа: {kind}',
       addWorker: 'новый работник: {kind}',
       equipment: 'снаряжение: {kind}',
+      hitpoints: 'hit points: {kind}',
+      scale: 'size: {kind}',
+      orders: 'orders: {kind}',
     },
   },
   select: {
@@ -906,5 +926,8 @@ export const objects = {
     object: 'изменение: {kind}',
     fish: 'рыба в косяке ({count})',
     equipment: 'снаряжение людей ({count})',
+    hitpoints: 'hit points of people ({count})',
+    scale: 'size of people ({count})',
+    orders: 'orders of people ({count})',
   },
 } as const satisfies EditorMessages['objects'];

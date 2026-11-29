@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PlacedHitpoints, PlacedScalePct } from '../actors/body.js';
 import { EQUIP_MISC_PLACES } from '../actors/equipment.js';
 
 /**
@@ -96,6 +97,10 @@ export const TerrainEntities = z.strictObject({
             misc: z.array(z.string()).max(EQUIP_MISC_PLACES).optional(),
           })
           .optional(),
+        /** The settler's own hit point pool and drawn size in percent, which no `StaticObjects` verb
+         *  writes either: only a map made in the editor carries them. */
+        hitpoints: PlacedHitpoints.optional(),
+        scalePct: PlacedScalePct.optional(),
       }),
     )
     .default([]),

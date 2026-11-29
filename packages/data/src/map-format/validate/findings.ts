@@ -102,6 +102,9 @@ export interface RefusalParams {
   'contentNames.missingHouseLevel': { readonly name: string; readonly level: number; readonly pack?: string };
   /** A placed person holds a good in a slot it does not fill, or one his job may not hold. */
   'contentNames.unfitEquipment': { readonly job: string; readonly good: string };
+  /** A placed person whose job keeps his stage's body, a baby's or a child's, has hit points or a size
+   *  of his own. */
+  'contentNames.unfitBody': { readonly job: string };
   /** A line gives people a good no slot takes. */
   'contentNames.notEquipment': { readonly good: string };
   'fit.offMap': { readonly hx: number; readonly hy: number };
@@ -162,6 +165,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'contentNames.missing': true,
   'contentNames.missingHouseLevel': true,
   'contentNames.unfitEquipment': true,
+  'contentNames.unfitBody': true,
   'contentNames.notEquipment': true,
   'fit.offMap': true,
   'fit.unlistedModuleSeat': true,

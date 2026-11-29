@@ -208,6 +208,8 @@ export {
   TEMPLE_AURA_RANGE,
   TEMPLE_FUEL_BURN_SECONDS,
 } from './lifecycle/temple/index.js';
+// The pool a person spawns with without one of his own, which the editor shows in its stead.
+export { unitHitpoints } from './lifecycle/unit-health.js';
 // The herding ring bound and the farm herd's leash, asserted by the livestock scenes; the slaughter
 // clip's wares, so the real-content suite reads them the way the sim does.
 export { FARM_HERD_LEASH_NODES, LIVESTOCK_GRAZE_RANGE_NODES } from './livestock/assignment.js';
@@ -422,8 +424,8 @@ export { GOODS_SEARCH_SPAN } from './signposts/terrain-reach.js';
 // The company bar under which settlers chat in passing, for the Knowledge window.
 export { CHAT_PASSING_UNITS } from './social/index.js';
 export { createSettler, HUMAN_HITPOINTS, spawnAnimalHerd } from './spawn/index.js';
-// What a placed person may hold from the start, which the map format's names list for its check.
-export { mayStartWith } from './spawn/start-equipment.js';
+// What a placed person may hold from the start and be, which the map format's names list for its check.
+export { mayStartWith, mayTakeOwnBody } from './spawn/start-equipment.js';
 export {
   buildingRowKeepsPriority,
   isYardHeap,

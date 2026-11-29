@@ -156,6 +156,7 @@ export const CONTENT_NAMES: MapContentNames = {
   transitions: TRANSITIONS,
   materials: MATERIALS,
   equipment: { goods: [], holders: [] },
+  bodies: ['carrier'],
 };
 
 /** The fixture's files in canonical form, as a store keeps them: a main map and the sub-map `s1`,

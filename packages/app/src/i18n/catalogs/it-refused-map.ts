@@ -62,6 +62,7 @@ export const itRefusedMap = {
       'La mappa usa l’edificio «{name}» al livello {level}, che questa versione del gioco non ha.',
     unfitEquipment:
       'Una persona con la professione «{job}» ha «{good}», che questa professione non può portare in quel posto.',
+    unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
     unlistedModuleSeat: 'Un’aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c’è.',

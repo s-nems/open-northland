@@ -61,6 +61,7 @@ export const ruRefusedMap = {
     missingHouseLevel: 'Карта использует здание «{name}» на уровне {level}, которого нет в этой версии игры.',
     unfitEquipment:
       'У человека с профессией «{job}» есть «{good}», а эта профессия не может носить такое в этой ячейке.',
+    unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'Правило выдаёт людям «{good}», а это не подходит ни к одной ячейке снаряжения.',
     offMap: 'Что-то на карте стоит за её краем.',
     unlistedModuleSeat: 'Дополнение карты указывает игрока {seat}, которого на карте нет.',

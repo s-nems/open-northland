@@ -68,6 +68,7 @@ export const objects = {
   },
   mixes: '組合',
   singles: '單一種類',
+  heroes: 'Heroes',
   variant: { line: '變體 {at}/{count}：{kind}。下一個：{key}。', one: '這個物件只有一種變體。' },
   shoal: '魚群',
   herdFits: '{asked} 隻中的 {placed} 隻',
@@ -744,6 +745,22 @@ export const objects = {
         full: '該建築已滿',
       },
     },
+    body: {
+      hitpoints: 'Hit points',
+      hitpointsTip:
+        'How many hit points this person starts with. He heals up to them too, and experience does not change them. Empty: as many as everyone of his people has.',
+      hitpointsRange: 'From {least} to {most}.',
+      ofPeople: 'as his people',
+      scale: 'Size (%)',
+      scaleTip:
+        'How large he stands on the map, in percent of the usual size. It changes only his look. Empty: {full}.',
+      scaleRange: 'From {least} to {most} percent.',
+      orders: 'Ignores orders',
+      ordersTip:
+        'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+      mixed: 'mixed',
+      stage: 'Children keep the hit points and size of their age.',
+    },
     equipment: {
       title: '裝備',
       none: '無',
@@ -766,6 +783,9 @@ export const objects = {
       link: '住所或工作：{kind}',
       addWorker: '新工人：{kind}',
       equipment: '裝備：{kind}',
+      hitpoints: 'hit points: {kind}',
+      scale: 'size: {kind}',
+      orders: 'orders: {kind}',
     },
   },
   select: {
@@ -872,5 +892,8 @@ export const objects = {
     object: '修改：{kind}',
     fish: '魚群中的魚（{count}）',
     equipment: '人員裝備（{count}）',
+    hitpoints: 'hit points of people ({count})',
+    scale: 'size of people ({count})',
+    orders: 'orders of people ({count})',
   },
 } as const satisfies EditorMessages['objects'];

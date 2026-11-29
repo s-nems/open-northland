@@ -6,7 +6,7 @@ import type { MapDocuments, MapScope } from '../files.js';
 import type { SubMapId } from '../ids.js';
 import { LaneError } from '../lanes.js';
 import { MetaDocument } from '../meta.js';
-import { ScriptDocument } from '../script.js';
+import { PERSON_BODY_FIELDS, ScriptDocument } from '../script.js';
 import { StringsDocument } from '../strings.js';
 import { TerrainDocument } from '../terrain.js';
 import { type DecodedTerrain, decodeTerrain } from '../terrain-lanes.js';
@@ -78,11 +78,13 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
 }
 
 const ENGINE_RESULT_NAMES: ReadonlySet<string> = new Set(ENGINE_RESULTS.map(([name]) => name));
+/** The fields of a person only the editor writes. */
+const EDITOR_PERSON_FIELDS = ['equipment', ...PERSON_BODY_FIELDS] as const;
 
 /**
- * A converted original skips the content stage, and its converter writes neither a person's equipment
- * nor a result of our own, typed or raw. A file that says it is one and holds either is refused, so no
- * unchecked good reaches a slot.
+ * A converted original skips the content stage, and its converter writes neither a person's equipment,
+ * hit points or size nor a result of our own, typed or raw. A file that says it is one and holds any is
+ * refused, so no unchecked good reaches a slot and no child a body of his own.
  */
 function editorOnlyRefusals(
   refusals: Findings<MapRefusal>,
@@ -91,8 +93,10 @@ function editorOnlyRefusals(
 ): void {
   const at: FindingDocument = { document: 'script', subMap };
   for (const [row, unit] of script.units.entries()) {
-    if (unit.kind === 'person' && unit.equipment !== undefined)
-      refusals.push(refusal('shape.editorOnly', at, ['units', row, 'equipment'], {}));
+    if (unit.kind !== 'person') continue;
+    for (const field of EDITOR_PERSON_FIELDS)
+      if (unit[field] !== undefined)
+        refusals.push(refusal('shape.editorOnly', at, ['units', row, field], {}));
   }
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {

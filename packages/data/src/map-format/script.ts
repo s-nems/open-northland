@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { mapModuleSchemas } from '../map-modules/schema.js';
 import { MISSION_TRIBUTE_SLOTS } from '../missions/slots.js';
+import { PLACED_SCALE_FULL_PCT, PlacedHitpoints, PlacedScalePct } from '../schema/actors/body.js';
 import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
 import {
   MAP_GOAL_GOODS_MAX,
@@ -180,6 +181,10 @@ const FightTrack = z.number().int().min(FIRST_FIGHT_TRACK).max(LAST_FIGHT_TRACK)
 export const PERSON_EQUIPMENT_SLOTS = ['armor', 'boots', 'tool'] as const;
 export type PersonEquipmentSlot = (typeof PERSON_EQUIPMENT_SLOTS)[number];
 
+/** A placed person's own body: his hit point pool and his drawn size. */
+export const PERSON_BODY_FIELDS = ['hitpoints', 'scalePct'] as const;
+export type PersonBodyField = (typeof PERSON_BODY_FIELDS)[number];
+
 /** What a placed person holds from the start: a good per slot and up to the game's carried goods in
  *  `misc`, each named as goods are elsewhere. Left out when it holds nothing. */
 export const PersonEquipment = z
@@ -220,6 +225,12 @@ export const Unit = z.discriminatedUnion('kind', [
      *  no row. */
     experience: someOf(z.strictObject({ track: z.union([ContentName, FightTrack]), amount: Amount })),
     equipment: PersonEquipment.optional(),
+    /** His own hit point pool in place of his people's, which he also heals up to; a grown person's
+     *  only. Absent keeps his people's. */
+    hitpoints: PlacedHitpoints.optional(),
+    /** How large he draws, in percent of his look's size, about his feet; a grown person's only.
+     *  Absent rather than full size. */
+    scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
   }),
   z.strictObject({
     id: UnitId,

@@ -253,6 +253,8 @@ const mainScript = {
       tribe: 'fjordfolk',
       job: 'warden',
       equipment: { tool: 'axe', misc: ['mead', 'mead'] },
+      hitpoints: 9999,
+      scalePct: 150,
     },
     { id: 'u5', kind: 'person', hx: 12, hy: 8, seat: 1, tribe: 'marshfolk', job: 'porter' },
     {

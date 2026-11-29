@@ -67,3 +67,67 @@ export function createNumberField(
     },
   };
 }
+
+/** A {@link NumberField} that may stand empty for its default. */
+export interface OptionalNumberField {
+  readonly input: HTMLInputElement;
+  readonly note: HTMLElement;
+  /** Show `value`, or an empty field with `placeholder` for null. */
+  show(value: number | null, placeholder: string): void;
+}
+
+/**
+ * A {@link createNumberField} whose empty field stands for a default the placeholder names: emptying it
+ * commits null, and an empty field left empty commits nothing, so several values shown as one empty
+ * field stay as they were until a number is typed.
+ */
+export function createOptionalNumberField(
+  label: string,
+  tip: string,
+  range: { readonly least: number; readonly most: number },
+  refusal: string,
+  onCommit: (value: number | null) => void,
+): OptionalNumberField {
+  const input = quietTextField(element('input', 'editor-number'));
+  input.type = 'number';
+  input.dataset.toolSetting = '';
+  input.min = String(range.least);
+  input.max = String(range.most);
+  input.step = '1';
+  input.setAttribute('aria-label', label);
+  setTip(input, tip);
+  const note = createNote(true);
+  let held: number | null = null;
+  const say = (text: string | null): void => {
+    if (text === null) setHidden(note.element, true);
+    else note.say(text);
+  };
+  const commit = (): void => {
+    // A number field reads text it cannot take as empty, which its validity tells apart.
+    const empty = input.value.trim() === '' && !input.validity.badInput;
+    const typed = WHOLE.test(input.value) ? Number(input.value) : null;
+    if (!empty && (typed === null || typed < range.least || typed > range.most)) {
+      setValue(input, held === null ? '' : String(held));
+      say(refusal);
+      return;
+    }
+    say(null);
+    if (typed === held) return;
+    held = typed;
+    onCommit(typed);
+  };
+  input.addEventListener('change', commit);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') commit();
+  });
+  return {
+    input,
+    note: note.element,
+    show(value, placeholder) {
+      if (value !== held) say(null);
+      held = value;
+      input.placeholder = placeholder;
+      setValue(input, value === null ? '' : String(value));
+    },
+  };
+}

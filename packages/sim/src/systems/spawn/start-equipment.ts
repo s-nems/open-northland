@@ -15,3 +15,12 @@ export function mayStartWith(jobId: string, equip: EquipClass): boolean {
   if (role === 'hero') return heroMayCarryClass(equip);
   return fighterMayWear(isFighterRole(role), equip.category);
 }
+
+/**
+ * Whether a person created into the job of slug `jobId` may take a hit point pool and a drawn size of
+ * his own from a map: a grown person may; a baby or a child keeps the pool and the size of his stage,
+ * which his growing up would otherwise carry on into the grown man.
+ */
+export function mayTakeOwnBody(jobId: string): boolean {
+  return ageClassOfJobId(jobId) === 'adult';
+}

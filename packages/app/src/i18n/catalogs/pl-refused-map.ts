@@ -61,6 +61,8 @@ export const plRefusedMap = {
     missingHouseLevel: 'Mapa używa budynku „{name}” na poziomie {level}, którego nie ma w tej wersji gry.',
     unfitEquipment:
       'Osoba o zawodzie „{job}” ma przedmiot „{good}”, którego ten zawód nie może nosić w tym miejscu.',
+    unfitBody:
+      'Dziecko („{job}”) ma własne punkty życia albo rozmiar, a dziecko ma takie jak każde w jego wieku.',
     notEquipment: 'Reguła daje ludziom „{good}”, czego nie da się nosić w żadnym miejscu ekwipunku.',
     offMap: 'Coś na mapie stoi poza jej brzegiem.',
     unlistedModuleSeat: 'Dodatek mapy wskazuje gracza {seat}, którego na mapie nie ma.',

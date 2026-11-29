@@ -80,6 +80,7 @@ export const objects = {
   },
   mixes: 'Mixes',
   singles: 'Single kinds',
+  heroes: 'Heroes',
   variant: { line: 'Variant {at} of {count}: {kind}. Next: {key}.', one: 'This object has one variant.' },
   shoal: 'Fish shoal',
   herdFits: '{placed} of {asked}',
@@ -763,6 +764,22 @@ export const objects = {
         full: 'the building is full',
       },
     },
+    body: {
+      hitpoints: 'Hit points',
+      hitpointsTip:
+        'How many hit points this person starts with. He heals up to them too, and experience does not change them. Empty: as many as everyone of his people has.',
+      hitpointsRange: 'From {least} to {most}.',
+      ofPeople: 'as his people',
+      scale: 'Size (%)',
+      scaleTip:
+        'How large he stands on the map, in percent of the usual size. It changes only his look. Empty: {full}.',
+      scaleRange: 'From {least} to {most} percent.',
+      orders: 'Ignores orders',
+      ordersTip:
+        'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+      mixed: 'mixed',
+      stage: 'Children keep the hit points and size of their age.',
+    },
     equipment: {
       title: 'Equipment',
       none: 'none',
@@ -785,6 +802,9 @@ export const objects = {
       link: 'home or work: {kind}',
       addWorker: 'new worker: {kind}',
       equipment: 'equipment: {kind}',
+      hitpoints: 'hit points: {kind}',
+      scale: 'size: {kind}',
+      orders: 'orders: {kind}',
     },
   },
   select: {
@@ -900,5 +920,8 @@ export const objects = {
     object: 'change: {kind}',
     fish: 'fish of a shoal ({count})',
     equipment: 'equipment of people ({count})',
+    hitpoints: 'hit points of people ({count})',
+    scale: 'size of people ({count})',
+    orders: 'orders of people ({count})',
   },
 } as const;

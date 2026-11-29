@@ -86,6 +86,7 @@ export const objects = {
   },
   mixes: 'Mischungen',
   singles: 'Einzelne Arten',
+  heroes: 'Heroes',
   variant: {
     line: 'Variante {at} von {count}: {kind}. Nächste: {key}.',
     one: 'Dieses Objekt hat nur eine Variante.',
@@ -779,6 +780,22 @@ export const objects = {
         full: 'das Gebäude ist voll',
       },
     },
+    body: {
+      hitpoints: 'Hit points',
+      hitpointsTip:
+        'How many hit points this person starts with. He heals up to them too, and experience does not change them. Empty: as many as everyone of his people has.',
+      hitpointsRange: 'From {least} to {most}.',
+      ofPeople: 'as his people',
+      scale: 'Size (%)',
+      scaleTip:
+        'How large he stands on the map, in percent of the usual size. It changes only his look. Empty: {full}.',
+      scaleRange: 'From {least} to {most} percent.',
+      orders: 'Ignores orders',
+      ordersTip:
+        'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+      mixed: 'mixed',
+      stage: 'Children keep the hit points and size of their age.',
+    },
     equipment: {
       title: 'Ausrüstung',
       none: 'keine',
@@ -801,6 +818,9 @@ export const objects = {
       link: 'Zuhause oder Arbeit: {kind}',
       addWorker: 'Neuer Arbeiter: {kind}',
       equipment: 'Ausrüstung: {kind}',
+      hitpoints: 'hit points: {kind}',
+      scale: 'size: {kind}',
+      orders: 'orders: {kind}',
     },
   },
   select: {
@@ -918,5 +938,8 @@ export const objects = {
     object: 'Änderung: {kind}',
     fish: 'Fische eines Schwarms ({count})',
     equipment: 'Ausrüstung von Leuten ({count})',
+    hitpoints: 'hit points of people ({count})',
+    scale: 'size of people ({count})',
+    orders: 'orders of people ({count})',
   },
 } as const satisfies EditorMessages['objects'];

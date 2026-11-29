@@ -34,8 +34,8 @@ export interface SelectionSummaryDeps {
   readonly unitLabel: (unit: OwnedUnit) => string;
   /** The players a wall, a gate or a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
-  /** „Wyposażenie” of the selected people, which equips all of them at once. */
-  readonly equipment: (people: readonly Person[]) => readonly HTMLElement[];
+  /** The fields of the selected people, each edit of which changes all of them at once. */
+  readonly people: (people: readonly Person[]) => readonly HTMLElement[];
   readonly links: RuleLinks;
 }
 
@@ -49,8 +49,8 @@ export interface SelectionSummary {
 /**
  * Several objects: „Zaznaczono 14 obiektów”, the count per kind,
  * „Właściciel wszystkich” when every one of them can have an owner, which gives them all one in one undo
- * step and says before that a crew leaves a vehicle of another owner, „Wyposażenie” of the people among
- * them, and the groups they are in.
+ * step and says before that a crew leaves a vehicle of another owner, the hit points, size, orders and
+ * „Wyposażenie” of the people among them, and the groups they are in.
  */
 export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSummary {
   const { model, scope, words } = deps;
@@ -163,7 +163,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
         title,
         list,
         ...ownerRow(set),
-        ...deps.equipment(people),
+        ...deps.people(people),
         ...(groups === null ? [] : [groups]),
       ]);
       if (key !== null) focusFirstKey(root, [key], root);

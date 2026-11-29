@@ -98,6 +98,7 @@ export const CATALOG_CONTENT_NAMES: MapContentNames = {
   transitions: [],
   materials: [],
   equipment: { goods: [], holders: [] },
+  bodies: [],
 };
 
 /** The documents of a map with nothing in them, as the catalogue serves them. */

@@ -78,6 +78,7 @@ export const objects = {
   },
   mixes: 'Mieszanki',
   singles: 'Pojedyncze rodzaje',
+  heroes: 'Bohaterowie',
   variant: { line: 'Wariant {at} z {count}: {kind}. Następny: {key}.', one: 'Ten obiekt ma jeden wariant.' },
   shoal: 'Ławica ryb',
   herdFits: '{placed} z {asked}',
@@ -764,6 +765,21 @@ export const objects = {
         full: 'budynek jest pełny',
       },
     },
+    body: {
+      hitpoints: 'Punkty życia',
+      hitpointsTip:
+        'Ile punktów życia ma od początku. Do tylu też się leczy, a doświadczenie tego nie zmienia. Puste pole: tyle, ile każdy z jego ludu.',
+      hitpointsRange: 'Od {least} do {most}.',
+      ofPeople: 'jak jego lud',
+      scale: 'Rozmiar (%)',
+      scaleTip:
+        'Jak duży stoi na mapie, w procentach zwykłej wielkości. Zmienia tylko wygląd. Puste pole: {full}.',
+      scaleRange: 'Od {least} do {most} procent.',
+      orders: 'Nie słucha rozkazów',
+      ordersTip: 'Gracz nie wyda mu rozkazu, a zadania komputera z reguł mapy nie wezmą go na żołnierza.',
+      mixed: 'różne',
+      stage: 'Dzieci mają punkty życia i rozmiar swojego wieku.',
+    },
     equipment: {
       title: 'Wyposażenie',
       none: 'brak',
@@ -786,6 +802,9 @@ export const objects = {
       link: 'dom lub praca: {kind}',
       addWorker: 'nowy pracownik: {kind}',
       equipment: 'wyposażenie: {kind}',
+      hitpoints: 'punkty życia: {kind}',
+      scale: 'rozmiar: {kind}',
+      orders: 'rozkazy: {kind}',
     },
   },
   select: {
@@ -901,5 +920,8 @@ export const objects = {
     object: 'zmiana: {kind}',
     fish: 'ryby w ławicy ({count})',
     equipment: 'wyposażenie ludzi ({count})',
+    hitpoints: 'punkty życia ludzi ({count})',
+    scale: 'rozmiar ludzi ({count})',
+    orders: 'rozkazy ludzi ({count})',
   },
 } as const satisfies EditorMessages['objects'];

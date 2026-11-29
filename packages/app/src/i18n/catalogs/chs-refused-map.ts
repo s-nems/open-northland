@@ -60,6 +60,7 @@ export const chsRefusedMap = {
     moreNames: '{names}，另外还有 {count} 项',
     missingHouseLevel: '地图使用了 {level} 级的建筑“{name}”，而此版本游戏中没有该等级。',
     unfitEquipment: '职业为“{job}”的人持有“{good}”，而该职业不能在这个装备栏携带它。',
+    unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
     notEquipment: '某条规则给人员“{good}”，但他们的任何装备栏都放不下它。',
     offMap: '地图上有东西位于地图边界之外。',
     unlistedModuleSeat: '地图的附加内容指向了地图上不存在的玩家 {seat}。',
