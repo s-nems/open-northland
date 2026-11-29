@@ -59,14 +59,18 @@ const FISHABLE_AT_LOAD: Readonly<Record<string, number>> = {
   boso_przez_swiat: 18,
   'wonder-campaign_03_07': 17,
   saracen_2: 16,
+  multiplayer_02_06_ressourcen: 15,
   niezwykla_wyprawa: 14,
   w_oku_niepewnosci: 11,
   piracka_utopia_1_0: 10,
+  singleplayer_02_05: 7,
   kraina_tysisca_jezior_1_1: 6,
   'kraina_starych_bohaterow.sub-s1': 4,
   wybrzeze_czarow: 3,
   przekleta_dolina: 2,
+  weinachten_2002: 2,
   lowcypustyni2: 1,
+  singleplayer_03_03: 1,
   magiczny_las: 0,
 };
 

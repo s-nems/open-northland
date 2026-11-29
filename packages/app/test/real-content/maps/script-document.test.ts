@@ -143,7 +143,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   });
 
   it.runIf(hasScriptLiftReports())(
-    'keep raw only the lines of four reasons, as the import read the source',
+    'keep raw only the lines of five reasons, as the import read the source',
     () => {
       const reports = scriptLiftReports();
       expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
@@ -152,6 +152,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
         playerNotASeat: 34,
         stanceUnreadable: 28,
         ruleOutOfScript: 2,
+        // multiplayer_204_special_cap_the_flag adds 0 goods of `none`.
+        nameUnresolved: 1,
       });
       // The served documents hold exactly the raw lines the import counted.
       for (const map of maps) {
@@ -167,10 +169,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it.runIf(hasScriptLiftReports())('keep as lines or leave out only the source rows of these reasons', () => {
     const reports = scriptLiftReports();
     expect(total(reports, 'unparsed')).toEqual({
-      // 124 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 8 stray lines, 2 lobby
-      // continuation lines, a `tradeagreement` short of its numbers and the `HAI_Disable` that names
-      // no seat.
-      undecodedLine: 140,
+      // 148 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 10 stray lines (2 of them
+      // `noseenfirstmessage` under `[playermisc]`), 2 lobby continuation lines, 2 `tradeagreement`
+      // rows short of their numbers and the `HAI_Disable` that names no seat.
+      undecodedLine: 167,
       // `[allowedthings]` rows for the retired trades 36 to 39.
       nameWithoutRecord: 8,
       // A `diplomacy` row toward player 20.
@@ -178,7 +180,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     });
     expect(total(reports, 'dropped')).toEqual({
       // Diplomacy rows, relation locks, first-sighting pairs and seat names written again.
-      repeatedRow: 124,
+      repeatedRow: 148,
       nameOfUnlistedSeat: 4,
       repeatedConditionSlot: 12,
       unitNameUnresolved: 1,
@@ -191,11 +193,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 
   it.runIf(hasScriptLiftReports())('change the form of these source rows and nothing else', () => {
     expect(total(scriptLiftReports(), 'changed')).toEqual({
-      repeat: 527,
-      wholeMap: 403,
+      repeat: 573,
+      wholeMap: 402,
       tokenCount: 308,
-      // 90 spawn lines and 553 placed people the content plays as another tribe and trade.
-      legacyUnit: 643,
+      // Spawn lines and placed people the content plays as another tribe and trade: 90 spawn lines
+      // and 553 people on the maps before the original games' own, 41 on those.
+      legacyUnit: 684,
       surplusConditionSlots: 1,
     });
   });
