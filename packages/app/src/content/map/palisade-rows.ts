@@ -1,5 +1,6 @@
 import { fullStateBlockAreaCells, type LandscapeBlockArea } from '@open-northland/data';
 import type { ContentIr, LandscapeTypeRow } from '../ir/rows.js';
+import { groundGoodByObjectName } from './resources.js';
 
 /** The `landscapetypes.ini` slugs of the wall family: a post and a gate in either state. */
 export const WALL_LOGIC_ID = 'wall';
@@ -56,6 +57,23 @@ export function wallPostNames(ir: ContentIr | null): ReadonlySet<string> {
   return new Set(
     (ir?.landscapeGfx ?? []).flatMap((gfx) =>
       gfx.editName !== undefined && walls.get(gfx.logicType)?.logicId === WALL_LOGIC_ID ? [gfx.editName] : [],
+    ),
+  );
+}
+
+/**
+ * The edit names of the landscape graphics a wall stands over, taking them off its node, as the game
+ * clears the ground under a wall: each whose record blocks no walking, as grass, flowers, a bush or a
+ * mushroom. What blocks walking, as a tree, a stone, a deposit or a chest, refuses the wall. A good's pile
+ * stays out: the game pushes loose goods aside rather than razing them, and a node holds one object.
+ */
+export function wallCoverNames(ir: ContentIr | null): ReadonlySet<string> {
+  const piles = ir === null ? new Map<string, string>() : groundGoodByObjectName(ir);
+  return new Set(
+    (ir?.landscapeGfx ?? []).flatMap((gfx) =>
+      gfx.editName !== undefined && (gfx.walkBlockAreas ?? []).length === 0 && !piles.has(gfx.editName)
+        ? [gfx.editName]
+        : [],
     ),
   );
 }

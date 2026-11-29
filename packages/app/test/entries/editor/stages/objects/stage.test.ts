@@ -224,6 +224,7 @@ async function openedStage(
       nationEmblem: () => null,
       houseLevels: () => [0],
       linePosts: new Set(),
+      wallCover: new Set(),
     },
     choices,
     map: {

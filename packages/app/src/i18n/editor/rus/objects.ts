@@ -701,6 +701,7 @@ export const objects = {
     deselects: 'снимает выделение',
     removes: 'убирает выделенное',
     adds: 'добавляет или убирает',
+    selectsRun: 'double-click: selects the whole palisade run',
     copies: 'копирует',
     pastes: 'вставляет',
     endsPaste: 'заканчивает вставку',

@@ -693,6 +693,7 @@ export const objects = {
     deselects: 'odznacza',
     removes: 'usuwa zaznaczone',
     adds: 'dodaje albo odejmuje',
+    selectsRun: 'kliknięty dwa razy zaznacza cały ciąg palisady',
     copies: 'kopiuje',
     pastes: 'wkleja',
     endsPaste: 'kończy wklejanie',

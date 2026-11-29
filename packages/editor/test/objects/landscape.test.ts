@@ -199,6 +199,24 @@ describe('placing a landscape object', () => {
     expect(history.nextUndo).toBeNull();
   });
 
+  it('stands a wall over the ground cover it is given, taking it off in the same undo step', () => {
+    const { model, history } = opened();
+    const wall = kind('wall 01');
+    const { lanes, names } = model.main.terrain;
+    // Node (2, 0) holds the fixture's tree, here counted as cover, and node (3, 1) its stone, here not.
+    const cover = new Set(['tree 01']);
+    const onTree = { hx: 2, hy: 0, level: wall.highest, owner: null };
+    const onStone = { hx: 3, hy: 1, level: wall.highest, owner: null };
+    expect(placeLandscapeObjects(model, history, null, GROUNDS, wall, [onTree, onStone], STEP, cover)).toBe(
+      'taken',
+    );
+    expect(placeLandscapeObjects(model, history, null, GROUNDS, wall, [onTree], STEP, cover)).toBeNull();
+    expect([names.objects[lanes.objectType[2] ?? NO_OBJECT], lanes.objectLevel[2]]).toEqual(['wall 01', 100]);
+    history.undo();
+    expect([names.objects[lanes.objectType[2] ?? NO_OBJECT], lanes.objectLevel[2]]).toEqual(['tree 01', 3]);
+    expect(history.nextUndo).toBeNull();
+  });
+
   it('answers for a whole box as it does node by node, past the box and off the map too', () => {
     const { model } = opened();
     const { terrain } = model.main;

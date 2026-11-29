@@ -196,6 +196,13 @@ export interface LandscapePlacement {
   readonly owner: number | null;
 }
 
+/** The graphics a placed object stands over, taking them off its node, as the game clears the ground
+ *  cover under a wall it builds. */
+export type GroundCover = ReadonlySet<string>;
+
+/** What an object stands over where it takes its node alone: nothing. */
+export const NO_COVER: GroundCover = new Set();
+
 /**
  * Why a placement places nothing: the node lies off the map or holds an object, the node's ground is
  * one the kind does not stand on (named by what it does take), the level or owner is one the kind
@@ -266,8 +273,10 @@ export function landscapeRefusal(
   grounds: GroundTable,
   kind: LandscapeKind,
   place: LandscapePlacement,
+  cover: GroundCover = NO_COVER,
 ): LandscapeRefusal | null {
-  return refusalOn(terrain, kind, place, () => groundRefusalAt(terrain, grounds, kind, place.hx, place.hy));
+  const ground = () => groundRefusalAt(terrain, grounds, kind, place.hx, place.hy);
+  return refusalOn(terrain, kind, place, cover, ground);
 }
 
 /** {@link landscapeRefusal} with the node's ground refusal read by `ground`. */
@@ -275,6 +284,7 @@ function refusalOn(
   terrain: EditorTerrain,
   kind: LandscapeKind,
   place: LandscapePlacement,
+  cover: GroundCover,
   ground: () => LandscapeRefusal | null,
 ): LandscapeRefusal | null {
   const { hx, hy } = place;
@@ -282,7 +292,8 @@ function refusalOn(
   // The ground answers first: a tree over water stays off it whatever stands there.
   const refusal = ground();
   if (refusal !== null) return refusal;
-  if (terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] !== NO_OBJECT) return 'taken';
+  const type = terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] ?? NO_OBJECT;
+  if (type !== NO_OBJECT && !cover.has(terrain.names.objects[type] ?? '')) return 'taken';
   return fieldRefusal(terrain, kind, place.level, place.owner);
 }
 
@@ -299,6 +310,7 @@ export function landscapeRefusals(
   box: NodeBox,
   level: number,
   owner: number | null,
+  cover: GroundCover = NO_COVER,
 ): (hx: number, hy: number) => LandscapeRefusal | null {
   const within: NodeBox = {
     minHx: Math.max(0, box.minHx),
@@ -315,7 +327,7 @@ export function landscapeRefusals(
   const kinds = read ? nodeKindsInBox(source, grounds, within) : null;
   const columns = within.maxHx - within.minHx + 1;
   return (hx, hy) =>
-    refusalOn(terrain, kind, { hx, hy, level, owner }, () => {
+    refusalOn(terrain, kind, { hx, hy, level, owner }, cover, () => {
       const inside = hx >= within.minHx && hx <= within.maxHx && hy >= within.minHy && hy <= within.maxHy;
       if (kinds === null || !inside) return groundRefusalAt(terrain, grounds, kind, hx, hy);
       return groundKindRefusal(kind, kinds[(hy - within.minHy) * columns + hx - within.minHx] ?? GROUND_VOID);
@@ -324,7 +336,8 @@ export function landscapeRefusals(
 
 /**
  * Place one object of `kind` on the main map or sub-map `subMap` as one undo step named by `step`, or
- * say why it places nothing ({@link landscapeRefusal}). The step's change is recorded in `history`.
+ * say why it places nothing ({@link landscapeRefusal}), over the object of `cover` on its node, which it
+ * takes off in the same step. The step's change is recorded in `history`.
  */
 export function placeLandscapeObject(
   model: MapModel,
@@ -334,14 +347,15 @@ export function placeLandscapeObject(
   kind: LandscapeKind,
   place: LandscapePlacement,
   step: EditStep,
+  cover: GroundCover = NO_COVER,
 ): LandscapeRefusal | null {
-  return placeLandscapeObjects(model, history, subMap, grounds, kind, [place], step);
+  return placeLandscapeObjects(model, history, subMap, grounds, kind, [place], step, cover);
 }
 
 /**
- * Place an object of `kind` on each of `places` as one undo step, as a run of palisade lays its posts, or
- * place none and say why the first refused one is refused ({@link landscapeRefusal}). Two places on one
- * node refuse the second as taken.
+ * Place an object of `kind` on each of `places` as one undo step, as a run of palisade lays its posts,
+ * taking the objects of `cover` off their nodes in the same step, or place none and say why the first
+ * refused one is refused ({@link landscapeRefusal}). Two places on one node refuse the second as taken.
  */
 export function placeLandscapeObjects(
   model: MapModel,
@@ -351,11 +365,12 @@ export function placeLandscapeObjects(
   kind: LandscapeKind,
   places: readonly LandscapePlacement[],
   step: EditStep,
+  cover: GroundCover = NO_COVER,
 ): LandscapeRefusal | null {
   const { terrain } = scopeOf(model, subMap);
   const nodes = new Set<number>();
   for (const place of places) {
-    const refusal = landscapeRefusal(terrain, grounds, kind, place);
+    const refusal = landscapeRefusal(terrain, grounds, kind, place, cover);
     if (refusal !== null) return refusal;
     const node = nodeIndex(terrain, place.hx, place.hy);
     if (nodes.has(node)) return 'taken';
@@ -368,6 +383,8 @@ export function placeLandscapeObjects(
     const type = edit.nameIndex('objects', kind.name);
     for (const place of places) {
       const node = nodeIndex(terrain, place.hx, place.hy);
+      // The cover goes first, with its level and owner.
+      if (terrain.lanes.objectType[node] !== NO_OBJECT) edit.set('objectType', node, NO_OBJECT);
       edit.set('objectType', node, type);
       edit.set('objectLevel', node, place.level);
       if (place.owner !== null) edit.set('objectOwner', node, place.owner);

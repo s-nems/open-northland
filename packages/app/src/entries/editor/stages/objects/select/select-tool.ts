@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CategoryFilter,
   type CopiedObjects,
@@ -25,6 +25,7 @@ import {
   seatedOn,
   setSize,
   shiftBetween,
+  wallRun,
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -39,7 +40,7 @@ import { leftOutText } from '../../../units/left-out.js';
 import { askAboutGroups } from '../group-question.js';
 import type { ObjectsMap, WorldPoint } from '../map.js';
 import type { ObjectClipboard } from './clipboard.js';
-import { holdsThing, joined, type Thing, thingAt, thingSet, thingsIn, toggled } from './hit.js';
+import { holdsThing, joined, onlyThing, type Thing, thingAt, thingSet, thingsIn, toggled } from './hit.js';
 import { type ShiftRows, shiftRows } from './shift-rows.js';
 
 /** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
@@ -127,8 +128,9 @@ export interface SelectTool {
  * „Zaznaczaj” names; a drag of a selected thing moves the selection, which lands on the click of the
  * release. „Wklej” has the clipboard's ghost follow the pointer and pastes on each click until Esc. Esc
  * and the right button end a paste, then a drag, then let the selection go. A move, a paste and a removal
- * are one undo step each; one refused says why under the pointer and changes nothing. The selection
- * follows its things through every edit and drops what the map no longer holds.
+ * are one undo step each; one refused says why under the pointer and changes nothing. A double click on
+ * a wall or gate selects the whole run it stands in. The selection follows its things through every edit
+ * and drops what the map no longer holds.
  */
 export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const { model, scope, map } = deps;
@@ -163,6 +165,13 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const active = (): boolean => deps.selects() && !asking;
 
   const hint = (inputs: ToolHint['inputs'], does: string): ToolHint => ({ inputs, does });
+  /** Whether the selection is one wall or gate, whose run a double click on it selects. */
+  const oneWall = (): boolean => {
+    const thing = onlyThing(selection);
+    if (thing?.kind !== 'landscape') return false;
+    const { names, lanes } = scope.terrain;
+    return deps.kinds.get(names.objects[lanes.objectType[thing.node] ?? NO_OBJECT] ?? '')?.ownable === true;
+  };
   const back = [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }] as const;
   /** What the mouse and the keys do now, and the rings and the ghost. */
   const draw = (): void => {
@@ -192,6 +201,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
               ? []
               : [
                   hint([{ key: SHIFT_KEY }, { joint: '+' }, { mouse: 'left' }], words.mouse.adds),
+                  ...(oneWall() ? [hint([{ mouse: 'left' }], words.mouse.selectsRun)] : []),
                   ...(any
                     ? [
                         hint(back, words.mouse.deselects),
@@ -545,6 +555,23 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     },
   });
 
+  // The second click of a double click on a wall or gate has selected it alone; the double click takes its
+  // whole run, which Delete then takes off in one step.
+  const lifetime = new AbortController();
+  map.canvas.addEventListener(
+    'dblclick',
+    (event) => {
+      if (!active() || mode !== 'select' || event.shiftKey) return;
+      const at = map.nodeAt(event.clientX, event.clientY);
+      const thing = at === null ? null : thingAt(scope, map, at, event);
+      if (thing?.kind !== 'landscape') return;
+      const run = wallRun(scope, thing.node, deps.kinds);
+      if (setSize(run) > MOST_SELECTED) deps.toast(tooManyText(setSize(run)));
+      else if (setSize(run) > 1) setSelection(run);
+    },
+    { signal: lifetime.signal },
+  );
+
   const toErase = (set: ObjectSet): ErasedObjects => ({
     nodes: set.nodes,
     units: set.units,
@@ -663,6 +690,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     },
     dispose() {
       restOn(null);
+      lifetime.abort();
       input.dispose();
       stopListening();
       map.marks.selected(null);

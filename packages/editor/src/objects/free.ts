@@ -13,8 +13,9 @@ export type BuildingAt = (hx: number, hy: number) => boolean;
 
 /** Answers whether a node of a scope is free for a landscape object. */
 export interface FreeNodes {
-  /** What takes node `(hx, hy)`, or null where a landscape object may stand. */
-  takerAt(hx: number, hy: number): NodeTaker | null;
+  /** What takes node `(hx, hy)`, or null where a landscape object may stand; with `overObject`, what
+   *  takes it besides the landscape object there, for one that stands over it. */
+  takerAt(hx: number, hy: number, overObject?: boolean): NodeTaker | null;
 }
 
 /**
@@ -29,12 +30,12 @@ export function freeNodes(scope: MapScopeModel, buildingAt: BuildingAt): FreeNod
     readonly nodes: ReadonlySet<number>;
   } | null = null;
   return {
-    takerAt(hx, hy) {
+    takerAt(hx, hy, overObject = false) {
       // Read live: a resize puts another terrain and script in the scope.
       const { terrain, script } = scope;
       if (!onLattice(terrain, hx, hy)) return null;
       const node = nodeIndex(terrain, hx, hy);
-      if (terrain.lanes.objectType[node] !== NO_OBJECT) return 'object';
+      if (!overObject && terrain.lanes.objectType[node] !== NO_OBJECT) return 'object';
       if (units?.script !== script || units.terrain !== terrain)
         units = { script, terrain, nodes: unitNodes(terrain, script.units) };
       if (units.nodes.has(node)) return 'unit';

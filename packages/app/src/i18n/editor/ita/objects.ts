@@ -709,6 +709,7 @@ export const objects = {
     deselects: 'deseleziona',
     removes: 'toglie il selezionato',
     adds: 'aggiunge o toglie',
+    selectsRun: 'double-click: selects the whole palisade run',
     copies: 'copia',
     pastes: 'incolla',
     endsPaste: 'finisce di incollare',

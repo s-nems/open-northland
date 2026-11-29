@@ -43,6 +43,7 @@ export {
 } from './herd.js';
 export {
   type CategoryFilter,
+  type GroundCover,
   type LandscapeGround,
   type LandscapeKind,
   type LandscapePlacement,
@@ -51,6 +52,7 @@ export {
   landscapeKinds,
   landscapeRefusal,
   landscapeRefusals,
+  NO_COVER,
   OBJECT_CATEGORIES,
   type ObjectCategory,
   placeLandscapeObject,
@@ -148,6 +150,7 @@ export {
   setSize,
   shiftBetween,
   shiftedNode,
+  wallRun,
 } from './selection.js';
 export {
   commitSetEdit,

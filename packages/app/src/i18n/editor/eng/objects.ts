@@ -692,6 +692,7 @@ export const objects = {
     deselects: 'deselects',
     removes: 'removes the selected',
     adds: 'adds or removes',
+    selectsRun: 'double-click: selects the whole palisade run',
     copies: 'copies',
     pastes: 'pastes',
     endsPaste: 'ends pasting',

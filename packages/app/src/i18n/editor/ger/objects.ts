@@ -706,6 +706,7 @@ export const objects = {
     deselects: 'hebt die Auswahl auf',
     removes: 'entfernt das Gewählte',
     adds: 'fügt hinzu oder nimmt heraus',
+    selectsRun: 'double-click: selects the whole palisade run',
     copies: 'kopiert',
     pastes: 'fügt ein',
     endsPaste: 'beendet das Einfügen',

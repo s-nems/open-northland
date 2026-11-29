@@ -4,7 +4,7 @@ import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../../content/map/loader.js';
-import { wallPostNames } from '../../../../content/map/palisade-rows.js';
+import { wallCoverNames, wallPostNames } from '../../../../content/map/palisade-rows.js';
 import { vehicleTitle } from '../../../../hud/details-panel/model/context.js';
 import { createGoodIconPainter } from '../../../../hud/dom/good-art.js';
 import {
@@ -104,6 +104,7 @@ export function objectsContent(
     vehicles: content.vehicles.map((row) => ({ slug: row.id, sails: systems.isShipVehicle(row) })),
     signpost: messages().hud.signpost,
     linePosts: wallPostNames(ir),
+    wallCover: wallCoverNames(ir),
     houseLevels(house) {
       const levels = new Set(
         content.buildingBobs.flatMap((row) => (row.editName === house ? [row.level] : [])),

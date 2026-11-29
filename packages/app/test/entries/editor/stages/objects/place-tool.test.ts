@@ -55,6 +55,9 @@ const BUILDING_NODE = { col: 4, row: 0 };
 const PERSON_NODE = { col: 1, row: 1 };
 const ROAD_NODE = { col: 2, row: 1 };
 const DRAWN_WALL = { x: 9, y: 9 };
+/** The fixture's object on node (3, 1), which these tests count as ground cover a palisade stands over. */
+const COVER = 'stone 01';
+const COVER_NODE = { col: 3, row: 1 };
 const CLICK = { alt: false, clientX: 0, clientY: 0 };
 const ALT_CLICK = { ...CLICK, alt: true };
 
@@ -179,6 +182,7 @@ async function toolOver(
       refusal: placed?.refusal ?? null,
     }),
     linePosts: new Set(['wall 01']),
+    wallCover: new Set([COVER]),
     keys: () => [{ inputs: [{ key: 'R' }], does: 'następny wariant' }],
     took: (taken) => seen.took.push(taken),
     putDown: () => {
@@ -516,6 +520,27 @@ describe('a run of palisade', () => {
       { kind: 'Palisada', count: 2 },
     ]);
     expect(seen.toasts.at(-1)).toBe('Postawiono 2 z 6 pali: zajęte: Drzewo 1.');
+  });
+
+  it('stands over ground cover, taking it off in the same undo step, which undo puts back', async () => {
+    const { model, history, pick } = await armedTool(palisade());
+    const { lanes, names } = model.main.terrain;
+    const nameAt = (node: number) => names.objects[lanes.objectType[node] ?? NO_OBJECT];
+    pick.hovering?.(COVER_NODE, false);
+    pick.dragging?.(COVER_NODE, 0);
+    pick.hovering?.({ col: 5, row: 1 }, false);
+    pick.picked(COVER_NODE, 0, CLICK);
+    const laid = [9, 10, 11];
+    expect(laid.map((node) => [nameAt(node), lanes.objectLevel[node], lanes.objectOwner[node]])).toEqual(
+      laid.map(() => ['wall 01', 100, 1]),
+    );
+    expect(history.nextUndo?.name.params).toEqual({ kind: 'Palisada', count: 3 });
+    history.undo();
+    expect([nameAt(9), lanes.objectLevel[9], lanes.objectType[10]]).toEqual([COVER, 1, NO_OBJECT]);
+    // A click places one post over it as well.
+    pick.dragging?.(COVER_NODE, 0);
+    pick.picked(COVER_NODE, 0, CLICK);
+    expect(nameAt(9)).toBe('wall 01');
   });
 
   it('places one post on a click, and none on the owner’s own wall, saying why', async () => {

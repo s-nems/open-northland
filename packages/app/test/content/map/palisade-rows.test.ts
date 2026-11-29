@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { JOB_BUILDER } from '../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { WALL_HITPOINTS_PER_VALENCY, wallPostNames } from '../../../src/content/map/palisade-rows.js';
+import {
+  WALL_HITPOINTS_PER_VALENCY,
+  wallCoverNames,
+  wallPostNames,
+} from '../../../src/content/map/palisade-rows.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
   GOOD_WOOD,
@@ -127,5 +131,26 @@ describe('wall post names', () => {
       ],
     };
     expect([...wallPostNames(ir)]).toEqual(['wall_01', 'wall_torpfosten']);
+  });
+});
+
+describe('wall cover names', () => {
+  it('name what blocks no walking, which a wall stands over, never a solid thing nor a good’s pile', () => {
+    const blocks = [[1, 0, 0, 1]] as const;
+    const ir: ContentIr = {
+      landscape: [
+        { typeId: 1, id: 'void', allowedOnEverything: true },
+        { typeId: 4, id: 'tree' },
+        { typeId: 50, id: 'brick' },
+      ],
+      goods: [{ id: 'brick', typeId: 7, landscapeType: 50 }],
+      landscapeGfx: [
+        { index: 1, editName: 'grass 01', logicType: 1 },
+        { index: 2, editName: 'beech 01', logicType: 4, walkBlockAreas: blocks },
+        { index: 3, editName: 'bush 01 barren', logicType: 4 },
+        { index: 4, editName: 'brick pile 01', logicType: 50 },
+      ],
+    };
+    expect([...wallCoverNames(ir)]).toEqual(['grass 01', 'bush 01 barren']);
   });
 });

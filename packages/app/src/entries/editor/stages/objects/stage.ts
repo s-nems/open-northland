@@ -135,6 +135,8 @@ export interface ObjectsContent {
   readonly houseLevels: (house: string) => readonly number[];
   /** The landscape graphics the game builds as a line, one post a node, which a drag lays as a run. */
   readonly linePosts: ReadonlySet<string>;
+  /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */
+  readonly wallCover: ReadonlySet<string>;
 }
 
 export interface ObjectsStageDeps {
@@ -653,6 +655,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     toast: deps.toast,
     placing: placingAt,
     linePosts: content.linePosts,
+    wallCover: content.wallCover,
     keys: variantKeys,
     took(taken) {
       const entry = takenEntry(taken);

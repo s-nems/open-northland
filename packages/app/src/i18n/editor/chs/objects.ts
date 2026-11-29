@@ -677,6 +677,7 @@ export const objects = {
     deselects: '取消选中',
     removes: '移除选中的',
     adds: '加入或移出',
+    selectsRun: 'double-click: selects the whole palisade run',
     copies: '复制',
     pastes: '粘贴',
     endsPaste: '结束粘贴',

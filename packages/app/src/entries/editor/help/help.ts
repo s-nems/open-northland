@@ -169,6 +169,7 @@ function shortcutGroups(words: EditorMessages, clean: string): readonly Shortcut
       rows: [
         scoped(inputs.drag, does.frame, 'terrain', 'objects'),
         scoped(plus(SHIFT, inputs.click), does.addRemove, 'objects'),
+        scoped(inputs.doubleClick, does.selectRun, 'objects'),
         scoped(ctrl(SELECTION_LETTERS.all), does.all, 'terrain', 'objects'),
         scoped(
           both(ctrl(SELECTION_LETTERS.copy), ctrl(SELECTION_LETTERS.cut), ctrl(SELECTION_LETTERS.paste)),

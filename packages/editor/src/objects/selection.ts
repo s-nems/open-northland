@@ -1,4 +1,9 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import {
+  HALF_CELLS_PER_CELL,
+  HEX_EDGE_COUNT,
+  hexEdgeNeighbourX,
+  hexEdgeNeighbourY,
+} from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import {
   type MapScopeModel,
@@ -9,6 +14,7 @@ import {
   stepsOfNode,
 } from '../model/index.js';
 import { shownUnits } from './census.js';
+import type { LandscapeKind } from './landscape.js';
 import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -85,6 +91,42 @@ export function heldObjects(scope: MapScopeModel, set: ObjectSet): ObjectSet {
   const same =
     nodes.size === set.nodes.size && shoals.size === set.shoals.size && units.size === set.units.size;
   return same ? set : { nodes, shoals, units };
+}
+
+/**
+ * The run of wall the wall or gate on `node` stands in, as a selection: that node and each node joined to
+ * it through neighbouring nodes that hold a wall or gate, a kind `kinds` lets have an owner, of the same
+ * owner. Nothing where `node` holds no wall or gate. Its cost is the run.
+ */
+export function wallRun(
+  scope: MapScopeModel,
+  node: number,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+): ObjectSet {
+  const { terrain } = scope;
+  const { objectType, objectOwner } = terrain.lanes;
+  const width = terrain.width * HALF_CELLS_PER_CELL;
+  const height = terrain.height * HALF_CELLS_PER_CELL;
+  const wallAt = (at: number): boolean =>
+    kinds.get(terrain.names.objects[objectType[at] ?? NO_OBJECT] ?? '')?.ownable === true;
+  if (!wallAt(node)) return NO_OBJECTS;
+  const owner = objectOwner[node] ?? NO_OWNER;
+  const nodes = new Set([node]);
+  const open = [node];
+  for (let at = open.pop(); at !== undefined; at = open.pop()) {
+    const hx = at % width;
+    const hy = (at - hx) / width;
+    for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+      const x = hexEdgeNeighbourX(hx, hy, edge);
+      const y = hexEdgeNeighbourY(hy, edge);
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      const next = y * width + x;
+      if (nodes.has(next) || !wallAt(next) || (objectOwner[next] ?? NO_OWNER) !== owner) continue;
+      nodes.add(next);
+      open.push(next);
+    }
+  }
+  return { nodes, shoals: new Set(), units: new Set() };
 }
 
 /** A landscape object of a copy: its kind by name, its level and its owning seat, null for none. */

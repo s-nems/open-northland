@@ -4,6 +4,7 @@ import { commitDocumentEdit, type History } from '@open-northland/editor/history
 import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type FreeNodes,
+  type GroundCover,
   type HerdRefusal,
   herdNodes,
   herdRefusal,
@@ -12,6 +13,7 @@ import {
   landscapeRefusal,
   landscapeRefusals,
   type NewOwnedUnit,
+  NO_COVER,
   placeAnimals,
   placeLandscapeObject,
   placeLandscapeObjects,
@@ -104,6 +106,8 @@ export interface PlaceToolDeps {
   readonly placing: (at: Tile | null) => Placing;
   /** The landscape graphics the game builds as a line, one post a node, which a drag lays as a run. */
   readonly linePosts: ReadonlySet<string>;
+  /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */
+  readonly wallCover: GroundCover;
   /** The keys of what the author chose besides the tool's own, as the variants'. */
   readonly keys: () => readonly ToolHint[];
   /** Alt + click took the object standing on a node. */
@@ -235,6 +239,9 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** The hint of what a drag of `entry` lays, null for a kind a drag lays nothing more of. */
   const dragKeyOf = (entry: CatalogueEntry): ToolHint | null =>
     isPerson(entry) ? squadKey : runsAsLine(entry) ? runKey : null;
+  /** What an object of `entry` stands over and takes off its node: a post the ground cover, as the game
+   *  clears it under a wall; anything else nothing. */
+  const coverOf = (entry: CatalogueEntry): GroundCover => (runsAsLine(entry) ? deps.wallCover : NO_COVER);
 
   /** The nodes the units stand on, read again once the script changed. */
   let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;
@@ -320,7 +327,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       return herdAt(at, placing.level).length === 0 ? unitRefusal('noRoom') : null;
     }
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
-    return landscapeText(at, landscapeRefusal(terrain, deps.grounds, entry.kind, place));
+    return landscapeText(at, landscapeRefusal(terrain, deps.grounds, entry.kind, place, coverOf(entry)));
   };
   /** The words of a landscape object's `refusal` on node `at`, naming what stands there, and where the
    *  node takes the object, what of a building, a unit or the road holds it; null where it places. */
@@ -332,7 +339,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         : formatMessage(words.refusals.takenBy, { thing: deps.labelOf(name) });
     }
     if (refusal !== null) return words.refusals[refusal];
-    switch (deps.free.takerAt(at.col, at.row)) {
+    // The refusal has read the object on the node already: what stands there now is cover it takes off.
+    switch (deps.free.takerAt(at.col, at.row, true)) {
       case 'building':
         return formatMessage(words.refusals.takenBy, { thing: map.buildingAt(at.col, at.row) ?? '' });
       case 'unit':
@@ -507,7 +515,15 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       minHy: at.row - RUN_MOST_STEPS,
       maxHy: at.row + RUN_MOST_STEPS,
     };
-    const refusals = landscapeRefusals(terrain, deps.grounds, entry.kind, reach, level, owner);
+    const refusals = landscapeRefusals(
+      terrain,
+      deps.grounds,
+      entry.kind,
+      reach,
+      level,
+      owner,
+      deps.wallCover,
+    );
     const refusal = (node: LineNode): string | null =>
       placing.refusal ?? landscapeText(node, refusals(node.col, node.row));
     const line = createLineTool({
@@ -605,6 +621,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         entry.kind,
         places,
         step,
+        deps.wallCover,
       );
     } finally {
       ownEdit = false;
@@ -690,7 +707,16 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     } as const;
     const place = { ...node, level, owner: placing.owner };
     return (
-      placeLandscapeObject(model, deps.history, scope.subMap, deps.grounds, entry.kind, place, step) === null
+      placeLandscapeObject(
+        model,
+        deps.history,
+        scope.subMap,
+        deps.grounds,
+        entry.kind,
+        place,
+        step,
+        coverOf(entry),
+      ) === null
     );
   };
   const place = (at: Tile): void => {

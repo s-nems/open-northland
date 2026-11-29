@@ -1,15 +1,19 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { openMapModel } from '../../src/model/index.js';
 import {
   copyFits,
   copyObjects,
   heldObjects,
+  landscapeKinds,
   MOST_SELECTED,
   NO_OBJECTS,
   type ObjectSet,
   shiftBetween,
   shiftedNode,
+  wallRun,
 } from '../../src/objects/index.js';
+import { WIDTH as MAP_WIDTH, openedFixture } from '../fixtures/map.js';
 import { copiedOf, everything, HEIGHT, opened, TREE, WIDTH } from '../fixtures/object-set.js';
 import { openGround } from '../support/ground.js';
 
@@ -68,5 +72,42 @@ describe('a selection', () => {
     const most = copyObjects(model.main, trees(MOST_SELECTED));
     expect(typeof most === 'string' ? most : most.landscape.length).toBe(MOST_SELECTED);
     expect(copyObjects(model.main, trees(PAST_SPREAD))).toBe('tooMany');
+  });
+});
+
+describe('a wall run', () => {
+  it('joins the walls and gates of one owner through neighbouring nodes, and nothing else', () => {
+    const model = openMapModel(openedFixture().map);
+    const kinds = landscapeKinds({
+      goods: [],
+      landscape: [
+        { typeId: 4, id: 'tree', maxValency: 5, allowedOnLand: true },
+        { typeId: 82, id: 'wall', maxValency: 100, allowedOnLand: true, playerIdAllowed: true },
+      ],
+      landscapeGfx: [
+        { editName: 'tree 01', logicType: 4, maxValency: 3, frames: [0] },
+        { editName: 'wall 01', logicType: 82, maxValency: 100, frames: [0] },
+      ],
+    });
+    // Row 3 runs from node 18; the fixture's wall of seat 1 stands on node 20.
+    const row = MAP_WIDTH * HALF_CELLS_PER_CELL * 3;
+    const edit = model.editTerrain(null);
+    const wall = edit.nameIndex('objects', 'wall 01');
+    const owners: readonly [number, number][] = [
+      [row, 1],
+      [row + 1, 1],
+      [row + 3, 0],
+      [row + 5, 1],
+    ];
+    for (const [node, owner] of owners) {
+      edit.set('objectType', node, wall);
+      edit.set('objectLevel', node, 100);
+      edit.set('objectOwner', node, owner);
+    }
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    expect(wallRun(model.main, row + 2, kinds).nodes).toEqual(new Set([row, row + 1, row + 2]));
+    expect(wallRun(model.main, row + 3, kinds).nodes).toEqual(new Set([row + 3]));
+    // The tree on node 2 is no wall.
+    expect(wallRun(model.main, 2, kinds)).toBe(NO_OBJECTS);
   });
 });
