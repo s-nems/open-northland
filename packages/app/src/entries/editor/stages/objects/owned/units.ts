@@ -74,8 +74,8 @@ export interface OwnedUnitsDeps {
 }
 
 /** The catalogue's kinds of the units a seat owns: of each playable people the buildings it raises, the
- *  trades it may take up, the life stages and its heroes, and the vehicles; the wonders, the monsters and
- *  the signpost. */
+ *  soldier classes and the other trades it may take up, the life stages and its heroes, and the vehicles;
+ *  the wonders, the monsters and the signpost. A soldier class is a trade whose people fight by it. */
 export function ownedCatalogue(
   choices: PlayerChoices,
   content: OwnedUnitsDeps['content'],
@@ -98,6 +98,18 @@ export function ownedCatalogue(
         ? formatMessage(words.stageSex[systems.isFemaleJobId(slug) ? 'female' : 'male'], { name })
         : name,
   }));
+  const soldier = (slug: string): boolean => choices.equipment.wearer(slug) === 'fighter';
+  /** The soldier classes, or the other trades, each people may take up. */
+  const tradesOf = (soldiers: boolean): PeopleKind[] =>
+    choices.tribes.flatMap((tribe) => {
+      const own = new Set(choices.bansOf(tribe.slug).job.map((job) => job.slug));
+      return choices.people
+        .filter(
+          ({ slug }) =>
+            !stages.has(slug) && soldier(slug) === soldiers && (own.has(slug) || !trades.has(slug)),
+        )
+        .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug }));
+    });
   const ofEvery = (rows: readonly NamedSlug[]): PeopleKind[] =>
     choices.tribes.flatMap((tribe) => rows.map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })));
   const kinds: OwnedKinds = {
@@ -108,12 +120,8 @@ export function ownedCatalogue(
         .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
     ),
     wonders: choices.wonders,
-    people: choices.tribes.flatMap((tribe) => {
-      const own = new Set(choices.bansOf(tribe.slug).job.map((job) => job.slug));
-      return choices.people
-        .filter(({ slug }) => !stages.has(slug) && (own.has(slug) || !trades.has(slug)))
-        .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug }));
-    }),
+    soldiers: tradesOf(true),
+    people: tradesOf(false),
     stages: ofEvery(lifeStages),
     heroes: choices.tribes.flatMap((tribe) =>
       choices.heroesOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),

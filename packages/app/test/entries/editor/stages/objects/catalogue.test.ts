@@ -184,6 +184,7 @@ const WORDS = {
     decor: 'Ozdoby',
     rest: 'Pozostałe',
   },
+  soldiers: 'Żołnierze',
   heroes: 'Bohaterowie',
   stages: 'Dzieci i dorośli bez zawodu',
   monsters: 'Potwory',
@@ -358,6 +359,7 @@ describe('the objects catalogue', () => {
           { slug: 'home', name: 'Dom', tribe: 'frank' },
         ],
         wonders: [{ slug: 'wonder_pyramid_of_gizeh', name: 'Piramida', tribe: 'weresnake' }],
+        soldiers: [{ slug: 'soldier_sword_short', name: 'Miecznik', tribe: 'viking' }],
         people: [{ slug: 'smith', name: 'Kowal', tribe: 'viking' }],
         stages: [
           { slug: 'baby_female', name: 'Niemowlę (dziewczynka)', tribe: 'viking' },
@@ -379,6 +381,8 @@ describe('the objects catalogue', () => {
     expect(vikings.map((entry) => [entry.label, categoryOf(entry), entry.group, entry.tribe])).toEqual([
       ['Dom', 'buildings', null, 'viking'],
       ['Piramida', 'buildings', 'wonder', 'weresnake'],
+      // The soldiers lead „Ludzie”.
+      ['Miecznik', 'people', 'soldier', 'viking'],
       // The life stages stand by age, not by name.
       ['Niemowlę (dziewczynka)', 'people', 'stage', 'viking'],
       ['Kobieta', 'people', 'stage', 'viking'],
@@ -395,6 +399,7 @@ describe('the objects catalogue', () => {
       'Bjarni',
       'Sigurd',
     ]);
+    expect(searchCatalogue(vikings, 'żołnierze').byCategory.map((entry) => entry.label)).toEqual(['Miecznik']);
     expect(searchCatalogue(vikings, 'potwory').byCategory.map((entry) => entry.label)).toEqual(['Wężołak']);
     // The Franks' switch shows their house, the wonder, both heroes, the monster and the signpost.
     expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.label)).toEqual([

@@ -99,9 +99,9 @@ export interface ShoalEntry {
 export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as const;
 export type OwnedKind = (typeof OWNED_KINDS)[number];
 
-/** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a life stage
- *  without a trade, a hero, a monster or a wonder. */
-export type OwnedGroup = 'stage' | 'hero' | 'monster' | 'wonder';
+/** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a soldier
+ *  class, a life stage without a trade, a hero, a monster or a wonder. */
+export type OwnedGroup = 'soldier' | 'stage' | 'hero' | 'monster' | 'wonder';
 
 /** The groups whose kinds show whatever people the nation switch stands on: a hero, a monster and a
  *  wonder stand for any player as the kind of their own people, as the shipped maps place them. */
@@ -211,6 +211,7 @@ export interface CatalogueWords {
   /** The headings of „Inne”'s parts, which search finds a part's kinds by too. */
   readonly groups: Readonly<Record<OtherGroup, string>>;
   /** The headings of the parts of „Budynki” and „Ludzie”, which search finds their kinds by too. */
+  readonly soldiers: string;
   readonly heroes: string;
   readonly stages: string;
   readonly monsters: string;
@@ -432,7 +433,9 @@ export interface OwnedKinds {
   readonly buildings: readonly PeopleKind[];
   /** The wonders, which „Budynki” lists apart. */
   readonly wonders: readonly PeopleKind[];
-  /** The trades of each people. */
+  /** The soldier classes of each people, which „Ludzie” lists first and apart. */
+  readonly soldiers: readonly PeopleKind[];
+  /** The other trades of each people. */
   readonly people: readonly PeopleKind[];
   /** The life stages of each people, youngest first, which „Ludzie” lists apart in that order. */
   readonly stages: readonly PeopleKind[];
@@ -458,8 +461,8 @@ export const ofNation = (entry: CatalogueEntry, nation: string): boolean =>
   (entry.group !== null && EVERY_NATION.has(entry.group));
 
 /**
- * The kinds of the units a seat owns: the buildings each playable people raises and the wonders, the trades
- * and life stages of each people, the heroes of each and the monsters, the vehicles of each people, and the
+ * The kinds of the units a seat owns: the buildings each playable people raises and the wonders, the soldier
+ * classes, the other trades and the life stages of each people, the heroes of each and the monsters, the vehicles of each people, and the
  * signpost, by the game's name and ordered by it within its kind, the life stages by age; search finds them
  * by that name, their slug and their category's and part's words.
  */
@@ -470,6 +473,7 @@ export function ownedEntries(
 ): readonly OwnedEntry[] {
   const compare = compareLabels(locale);
   const headings: Readonly<Record<OwnedGroup, string>> = {
+    soldier: words.soldiers,
     stage: words.stages,
     hero: words.heroes,
     monster: words.monsters,
@@ -500,6 +504,7 @@ export function ownedEntries(
   return [
     ...entriesOf('building', kinds.buildings),
     ...entriesOf('building', kinds.wonders, 'wonder'),
+    ...entriesOf('person', kinds.soldiers, 'soldier'),
     ...entriesOf('person', kinds.stages, 'stage'),
     ...entriesOf('person', kinds.people),
     ...entriesOf('person', kinds.heroes, 'hero'),

@@ -44,6 +44,11 @@ export interface KindPictures {
 /** The part of „Budynki” and „Ludzie” `entry` shows under; null for a people's own kinds. */
 const groupOf = (entry: CatalogueEntry): OwnedGroup | null => (entry.thing === 'owned' ? entry.group : null);
 
+/** The parts whose kinds stand for any player, which a tooltip of their own says. */
+type TippedGroup = keyof EditorMessages['objects']['groupTips'];
+const tipped = (group: OwnedGroup | null): group is TippedGroup =>
+  group === 'hero' || group === 'monster' || group === 'wonder';
+
 /** What „Postaw” places: one kind of the content, or a preset's mix of kinds. */
 export type PlaceChoice = CatalogueEntry | PresetEntry;
 
@@ -55,7 +60,7 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets
  * under „Mieszanki” before its single kinds, „Inne” under its headings, „Budynki” with the wonders apart,
- * „Ludzie” in its parts: the life stages, the trades, the heroes of the people `nation` names and of the
+ * „Ludzie” in its parts: the soldiers, the life stages, the other trades, the heroes of the people `nation` names and of the
  * others, and the monsters; what an author rarely places last under „Etapy i znaczniki”; each
  * tile's look. A chip leads to the first entry that keeps the way
  * of placing `brushing` says: a preset while the brush is chosen, else a single kind.
@@ -91,6 +96,7 @@ export function placePickerKinds(
         const heroes = part('hero');
         const own = (entry: CatalogueEntry) => entry.thing === 'owned' && entry.tribe === nation();
         return [
+          { heading: words.soldiers, entries: part('soldier') },
           { heading: words.stages, entries: part('stage') },
           { heading: words.trades, entries: part(null) },
           { heading: words.heroes, entries: heroes.filter(own) },
@@ -134,7 +140,7 @@ export function kindTileLook(
   return {
     label: (entry) => entry.label,
     tip(entry) {
-      if (entry.thing === 'owned' && entry.group !== null && entry.group !== 'stage')
+      if (entry.thing === 'owned' && tipped(entry.group))
         return formatMessage(words.groupTips[entry.group], { name: entry.label, people: entry.people });
       let tip =
         entry.thing === 'landscape'
