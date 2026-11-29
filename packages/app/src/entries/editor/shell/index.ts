@@ -541,20 +541,20 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text, actions) => toasts.show(text, actions),
     undo: () => travel('undo'),
     openStage: (next) => openStage(next),
-    openPage(page, back) {
+    openPage(page, trail, back) {
       openStage('texts');
       texts.openPage(deps.scope.subMap, page);
-      trailBack('rules', words.rules.slots.newPage, back);
+      trailBack('rules', trail, back);
     },
     openPlan(use, back) {
       openStage('players');
       players.openPlan(use.seat, use.path);
       trailBack('rules', words.players.plan.trail, back);
     },
-    openText(text, back) {
+    openText(text, trail, back) {
       openStage('texts');
       texts.openText(deps.scope.subMap, text);
-      trailBack('rules', words.rules.opened.objectives, back);
+      trailBack('rules', trail, back);
     },
     scale: () => root.currentScale(),
     sounds,

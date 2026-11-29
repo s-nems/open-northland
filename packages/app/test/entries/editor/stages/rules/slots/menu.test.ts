@@ -205,6 +205,42 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ page: 'pg1' });
   });
 
+  it('opens the page a slot names from its first entry and from the button beside it, trailing back', async () => {
+    const { opens, travels } = await openRulesStage();
+    click(ruleRow(1));
+    click(control('actions:0:slot:page'));
+    const first = menu()?.querySelector('h3 + *');
+    expect(first?.textContent).toBe('Otwórz tę odprawę');
+    click(first as HTMLButtonElement);
+    expect([menu(), opens]).toEqual([null, ['texts:pg1']]);
+    expect(travels.map(({ trail }) => trail)).toEqual(['#1 „Odprawa”']);
+    travels[0]?.back();
+    expect(document.activeElement).toBe(control('actions:0:slot:page'));
+
+    const beside = control('actions:0:page:page');
+    expect(beside.getAttribute('aria-label')).toBe('Otwórz tę odprawę');
+    click(beside);
+    expect(opens).toEqual(['texts:pg1', 'texts:pg1']);
+    travels[1]?.back();
+    expect(document.activeElement).toBe(beside);
+  });
+
+  it('opens a text slot in Teksty i pliki after writing what the author typed', async () => {
+    const { model, opens, travels } = await openRulesStage();
+    click(ruleRow(2));
+    expect(document.querySelector('[data-focus="actions:0:page:text"]')).toBeNull();
+    click(control('actions:0:slot:text'));
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    if (field === null || field === undefined) throw new Error('no field');
+    field.value = 'Zapłać za most';
+    field.dispatchEvent(new Event('input'));
+    const toTexts = [...(menu()?.querySelectorAll('button') ?? [])].at(-1);
+    expect(toTexts?.textContent).toBe('Przetłumacz w Tekstach');
+    click(toTexts as HTMLButtonElement);
+    expect(model.main.strings.texts.t1).toEqual({ pol: 'Zapłać za most' });
+    expect([menu(), opens, travels.map(({ trail }) => trail)]).toEqual([null, ['text:t1'], ['#2']]);
+  });
+
   it('makes no page and writes no slot text once the map has no text id left, saying so', async () => {
     const { model, toasts, opens } = await openRulesStage(
       withActions({ op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 1, text: null }),

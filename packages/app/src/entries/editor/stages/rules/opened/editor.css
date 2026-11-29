@@ -202,10 +202,32 @@
   border-radius: 50%;
   background: var(--editor-seat, #999);
 }
+/* The button beside a slot naming a briefing page, which opens the page: a quiet arrow at the slot's
+   height. Editor design value. */
+.on-hud .editor-slot-go {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 2px 0 0;
+  border: 1px solid #fff3;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.on-hud .editor-slot-go:hover {
+  background: #fff2;
+  color: var(--text-hi);
+}
+.on-hud .editor-slot-go .on-glyph {
+  width: 14px;
+  height: 14px;
+}
 /* A slot or a chip stands among the sentence's words: its ring's light line runs inside its edge and its
    dark line keeps within the space beside it, so the ring covers no letter of the words around it.
    Editor design value. */
-.on-hud.editor :is(.editor-slot, .editor-option):focus-visible {
+.on-hud.editor :is(.editor-slot, .editor-slot-go, .editor-option):focus-visible {
   box-shadow:
     inset 0 0 0 var(--editor-focus-ring-width) var(--editor-focus-ring),
     0 0 0 3px var(--deep);

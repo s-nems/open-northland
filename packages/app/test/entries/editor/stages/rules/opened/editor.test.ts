@@ -132,7 +132,8 @@ describe('the opened rule', () => {
     expect(document.activeElement).toBe(control('actions:1:remove'));
     expect(pressOnFocus('ArrowUp')).toBe(true);
     expect(pressOnFocus('ArrowLeft')).toBe(true);
-    expect(document.activeElement).toBe(control('actions:0:down'));
+    // The first line holds one control more, the button beside its page slot, so the column lands earlier.
+    expect(document.activeElement).toBe(control('actions:0:up'));
   });
 
   it('names the empty slots it needs filled, each a link to its slot', async () => {

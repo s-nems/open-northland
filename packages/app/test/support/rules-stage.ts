@@ -166,6 +166,8 @@ export interface OpenedStage {
   /** Every stage the Rules stage asked to open, a briefing page as `texts:<page>` and a text's row as
    *  `text:<id>`. */
   readonly opens: string[];
+  /** The trail each page or text opened in Teksty i pliki leaves, and the way back it gives the keyboard. */
+  readonly travels: { readonly trail: string; readonly back: () => void }[];
   readonly map: FakeMap;
   /** The player of the game's sounds over the content's sound choices. */
   readonly sounds: GameSoundPlayer;
@@ -190,6 +192,7 @@ export async function openRulesStage(
   const history = createHistory();
   const toasts: string[] = [];
   const opens: string[] = [];
+  const travels: OpenedStage['travels'] = [];
   const map = fakeMap();
   const sounds = testSoundPlayer(choices.sounds);
   const trails: OpenedStage['trails'] = [];
@@ -207,9 +210,15 @@ export async function openRulesStage(
     toast: (text) => toasts.push(text),
     undo: () => history.undo(),
     openStage: (next) => opens.push(next),
-    openPage: (page) => opens.push(`texts:${page}`),
+    openPage(page, trail, back) {
+      opens.push(`texts:${page}`);
+      travels.push({ trail, back });
+    },
     openPlan: (use) => opens.push(`plan:${use.seat}`),
-    openText: (text) => opens.push(`text:${text}`),
+    openText(text, trail, back) {
+      opens.push(`text:${text}`);
+      travels.push({ trail, back });
+    },
     map,
     sounds,
     subMaps: document.createElement('div'),
@@ -225,7 +234,7 @@ export async function openRulesStage(
   });
   document.body.append(stage.element);
   stage.showProblems([]);
-  return { words, model, history, stage, toasts, opens, map, sounds, trails };
+  return { words, model, history, stage, toasts, opens, travels, map, sounds, trails };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];

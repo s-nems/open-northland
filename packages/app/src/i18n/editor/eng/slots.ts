@@ -36,6 +36,7 @@ export const slots = {
   nameLabel: 'Name, by which you find it in the rules',
   cancel: 'Cancel',
   newPage: 'New briefing page',
+  openPage: 'Open this briefing page',
   goToRule: 'Go to this rule',
   doneAtStart: {
     noConditions: 'it has no conditions: the game counts it as met at once',

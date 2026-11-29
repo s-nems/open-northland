@@ -37,6 +37,7 @@ export const slots = {
   nameLabel: '在規則中用來找到它的名稱',
   cancel: '取消',
   newPage: '新建簡報頁',
+  openPage: 'Open this briefing page',
   goToRule: '轉到這條規則',
   doneAtStart: {
     noConditions: '它沒有條件：遊戲會立即視為已滿足',

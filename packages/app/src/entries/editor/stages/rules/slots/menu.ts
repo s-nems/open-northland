@@ -22,7 +22,7 @@ import {
 } from '@open-northland/editor/rules';
 import { startLoops } from '@open-northland/editor/sub-maps';
 import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
-import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
@@ -41,7 +41,7 @@ import { type ChoiceEntry, choiceList } from './choice-list.js';
 import type { Pending, SlotEditing, SlotTarget } from './editing.js';
 import { type SlotChoice, slotChoices } from './entries.js';
 import { maskChecklist, typedText, wordRow } from './inputs.js';
-import { createSlotMakers } from './makers.js';
+import { createSlotMakers, wide } from './makers.js';
 import { typedPart } from './typed.js';
 import './slots.css';
 
@@ -67,9 +67,12 @@ export interface SlotMenuDeps {
   /** Open rule `id`, in the list too. */
   readonly select: (id: RuleId) => void;
   readonly openStage: (stage: StageId) => void;
-  /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
-   *  keyboard back. */
-  readonly openPage: (page: PageId, back: () => void) => void;
+  /** Open briefing page `page` in Teksty i pliki, leaving the trail `trail` back here, where `back`
+   *  gives the keyboard back. */
+  readonly openPage: (page: PageId, trail: string, back: () => void) => void;
+  /** Open text `text`'s row in Teksty i pliki, leaving the trail `trail` back here, where `back` gives
+   *  the keyboard back. */
+  readonly openText: (text: TextId, trail: string, back: () => void) => void;
   /** Open tribute `id`'s form. */
   readonly openTribute: (id: TributeId) => void;
   /** Open place or group `id` in its tab. */
@@ -88,6 +91,8 @@ export interface SlotMenuDeps {
 /** The popovers of the opened rule's slots, one open at a time. */
 export interface SlotMenus {
   open(target: SlotTarget): void;
+  /** Open the briefing page the target's slot names in Teksty i pliki, as its popover's first entry. */
+  follow(target: SlotTarget): void;
   /** Close a slot's popover, as when another rule opens. */
   close(): void;
   /** The popover or dialog of a slot while one is open, which takes the keys. */
@@ -280,7 +285,8 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     return played === null ? [list] : [list, failed];
   };
 
-  /** What the popover holds for a slot of kind `pick`: its list, its typed value, its words. */
+  /** What the popover holds for a slot of kind `pick`: the way to the page it names, its list, its
+   *  typed value, its words. */
   function content(editing: SlotEditing, pick: SlotPick): HTMLElement[] {
     const { slot, value, target } = editing;
     // The sub-maps' starts are read once a list, whatever the number of sub-maps it offers.
@@ -307,6 +313,8 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       words: words.rules,
     };
     const parts: HTMLElement[] = [];
+    const follow = makers.follow(editing, pick);
+    if (follow !== null) parts.push(wide(slots.openPage, follow, true));
     const entries = slotChoices(pick, source, slot);
     if (entries !== null) parts.push(...listOf(editing, entries, pick));
     const typed = typedPart(deps, editing, pick);
@@ -345,6 +353,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         const line = element('p', 'editor-note');
         write(line, slots.textNote);
         parts.push(text.element, shared.element, refused.element, line);
+        if (named !== null) parts.push(wide(words.rules.opened.writeInTexts, () => toTexts(editing)));
         break;
       }
       case 'stance':
@@ -399,19 +408,37 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     }
     parts.push(...makers.parts(editing, pick));
     if (target.optional?.shown === true) {
-      const leave = button('on-button editor-slot-menu__wide');
-      write(leave, slots.leaveOut);
-      leave.addEventListener('click', () =>
-        edit(target, (now) =>
-          setLine(scope.script, target.rule, target.index, restingSlot(now, target.field, names)),
+      parts.push(
+        wide(slots.leaveOut, () =>
+          edit(target, (now) =>
+            setLine(scope.script, target.rule, target.index, restingSlot(now, target.field, names)),
+          ),
         ),
       );
-      parts.push(leave);
     }
     return parts;
   }
 
+  /** Open the text slot's text in Teksty i pliki, where its translations are written; the text typed into
+   *  the popover is written first, as leaving it writes it, and a text it refuses keeps it open. */
+  function toTexts({ target, leaveFor }: SlotEditing): void {
+    if (!left()) return;
+    const now = found(target);
+    const text = now === null ? null : storedIn(now.line, target.field);
+    leaveFor(() => {
+      if (typeof text === 'string') deps.openText(text as TextId, reading.title(target.rule), target.refocus);
+      else target.refocus();
+    });
+  }
+
   return {
+    follow(target) {
+      // A value typed into another slot's popover is taken as leaving it takes it; one it refuses keeps
+      // that popover open, the author still there.
+      if (popover?.open === true && !left()) return;
+      const slot = found(target);
+      if (slot !== null) makers.follow(editingOf(target, slot), slotPick(slot, target.field))?.();
+    },
     open(target) {
       closeMenu();
       const slot = found(target);

@@ -80,10 +80,12 @@ export interface RuleColumnDeps {
   readonly switchedOnByOthers: (id: RuleId) => boolean;
   /** Open another stage of the editor. */
   readonly openStage: (stage: StageId) => void;
-  /** Open briefing page `page` in Teksty i pliki, with the trail back to the slot `back` refocuses. */
-  readonly openPage: (page: PageId, back: () => void) => void;
-  /** Open text `text`'s row in Teksty i pliki, with the trail back to the control `back` refocuses. */
-  readonly openText: (text: TextId, back: () => void) => void;
+  /** Open briefing page `page` in Teksty i pliki, with the trail `trail` back to the slot `back`
+   *  refocuses. */
+  readonly openPage: (page: PageId, trail: string, back: () => void) => void;
+  /** Open text `text`'s row in Teksty i pliki, with the trail `trail` back to the control `back`
+   *  refocuses. */
+  readonly openText: (text: TextId, trail: string, back: () => void) => void;
   /** Open tribute `id`'s form, made from a slot whose line waits for it or withdraws it. */
   readonly openTribute: (id: TributeId) => void;
   /** Open place or group `id` in its tab. */
@@ -151,6 +153,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     select: deps.select,
     openStage: deps.openStage,
     openPage: deps.openPage,
+    openText: deps.openText,
     openTribute: deps.openTribute,
     openThing: deps.openThing,
     toast: deps.toast,
@@ -176,6 +179,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     delete: deps.delete,
     pick: (id, list) => openRulePicker(id, list, ''),
     openSlot: (target) => slots.open(target),
+    followSlot: (target) => slots.follow(target),
     switchedOnByOthers: deps.switchedOnByOthers,
     openText: deps.openText,
     openThing: deps.openThing,

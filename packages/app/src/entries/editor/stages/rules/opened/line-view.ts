@@ -64,6 +64,12 @@ export interface LineDeps {
   /** A seat's chip; undefined for a seat the roster lacks. */
   readonly seatChip: (seat: number) => SeatChip | undefined;
   readonly actions: LineActions;
+  /** The button beside a slot of {@link LineView.pages}, named `label`, which opens its page; a list
+   *  without it shows none. */
+  readonly followPage?: {
+    readonly label: string;
+    run(line: LineView, field: string, from: HTMLButtonElement): void;
+  };
 }
 
 /** Where a line stands among the lines of its list. */
@@ -147,7 +153,15 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
           setStyleVar(slot, '--editor-seat', chip.fill);
         }
         slot.addEventListener('click', () => actions.slot(view, part.field, slot, within, within !== null));
-        return slot;
+        const { followPage } = deps;
+        if (followPage === undefined || part.text === null || !view.pages.includes(part.field)) return slot;
+        const go = control('editor-slot-go', `page:${part.field}`, GLYPH.arrow);
+        go.setAttribute('aria-label', followPage.label);
+        setTip(go, followPage.label);
+        go.addEventListener('click', () => followPage.run(view, part.field, go));
+        const pair = document.createDocumentFragment();
+        pair.append(slot, go);
+        return pair;
       },
       hidden(part) {
         const chip = control('editor-option', `chip:${part.field}`);
@@ -239,7 +253,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, note, pause, shortcut, flips, unshown } = view;
+  const { list, index, sentence, names, note, pause, shortcut, flips, unshown, pages } = view;
   const remarks = view.remarks.map(({ text, go }) => [text, go !== undefined]);
   return JSON.stringify([
     list,
@@ -252,6 +266,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     shortcut,
     flips,
     unshown,
+    pages,
     remarks,
     seats,
   ]);

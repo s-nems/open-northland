@@ -22,7 +22,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
 import { HOME_ATTRIBUTE } from '../addons/fields.js';
 import { GAP } from '../reading.js';
-import { optionalLabel } from '../sentence-view.js';
+import { type OptionalPart, optionalLabel } from '../sentence-view.js';
 import type { SlotTarget } from '../slots/editing.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
@@ -50,6 +50,8 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly pick: (id: RuleId, list: LineList) => void;
   /** Open the popover of a slot. */
   readonly openSlot: (target: SlotTarget) => void;
+  /** Open the briefing page a slot names, as its popover's first entry does. */
+  readonly followSlot: (target: SlotTarget) => void;
 }
 
 export interface RuleEditor {
@@ -103,6 +105,32 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   const flash = (control: Element | null): void => lit.show(control?.closest<HTMLElement>(ROWS) ?? null);
 
   // ---------- „Warunki” and „Skutki” ----------
+  /** Slot `field` of `line` opened from `anchor`, the keyboard given back to the first of `keys` the
+   *  rule shows; undefined once the line went. */
+  const targetOf = (
+    line: LineView,
+    field: string,
+    anchor: HTMLButtonElement,
+    within: OptionalPart | null,
+    shown: boolean,
+    keys: readonly string[],
+  ): SlotTarget | undefined => {
+    const id = drawn?.id;
+    const held = current()?.[line.list][line.index];
+    if (id === undefined || held === undefined) return undefined;
+    return {
+      rule: id,
+      list: line.list,
+      index: line.index,
+      op: held.op,
+      field,
+      anchor,
+      host: root,
+      optional: within === null ? null : { label: optionalLabel(within), shown },
+      noun: slotNoun(opened, field, within),
+      refocus: () => keys.some(focusKey),
+    };
+  };
   const lineActions: LineActions = {
     remove(line) {
       const id = drawn?.id;
@@ -127,26 +155,12 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       if (id !== undefined) deps.commit(setShortcut(deps.script(), id, line.index, on));
     },
     slot(line, field, anchor, within, shown) {
-      const id = drawn?.id;
-      if (id === undefined) return;
       const keys = [
         lineKey(line.list, line.index, `slot:${field}`),
         lineKey(line.list, line.index, `chip:${field}`),
       ];
-      const held = current()?.[line.list][line.index];
-      if (held === undefined) return;
-      deps.openSlot({
-        rule: id,
-        list: line.list,
-        index: line.index,
-        op: held.op,
-        field,
-        anchor,
-        host: root,
-        optional: within === null ? null : { label: optionalLabel(within), shown },
-        noun: slotNoun(opened, field, within),
-        refocus: () => keys.some(focusKey),
-      });
+      const target = targetOf(line, field, anchor, within, shown, keys);
+      if (target !== undefined) deps.openSlot(target);
     },
     flip(line, field) {
       const rule = current();
@@ -170,6 +184,18 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     moves: MOVING_LISTS,
     seatChip: reading.names.seatChip,
     actions: lineActions,
+    followPage: {
+      label: words.rules.slots.openPage,
+      run(line: LineView, field: string, from: HTMLButtonElement) {
+        // The way back gives the keyboard to the button, else to the slot beside it.
+        const keys = [
+          lineKey(line.list, line.index, `page:${field}`),
+          lineKey(line.list, line.index, `slot:${field}`),
+        ];
+        const target = targetOf(line, field, from, null, false, keys);
+        if (target !== undefined) deps.followSlot(target);
+      },
+    },
   };
   const addButton = (list: LineList, text: string): HTMLButtonElement => {
     const control = button('on-button', GLYPH.plus);

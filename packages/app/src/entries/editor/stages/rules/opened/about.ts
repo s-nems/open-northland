@@ -44,7 +44,7 @@ export interface AboutDeps {
   readonly select: (id: RuleId) => void;
   /** Open text `text`'s row in Teksty i pliki, where its other languages are written; `back` gives the
    *  keyboard back here. */
-  readonly openText: (text: TextId, back: () => void) => void;
+  readonly openText: (text: TextId, trail: string, back: () => void) => void;
   /** Open place or group `id` in its tab. */
   readonly openThing: (id: string) => void;
 }
@@ -156,7 +156,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   write(toTexts, opened.writeInTexts);
   toTexts.addEventListener('click', () => {
     const shown = current()?.goalText;
-    if (shown !== undefined) deps.openText(shown, () => toTexts.focus());
+    if (shown !== undefined) deps.openText(shown, opened.objectives, () => toTexts.focus());
   });
   const translations = element('p', 'editor-note editor-rule__translate');
   const others = element('span', '');

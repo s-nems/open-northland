@@ -1,4 +1,4 @@
-import type { Group, RuleId, ScriptDocument, TributeId } from '@open-northland/data/map-format';
+import type { Group, PageId, RuleId, ScriptDocument, TributeId } from '@open-northland/data/map-format';
 import { freeLabel } from '@open-northland/editor/model';
 import {
   addGroup,
@@ -40,11 +40,15 @@ const BUILDS_TRIBUTE: ReadonlySet<string> = new Set(['CreateTribute', 'AddTribut
  *  the map, or opens the stage or rule that holds it. */
 export interface SlotMakers {
   parts(editing: SlotEditing, pick: SlotPick): HTMLElement[];
+  /** Open the briefing page the filled slot names in Teksty i pliki; null where it names none the map
+   *  has. The popover's first entry and the line's button beside the slot take it. */
+  follow(editing: SlotEditing, pick: SlotPick): (() => void) | null;
   /** The dialog that names a new thing while it is open. */
   dialog(): { close(): void } | null;
 }
 
-const wide = (text: string, run: () => void, primary = false): HTMLButtonElement => {
+/** A button across the popover; `primary` marks the way the slot leads on first. */
+export const wide = (text: string, run: () => void, primary = false): HTMLButtonElement => {
   const control = button(`on-button${primary ? ' on-button--primary' : ''} editor-slot-menu__wide`);
   write(control, text);
   control.addEventListener('click', run);
@@ -136,6 +140,14 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     );
   const groupName = (group: { readonly label?: string | undefined; readonly number: number }): string =>
     group.label ?? formatMessage(slots.groupNumber, { number: group.number });
+
+  function follow({ value, target, leaveFor }: SlotEditing, pick: SlotPick): (() => void) | null {
+    if (pick.kind !== 'page' || typeof value !== 'string' || reading.names.page(value) === undefined)
+      return null;
+    // The trail back names the rule the page was opened from, as a page's way to a rule names the page.
+    const trail = reading.title(target.rule);
+    return () => leaveFor(() => deps.openPage(value as PageId, trail, target.refocus));
+  }
 
   function parts(editing: SlotEditing, pick: SlotPick): HTMLElement[] {
     const { value, target } = editing;
@@ -242,7 +254,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           if (made === null) {
             deps.toast(words.shell.noFreeId);
             target.refocus();
-          } else if (editing.putPage(made)) deps.openPage(made.page, target.refocus);
+          } else if (editing.putPage(made)) deps.openPage(made.page, slots.newPage, target.refocus);
         };
         return [wide(slots.newPage, () => editing.leaveFor(newPage))];
       }
@@ -257,5 +269,5 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     }
   }
 
-  return { parts, dialog: () => dialog };
+  return { parts, follow, dialog: () => dialog };
 }

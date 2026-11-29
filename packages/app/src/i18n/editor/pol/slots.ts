@@ -37,6 +37,7 @@ export const slots = {
   nameLabel: 'Nazwa, po której znajdziesz to w regułach',
   cancel: 'Anuluj',
   newPage: 'Nowa strona odprawy',
+  openPage: 'Otwórz tę odprawę',
   goToRule: 'Przejdź do tej reguły',
   doneAtStart: {
     noConditions: 'nie ma warunków: gra uzna ją za spełnioną od razu',

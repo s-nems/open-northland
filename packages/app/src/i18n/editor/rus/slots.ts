@@ -37,6 +37,7 @@ export const slots = {
   nameLabel: 'Название, по которому вы найдёте это в правилах',
   cancel: 'Отмена',
   newPage: 'Новая страница брифинга',
+  openPage: 'Open this briefing page',
   goToRule: 'Перейти к этому правилу',
   doneAtStart: {
     noConditions: 'у него нет условий: игра сразу считает его выполненным',

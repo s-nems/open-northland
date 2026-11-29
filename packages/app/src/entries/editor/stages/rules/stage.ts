@@ -112,15 +112,15 @@ export interface RulesStageDeps {
   readonly undo: () => void;
   /** Open another stage of the editor. */
   readonly openStage: (stage: StageId) => void;
-  /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
-   *  keyboard back. */
-  readonly openPage: (page: PageId, back: () => void) => void;
+  /** Open briefing page `page` in Teksty i pliki, leaving the trail `trail` back here, where `back`
+   *  gives the keyboard back. */
+  readonly openPage: (page: PageId, trail: string, back: () => void) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
-  /** Open text `text`'s row in Teksty i pliki, leaving the trail back here, where `back` gives the
-   *  keyboard back. */
-  readonly openText: (text: TextId, back: () => void) => void;
+  /** Open text `text`'s row in Teksty i pliki, leaving the trail `trail` back here, where `back` gives
+   *  the keyboard back. */
+  readonly openText: (text: TextId, trail: string, back: () => void) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** The map the stage draws its marks on and picks places from. */

@@ -53,6 +53,9 @@ export interface LineView {
   readonly unshown: readonly string[];
   /** Quiet lines under the sentence that say what it does beyond its words. */
   readonly remarks: readonly LineRemark[];
+  /** The fields of its filled slots that name a briefing page the map has, which opens from beside the
+   *  slot. */
+  readonly pages: readonly string[];
   /** The seat a slot of the line names, by its field; undefined for any other slot. */
   seat(field: string): number | undefined;
 }
@@ -123,6 +126,21 @@ function unshownOf(fields: readonly LineField[], sentence: Sentence): string[] {
     .map((field) => field.name);
 }
 
+/** The fields of `fields` that name a briefing page the map has in `line`. */
+function pagesOf(
+  line: GoalLine | ResultLine,
+  fields: readonly LineField[],
+  context: SentenceContext,
+): string[] {
+  return fields
+    .filter((field) => field.value === 'page')
+    .map((field) => field.name)
+    .filter((name) => {
+      const page = storedIn(line, name);
+      return typeof page === 'string' && context.names.page(page) !== undefined;
+    });
+}
+
 /** A flag reads on while it holds anything but false (`byFlag`). */
 export const flagOn = (line: GoalLine | ResultLine, field: string): boolean =>
   storedIn(line, field) !== false;
@@ -181,6 +199,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
           : flipsOf(line, GOAL_FIELDS[line.op], (flipped) => goalSentence(flipped, context, reading)),
       unshown: line.op === 'raw' ? [] : unshownOf(GOAL_FIELDS[line.op], sentence),
       remarks: [],
+      pages: line.op === 'raw' ? [] : pagesOf(line, GOAL_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'conditions', field),
     };
   });
@@ -208,6 +227,7 @@ export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
           : flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
       unshown: line.op === 'raw' ? [] : unshownOf(RESULT_FIELDS[line.op], sentence),
       remarks: [],
+      pages: line.op === 'raw' ? [] : pagesOf(line, RESULT_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'actions', field),
     };
   });

@@ -131,6 +131,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       shortcut: null,
       flips: flipsOf(row, read, context.vocabulary.plan.flags),
       unshown: grows && row.kind === 'onConditions' ? [combinedField(row.slots.length)] : [],
+      pages: [],
       remarks,
       seat: (field) => seatOf(row, field),
     };
@@ -175,6 +176,7 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading, links: PlanL
       shortcut: null,
       flips: flipsOf(task, read, context.vocabulary.plan.flags),
       unshown: [],
+      pages: [],
       remarks,
       seat: (field) => seatOf(task, field),
     };
