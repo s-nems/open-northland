@@ -722,6 +722,31 @@ export const objects = {
     level: 'Poziom',
     basics: 'Podstawy',
     traits: 'Cechy',
+    crew: {
+      title: 'Załoga',
+      vehicle: 'Wehikuł',
+      none: 'Nikt nie jest w załodze.',
+      seats: 'Zajęte miejsca: {count} z {most}.',
+      add: 'Dodaj…',
+      addTip: 'Potem kliknij na mapie człowieka, który ma być w załodze. Pierwszy z załogi dowodzi.',
+      banner: 'Kliknij człowieka do załogi: {vehicle}',
+      removeLabel: 'Usuń z załogi: {name}',
+      removeTip: 'Usuwa z załogi. Człowiek zostaje na mapie.',
+      inside: 'Zaczyna w środku',
+      insideTip:
+        'Od początku gry siedzi w wehikule i nie widać go na mapie. Wyłączone: stoi tam, gdzie go postawiono, i sam idzie do wehikułu.',
+      openVehicle: 'Zaznacza ten wehikuł.',
+      gone: 'Wehikułu nie ma już na mapie.',
+      ignored: 'Gra go nie posadzi: {reason}.',
+      refusals: {
+        notPerson: 'to nie człowiek',
+        notVehicle: 'to nie wehikuł',
+        noSeats: 'ten wehikuł nie ma załogi',
+        otherOwner: 'wehikuł należy do innego gracza',
+        job: 'ten wehikuł nie bierze tego zawodu',
+        full: 'załoga jest pełna',
+      },
+    },
     experience: {
       title: 'Doświadczenie',
       fight: 'Walka',
@@ -838,7 +863,6 @@ export const objects = {
     fromMapTip:
       'Mapa zapisała to przy jednostce, a żadne pole tu tego nie zmienia. Jednostka zabiera to przy przeniesieniu.',
     kept: {
-      crew: 'miejsce w załodze',
       behaviour: 'zachowanie',
     },
     links: {
@@ -929,6 +953,7 @@ export const objects = {
       remove: 'usunięcie: {kind}',
       link: 'dom lub praca: {kind}',
       addWorker: 'nowy pracownik: {kind}',
+      crew: 'załoga: {kind}',
       experience: 'doświadczenie: {kind}',
       cargo: 'ładunek: {kind}',
       gathers: 'zbierany towar: {kind}',

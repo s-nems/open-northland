@@ -889,3 +889,13 @@
   color: var(--text-hi);
   font-weight: 700;
 }
+/* One of a vehicle's crew: his line, and under it where he starts or why the game leaves him off. */
+.on-hud .editor-inspector__member {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.on-hud .editor-inspector__member + .editor-inspector__member {
+  padding-top: 4px;
+  border-top: 1px dashed var(--wood-lo);
+}

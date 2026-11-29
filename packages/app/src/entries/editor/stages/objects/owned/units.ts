@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { OwnedUnit } from '@open-northland/editor/objects';
@@ -15,6 +15,7 @@ import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
 import { behaviourRows, behavioursOn, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
+import { createCrew } from './crew.js';
 import { equipmentBlock, type Person, peopleHolder, takesGoods } from './equipment.js';
 import { ownedOn } from './hit.js';
 import { type OwnedNames, ownedNames } from './names.js';
@@ -58,6 +59,8 @@ export interface OwnedUnitsDeps {
   readonly folds: SectionFolds;
   /** The players a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
+  /** Select unit `id`, as a click on it would. */
+  readonly select: (id: UnitId) => void;
   /** The section „Skrypty” of a unit's properties. */
   readonly links: OwnedPropertiesDeps['links'];
   /** A unit's typed „Pozycja”, which moves it as a drag of it does. */
@@ -148,7 +151,10 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     });
     if (placed.length > 0) map.units.hold(placed);
   };
-  const peopleLinks = createPeopleLinks({ words: deps.words, scope, choices, names, placing, map, commit });
+  const links = createPeopleLinks({ words: deps.words, scope, choices, names, placing, map, commit });
+  const crew = createCrew({ words: deps.words, scope, choices, names, map, commit, select: deps.select });
+  // A crew's pick takes the map's click as a link's does.
+  const peopleLinks: PeopleLinks = { ...links, picking: () => links.picking() || crew.picking() };
   const picture = (image: HTMLImageElement, unit: OwnedUnit): boolean => {
     switch (unit.kind) {
       case 'building': {
@@ -173,6 +179,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     placing,
     goodIcons: deps.goodIcons,
     folds: deps.folds,
+    crew,
     picture,
     owners: deps.owners,
     houseLevels: content.houseLevels,

@@ -735,6 +735,31 @@ export const objects = {
     level: 'Stufe',
     basics: 'Basics',
     traits: 'Traits',
+    crew: {
+      title: 'Crew',
+      vehicle: 'Vehicle',
+      none: 'Nobody is on the crew.',
+      seats: 'Seats taken: {count} of {most}.',
+      add: 'Add…',
+      addTip: 'Then click on the map the person who is to join the crew. The first of the crew commands.',
+      banner: 'Click a person for the crew of: {vehicle}',
+      removeLabel: 'Remove from the crew: {name}',
+      removeTip: 'Takes the person off the crew. The person stays on the map.',
+      inside: 'Starts aboard',
+      insideTip:
+        'Sits in the vehicle from the start of the game and does not show on the map. Off: stands where placed and walks to the vehicle.',
+      openVehicle: 'Selects this vehicle.',
+      gone: 'The vehicle is no longer on the map.',
+      ignored: 'The game will not seat this person: {reason}.',
+      refusals: {
+        notPerson: 'that is not a person',
+        notVehicle: 'that is not a vehicle',
+        noSeats: 'this vehicle has no crew',
+        otherOwner: 'the vehicle is another player’s',
+        job: 'this vehicle does not take this trade',
+        full: 'the crew is full',
+      },
+    },
     experience: {
       title: 'Experience',
       fight: 'Fighting',
@@ -853,7 +878,6 @@ export const objects = {
     fromMapTip:
       'Die Karte hat das bei der Einheit gespeichert, und kein Eingabefeld hier ändert es. Die Einheit nimmt es beim Verschieben mit.',
     kept: {
-      crew: 'Platz in einer Besatzung',
       behaviour: 'Verhalten',
     },
     links: {
@@ -945,6 +969,7 @@ export const objects = {
       remove: 'Entfernen: {kind}',
       link: 'Zuhause oder Arbeit: {kind}',
       addWorker: 'Neuer Arbeiter: {kind}',
+      crew: 'crew: {kind}',
       experience: 'experience: {kind}',
       cargo: 'cargo: {kind}',
       gathers: 'gathered good: {kind}',

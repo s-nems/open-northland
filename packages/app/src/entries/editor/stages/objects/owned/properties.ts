@@ -24,6 +24,7 @@ import type { OwnerChoice } from '../options.js';
 import { basicsSection } from './basics.js';
 import { behaviourRows, behavioursOn, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
+import type { Crew } from './crew.js';
 import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
 import { experienceSection } from './experience.js';
 import type { OwnedNames } from './names.js';
@@ -34,7 +35,7 @@ import { cargoSection, offersSection, stockSection } from './storage.js';
 type Unit = ScriptDocument['units'][number];
 
 /** What a unit carries from the map that no field edits, in the order the line names it. */
-const KEPT_FIELDS = ['crew', 'behaviour'] as const;
+const KEPT_FIELDS = ['behaviour'] as const;
 type KeptField = (typeof KEPT_FIELDS)[number];
 
 /** The edits of a unit's properties, each an undo step of its own name. */
@@ -45,6 +46,7 @@ export type UnitStep =
   | 'stock'
   | 'offer'
   | 'cargo'
+  | 'crew'
   | 'gathers'
   | 'link'
   | 'addWorker'
@@ -76,6 +78,8 @@ export interface OwnedPropertiesDeps {
   readonly commit: (next: ScriptDocument, step: UnitStep, unit: OwnedUnit, placed?: readonly Unit[]) => void;
   /** The section „Skrypty” of `unit`. */
   readonly links: (unit: Unit) => SectionView;
+  /** A vehicle's crew and the vehicle a person crews. */
+  readonly crew: Pick<Crew, 'section'>;
   /** A building's people and a person's home and workplace. */
   readonly peopleLinks: Pick<PeopleLinks, 'section'>;
   /** Move `unit` to node `to` as a drag of it does, asking first where a rule's group holds it; why not
@@ -94,7 +98,6 @@ export interface OwnedProperties {
 /** The fields `unit` carries from the map that no control edits. */
 export function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
-    crew: unit.kind === 'person' && unit.crews !== undefined,
     // „Zachowanie” edits the bits it offers; the others stay the map's.
     behaviour: unit.kind === 'person' && ((unit.behaviour ?? 0) & ~OFFERED_BEHAVIOUR) !== 0,
   };
@@ -182,6 +185,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     behaviour,
     equipment,
     (unit) => deps.peopleLinks.section(unit, notes),
+    (unit) => deps.crew.section(unit, notes),
     stockSection(deps, notes),
     cargoSection(deps, notes),
     offersSection(deps, notes),

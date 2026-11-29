@@ -12,6 +12,15 @@ export {
 } from './census.js';
 export { type LeftOut, seatedOn } from './copies.js';
 export {
+  type CrewMember,
+  type CrewRefusal,
+  type CrewRules,
+  crewOf,
+  leaveCrew,
+  seatInCrew,
+  setCrewInside,
+} from './crew.js';
+export {
   type EquipmentHolds,
   type EquipmentPlace,
   equipmentOfJob,

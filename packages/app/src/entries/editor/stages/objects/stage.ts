@@ -489,6 +489,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     folds,
     owners: () => ownerChoices(scope, deps.map).filter((owner) => !owner.closed),
     links: (unit) => selectBlock.links(unit),
+    select: (id) => selectBlock.showThing({ kind: 'unit', id }),
     move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
   });
   const owned = ownedUnits.names;

@@ -7,7 +7,7 @@ import {
   type FootprintCell,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
-import type { BodyTakes, EquipmentHolds, LinkRules } from '@open-northland/editor/objects';
+import type { BodyTakes, CrewRules, EquipmentHolds, LinkRules } from '@open-northland/editor/objects';
 import {
   type BanKind,
   type BuildingGround,
@@ -101,6 +101,8 @@ export interface PlayerChoices {
   readonly experienceTracks: readonly ExperienceTrackChoice[];
   /** Whether trade `job` is a hero's, whom the game gives no experience from the map. */
   isHero(job: string): boolean;
+  /** Whom each vehicle type seats, as the game's attach gate does. */
+  readonly crewRules: CrewRules;
   /** Every good, by name. */
   readonly goods: readonly NamedSlug[];
   readonly equipment: EquipmentChoices;
@@ -178,6 +180,9 @@ const LIFE_STAGES: readonly number[] = [
   JOB_WOMAN,
   JOB_CIVILIST,
 ];
+
+/** The one seat a vehicle keeps for its commander. */
+const COMMANDER_SEATS = 1;
 
 const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], house: [], good: [] };
 /** The tribe type no people has, which a tribe the content lacks reads as. */
@@ -394,6 +399,22 @@ export function playerChoices(
       return [{ slug: track.id, job: job.id, jobName: names.content('job', job.id), goods }];
     }),
     isHero: (job) => systems.isHeroJobRow({ id: job }),
+    crewRules: {
+      vehicle(vehicle) {
+        const type = content.vehicles.find((row) => row.id === vehicle);
+        if (type === undefined || type.passengerJobs.length === 0) return undefined;
+        const admitted = new Set(type.passengerJobs);
+        return {
+          // Original behavior: the commander's seat stands beside the type's passenger seats.
+          seats: type.passengerSlots + COMMANDER_SEATS,
+          admits: (job) => {
+            const row = content.jobs.find((each) => each.id === job);
+            return row !== undefined && admitted.has(row.typeId);
+          },
+          boarded: systems.isShipVehicle(type),
+        };
+      },
+    },
     goods: named('good', content.goods),
     equipment: equipmentChoices(content, named('good', content.goods)),
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),

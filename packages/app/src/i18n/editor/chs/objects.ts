@@ -704,6 +704,31 @@ export const objects = {
     level: '等级',
     basics: 'Basics',
     traits: 'Traits',
+    crew: {
+      title: 'Crew',
+      vehicle: 'Vehicle',
+      none: 'Nobody is on the crew.',
+      seats: 'Seats taken: {count} of {most}.',
+      add: 'Add…',
+      addTip: 'Then click on the map the person who is to join the crew. The first of the crew commands.',
+      banner: 'Click a person for the crew of: {vehicle}',
+      removeLabel: 'Remove from the crew: {name}',
+      removeTip: 'Takes the person off the crew. The person stays on the map.',
+      inside: 'Starts aboard',
+      insideTip:
+        'Sits in the vehicle from the start of the game and does not show on the map. Off: stands where placed and walks to the vehicle.',
+      openVehicle: 'Selects this vehicle.',
+      gone: 'The vehicle is no longer on the map.',
+      ignored: 'The game will not seat this person: {reason}.',
+      refusals: {
+        notPerson: 'that is not a person',
+        notVehicle: 'that is not a vehicle',
+        noSeats: 'this vehicle has no crew',
+        otherOwner: 'the vehicle is another player’s',
+        job: 'this vehicle does not take this trade',
+        full: 'the crew is full',
+      },
+    },
     experience: {
       title: 'Experience',
       fight: 'Fighting',
@@ -820,7 +845,6 @@ export const objects = {
     separator: '、',
     fromMapTip: '地图把这些保存在单位上，这里没有字段可以修改它们。单位移动时会带着它们。',
     kept: {
-      crew: '乘员位置',
       behaviour: '行为',
     },
     links: {
@@ -911,6 +935,7 @@ export const objects = {
       remove: '移除：{kind}',
       link: '住所或工作：{kind}',
       addWorker: '新工人：{kind}',
+      crew: 'crew: {kind}',
       experience: 'experience: {kind}',
       cargo: 'cargo: {kind}',
       gathers: 'gathered good: {kind}',
