@@ -130,6 +130,7 @@ export function testVocabulary(): RuleVocabulary {
       empty: 'Nothing yet.',
     },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: ', then ' },
+    equipment: { part: '[ equipment={equipment}]', counted: '{amount}x{good}' },
     endings: { once: 'Once.', repeat: 'Repeat.', repeatUnpaced: 'Repeat every {time}.' },
     values: {
       seat: '{number} ({name})',

@@ -26,6 +26,7 @@ import {
   type Shortcut,
 } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
+import { isPeopleLine } from './people.js';
 import {
   editorPause,
   isTime,
@@ -137,17 +138,24 @@ function withAdded(rule: Rule, added: ListedLine): Paced {
   return { rule: timed, pause: pause === undefined ? null : 'removed' };
 }
 
+/** Whether a line of `from` may be replaced by one of `to`: of its own opcode, or a line that gives
+ *  people by the other one, as its count switches it. */
+function replaceable(from: GoalLine | ResultLine, to: GoalLine | ResultLine): boolean {
+  return from.op === to.op || (isPeopleLine(from) && isPeopleLine(to));
+}
+
 /**
- * The line `index` of rule `id` replaced by `replaced`, a line of the same opcode with other values. An
- * action is addressed by the first line of its row (`actionRows`): a shortcut's row takes both of its
- * lines from the new first one.
+ * The line `index` of rule `id` replaced by `replaced`, a line of the same opcode with other values,
+ * or a line that gives people by the other one of the two. An action is addressed by the first line
+ * of its row (`actionRows`): a shortcut's row takes both of its lines from the new first one, and a
+ * line that gives people keeps its equipment after it.
  */
 export function setLine(script: ScriptDocument, id: RuleId, index: number, replaced: ListedLine): ScriptEdit {
   checked(replaced);
   const next = withRule(script, id, (rule) => {
     const lines: readonly (GoalLine | ResultLine)[] = rule[replaced.list];
     const current = lineAt(lines, index);
-    if (current.op !== replaced.line.op) {
+    if (!replaceable(current, replaced.line)) {
       throw new Error(`rules: a ${current.op} line cannot become a ${replaced.line.op} line`);
     }
     if (replaced.list === 'conditions') {
@@ -170,7 +178,8 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
 }
 
 /**
- * Rule `id` without line `index` of `list`; an action row a shortcut wrote goes with both its lines. A
+ * Rule `id` without line `index` of `list`; an action row a shortcut wrote goes with both its lines,
+ * and a line that gives people with its equipment. A
  * repeating rule that loses its last time condition gets the default pause back where every condition
  * must hold; it is unpaced where not, or where the author removed the pause itself, read as the pause
  * or standing alone.
@@ -201,7 +210,8 @@ function withoutLine(rule: Rule, list: ListedLine['list'], index: number): Paced
 
 /**
  * The action row starting at line `from` of rule `id` moved to line `to`, counted without it. `to`
- * must start a row of the other actions or follow the last, so a shortcut's two lines stay together.
+ * must start a row of the other actions or follow the last, so a shortcut's two lines, or a line that
+ * gives people and its equipment, stay together.
  */
 export function moveAction(script: ScriptDocument, id: RuleId, from: number, to: number): ScriptEdit {
   const next = withRule(script, id, (rule) => {

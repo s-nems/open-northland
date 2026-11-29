@@ -10,6 +10,7 @@ import {
   actionLines,
   changedWords,
   conditionLines,
+  type EquipmentLines,
   emptySlots,
 } from '../../../../../../src/entries/editor/stages/rules/opened/lines.js';
 import { optionalLabel } from '../../../../../../src/entries/editor/stages/rules/sentence-view.js';
@@ -27,6 +28,8 @@ beforeAll(async () => {
 });
 
 const ONCE: RuleSituation = { switchedOnAgain: false };
+/** Equipment no line offers. */
+const UNEQUIPPED: EquipmentLines = { offer: () => 'none', refused: { text: '', tip: '' } };
 const rule = (fields: Partial<Rule>): Rule => ({
   id: 'r9',
   active: true,
@@ -48,6 +51,7 @@ describe('the lines of the opened rule', () => {
         ],
       }),
       context,
+      UNEQUIPPED,
     );
     expect(lines.map((line) => [line.index, line.names, line.shortcut])).toEqual([
       [0, ['SetDiplomacy', 'SetDiplomacy'], { shortcut: 'bothWays', on: true }],
@@ -101,6 +105,7 @@ describe('the lines of the opened rule', () => {
           ],
         }),
         context,
+        UNEQUIPPED,
       ),
     );
     expect(empty.map(({ index, field }) => [index, field])).toEqual([

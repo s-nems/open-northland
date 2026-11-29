@@ -4,7 +4,13 @@ import {
   type ScriptDocument,
   storedIn,
 } from '@open-northland/data/map-format';
-import { doneAtStart, type ScriptIndex, type SlotLine, type SlotPick } from '@open-northland/editor/rules';
+import {
+  doneAtStart,
+  isPeopleLine,
+  type ScriptIndex,
+  type SlotLine,
+  type SlotPick,
+} from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../addons/choices.js';
@@ -12,9 +18,10 @@ import type { RuleReading } from '../reading.js';
 import { askWords, tributeAsks } from '../signals/links.js';
 
 /** An entry of a slot's list: its words, the value it writes and the further fields it writes with
- *  it, a building's level. */
+ *  it, a building's level, and the heading of the section it stands under. */
 export interface SlotChoice {
   readonly label: string;
+  readonly section?: string;
   readonly detail?: string;
   /** Why the slot does not take this entry; absent where it does. */
   readonly refused?: string;
@@ -47,6 +54,14 @@ function content(list: readonly ContentChoice[]): SlotChoice[] {
     ...(repeated.has(name) ? { detail: slug } : {}),
     value: slug,
   }));
+}
+
+/** The jobs a line that gives people offers, each section under its heading. */
+function peopleJobs(source: ChoiceSource): SlotChoice[] {
+  const headings = source.words.slots.jobSections;
+  return source.choices.peopleJobs.flatMap(({ section, jobs }) =>
+    content(jobs).map((entry) => ({ ...entry, section: headings[section] })),
+  );
 }
 
 /** Where a place lies, as a sentence names a place without a name: „10, 12 (zasięg 5 hexów)”. */
@@ -181,6 +196,7 @@ export function slotChoices(
     case 'age':
       return content(choices.ages);
     case 'content': {
+      if (pick.content === 'job' && slot !== null && isPeopleLine(slot.line)) return peopleJobs(source);
       const lists = {
         job: choices.jobs,
         vehicleType: choices.vehicles,

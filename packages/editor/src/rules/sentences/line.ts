@@ -107,6 +107,7 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
   const figure = row.figures?.[name]?.(line);
   if (figure === undefined) throw new Error(`${line.op} has no field ${name}`);
   if (figure.kind === 'count') return { kind: 'text', text: String(figure.count) };
+  if (figure.kind === 'implied') return { kind: 'slot', field: name, text: String(figure.count) };
   const text = figure.seconds === null ? null : duration(figure.seconds, context);
   return { kind: 'slot', field: figure.field, text };
 }

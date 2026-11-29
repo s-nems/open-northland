@@ -36,11 +36,12 @@ export const SEAT_TRIBE: unique symbol = Symbol('seat tribe');
 /** The value at which an optional part hides. */
 export type Neutral = string | number | typeof SEAT_TRIBE;
 
-/** A number a template names that no field holds: a time worked out from field `field`, or a count of
- *  the game's. */
+/** A number a template names that no field holds: a time worked out from field `field`, a count of
+ *  the game's, or a count the line implies, shown as a slot the author changes into a counted line. */
 export type Figure =
   | { readonly kind: 'time'; readonly field: string; readonly seconds: number | null }
-  | { readonly kind: 'count'; readonly count: number };
+  | { readonly kind: 'count'; readonly count: number }
+  | { readonly kind: 'implied'; readonly count: number };
 
 /** The readings a template comes in, and the one that reads a line. */
 interface Readings<Line, Names extends readonly string[] = readonly string[]> {
@@ -93,6 +94,8 @@ function bySeat<const Field extends string, const Form extends string>(field: Fi
 }
 
 const count = (value: number): Figure => ({ kind: 'count', count: value });
+/** `SetHuman` gives one person; its count reads as `SetHumanX`'s. */
+const ONE_PERSON = 1;
 
 /** The tribe beside a seat, a group a line creates or counts into, and a behaviour mask hide at rest. */
 const UNTAGGED = 'untagged';
@@ -259,7 +262,13 @@ export const RESULT_ROWS = {
   StopHumanByPlayerId: { category: 'players', aliases: ['stop', 'halt'] },
 
   SetHumanX: { category: 'people', optional: SPAWN_PARTS, aliases: [...SPAWN, 'soldiers', 'army'] },
-  SetHuman: { category: 'people', optional: SPAWN_PARTS, aliases: SPAWN, picker: 'twin' },
+  SetHuman: {
+    category: 'people',
+    optional: SPAWN_PARTS,
+    figures: { amount: () => ({ kind: 'implied', count: ONE_PERSON }) },
+    aliases: SPAWN,
+    picker: 'twin',
+  },
   SetAnimal: {
     category: 'people',
     optional: { player: 'wild', animals: UNTAGGED, job: ADULT_ANIMAL_JOB, behaviour: NO_BEHAVIOUR },
@@ -523,8 +532,8 @@ export const COMMON_GOALS: readonly CatalogueEntry[] = (
   ] as const
 ).map(goal);
 
-/** As {@link COMMON_GOALS}; `SetHumanX` stands for `SetHuman` (one person is „1 ×”), and the unlock
- *  shortcut for `EnableHouse`. */
+/** As {@link COMMON_GOALS}; `SetHumanX` stands for `SetHuman` (one person is „1 ×”, the line the entry
+ *  writes), and the unlock shortcut for `EnableHouse`. */
 export const COMMON_RESULTS: readonly CatalogueEntry[] = (
   [
     'ActivateMission',

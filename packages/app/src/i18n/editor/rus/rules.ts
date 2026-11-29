@@ -99,6 +99,7 @@ export const rules = {
     shiftTimes: 'сдвиг времени ({count})',
     bothWays: 'в обе стороны',
     unlock: 'разблокировка',
+    equipment: 'equipment',
     ending: 'как заканчивается игра',
     recipe: 'готовые правила: {name}',
     addSubMap: 'новая вложенная карта «{title}»',
@@ -705,7 +706,7 @@ export const rules = {
     results: {
       None: 'ничего не делай',
       SetHuman:
-        'игрок {player} получает: {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
+        'игрок {player} получает: {amount} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
       SetVehicle: {
         on: 'игрок {player} получает: {vehicleType} с начальником в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
         off: 'игрок {player} получает: {vehicleType} в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
@@ -970,6 +971,7 @@ export const rules = {
       empty: 'Это правило пока ничего не делает.',
     },
     joiners: { and: ' и ', or: ' или ', list: '; ', next: '; затем ' },
+    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Один раз.',
       repeat: 'Повторяй.',

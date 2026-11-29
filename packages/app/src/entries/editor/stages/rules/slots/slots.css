@@ -82,6 +82,18 @@
 .on-hud .editor-choices__entry[aria-pressed="true"]::before {
   content: "✓";
 }
+/* A section's heading over its entries, quieter than an entry and never a stop of the keyboard. */
+.on-hud .editor-choices__section {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.on-hud .editor-choices__section:first-child {
+  padding-top: 0;
+}
 .on-hud .editor-choices__swatch {
   flex-shrink: 0;
   width: 11px;

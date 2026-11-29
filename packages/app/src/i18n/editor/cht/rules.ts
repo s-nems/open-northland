@@ -82,6 +82,7 @@ export const rules = {
     shiftTimes: '平移時間（{count}）',
     bothWays: '雙向',
     unlock: '解鎖',
+    equipment: 'equipment',
     ending: '遊戲如何結束',
     recipe: '現成規則：{name}',
     addSubMap: '新建子地圖「{title}」',
@@ -539,7 +540,7 @@ export const rules = {
     results: {
       None: '什麼也不做',
       SetHuman:
-        '玩家 {player} 在點 {point} 獲得：{job}[，民族：{tribe}][，群組：{people}][，行為：{behaviour}]',
+        '玩家 {player} 在點 {point} 獲得：{amount} × {job}[，民族：{tribe}][，群組：{people}][，行為：{behaviour}]',
       SetVehicle: {
         on: '玩家 {player} 在點 {point} 獲得：{vehicleType}，帶指揮官[，民族：{tribe}][，群組：{vehicles}]',
         off: '玩家 {player} 在點 {point} 獲得：{vehicleType}[，民族：{tribe}][，群組：{vehicles}]',
@@ -780,6 +781,7 @@ export const rules = {
       empty: '這條規則目前什麼也不做。',
     },
     joiners: { and: '，並且', or: '，或者', list: '；', next: '；然後' },
+    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: '只觸發一次。',
       repeat: '可重複觸發。',

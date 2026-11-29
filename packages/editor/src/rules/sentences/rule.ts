@@ -1,10 +1,11 @@
 import { type GoalLine, holdsTime, type Rule } from '@open-northland/data/map-format';
+import { EQUIPMENT_FIELD, equipmentOf, isPeopleLine } from '../script/people.js';
 import { repeatTimes } from '../script/repeat.js';
 import { type ActionRow, actionRows } from '../script/shortcuts.js';
 import type { RuleSituation } from '../script/used-by.js';
 import { goalSentence, resultSentence, shortcutSentence, type TimeReading } from './line.js';
 import type { Sentence, SentencePart } from './sentence.js';
-import { fill, parseTemplate } from './template.js';
+import { fill, parseTemplate, type Token } from './template.js';
 import { duration, type SentenceContext } from './values.js';
 
 /** Conditions read as one list that must all hold: `all`, or a single condition under `any` or `half`. */
@@ -134,9 +135,10 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
 }
 
 /**
- * An action row as one action: its line, or the shortcut its two lines make. Where the shortcut shows
- * as a switch beside the row (`switchShown`), the row reads as its first line, so its words do not
- * repeat the switch's.
+ * An action row as one action: its line, or the shortcut its two lines make, or a line that gives
+ * people followed by its equipment part, which shows while the row has equipment. Where the shortcut
+ * shows as a switch beside the row (`switchShown`), the row reads as its first line, so its words do
+ * not repeat the switch's.
  */
 export function actionRowSentence(
   actions: Rule['actions'],
@@ -146,9 +148,46 @@ export function actionRowSentence(
 ): Sentence {
   const line = actions[index];
   if (line === undefined) throw new RangeError(`rules: no action ${index}`);
+  if (isPeopleLine(line))
+    return [...resultSentence(line, context), ...equipmentPart(equipmentOf(actions, index), context)];
   return count === 1 || shortcut === null || line.op === 'raw' || switchShown
     ? resultSentence(line, context)
     : shortcutSentence(shortcut, line, context);
+}
+
+/** The goods `goods` hand out as a sentence names them, in order, a good given more than once once
+ *  with its count: „kolczuga, 2 × miód pitny”. */
+function equipmentText(goods: readonly string[], context: SentenceContext): string {
+  const counts = new Map<string, number>();
+  for (const good of goods) counts.set(good, (counts.get(good) ?? 0) + 1);
+  const { vocabulary, names } = context;
+  return [...counts]
+    .map(([good, amount]) => {
+      const name = names.content('good', good);
+      return amount === 1 ? name : fill(vocabulary.equipment.counted, { amount, good: name });
+    })
+    .join(vocabulary.values.list);
+}
+
+/** The equipment part after a line that gives people, shown while `goods` holds any. */
+function equipmentPart(goods: readonly string[], context: SentenceContext): Sentence {
+  const text = goods.length === 0 ? null : equipmentText(goods, context);
+  const partOf = (token: Token): SentencePart => {
+    switch (token.kind) {
+      case 'text':
+        return { kind: 'text', text: token.text };
+      case 'slot':
+        return { kind: 'slot', field: EQUIPMENT_FIELD, text };
+      case 'optional':
+        return {
+          kind: 'optional',
+          field: EQUIPMENT_FIELD,
+          shown: text !== null,
+          parts: token.tokens.map(partOf),
+        };
+    }
+  };
+  return parseTemplate(context.vocabulary.equipment.part).map(partOf);
 }
 
 /** Whether a rule nothing holds back fires at the start of the game rather than as soon as something

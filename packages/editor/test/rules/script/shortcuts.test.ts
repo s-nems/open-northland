@@ -62,7 +62,7 @@ describe('shortcuts', () => {
   it('finds the row that holds a line, the first line of a shortcut for either of its lines', () => {
     const actions = [won, stance(0, 2), stance(2, 0), allow];
     expect([0, 1, 2, 3].map((line) => actionRowOf(actions, line).index)).toEqual([0, 1, 1, 3]);
-    expect(actionRowOf(actions, 2)).toEqual({ index: 1, count: 2, shortcut: 'bothWays' });
+    expect(actionRowOf(actions, 2)).toEqual({ index: 1, count: 2, shortcut: 'bothWays', equips: 0 });
     expect(() => actionRowOf(actions, 4)).toThrow(RangeError);
   });
 

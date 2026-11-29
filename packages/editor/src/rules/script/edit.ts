@@ -75,6 +75,7 @@ export type RuleStep =
   | 'shiftTimes'
   | 'bothWays'
   | 'unlock'
+  | 'equipment'
   | 'ending'
   | 'recipe'
   | 'addSubMap'

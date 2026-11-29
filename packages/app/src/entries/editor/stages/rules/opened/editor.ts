@@ -27,7 +27,14 @@ import type { SlotTarget } from '../slots/editing.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
-import { actionLines, conditionLines, flagOn, type LineList, type LineView } from './lines.js';
+import {
+  actionLines,
+  conditionLines,
+  type EquipmentLines,
+  flagOn,
+  type LineList,
+  type LineView,
+} from './lines.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import './editor.css';
 
@@ -54,6 +61,8 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly followSlot: (target: SlotTarget) => void;
   /** What shows the place or group a slot stores on the map; null for anything else. */
   readonly shower: (stored: unknown) => (() => void) | null;
+  /** Whether a line that gives people offers its equipment. */
+  readonly equipment: EquipmentLines;
 }
 
 export interface RuleEditor {
@@ -131,6 +140,12 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       optional: within === null ? null : { label: optionalLabel(within), shown },
       noun: slotNoun(opened, field, within),
       refocus: () => keys.some(focusKey),
+      reopen: () =>
+        keys.some((key) => {
+          const control = withData('focus', key);
+          control?.click();
+          return control !== null;
+        }),
     };
   };
   const lineActions: LineActions = {
@@ -320,7 +335,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   function draw(rule: Rule, run: number, fresh: boolean, originals: boolean, checks: readonly string[]) {
     const situation = index.situation(rule.id);
     const conditions = conditionLines(rule, situation, reading.context);
-    const actions = actionLines(rule, reading.context);
+    const actions = actionLines(rule, reading.context, deps.equipment);
     const folder = deps.script().folders.find((each) => each.rules.includes(rule));
     const place = { run, first: folder?.rules[0] === rule, last: folder?.rules.at(-1) === rule };
     root.dataset.originals = String(originals);

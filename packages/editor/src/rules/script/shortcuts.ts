@@ -6,17 +6,20 @@ import {
   SHORTCUT_ROWS,
   type Shortcut,
 } from '../catalogue.js';
+import { equipLinesAfter, PEOPLE_ENTRY, PEOPLE_WRITTEN } from './people.js';
 import { sameLine } from './references.js';
 
 /**
- * One action of a rule as the editor shows it, from line `index`: that line alone, or with the next
- * the two lines of a shortcut, which read as one (`count` 2). `shortcut` is the shortcut the first line
- * starts, on with two lines and off with one; null for a line that starts none.
+ * One action of a rule as the editor shows it, from line `index`: that line alone, with the next the
+ * two lines of a shortcut, which read as one (`count` 2), or a line that gives people with the
+ * `equips` equip lines after it that are its equipment (`count` 1 + `equips`). `shortcut` is the
+ * shortcut the first line starts, on with two lines and off with one; null for a line that starts none.
  */
 export interface ActionRow {
   readonly index: number;
-  readonly count: 1 | 2;
+  readonly count: number;
   readonly shortcut: Shortcut | null;
+  readonly equips: number;
 }
 
 const SHORTCUTS = Object.keys(SHORTCUT_ROWS) as readonly Shortcut[];
@@ -41,6 +44,8 @@ export function entryWrites(entry: CatalogueEntry): EntryWrites {
     case 'shortcuts':
       return { kind: 'shortcut', shortcut: entry.op };
     case 'results': {
+      // The people entry gives one person; its count switches the line to the counted one.
+      if (entry.op === PEOPLE_ENTRY) return { kind: 'result', op: PEOPLE_WRITTEN };
       const shortcut = shortcutStartedBy(entry.op);
       return shortcut !== null && SHORTCUT_ROWS[shortcut].onByDefault
         ? { kind: 'shortcut', shortcut }
@@ -67,17 +72,21 @@ export function shortcutLines(shortcut: Shortcut, first: TypedResult): readonly 
 /** The row of `actions` that starts at line `index`, with the line after it where they pair. */
 function rowFrom(actions: readonly ResultLine[], index: number): ActionRow {
   const first = actions[index];
-  if (first === undefined || first.op === 'raw') return { index, count: 1, shortcut: null };
+  if (first === undefined || first.op === 'raw') return { index, count: 1, shortcut: null, equips: 0 };
   const shortcut = shortcutStartedBy(first.op);
-  if (shortcut === null) return { index, count: 1, shortcut };
+  if (shortcut === null) {
+    const equips = equipLinesAfter(actions, index);
+    return { index, count: 1 + equips, shortcut, equips };
+  }
   const [, second] = shortcutLines(shortcut, first);
   const next = actions[index + 1];
   const pairs = next !== undefined && sameLine(second, next, RESULT_FIELDS[second.op]);
-  return { index, count: pairs ? 2 : 1, shortcut };
+  return { index, count: pairs ? 2 : 1, shortcut, equips: 0 };
 }
 
 /** The rows of `actions` in order: two adjacent lines of exactly a shortcut's shape make one row, read
- *  from the first line on, so of three such lines the first two pair. */
+ *  from the first line on, so of three such lines the first two pair; a line that gives people takes
+ *  its equipment along. */
 export function actionRows(actions: readonly ResultLine[]): readonly ActionRow[] {
   const rows: ActionRow[] = [];
   for (let index = 0; index < actions.length; ) {

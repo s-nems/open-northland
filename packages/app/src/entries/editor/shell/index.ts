@@ -564,6 +564,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     content: deps.ruleContent,
     choices: deps.ruleChoices,
+    equipment: { choices: deps.playerChoices, goodIcons: deps.goodIcons },
     grounds: deps.objects.grounds,
     maps: deps.ruleMaps,
     frame: () => frame.element,

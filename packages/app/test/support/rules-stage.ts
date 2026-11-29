@@ -8,6 +8,7 @@ import type { MapMarks, PlaceMark } from '../../src/entries/editor/marks/layer.j
 import type { BannerPick } from '../../src/entries/editor/shell/armed.js';
 import type { GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
 import type { MapPlace } from '../../src/entries/editor/shell/show-on-map.js';
+import type { EquipmentContent } from '../../src/entries/editor/stages/objects/owned/equipment.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../src/entries/editor/stages/rules/content-names.js';
 import type { RulesMap } from '../../src/entries/editor/stages/rules/map-marks.js';
@@ -44,6 +45,16 @@ export const NO_CHOICES: ContentChoices = {
   landscapes: [],
   chests: [],
   sounds: [],
+  peopleJobs: [],
+  equipSlot: () => undefined,
+};
+/** Content in which nobody may hold a good. */
+export const NO_EQUIPMENT: EquipmentContent = {
+  choices: {
+    equipment: { held: () => [], holds: () => false, wearer: () => 'civilian', classWeapon: () => undefined },
+    name: () => undefined,
+  },
+  goodIcons: () => {},
 };
 /** The ground of the fixture's patterns: a meadow and water. */
 export const FIXTURE_GROUNDS = groundTable({
@@ -190,12 +201,14 @@ export interface OpenedStage {
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
- *  „Koniec” r4, r5, or over `script`, offering `choices` from the content; on the fixture's sub-map
- *  `subMap`, whose script has one folder without rules, where one is given. */
+ *  „Koniec” r4, r5, or over `script`, offering `choices` from the content and equipping people with
+ *  `equipment`; on the fixture's sub-map `subMap`, whose script has one folder without rules, where one
+ *  is given. */
 export async function openRulesStage(
   script: ScriptDocument = rulesScript(),
   choices: ContentChoices = NO_CHOICES,
   subMap: SubMapId | null = null,
+  equipment: EquipmentContent = NO_EQUIPMENT,
 ): Promise<OpenedStage> {
   const words = await loadEditorMessages('pol');
   const { model } = openWithScript(script);
@@ -213,6 +226,7 @@ export async function openRulesStage(
     history,
     content: STORED_NAMES,
     choices,
+    equipment,
     grounds: FIXTURE_GROUNDS,
     maps: [],
     frame: () => document.body,

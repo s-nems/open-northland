@@ -17,6 +17,7 @@ import {
 } from '@open-northland/data/map-format';
 import { SEAT_TRIBE } from './catalogue.js';
 import type { Bounds } from './modules/module.js';
+import { COUNT_FIELD, countedPeople, isPeopleLine, PEOPLE_COUNT, peopleCount } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
 import { goalRow, type RowView, resultRow } from './sentences/line.js';
 import type { SentenceNames } from './sentences/values.js';
@@ -108,9 +109,17 @@ function integerPick(name: string, slot: SlotLine, row: RowView): SlotPick {
   }
 }
 
+/** What field `name` of `slot` holds; a line that gives one person holds a count of one. */
+export function slotValue(slot: SlotLine, name: string): unknown {
+  if (name === COUNT_FIELD && isPeopleLine(slot.line)) return peopleCount(slot.line);
+  return storedIn(slot.line, name);
+}
+
 /** What field `name` of `slot` takes. Throws for a field the line has not, or a flag, which the
- *  sentence reads in its words rather than as a slot. */
+ *  sentence reads in its words rather than as a slot. A line that gives people takes a count from one
+ *  to the most one line places, one person's line too. */
 export function slotPick(slot: SlotLine, name: string): SlotPick {
+  if (name === COUNT_FIELD && isPeopleLine(slot.line)) return number(PEOPLE_COUNT.min, PEOPLE_COUNT.max);
   const field = fieldsOf(slot).find((each) => each.name === name);
   if (field === undefined) throw new Error(`rules: ${slot.line.op} has no field ${name}`);
   const row = rowOf(slot);
@@ -205,14 +214,19 @@ function tribeAtRest(slot: SlotLine, names: SeatTribes): boolean {
 /**
  * `slot` with its line's fields holding `values`. A tribe beside the seat that was left out stays so
  * when another seat is picked: it takes the new seat's tribe (MAP-FORMAT.md "Typed lines" stores it null
- * only while the seat is unfilled).
+ * only while the seat is unfilled). A new count of a line that gives people switches it between one
+ * person's line and the counted one (`countedPeople`).
  */
 export function filledSlot<Slot extends SlotLine>(
   slot: Slot,
   values: Readonly<Record<string, unknown>>,
   names: SeatTribes,
 ): Slot {
-  const filled: Readonly<Record<string, unknown>> = { ...slot.line, ...values };
+  const { [COUNT_FIELD]: count, ...rest } = values;
+  const counted =
+    typeof count === 'number' && isPeopleLine(slot.line) ? countedPeople(slot.line, count) : undefined;
+  const filled: Readonly<Record<string, unknown>> =
+    counted === undefined ? { ...slot.line, ...values } : { ...counted, ...rest };
   const seat = values[SEAT_FIELD];
   const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
   const tribe = follows ? names.seatTribe(seat) : undefined;

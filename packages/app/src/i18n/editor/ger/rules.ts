@@ -85,6 +85,7 @@ export const rules = {
     shiftTimes: 'Zeiten verschieben ({count})',
     bothWays: 'in beide Richtungen',
     unlock: 'freischalten',
+    equipment: 'equipment',
     ending: 'wie das Spiel endet',
     recipe: 'fertige Regeln: {name}',
     addSubMap: 'neue Unterkarte „{title}“',
@@ -675,7 +676,7 @@ export const rules = {
     results: {
       None: 'tu nichts',
       SetHuman:
-        'Spieler {player} erhält: {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
+        'Spieler {player} erhält: {amount} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
       SetVehicle: {
         on: 'Spieler {player} erhält: {vehicleType} mit Kommandanten am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
         off: 'Spieler {player} erhält: {vehicleType} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
@@ -941,6 +942,7 @@ export const rules = {
       empty: 'Diese Regel bewirkt noch nichts.',
     },
     joiners: { and: ' und ', or: ' oder ', list: '; ', next: '; danach ' },
+    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Einmal.',
       repeat: 'Wiederholen.',

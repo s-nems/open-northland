@@ -32,7 +32,7 @@ const MIXED = '*mixed*';
 /** What the block picks: a slot, or the carried places. */
 type Category = Extract<EquipCategory, PersonEquipmentSlot | 'misc'>;
 /** The categories in the order the block lists them, the carried places last. */
-const CATEGORIES: readonly Category[] = [...PERSON_EQUIPMENT_SLOTS, 'misc'];
+export const EQUIPMENT_CATEGORIES: readonly Category[] = [...PERSON_EQUIPMENT_SLOTS, 'misc'];
 
 /** The game's name of each slot, as its equipment window shows it. */
 const SLOT_WORDS: Readonly<Record<Category, keyof ReturnType<typeof messages>['hud']['equipmentSlots']>> = {
@@ -42,10 +42,15 @@ const SLOT_WORDS: Readonly<Record<Category, keyof ReturnType<typeof messages>['h
   misc: 'misc',
 };
 
-export interface EquipmentBlockDeps {
-  readonly words: EditorMessages;
-  readonly choices: PlayerChoices;
+/** What a block of „Wyposażenie” offers and draws goods with: who may hold what, the goods' names and
+ *  their icons. */
+export interface EquipmentContent {
+  readonly choices: Pick<PlayerChoices, 'equipment' | 'name'>;
   readonly goodIcons: GoodIconPainter;
+}
+
+export interface EquipmentBlockDeps extends EquipmentContent {
+  readonly words: EditorMessages;
 }
 
 /** Whom a block of „Wyposażenie” equips: one placed person, the kind „Postaw” places, or the people of a
@@ -69,14 +74,20 @@ export interface EquipmentHolder {
  * „Wyposażenie”: a line naming the weapon the trade gives or why it holds none, a picker per slot every
  * one of the trades may fill with the goods all of them may hold there, each by the game's icon and name,
  * and the four carried places, „brak” emptying one. A place where the people differ shows „różne”, and
- * one line names the slots only some of them may fill.
+ * one line names the slots only some of them may fill. Untitled, the block leaves its title to the
+ * panel it stands in.
  */
-export function equipmentBlock(deps: EquipmentBlockDeps, holder: EquipmentHolder): HTMLElement[] {
+export function equipmentBlock(
+  deps: EquipmentBlockDeps,
+  holder: EquipmentHolder,
+  { titled = true }: { readonly titled?: boolean } = {},
+): HTMLElement[] {
   const own = deps.words.objects.properties.equipment;
   const slotNames = messages().hud.equipmentSlots;
   const { equipment } = deps.choices;
   const { jobs } = holder;
-  const title = countedLabel(own.title, holder.count);
+  const heading = countedLabel(own.title, holder.count);
+  const title = titled ? [heading] : [];
   /** The goods every trade may hold in `slot`, in the order the first trade lists them. */
   const shared = (slot: Category): readonly NamedSlug[] => {
     const [first, ...others] = jobs;
@@ -96,7 +107,7 @@ export function equipmentBlock(deps: EquipmentBlockDeps, holder: EquipmentHolder
   const carried = shared('misc');
   const carries = carried.length > 0 || holder.carried > 0;
   const shown = new Set<Category>([...slots, ...(carries ? (['misc'] as const) : [])]);
-  const absent = CATEGORIES.filter(
+  const absent = EQUIPMENT_CATEGORIES.filter(
     (slot) => !shown.has(slot) && jobs.some((job) => equipment.held(job, slot).length > 0),
   );
   const absentLine =
@@ -112,8 +123,8 @@ export function equipmentBlock(deps: EquipmentBlockDeps, holder: EquipmentHolder
           ),
         ];
   if (shown.size === 0) {
-    if (absentLine.length > 0) return [title, ...absentLine];
-    return holder.empty === undefined ? [] : [title, note(holder.empty)];
+    if (absentLine.length > 0) return [...title, ...absentLine];
+    return holder.empty === undefined ? [] : [...title, note(holder.empty)];
   }
 
   const pick = (place: EquipmentPlace, caption: string, goods: readonly NamedSlug[]) => {
@@ -142,7 +153,7 @@ export function equipmentBlock(deps: EquipmentBlockDeps, holder: EquipmentHolder
   };
 
   const [job] = jobs;
-  const nodes: HTMLElement[] = [title];
+  const nodes: HTMLElement[] = [...title];
   if (jobs.length === 1 && job !== undefined) nodes.push(note(weaponLine(deps, job)));
   for (const slot of slots) {
     const caption = slotNames[SLOT_WORDS[slot]];

@@ -17,9 +17,10 @@ const KEPT_IN_VIEW = 5;
 /** One entry of a slot's list: its words, a quiet note after them, the colour of a seat, and whether
  *  the slot holds it now; `beside` makes a control of its own after the entry, as a sound's play
  *  button, drawn with the entry. An entry the slot does not take shows `refused`, why, and picks
- *  nothing. */
+ *  nothing. Entries of one `section` stand together under its heading. */
 export interface ChoiceEntry {
   readonly label: string;
+  readonly section?: string;
   readonly detail?: string;
   readonly swatch?: string;
   readonly refused?: string;
@@ -47,8 +48,9 @@ interface Row {
  * {@link SEARCH_FROM} entries. It draws the first {@link SHOWN_MOST} entries the search leaves, the
  * chosen one among them. Up and down walk the drawn entries and the search, Home and End reach the
  * ends; Enter or a click picks, and Enter in the search picks the one entry it leaves. A list with
- * nothing in it says so. `peek` hears of the entry the pointer or the keyboard rests on and by which,
- * and null once the pointer leaves the list.
+ * nothing in it says so, and a section's heading stands over its entries the search leaves. `peek`
+ * hears of the entry the pointer or the keyboard rests on and by which, and null once the pointer
+ * leaves the list.
  */
 export function choiceList(
   entries: readonly ChoiceEntry[],
@@ -101,6 +103,17 @@ export function choiceList(
     return { item, row };
   };
 
+  /** The items of the `drawn` rows of entries `shown`, a heading before the first of each section. */
+  const withHeadings = (shown: readonly number[], rows: readonly Row[]): HTMLLIElement[] =>
+    rows.flatMap(({ item }, at) => {
+      const section = entries[shown[at] ?? -1]?.section;
+      const before = at === 0 ? undefined : entries[shown[at - 1] ?? -1]?.section;
+      if (section === undefined || section === before) return [item];
+      const heading = element('li', 'editor-choices__section');
+      heading.setAttribute('role', 'presentation');
+      write(heading, section);
+      return [heading, item];
+    });
   let drawn: Row[] = [];
   let left: number[] = [];
   const draw = (typed: readonly string[]): void => {
@@ -108,7 +121,7 @@ export function choiceList(
     const shown = left.slice(0, SHOWN_MOST);
     if (left.includes(chosen) && !shown.includes(chosen)) shown.push(chosen);
     drawn = shown.map(rowOf);
-    list.replaceChildren(...drawn.map((each) => each.item));
+    list.replaceChildren(...withHeadings(shown, drawn));
     setStyleVar(list, '--editor-choices-kept', String(Math.min(drawn.length, KEPT_IN_VIEW)));
     if (entries.length === 0) write(note, words.empty);
     else if (left.length === 0) write(note, words.noMatch);

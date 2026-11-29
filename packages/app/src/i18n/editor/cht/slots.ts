@@ -100,6 +100,21 @@ export const slots = {
     animals: '在地圖上指定群組成員',
   },
   noMember: '這裡沒有這個群組能接納的東西。',
+  jobSections: { soldiers: 'Soldiers', civilians: 'Civilians and trades', others: 'Others' },
+  equipment: {
+    group: 'Reinforcements {number}',
+    newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',
+    shared:
+      'Everyone in group {group} gets this equipment: people of other lines and people placed on the map too.',
+    separate: 'Own group',
+    separateNote:
+      'These people move to a new group {name} with their equipment. Lines that name group {group} no longer reach them.',
+    others: 'It also gives: {goods}.',
+    dropOthers: 'Remove these goods',
+    convertedMark: 'no equipment',
+    converted:
+      'No equipment: this is a converted original map, and the game refuses lines of ours on it, such as one that equips a group.',
+  },
   typed: {
     done: '完成',
     bounds: '從 {min} 到 {max}。',

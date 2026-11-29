@@ -104,6 +104,21 @@ export const slots = {
     animals: 'Pick on the map what belongs to the group',
   },
   noMember: 'Nothing this group can take stands there.',
+  jobSections: { soldiers: 'Soldiers', civilians: 'Civilians and trades', others: 'Others' },
+  equipment: {
+    group: 'Reinforcements {number}',
+    newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',
+    shared:
+      'Everyone in group {group} gets this equipment: people of other lines and people placed on the map too.',
+    separate: 'Own group',
+    separateNote:
+      'These people move to a new group {name} with their equipment. Lines that name group {group} no longer reach them.',
+    others: 'It also gives: {goods}.',
+    dropOthers: 'Remove these goods',
+    convertedMark: 'no equipment',
+    converted:
+      'No equipment: this is a converted original map, and the game refuses lines of ours on it, such as one that equips a group.',
+  },
   typed: {
     done: 'Done',
     bounds: 'From {min} to {max}.',

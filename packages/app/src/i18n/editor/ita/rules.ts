@@ -85,6 +85,7 @@ export const rules = {
     shiftTimes: 'spostamento dei tempi ({count})',
     bothWays: 'in entrambi i sensi',
     unlock: 'sblocca',
+    equipment: 'equipment',
     ending: 'come finisce la partita',
     recipe: 'regole pronte: {name}',
     addSubMap: 'nuova sottomappa «{title}»',
@@ -678,7 +679,7 @@ export const rules = {
     results: {
       None: 'non fare nulla',
       SetHuman:
-        'il giocatore {player} riceve: {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behaviour}]',
+        'il giocatore {player} riceve: {amount} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behaviour}]',
       SetVehicle: {
         on: 'il giocatore {player} riceve: {vehicleType} con il suo comandante nel punto {point}[, tribù: {tribe}][, gruppo: {vehicles}]',
         off: 'il giocatore {player} riceve: {vehicleType} nel punto {point}[, tribù: {tribe}][, gruppo: {vehicles}]',
@@ -948,6 +949,7 @@ export const rules = {
       empty: 'Questa regola non fa ancora nulla.',
     },
     joiners: { and: ' e ', or: ' o ', list: '; ', next: '; poi ' },
+    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Una sola volta.',
       repeat: 'Ripeti.',

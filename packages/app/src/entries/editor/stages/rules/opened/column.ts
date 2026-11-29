@@ -6,6 +6,7 @@ import {
   type CatalogueSearch,
   catalogueSearch,
   duration,
+  equipmentOffer,
   goalSentence,
   type PacedEdit,
   repeatTimes,
@@ -30,10 +31,12 @@ import {
 import { nodeBounds } from '../../../../../view/picking.js';
 import { editorSeats, rowSentence } from '../../../check/sentence.js';
 import type { GameSoundPlayer } from '../../../shell/game-sound.js';
+import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import { openPicker, type Picker } from '../picker/picker.js';
 import { GAP, type RuleReading } from '../reading.js';
+import { holdsEquipment } from '../slots/equipment.js';
 import { createSlotMenus } from '../slots/menu.js';
 import { createRuleEditor } from './editor.js';
 import type { LineList } from './lines.js';
@@ -99,6 +102,8 @@ export interface RuleColumnDeps {
   readonly sounds: GameSoundPlayer;
   /** What the column shows while no rule is open: „Gotowe reguły”. */
   readonly nothingOpen: HTMLElement;
+  /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
+  readonly equipment: EquipmentContent;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -162,7 +167,9 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     nodes: nodeBounds(scope.terrain),
     area: deps.area,
     sounds: deps.sounds,
+    equipment: deps.equipment,
   });
+  const holds = (job: string) => holdsEquipment(deps.equipment, job);
   const editor = createRuleEditor({
     words,
     reading,
@@ -185,6 +192,13 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     openText: deps.openText,
     openThing: deps.openThing,
     toast: deps.toast,
+    equipment: {
+      offer: (line) => equipmentOffer(model.meta, line, holds),
+      refused: {
+        text: words.rules.slots.equipment.convertedMark,
+        tip: words.rules.slots.equipment.converted,
+      },
+    },
   });
   const column = element('div', 'editor-rules__opened');
   column.append(nothingOpen, editor.element);

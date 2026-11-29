@@ -47,6 +47,7 @@ import { nodePlace } from '../../shell/show-on-map.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';
+import type { EquipmentContent } from '../objects/owned/equipment.js';
 import type { ContentChoices, MapChoice } from './addons/choices.js';
 import type { FormPoint } from './addons/form.js';
 import { type Addon, createAddonsTab } from './addons/tab.js';
@@ -102,6 +103,8 @@ export interface RulesStageDeps {
   readonly content: ContentNames;
   /** What the add-on forms offer from the content. */
   readonly choices: ContentChoices;
+  /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
+  readonly equipment: EquipmentContent;
   /** The ground of the content's patterns, which tells a recipe's place on water from one on land. */
   readonly grounds: GroundTable;
   /** The maps the game lists, which the mode form offers. */
@@ -324,6 +327,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     area: () => right,
     sounds: deps.sounds,
     nothingOpen: recipes.element,
+    equipment: deps.equipment,
     commit,
     commitText(edit) {
       // An undo or redo of a text the opened rule writes opens that rule while it still names the text.

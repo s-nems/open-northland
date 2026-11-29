@@ -164,6 +164,28 @@ function frameProblems(vocabulary: RuleVocabulary): readonly string[] {
   return problems;
 }
 
+/** What the equipment words show: the goods in an optional part, and a good's count. */
+const EQUIPMENT_EXPECTED = { part: '[equipment]', counted: 'amount good' } as const;
+
+/** The equipment words that show other fields than {@link EQUIPMENT_EXPECTED} names. */
+function equipmentProblems(vocabulary: RuleVocabulary): readonly string[] {
+  const problems: string[] = [];
+  for (const [key, expected] of Object.entries(EQUIPMENT_EXPECTED)) {
+    const template: string | undefined = Reflect.get(vocabulary.equipment ?? {}, key);
+    if (template === undefined) {
+      problems.push(`equipment.${key}: missing`);
+      continue;
+    }
+    try {
+      const found = showing(template);
+      if (found !== expected) problems.push(`equipment.${key}: names ${found || 'nothing'}`);
+    } catch (error) {
+      problems.push(`equipment.${key}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return problems;
+}
+
 type PlanExpected = {
   readonly [G in keyof PlanVocabulary]: { readonly [K in keyof PlanVocabulary[G]]: readonly string[] };
 };
@@ -263,5 +285,12 @@ export function vocabularyProblems(vocabulary: RuleVocabulary, reference: RuleVo
       resultRow(first),
     );
   });
-  return [...goals, ...results, ...shortcuts, ...frameProblems(vocabulary), ...planProblems(vocabulary)];
+  return [
+    ...goals,
+    ...results,
+    ...shortcuts,
+    ...frameProblems(vocabulary),
+    ...equipmentProblems(vocabulary),
+    ...planProblems(vocabulary),
+  ];
 }

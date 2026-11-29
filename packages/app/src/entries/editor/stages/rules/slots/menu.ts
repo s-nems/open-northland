@@ -8,7 +8,9 @@ import {
 } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
+  EQUIPMENT_FIELD,
   filledSlot,
+  isPeopleLine,
   ownText,
   restingSlot,
   type ScriptEdit,
@@ -17,6 +19,7 @@ import {
   type SlotPick,
   setLine,
   slotPick,
+  slotValue,
   type TextScriptEdit,
   TRAIT_PRESETS,
 } from '@open-northland/editor/rules';
@@ -33,6 +36,7 @@ import {
 } from '../../../shell/game-sound.js';
 import { createNote } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
+import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
@@ -40,6 +44,7 @@ import { createSharedTextLine } from '../shared-text.js';
 import { type ChoiceEntry, choiceList } from './choice-list.js';
 import type { Pending, SlotEditing, SlotTarget } from './editing.js';
 import { type SlotChoice, slotChoices } from './entries.js';
+import { equipmentParts } from './equipment.js';
 import { maskChecklist, typedText, wordRow } from './inputs.js';
 import { createSlotMakers, wide } from './makers.js';
 import { typedPart } from './typed.js';
@@ -86,6 +91,8 @@ export interface SlotMenuDeps {
   readonly area: () => HTMLElement;
   /** The player a sound's list plays its entries through. */
   readonly sounds: GameSoundPlayer;
+  /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
+  readonly equipment: EquipmentContent;
 }
 
 /** The popovers of the opened rule's slots, one open at a time. */
@@ -170,7 +177,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   const editingOf = (target: SlotTarget, slot: SlotLine): SlotEditing => ({
     target,
     slot,
-    value: storedIn(slot.line, target.field),
+    value: slotValue(slot, target.field),
     put: (values, made) =>
       edit(target, (now) => {
         const filled = filledSlot(now, values, names);
@@ -250,6 +257,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       const { value: id } = entry;
       return {
         label: entry.label,
+        ...(entry.section === undefined ? {} : { section: entry.section }),
         ...(entry.detail === undefined ? {} : { detail: entry.detail }),
         ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
         ...(entry.refused === undefined ? {} : { refused: entry.refused }),
@@ -419,6 +427,18 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     return parts;
   }
 
+  /** The popover of the equipment of the line that gives people at the target; nothing for another
+   *  line. A pick keeps the author in it: it opens again on the line as drawn after the edit. */
+  function equipmentOf(target: SlotTarget, slot: SlotLine): HTMLElement[] {
+    const rule = deps.index.rule(target.rule)?.rule;
+    if (rule === undefined || !isPeopleLine(slot.line)) return [];
+    return equipmentParts(deps, rule, target, slot.line, () => {
+      chosen();
+      closeMenu();
+      if (!target.reopen()) target.refocus();
+    });
+  }
+
   /** Open the text slot's text in Teksty i pliki, where its translations are written; the text typed into
    *  the popover is written first, as leaving it writes it, and a text it refuses keeps it open. */
   function toTexts({ target, leaveFor }: SlotEditing): void {
@@ -443,7 +463,6 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       closeMenu();
       const slot = found(target);
       if (slot === null) return;
-      const pick = slotPick(slot, target.field);
       const title = target.noun.charAt(0).toLocaleUpperCase(bcp47Tag()) + target.noun.slice(1);
       const opened = createPopover(deps.frame(), target.anchor, 'editor-slot-menu', title, {
         host: target.host,
@@ -462,7 +481,12 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       const heading = element('h3', 'on-section');
       write(heading, title);
       const { body } = opened;
-      body.append(heading, ...content(editingOf(target, slot), pick));
+      body.append(
+        heading,
+        ...(target.field === EQUIPMENT_FIELD
+          ? equipmentOf(target, slot)
+          : content(editingOf(target, slot), slotPick(slot, target.field))),
+      );
       // From the panel itself the arrows lead into it.
       body.addEventListener('keydown', (event) => {
         if (event.target !== body || !INTO_KEYS.has(event.key)) return;

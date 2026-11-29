@@ -128,7 +128,8 @@ function exampleNames(context: SentenceContext): SentenceNames {
 }
 
 /** A picker entry as one filled example of what it writes ({@link entryWrites}): „gracz 2 dostaje: 8 ×
- *  Miecznik w punkcie „Plaża””. */
+ *  Miecznik w punkcie „Plaża””. The people entry's example gives a count, as its line reads once
+ *  counted. */
 export function entryExample(entry: CatalogueEntry, context: SentenceContext): Sentence {
   const example = { ...context, names: exampleNames(context) };
   const writes = entryWrites(entry);
@@ -138,11 +139,10 @@ export function entryExample(entry: CatalogueEntry, context: SentenceContext): S
         exampleLine(blankGoal(writes.op), GOAL_FIELDS[writes.op], goalRow(writes.op)),
         example,
       );
-    case 'result':
-      return resultSentence(
-        exampleLine(blankResult(writes.op), RESULT_FIELDS[writes.op], resultRow(writes.op)),
-        example,
-      );
+    case 'result': {
+      const op = entry.table === 'results' ? entry.op : writes.op;
+      return resultSentence(exampleLine(blankResult(op), RESULT_FIELDS[op], resultRow(op)), example);
+    }
     case 'shortcut': {
       const { first } = SHORTCUT_ROWS[writes.shortcut];
       const line = exampleLine(blankResult(first), RESULT_FIELDS[first], resultRow(first));

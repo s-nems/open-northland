@@ -99,6 +99,7 @@ export const rules = {
     shiftTimes: 'przesunięcie czasów ({count})',
     bothWays: 'w obie strony',
     unlock: 'odblokuj',
+    equipment: 'wyposażenie',
     ending: 'jak kończy się gra',
     recipe: 'gotowe reguły: {name}',
     addSubMap: 'nowa mapa podrzędna „{title}”',
@@ -689,7 +690,7 @@ export const rules = {
     results: {
       None: 'nic nie rób',
       SetHuman:
-        'gracz {player} dostaje: {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behaviour}]',
+        'gracz {player} dostaje: {amount} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behaviour}]',
       SetVehicle: {
         on: 'gracz {player} dostaje: {vehicleType} z dowódcą w punkcie {point}[, plemię: {tribe}][, grupa: {vehicles}]',
         off: 'gracz {player} dostaje: {vehicleType} w punkcie {point}[, plemię: {tribe}][, grupa: {vehicles}]',
@@ -952,6 +953,7 @@ export const rules = {
       empty: 'Ta reguła jeszcze nic nie robi.',
     },
     joiners: { and: ' i ', or: ' lub ', list: '; ', next: '; potem ' },
+    equipment: { part: '[, wyposażenie: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Raz.',
       repeat: 'Powtarzaj.',

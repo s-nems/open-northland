@@ -12,7 +12,11 @@ import {
 import {
   actionRowSentence,
   actionRows,
+  EQUIPMENT_FIELD,
+  type EquipmentOffer,
   goalSentence,
+  isPeopleLine,
+  type PeopleLine,
   type RuleSituation,
   repeatTimes,
   resultSentence,
@@ -227,14 +231,37 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
   });
 }
 
-/** The actions of `rule` as rows: a shortcut's two lines are one row, read from its first line. */
-export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
-  return actionRows(rule.actions).map(({ index, count, shortcut }) => {
+/** Whether the equipment of a line that gives people is offered, and the mark that says why not on a
+ *  map whose equip lines the game refuses: its few words and its whole reason. */
+export interface EquipmentLines {
+  offer(line: PeopleLine): EquipmentOffer;
+  readonly refused: { readonly text: string; readonly tip: string };
+}
+
+/** The key of the mark of a line whose equipment the map refuses. */
+const EQUIPMENT_MARK = 'equipment';
+
+/** `sentence` without the part of field `field` it leaves out. */
+const withoutHidden = (sentence: Sentence, field: string): Sentence =>
+  sentence.filter((part) => part.kind !== 'optional' || part.shown || part.field !== field);
+
+/**
+ * The actions of `rule` as rows: a shortcut's two lines are one row, read from its first line, and a
+ * line that gives people reads its equipment along. The equipment's chip shows where `equipment`
+ * offers it, and a map that refuses it says so in a mark.
+ */
+export function actionLines(rule: Rule, context: SentenceContext, equipment: EquipmentLines): LineView[] {
+  return actionRows(rule.actions).map((row) => {
+    const { index, count, shortcut } = row;
     const line = rule.actions[index];
     if (line === undefined) throw new RangeError(`rules: no action ${index} in ${rule.id}`);
     const lines = rule.actions.slice(index, index + count);
     // The shortcut's switch stands beside the row, so its words are not read twice.
-    const sentence = actionRowSentence(rule.actions, { index, count, shortcut }, context, true);
+    const read = actionRowSentence(rule.actions, row, context, true);
+    const offer = isPeopleLine(line) ? equipment.offer(line) : 'none';
+    const sentence = offer === 'offered' ? read : withoutHidden(read, EQUIPMENT_FIELD);
+    const marks: LineMark[] =
+      offer === 'refused' ? [{ key: EQUIPMENT_MARK, ...equipment.refused, tone: 'quiet' }] : [];
     return {
       list: 'actions',
       index,
@@ -249,7 +276,7 @@ export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
           : flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
       unshown: line.op === 'raw' ? [] : unshownOf(RESULT_FIELDS[line.op], sentence),
       toggles: [],
-      marks: [],
+      marks,
       leads: line.op === 'raw' ? [] : pagesOf(line, RESULT_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'actions', field),
       stored: (field) => (line.op === 'raw' ? undefined : storedIn(line, field)),

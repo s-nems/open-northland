@@ -3,7 +3,7 @@ import { equipmentOfJob, equipmentWith, heldAt, type NewPerson } from '@open-nor
 import { element, setChildren, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
 import type { CatalogueEntry, OwnedEntry } from '../catalogue.js';
-import { type BodyHolder, bodyBlock, IGNORES_ORDERS } from './body.js';
+import { type BodyBlockDeps, type BodyHolder, bodyBlock, IGNORES_ORDERS } from './body.js';
 import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';
 
 /** What „Postaw” gives each person it places of his own: his goods, hit points and size, and the
@@ -44,7 +44,7 @@ function kitOf(kit: KitFields): PersonKit | undefined {
 
 /** The kit choice of „Postaw”, the blocks of a placed person's properties for the armed kind. Each kind
  *  keeps its own, so a soldier's goods never reach a kind that cannot hold them. */
-export function createPlacingKit(deps: EquipmentBlockDeps): PlacingKit {
+export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): PlacingKit {
   const root = element('div', 'editor-objects__kit');
   const chosen = new Map<OwnedEntry, PersonKit>();
   let shown: OwnedEntry | null = null;

@@ -85,6 +85,7 @@ export const rules = {
     shiftTimes: 'shifting times ({count})',
     bothWays: 'both ways',
     unlock: 'unlock',
+    equipment: 'equipment',
     ending: 'how the match ends',
     recipe: 'recipe: {name}',
     addSubMap: 'new sub-map "{title}"',
@@ -662,7 +663,7 @@ export const rules = {
     results: {
       None: 'do nothing',
       SetHuman:
-        'player {player} gets: {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
+        'player {player} gets: {amount} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
       SetVehicle: {
         on: 'player {player} gets: {vehicleType} with its commander at point {point}[, tribe: {tribe}][, group: {vehicles}]',
         off: 'player {player} gets: {vehicleType} at point {point}[, tribe: {tribe}][, group: {vehicles}]',
@@ -926,6 +927,7 @@ export const rules = {
       empty: 'This rule does nothing yet.',
     },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: '; then ' },
+    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Once.',
       repeat: 'Repeat.',

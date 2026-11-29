@@ -6,6 +6,7 @@ import {
   MAX_WAVES,
   MIN_WAVE_SECONDS,
 } from '../../../src/rules/recipes/waves.js';
+import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -92,6 +93,13 @@ describe('„Fale ataków”', () => {
     ]);
     expect(arming(armed?.id)).toEqual(troops[0]?.arming);
     expect(arming(wave?.id)).toEqual([]);
+    // The opened rule reads the arming as the equipment of the troop's line.
+    expect(actionRows(actions).map(({ index, count }) => [index, count])).toEqual([
+      [0, 4],
+      [4, 1],
+      [5, 1],
+      [6, 1],
+    ]);
     expect(actions.filter((line) => line.op === 'SendHuman').map((line) => line.people)).toEqual([
       armed?.id,
       wave?.id,

@@ -106,6 +106,21 @@ export const slots = {
     animals: 'Wskaż na mapie, co należy do grupy',
   },
   noMember: 'Tu nie stoi nic, co ta grupa może objąć.',
+  jobSections: { soldiers: 'Żołnierze', civilians: 'Cywile i zawody', others: 'Pozostali' },
+  equipment: {
+    group: 'Posiłki {number}',
+    newGroup: 'Wyposażenie dostaje grupa, więc edytor dopisze tych ludzi do nowej grupy {name}.',
+    shared:
+      'To wyposażenie dostaną wszyscy w grupie {group}: także ludzie z innych wierszy i postawieni na mapie.',
+    separate: 'Osobna grupa',
+    separateNote:
+      'Ci ludzie przejdą z wyposażeniem do nowej grupy {name}. Wiersze, które wskazują grupę {group}, przestaną ich obejmować.',
+    others: 'Daje też: {goods}.',
+    dropOthers: 'Usuń te przedmioty',
+    convertedMark: 'bez wyposażenia',
+    converted:
+      'Bez wyposażenia: to przekonwertowana oryginalna mapa, a gra odrzuca na niej nasze wiersze, takie jak „wyposaż grupę”.',
+  },
   typed: {
     done: 'Gotowe',
     bounds: 'Od {min} do {max}.',

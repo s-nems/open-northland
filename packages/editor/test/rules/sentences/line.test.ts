@@ -166,9 +166,9 @@ describe('line sentences', () => {
     expect(result({ ...show, text: 't2' })).toContain('text=(no text)');
   });
 
-  it('gives a picker entry its gaps and hides its optional parts', () => {
+  it('gives a picker entry its gaps and hides its optional parts, the people entry one person', () => {
     expect(sentenceText(entrySentence({ table: 'results', op: 'SetHumanX' }, context))).toBe(
-      'SetHumanX player=… job=… point=… amount=…',
+      'SetHuman player=… job=… point=… amount=1',
     );
     expect(sentenceText(entrySentence({ table: 'shortcuts', op: 'unlockHouse' }, context))).toBe(
       'unlockHouse player=… houseType=…',

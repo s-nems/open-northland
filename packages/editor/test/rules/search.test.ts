@@ -8,7 +8,8 @@ const polish: RuleVocabulary = {
   ...words,
   results: {
     ...words.results,
-    SetHumanX:
+    // The people entry reads the one person's line it writes.
+    SetHuman:
       'gracz {player} dostaje: {amount} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behaviour}]',
   },
   categories: { ...words.categories, places: 'Miejsca i ruch' },

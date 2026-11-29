@@ -21,6 +21,9 @@ export interface SlotTarget {
   readonly noun: string;
   /** Give the keyboard back to the slot, drawn anew or not. */
   readonly refocus: () => void;
+  /** Open the slot's popover again on the slot as the line is drawn now, after an edit the author goes
+   *  on from; whether the slot is still there. */
+  readonly reopen: () => boolean;
 }
 
 /** A slot being edited from its popover: what its line holds now, and how a part writes into it. */

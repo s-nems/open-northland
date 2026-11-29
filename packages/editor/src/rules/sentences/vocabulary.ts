@@ -70,6 +70,13 @@ export interface RuleVocabulary {
     /** Between actions, which run in order. */
     readonly next: string;
   };
+  /** What the equip lines folded into a line that gives people hand out, read after its words. */
+  readonly equipment: {
+    /** `[...]` around `{equipment}`, the goods, shown while the line has any. */
+    readonly part: string;
+    /** A good given more than once: `{amount}` times `{good}`. */
+    readonly counted: string;
+  };
   readonly endings: {
     readonly once: string;
     readonly repeat: string;

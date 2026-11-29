@@ -255,6 +255,26 @@ export {
   setLine,
   setShortcut,
 } from './script/lines.js';
+export {
+  COUNT_FIELD,
+  countedPeople,
+  EQUIPMENT_FIELD,
+  type EquipmentEdit,
+  type EquipmentOffer,
+  equipmentOf,
+  equipmentOffer,
+  equipmentShared,
+  equipPeople,
+  type GoodSlotOf,
+  isPeopleLine,
+  type Outfit,
+  outfitGoods,
+  outfitOf,
+  ownEquipmentGroup,
+  PEOPLE_COUNT,
+  type PeopleLine,
+  peopleCount,
+} from './script/people.js';
 export { hasEmptyField, type Referent } from './script/references.js';
 export {
   addPause,
@@ -357,4 +377,5 @@ export {
   type SlotLine,
   type SlotPick,
   slotPick,
+  slotValue,
 } from './slots.js';

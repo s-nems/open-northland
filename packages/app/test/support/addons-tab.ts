@@ -7,7 +7,14 @@ import type { ContentChoices, MapChoice } from '../../src/entries/editor/stages/
 import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
 import { testSoundPlayer } from './game-sounds.js';
-import { click, FIXTURE_GROUNDS, fakeMap, STORED_NAMES, stubRulesLayout } from './rules-stage.js';
+import {
+  click,
+  FIXTURE_GROUNDS,
+  fakeMap,
+  NO_EQUIPMENT,
+  STORED_NAMES,
+  stubRulesLayout,
+} from './rules-stage.js';
 
 export { click } from './rules-stage.js';
 
@@ -35,6 +42,8 @@ const CHOICES: ContentChoices = {
   landscapes: [],
   chests: [],
   sounds: [],
+  peopleJobs: [],
+  equipSlot: () => undefined,
 };
 /** The maps the fixture's game lists. */
 export const MAPS: readonly MapChoice[] = [
@@ -83,6 +92,7 @@ export async function openAddons(
     history,
     content: STORED_NAMES,
     choices: CHOICES,
+    equipment: NO_EQUIPMENT,
     grounds: FIXTURE_GROUNDS,
     maps,
     frame: () => document.body,
