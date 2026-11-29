@@ -188,6 +188,14 @@
   grid-template-columns: var(--book-win) var(--book-win);
   column-gap: calc(2 * var(--sheet-pad) + var(--sheet-gap));
 }
+/* The second language keeps its column also in a row the base language lacks, whose own cell hides. */
+.on-hud
+  .editor-sheet[data-layout="pair"]
+  .editor-sheet__page[data-side="base"]
+  .editor-sheet__row
+  > :is([data-side="beside"], .editor-sheet__object--mirror) {
+  grid-column: 2;
+}
 .on-hud .editor-sheet__row[data-look="para"] {
   margin-bottom: 0.62em;
 }
