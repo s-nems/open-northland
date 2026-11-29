@@ -131,6 +131,17 @@ describe('the Rules stage', () => {
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:0:line');
   });
 
+  it('shows the Reguły tab for a rule another stage names while another tab was open', async () => {
+    const { stage } = await open();
+    const tabNamed = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('.on-tab')].find((each) => each.textContent?.startsWith(name));
+    tabNamed('Trybuty i sygnały')?.click();
+    expect(tabNamed('Reguły')?.getAttribute('aria-selected')).toBe('false');
+    stage.select('r4');
+    expect(tabNamed('Reguły')?.getAttribute('aria-selected')).toBe('true');
+    expect(row(4).getAttribute('aria-current')).toBe('true');
+  });
+
   it('takes Esc in the search field as clearing it, and the list follows', async () => {
     await open();
     search('bjarni');

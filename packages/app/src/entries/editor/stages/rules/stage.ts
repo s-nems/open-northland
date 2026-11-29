@@ -1079,6 +1079,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     select(id, line) {
       const rule = RuleId.safeParse(id);
       if (!rule.success || index.rule(rule.data) === undefined) return;
+      // A link from another stage lands on the rule, whichever tab the stage was left on.
+      tab = 'rules';
       selectRule(rule.data);
       if (line !== undefined) opened.focusLine(line.list, line.index);
       else opened.focusName();
