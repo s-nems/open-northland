@@ -26,6 +26,10 @@ export interface PlacingKit {
 const isPerson = (entry: CatalogueEntry | null): entry is OwnedEntry =>
   entry?.thing === 'owned' && entry.kind === 'person';
 
+/** Whether a person of `entry` is placed with goods of his own: a monster fights with what its body has,
+ *  as the shipped maps place every one, without goods. */
+const armed = (entry: OwnedEntry): boolean => entry.group !== 'monster';
+
 /** A kit's fields, any of them standing for nothing with undefined. */
 type KitFields = { readonly [Field in keyof PersonKit]?: PersonKit[Field] | undefined };
 
@@ -80,7 +84,12 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
   };
   function draw(): void {
     const nodes =
-      shown === null ? [] : [...bodyBlock(deps, bodyOf(shown)), ...equipmentBlock(deps, equipmentOf(shown))];
+      shown === null
+        ? []
+        : [
+            ...bodyBlock(deps, bodyOf(shown)),
+            ...(armed(shown) ? equipmentBlock(deps, equipmentOf(shown)) : []),
+          ];
     const key = focusedKey(root);
     setChildren(root, nodes);
     setHidden(root, nodes.length === 0);
@@ -99,7 +108,9 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
       keep(
         entry,
         kitOf({
-          equipment: equipmentOfJob(kit?.equipment, entry.slug, deps.choices.equipment.holds),
+          equipment: armed(entry)
+            ? equipmentOfJob(kit?.equipment, entry.slug, deps.choices.equipment.holds)
+            : undefined,
           ...(body ? { hitpoints: kit?.hitpoints, scalePct: kit?.scalePct } : {}),
           behaviour,
         }),

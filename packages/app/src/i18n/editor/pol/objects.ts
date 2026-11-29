@@ -78,6 +78,18 @@ export const objects = {
   mixes: 'Mieszanki',
   singles: 'Pojedyncze rodzaje',
   heroes: 'Bohaterowie',
+  otherHeroes: 'Bohaterowie innych plemion',
+  trades: 'Zawody i żołnierze',
+  stages: 'Dzieci i dorośli bez zawodu',
+  monsters: 'Potwory',
+  stageSex: { female: '{name} (dziewczynka)', male: '{name} (chłopiec)' },
+  wonders: 'Cuda świata',
+  groupTips: {
+    hero: '{name} · {people}. Walczy po stronie wybranego gracza, nawet z innego plemienia, w stroju i z bronią swojego plemienia.',
+    monster: '{name}, potwór. Walczy po stronie wybranego gracza.',
+    wonder:
+      '{name}, cud świata. Stoi jako budynek wybranego gracza, ale nikt w nim nie mieszka ani nie pracuje.',
+  },
   markers: 'Etapy i znaczniki',
   variant: { line: 'Wariant {at} z {count}: {kind}. Następny: {key}.', one: 'Ten obiekt ma jeden wariant.' },
   shoal: 'Ławica ryb',

@@ -86,6 +86,18 @@ export const objects = {
   mixes: 'Mischungen',
   singles: 'Einzelne Arten',
   heroes: 'Heroes',
+  otherHeroes: 'Heroes of other peoples',
+  trades: 'Trades and soldiers',
+  stages: 'Children and adults without a trade',
+  monsters: 'Monsters',
+  stageSex: { female: '{name} (girl)', male: '{name} (boy)' },
+  wonders: 'Wonders of the world',
+  groupTips: {
+    hero: '{name} · {people}. Fights for the chosen player, even one of another people, in the dress and arms of their own people.',
+    monster: '{name}, a monster. Fights for the chosen player.',
+    wonder:
+      '{name}, a wonder of the world. Stands as a building of the chosen player, but nobody lives or works in it.',
+  },
   markers: 'Stages and markers',
   variant: {
     line: 'Variante {at} von {count}: {kind}. Nächste: {key}.',

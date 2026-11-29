@@ -97,18 +97,28 @@ export interface ShoalEntry {
 export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as const;
 export type OwnedKind = (typeof OWNED_KINDS)[number];
 
+/** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a life stage
+ *  without a trade, a hero, a monster or a wonder. */
+export type OwnedGroup = 'stage' | 'hero' | 'monster' | 'wonder';
+
+/** The groups whose kinds show whatever people the nation switch stands on: a hero, a monster and a
+ *  wonder stand for any player as the kind of their own people, as the shipped maps place them. */
+const EVERY_NATION: ReadonlySet<OwnedGroup> = new Set(['hero', 'monster', 'wonder']);
+
 /** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
- *  by its type as a people raises it, a person by trade or as a hero of a people, a vehicle by type of a
- *  people, or the signpost. */
+ *  by its type as a people raises it, a person by trade, life stage, as a hero of a people or as a monster,
+ *  a vehicle by type of a people, or the signpost. */
 export interface OwnedEntry {
   readonly thing: 'owned';
   readonly kind: OwnedKind;
   /** The building type's, the trade's or the vehicle type's slug; empty for the signpost. */
   readonly slug: string;
-  /** A person who is one of the people's heroes, listed under „Bohaterowie”. */
-  readonly hero: boolean;
+  /** The part of its category it shows under; null for a people's own trades, buildings and vehicles. */
+  readonly group: OwnedGroup | null;
   /** The people's slug the unit is of, whatever people its owner is; empty for the signpost. */
   readonly tribe: string;
+  /** The game's name of that people; empty for the signpost. */
+  readonly people: string;
   readonly label: string;
   readonly search: SearchWords;
 }
@@ -198,8 +208,11 @@ export interface CatalogueWords {
   readonly categories: Readonly<Record<ObjectCategory, CategoryWords>>;
   /** The headings of „Inne”'s parts, which search finds a part's kinds by too. */
   readonly groups: Readonly<Record<OtherGroup, string>>;
-  /** The heading of the heroes in „Ludzie”, which search finds them by too. */
+  /** The headings of the parts of „Budynki” and „Ludzie”, which search finds their kinds by too. */
   readonly heroes: string;
+  readonly stages: string;
+  readonly monsters: string;
+  readonly wonders: string;
   readonly names: FamilyWords;
 }
 
@@ -414,25 +427,38 @@ export interface PeopleKind {
 /** What „Budynki”, „Ludzie”, „Wehikuły” and „Drogowskazy” list, each kind by the game's name. */
 export interface OwnedKinds {
   readonly buildings: readonly PeopleKind[];
+  /** The wonders, which „Budynki” lists apart. */
+  readonly wonders: readonly PeopleKind[];
+  /** The trades of each people. */
   readonly people: readonly PeopleKind[];
+  /** The life stages of each people, youngest first, which „Ludzie” lists apart in that order. */
+  readonly stages: readonly PeopleKind[];
   /** The heroes of each people, which „Ludzie” lists apart. */
   readonly heroes: readonly PeopleKind[];
+  /** The monsters, which „Ludzie” lists apart. */
+  readonly monsters: readonly PeopleKind[];
   readonly vehicles: readonly PeopleKind[];
   readonly signpost: string;
+  /** The game's name of a people by its slug. */
+  readonly peopleName: (tribe: string) => string;
 }
 
 /** The categories whose kinds are of a people, which the nation switch narrows. */
 export const NATION_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(['buildings', 'people', 'vehicles']);
 
-/** Whether `entry` shows while the nation switch stands on people `nation`: a kind of no people always. */
+/** Whether `entry` shows while the nation switch stands on people `nation`: a kind of no people, a hero,
+ *  a monster and a wonder always. */
 export const ofNation = (entry: CatalogueEntry, nation: string): boolean =>
-  entry.thing !== 'owned' || entry.tribe === '' || entry.tribe === nation;
+  entry.thing !== 'owned' ||
+  entry.tribe === '' ||
+  entry.tribe === nation ||
+  (entry.group !== null && EVERY_NATION.has(entry.group));
 
 /**
- * The kinds of the units a seat owns: the buildings each playable people raises, the trades and life stages
- * a start's people take, its heroes and the vehicles, each of every people, and the signpost, by the game's
- * name and ordered by it within its kind; search finds them by that name, their slug and their category's
- * words.
+ * The kinds of the units a seat owns: the buildings each playable people raises and the wonders, the trades
+ * and life stages of each people, the heroes of each and the monsters, the vehicles of each people, and the
+ * signpost, by the game's name and ordered by it within its kind, the life stages by age; search finds them
+ * by that name, their slug and their category's and part's words.
  */
 export function ownedEntries(
   kinds: OwnedKinds,
@@ -440,26 +466,41 @@ export function ownedEntries(
   locale: string,
 ): readonly OwnedEntry[] {
   const compare = compareLabels(locale);
-  const entriesOf = (kind: OwnedKind, rows: readonly PeopleKind[], hero = false): OwnedEntry[] => {
+  const headings: Readonly<Record<OwnedGroup, string>> = {
+    stage: words.stages,
+    hero: words.heroes,
+    monster: words.monsters,
+    wonder: words.wonders,
+  };
+  const entriesOf = (
+    kind: OwnedKind,
+    rows: readonly PeopleKind[],
+    group: OwnedGroup | null = null,
+  ): OwnedEntry[] => {
     const { label, words: everyday } = words.categories[unitCategory(kind)];
-    // A hero is found by the heading he stands under too.
-    const category = textWords(`${label} ${everyday} ${hero ? words.heroes : ''}`);
-    return [...rows]
-      .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug))
-      .map((row) => ({
-        thing: 'owned',
-        kind,
-        slug: row.slug,
-        hero,
-        tribe: row.tribe,
-        label: row.name,
-        search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
-      }));
+    // A kind of a part is found by the heading it stands under too.
+    const category = textWords(`${label} ${everyday} ${group === null ? '' : headings[group]}`);
+    // The life stages stand by age, the rest by name.
+    const ordered =
+      group === 'stage' ? rows : [...rows].sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
+    return ordered.map((row) => ({
+      thing: 'owned',
+      kind,
+      slug: row.slug,
+      group,
+      tribe: row.tribe,
+      people: row.tribe === '' ? '' : kinds.peopleName(row.tribe),
+      label: row.name,
+      search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
+    }));
   };
   return [
     ...entriesOf('building', kinds.buildings),
+    ...entriesOf('building', kinds.wonders, 'wonder'),
+    ...entriesOf('person', kinds.stages, 'stage'),
     ...entriesOf('person', kinds.people),
-    ...entriesOf('person', kinds.heroes, true),
+    ...entriesOf('person', kinds.heroes, 'hero'),
+    ...entriesOf('person', kinds.monsters, 'monster'),
     ...entriesOf('vehicle', kinds.vehicles),
     ...entriesOf('signpost', [{ slug: '', name: kinds.signpost, tribe: '' }]),
   ];

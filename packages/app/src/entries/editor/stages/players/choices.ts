@@ -18,11 +18,20 @@ import {
 } from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { stockSlotsForType, systems } from '@open-northland/sim';
-import { JOB_CHILD_FEMALE, JOB_CHILD_MALE, JOB_CIVILIST, JOB_WOMAN } from '../../../../catalog/jobs.js';
+import { MONSTER_TRIBES } from '../../../../catalog/creatures.js';
+import {
+  JOB_BABY_FEMALE,
+  JOB_BABY_MALE,
+  JOB_CHILD_FEMALE,
+  JOB_CHILD_MALE,
+  JOB_CIVILIST,
+  JOB_SOLDIER_UNARMED,
+  JOB_WOMAN,
+} from '../../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../../catalog/professions.js';
 import { heroFigures } from '../../../../content/settler-gfx/hero-figures.js';
 import { WEAPON_GOOD_SLUG_BY_JOB } from '../../../../game/sandbox/ids/weapons.js';
-import { compareLabels } from '../../../../i18n/index.js';
+import { compareLabels, tribeName } from '../../../../i18n/index.js';
 
 /** A content name the stage offers: its slug and its name in the shown language, with the slug as a
  *  detail where another record of the list has the same name. */
@@ -69,6 +78,13 @@ export interface PlayerChoices {
   readonly people: readonly NamedSlug[];
   /** The heroes a person of people `tribe` may be, by name: those it draws with the hero's own figure. */
   heroesOf(tribe: string): readonly NamedSlug[];
+  /** The life stages a person may stand in without a trade, youngest first: babies, children, a woman
+   *  and a man. */
+  readonly lifeStages: readonly NamedSlug[];
+  /** The monsters a person may be, by the monster's name. */
+  readonly monsters: readonly Monster[];
+  /** The wonders, by name, each with the people whose house records draw it. */
+  readonly wonders: readonly (NamedSlug & { readonly tribe: string })[];
   readonly body: BodyChoices;
   /** Every good, by name. */
   readonly goods: readonly NamedSlug[];
@@ -77,6 +93,13 @@ export interface PlayerChoices {
   name(kind: NamedKind, slug: string): string | undefined;
   /** An attitude as the game names it. */
   readonly stance: SentenceNames['stance'];
+}
+
+/** A monster as a map places it: a person of the monster's people in its one trade. */
+export interface Monster {
+  readonly tribe: string;
+  readonly job: string;
+  readonly name: string;
 }
 
 /** What a placed person may hold, by the game's rule of who holds what. */
@@ -115,13 +138,22 @@ export interface HouseType {
 }
 
 /** The life stages a start's people stand in besides their trades: children, women and men without a
- *  trade; never babies, which a start does not place by hand. */
+ *  trade; never babies, which only a placed person starts as. */
 const START_STAGES: ReadonlySet<number> = new Set([
   JOB_CHILD_FEMALE,
   JOB_CHILD_MALE,
   JOB_WOMAN,
   JOB_CIVILIST,
 ]);
+/** Every life stage a placed person may stand in without a trade, youngest first. */
+const LIFE_STAGES: readonly number[] = [
+  JOB_BABY_FEMALE,
+  JOB_BABY_MALE,
+  JOB_CHILD_FEMALE,
+  JOB_CHILD_MALE,
+  JOB_WOMAN,
+  JOB_CIVILIST,
+];
 
 const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], house: [], good: [] };
 /** The tribe type no people has, which a tribe the content lacks reads as. */
@@ -301,6 +333,12 @@ export function playerChoices(
       const tribe = tribes.get(slug)?.typeId;
       return heroesOf.get(tribe ?? NO_TRIBE) ?? [];
     },
+    lifeStages: LIFE_STAGES.flatMap((typeId) => {
+      const row = jobRows.get(typeId);
+      return row === undefined ? [] : [{ slug: row.id, name: names.content('job', row.id) }];
+    }),
+    monsters: monstersOf(content),
+    wonders: wondersOf(content, names),
     body: {
       takes: systems.mayTakeOwnBody,
       pool: (slug) => systems.unitHitpoints(content, tribes.get(slug)?.typeId ?? NO_TRIBE),
@@ -310,6 +348,35 @@ export function playerChoices(
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),
     stance: names.stance,
   };
+}
+
+/** Original behavior: the shipped maps place every monster as a fighter without arms of the monster's
+ *  people, whatever people its owner is. */
+function monstersOf(content: ContentSet): Monster[] {
+  const job = content.jobs.find((row) => row.typeId === JOB_SOLDIER_UNARMED)?.id;
+  if (job === undefined) return [];
+  return content.tribes
+    .filter((tribe) => MONSTER_TRIBES.has(tribe.typeId))
+    .map((tribe) => ({ tribe: tribe.id, job, name: tribeName(tribe.typeId) }));
+}
+
+/** The wonders of `content` that a house record draws, each with the record's people: the game stands a
+ *  map's wonder as a building of that people, whatever people its owner is. */
+function wondersOf(
+  content: ContentSet,
+  names: Pick<SentenceNames, 'content'>,
+): (NamedSlug & { readonly tribe: string })[] {
+  const slugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
+  return content.buildings.flatMap((building) => {
+    if (building.kind !== BUILDING_KIND.wonder) return [];
+    const record = content.buildingBobs.find(
+      (row) => row.typeId === building.typeId && row.editName !== undefined,
+    );
+    const tribe = record === undefined ? undefined : slugs.get(record.tribeId);
+    return tribe === undefined
+      ? []
+      : [{ slug: building.id, name: names.content('houseType', building.id), tribe }];
+  });
 }
 
 /**

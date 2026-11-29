@@ -45,6 +45,23 @@ describe('playerChoices', () => {
       expect(people).not.toContain(left);
   });
 
+  it('offers the life stages youngest first, babies too, and each monster as its people’s unarmed fighter', () => {
+    const choices = playerChoices(sandboxContent(), names);
+    expect(choices.lifeStages.map((choice) => choice.slug)).toEqual([
+      'baby_female',
+      'baby_male',
+      'child_female',
+      'child_male',
+      'woman',
+      'civilist',
+    ]);
+    expect(choices.monsters.map(({ tribe, job }) => [tribe, job])).toEqual([
+      ['weresnake', 'soldier_unarmed'],
+      ['werewolf', 'soldier_unarmed'],
+      ['dragon', 'soldier_unarmed'],
+    ]);
+  });
+
   it('offers each people the heroes it draws with their own figure, never the Frankish heroine’s Santa', () => {
     const base = sandboxContent();
     const figure = (tribe: number, job: number): ContentSet['jobGraphics'][number] => ({

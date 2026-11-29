@@ -3,7 +3,14 @@ import type { MapObjectSprite } from '@open-northland/render';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type CatalogueEntry, categoryOf, type OwnedKind, pictureOf, rarelyPlaced } from './catalogue.js';
+import {
+  type CatalogueEntry,
+  categoryOf,
+  type OwnedGroup,
+  type OwnedKind,
+  pictureOf,
+  rarelyPlaced,
+} from './catalogue.js';
 import { OTHER_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
 import type { PresetEntry } from './presets.js';
@@ -30,9 +37,12 @@ export interface KindPictures {
   readonly owned: OwnedPicture;
   readonly animal: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
   readonly fish: (frame: HTMLElement, boxPx: number) => void;
+  /** The emblem of a people by its slug; null where the art has none. */
+  readonly emblem: (tribe: string) => HTMLElement | null;
 }
 
-const isHero = (entry: CatalogueEntry): boolean => entry.thing === 'owned' && entry.hero;
+/** The part of „Budynki” and „Ludzie” `entry` shows under; null for a people's own kinds. */
+const groupOf = (entry: CatalogueEntry): OwnedGroup | null => (entry.thing === 'owned' ? entry.group : null);
 
 /** What „Postaw” places: one kind of the content, or a preset's mix of kinds. */
 export type PlaceChoice = CatalogueEntry | PresetEntry;
@@ -44,8 +54,9 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets
- * under „Mieszanki” before its single kinds, „Inne” under its headings, the people's heroes under
- * „Bohaterowie” after the people, and what an author rarely places last under „Etapy i znaczniki”; each
+ * under „Mieszanki” before its single kinds, „Inne” under its headings, „Budynki” with the wonders apart,
+ * „Ludzie” in its parts: the life stages, the trades, the heroes of the people `nation` names and of the
+ * others, and the monsters; what an author rarely places last under „Etapy i znaczniki”; each
  * tile's look. A chip leads to the first entry that keeps the way
  * of placing `brushing` says: a preset while the brush is chosen, else a single kind.
  */
@@ -54,6 +65,7 @@ export function placePickerKinds(
   pictures: KindPictures,
   presetArt: (preset: ScatterPreset, image: HTMLImageElement) => Promise<boolean>,
   brushing: () => boolean,
+  nation: () => string,
 ): PickerKinds<PlaceChoice> {
   const kindLook = kindTileLook(words, pictures, createObjectThumbs());
   return {
@@ -74,14 +86,23 @@ export function placePickerKinds(
           })),
           ...markers,
         ];
+      const part = (group: OwnedGroup | null) => ordinary.filter((entry) => groupOf(entry) === group);
       if (category === 'people') {
-        const heroes = ordinary.filter(isHero);
-        if (heroes.length === 0) return [{ heading: null, entries: ordinary }];
+        const heroes = part('hero');
+        const own = (entry: CatalogueEntry) => entry.thing === 'owned' && entry.tribe === nation();
         return [
-          { heading: words.categories.people.label, entries: ordinary.filter((entry) => !isHero(entry)) },
-          { heading: words.heroes, entries: heroes },
+          { heading: words.stages, entries: part('stage') },
+          { heading: words.trades, entries: part(null) },
+          { heading: words.heroes, entries: heroes.filter(own) },
+          { heading: words.otherHeroes, entries: heroes.filter((entry) => !own(entry)) },
+          { heading: words.monsters, entries: part('monster') },
         ];
       }
+      if (category === 'buildings')
+        return [
+          { heading: null, entries: part(null) },
+          { heading: words.wonders, entries: part('wonder') },
+        ];
       const presets = entries.filter((entry) => entry.thing === 'preset');
       if (presets.length === 0) return [{ heading: null, entries: ordinary }, ...markers];
       return [
@@ -113,6 +134,8 @@ export function kindTileLook(
   return {
     label: (entry) => entry.label,
     tip(entry) {
+      if (entry.thing === 'owned' && entry.group !== null && entry.group !== 'stage')
+        return formatMessage(words.groupTips[entry.group], { name: entry.label, people: entry.people });
       let tip =
         entry.thing === 'landscape'
           ? formatMessage(words.tileTip, { name: entry.label, graphic: entry.kind.name })
@@ -135,6 +158,13 @@ export function kindTileLook(
       if (entry.thing === 'landscape' && entry.alike !== null) {
         const mark = element('span', 'editor-objects__alike');
         write(mark, ALIKE_MARK);
+        marks.push(mark);
+      }
+      // A hero wears his people's look, which its emblem names: two heroes of one name stand apart.
+      const emblem = entry.thing === 'owned' && entry.group === 'hero' ? pictures.emblem(entry.tribe) : null;
+      if (emblem !== null) {
+        const mark = element('span', 'editor-objects__people');
+        mark.append(emblem);
         marks.push(mark);
       }
       return marks;

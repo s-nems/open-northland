@@ -185,6 +185,9 @@ const WORDS = {
     rest: 'Pozostałe',
   },
   heroes: 'Bohaterowie',
+  stages: 'Dzieci i dorośli bez zawodu',
+  monsters: 'Potwory',
+  wonders: 'Cuda świata',
   names: {
     numbered: '{name} {number}',
     snowy: '{name} w śniegu',
@@ -354,28 +357,53 @@ describe('the objects catalogue', () => {
           { slug: 'home', name: 'Dom', tribe: 'viking' },
           { slug: 'home', name: 'Dom', tribe: 'frank' },
         ],
-        people: [{ slug: 'woman', name: 'Kobieta', tribe: 'viking' }],
-        heroes: [{ slug: 'hero_sword_bjarni', name: 'Bjarni', tribe: 'viking' }],
+        wonders: [{ slug: 'wonder_pyramid_of_gizeh', name: 'Piramida', tribe: 'weresnake' }],
+        people: [{ slug: 'smith', name: 'Kowal', tribe: 'viking' }],
+        stages: [
+          { slug: 'baby_female', name: 'Niemowlę (dziewczynka)', tribe: 'viking' },
+          { slug: 'woman', name: 'Kobieta', tribe: 'viking' },
+        ],
+        heroes: [
+          { slug: 'hero_sword_bjarni', name: 'Bjarni', tribe: 'viking' },
+          { slug: 'hero_spear_siegfried', name: 'Sigurd', tribe: 'frank' },
+        ],
+        monsters: [{ slug: 'soldier_unarmed', name: 'Wężołak', tribe: 'weresnake' }],
         vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
         signpost: 'Drogowskaz',
+        peopleName: (tribe) => tribe,
       },
       WORDS,
       'pl',
     );
     const vikings = owned.filter((entry) => ofNation(entry, 'viking'));
-    expect(vikings.map((entry) => [entry.label, categoryOf(entry), entry.hero])).toEqual([
-      ['Dom', 'buildings', false],
-      ['Kobieta', 'people', false],
-      ['Bjarni', 'people', true],
-      ['Wóz', 'vehicles', false],
-      ['Drogowskaz', 'signposts', false],
+    expect(vikings.map((entry) => [entry.label, categoryOf(entry), entry.group, entry.tribe])).toEqual([
+      ['Dom', 'buildings', null, 'viking'],
+      ['Piramida', 'buildings', 'wonder', 'weresnake'],
+      // The life stages stand by age, not by name.
+      ['Niemowlę (dziewczynka)', 'people', 'stage', 'viking'],
+      ['Kobieta', 'people', 'stage', 'viking'],
+      ['Kowal', 'people', null, 'viking'],
+      ['Bjarni', 'people', 'hero', 'viking'],
+      // A hero of another people and a monster stand for any player, as the shipped maps place them.
+      ['Sigurd', 'people', 'hero', 'frank'],
+      ['Wężołak', 'people', 'monster', 'weresnake'],
+      ['Wóz', 'vehicles', null, 'viking'],
+      ['Drogowskaz', 'signposts', null, ''],
     ]);
     expect(searchCatalogue(vikings, 'vehicles').byCategory.map((entry) => entry.label)).toEqual(['Wóz']);
-    expect(searchCatalogue(vikings, 'bohater').byCategory.map((entry) => entry.label)).toEqual(['Bjarni']);
-    // The Franks' switch shows their house and the signpost, which is of no people.
-    expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.tribe)).toEqual([
-      'frank',
-      '',
+    expect(searchCatalogue(vikings, 'bohater').byCategory.map((entry) => entry.label)).toEqual([
+      'Bjarni',
+      'Sigurd',
+    ]);
+    expect(searchCatalogue(vikings, 'potwory').byCategory.map((entry) => entry.label)).toEqual(['Wężołak']);
+    // The Franks' switch shows their house, the wonder, both heroes, the monster and the signpost.
+    expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.label)).toEqual([
+      'Dom',
+      'Piramida',
+      'Bjarni',
+      'Sigurd',
+      'Wężołak',
+      'Drogowskaz',
     ]);
   });
 });

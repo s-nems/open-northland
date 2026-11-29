@@ -65,6 +65,9 @@ export const CHOICES: PlayerChoices = {
   },
   people: [{ slug: 'woman', name: 'Kobieta' }],
   heroesOf: () => [],
+  lifeStages: [],
+  monsters: [],
+  wonders: [],
   body: { takes: () => true, pool: () => HUMAN_POOL },
   goods: [{ slug: 'wood', name: 'Drewno' }],
   equipment: {

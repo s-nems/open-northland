@@ -1,11 +1,12 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag } from '../../../../../i18n/index.js';
-import type { PlayerChoices } from '../../players/choices.js';
-import { type OwnedEntry, type OwnedKinds, ownedEntries } from '../catalogue.js';
+import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
+import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
+import { type OwnedEntry, type OwnedKinds, ownedEntries, type PeopleKind } from '../catalogue.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
@@ -58,8 +59,8 @@ export interface OwnedUnitsDeps {
 }
 
 /** The catalogue's kinds of the units a seat owns: of each playable people the buildings it raises, the
- *  trades it may take up with the life stages a start's people take, its heroes, and the vehicles; the
- *  signpost. */
+ *  trades it may take up, the life stages and its heroes, and the vehicles; the wonders, the monsters and
+ *  the signpost. */
 export function ownedCatalogue(
   choices: PlayerChoices,
   content: OwnedUnitsDeps['content'],
@@ -69,27 +70,45 @@ export function ownedCatalogue(
   const trades = new Set(
     choices.tribes.flatMap((tribe) => choices.bansOf(tribe.slug).job.map((job) => job.slug)),
   );
+  const stages = new Set(choices.lifeStages.map(({ slug }) => slug));
+  // A wonder stands apart as the building of the people its records draw it for, not under each people.
+  const wonders = new Set(choices.wonders.map(({ slug }) => slug));
+  // A life stage whose name another shares, as the game's two babies, takes its sex beside the name.
+  const stageNames = new Map<string, number>();
+  for (const { name } of choices.lifeStages) stageNames.set(name, (stageNames.get(name) ?? 0) + 1);
+  const lifeStages = choices.lifeStages.map(({ slug, name }) => ({
+    slug,
+    name:
+      (stageNames.get(name) ?? 0) > 1
+        ? formatMessage(words.stageSex[systems.isFemaleJobId(slug) ? 'female' : 'male'], { name })
+        : name,
+  }));
+  const ofEvery = (rows: readonly NamedSlug[]): PeopleKind[] =>
+    choices.tribes.flatMap((tribe) => rows.map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })));
   const kinds: OwnedKinds = {
     buildings: choices.tribes.flatMap((tribe) =>
-      choices.buildingsOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
+      choices
+        .buildingsOf(tribe.slug)
+        .filter(({ slug }) => !wonders.has(slug))
+        .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
     ),
+    wonders: choices.wonders,
     people: choices.tribes.flatMap((tribe) => {
       const own = new Set(choices.bansOf(tribe.slug).job.map((job) => job.slug));
       return choices.people
-        .filter(({ slug }) => own.has(slug) || !trades.has(slug))
+        .filter(({ slug }) => !stages.has(slug) && (own.has(slug) || !trades.has(slug)))
         .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug }));
     }),
+    stages: ofEvery(lifeStages),
     heroes: choices.tribes.flatMap((tribe) =>
       choices.heroesOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
     ),
-    vehicles: choices.tribes.flatMap((tribe) =>
-      content.vehicles.map(({ slug }) => ({
-        slug,
-        name: content.vehicleName(slug) ?? slug,
-        tribe: tribe.slug,
-      })),
+    monsters: choices.monsters.map(({ tribe, job, name }) => ({ slug: job, name, tribe })),
+    vehicles: ofEvery(
+      content.vehicles.map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug })),
     ),
     signpost: content.signpost,
+    peopleName: (tribe) => choices.name('tribe', tribe) ?? tribe,
   };
   return ownedEntries(kinds, words, bcp47Tag());
 }

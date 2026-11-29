@@ -305,6 +305,17 @@
   color: #fff6de;
   font: 700 11px / 14px var(--font-body);
 }
+/* A hero's people, by its emblem in the tile's corner. */
+.on-hud .editor-objects__people {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  display: grid;
+}
+.on-hud .editor-objects__people > .editor-objects__emblem {
+  width: 20px;
+  height: 20px;
+}
 /* A kind that draws nothing shows a star where its picture would be. */
 .on-hud .editor-objects__blank {
   display: grid;

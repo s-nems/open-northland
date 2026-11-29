@@ -40,6 +40,11 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
         return signpost;
     }
   };
+  /** A monster's people and trade, which it counts apart from the men of its trade by. */
+  const monsterKey = (person: { readonly tribe: string; readonly job: string }): string | null =>
+    choices.monsters.some(({ tribe, job }) => tribe === person.tribe && job === person.job)
+      ? `${person.tribe}:${person.job}`
+      : null;
   /** The name of each key given so far: units under one key share their name. */
   const labels = new Map<string, string>();
   return {
@@ -49,7 +54,7 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
         unit.kind === 'building'
           ? (choices.houseType(unit.house, unit.level)?.building ?? `${unit.house}@${unit.level}`)
           : unit.kind === 'person'
-            ? unit.job
+            ? (monsterKey(unit) ?? unit.job)
             : unit.kind === 'vehicle'
               ? unit.vehicle
               : '';

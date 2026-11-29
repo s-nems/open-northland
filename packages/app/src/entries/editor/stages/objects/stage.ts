@@ -371,6 +371,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         owned: content.ownedPicture,
         animal: content.animalPicture,
         fish: content.fishPicture,
+        emblem: content.nationEmblem,
       },
       createPresetArt({
         sprite: content.sprite,
@@ -379,6 +380,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         fish: content.fishPicture,
       }),
       () => mode === 'brush',
+      () => nations.nation(),
     ),
     label: words.catalogue,
     onChoose(entry, remembered) {
@@ -868,6 +870,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
    *  by its own: a single kind singly, a preset with the brush. */
   function select(choice: PlaceChoice, arm = true): void {
     chosen = choice;
+    // A hero, a monster or a wonder of another people than the switch's needs that people's art.
+    const tribe = choice.thing === 'owned' ? content.tribeTypes.get(choice.tribe) : undefined;
+    if (tribe !== undefined) deps.map.prepareTribe(tribe);
     variant = 0;
     shownVariants = [];
     shownVariant = null;

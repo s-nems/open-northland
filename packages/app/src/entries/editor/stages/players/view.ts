@@ -128,15 +128,16 @@ export function contentName(
   return choices.name(kind, slug) ?? formatMessage(words.rules.addons.form.missingName, { name: slug });
 }
 
-/** A person by trade as the game names it; a man of no people by that name. */
+/** A person by trade as the game names it, a monster by the monster's name; a man of no people by that
+ *  name. */
 export function personName(
   words: EditorMessages,
   choices: PlayerChoices,
   person: { readonly tribe: string; readonly job: string },
 ): string {
-  return ofNoPeople(person.tribe, person.job)
-    ? words.objects.properties.noPeople
-    : contentName(words, choices, 'job', person.job);
+  if (ofNoPeople(person.tribe, person.job)) return words.objects.properties.noPeople;
+  const monster = choices.monsters.find(({ tribe, job }) => tribe === person.tribe && job === person.job);
+  return monster?.name ?? contentName(words, choices, 'job', person.job);
 }
 
 /** A placed building as the game names its type, or by its house record where the content lacks it. */
