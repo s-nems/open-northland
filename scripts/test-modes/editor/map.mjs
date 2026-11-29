@@ -145,7 +145,9 @@ export async function openMap(page, origin, mapId) {
 export async function openStages(page) {
   assert.equal(await page.locator('.editor-stages').getByRole('tab').count(), STAGE_COUNT, 'six stage tabs');
   for (let index = 0; index < STAGE_COUNT; index++) {
-    await stageTab(page, index).click();
+    // A click on the open stage's tab folds its panel away, so only another stage's tab is clicked.
+    if ((await stageTab(page, index).getAttribute('aria-selected')) !== 'true')
+      await stageTab(page, index).click();
     await page.locator('.editor-panel > .editor-stage').nth(index).waitFor({ state: 'visible' });
     assert.equal(await stageTab(page, index).getAttribute('aria-selected'), 'true', `tab ${index} is chosen`);
   }
