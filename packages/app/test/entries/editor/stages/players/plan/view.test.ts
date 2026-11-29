@@ -140,6 +140,8 @@ describe('the computer plan', () => {
     expect(document.querySelector('.editor-slot-menu .editor-choices__entry')).toBeNull();
     expect(openTab()).toBe(DETAIL_TAB.tasks);
     expect(document.activeElement).toBe(planControl('actions:1:slot:condition'));
+    // The line it lands on is outlined, so a mouse user sees it while it stood in view already.
+    expect(document.activeElement?.closest('[data-line]')?.hasAttribute('data-flash')).toBe(true);
     expect(trails.at(-1)?.label).toBe('zadanie 2');
     trails.at(-1)?.back.run();
     expect(openTab()).toBe(DETAIL_TAB.conditions);
