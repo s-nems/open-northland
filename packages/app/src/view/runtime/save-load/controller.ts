@@ -3,6 +3,7 @@ import { CLIENT_BUILD, GAME_VERSION } from '../../../build-version.js';
 import { contentLobbyFingerprint } from '../../../content/lobby-identity.js';
 import { diag } from '../../../diag/index.js';
 import type { SessionHost } from '../../../session/index.js';
+import type { ExitLatch } from '../entry-exit.js';
 import { isGzipSave, type SaveBytes, type SaveFile, saveFileOf } from './codec.js';
 import { evaluateSaveFile, type SaveRejection } from './evaluate.js';
 import { browserSaveDownload, type PickedSaveFile, pickedSaveOf } from './file-access.js';
@@ -13,6 +14,9 @@ import { replaySlotKeyOf, replaySlotNameOf } from './replay.js';
 import type { ReplayStore } from './replay-store.js';
 import type { SaveSlotInfo, SaveStore } from './store.js';
 import type { SavedView } from './view-state.js';
+
+/** How long leaving a world waits for its recording before it leaves without it. */
+const REPLAY_ON_LEAVE_TIMEOUT_MS = 3000;
 
 export type SaveOutcome = { kind: 'saved' } | { kind: 'failed' };
 
@@ -28,7 +32,7 @@ export interface SaveLoadDeps {
   /** The same capture as file bytes, produced where the sim runs; preferred over `captureSave`. */
   readonly captureSaveFile?: (options: ExportSaveOptions) => Promise<SaveFile>;
   /** The session's replay capture, produced where the sim runs; absent, the session keeps no replay. */
-  readonly captureReplayFile?: (options: ReplayCaptureOptions) => Promise<ReplayCaptureFile>;
+  readonly captureReplayFile?: (options: ReplayCaptureOptions) => Promise<ReplayCaptureFile | null>;
   /** The replay list the capture writes into; absent, nothing records a replay. */
   readonly replayStore?: ReplayStore;
   readonly parent?: SaveGame;
@@ -40,6 +44,8 @@ export interface SaveLoadDeps {
   readonly entrySearch: string | null;
   readonly setPaused: (paused: boolean) => void;
   readonly isPaused: () => boolean;
+  /** The world's exits, which a load is one of. */
+  readonly exit: ExitLatch;
   /** Restart the page into the staged save; nothing after it runs in the surviving flow. */
   readonly reload: () => void;
   /** Stage save bytes for the reloaded boot, which resumes the world running when `resume` is set. */
@@ -73,6 +79,9 @@ export interface SaveLoadSession {
   saveGame(name: string): Promise<SaveOutcome>;
   /** Record the running session's replay into the replay store, under its auto name. */
   saveReplay(): Promise<SaveOutcome>;
+  /** Record the session as its world is left, rewriting the slot its earlier captures hold. Never
+   *  rejects; a session that cannot answer in time is left without its last stretch. */
+  recordOnLeave(): Promise<void>;
   /** Stage the running game for this page's next boot to pick up where it stands; no slot is written. */
   stageForReload(): Promise<void>;
   loadSave(id: string): Promise<LoadOutcome>;
@@ -101,6 +110,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     if (startedAt === null) startedAt = Date.now();
     return startedAt;
   };
+  const canSaveReplay = deps.captureReplayFile !== undefined && deps.replayStore !== undefined;
   let replayWrites: Promise<SaveOutcome> = Promise.resolve({ kind: 'saved' });
   const writeReplay = async (): Promise<SaveOutcome> => {
     const capture = deps.captureReplayFile;
@@ -118,6 +128,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
           contentFingerprint: contentLobbyFingerprint(deps.host.content),
         },
       });
+      if (file === null) return { kind: 'saved' };
       await store.write(replaySlotKeyOf(file.startedAt, file.seed), file.bytes, {
         name: replaySlotNameOf(file.mapId, file.startedAt),
         mapId: file.mapId,
@@ -132,6 +143,22 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
       diag.warn('save', `writing the session replay failed: ${String(err)}`);
       return { kind: 'failed' };
     }
+  };
+  const saveReplay = (): Promise<SaveOutcome> => {
+    // One capture at a time: a session's captures share a slot, so an earlier one finishing last
+    // would overwrite the later recording.
+    const outcome = replayWrites.then(writeReplay);
+    replayWrites = outcome;
+    return outcome;
+  };
+  const recordOnLeave = async (): Promise<void> => {
+    if (!canSaveReplay) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waited = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, REPLAY_ON_LEAVE_TIMEOUT_MS);
+    });
+    await Promise.race([saveReplay(), waited]);
+    clearTimeout(timer);
   };
   let forced: { priorPaused: boolean } | null = null;
   const forcePause = (): void => {
@@ -181,18 +208,22 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     const relaunch = relaunchSearch(evaluated.save.header);
     const elsewhere =
       evaluated.save.header.mapId !== worldToken || (relaunch !== null && relaunch !== deps.entrySearch);
+    if (!deps.exit.claim()) return { kind: 'cancelled' };
+    await recordOnLeave();
     if (elsewhere) {
       try {
         await deps.loadOtherWorld(evaluated.save, picked.raw);
         return { kind: 'loading' };
       } catch (err) {
         diag.warn('save', `the save's own world could not load: ${String(err)}`);
+        deps.exit.release();
         return { kind: 'rejected', reason: 'wrongMap' };
       }
     }
     try {
       await deps.stagePending(picked.raw);
     } catch {
+      deps.exit.release();
       return { kind: 'rejected', reason: 'storage' };
     }
     deps.reload();
@@ -213,7 +244,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
   return {
     worldToken,
     worldSeed: deps.worldSeed ?? null,
-    canSaveReplay: deps.captureReplayFile !== undefined && deps.replayStore !== undefined,
+    canSaveReplay,
 
     listSaves: () => deps.store.list(),
 
@@ -237,14 +268,8 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
       }
     },
 
-    /** Record the running session's replay into the replay store, under its auto name. */
-    saveReplay(): Promise<SaveOutcome> {
-      // One capture at a time: a session's captures share a slot, so an earlier one finishing last
-      // would overwrite the later recording.
-      const outcome = replayWrites.then(writeReplay);
-      replayWrites = outcome;
-      return outcome;
-    },
+    saveReplay,
+    recordOnLeave,
 
     async loadSave(id: string): Promise<LoadOutcome> {
       let bytes: SaveBytes | null;

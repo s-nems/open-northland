@@ -52,6 +52,44 @@ it('polls confirmed finish when an adopted terminal save advances zero ticks and
   expect(onEvents).not.toHaveBeenCalled();
 });
 
+it('stops the clock on a handover tick, except while a recording plays', () => {
+  const afterTick = new Error('stop before rendering');
+  const pausesOf = (replayPlayback: boolean): boolean[] => {
+    const pauses: boolean[] = [];
+    startFrameLoop({
+      deps: {
+        app: {},
+        renderer: { setPaused: vi.fn() },
+        host: {
+          tick: 1,
+          tickEvents: () => [{ kind: 'missionVideo', sequence: 1 }],
+          snapshot: () => {
+            throw afterTick;
+          },
+        },
+        cameraCtl: { update: vi.fn() },
+        params: new URLSearchParams(),
+        replayPlayback,
+      },
+      driver: {
+        setPaused: (paused: boolean) => pauses.push(paused),
+        advance: (_elapsed: number, onTick: () => void) => {
+          onTick();
+          return 0;
+        },
+      },
+      fpsLimit: null,
+      fogGates: createFogGates(),
+      pointer: () => null,
+      syncViewport: vi.fn(),
+    } as unknown as FrameLoopDeps);
+    expect(() => state.frame(100)).toThrow(afterTick);
+    return pauses;
+  };
+  expect(pausesOf(false)).toEqual([true]);
+  expect(pausesOf(true)).toEqual([]);
+});
+
 it('does not touch camera, snapshot or renderer after a driver error disposes the current view', () => {
   let disposed = false;
   const cameraUpdate = vi.fn();

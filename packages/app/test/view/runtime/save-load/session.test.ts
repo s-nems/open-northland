@@ -10,9 +10,10 @@ import {
   serializeSaveGame,
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runDemoWorld } from '../../../../src/game/world/index.js';
 import { inlineSessionHost } from '../../../../src/session/index.js';
+import { createExitLatch, type ExitLatch } from '../../../../src/view/runtime/entry-exit.js';
 import { createAutosave } from '../../../../src/view/runtime/save-load/autosave.js';
 import { autosaveSlots } from '../../../../src/view/runtime/save-load/autosave-slots.js';
 import { stagedSaveFrom } from '../../../../src/view/runtime/save-load/boot.js';
@@ -22,17 +23,24 @@ import {
   isGzipSave,
   type SaveBytes,
 } from '../../../../src/view/runtime/save-load/codec.js';
+import type { SaveLoadDeps } from '../../../../src/view/runtime/save-load/controller.js';
 import type { PickedSaveFile } from '../../../../src/view/runtime/save-load/file-access.js';
 import {
   evaluateSaveFile,
   type LiveWorldIdentity,
   saveLoadSession,
 } from '../../../../src/view/runtime/save-load/index.js';
+import type {
+  ReplayCaptureFile,
+  ReplayCaptureOptions,
+} from '../../../../src/view/runtime/save-load/replay.js';
+import { browserReplayStore, type ReplayStore } from '../../../../src/view/runtime/save-load/replay-store.js';
 import {
   restoredControlGroups,
   type SavedView,
   savedView,
 } from '../../../../src/view/runtime/save-load/view-state.js';
+import { installFakeIndexedDb, resetFakeIndexedDb } from '../../../support/fake-idb.js';
 
 /**
  * The in-game save and load flows against a live demo world: what a picked file must match before
@@ -152,6 +160,9 @@ function harness(
     viewState?: () => SavedView | null;
     loadOtherWorld?: (save: SaveGame, bytes: SaveBytes) => Promise<void>;
     captureThumbnail?: () => Promise<Blob | null>;
+    captureReplayFile?: SaveLoadDeps['captureReplayFile'];
+    replayStore?: ReplayStore;
+    exit?: ExitLatch;
   } = {},
 ): Harness {
   let paused = overrides.startPaused === true;
@@ -172,6 +183,8 @@ function harness(
         return Promise.resolve();
       }),
     ...(overrides.captureThumbnail === undefined ? {} : { captureThumbnail: overrides.captureThumbnail }),
+    ...(overrides.captureReplayFile === undefined ? {} : { captureReplayFile: overrides.captureReplayFile }),
+    ...(overrides.replayStore === undefined ? {} : { replayStore: overrides.replayStore }),
     host: inlineSessionHost(sim),
     worldToken: WORLD_TOKEN,
     entrySearch: ENTRY_SEARCH,
@@ -179,6 +192,7 @@ function harness(
       paused = value;
     },
     isPaused: () => paused,
+    exit: overrides.exit ?? createExitLatch(),
     reload: () => {
       reloads++;
     },
@@ -411,6 +425,77 @@ describe('saveLoadSession reload hand-over', () => {
   });
 });
 
+describe('saveLoadSession recording of the session a load replaces', () => {
+  const RECORDING: SaveBytes = new Uint8Array([1, 2, 3]);
+  const STARTED_AT = 1000;
+  const SEED = 7;
+  const capture = async (options: ReplayCaptureOptions): Promise<ReplayCaptureFile> => ({
+    bytes: RECORDING,
+    mapId: WORLD_TOKEN,
+    seed: SEED,
+    untilTick: 2,
+    savedAt: options.savedAt,
+    startedAt: STARTED_AT,
+    identity: options.identity,
+  });
+
+  beforeEach(() => {
+    installFakeIndexedDb();
+    resetFakeIndexedDb();
+  });
+
+  it('is stored before the page reloads or another world takes over', async () => {
+    const sim = demoSim();
+    const replayStore = browserReplayStore();
+    const storedWhenLeft: unknown[] = [];
+    const leave = async (): Promise<void> => {
+      storedWhenLeft.push(await replayStore.read(`${STARTED_AT}-${SEED}`));
+      await replayStore.remove(`${STARTED_AT}-${SEED}`);
+    };
+    const loadOf = (mapId?: string) =>
+      harness(sim, {
+        pickFile: () => Promise.resolve(pickedOf(savedBytes(sim, mapId))),
+        captureReplayFile: capture,
+        replayStore,
+        stagePending: leave,
+        loadOtherWorld: leave,
+      }).session.loadFromFile();
+
+    expect(await loadOf()).toEqual({ kind: 'loading' });
+    expect(await loadOf('another-map')).toEqual({ kind: 'loading' });
+    expect(storedWhenLeft).toEqual([RECORDING, RECORDING]);
+  });
+
+  it('leaves nothing staged behind a load pressed while another exit is under way', async () => {
+    const sim = demoSim();
+    const exit = createExitLatch();
+    const h = harness(sim, { pickFile: () => Promise.resolve(pickedOf(savedBytes(sim))), exit });
+    exit.claim();
+    expect(await h.session.loadFromFile()).toEqual({ kind: 'cancelled' });
+    expect([h.staged, h.reloads()]).toEqual([[], 0]);
+    exit.release();
+    expect(await h.session.loadFromFile()).toEqual({ kind: 'loading' });
+  });
+
+  it('is given up on when the session cannot answer, so the load still goes through', async () => {
+    const sim = demoSim();
+    const h = harness(sim, {
+      pickFile: () => Promise.resolve(pickedOf(savedBytes(sim))),
+      captureReplayFile: () => new Promise(() => undefined),
+      replayStore: browserReplayStore(),
+    });
+    vi.useFakeTimers();
+    try {
+      const loading = h.session.loadFromFile();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await loading).toEqual({ kind: 'loading' });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(h.reloads()).toBe(1);
+  });
+});
+
 describe('saveLoadSession slot load and export', () => {
   it('stages a stored slot byte-identically and reloads', async () => {
     const sim = demoSim();
@@ -447,13 +532,16 @@ describe('saveLoadSession slot load and export', () => {
 
   it("keeps the session when another world's save cannot load there", async () => {
     const sim = demoSim();
+    const exit = createExitLatch();
     const h = harness(sim, {
       pickFile: () => Promise.resolve(pickedOf(savedBytes(sim, 'another-map'))),
       loadOtherWorld: () => Promise.reject(new Error('map gone')),
       startPaused: true,
+      exit,
     });
     await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'rejected', reason: 'wrongMap' });
     expect([h.reloads(), h.staged, h.paused()]).toEqual([0, [], true]);
+    expect(exit.claim()).toBe(true);
   });
 
   it('rejects a vanished slot as missing, touching nothing', async () => {
@@ -545,7 +633,9 @@ describe('saveLoadSession file load flow', () => {
       reason: 'corrupt',
     });
 
+    const exit = createExitLatch();
     const storage = harness(sim, {
+      exit,
       pickFile: () => Promise.resolve(pickedOf(savedBytes(sim))),
       stagePending: () => Promise.reject(new Error('quota')),
     });
@@ -554,6 +644,7 @@ describe('saveLoadSession file load flow', () => {
       reason: 'storage',
     });
     expect(storage.reloads()).toBe(0);
+    expect(exit.claim()).toBe(true);
     expect(storage.paused()).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
 import { swapToEntry } from '../../launch.js';
 import type { SessionHost } from '../../session/index.js';
+import type { ExitLatch } from './entry-exit.js';
 import { compressSaveText } from './save-load/codec.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
@@ -52,10 +53,12 @@ export function replayPlan(
 }
 
 /** Stage `plan` and leave for it, staying in this world with a warning when its start fails. */
-export function startReplay(plan: ReplayPlan, leave: (search: string) => void): void {
+export function startReplay(plan: ReplayPlan, exit: ExitLatch, leave: (search: string) => void): void {
+  if (!exit.claim()) return;
   plan.prepare().then(leave, async (err: unknown) => {
     await clearPendingLoad().catch(() => undefined);
     diag.warn('missions', `replay failed: ${String(err)}`);
+    exit.release();
   });
 }
 
@@ -70,6 +73,8 @@ export interface SubMissionDeps {
   readonly viewState?: () => SavedView | null;
   /** The presentation memory the parent save keeps, so the fog's memory returns with the groups. */
   readonly presentation?: () => string | null;
+  /** Records the session before this world gives way: each side of a handover is its own replay. */
+  readonly recordOnLeave: () => Promise<void>;
   readonly worldToken: string | null;
   readonly params: URLSearchParams;
   readonly parent?: SaveGame;
@@ -105,6 +110,7 @@ export function createSubMissions(deps: SubMissionDeps): {
       const target = parseSaveGame(await deps.prepare(event.transition, current));
       const search = relaunchSearch(target.header);
       if (search === null) throw new Error('Sub-mission has no map identity');
+      await deps.recordOnLeave();
       await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
       await swapToEntry(search, () => {
         leaving = true;

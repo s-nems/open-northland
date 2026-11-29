@@ -87,6 +87,7 @@ async function captureOf(
       contentFingerprint: contentLobbyFingerprint(inputs.content),
     },
   });
+  if (file === null) throw new Error('the session ran no tick to record');
   const text = await decodeSaveText(file.bytes);
   return { text, document: parseReplayDocument(text) };
 }

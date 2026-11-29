@@ -56,9 +56,9 @@ export interface WorkerSession<E> {
   offThreadTickCost(): OffThreadTickCost;
   /** The driver's capture as file bytes, serialized and compressed on the worker. */
   captureSaveFile(options: ExportSaveOptions): Promise<SaveFile>;
-  /** The session's replay as file bytes, assembled and compressed on the worker; rejects when the
-   *  session keeps no replay. */
-  captureReplayFile(options: ReplayCaptureOptions): Promise<ReplayCaptureFile>;
+  /** The session's replay as file bytes, assembled and compressed on the worker; null while no tick has
+   *  run since the session's start, and rejects when the session keeps no replay. */
+  captureReplayFile(options: ReplayCaptureOptions): Promise<ReplayCaptureFile | null>;
   /** The worker's own diag ring as it stands; never settles once the session is disposed. */
   workerLog(): Promise<readonly DiagEntry[]>;
   /** Make the worker throw an uncaught error, as the `crash-worker` drill asks. */
@@ -343,7 +343,9 @@ class WorkerClient<E> {
       captureSaveFile: (options) =>
         this.call({ method: 'captureSaveFile', options }, true).then(({ value }) => value as SaveFile),
       captureReplayFile: (options) =>
-        this.call({ method: 'captureReplay', options }, true).then(({ value }) => value as ReplayCaptureFile),
+        this.call({ method: 'captureReplay', options }, true).then(
+          ({ value }) => value as ReplayCaptureFile | null,
+        ),
       workerLog: () => this.call({ method: 'diagLog' }).then(({ value }) => value as readonly DiagEntry[]),
       crashDrill: () => void this.call({ method: 'crashDrill' }).catch(() => undefined),
       dispose: () => this.dispose(),

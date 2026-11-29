@@ -52,6 +52,7 @@ function mount(initial: SaveSlotInfo[], settingsOverride?: GameSettingsRuntime) 
   const saveLoad: SaveLoadSession = {
     canSaveReplay: false,
     saveReplay: async () => ({ kind: 'failed' }),
+    recordOnLeave: async () => undefined,
     worldToken: HERE,
     worldSeed: SEED,
     listSaves: async () => [...slots].sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0)),

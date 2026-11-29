@@ -52,7 +52,6 @@ import { hasDebugFlag } from '../../diag/debug-flags.js';
 import { logGpuContextLoss } from '../../diag/gpu-context.js';
 import {
   currentDiagGameSession,
-  diag,
   FrameStats,
   installSessionInstruments,
   setDiagGameSession,
@@ -176,7 +175,7 @@ import { createWeatherFeed } from '../weather-feed.js';
 import { createWorldHover } from '../world-hover.js';
 import { installDebugHandle } from './debug-handle.js';
 import { mountDebugOverlays } from './debug-mounts.js';
-import { createEntryExit } from './entry-exit.js';
+import { createEntryExit, createExitLatch } from './entry-exit.js';
 import { startFrameLoop } from './frame-loop.js';
 import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
@@ -382,8 +381,6 @@ export interface GameViewHandle {
   presentation(): string | null;
 }
 
-/** How long leaving to the menu waits for the session's recording before it leaves without it. */
-const REPLAY_ON_LEAVE_TIMEOUT_MS = 3000;
 const PAUSE_HOLDER_MENU = 'menu';
 const PAUSE_HOLDER_MISSION = 'mission';
 const PAUSE_HOLDER_VERDICT = 'verdict';
@@ -449,7 +446,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     return savedView(seat, controlGroupMembers(), (id) => isControlGroupMember(snapshot, id, seat));
   };
   const presentationMemory = (): string | null => deps.presentation?.() ?? null;
+  const exit = createExitLatch();
   const saveLoad = createSaveLoadSession({
+    exit,
     ...deps.networkSave,
     viewState,
     presentation: presentationMemory,
@@ -506,38 +505,35 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     if (currentDiagGameSession()?.host === host) setDiagGameSession(null);
     if (errors.length > 0) throw new AggregateError(errors, 'Game view cleanup failed');
   };
-  const leaveWorld = createEntryExit({ teardown: teardownWorld });
+  const leaveWorld = createEntryExit({
+    teardown: teardownWorld,
+    before: () => {
+      if (!sharedClock) driver.setPaused(true);
+      return saveLoad.recordOnLeave();
+    },
+  });
   const onReturnToMenu = deps.onReturnToMenu;
-  let leaving = false;
   const quitToMenu = (): void => {
-    if (leaving) return;
-    leaving = true;
-    // The session's recording is written before the world goes down, so leaving to the menu keeps it
-    // whole; the capture rewrites the slot the session's earlier captures already hold. A session
-    // that cannot answer in time still leaves, without its last stretch.
-    const recorded = saveLoad
-      .saveReplay()
-      .catch((err: unknown) => diag.warn('save', `recording the session on leave failed: ${String(err)}`));
-    const waited = new Promise<void>((resolve) => setTimeout(resolve, REPLAY_ON_LEAVE_TIMEOUT_MS));
-    void Promise.race([recorded, waited]).then(() => {
-      if (onReturnToMenu !== undefined) {
+    if (!exit.claim()) return;
+    if (onReturnToMenu !== undefined) {
+      void saveLoad.recordOnLeave().then(() => {
         destroy();
         onReturnToMenu();
-        return;
-      }
-      const search = new URLSearchParams(menuSearch());
-      if (deps.campaign !== undefined) {
-        search.set('menu', 'campaign');
-        search.set('campaign', deps.campaign.id);
-      }
-      leaveWorld(`?${search}`);
-    });
+      });
+      return;
+    }
+    const search = new URLSearchParams(menuSearch());
+    if (deps.campaign !== undefined) {
+      search.set('menu', 'campaign');
+      search.set('campaign', deps.campaign.id);
+    }
+    leaveWorld(`?${search}`);
   };
   const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
   const replay: ReplayOffer | undefined =
     replayStart === null
       ? undefined
-      : { scope: replayStart.scope, start: () => startReplay(replayStart, leaveWorld) };
+      : { scope: replayStart.scope, start: () => startReplay(replayStart, exit, leaveWorld) };
 
   try {
     const storedSettings = readStoredSettings();
@@ -1142,6 +1138,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       captureSave: (options) => driver.captureSave(options),
       viewState,
       presentation: presentationMemory,
+      recordOnLeave: saveLoad.recordOnLeave,
       params,
       worldToken: deps.worldToken ?? null,
       ...(deps.parentSave !== undefined ? { parent: deps.parentSave } : {}),

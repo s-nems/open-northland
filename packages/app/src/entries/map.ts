@@ -100,7 +100,7 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
         // back as one: its recording decides every command.
         fogSeat: isSpectator(inputs.session) ? null : localPlayerOf(inputs.session),
         diagnostics: hasDebugFlag(params, HASH_TRACE_DEBUG_FLAG),
-        pauseOnSubMission: true,
+        pauseOnSubMission: replayDocument === null,
       },
       workerReports('sim-worker'),
     );

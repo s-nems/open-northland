@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEntryExit } from '../../../src/view/runtime/entry-exit.js';
 
 const MENU = '?lang=pl';
-const REPLAY = '?map=river&lang=pl';
 
 describe('createEntryExit', () => {
-  it('swaps to the entry inside the document, so fullscreen survives the exit', async () => {
+  it('swaps to the entry inside the document once the world is recorded', async () => {
     const trace: string[] = [];
     const leave = createEntryExit({
+      before: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        trace.push('record');
+      },
       teardown: () => trace.push('teardown'),
       swap: async (search, teardown) => {
         trace.push(`swap ${search}`);
@@ -17,31 +20,14 @@ describe('createEntryExit', () => {
     });
 
     leave(MENU);
-    await Promise.resolve();
 
-    expect(trace).toEqual([`swap ${MENU}`, 'teardown']);
-  });
-
-  it('starts one handover however many exit paths fire', () => {
-    const swaps: string[] = [];
-    const leave = createEntryExit({
-      teardown: () => undefined,
-      swap: (search) => {
-        swaps.push(search);
-        return new Promise(() => undefined);
-      },
-      navigate: () => undefined,
-    });
-
-    leave(REPLAY);
-    leave(MENU);
-
-    expect(swaps).toEqual([REPLAY]);
+    await vi.waitFor(() => expect(trace).toEqual(['record', `swap ${MENU}`, 'teardown']));
   });
 
   it('still reaches the entry by navigating when the handover fails', async () => {
     const navigations: string[] = [];
     const leave = createEntryExit({
+      before: () => Promise.resolve(),
       teardown: () => undefined,
       swap: () => Promise.reject(new Error('menu module failed to load')),
       navigate: (search) => navigations.push(search),

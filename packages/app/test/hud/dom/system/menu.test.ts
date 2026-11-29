@@ -55,6 +55,7 @@ function mount(
   const saveLoad: SaveLoadSession = {
     canSaveReplay: false,
     saveReplay: async () => ({ kind: 'failed' }),
+    recordOnLeave: async () => undefined,
     worldToken: null,
     worldSeed: null,
     listSaves: async () => [],

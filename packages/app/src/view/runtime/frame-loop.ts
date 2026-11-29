@@ -379,6 +379,8 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
   const blessingProbe = blessingRangeFor === undefined ? {} : { blessingRangeFor };
   // A frame may advance several ticks; `steps` is read back after the driver returns.
   let steps = 0;
+  // A playback takes no handover, so none may stop its clock.
+  const stopsForHandover = !deps.sharedClock && deps.replayPlayback !== true;
   const collect = (): void => {
     steps++;
     recordTickDiagnostics(host);
@@ -386,7 +388,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     if (events.length > 0) combatTicks.push({ tick: host.tick, events });
     for (const ev of events) {
       frameEvents.push(ev);
-      if ((ev.kind === 'missionSubMission' || ev.kind === 'missionVideo') && !deps.sharedClock)
+      if (stopsForHandover && (ev.kind === 'missionSubMission' || ev.kind === 'missionVideo'))
         driver.setPaused(true);
     }
   };

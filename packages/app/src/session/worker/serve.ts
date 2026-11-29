@@ -696,6 +696,7 @@ export class ServedSession<E> {
         // Hash, tick and log are read together before the first await: the session keeps stepping
         // while a snapshot decodes or the text compresses.
         const source = this.replaySource;
+        if (this.sim.tick === source.fromTick) return null;
         const stateHash = this.sim.hashState();
         const untilTick = this.sim.tick;
         const logText = this.sim.commands.logText();
@@ -783,7 +784,10 @@ export class ServedSession<E> {
  *  reads them again. */
 function replyTransfer(call: WorkerCall, value: unknown): readonly ArrayBuffer[] {
   if (call.method === 'captureSaveFile') return [(value as SaveFile).bytes.buffer];
-  if (call.method === 'captureReplay') return [(value as ReplayCaptureFile).bytes.buffer];
+  if (call.method === 'captureReplay') {
+    const file = value as ReplayCaptureFile | null;
+    return file === null ? [] : [file.bytes.buffer];
+  }
   return [];
 }
 

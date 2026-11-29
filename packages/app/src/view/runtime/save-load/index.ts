@@ -24,6 +24,7 @@ export interface SaveLoadSessionOptions
     | 'captureReplayFile'
     | 'worldSeed'
     | 'captureThumbnail'
+    | 'exit'
   > {
   readonly host: SaveLoadDeps['host'];
   readonly parent?: SaveGame;

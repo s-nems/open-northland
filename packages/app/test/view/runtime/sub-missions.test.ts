@@ -1,7 +1,19 @@
-import { type ExportSaveOptions, exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+
+import {
+  type ExportSaveOptions,
+  exportSaveGame,
+  type SaveGame,
+  Simulation,
+  type SubMissionTransition,
+} from '@open-northland/sim';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
-import { replayPlan } from '../../../src/view/runtime/sub-missions.js';
+import * as launch from '../../../src/launch.js';
+import { createExitLatch } from '../../../src/view/runtime/entry-exit.js';
+import * as codec from '../../../src/view/runtime/save-load/codec.js';
+import * as pending from '../../../src/view/runtime/save-load/pending-store.js';
+import { createSubMissions, replayPlan, startReplay } from '../../../src/view/runtime/sub-missions.js';
 
 const sim = new Simulation({ seed: 3, content: testContent() });
 const save = (options: ExportSaveOptions): SaveGame => exportSaveGame(sim, options);
@@ -18,5 +30,60 @@ describe('replayPlan', () => {
   it('offers no replay of a sub-mission it cannot restart', () => {
     const main = save({ mapId: 'saga', entry: '?map=saga' });
     expect(replayPlan(new URLSearchParams('map=isle'), main, undefined)).toBeNull();
+  });
+});
+
+describe('startReplay', () => {
+  it('leaves once, and frees the exits again when its start fails', async () => {
+    const exit = createExitLatch();
+    const left: string[] = [];
+    const leave = (search: string): void => void left.push(search);
+    vi.spyOn(pending, 'clearPendingLoad').mockResolvedValue(undefined);
+    const failing = { scope: 'thisMap', prepare: () => Promise.reject(new Error('map gone')) } as const;
+    startReplay(failing, exit, leave);
+    expect(exit.claim()).toBe(false);
+    await vi.waitFor(() => expect(exit.claim()).toBe(true));
+    exit.release();
+
+    const plan = { scope: 'thisMap', prepare: async () => '?map=saga' } as const;
+    startReplay(plan, exit, leave);
+    startReplay(plan, exit, leave);
+    await vi.waitFor(() => expect(left).toEqual(['?map=saga']));
+  });
+});
+
+describe('createSubMissions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+
+  it.each<SubMissionTransition>([
+    { kind: 'start', mission: 1, campaignId: 4, mapId: 2 },
+    { kind: 'end', mission: 1 },
+  ])('records the session before its world gives way ($kind)', async (transition) => {
+    const trace: string[] = [];
+    // jsdom has neither a compression stream nor IndexedDB, and the next entry needs a renderer.
+    vi.spyOn(codec, 'compressSaveText').mockResolvedValue(new Uint8Array());
+    vi.spyOn(pending, 'storePendingLoad').mockImplementation(async () => void trace.push('stage'));
+    vi.spyOn(launch, 'swapToEntry').mockImplementation(async (_search, teardown) => teardown());
+    const subMissions = createSubMissions({
+      host: { exportSave: async (options) => save(options ?? {}) },
+      hudScale: () => 1,
+      recordOnLeave: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        trace.push('record');
+      },
+      worldToken: 'saga',
+      params: new URLSearchParams('map=saga'),
+      prepare: async (_transition, current) => current,
+      pause: () => undefined,
+      resume: () => undefined,
+      teardown: () => trace.push('teardown'),
+    });
+
+    subMissions.onEvents([{ kind: 'missionSubMission', transition }]);
+
+    await vi.waitFor(() => expect(trace).toEqual(['record', 'stage', 'teardown']));
   });
 });

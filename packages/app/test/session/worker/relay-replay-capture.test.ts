@@ -60,7 +60,7 @@ function recordingConnection(channel: MessageChannel, link: ReturnType<typeof te
   return { connection, worlds };
 }
 
-it('records a relayed session from its own log: the capture carries the descriptor and the frames', async () => {
+it('records a relayed session from its own log, once it has run a tick', async () => {
   const channel = new MessageChannel();
   channels.push(channel);
   const link = testLink();
@@ -75,6 +75,15 @@ it('records a relayed session from its own log: the capture carries the descript
   const [world] = worlds;
   if (world === undefined) throw new Error('no world');
 
+  const capture = () =>
+    world.session.captureReplayFile({
+      savedAt: 1721097600000,
+      startedAt: 1721097500000,
+      irVersion: 1,
+      identity: { clientBuild: 'test-build', gameVersion: '9.9.9-test', contentFingerprint: 'content-x' },
+    });
+  expect(await capture()).toBeNull();
+
   const driver = relayedSessionDriver(world.session.driver, connection.client);
   connection.worldShown(world.worldId);
   for (let tick = 1; tick <= FRAMES; tick++) link.deliver({ kind: 'frame', tick, commands: [] });
@@ -83,12 +92,8 @@ it('records a relayed session from its own log: the capture carries the descript
     return world.session.host.tick >= FRAMES;
   });
 
-  const file = await world.session.captureReplayFile({
-    savedAt: 1721097600000,
-    startedAt: 1721097500000,
-    irVersion: 1,
-    identity: { clientBuild: 'test-build', gameVersion: '9.9.9-test', contentFingerprint: 'content-x' },
-  });
+  const file = await capture();
+  if (file === null) throw new Error('the session ran its frames and recorded nothing');
   expect(file.seed).toBe(SANDBOX_SESSION.seed);
   expect(file.untilTick).toBeGreaterThanOrEqual(FRAMES);
   const doc = parseReplayDocument(await decodeSaveText(file.bytes));
