@@ -184,12 +184,12 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     moves: MOVING_LISTS,
     seatChip: reading.names.seatChip,
     actions: lineActions,
-    followPage: {
+    follow: {
       label: words.rules.slots.openPage,
       run(line: LineView, field: string, from: HTMLButtonElement) {
         // The way back gives the keyboard to the button, else to the slot beside it.
         const keys = [
-          lineKey(line.list, line.index, `page:${field}`),
+          lineKey(line.list, line.index, `lead:${field}`),
           lineKey(line.list, line.index, `slot:${field}`),
         ];
         const target = targetOf(line, field, from, null, false, keys);

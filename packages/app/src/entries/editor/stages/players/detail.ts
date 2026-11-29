@@ -24,6 +24,7 @@ import { countedLabel, noteLine, type PlayersContext, switchRow } from './contex
 import { createIdentity } from './identity.js';
 import { createPapersBlock } from './papers.js';
 import type { StartPlacing } from './placing.js';
+import { PLAN_TABS, type PlanTab } from './plan/view.js';
 import { controlName, rowKey } from './seat-row.js';
 import { createStartBlock } from './start-block.js';
 import { buildingName, type PlayersView, seatText } from './view.js';
@@ -34,17 +35,23 @@ type SeatEntry = ScriptDocument['seats'][number];
 const OPEN_KEY = 'detail.open';
 /** The keys of the two switches of how the game treats the player. */
 export const FLAG_KEYS = { neverDies: 'detail.neverDies', hideInMenu: 'detail.hideInMenu' } as const;
-/** The parts of a player's detail, a tab each. */
-const DETAIL_TABS = ['seat', 'start', 'computer'] as const;
+/** The parts of a player's detail, a tab each: the last three are its computer's plan. */
+const DETAIL_TABS = ['seat', 'start', ...PLAN_TABS] as const;
 export type DetailTab = (typeof DETAIL_TABS)[number];
+/** The tabs of the plan's lines, which only a seat the computer runs has. */
+const LINE_TABS: ReadonlySet<DetailTab> = new Set(['conditions', 'tasks']);
+const isPlanTab = (tab: DetailTab): tab is PlanTab => PLAN_TABS.some((each) => each === tab);
+/** The plan tab that holds the field of the plan at `path`. */
+const tabOfField = ([list]: readonly (string | number)[]): PlanTab =>
+  list === 'conditions' || list === 'tasks' ? list : 'computer';
 /** The controls a seat runs as a computer, for which the plan is offered. */
 const COMPUTER_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 
-/** The plan of a player's computer, as the detail shows it on its tab. */
+/** The plan of a player's computer, as the detail shows it on its three tabs. */
 export interface DetailPlan {
-  readonly element: HTMLElement;
-  /** Show `seat`'s plan, drawn from the documents in place. */
-  show(seat: Seat): void;
+  readonly panes: Readonly<Record<PlanTab, HTMLElement>>;
+  /** Show `seat`'s plan with tab `tab` open, drawn from the documents in place. */
+  show(seat: Seat, tab: PlanTab): void;
   /** Draw the shown plan again. */
   refresh(): void;
   /** The plan shows no more: its popover closes and its places leave the map. */
@@ -80,7 +87,9 @@ export interface SeatDetail {
  * deletes it, for a closed player the line that says so with „Otwórz gracza”, then three tabs. „Gracz”
  * is who it is, how the game treats it, what the map forbids it and the trade offers of its buildings;
  * „Start” is where it starts and with what, its papers, and the copy of its start to the others;
- * „Komputer” is its computer's plan. Each tab of each player keeps the place it was scrolled to.
+ * „Komputer”, „Warunki” and „Zadania” are its computer's plan: what the computer does, the conditions
+ * it tests and its tasks, the last two with their counts and only for a player the computer runs. Each
+ * tab of each player keeps the place it was scrolled to.
  */
 export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
   const { ctx, placing } = deps;
@@ -169,16 +178,19 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     seat: element('div', 'editor-players__pane'),
     start: element('div', 'editor-players__pane'),
     computer: element('div', 'editor-players__pane'),
+    conditions: element('div', 'editor-players__pane'),
+    tasks: element('div', 'editor-players__pane'),
   };
   panes.seat.append(identity.element, flags, bans.element, offers.element);
   panes.start.append(start.element, papers.element, start.copy);
-  panes.computer.append(noPlan, deps.plan.element);
+  panes.computer.append(noPlan);
+  for (const id of PLAN_TABS) panes[id].append(deps.plan.panes[id]);
   for (const id of DETAIL_TABS) panes[id].setAttribute('role', 'tabpanel');
   body.append(...DETAIL_TABS.map((id) => panes[id]));
   root.append(head, closed, tabs.element, body);
 
-  /** Whether the plan shows now, and for which seat. */
-  let planFor: Seat | null = null;
+  /** The seat and the tab the plan shows now. */
+  let planAt: { readonly seat: Seat; readonly tab: PlanTab } | null = null;
 
   function show(view: PlayersView, entry: SeatEntry): void {
     shown = entry;
@@ -210,8 +222,22 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
 
     const offered = COMPUTER_CONTROLS.has(seatControl(view.script, entry));
     const plan = planOf(view.script, seat);
-    const empty = plan === undefined ? 0 : emptyPlanFields(plan).length;
-    tabs.update(tab, { seat: null, start: null, computer: empty > 0 ? empty : null });
+    // A player nobody's computer runs has no lines to show: „Komputer” says why.
+    if (!offered && LINE_TABS.has(tab)) tab = 'computer';
+    tabs.update(
+      tab,
+      {
+        seat: null,
+        start: null,
+        computer: null,
+        conditions: plan?.conditions.length ?? 0,
+        tasks: plan?.tasks.length ?? 0,
+      },
+      {
+        hidden: offered ? new Set() : LINE_TABS,
+        warned: new Set(plan === undefined || !offered ? [] : emptyPlanFields(plan).map(tabOfField)),
+      },
+    );
     for (const id of DETAIL_TABS) setHidden(panes[id], id !== tab);
 
     identity.show(view, entry);
@@ -234,7 +260,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     papers.show(view, entry);
 
     setHidden(noPlan, offered);
-    setHidden(deps.plan.element, !offered);
+    setHidden(deps.plan.panes.computer, !offered);
     if (!offered)
       write(
         noPlan,
@@ -248,14 +274,13 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
               }),
             ]),
       );
-    const planShows = tab === 'computer' && offered;
-    if (!planShows) {
-      if (planFor !== null) deps.plan.hide();
-      planFor = null;
-    } else if (planFor === seat) deps.plan.refresh();
+    if (!offered || !isPlanTab(tab)) {
+      if (planAt !== null) deps.plan.hide();
+      planAt = null;
+    } else if (planAt?.seat === seat && planAt.tab === tab) deps.plan.refresh();
     else {
-      planFor = seat;
-      deps.plan.show(seat);
+      planAt = { seat, tab };
+      deps.plan.show(seat, tab);
     }
 
     const next = `${seat}:${tab}`;

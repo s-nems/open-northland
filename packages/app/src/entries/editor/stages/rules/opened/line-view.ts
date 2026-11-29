@@ -12,11 +12,12 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { MOVE_ARROWS } from '../../../shell/glyphs.js';
+import { MOVE_ARROWS, SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { rovingGrid } from '../../../shell/grid.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import { GAP } from '../reading.js';
 import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-view.js';
+import { followLineDrag, GRIP_CLASS } from './line-drag.js';
 import { type LineList, type LineView, slotFields } from './lines.js';
 
 type Words = EditorMessages['rules']['opened'];
@@ -40,7 +41,7 @@ export type LineWords = Pick<
   | 'notRun'
 > & { readonly slots: Readonly<Record<string, string>> };
 
-/** What a line's own controls do. An action moves one row up or down. */
+/** What a line's own controls do. A line of a moving list moves one row up or down. */
 export interface LineActions {
   remove(line: LineView): void;
   move(line: LineView, by: 1 | -1): void;
@@ -54,7 +55,7 @@ export interface LineActions {
     within: OptionalPart | null,
     shown: boolean,
   ): void;
-  /** Flip flag `field`, which the line's words read. */
+  /** Flip flag `field`, which the line's words read or one of its options holds. */
   flip(line: LineView, field: string): void;
 }
 
@@ -65,11 +66,17 @@ export interface LineDeps {
   /** A seat's chip; undefined for a seat the roster lacks. */
   readonly seatChip: (seat: number) => SeatChip | undefined;
   readonly actions: LineActions;
-  /** The button beside a slot of {@link LineView.pages}, named `label`, which opens its page; a list
-   *  without it shows none. */
-  readonly followPage?: {
+  /** The button beside a slot of {@link LineView.leads}, named `label`, which goes where the slot
+   *  leads; a list without it shows none. */
+  readonly follow?: {
     readonly label: string;
     run(line: LineView, field: string, from: HTMLButtonElement): void;
+  };
+  /** A grip in place of „↑” „↓”: a moving list's line is dragged by it, named `label`, to place `to`
+   *  of its list, and moves one place with Alt and the up or down arrow. */
+  readonly handle?: {
+    readonly label: string;
+    drop(line: LineView, to: number): void;
   };
 }
 
@@ -152,12 +159,12 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
           setStyleVar(slot, '--editor-seat', chip.fill);
         }
         slot.addEventListener('click', () => actions.slot(view, part.field, slot, within, within !== null));
-        const { followPage } = deps;
-        if (followPage === undefined || part.text === null || !view.pages.includes(part.field)) return slot;
-        const go = control('editor-slot-go', `page:${part.field}`, GLYPH.arrow);
-        go.setAttribute('aria-label', followPage.label);
-        setTip(go, followPage.label);
-        go.addEventListener('click', () => followPage.run(view, part.field, go));
+        const { follow } = deps;
+        if (follow === undefined || part.text === null || !view.leads.includes(part.field)) return slot;
+        const go = control('editor-slot-go', `lead:${part.field}`, GLYPH.arrow);
+        go.setAttribute('aria-label', follow.label);
+        setTip(go, follow.label);
+        go.addEventListener('click', () => follow.run(view, part.field, go));
         const pair = document.createDocumentFragment();
         pair.append(slot, go);
         return pair;
@@ -200,18 +207,7 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     toggle.addEventListener('click', () => actions.shortcut(view, !on));
     body.append(' ', toggle);
   }
-  for (const [at, { text: said, go }] of view.remarks.entries()) {
-    if (go === undefined) {
-      const line = element('small', 'editor-rule__remark');
-      write(line, said);
-      body.append(line);
-      continue;
-    }
-    const link = control('editor-rule__remark editor-rule__remark--link', `remark:${at}`);
-    write(link, said);
-    link.addEventListener('click', () => go(link));
-    body.append(link);
-  }
+  if (view.toggles.length > 0 || view.marks.length > 0) body.append(drawMeta(view, control, actions));
   const names = element('small', 'editor-rule__op');
   write(names, view.names.join(' + '));
   body.append(names);
@@ -222,7 +218,8 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   }
 
   const tools = element('span', 'editor-rule__tools');
-  if (deps.moves.has(view.list)) {
+  const grip = deps.handle === undefined || !deps.moves.has(view.list) ? null : drawGrip(deps.handle.label);
+  if (grip === null && deps.moves.has(view.list)) {
     const move = (name: 'up' | 'down', by: 1 | -1, edge: boolean): HTMLButtonElement => {
       const label = name === 'up' ? words.actionUp : words.actionDown;
       const arrow = control('editor-rule__tool', name);
@@ -242,8 +239,70 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   setTip(remove, words.removeLine);
   remove.addEventListener('click', () => actions.remove(view));
   tools.append(remove);
-  item.append(count, body, tools);
+  if (grip === null) item.append(count, body, tools);
+  else {
+    const lead = element('span', 'editor-rule__lead');
+    lead.append(grip, count);
+    item.append(lead, body, tools);
+  }
   return { view, item, controls: [...item.querySelectorAll<HTMLElement>('[data-focus]')] };
+}
+
+/** The grip a line is dragged by: for the pointer alone, as the keyboard moves the line with Alt. */
+function drawGrip(label: string): HTMLElement {
+  const grip = element('span', GRIP_CLASS, SHELL_GLYPH.grip);
+  grip.draggable = true;
+  setTip(grip, label);
+  return grip;
+}
+
+const MARK_CLASS = 'editor-rule__mark';
+/** A mark that only says its fact, which a reader of the screen hears as a note. */
+function markNote(tip: string): HTMLElement {
+  const note = element('span', MARK_CLASS);
+  note.setAttribute('role', 'note');
+  note.setAttribute('aria-label', tip);
+  return note;
+}
+function markButton(mark: HTMLButtonElement, go: (from: HTMLButtonElement) => void): HTMLButtonElement {
+  mark.addEventListener('click', () => go(mark));
+  return mark;
+}
+
+/** The line under a line's sentence: its options, each an icon that names itself while on, then its
+ *  marks at the end. */
+function drawMeta(
+  view: LineView,
+  control: (className: string, name: string, html?: string) => HTMLButtonElement,
+  actions: LineActions,
+): HTMLElement {
+  const meta = element('div', 'editor-rule__meta');
+  for (const { field, glyph, label, tip, on } of view.toggles) {
+    const toggle = control('editor-rule__toggle', `flip:${field}`, glyph);
+    if (on) {
+      const name = element('span', '');
+      write(name, label);
+      toggle.append(name);
+    }
+    toggle.setAttribute('aria-label', label);
+    setAttribute(toggle, 'aria-pressed', String(on));
+    setTip(toggle, tip);
+    toggle.addEventListener('click', () => actions.flip(view, field));
+    meta.append(toggle);
+  }
+  for (const { key, text, glyph, tip, tone, go } of view.marks) {
+    const mark = go === undefined ? markNote(tip) : markButton(control(MARK_CLASS, `mark:${key}`), go);
+    mark.dataset.tone = tone;
+    if (text !== '') {
+      const said = element('span', '');
+      write(said, text);
+      mark.append(said);
+    }
+    if (glyph !== undefined) mark.insertAdjacentHTML('beforeend', glyph);
+    setTip(mark, tip);
+    meta.append(mark);
+  }
+  return meta;
 }
 
 /** Everything a drawn line shows: a line with the same signature is drawn as it was. */
@@ -252,8 +311,8 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, note, pause, shortcut, flips, unshown, pages } = view;
-  const remarks = view.remarks.map(({ text, go }) => [text, go !== undefined]);
+  const { list, index, sentence, names, note, pause, shortcut, flips, unshown, leads, toggles } = view;
+  const marks = view.marks.map(({ go, ...shown }) => [shown, go !== undefined]);
   return JSON.stringify([
     list,
     index,
@@ -265,13 +324,16 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     shortcut,
     flips,
     unshown,
-    pages,
-    remarks,
+    leads,
+    toggles,
+    marks,
     seats,
   ]);
 }
 
 const DELETE_KEY = 'Delete';
+/** With Alt, the keys that move a line of a list with a grip one place. */
+const MOVE_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 
 export interface LineListView {
   readonly element: HTMLOListElement;
@@ -282,21 +344,54 @@ export interface LineListView {
 /**
  * The lines of „Warunki” or „Skutki” as one tab stop walked with the arrows ({@link rovingGrid}). An
  * update draws only the lines whose words or place changed and leaves the rest in place, so a press
- * begun on one of them lands. Delete removes the line the keyboard stands on.
+ * begun on one of them lands. Delete removes the line the keyboard stands on. In a list with a grip, Alt
+ * with the up or down arrow moves that line one place, the keyboard staying on its control, and a drag
+ * of the grip drops the line where the insertion line shows.
  */
 export function createLineList(deps: LineDeps): LineListView {
   const list = element('ol', 'editor-rule__lines');
   let drawn: ReadonlyMap<string, DrawnLine> = new Map();
   let order: readonly DrawnLine[] = [];
   const grid = rovingGrid(list, () => order.map((line) => line.controls));
+  const lineOf = (target: EventTarget | null): DrawnLine | undefined => {
+    const item = target instanceof Element ? target.closest('li') : null;
+    return order.find((each) => each.item === item);
+  };
   list.addEventListener('keydown', (event) => {
-    if (event.key !== DELETE_KEY || !(event.target instanceof Element)) return;
-    const item = event.target.closest('li');
-    const line = order.find((each) => each.item === item);
+    const line = lineOf(event.target);
     if (line === undefined) return;
+    if (event.key === DELETE_KEY) {
+      event.preventDefault();
+      deps.actions.remove(line.view);
+      return;
+    }
+    const by = event.altKey && !event.ctrlKey && !event.metaKey ? MOVE_KEYS[event.key] : undefined;
+    if (by === undefined || deps.handle === undefined || !deps.moves.has(line.view.list)) return;
     event.preventDefault();
-    deps.actions.remove(line.view);
+    // The arrows alone walk the lines: this press moved one.
+    event.stopPropagation();
+    const at = order.indexOf(line);
+    if (order[at + by] === undefined) return;
+    const { list: name, index } = line.view;
+    const held = event.target instanceof HTMLElement ? event.target.dataset.focus : undefined;
+    const control = held?.slice(lineKey(name, index, '').length);
+    deps.actions.move(line.view, by);
+    if (control === undefined) return;
+    const moved = lineKey(name, index + by, control);
+    list.querySelector<HTMLElement>(`[data-focus="${CSS.escape(moved)}"]`)?.focus();
   });
+  if (deps.handle !== undefined) {
+    list.dataset.handle = '';
+    const { drop } = deps.handle;
+    followLineDrag(
+      list,
+      () => order.map((line) => line.item),
+      (from, to) => {
+        const line = order[from];
+        if (line !== undefined) drop(line.view, to);
+      },
+    );
+  }
   return {
     element: list,
     update(views) {

@@ -191,6 +191,7 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
         scoped(both(MOVE_ARROWS.up, MOVE_ARROWS.down), does.walkPlayers, 'players'),
         scoped(both(ENTER, INTO_ARROW), does.intoPlayer, 'players'),
         scoped(both(ESC, OUT_ARROW), does.backToPlayers, 'players'),
+        scoped(plus(ALT, inputs.arrows), does.shiftPlanLine, 'players'),
         scoped(both(TAB, plus(SHIFT, TAB)), does.nextCell, 'texts'),
         scoped(both(ENTER, plus(SHIFT, ENTER)), does.enterCell, 'texts'),
         scoped(plus(CTRL, inputs.arrows), does.moveCell, 'texts'),

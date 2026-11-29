@@ -267,6 +267,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     map: planMap,
     marks: planMarks,
     trail: deps.trail,
+    openTab(tab) {
+      detail.openTab(tab);
+      render();
+    },
   });
   const detail = createSeatDetail({
     ctx,

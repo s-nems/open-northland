@@ -232,7 +232,7 @@ export function selectSeat(seat: number): void {
   click(control(`seat.${seat}.number`) as Element);
 }
 /** The tabs of a player's detail, in their order. */
-export const DETAIL_TAB = { seat: 0, start: 1, computer: 2 } as const;
+export const DETAIL_TAB = { seat: 0, start: 1, computer: 2, conditions: 3, tasks: 4 } as const;
 /** Opens tab `at` of the shown player's detail. */
 export function openDetailTab(at: number): void {
   click(document.querySelectorAll('.editor-players__detail .on-tab')[at] as Element);

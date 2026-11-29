@@ -21,6 +21,8 @@ export const SHELL_GLYPH = {
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M4 12h12M12 8l4 4-4 4"/></svg>',
   restore:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M16 12H4M8 8l-4 4 4 4"/></svg>',
+  /* A ringed „i”: a fact the author reads and cannot change. */
+  info: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.01"/></svg>',
   /* Six dots in two columns: the grip a row of a page is dragged by. */
   grip: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01"/></svg>',
   /* Four lines of a paragraph set to the left, in the middle, to the right and to both edges. */

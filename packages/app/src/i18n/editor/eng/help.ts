@@ -71,6 +71,7 @@ export const help = {
     walkPlayers: 'selects a player in the list',
     intoPlayer: 'moves into what the list selects',
     backToPlayers: 'goes back to the list of players',
+    shiftPlanLine: "moves a condition or a task of the computer's plan",
   },
   how: 'How it works',
   notes: {

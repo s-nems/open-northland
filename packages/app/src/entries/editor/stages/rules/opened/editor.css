@@ -227,7 +227,8 @@
 /* A slot or a chip stands among the sentence's words: its ring's light line runs inside its edge and its
    dark line keeps within the space beside it, so the ring covers no letter of the words around it.
    Editor design value. */
-.on-hud.editor :is(.editor-slot, .editor-slot-go, .editor-option):focus-visible {
+.on-hud.editor
+  :is(.editor-slot, .editor-slot-go, .editor-option, .editor-rule__toggle, .editor-rule__mark):focus-visible {
   box-shadow:
     inset 0 0 0 var(--editor-focus-ring-width) var(--editor-focus-ring),
     0 0 0 3px var(--deep);
@@ -276,22 +277,117 @@
 .on-hud [data-originals="true"] .editor-rule__op {
   display: block;
 }
-/* What a line does beyond its words, quiet under it; a link leads to what it names. */
-.on-hud .editor-rule__remark {
-  display: block;
+/* Under a line's sentence: its options as icons, then its marks at the end. Editor design values. */
+.on-hud .editor-rule__words:has(.editor-rule__meta) {
+  display: flow-root;
+}
+/* They stand at the right of the sentence's last line where they fit, else on a line of their own. */
+.on-hud .editor-rule__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  float: right;
+  margin: 3px 0 3px 8px;
+  line-height: 1.2;
+}
+/* An option: a dim icon while off; lit, with its short name, while on. */
+.on-hud .editor-rule__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: var(--editor-min-target);
+  min-height: var(--editor-min-target);
+  justify-content: center;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
   color: #c9bfa6;
   font-size: 12.5px;
-  line-height: 1.4;
+  opacity: 0.55;
 }
-.on-hud button.editor-rule__remark--link {
-  padding: 0;
-  border: 0;
+.on-hud .editor-rule__toggle:hover {
+  background: #fff2;
+  opacity: 1;
+}
+.on-hud .editor-rule__toggle[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+  font-weight: 700;
+  opacity: 1;
+}
+.on-hud :is(.editor-rule__toggle, .editor-rule__mark) .on-glyph {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+.on-hud .editor-rule__meta ~ small {
+  clear: both;
+}
+.on-hud .editor-rule__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: var(--editor-min-target);
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   background: none;
-  font: inherit;
+  color: #c9bfa6;
   font-size: 12.5px;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.on-hud .editor-rule__mark[data-tone="quiet"] {
+  opacity: 0.65;
+}
+.on-hud .editor-rule__mark[data-tone="warning"] {
+  color: var(--warning);
+}
+.on-hud button.editor-rule__mark {
+  border-color: #fff3;
+  color: var(--text-hi);
+}
+.on-hud button.editor-rule__mark:hover {
+  background: #fff2;
+}
+/* A line with a grip: the grip and the line's number share the first column. */
+.on-hud .editor-rule__lines[data-handle] .editor-rule__line {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-left: 2px;
+}
+.on-hud .editor-rule__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.on-hud .editor-rule__grip {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 32px;
+  color: var(--muted);
+  cursor: grab;
+}
+.on-hud .editor-rule__grip:hover {
+  color: var(--text-hi);
+  opacity: 1;
+}
+.on-hud .editor-rule__grip .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+.on-hud .editor-rule__line[data-dragged] {
+  opacity: 0.45;
+}
+/* Where a dragged line lands: a bright line in the gap before or after a line. */
+.on-hud .editor-rule__line[data-drop="before"] {
+  box-shadow: 0 -3px 0 -1px var(--bronze-hi);
+}
+.on-hud .editor-rule__line[data-drop="after"] {
+  box-shadow: 0 3px 0 -1px var(--bronze-hi);
 }
 .on-hud .editor-rule__hidden {
   margin: 0 0 8px;

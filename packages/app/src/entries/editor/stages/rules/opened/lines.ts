@@ -51,19 +51,37 @@ export interface LineView {
   readonly flips: readonly Flip[];
   /** The fields the sentence reads in its words, not as a slot, as a whole-map reveal its area. */
   readonly unshown: readonly string[];
-  /** Quiet lines under the sentence that say what it does beyond its words. */
-  readonly remarks: readonly LineRemark[];
-  /** The fields of its filled slots that name a briefing page the map has, which opens from beside the
-   *  slot. */
-  readonly pages: readonly string[];
+  /** Its options that are on or off, each an icon at the line's end. */
+  readonly toggles: readonly LineToggle[];
+  /** What the line says beyond its words, each a few characters at its end. */
+  readonly marks: readonly LineMark[];
+  /** The fields of its filled slots that lead somewhere, as to a briefing page the map has: a button
+   *  beside the slot goes there. */
+  readonly leads: readonly string[];
   /** The seat a slot of the line names, by its field; undefined for any other slot. */
   seat(field: string): number | undefined;
 }
 
-/** A quiet line under a line's sentence; one with `go` is a link, which `go` follows from its button. */
-export interface LineRemark {
+/** An option of a line: an icon, joined by its short name while the option is on; the tip says what
+ *  it does. */
+export interface LineToggle {
+  readonly field: string;
+  readonly glyph: string;
+  readonly label: string;
+  readonly tip: string;
+  readonly on: boolean;
+}
+
+/** A fact about a line in a glyph or a few characters, its whole meaning in the tip; one with `go` is
+ *  a button, which `go` follows. */
+export interface LineMark {
+  /** Its name among the line's marks, which its button is found by. */
+  readonly key: string;
   readonly text: string;
-  readonly go?: (link: HTMLButtonElement) => void;
+  readonly glyph?: string;
+  readonly tip: string;
+  readonly tone: 'plain' | 'quiet' | 'warning';
+  readonly go?: (from: HTMLButtonElement) => void;
 }
 
 /** A flag of a line, the sentence the line reads once the flag is flipped, and the words the flip
@@ -198,8 +216,9 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
           ? []
           : flipsOf(line, GOAL_FIELDS[line.op], (flipped) => goalSentence(flipped, context, reading)),
       unshown: line.op === 'raw' ? [] : unshownOf(GOAL_FIELDS[line.op], sentence),
-      remarks: [],
-      pages: line.op === 'raw' ? [] : pagesOf(line, GOAL_FIELDS[line.op], context),
+      toggles: [],
+      marks: [],
+      leads: line.op === 'raw' ? [] : pagesOf(line, GOAL_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'conditions', field),
     };
   });
@@ -226,8 +245,9 @@ export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
           ? []
           : flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
       unshown: line.op === 'raw' ? [] : unshownOf(RESULT_FIELDS[line.op], sentence),
-      remarks: [],
-      pages: line.op === 'raw' ? [] : pagesOf(line, RESULT_FIELDS[line.op], context),
+      toggles: [],
+      marks: [],
+      leads: line.op === 'raw' ? [] : pagesOf(line, RESULT_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'actions', field),
     };
   });

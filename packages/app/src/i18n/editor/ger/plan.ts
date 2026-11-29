@@ -129,18 +129,15 @@ export const planWords = {
     above: 'Switch on “{name}” first.',
   },
   conditions: {
-    title: 'Conditions',
-    note: 'Tasks pick a condition by its name. “always” and “never” are always on the list.',
+    hint: 'Named tests the tasks wait for.',
     empty: 'Noch keine.',
     add: 'Bedingung hinzufügen',
     pickTitle: 'Computerbedingung hinzufügen',
-    uses: forms(
-      '{count} Zeile des Plans nutzt sie.',
-      '{count} Zeilen des Plans nutzen sie.',
-      '{count} Zeilen des Plans nutzen sie.',
-    ),
-    unused: 'Keine Zeile des Plans nutzt sie.',
-    seldom: 'Das Spiel prüft diese Bedingung alle {seconds} s; die Reichweite schließt ihren Rand nicht ein.',
+    uses: forms('{count} use', '{count} uses', '{count} uses'),
+    unused: 'unused',
+    unusedTip: 'No line of the plan uses it.',
+    usedBy: 'Used by {user}. Go there.',
+    seldom: 'The game checks this condition every {seconds} s. The range leaves out its edge.',
     noSignal: 'Kein Signal der Karte hat ihren Platz, also sendet keine Regel es. Wähle ein Signal.',
     kinds: {
       onNumberOfSoldiers: 'Soldaten eines Spielers',
@@ -158,14 +155,12 @@ export const planWords = {
     },
   },
   tasks: {
-    title: 'Aufgaben',
-    note: '“while” lasts as long as the condition holds; “when” starts once. Defence and attack share the idle soldiers by weight.',
+    hint: 'Defence and attack share the idle soldiers by weight.',
     empty: 'Ein Spieler ohne Aufgaben verteidigt die Mitte seiner Siedlung.',
     add: 'Aufgabe hinzufügen',
     pickTitle: 'Computeraufgabe hinzufügen',
-    share:
-      'Anteil: {percent} % der freien Soldaten, solange alle Verteidigungs- und Angriffsaufgaben aktiv sind.',
-    waits: '{name}: {sentence}',
+    share: '{percent}% of soldiers',
+    shareTip: 'Its share of the free soldiers while every defending and attacking task is active.',
     kinds: {
       defend: 'Gebiet verteidigen',
       attack: 'Gebiet angreifen',
@@ -240,6 +235,17 @@ export const planWords = {
   taskName: 'Aufgabe {number}',
   usersTitle: 'Zeilen, die sie nutzen',
   removeRow: 'Diese Zeile des Plans entfernen',
-  rowUp: 'Weiter oben in der Liste',
-  rowDown: 'Weiter unten in der Liste',
+  handle: 'Drag to reorder (Alt + ↑ / ↓)',
+  goCondition: 'Go to this condition',
+  options: {
+    enemiesOnly: { label: 'enemies', tip: 'Enemies only: only players this player is hostile to count.' },
+    soldiersOnly: { label: 'soldiers', tip: 'Soldiers only: civilians do not count.' },
+    finishedOnly: { label: 'finished', tip: 'Finished buildings only: building sites do not count.' },
+    raised: { label: 'from the start', tip: 'The signal is already sent when the map starts.' },
+    sticky: { label: 'stays true', tip: 'Stays true: once true, it stays true to the end of the match.' },
+    repeat: {
+      label: 'repeat',
+      tip: 'Repeat: the reinforcements come again each time any condition of the plan changes while this one is true. Off: they come once.',
+    },
+  },
 } as const satisfies EditorMessages['players']['plan'];

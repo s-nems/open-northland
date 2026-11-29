@@ -73,6 +73,7 @@ export const help = {
     walkPlayers: 'wybiera gracza z listy',
     intoPlayer: 'przechodzi do tego, co wybrane na liście',
     backToPlayers: 'wraca do listy graczy',
+    shiftPlanLine: 'przestawia warunek lub zadanie planu komputera',
   },
   how: 'Jak to działa',
   notes: {

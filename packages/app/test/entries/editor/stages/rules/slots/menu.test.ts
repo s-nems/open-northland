@@ -217,7 +217,7 @@ describe('a slot of the opened rule', () => {
     travels[0]?.back();
     expect(document.activeElement).toBe(control('actions:0:slot:page'));
 
-    const beside = control('actions:0:page:page');
+    const beside = control('actions:0:lead:page');
     expect(beside.getAttribute('aria-label')).toBe('Otwórz tę odprawę');
     click(beside);
     expect(opens).toEqual(['texts:pg1', 'texts:pg1']);
@@ -228,7 +228,7 @@ describe('a slot of the opened rule', () => {
   it('opens a text slot in Teksty i pliki after writing what the author typed', async () => {
     const { model, opens, travels } = await openRulesStage();
     click(ruleRow(2));
-    expect(document.querySelector('[data-focus="actions:0:page:text"]')).toBeNull();
+    expect(document.querySelector('[data-focus="actions:0:lead:text"]')).toBeNull();
     click(control('actions:0:slot:text'));
     const field = menu()?.querySelector<HTMLInputElement>('input');
     if (field === null || field === undefined) throw new Error('no field');

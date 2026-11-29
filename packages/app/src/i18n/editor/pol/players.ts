@@ -189,7 +189,7 @@ export const players = {
       holds: 'Ma na mapie: {objects}; gra tego nie tworzy.',
       open: 'Otwórz ({control})',
     },
-    tabs: { seat: 'Gracz', start: 'Start', computer: 'Komputer' },
+    tabs: { seat: 'Gracz', start: 'Start', computer: 'Komputer', conditions: 'Warunki', tasks: 'Zadania' },
     tabsLabel: 'Części gracza',
     flags: {
       title: 'W grze',

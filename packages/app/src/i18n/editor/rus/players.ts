@@ -193,7 +193,7 @@ export const players = {
       holds: 'On the map it has: {objects}; the match makes none of it.',
       open: 'Open ({control})',
     },
-    tabs: { seat: 'Player', start: 'Start', computer: 'Computer' },
+    tabs: { seat: 'Player', start: 'Start', computer: 'Computer', conditions: 'Conditions', tasks: 'Tasks' },
     tabsLabel: 'Parts of the player',
     flags: {
       title: 'In the match',

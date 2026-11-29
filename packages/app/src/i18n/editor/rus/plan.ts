@@ -129,18 +129,15 @@ export const planWords = {
     above: 'Switch on “{name}” first.',
   },
   conditions: {
-    title: 'Conditions',
-    note: 'Tasks pick a condition by its name. “always” and “never” are always on the list.',
+    hint: 'Named tests the tasks wait for.',
     empty: 'Пока ни одного.',
     add: 'Добавить условие',
     pickTitle: 'Добавить условие компьютера',
-    uses: forms(
-      'Его использует {count} строка плана.',
-      'Его используют {count} строки плана.',
-      'Его используют {count} строк плана.',
-    ),
-    unused: 'Ни одна строка плана его не использует.',
-    seldom: 'Игра проверяет это условие раз в {seconds} с; край радиуса не учитывается.',
+    uses: forms('{count} use', '{count} uses', '{count} uses'),
+    unused: 'unused',
+    unusedTip: 'No line of the plan uses it.',
+    usedBy: 'Used by {user}. Go there.',
+    seldom: 'The game checks this condition every {seconds} s. The range leaves out its edge.',
     noSignal:
       'Ни у одного сигнала карты нет его места, поэтому никакое правило его не подаст. Выберите сигнал.',
     kinds: {
@@ -159,13 +156,12 @@ export const planWords = {
     },
   },
   tasks: {
-    title: 'Задачи',
-    note: '“while” lasts as long as the condition holds; “when” starts once. Defence and attack share the idle soldiers by weight.',
+    hint: 'Defence and attack share the idle soldiers by weight.',
     empty: 'Игрок без задач защищает центр своего поселения.',
     add: 'Добавить задачу',
     pickTitle: 'Добавить задачу компьютера',
-    share: 'Доля: {percent}% свободных солдат, когда все задачи обороны и атаки активны.',
-    waits: '{name}: {sentence}',
+    share: '{percent}% of soldiers',
+    shareTip: 'Its share of the free soldiers while every defending and attacking task is active.',
     kinds: {
       defend: 'Оборона области',
       attack: 'Атака на область',
@@ -237,6 +233,17 @@ export const planWords = {
   taskName: 'задача {number}',
   usersTitle: 'Строки, которые его используют',
   removeRow: 'Удалить эту строку плана',
-  rowUp: 'Выше в списке',
-  rowDown: 'Ниже в списке',
+  handle: 'Drag to reorder (Alt + ↑ / ↓)',
+  goCondition: 'Go to this condition',
+  options: {
+    enemiesOnly: { label: 'enemies', tip: 'Enemies only: only players this player is hostile to count.' },
+    soldiersOnly: { label: 'soldiers', tip: 'Soldiers only: civilians do not count.' },
+    finishedOnly: { label: 'finished', tip: 'Finished buildings only: building sites do not count.' },
+    raised: { label: 'from the start', tip: 'The signal is already sent when the map starts.' },
+    sticky: { label: 'stays true', tip: 'Stays true: once true, it stays true to the end of the match.' },
+    repeat: {
+      label: 'repeat',
+      tip: 'Repeat: the reinforcements come again each time any condition of the plan changes while this one is true. Off: they come once.',
+    },
+  },
 } as const satisfies EditorMessages['players']['plan'];

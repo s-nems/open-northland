@@ -1,5 +1,5 @@
-/* A seat's computer plan on its tab of the detail: what is left to fill in, the switches, then the
-   named conditions and the tasks, all in the column's one scroll. */
+/* A seat's computer plan on three tabs of the detail: the switches, the named conditions and the tasks,
+   what is left to fill in over the open one. */
 .on-hud :is(.editor-plan, .editor-plan *)[hidden] {
   display: none;
 }
@@ -7,11 +7,65 @@
   outline: none;
 }
 .on-hud .editor-plan__originals {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin-top: 4px;
   color: var(--muted);
   font-size: 12.5px;
+}
+/* A list's head: its one line of help, and the button that adds a line, on the right. */
+.on-hud .editor-plan__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+.on-hud .editor-plan__head .editor-note {
+  flex: 1 1 180px;
+  margin: 0;
+}
+.on-hud .editor-plan__head .on-button {
+  flex-shrink: 0;
+}
+/* A plan's line is read in a narrow column: its slots stand closer than a rule's. Editor design values. */
+.on-hud .editor-plan .editor-rule__words {
+  line-height: 1.9;
+}
+.on-hud .editor-plan .editor-slot {
+  min-height: 24px;
+  padding: 0 6px;
+}
+.on-hud .editor-plan .editor-slot-go {
+  width: 24px;
+  height: 24px;
+}
+/* A part a line leaves out, as a new person's tribe, is offered quietly. */
+.on-hud .editor-plan .editor-option:not(.editor-option--flip) {
+  min-height: 24px;
+  border-color: #fff3;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.on-hud .editor-plan .editor-option:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+/* A condition is called by its name, not by its place in the list: it shows no number, and its name
+   reads as the line's title. */
+.on-hud .editor-plan[data-part="conditions"] .editor-rule__count {
+  display: none;
+}
+.on-hud .editor-plan[data-part="conditions"] .editor-slot[data-field="label"]:not([data-empty]) {
+  border-color: transparent;
+  background: none;
+  color: var(--text-hi);
+  padding-left: 2px;
+}
+.on-hud .editor-plan[data-part="conditions"] .editor-slot[data-field="label"]:not([data-empty]):hover {
+  border-color: #fff5;
 }
 .on-hud .editor-plan__unfilled {
   margin: 0 0 10px;
@@ -35,14 +89,8 @@
 .on-hud .editor-plan__group .editor-note {
   margin: 0;
 }
-.on-hud .editor-plan__lines {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  margin-top: 18px;
-  padding-top: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--bronze) 30%, transparent);
+.on-hud .editor-plan__kept {
+  margin-top: 14px;
 }
 .on-hud .editor-plan__post {
   display: flex;

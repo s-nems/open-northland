@@ -129,18 +129,15 @@ export const planWords = {
     above: 'Switch on “{name}” first.',
   },
   conditions: {
-    title: 'Conditions',
-    note: 'Tasks pick a condition by its name. “always” and “never” are always on the list.',
+    hint: 'Named tests the tasks wait for.',
     empty: 'Ancora nessuna.',
     add: 'Aggiungi una condizione',
     pickTitle: 'Aggiungi una condizione del computer',
-    uses: forms(
-      'La usa {count} riga del piano.',
-      'La usano {count} righe del piano.',
-      'La usano {count} righe del piano.',
-    ),
-    unused: 'Nessuna riga del piano la usa.',
-    seldom: 'Il gioco controlla questa condizione ogni {seconds} s; il raggio esclude il bordo.',
+    uses: forms('{count} use', '{count} uses', '{count} uses'),
+    unused: 'unused',
+    unusedTip: 'No line of the plan uses it.',
+    usedBy: 'Used by {user}. Go there.',
+    seldom: 'The game checks this condition every {seconds} s. The range leaves out its edge.',
     noSignal:
       'Nessun segnale della mappa ha il suo posto, quindi nessuna regola lo invia. Scegli un segnale.',
     kinds: {
@@ -159,13 +156,12 @@ export const planWords = {
     },
   },
   tasks: {
-    title: 'Compiti',
-    note: '“while” lasts as long as the condition holds; “when” starts once. Defence and attack share the idle soldiers by weight.',
+    hint: 'Defence and attack share the idle soldiers by weight.',
     empty: 'Un giocatore senza compiti difende il centro del suo insediamento.',
     add: 'Aggiungi un compito',
     pickTitle: 'Aggiungi un compito del computer',
-    share: 'Quota: {percent}% dei soldati liberi, quando tutti i compiti di difesa e attacco sono attivi.',
-    waits: '{name}: {sentence}',
+    share: '{percent}% of soldiers',
+    shareTip: 'Its share of the free soldiers while every defending and attacking task is active.',
     kinds: {
       defend: "Difesa di un'area",
       attack: "Attacco a un'area",
@@ -240,6 +236,17 @@ export const planWords = {
   taskName: 'compito {number}',
   usersTitle: 'Righe che la usano',
   removeRow: 'Rimuovi questa riga del piano',
-  rowUp: "Più in alto nell'elenco",
-  rowDown: "Più in basso nell'elenco",
+  handle: 'Drag to reorder (Alt + ↑ / ↓)',
+  goCondition: 'Go to this condition',
+  options: {
+    enemiesOnly: { label: 'enemies', tip: 'Enemies only: only players this player is hostile to count.' },
+    soldiersOnly: { label: 'soldiers', tip: 'Soldiers only: civilians do not count.' },
+    finishedOnly: { label: 'finished', tip: 'Finished buildings only: building sites do not count.' },
+    raised: { label: 'from the start', tip: 'The signal is already sent when the map starts.' },
+    sticky: { label: 'stays true', tip: 'Stays true: once true, it stays true to the end of the match.' },
+    repeat: {
+      label: 'repeat',
+      tip: 'Repeat: the reinforcements come again each time any condition of the plan changes while this one is true. Off: they come once.',
+    },
+  },
 } as const satisfies EditorMessages['players']['plan'];

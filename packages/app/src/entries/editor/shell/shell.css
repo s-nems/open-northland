@@ -75,6 +75,19 @@
   padding: 7px 8px;
   white-space: nowrap;
 }
+/* A tab on which something waits for the author: a warning dot after its name. */
+.on-hud .editor-tabs .on-tab[data-warned="true"]::after {
+  content: "";
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.on-hud .editor-tabs .on-tab[hidden] {
+  display: none;
+}
 
 /* The state of a stage or of the whole map. Shape and content differ, not only colour: an empty ring,
    a tick, a count in a square (warnings), a count in a round seal (blocks play). */

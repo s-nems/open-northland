@@ -1,5 +1,5 @@
 import type { ComputerSeat } from '@open-northland/data/map-format';
-import { conditionNames } from '@open-northland/editor/rules';
+import { conditionNames, sentenceText } from '@open-northland/editor/rules';
 import { describe, expect, it, vi } from 'vitest';
 import { testContext } from '../../../../../../../editor/test/support/rule-vocabulary.js';
 import {
@@ -36,8 +36,9 @@ const plan: ComputerSeat = {
   unparsed: [],
 };
 
-/** The link a remark is followed from; the line's own button in the editor. */
-const LINK = {} as HTMLButtonElement;
+/** The button a mark is followed from; the line's own in the editor. */
+const FROM = {} as HTMLButtonElement;
+const links = () => ({ condition: vi.fn(), user: vi.fn(), users: vi.fn() });
 
 async function reading(): Promise<PlanReading> {
   const words = await loadEditorMessages('pol');
@@ -57,33 +58,80 @@ async function reading(): Promise<PlanReading> {
 }
 
 describe("the plan's lines", () => {
-  it('say who uses a condition, how seldom a range is checked and a signal no rule sends, with links', async () => {
-    const links = { condition: vi.fn(), users: vi.fn() };
-    const [range, signal, combined] = conditionViews(plan, await reading(), links);
-    expect(range?.remarks.map((remark) => remark.text)).toEqual([
-      'Używają go 3 wiersze planu.',
-      'Gra sprawdza ten warunek co 50 s; zasięg bez brzegu.',
-    ]);
-    range?.remarks[0]?.go?.(LINK);
-    expect(links.users).toHaveBeenCalledWith(0, expect.anything());
-    expect(signal?.remarks.map((remark) => remark.go)).toEqual([undefined, undefined]);
-    expect(signal?.remarks[1]?.text).toContain('Wybierz sygnał');
-    // A flag's chip names the flag's own words; a combination offers one more condition.
-    expect(range?.flips.find((flip) => flip.field === 'sticky')).toMatchObject({
-      from: 'raz spełniony, zostaje spełniony',
-      to: '',
-    });
-    expect(combined?.unshown).toEqual(['slots.1']);
+  it('mark a condition several rows use with their count and a list, and one a single row uses with the way straight to it', async () => {
+    const several = links();
+    const [range] = conditionViews(plan, await reading(), several);
+    const uses = range?.marks.find((mark) => mark.key === 'uses');
+    expect(uses).toMatchObject({ text: '3 użycia', tone: 'plain' });
+    uses?.go?.(FROM);
+    expect(several.users).toHaveBeenCalledWith(0, FROM);
+    expect(several.user).not.toHaveBeenCalled();
+
+    const one = links();
+    const alone = { ...plan, conditions: plan.conditions.slice(0, 1), tasks: plan.tasks.slice(1) };
+    const mark = conditionViews(alone, await reading(), one)[0]?.marks.find((each) => each.key === 'uses');
+    expect(mark).toMatchObject({ text: '1 użycie', tip: 'Używa go zadanie 1. Przejdź tam.' });
+    mark?.go?.(FROM);
+    expect(one.user).toHaveBeenCalledWith(0, { list: 'actions', index: 0 });
+    expect(one.users).not.toHaveBeenCalled();
   });
 
-  it('read under a task the condition it waits for, a link to it, and its share of the soldiers', async () => {
-    const links = { condition: vi.fn(), users: vi.fn() };
-    const [defend, attack] = taskViews(plan, await reading(), links);
-    expect(defend?.remarks.map((remark) => remark.text)).toEqual([
-      expect.stringMatching(/^warunek 4: /),
-      'Udział: 25% wolnych żołnierzy, gdy wszystkie zadania obrony i ataku są czynne.',
+  it('say quietly that nothing uses a condition, how seldom a range is checked and that no rule sends a signal', async () => {
+    const [range, signal, combined] = conditionViews(plan, await reading(), links());
+    expect(range?.marks.map(({ key, tone, tip }) => [key, tone, tip])).toEqual([
+      ['seldom', 'quiet', 'Gra sprawdza ten warunek co 50 s. Zasięg nie obejmuje swojego brzegu.'],
+      ['uses', 'plain', expect.any(String)],
     ]);
-    attack?.remarks[0]?.go?.(LINK);
-    expect(links.condition).toHaveBeenCalledWith(3, 1);
+    expect(signal?.marks.map(({ key, tone, text, go }) => [key, tone, text, go])).toEqual([
+      ['noSignal', 'warning', '', undefined],
+      ['uses', 'quiet', 'nieużywany', undefined],
+    ]);
+    // A combination leads to each condition it joins and offers one more.
+    expect([combined?.leads, combined?.unshown]).toEqual([['slots.0'], ['slots.1']]);
+  });
+
+  it('show each option as an icon, lit while it is on, and leave the options out of the sentence', async () => {
+    const [range, signal] = conditionViews(plan, await reading(), links());
+    expect(range?.toggles.map(({ field, on, label }) => [field, on, label])).toEqual([
+      ['enemiesOnly', false, 'wrogowie'],
+      ['soldiersOnly', false, 'żołnierze'],
+      ['sticky', true, 'na stałe'],
+    ]);
+    expect(sentenceText(range?.sentence ?? [], '?')).toBe(
+      'warunek 4: inny gracz ma kogoś w obszarze 120, 88 (zasięg 3 hexy)',
+    );
+    expect(signal?.toggles.map(({ field, on }) => [field, on])).toEqual([['raised', false]]);
+    // A new person comes once unless the row repeats: the option is the flag turned round.
+    const created = {
+      kind: 'createCreatures',
+      priority: 100,
+      condition: 3,
+      tribe: 'viking',
+      job: 'soldier',
+      point: 'p1',
+      count: 2,
+    } as const;
+    const tasks = [
+      { ...created, once: true },
+      { ...created, once: false },
+    ];
+    const [once, repeated] = taskViews({ ...plan, tasks }, await reading());
+    expect(
+      [once?.toggles, repeated?.toggles].map((toggles) => toggles?.map(({ field, on }) => [field, on])),
+    ).toEqual([[['once', false]], [['once', true]]]);
+    expect(sentenceText(once?.sentence ?? [], '?')).toBe(sentenceText(repeated?.sentence ?? [], '?'));
+  });
+
+  it("lead from a task to the condition it waits for, and mark a soldiers' task with its share", async () => {
+    const [defend, attack] = taskViews(plan, await reading());
+    expect([defend?.leads, attack?.leads]).toEqual([['condition'], ['condition']]);
+    expect(defend?.marks).toEqual([
+      {
+        key: 'share',
+        text: '25% żołnierzy',
+        tip: 'Udział w wolnych żołnierzach, gdy wszystkie zadania obrony i ataku są czynne.',
+        tone: 'quiet',
+      },
+    ]);
   });
 });
