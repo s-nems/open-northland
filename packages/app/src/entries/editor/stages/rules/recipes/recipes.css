@@ -63,7 +63,7 @@
   cursor: pointer;
 }
 .on-hud .editor-recipes__card:hover {
-  border-color: var(--gold);
+  border-color: var(--bronze-hi);
 }
 .on-hud .editor-recipes__card > span:last-child {
   color: var(--muted);
@@ -116,9 +116,10 @@
 .on-hud .editor-recipe__once {
   margin: 0;
   padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border: 1px solid var(--warning);
   border-radius: 3px;
-  color: var(--gold);
+  background: #0003;
+  color: var(--text-hi);
   line-height: 1.35;
 }
 /* „Dla wprawnych”: the questions few maps need, folded. */
@@ -143,7 +144,7 @@
 }
 .on-hud .editor-recipe__title {
   margin: 0;
-  color: var(--gold);
+  color: var(--bronze-hi);
   font: 700 18px var(--font-title);
 }
 .on-hud .editor-recipe__fields,
@@ -254,5 +255,5 @@
 }
 .on-hud .editor-recipe__missing {
   margin: 0;
-  color: var(--gold);
+  color: var(--warning);
 }
