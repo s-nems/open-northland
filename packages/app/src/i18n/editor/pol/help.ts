@@ -70,6 +70,9 @@ export const help = {
     play: 'sprawdza mapę, zapisuje ją po potwierdzeniu i otwiera grę',
     problems: 'następny, poprzedni problem',
     help: 'ta pomoc',
+    walkPlayers: 'wybiera gracza z listy',
+    intoPlayer: 'przechodzi do tego, co wybrane na liście',
+    backToPlayers: 'wraca do listy graczy',
   },
   how: 'Jak to działa',
   notes: {

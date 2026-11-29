@@ -68,6 +68,9 @@ export const help = {
     play: 'checks the map, saves it once you confirm and opens the game',
     problems: 'next, previous problem',
     help: 'this help',
+    walkPlayers: 'selects a player in the list',
+    intoPlayer: 'moves into what the list selects',
+    backToPlayers: 'goes back to the list of players',
   },
   how: 'How it works',
   notes: {

@@ -67,6 +67,9 @@ export const help = {
     play: '檢查地圖，確認後儲存並開啟遊戲',
     problems: '下一個、上一個問題',
     help: '本說明',
+    walkPlayers: 'selects a player in the list',
+    intoPlayer: 'moves into what the list selects',
+    backToPlayers: 'goes back to the list of players',
   },
   how: '運作方式',
   notes: {

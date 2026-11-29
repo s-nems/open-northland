@@ -71,6 +71,9 @@ export const help = {
     play: 'prüft die Karte, speichert sie nach deiner Bestätigung und öffnet das Spiel',
     problems: 'nächstes, voriges Problem',
     help: 'diese Hilfe',
+    walkPlayers: 'selects a player in the list',
+    intoPlayer: 'moves into what the list selects',
+    backToPlayers: 'goes back to the list of players',
   },
   how: 'So funktioniert es',
   notes: {

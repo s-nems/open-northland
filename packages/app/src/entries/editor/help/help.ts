@@ -3,6 +3,7 @@ import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
+import { MOVE_ARROWS } from '../shell/glyphs.js';
 import {
   FIRST_STAGE_DIGIT,
   FLAT_VIEW_LETTER,
@@ -48,6 +49,10 @@ const ALT = 'Alt';
 /** The keys of the Texts table, as the keyboard prints them. */
 const TAB = 'Tab';
 const ENTER = 'Enter';
+/** The keys that move between the list of players and what it selects, as the keyboard prints them. */
+const ESC = 'Esc';
+const INTO_ARROW = '→';
+const OUT_ARROW = '←';
 /** The points of „Jak to działa”, in their order. */
 const NOTES = [
   'stroke',
@@ -183,6 +188,9 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
         scoped(plus(ALT, inputs.arrows), does.shiftRules, 'rules'),
         scoped(RULE_DELETE_KEY, does.removeRule, 'rules'),
         scoped(RENAME_KEY, does.renameFolder, 'rules'),
+        scoped(both(MOVE_ARROWS.up, MOVE_ARROWS.down), does.walkPlayers, 'players'),
+        scoped(both(ENTER, INTO_ARROW), does.intoPlayer, 'players'),
+        scoped(both(ESC, OUT_ARROW), does.backToPlayers, 'players'),
         scoped(both(TAB, plus(SHIFT, TAB)), does.nextCell, 'texts'),
         scoped(both(ENTER, plus(SHIFT, ENTER)), does.enterCell, 'texts'),
         scoped(plus(CTRL, inputs.arrows), does.moveCell, 'texts'),

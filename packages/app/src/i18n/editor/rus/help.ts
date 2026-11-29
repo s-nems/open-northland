@@ -69,6 +69,9 @@ export const help = {
     play: 'проверяет карту, сохраняет её после подтверждения и открывает игру',
     problems: 'следующая, предыдущая проблема',
     help: 'эта справка',
+    walkPlayers: 'selects a player in the list',
+    intoPlayer: 'moves into what the list selects',
+    backToPlayers: 'goes back to the list of players',
   },
   how: 'Как это работает',
   notes: {
