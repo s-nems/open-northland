@@ -48,6 +48,7 @@ export {
   type FamilyRules,
   familyIndex,
   type IgnoredLine,
+  ignoredLines,
   lineUnits,
   marry,
   removeChild,
@@ -195,3 +196,10 @@ export {
   type SetThing,
   type StandWhy,
 } from './set-edit.js';
+export {
+  type PeopleChange,
+  type PeopleRules,
+  setPeople,
+  setSpecies,
+  withVehicleType,
+} from './unit-kind.js';

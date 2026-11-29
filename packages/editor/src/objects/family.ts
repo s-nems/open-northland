@@ -141,6 +141,14 @@ export function familyIndex(script: ScriptDocument, rules: FamilyRules): FamilyI
   };
 }
 
+/** The places in the list of every family line of `script` the game leaves out. */
+export function ignoredLines(script: ScriptDocument, rules: FamilyRules): ReadonlySet<number> {
+  const index = familyIndex(script, rules);
+  return new Set(
+    script.families.flatMap((line) => lineUnits(line).flatMap((id) => index.ignored(id).map(({ at }) => at))),
+  );
+}
+
 /** A family line's edit: the script it makes, or why not, naming the person in the way. */
 export type FamilyChange =
   | { readonly script: ScriptDocument }

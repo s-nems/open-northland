@@ -60,10 +60,13 @@ export type UnitStep =
   | 'scale'
   | 'behaviour'
   | 'name'
-  | 'family';
+  | 'family'
+  | 'people'
+  | 'kind';
 
 /** What the properties read and do. */
-export interface OwnedPropertiesDeps extends Omit<IdentityDeps, 'words' | 'scope' | 'names'> {
+export interface OwnedPropertiesDeps
+  extends Omit<IdentityDeps, 'words' | 'scope' | 'names' | 'choices' | 'placing' | 'commit'> {
   readonly words: EditorMessages;
   /** The main map or the sub-map the view shows, whose units it edits. */
   readonly scope: MapScopeModel;

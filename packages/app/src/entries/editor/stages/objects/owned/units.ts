@@ -6,7 +6,7 @@ import { mapTexts } from '@open-northland/editor/texts';
 import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
+import { bcp47Tag, compareLabels, formatMessage } from '../../../../../i18n/index.js';
 import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
 import { type OwnedEntry, type OwnedKinds, ownedEntries, type PeopleKind } from '../catalogue.js';
 import { behaviourView, type SectionFolds, type SectionView } from '../inspector/parts.js';
@@ -164,6 +164,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
       swaps,
     });
   const texts = mapTexts(model);
+  const compare = compareLabels();
   const links = createPeopleLinks({ words: deps.words, scope, choices, names, placing, map, commit });
   const crew = createCrew({ words: deps.words, scope, choices, names, map, commit, select: deps.select });
   // A crew's pick takes the map's click as a link's does.
@@ -202,6 +203,9 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     languages: () => texts.languages(),
     openText: deps.openText,
     select: deps.select,
+    vehicles: content.vehicles
+      .map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug }))
+      .sort((a, b) => compare(a.name, b.name)),
     links: deps.links,
     clothing: deps.clothing,
     openGroup: deps.openGroup,

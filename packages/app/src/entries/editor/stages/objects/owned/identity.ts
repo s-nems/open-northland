@@ -1,23 +1,29 @@
 import type { Language } from '@open-northland/data';
-import type { TextId, UnitId } from '@open-northland/data/map-format';
+import { ofNoPeople, type ScriptDocument, type TextId, type UnitId } from '@open-northland/data/map-format';
 import type { DocumentSwap } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   nameShares,
   type OwnedUnit,
   ownName,
+  type PeopleChange,
   type PersonNameEdit,
   personName,
   removePersonName,
+  setPeople,
   setPersonName,
+  withVehicleType,
 } from '@open-northland/editor/objects';
 import { localizedMapText } from '../../../../../game/map/strings.js';
 import { button, element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { type DropdownEntry, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { writeStored } from '../../../shell/stored-text.js';
+import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
+import { contentName } from '../../players/view.js';
 import { createSharedTextLine } from '../../rules/shared-text.js';
 import {
   type InspectorNotes,
@@ -27,14 +33,19 @@ import {
   type Section,
 } from '../inspector/parts.js';
 import type { OwnedNames } from './names.js';
+import type { OwnedPlacing } from './placing.js';
 
+type Unit = ScriptDocument['units'][number];
 type Person = Extract<OwnedUnit, { kind: 'person' }>;
+type Vehicle = Extract<OwnedUnit, { kind: 'vehicle' }>;
 
 /** The keys of the section's controls, which the keyboard finds again once they are drawn anew. */
 const KEYS = {
   name: 'unit.name',
   remove: 'unit.name.remove',
   texts: 'unit.name.texts',
+  people: 'unit.people',
+  vehicle: 'unit.vehicle',
 } as const;
 
 export interface IdentityDeps {
@@ -49,6 +60,18 @@ export interface IdentityDeps {
   readonly commitSwaps: (swaps: readonly DocumentSwap[], step: 'name', unit: OwnedUnit) => void;
   /** Open text `text`'s row in Teksty i pliki, where its other languages are written. */
   readonly openText: (text: TextId) => void;
+  readonly choices: PlayerChoices;
+  readonly placing: Pick<OwnedPlacing, 'restand'>;
+  /** The vehicle types „Postaw” offers, by the game's name. */
+  readonly vehicles: readonly NamedSlug[];
+  /** Put `next` in place as one undo step named `step` of `unit`; `placed`, the units it put on a node
+   *  they did not hold, show until the world has them. */
+  readonly commit: (
+    next: ScriptDocument,
+    step: 'people' | 'kind',
+    unit: OwnedUnit,
+    placed?: readonly Unit[],
+  ) => void;
 }
 
 /** How the editor calls unit `id` of `scope`: a person by his name in `language` where he has one,
@@ -63,11 +86,13 @@ export function unitCalled(scope: MapScopeModel, names: OwnedNames, language: La
 }
 
 /**
- * „Tożsamość” of a placed person: „Imię”, the name the game shows at him, written in the map's required
- * language with Enter or as the field is left, Esc putting back what the map holds; × or an emptied field
- * removes it. Under it the translations it lacks with the way to them in Teksty i pliki, and a text other
- * places share, with „Użyj osobnego tekstu”. Original behavior: the first person of a group's number
- * carries the group's name, so another of the group can have none, which the row says instead.
+ * „Tożsamość” of a placed person or vehicle. A person's „Imię”, the name the game shows at him, written in
+ * the map's required language with Enter or as the field is left, Esc putting back what the map holds; ×
+ * or an emptied field removes it. Under it the translations it lacks with the way to them in Teksty i
+ * pliki, and a text other places share, with „Użyj osobnego tekstu”. Original behavior: the first person
+ * of a group's number carries the group's name, so another of the group can have none, which the row says
+ * instead. A person's „Lud” and a vehicle's „Rodzaj” offer what „Postaw” places; the unit stays where it
+ * is with all that still holds, and the row says what went.
  */
 export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const own = deps.words.objects.properties.identity;
@@ -166,9 +191,129 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     return [line.element];
   }
 
+  const { choices } = deps;
+  /** Every trade a people may take up, which a people that lacks it does not offer. */
+  let peoplesTrades: ReadonlySet<string> | null = null;
+  const jobName = (job: string): string => contentName(deps.words, choices, 'job', job);
+
+  /** The trade a person of trade `job` has as one of people `tribe`: a monster's one trade, else his own
+   *  where „Postaw” offers it for that people, else the grown life stage of his sex. */
+  function jobAs(job: string, tribe: string): string {
+    const monster = choices.monsters.find((each) => each.tribe === tribe);
+    if (monster !== undefined) return monster.job;
+    if (choices.lifeStages.some((stage) => stage.slug === job)) return job;
+    if (choices.heroesOf(tribe).some((hero) => hero.slug === job)) return job;
+    peoplesTrades ??= new Set(
+      choices.tribes.flatMap((each) => choices.bansOf(each.slug).job.map(({ slug }) => slug)),
+    );
+    const own = choices.bansOf(tribe).job.some(({ slug }) => slug === job);
+    if (choices.people.some(({ slug }) => slug === job) && (own || !peoplesTrades.has(job))) return job;
+    const female = choices.familyRules.person(job)?.female === true;
+    const grown = choices.lifeStages.find(({ slug }) => {
+      const role = choices.familyRules.person(slug);
+      return role?.grown === true && role.female === female;
+    });
+    return grown?.slug ?? job;
+  }
+
+  /** What a change of people `tribe` took away, in sentences; empty where it took nothing. A monster is
+   *  named as „Postaw” names it, not by its trade. */
+  function dropsOf(person: Person, tribe: string, change: PeopleChange): string {
+    const monster = choices.monsters.find((each) => each.tribe === tribe);
+    return joinSentences(deps.words.shell, [
+      change.job === null
+        ? ''
+        : formatMessage(own.droppedJob, {
+            from: jobName(person.job),
+            to: monster?.name ?? jobName(change.job),
+          }),
+      change.equipment ? own.droppedEquipment : '',
+      change.body ? own.droppedBody : '',
+      change.links.length > 0 ? own.droppedLinks : '',
+      change.family > 0 ? own.droppedFamily : '',
+    ]);
+  }
+
+  /** „Lud”: the peoples and the monsters „Postaw” places a person of; a man of no people keeps his. */
+  function peopleRow(person: Person): HTMLElement {
+    if (ofNoPeople(person.tribe, person.job)) {
+      const value = element('span', 'editor-objects__fixed');
+      write(value, deps.words.objects.properties.noPeople);
+      return inspectorRow(own.people, [value]);
+    }
+    const monsters = [...new Map(choices.monsters.map((each) => [each.tribe, each])).values()];
+    const entries: DropdownEntry<string>[] = [
+      ...choices.tribes.map(({ slug, name }) => ({ id: slug, label: name })),
+      ...(monsters.length === 0
+        ? []
+        : [
+            { group: own.monsters, choices: monsters.map(({ tribe, name }) => ({ id: tribe, label: name })) },
+          ]),
+    ];
+    const known =
+      choices.tribes.some(({ slug }) => slug === person.tribe) ||
+      monsters.some(({ tribe }) => tribe === person.tribe);
+    if (!known)
+      entries.push({ id: person.tribe, label: contentName(deps.words, choices, 'tribe', person.tribe) });
+    const pick = dropdownControl<string>({
+      label: own.people,
+      className: 'on-res-select',
+      entries,
+      active: person.tribe,
+      onPick(tribe) {
+        const change = setPeople(scope.script, person.id, tribe, jobAs(person.job, tribe), {
+          trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
+          links: choices.linkRules,
+          family: choices.familyRules,
+        });
+        if (change.script === scope.script) return;
+        deps.commit(change.script, 'people', person);
+        const dropped = dropsOf(person, tribe, change);
+        if (dropped !== '') notes.tell(KEYS.people, dropped);
+      },
+    });
+    pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.people);
+    setTip(pick.button, own.peopleTip);
+    return inspectorRow(own.people, [pick.root, notes.said(KEYS.people)]);
+  }
+
+  /** „Rodzaj”: the vehicle types „Postaw” places; a ship stays on water and a land vehicle on land. */
+  function vehicleRow(vehicle: Vehicle): HTMLElement {
+    const entries = deps.vehicles.map(({ slug, name }) => ({ id: slug, label: name }));
+    if (!deps.vehicles.some(({ slug }) => slug === vehicle.vehicle))
+      entries.push({ id: vehicle.vehicle, label: deps.names.unitName(vehicle) });
+    const pick = dropdownControl<string>({
+      label: own.vehicle,
+      className: 'on-res-select',
+      entries,
+      active: vehicle.vehicle,
+      onPick(type) {
+        if (type === vehicle.vehicle) return;
+        const { unit, dropped } = withVehicleType(vehicle, type, choices.cargo(type)?.goods);
+        const trial = deps.placing.restand(unit);
+        if ('refusal' in trial) {
+          notes.tell(
+            KEYS.vehicle,
+            formatMessage(deps.words.objects.properties.refused, { reason: trial.refusal }),
+          );
+          return;
+        }
+        deps.commit(trial.script, 'kind', unit, trial.placed);
+        if (dropped.length > 0) {
+          const goods = dropped.map((good) => contentName(deps.words, choices, 'good', good));
+          notes.tell(KEYS.vehicle, formatMessage(own.droppedCargo, { goods: goods.join(own.joint) }));
+        }
+      },
+    });
+    pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.vehicle);
+    setTip(pick.button, own.vehicleTip);
+    return inspectorRow(own.vehicle, [pick.root, notes.said(KEYS.vehicle)]);
+  }
+
   return (unit) => {
+    if (unit.kind === 'vehicle') return { id: 'identity', title: own.title, rows: [vehicleRow(unit)] };
     if (unit.kind !== 'person') return null;
     const name = nameRow(unit);
-    return name === null ? null : { id: 'identity', title: own.title, rows: [name] };
+    return { id: 'identity', title: own.title, rows: [...(name === null ? [] : [name]), peopleRow(unit)] };
   };
 }

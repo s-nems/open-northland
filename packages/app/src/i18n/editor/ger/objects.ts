@@ -805,6 +805,22 @@ export const objects = {
       joint: ', ',
       translate: 'Translations in Texts and files',
       groupsFull: 'The map already holds as many groups as it can, and a name needs a group.',
+      people: 'People',
+      peopleTip:
+        'Which people this person is of. He stays where he is and keeps everything that suits the new people.',
+      monsters: 'Monsters',
+      vehicle: 'Type',
+      vehicleTip:
+        'Which vehicle this is. It stays where it is if the new type may stand there: a ship on water, the others on land.',
+      species: 'Species',
+      speciesTip: 'Which animal this is. It stays where it is with its owner, group and behaviour.',
+      droppedJob: 'The new people has no trade „{from}”: now this is {to}.',
+      droppedEquipment: 'The equipment the new trade does not wear was taken off.',
+      droppedBody:
+        'His own hit points and size went back to the usual ones, since the new trade does not take them.',
+      droppedLinks: 'The home or work the game would no longer take was unlinked.',
+      droppedFamily: 'The family ties the game would no longer take were removed.',
+      droppedCargo: 'The cargo this vehicle does not carry was taken off: {goods}.',
     },
     kinds: {
       building: 'Gebäude',
@@ -1057,6 +1073,8 @@ export const objects = {
       notShared: '{slots}: Nicht jeder Gewählte darf das tragen.',
     },
     steps: {
+      people: 'people: {kind}',
+      kind: 'type: {kind}',
       family: 'family: {kind}',
       name: 'name: {kind}',
       owner: 'Besitzer: {kind}',
@@ -1219,6 +1237,7 @@ export const objects = {
   nothingToPick: 'Hier steht kein Objekt zum Übernehmen.',
   notOffered: '„{kind}“ ist nicht im Katalog und lässt sich nicht setzen.',
   steps: {
+    species: 'species: {kind}',
     scatter: 'Streuen: {preset} ({count})',
     place: 'Setzen: {kind}',
     herd: 'Herde: {kind} ({count})',

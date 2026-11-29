@@ -791,6 +791,21 @@ export const objects = {
       joint: ', ',
       translate: 'Tłumaczenia w etapie Teksty i pliki',
       groupsFull: 'Mapa ma już najwięcej grup, ile może, a imię potrzebuje grupy.',
+      people: 'Lud',
+      peopleTip:
+        'Z jakiego ludu jest ten człowiek. Zostaje na swoim miejscu i zachowuje wszystko, co pasuje do nowego ludu.',
+      monsters: 'Potwory',
+      vehicle: 'Rodzaj',
+      vehicleTip:
+        'Jaki to wehikuł. Zostaje na swoim miejscu, jeśli nowy rodzaj może tu stać: statek na wodzie, reszta na lądzie.',
+      species: 'Gatunek',
+      speciesTip: 'Jakie to zwierzę. Zostaje na swoim miejscu z właścicielem, grupą i zachowaniem.',
+      droppedJob: 'Nowy lud nie ma zawodu „{from}”: teraz to {to}.',
+      droppedEquipment: 'Zdjęto wyposażenie, którego nowy zawód nie nosi.',
+      droppedBody: 'Własne punkty życia i rozmiar wróciły do zwykłych, bo nowy zawód ich nie bierze.',
+      droppedLinks: 'Odpięto dom albo pracę, których gra już by nie wzięła.',
+      droppedFamily: 'Usunięto więzi rodzinne, których gra już by nie wzięła.',
+      droppedCargo: 'Zdjęto ładunek, którego ten wehikuł nie wozi: {goods}.',
     },
     kinds: {
       building: 'budynek',
@@ -1040,6 +1055,8 @@ export const objects = {
       notShared: '{slots}: nie każdy z zaznaczonych może to nosić.',
     },
     steps: {
+      people: 'lud: {kind}',
+      kind: 'rodzaj: {kind}',
       family: 'rodzina: {kind}',
       name: 'imię: {kind}',
       owner: 'właściciel: {kind}',
@@ -1200,6 +1217,7 @@ export const objects = {
   nothingToPick: 'Tu nie stoi żaden obiekt do pobrania.',
   notOffered: 'Rodzaju „{kind}” nie ma w katalogu, więc nie da się go postawić.',
   steps: {
+    species: 'gatunek: {kind}',
     scatter: 'rozsianie: {preset} ({count})',
     place: 'postawienie: {kind}',
     herd: 'stado: {kind} ({count})',

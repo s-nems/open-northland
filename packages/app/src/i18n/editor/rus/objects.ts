@@ -800,6 +800,22 @@ export const objects = {
       joint: ', ',
       translate: 'Translations in Texts and files',
       groupsFull: 'The map already holds as many groups as it can, and a name needs a group.',
+      people: 'People',
+      peopleTip:
+        'Which people this person is of. He stays where he is and keeps everything that suits the new people.',
+      monsters: 'Monsters',
+      vehicle: 'Type',
+      vehicleTip:
+        'Which vehicle this is. It stays where it is if the new type may stand there: a ship on water, the others on land.',
+      species: 'Species',
+      speciesTip: 'Which animal this is. It stays where it is with its owner, group and behaviour.',
+      droppedJob: 'The new people has no trade „{from}”: now this is {to}.',
+      droppedEquipment: 'The equipment the new trade does not wear was taken off.',
+      droppedBody:
+        'His own hit points and size went back to the usual ones, since the new trade does not take them.',
+      droppedLinks: 'The home or work the game would no longer take was unlinked.',
+      droppedFamily: 'The family ties the game would no longer take were removed.',
+      droppedCargo: 'The cargo this vehicle does not carry was taken off: {goods}.',
     },
     kinds: {
       building: 'здание',
@@ -1051,6 +1067,8 @@ export const objects = {
       notShared: '{slots}: не каждый из выделенных может это носить.',
     },
     steps: {
+      people: 'people: {kind}',
+      kind: 'type: {kind}',
       family: 'family: {kind}',
       name: 'name: {kind}',
       owner: 'владелец: {kind}',
@@ -1207,6 +1225,7 @@ export const objects = {
   nothingToPick: 'Здесь нет объекта, который можно взять.',
   notOffered: 'Вида «{kind}» нет в каталоге, поэтому его нельзя поставить.',
   steps: {
+    species: 'species: {kind}',
     scatter: 'рассыпание: {preset} ({count})',
     place: 'установка: {kind}',
     herd: 'стадо: {kind} ({count})',

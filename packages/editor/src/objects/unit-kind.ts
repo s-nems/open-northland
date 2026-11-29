@@ -1,0 +1,120 @@
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import { type FamilyRules, ignoredLines } from './family.js';
+import { type LinkRole, type LinkRules, linkIndex } from './links.js';
+import { type OwnedUnit, setJob, type TradeRules } from './owned.js';
+
+type Unit = ScriptDocument['units'][number];
+type Person = Extract<Unit, { readonly kind: 'person' }>;
+type Vehicle = Extract<OwnedUnit, { readonly kind: 'vehicle' }>;
+
+/** What a person's change of people reads: what his trade lets him hold, and what makes his home,
+ *  workplace and family. */
+export interface PeopleRules {
+  readonly trade: TradeRules;
+  readonly links: LinkRules;
+  readonly family: FamilyRules;
+}
+
+/** A person's change of people and what it took away: the trade he took in place of his own (null where he
+ *  kept it), whether goods of his equipment or his own body went, the home and workplace links and the
+ *  family lines the game no longer takes. */
+export interface PeopleChange {
+  readonly script: ScriptDocument;
+  readonly job: string | null;
+  readonly equipment: boolean;
+  readonly body: boolean;
+  readonly links: readonly LinkRole[];
+  readonly family: number;
+}
+
+const heldGoods = (person: Person): number => {
+  const { equipment } = person;
+  if (equipment === undefined) return 0;
+  return (
+    [equipment.armor, equipment.boots, equipment.tool].filter((good) => good !== undefined).length +
+    (equipment.misc?.length ?? 0)
+  );
+};
+
+/**
+ * `script` with person `id` of people `tribe` in trade `job`, everything else of him kept where it still
+ * holds: the goods and the body of his own the trade may not take go as a change of trade takes them
+ * (`setJob`), and so do the links to his home and workplace and the family lines the game took before and
+ * would leave out now. Unchanged for a unit that is no person or already is so.
+ */
+export function setPeople(
+  script: ScriptDocument,
+  id: UnitId,
+  tribe: string,
+  job: string,
+  rules: PeopleRules,
+): PeopleChange {
+  const at = script.units.findIndex((unit) => unit.id === id);
+  const unit = script.units[at];
+  const none = { script, job: null, equipment: false, body: false, links: [], family: 0 };
+  if (unit?.kind !== 'person' || (unit.tribe === tribe && unit.job === job)) return none;
+  let next: ScriptDocument = {
+    ...script,
+    units: script.units.map((each, index) => (index === at ? { ...unit, tribe } : each)),
+  };
+  next = setJob(next, id, job, rules.trade);
+  const changed = next.units[at];
+  if (changed?.kind !== 'person') return none;
+  const before = linkIndex(script, rules.links).of(id);
+  const lost = linkIndex(next, rules.links)
+    .of(id)
+    .filter((link, index) => link.refused !== null && before[index]?.refused === null);
+  let person: Person = changed;
+  if (lost.length > 0) {
+    const gone = new Set(lost.map((link) => link.building));
+    const { attachedTo: held, ...rest } = person;
+    const kept = (held ?? []).filter((building) => !gone.has(building));
+    person = kept.length === 0 ? rest : { ...rest, attachedTo: kept };
+    next = { ...next, units: next.units.map((each, index) => (index === at ? person : each)) };
+  }
+  const skipped = ignoredLines(script, rules.family);
+  const dropped = [...ignoredLines(next, rules.family)].filter((line) => !skipped.has(line));
+  if (dropped.length > 0) {
+    const gone = new Set(dropped);
+    next = { ...next, families: next.families.filter((_, line) => !gone.has(line)) };
+  }
+  return {
+    script: next,
+    job: person.job === unit.job ? null : person.job,
+    equipment: heldGoods(person) < heldGoods(unit),
+    body:
+      (unit.hitpoints !== undefined && person.hitpoints === undefined) ||
+      (unit.scalePct !== undefined && person.scalePct === undefined),
+    links: lost.flatMap((link) => (link.role === null ? [] : [link.role])),
+    family: dropped.length,
+  };
+}
+
+/** `vehicle` of type `type`, carrying of its cargo only the goods `carried` names, none for a type that
+ *  carries nothing; and the goods it no longer carries. */
+export function withVehicleType(
+  vehicle: Vehicle,
+  type: string,
+  carried: ReadonlySet<string> | undefined,
+): { readonly unit: Vehicle; readonly dropped: readonly string[] } {
+  const stock = vehicle.stock ?? [];
+  const kept = stock.filter((row) => carried?.has(row.good) === true);
+  const dropped = stock.filter((row) => carried?.has(row.good) !== true).map((row) => row.good);
+  const { stock: _, ...rest } = vehicle;
+  return {
+    unit: kept.length === 0 ? { ...rest, vehicle: type } : { ...rest, vehicle: type, stock: kept },
+    dropped,
+  };
+}
+
+/** `script` with animal `id` of species `species`, its owner, group and behaviour kept; the very script
+ *  where it is no animal or already of that species. */
+export function setSpecies(script: ScriptDocument, id: UnitId, species: string): ScriptDocument {
+  const at = script.units.findIndex((unit) => unit.id === id);
+  const unit = script.units[at];
+  if (unit?.kind !== 'animal' || unit.species === species) return script;
+  return {
+    ...script,
+    units: script.units.map((each, index) => (index === at ? { ...unit, species } : each)),
+  };
+}

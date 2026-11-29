@@ -776,6 +776,22 @@ export const objects = {
       joint: ', ',
       translate: 'Translations in Texts and files',
       groupsFull: 'The map already holds as many groups as it can, and a name needs a group.',
+      people: 'People',
+      peopleTip:
+        'Which people this person is of. He stays where he is and keeps everything that suits the new people.',
+      monsters: 'Monsters',
+      vehicle: 'Type',
+      vehicleTip:
+        'Which vehicle this is. It stays where it is if the new type may stand there: a ship on water, the others on land.',
+      species: 'Species',
+      speciesTip: 'Which animal this is. It stays where it is with its owner, group and behaviour.',
+      droppedJob: 'The new people has no trade „{from}”: now this is {to}.',
+      droppedEquipment: 'The equipment the new trade does not wear was taken off.',
+      droppedBody:
+        'His own hit points and size went back to the usual ones, since the new trade does not take them.',
+      droppedLinks: 'The home or work the game would no longer take was unlinked.',
+      droppedFamily: 'The family ties the game would no longer take were removed.',
+      droppedCargo: 'The cargo this vehicle does not carry was taken off: {goods}.',
     },
     kinds: {
       building: '建築',
@@ -1023,6 +1039,8 @@ export const objects = {
       notShared: '{slots}：並非每個選取者都能攜帶。',
     },
     steps: {
+      people: 'people: {kind}',
+      kind: 'type: {kind}',
       family: 'family: {kind}',
       name: 'name: {kind}',
       owner: '擁有者：{kind}',
@@ -1174,6 +1192,7 @@ export const objects = {
   nothingToPick: '這裡沒有可取用的物件。',
   notOffered: '「{kind}」不在目錄中，所以無法放置。',
   steps: {
+    species: 'species: {kind}',
     scatter: '散布：{preset}（{count}）',
     place: '放置：{kind}',
     herd: '獸群：{kind}（{count}）',
