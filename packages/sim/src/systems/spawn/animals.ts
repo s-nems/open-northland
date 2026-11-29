@@ -11,6 +11,7 @@ import {
   stampMissionId,
   stampOwner,
   WildHabitat,
+  YoungAnimal,
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -18,8 +19,15 @@ import { positionOfNode } from '../../nav/halfcell.js';
 import type { NodeId } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { dynamicBlockOverlay } from '../footprint/index.js';
+import { ANIMAL_ADULT_AGE_TICKS } from '../livestock/growth.js';
 import { evictSettlerFromBlockedSpawn } from '../movement/evict.js';
-import { animalHitpoints, herdParams, isCatchableAnimal, locomotionOf } from '../readviews/index.js';
+import {
+  animalBabyHitpoints,
+  animalHitpoints,
+  herdParams,
+  isCatchableAnimal,
+  locomotionOf,
+} from '../readviews/index.js';
 import { COMPASS_DIRECTIONS, entityNode } from '../spatial/nodes.js';
 import { idleClipTicks } from '../wildlife/clips.js';
 import { waterAnimalSpawnNode } from './water-animals.js';
@@ -31,18 +39,22 @@ const BIRTH_HUNGER_SPREAD = 400;
  *  count near this cap is corrupted input, not content. */
 const HERD_COUNT_CAP = 100;
 
+/** How old a spawned animal is: grown, or young until {@link ANIMAL_ADULT_AGE_TICKS} have passed. */
+export type AnimalAge = 'adult' | 'young';
+
 /**
  * Spawn a herd of an animal tribe around a birth point: `max(1, maximumgroupsize)` creatures, or the
  * command's clamped `count` override, each a {@link Settler} of the animal `tribe` at `jobType: null`
- * carrying its `hitpoints_adult` pool. Members scatter around (x,y) within `maximumdistancetobirthpoint`
- * and start leaderless: the herding drive groups them on its next pass, as the original does on each new
- * animal's first update. A tribe with no `animaltypes` record is bad input.
+ * carrying its `hitpoints_adult` pool, or at `age` young its `hitpoints_baby` pool and a
+ * {@link YoungAnimal} mark, as a farm-born calf starts. Members scatter around (x,y) within
+ * `maximumdistancetobirthpoint` and start leaderless: the herding drive groups them on its next pass, as
+ * the original does on each new animal's first update. A tribe with no `animaltypes` record is bad input.
  *
- * Source basis: group size, HP pool, birth-point range, and `movespeed` are the verbatim extracted
+ * Source basis: group size, HP pools, birth-point range, and `movespeed` are the verbatim extracted
  * `animaltypes.ini` params.
  *
- * Approximations: the scatter pattern, pushing a member off blocked ground, and spawning adult at
- * `jobType: null` with no weapon binding.
+ * Approximations: the scatter pattern, pushing a member off blocked ground, and spawning at
+ * `jobType: null` with no weapon binding; a young one grows up as a farm-born calf does.
  *
  * Determinism: the scatter offsets are a fixed function of the member index, and the content reads are
  * pure.
@@ -51,13 +63,20 @@ export function spawnAnimalHerd(
   world: World,
   ctx: SystemContext,
   command: Extract<Command, { kind: 'spawnAnimalHerd' }>,
+  age: AnimalAge = 'adult',
 ): void {
   const herd = herdParams(ctx.content, command.tribe);
   if (herd === null) return; // not an animal tribe (a civilization / unknown) - bad input, skip
-  const hitpoints = animalHitpoints(ctx.content, command.tribe) ?? 0; // an animal record always has both
   // A `hitpoints 0` record (the real butterflies, bees, and mosquitos) is a decorative swarm rather than a
   // creature, and a living Settler minted from one would be born dead and reaped the same tick.
   // Approximation: no swarm-effect layer exists yet.
+  if ((animalHitpoints(ctx.content, command.tribe) ?? 0) <= 0) return;
+  const young = age === 'young';
+  // An animal record always has both pools; a species with no juvenile pool bears nothing young.
+  const pool = young
+    ? animalBabyHitpoints(ctx.content, command.tribe)
+    : animalHitpoints(ctx.content, command.tribe);
+  const hitpoints = pool ?? 0;
   if (hitpoints <= 0) return;
 
   // A solitary group still yields one creature, and the floor plus cap keep a malformed external count
@@ -86,6 +105,7 @@ export function spawnAnimalHerd(
     const e = world.create();
     world.add(e, Position, positionOfNode(x, y));
     stampAnimalBody(world, ctx, e, command.tribe, hitpoints);
+    if (young) world.add(e, YoungAnimal, { adultAt: ctx.tick + ANIMAL_ADULT_AGE_TICKS });
     // Every member of an authored herd answers to the same id: an id names a group, not one creature.
     stampMissionId(world, e, command.missionId);
     // A `setanimal` names the wild slot for game and a real player for a tended herd; only the latter

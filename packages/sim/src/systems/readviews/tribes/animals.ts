@@ -85,6 +85,14 @@ export function animalBabyHitpoints(content: ContentSet, tribeType: number): num
   return animal === null ? null : animal.hitpointsBaby;
 }
 
+/** The `jobtypes.ini` job of a young animal; `adult_animal` grows from it. */
+const YOUNG_ANIMAL_JOB = 'baby_animal';
+
+/** Whether `jobType` is the age a young animal holds, which a script spawns an animal at. */
+export function isYoungAnimalJob(content: ContentSet, jobType: number): boolean {
+  return contentIndex(content).jobs.get(jobType)?.id === YOUNG_ANIMAL_JOB;
+}
+
 /** Verbatim `animaltypes.ini` herd and spawn params. The three distances are half-cell node Manhattan. */
 interface HerdParams {
   /** `maximumgroupsize`, 0 when solitary or omitted by the source. */

@@ -395,7 +395,7 @@ reports `missionUnsupported` once; the same tickets carry them.
 | 51 | `SetRandomChestOnRandomPos` | 7 | choose a reward from the category mask, then try six random land points whose six neighbours are free and drop a wooden chest at the first that passes; mask 0, the empty category or six failed tries place nothing, silently and without a later retry | sim | 0 |
 | 52 | `RemoveHumansNearPos` | 16, 17, 9 | mark every human within `range` for removal | sim | 20 |
 | 53 | `StopHumanByPlayerId` | 1 | stop every walking human of the player and reset its work target | sim | 45 |
-| 54 | `SetAnimal` | 1, 3, 4, 16, 17, 14, 29 | spawn an animal with the id and behaviour | sim | 591 |
+| 54 | `SetAnimal` | 1, 3, 4, 16, 17, 14, 29 | spawn one animal with the id and the behaviour as its `setanimal` flags word (`ANIMAL_FLAG`), as a placed one carries it (reading). The age `baby_animal` spawns it young, on its species' `hitpoints_baby` pool, grown up 3600 ticks later as a farm-born calf is (approximation); any other age spawns it grown | sim | 591 |
 | 55 | `RemoveAnimals` | 14 | remove every animal with the id, silently | sim | 22 |
 | 56 | `ChangeHumanObjectIdInArea` | 1, 16, 17, 9, 10 | give the player's humans within `range` the id | sim | 16 |
 | 57 | `HealHumansInArea` | 16, 17, 9 | set every human within `range` to full hit points | sim | 31 |

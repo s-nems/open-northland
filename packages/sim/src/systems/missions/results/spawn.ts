@@ -1,4 +1,5 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
+import { isYoungAnimalJob } from '../../readviews/index.js';
 import { spawnAnimalHerd, spawnSettler } from '../../spawn/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
@@ -24,12 +25,14 @@ export function spawnScriptedHumans(pass: MissionPass, op: HumanSpawn, count: nu
 }
 
 /** Spawn one animal, not a whole `maximumgroupsize` herd - a script places creatures one line at a
- *  time, as the authored `setanimal` records do. */
+ *  time, as the authored `setanimal` records do, and like them it carries the line's flags word. The
+ *  line's age job makes it young at `baby_animal` and grown at any other. */
 export function spawnScriptedAnimal(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'SetAnimal' }>,
 ): void {
-  spawnAnimalHerd(pass.world, pass.ctx, {
+  const age = isYoungAnimalJob(pass.ctx.content, op.job) ? 'young' : 'adult';
+  const animal = {
     kind: 'spawnAnimalHerd',
     tribe: op.tribe,
     x: op.point.hx,
@@ -37,5 +40,7 @@ export function spawnScriptedAnimal(
     count: 1,
     owner: op.player,
     missionId: op.objectId,
-  });
+    flags: op.behaviour,
+  } as const;
+  spawnAnimalHerd(pass.world, pass.ctx, animal, age);
 }

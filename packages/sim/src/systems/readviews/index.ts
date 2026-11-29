@@ -119,6 +119,7 @@ export {
   isLivestockWorkplaceType,
   isPlayableTribe,
   isProvokableAnimal,
+  isYoungAnimalJob,
   livestockGoodOfTribe,
   livestockSpeciesGoods,
   livestockTribeOfGood,

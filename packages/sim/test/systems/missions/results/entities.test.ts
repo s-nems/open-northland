@@ -1,10 +1,13 @@
+import { ANIMAL_FLAG, type ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
+  AnimalFlags,
   AttackOrder,
   Building,
   CoinDrillOrder,
   Female,
+  Health,
   isWildlife,
   Marriage,
   MissionBehaviour,
@@ -26,17 +29,24 @@ import {
   UnderConstruction,
   Vehicle,
   WildHabitat,
+  YoungAnimal,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, playerCommand, Simulation } from '../../../../src/index.js';
 import { hexDistance, nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import { createSignpost, signpostNetwork } from '../../../../src/systems/index.js';
+import { ANIMAL_ADULT_AGE_TICKS } from '../../../../src/systems/livestock/growth.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { missionObjects, SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
-import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
+import {
+  animalBabyHitpoints,
+  animalHitpoints,
+  MILITARY_MODE,
+} from '../../../../src/systems/readviews/index.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
+import { STAG, wildContent } from '../../../fixtures/wildlife.js';
 import {
   FRANK,
   firingMission,
@@ -87,6 +97,20 @@ const SCOUT = 27;
 /** A scout's short walk to the cart's door, with margin. */
 const BOARD_TICKS = 150;
 
+/** The two ages an animal line names, `jobtypes.ini`'s animal jobs. */
+const BABY_ANIMAL = 48;
+const ADULT_ANIMAL = 49;
+
+/** The fixture with a stag, whose two pools differ, and the two animal ages, which it lists none of. */
+function agedContent(): ContentSet {
+  const base = wildContent();
+  const age = (typeId: number, id: string) => ({ typeId, id, allowedAtomics: [], forbiddenAtomics: [] });
+  return {
+    ...base,
+    jobs: [...base.jobs, age(BABY_ANIMAL, 'baby_animal'), age(ADULT_ANIMAL, 'adult_animal')],
+  };
+}
+
 const SET_HUMAN: Extract<MissionResultOp, { opcode: 'SetHuman' }> = {
   opcode: 'SetHuman',
   player: 2,
@@ -130,6 +154,28 @@ describe('the spawn results', () => {
     ]);
     sim.run(LOAD_PASS);
     expect(ownerOf(sim.world, only(missionObjects(sim.world, 12)))).toBe(3);
+  });
+
+  it("gives a scripted animal the line's flags word, and youth at the young age", () => {
+    const content = agedContent();
+    const animal = { opcode: 'SetAnimal', player: WILD, tribe: STAG, point: POINT } as const;
+    const sim = firingSim(
+      [
+        { ...animal, job: BABY_ANIMAL, objectId: 12, behaviour: ANIMAL_FLAG.NEVER_BREEDS },
+        { ...animal, job: ADULT_ANIMAL, objectId: 13, behaviour: 0 },
+      ],
+      content,
+    );
+    sim.run(LOAD_PASS);
+    const { world } = sim;
+    const young = only(missionObjects(world, 12));
+    const grown = only(missionObjects(world, 13));
+    expect(world.get(young, AnimalFlags).bits).toBe(ANIMAL_FLAG.NEVER_BREEDS);
+    expect(world.get(young, Health).max).toBe(animalBabyHitpoints(content, STAG));
+    const { adultAt } = world.get(young, YoungAnimal);
+    expect(adultAt > sim.tick && adultAt <= sim.tick + ANIMAL_ADULT_AGE_TICKS).toBe(true);
+    expect([world.has(grown, AnimalFlags), world.has(grown, YoungAnimal)]).toEqual([false, false]);
+    expect(world.get(grown, Health).max).toBe(animalHitpoints(content, STAG));
   });
 });
 
