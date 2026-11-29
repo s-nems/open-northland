@@ -1,4 +1,19 @@
 export {
+  addBlock,
+  type BlockAt,
+  type BlockStyle,
+  laidLike,
+  moveBlock,
+  type NewBlock,
+  removeBlock,
+  setBlankLines,
+  setBlockAlign,
+  setBlockColor,
+  setBlockPicture,
+  setBlockStyle,
+  setBlockVoice,
+} from './blocks.js';
+export {
   commitTextEdit,
   dropText,
   type LanguageRemoval,
@@ -21,22 +36,15 @@ export {
 export { isMissing } from './missing.js';
 export {
   addPage,
-  type ConvertedLosses,
   type ConvertedPage,
-  type ConvertedReplacement,
-  convertedReplacement,
   deletePage,
   hasMadeUpLabel,
   type MissingParagraph,
   missingParagraphs,
   type NewPage,
   type ParagraphRefusal,
-  pageFiles,
   renamePage,
-  replaceConvertedPage,
   setConvertedText,
-  setPagePicture,
-  setPageVoice,
   startPageTranslation,
 } from './pages.js';
 export { type TextWords, type WrittenText, writtenText } from './records.js';

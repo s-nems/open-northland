@@ -97,8 +97,9 @@ describe('adding a file', () => {
 
   it('puts a file on a page in the same step, named for the page, and refuses the other type', () => {
     const { model, history, stored: files } = opened();
-    const picturePlace = { kind: 'page', subMap: SUB_MAP, page: 'pg1', language: null } as const;
-    const voicePlace = { kind: 'page', subMap: null, page: 'pg1', language: 'ger' } as const;
+    const page = { kind: 'page', at: 1, lead: 'pol', adds: false } as const;
+    const picturePlace = { ...page, subMap: SUB_MAP, page: 'pg1', adds: true, language: null } as const;
+    const voicePlace = { ...page, subMap: null, page: 'pg1', at: 3, language: 'ger' } as const;
     const picture = stored(model, new Uint8Array([9]), 'image/png');
     const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
     expect(addAsset(model, recording, picturePlace, 'a.wav')).toEqual({
@@ -132,7 +133,15 @@ describe('adding a file', () => {
   it('leaves the file in the list alone when its page went while it converted', () => {
     const { model } = opened();
     const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
-    const gone = { kind: 'page', subMap: null, page: 'pg9', language: 'pol' } as const;
+    const gone = {
+      kind: 'page',
+      subMap: null,
+      page: 'pg9',
+      at: 0,
+      lead: 'pol',
+      adds: true,
+      language: 'pol',
+    } as const;
     const edit = accepted(addAsset(model, recording, gone, 'lektor.wav'));
     expect(edit.step).toEqual({ key: 'texts.steps.newFile', params: { name: 'lektor.wav' } });
     expect(edit.swaps.map((swap) => swap.document)).toEqual(['meta']);

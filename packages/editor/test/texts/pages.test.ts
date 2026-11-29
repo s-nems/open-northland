@@ -17,17 +17,12 @@ import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { scriptIndex } from '../../src/rules/index.js';
 import {
   addPage,
-  type ConvertedPage,
   commitTextEdit,
-  convertedReplacement,
   deletePage,
   hasMadeUpLabel,
   missingParagraphs,
   renamePage,
-  replaceConvertedPage,
   setConvertedText,
-  setPagePicture,
-  setPageVoice,
   startPageTranslation,
 } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
@@ -35,7 +30,6 @@ import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
 
 const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
-const VOICE_EN = '2222222222222222';
 const label = (n: number) => `Strona ${n}`;
 
 /** Rule `r3` shows the editor page `pg1` twice and the converted page `pg2` once. */
@@ -123,6 +117,15 @@ describe('a new briefing page', () => {
     expect(model.main.briefing.pages.map((page) => page.id)).toEqual(['pg1', 'pg2']);
     expect(model.main.strings.texts.t14).toBeUndefined();
   });
+
+  it('makes no page once the text ids ran out', () => {
+    const { model } = opened();
+    const strings = model.main.strings;
+    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
+      'texts',
+    ]);
+    expect(addPage(model, null, label)).toBeNull();
+  });
 });
 
 describe('renaming a briefing page', () => {
@@ -168,65 +171,6 @@ describe('deleting a briefing page', () => {
     const script = model.main.script;
     commitTextEdit(model, createHistory(), deletePage(model, null, 'pg2'));
     expect(model.main.script).toBe(script);
-  });
-});
-
-describe('replacing a converted page with an editor page', () => {
-  it('keeps the title and text of each language, the first picture and each first recording', () => {
-    const { model, stored, history } = opened();
-    const text = (style: 'title' | 'body', words: string) => ({ kind: 'text', style, text: words }) as const;
-    const converted: BriefingDocument = {
-      ...model.main.briefing,
-      pages: [
-        model.main.briefing.pages[0] ?? { id: 'pg1', label: 'Wstęp', layout: [] },
-        {
-          id: 'pg2',
-          label: 'Stara strona',
-          converted: {
-            pol: [
-              text('title', 'Wyprawa\n na północ'),
-              text('body', 'Linia 1\nLinia 2'),
-              { kind: 'blank', lines: 2 },
-              { kind: 'picture', file: `${PICTURE}.png`, width: 64, height: 64 },
-              text('body', 'Akapit'),
-              { kind: 'icons', icons: [[1000, 4, 4, 0]] },
-            ],
-            eng: [text('title', 'Voyage'), { kind: 'callback', args: [2000, 1, 0] }, text('body', 'Line')],
-          },
-          voices: { eng: { '1': VOICE_EN } },
-        },
-      ],
-    };
-    model.setDocument(null, 'briefing', converted, ['texts']);
-    commitTextEdit(model, history, made(replaceConvertedPage(model, null, 'pg2')));
-    expect(model.main.briefing.pages[1]).toEqual({
-      id: 'pg2',
-      label: 'Stara strona',
-      layout: [
-        { kind: 'title', text: 't14' },
-        { kind: 'picture', asset: PICTURE },
-        { kind: 'body', text: 't15' },
-        { kind: 'voice', assets: { eng: VOICE_EN } },
-      ],
-    });
-    expect(model.main.strings.texts.t14).toEqual({ pol: 'Wyprawa na północ', eng: 'Voyage' });
-    expect(model.main.strings.texts.t15).toEqual({ pol: 'Linia 1\nLinia 2\n\n\nAkapit', eng: 'Line' });
-    expect(shownPages(model)).toEqual(['pg1', 'pg2', 'pg1']);
-    expect(valid(model, stored)).toBe(true);
-
-    history.undo();
-    expect(model.main.briefing.pages[1]).toEqual(converted.pages[1]);
-    expect(model.main.strings.texts.t14).toBeUndefined();
-  });
-
-  it('makes no page once the page or text ids ran out', () => {
-    const { model } = opened();
-    const strings = model.main.strings;
-    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
-      'texts',
-    ]);
-    expect(addPage(model, null, label)).toBeNull();
-    expect(replaceConvertedPage(model, null, 'pg2')).toBeNull();
   });
 });
 
@@ -347,124 +291,6 @@ describe('a paragraph of a converted page', () => {
   });
 });
 
-describe('what a converted page keeps and loses as an editor page', () => {
-  const NOTHING = {
-    views: 0,
-    moves: 0,
-    pictures: 0,
-    recordings: 0,
-    headings: 0,
-    titleLines: 0,
-    coloured: 0,
-    centred: 0,
-    justified: 0,
-    right: 0,
-    links: 0,
-  };
-  const page = (converted: ConvertedPage['converted'], voices?: ConvertedPage['voices']): ConvertedPage => ({
-    id: 'pg2',
-    label: 'Stara strona',
-    converted,
-    ...(voices === undefined ? {} : { voices }),
-  });
-
-  it('counts the views, the pictures and recordings past the first, and the set paragraphs', () => {
-    const rich = page(
-      {
-        pol: [
-          { ...paragraph('title', 'Wyprawa'), align: 'center', color: 'red' },
-          picture(PICTURE),
-          { ...paragraph('body', 'Dalej'), link: 'pg3', align: 'right' },
-          picture(VOICE_PL),
-          {
-            kind: 'icons',
-            icons: [
-              [1, 4, 4, 0],
-              [0, 7, 0, 0],
-            ],
-          },
-          { kind: 'callback', args: [2000, 1, 0] },
-          { kind: 'callback', args: [2000, 2, 0] },
-        ],
-        eng: [
-          { ...paragraph('title', 'Voyage'), align: 'center' },
-          { ...paragraph('body', 'On'), align: 'center' },
-          { ...paragraph('body', 'And on'), align: 'justify' },
-          picture(PICTURE),
-          { kind: 'icons', icons: [[1, 4, 4, 0]] },
-        ],
-      },
-      { pol: { '1': VOICE_PL, '2': VOICE_EN }, eng: { '7': VOICE_EN } },
-    );
-    expect(convertedReplacement(rich)).toEqual({
-      keeps: { title: true, text: true, picture: true, recording: true },
-      loses: {
-        ...NOTHING,
-        views: 2,
-        pictures: 1,
-        recordings: 2,
-        coloured: 1,
-        centred: 2,
-        justified: 1,
-        right: 1,
-        links: 1,
-      },
-    });
-  });
-
-  it('counts each time the page moves the view, and no recording`s callback', () => {
-    const moving = page({
-      pol: [
-        paragraph('body', 'Tekst'),
-        { kind: 'callback', args: [1000, 40, 60] },
-        { kind: 'callback', args: [1001, 7, 0] },
-        { kind: 'callback', args: [2000, 1, 0] },
-      ],
-      eng: [paragraph('body', 'Text'), { kind: 'callback', args: [1003, 7, 0] }],
-    });
-    expect(convertedReplacement(moving)).toEqual({
-      keeps: { title: false, text: true, picture: false, recording: false },
-      loses: { ...NOTHING, moves: 2 },
-    });
-  });
-
-  it('counts a picture shown again, and every picture of a language that opens with another one', () => {
-    const repeated = page({
-      pol: [picture(PICTURE), paragraph('body', 'Tekst'), picture(PICTURE), picture(PICTURE)],
-      eng: [picture(VOICE_PL)],
-    });
-    expect(convertedReplacement(repeated).loses).toEqual({ ...NOTHING, pictures: 2 });
-    const other = page({ pol: [picture(PICTURE)], eng: [picture(VOICE_PL), picture(VOICE_PL)] });
-    expect(convertedReplacement(other).loses).toEqual({ ...NOTHING, pictures: 2 });
-  });
-
-  it('counts the headings after the first, which the layout reads as text, and promises no title a page lacks', () => {
-    const headed = page({
-      pol: [
-        paragraph('title', ''),
-        paragraph('title', 'Jeden'),
-        paragraph('title', 'Dwa'),
-        paragraph('title', 'Trzy'),
-      ],
-    });
-    expect(convertedReplacement(headed)).toEqual({
-      keeps: { title: true, text: true, picture: false, recording: false },
-      loses: { ...NOTHING, headings: 2 },
-    });
-    // A title set in several lines is joined into one.
-    expect(convertedReplacement(page({ pol: [paragraph('title', 'Wyprawa\n\n na\npółnoc')] })).loses).toEqual(
-      {
-        ...NOTHING,
-        titleLines: 3,
-      },
-    );
-    expect(convertedReplacement(page({ pol: [paragraph('body', 'Tekst')] }))).toEqual({
-      keeps: { title: false, text: true, picture: false, recording: false },
-      loses: NOTHING,
-    });
-  });
-});
-
 describe('a translation of a converted page started from its layout', () => {
   const page: Page = {
     id: 'pg2',
@@ -555,105 +381,5 @@ describe('a label the conversion made up', () => {
       true,
       false,
     ]);
-  });
-});
-
-/** The blocks of an editor page; none for a converted or missing one. */
-const blocks = (page: Page | undefined) => (page !== undefined && 'layout' in page ? page.layout : []);
-
-describe('a page`s picture and recordings', () => {
-  it('writes the one layout, each change one undo step named after the file, and the map loads', () => {
-    const { model, stored, history } = opened();
-    const layout = () => blocks(model.main.briefing.pages[0]);
-    commitTextEdit(model, history, made(setPagePicture(model, null, 'pg1', null, 'bez obrazu')));
-    expect(layout()).toEqual([
-      { kind: 'title', text: 't10' },
-      { kind: 'body', text: 't11' },
-      { kind: 'voice', assets: { pol: VOICE_PL, eng: VOICE_EN } },
-    ]);
-    expect(history.nextUndo?.name).toEqual({
-      key: 'texts.steps.pagePicture',
-      params: { name: 'bez obrazu' },
-    });
-    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'pol', null, 'bez nagrania')));
-    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'eng', null, 'bez nagrania')));
-    expect(layout()).toEqual([
-      { kind: 'title', text: 't10' },
-      { kind: 'body', text: 't11' },
-    ]);
-    expect(valid(model, stored)).toBe(true);
-
-    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'ger', VOICE_EN, 'wstep.wav')));
-    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'pol', VOICE_PL, 'wstep.wav')));
-    commitTextEdit(model, history, made(setPagePicture(model, null, 'pg1', PICTURE, 'fiord.png')));
-    expect(layout()).toEqual([
-      { kind: 'title', text: 't10' },
-      { kind: 'picture', asset: PICTURE },
-      { kind: 'body', text: 't11' },
-      { kind: 'voice', assets: { pol: VOICE_PL, ger: VOICE_EN } },
-    ]);
-    const voice = layout().at(-1);
-    expect(voice?.kind === 'voice' ? Object.keys(voice.assets) : []).toEqual(['pol', 'ger']);
-    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pagePicture', params: { name: 'fiord.png' } });
-    history.undo();
-    expect(layout().some((block) => block.kind === 'picture')).toBe(false);
-    expect(valid(model, stored)).toBe(true);
-  });
-
-  it('changes only the first picture and the first voice block of a page and keeps every other block', () => {
-    const { model, stored, history } = opened();
-    const briefing = model.main.briefing;
-    const handMade: Page = {
-      id: 'pg1',
-      label: 'Wstęp',
-      layout: [
-        { kind: 'voice', assets: { eng: VOICE_EN } },
-        { kind: 'title', text: 't10', align: 'center' },
-        { kind: 'body', text: 't11' },
-        { kind: 'picture', asset: PICTURE },
-        { kind: 'blank', lines: 2 },
-        { kind: 'body', text: 't12' },
-        { kind: 'picture', asset: PICTURE },
-        { kind: 'voice', assets: { pol: VOICE_PL } },
-      ],
-    };
-    model.setDocument(null, 'briefing', { ...briefing, pages: [handMade, ...briefing.pages.slice(1)] }, [
-      'texts',
-    ]);
-    const layout = () => blocks(model.main.briefing.pages[0]);
-    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'pol', VOICE_PL, 'wstep.wav')));
-    commitTextEdit(model, history, made(setPagePicture(model, null, 'pg1', null, 'bez obrazu')));
-    expect(layout()).toEqual([
-      { kind: 'voice', assets: { pol: VOICE_PL, eng: VOICE_EN } },
-      { kind: 'title', text: 't10', align: 'center' },
-      { kind: 'body', text: 't11' },
-      { kind: 'blank', lines: 2 },
-      { kind: 'body', text: 't12' },
-      { kind: 'picture', asset: PICTURE },
-      { kind: 'voice', assets: { pol: VOICE_PL } },
-    ]);
-    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'pol', null, 'bez nagrania')));
-    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'eng', null, 'bez nagrania')));
-    expect(layout().slice(0, 2)).toEqual([
-      { kind: 'title', text: 't10', align: 'center' },
-      { kind: 'body', text: 't11' },
-    ]);
-    expect(layout().at(-1)).toEqual({ kind: 'voice', assets: { pol: VOICE_PL } });
-    expect(valid(model, stored)).toBe(true);
-    // A sub-map's page with a title alone takes a picture under it.
-    commitTextEdit(model, history, made(setPagePicture(model, SUB_MAP, 'pg1', PICTURE, 'fiord.png')));
-    expect(blocks(model.subMaps.get(SUB_MAP)?.briefing.pages[0])).toEqual([
-      { kind: 'title', text: 't1' },
-      { kind: 'picture', asset: PICTURE },
-    ]);
-  });
-
-  it('keeps the briefing when the file stays, and makes no edit for a page that is gone or converted', () => {
-    const { model } = opened();
-    const same = made(setPagePicture(model, null, 'pg1', PICTURE, 'fiord.png'));
-    expect(same.swaps.every((swap) => swap.document !== 'briefing' || swap.next === swap.base)).toBe(true);
-    expect(setPagePicture(model, null, 'pg9', PICTURE, 'fiord.png')).toBeNull();
-    expect(setPageVoice(model, null, 'pg2', 'pol', VOICE_PL, 'wstep.wav')).toBeNull();
-    expect(setPagePicture(model, 's9', 'pg1', PICTURE, 'fiord.png')).toBeNull();
   });
 });

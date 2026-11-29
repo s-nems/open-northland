@@ -2,12 +2,14 @@ import {
   type BriefingViewTarget,
   callbackClip,
   callbackView,
+  type HypertextAlign,
   type HypertextBlock,
+  type HypertextColor,
   type HypertextUserIcon,
   type Language,
 } from '@open-northland/data';
 import { type AssetId, convertedPictureAsset } from '@open-northland/data/map-format';
-import type { ConvertedPage } from '@open-northland/editor/texts';
+import { type ConvertedPage, laidLike } from '@open-northland/editor/texts';
 
 /** A paragraph of a converted page in one language: the block that holds it and its text. */
 export interface ParagraphCell {
@@ -16,40 +18,44 @@ export interface ParagraphCell {
   readonly block: number;
   readonly text: string;
   readonly style: 'title' | 'body';
+  readonly align: HypertextAlign | null;
+  readonly color: HypertextColor | null;
   /** Its place, from 1, among the paragraphs of its style in that language. */
   readonly number: number;
 }
 
-/** What a converted page holds between its paragraphs that the editor shows and does not edit. */
+/** A block of a converted page the editor shows and does not edit. */
 export type ConvertedMark =
-  | {
-      readonly kind: 'picture';
-      readonly asset: AssetId;
-      /** Its place, from 1, among the `of` pictures the page shows, each counted once. */
-      readonly at: number;
-      readonly of: number;
-    }
   /** Views of the map and figures of its people, side by side. */
   | { readonly kind: 'view'; readonly icons: readonly HypertextUserIcon[] }
   /** A recording starts: the clip it speaks in `language`. */
   | { readonly kind: 'voice'; readonly language: Language; readonly clip: number }
   /** The main view moves as the page is read. */
-  | { readonly kind: 'move'; readonly target: BriefingViewTarget };
+  | { readonly kind: 'move'; readonly target: BriefingViewTarget }
+  /** Another call to the game. */
+  | { readonly kind: 'other' };
 
-/** A line of a converted page as its form shows it, top down. */
+/** A line of a converted page as its block list shows it, top down: a block of the language it is read
+ *  in, at its place `at` among that language's blocks, or a paragraph of the other shown language that
+ *  no paragraph of the first one pairs. */
 export type ConvertedRow =
   | {
       readonly kind: 'paragraph';
-      /** The paragraph in one shown language and, where the page holds the same paragraph in the other
-       *  one, that one beside it. */
+      readonly at: number;
+      /** The paragraph and, where the page holds the same paragraph in the other shown language, that
+       *  one beside it. */
       readonly cells: readonly [ParagraphCell] | readonly [ParagraphCell, ParagraphCell];
     }
-  | { readonly kind: 'mark'; readonly mark: ConvertedMark };
+  | { readonly kind: 'alone'; readonly cell: ParagraphCell }
+  | { readonly kind: 'blank'; readonly at: number; readonly lines: number }
+  | { readonly kind: 'picture'; readonly at: number; readonly asset: AssetId }
+  | { readonly kind: 'mark'; readonly at: number; readonly mark: ConvertedMark };
 
-/** A converted page as its form shows it in the shown languages. */
+/** A converted page as its block list shows it in the shown languages. */
 export interface ConvertedView {
   readonly rows: readonly ConvertedRow[];
-  /** The shown languages the page holds blocks in, in the order they are shown. */
+  /** The shown languages the page holds blocks in, in the order they are shown: the first is the one
+   *  its blocks are read in. */
   readonly languages: readonly Language[];
   /** The shown languages the page holds no blocks in. */
   readonly absent: readonly Language[];
@@ -139,33 +145,53 @@ function cellsOf(page: ConvertedPage, language: Language): ReadonlyMap<number, P
   for (const [block, held] of (page.converted[language] ?? []).entries()) {
     if (held.kind !== 'text') continue;
     const number = ++counts[held.style];
-    cells.set(block, { language, block, text: held.text, style: held.style, number });
+    const { text, style } = held;
+    cells.set(block, {
+      language,
+      block,
+      text,
+      style,
+      align: held.align ?? null,
+      color: held.color ?? null,
+      number,
+    });
   }
   return cells;
 }
 
-/** Each picture the page shows with its place, from 1, among them: every language's in the order the
- *  page holds its languages, a picture shown again counted once. */
-function pictureNumbers(page: ConvertedPage): ReadonlyMap<AssetId, number> {
-  const numbers = new Map<AssetId, number>();
-  for (const blocks of Object.values(page.converted)) {
-    for (const block of blocks) {
-      if (block.kind !== 'picture') continue;
-      const asset = convertedPictureAsset(block.file).id;
-      if (!numbers.has(asset)) numbers.set(asset, numbers.size + 1);
+/** The row of block `at` of the language the page is read in, `lead`; null for a paragraph, whose row
+ *  pairs it. */
+function blockRow(block: HypertextBlock, at: number, lead: Language): ConvertedRow | null {
+  switch (block.kind) {
+    case 'text':
+      return null;
+    case 'blank':
+      return { kind: 'blank', at, lines: block.lines };
+    case 'picture':
+      return { kind: 'picture', at, asset: convertedPictureAsset(block.file).id };
+    case 'icons':
+      return { kind: 'mark', at, mark: { kind: 'view', icons: block.icons } };
+    case 'callback': {
+      const clip = callbackClip(block.args);
+      const target = callbackView(block.args);
+      const mark: ConvertedMark =
+        clip !== null
+          ? { kind: 'voice', language: lead, clip }
+          : target !== null
+            ? { kind: 'move', target }
+            : { kind: 'other' };
+      return { kind: 'mark', at, mark };
     }
   }
-  return numbers;
 }
 
 /**
- * `page` as its form shows it in `required` and `beside`: the paragraphs of the first of them the page
- * holds, top down, with a mark where that language shows a picture or views of the map, starts a
- * recording or moves the main view. The other language's paragraph stands beside one only where the
- * page's own blocks say it is the same paragraph: within a stretch between two pictures, views or
- * callbacks both languages surely hold as the same blocks, with no such block in doubt between them,
- * where both hold as many paragraphs of the same styles. In any other stretch the other language's
- * paragraphs follow the first one's, each alone.
+ * `page` as its block list shows it in `required` and `beside`: every block of the first of them the
+ * page holds, top down. The other language's paragraph stands beside one where the page's own blocks
+ * say it is the same paragraph: everywhere when both languages hold blocks of the same kinds in the
+ * same order, else within a stretch between two pictures, views or callbacks both languages surely hold
+ * as the same blocks, with no such block in doubt between them, where both hold as many paragraphs of
+ * the same styles. In any other stretch the other language's paragraphs follow the first one's, alone.
  */
 export function convertedView(
   page: ConvertedPage,
@@ -181,24 +207,23 @@ export function convertedView(
   const otherBlocks = other === undefined ? [] : (page.converted[other] ?? []);
   const leadCells = cellsOf(page, lead);
   const otherCells = other === undefined ? new Map<number, ParagraphCell>() : cellsOf(page, other);
-  const pictures = pictureNumbers(page);
+  const done = { rows, languages: held, absent: shown.filter((language) => !held.includes(language)) };
 
-  const mark = (block: HypertextBlock): void => {
-    if (block.kind === 'picture') {
-      const asset = convertedPictureAsset(block.file).id;
-      rows.push({
-        kind: 'mark',
-        mark: { kind: 'picture', asset, at: pictures.get(asset) ?? 1, of: pictures.size },
-      });
-    } else if (block.kind === 'icons') {
-      rows.push({ kind: 'mark', mark: { kind: 'view', icons: block.icons } });
-    } else if (block.kind === 'callback') {
-      const clip = callbackClip(block.args);
-      const target = callbackView(block.args);
-      if (clip !== null) rows.push({ kind: 'mark', mark: { kind: 'voice', language: lead, clip } });
-      else if (target !== null) rows.push({ kind: 'mark', mark: { kind: 'move', target } });
-    }
+  /** The row of block `at`, its paragraph beside `pair` where the other language holds that one. */
+  const row = (at: number, pair: ParagraphCell | undefined): ConvertedRow | null => {
+    const block = blocks[at];
+    const cell = leadCells.get(at);
+    if (block === undefined) return null;
+    if (cell === undefined) return blockRow(block, at, lead);
+    return { kind: 'paragraph', at, cells: pair === undefined ? [cell] : [cell, pair] };
   };
+  const push = (made: ConvertedRow | null): void => {
+    if (made !== null) rows.push(made);
+  };
+  if (other !== undefined && laidLike(page, lead).includes(other)) {
+    for (const at of blocks.keys()) push(row(at, otherCells.get(at)));
+    return done;
+  }
   /** The rows of one stretch: the lead's blocks from `from` to before `to`, the other's alike. `sure`
    *  says both ends are blocks the two languages surely share, with none in doubt between them. */
   const stretch = (from: number, to: number, otherFrom: number, otherTo: number, sure: boolean): void => {
@@ -209,18 +234,9 @@ export function convertedView(
     const same =
       sure && mine.length === theirs.length && mine.every((cell, at) => cell.style === theirs[at]?.style);
     let paragraphs = 0;
-    for (let at = from; at < to; at++) {
-      const block = blocks[at];
-      const cell = leadCells.get(at);
-      if (block === undefined) continue;
-      if (cell === undefined) {
-        mark(block);
-        continue;
-      }
-      const pair = same ? theirs[paragraphs++] : undefined;
-      rows.push({ kind: 'paragraph', cells: pair === undefined ? [cell] : [cell, pair] });
-    }
-    if (!same) for (const cell of theirs) rows.push({ kind: 'paragraph', cells: [cell] });
+    for (let at = from; at < to; at++)
+      push(row(at, same && leadCells.has(at) ? theirs[paragraphs++] : undefined));
+    if (!same) for (const cell of theirs) rows.push({ kind: 'alone', cell });
   };
 
   const { anchors, length } = sharedAnchors(blocks, otherBlocks);
@@ -229,12 +245,11 @@ export function convertedView(
   let rank = 0;
   for (const anchor of anchors) {
     stretch(at, anchor.at, otherAt, anchor.otherAt, anchor.rank === rank + 1);
-    const block = blocks[anchor.at];
-    if (block !== undefined) mark(block);
+    push(row(anchor.at, undefined));
     at = anchor.at + 1;
     otherAt = anchor.otherAt + 1;
     rank = anchor.rank;
   }
   stretch(at, blocks.length, otherAt, otherBlocks.length, rank === length);
-  return { rows, languages: held, absent: shown.filter((language) => !held.includes(language)) };
+  return done;
 }

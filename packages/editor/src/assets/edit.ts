@@ -14,13 +14,11 @@ import {
   type MetaDocument,
   type Page,
   type PageBlock,
-  type PageId,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
 import type { CatalogueText, MapContent } from '../model/index.js';
+import { type BlockAt, setBlockPicture, setBlockVoice } from '../texts/blocks.js';
 import type { TextEdit } from '../texts/edit.js';
-import { pageFiles, setPagePicture, setPageVoice } from '../texts/pages.js';
 import { assetUses } from './uses.js';
 
 /** The undo steps of the map's files, each a key under `texts.steps` of the editor catalogue. */
@@ -47,17 +45,17 @@ export type AssetRefusal =
 export type AssetEditResult = { readonly edit: DocumentEdit } | { readonly refused: AssetRefusal };
 
 /** Where an added file goes besides the list of the map's files: nowhere else, the menu picture, or
- *  an editor page's picture or recording. */
+ *  a page's picture block or an editor page's voice block. */
 export type AssetPlace =
   | { readonly kind: 'list' }
   | { readonly kind: 'mapPicture' }
-  | {
+  | (BlockAt & {
       readonly kind: 'page';
-      readonly subMap: SubMapId | null;
-      readonly page: PageId;
-      /** The language of the page's recording; null for its picture. */
+      /** A new block takes the file before the block at `at`, or at the page's end for its length. */
+      readonly adds: boolean;
+      /** The language of the block's recording; null for a picture. */
       readonly language: Language | null;
-    };
+    });
 
 /** The kind of file `place` takes; null where either kind goes. */
 export function placeKind(place: AssetPlace): AssetKind | null {
@@ -79,13 +77,8 @@ export function assetAt(map: MapContent, place: AssetPlace): AssetId | null {
       return null;
     case 'mapPicture':
       return map.meta.picture ?? null;
-    case 'page': {
-      const scope = place.subMap === null ? map.main : map.subMaps.get(place.subMap);
-      const page = scope?.briefing.pages.find((each) => each.id === place.page);
-      if (page === undefined) return null;
-      const files = pageFiles(page);
-      return (place.language === null ? files.picture : files.voices[place.language]) ?? null;
-    }
+    case 'page':
+      return place.adds ? null : blockFile(map, place, place.language);
   }
 }
 
@@ -131,7 +124,7 @@ export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name:
     base,
     menu ? { ...base, assets, picture: asset.id } : listed ? base : { ...base, assets },
   );
-  const page = place.kind === 'page' ? pageEdit(map, place, asset.id, name) : null;
+  const page = place.kind === 'page' ? pageEdit(map, place, asset, name) : null;
   if (page !== null) {
     return { edit: { stage: 'texts', subMap: page.subMap, step: page.step, swaps: [meta, ...page.swaps] } };
   }
@@ -139,16 +132,29 @@ export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name:
   return { edit: assetEdit(assetStep(step, { name }), [meta]) };
 }
 
-/** The page edit that puts the file `id` in its place on the page; null without that page. */
+/** The page edit that puts `asset` in its place on the page; null without that page. */
 function pageEdit(
   map: MapContent,
   place: Extract<AssetPlace, { readonly kind: 'page' }>,
-  id: AssetId,
+  asset: Asset,
   name: string,
 ): TextEdit | null {
-  return place.language === null
-    ? setPagePicture(map, place.subMap, place.page, id, name)
-    : setPageVoice(map, place.subMap, place.page, place.language, id, name);
+  if (place.language !== null) return setBlockVoice(map, place, place.language, asset.id, place.adds, name);
+  return isPictureAsset(asset) ? setBlockPicture(map, place, asset, place.adds, name) : null;
+}
+
+/** The file the block at `where` shows, or plays in `language`; null for a block that holds none. */
+function blockFile(map: MapContent, where: BlockAt, language: Language | null): AssetId | null {
+  const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
+  const page = scope?.briefing.pages.find((each) => each.id === where.page);
+  if (page === undefined) return null;
+  if ('layout' in page) {
+    const block = page.layout[where.at];
+    if (block?.kind === 'picture') return language === null ? block.asset : null;
+    return block?.kind === 'voice' && language !== null ? (block.assets[language] ?? null) : null;
+  }
+  const block = page.converted[where.lead]?.[where.at];
+  return block?.kind === 'picture' && language === null ? convertedPictureAsset(block.file).id : null;
 }
 
 /** The map with `picture`, one of its files, as its menu picture, or with none; the step names the

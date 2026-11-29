@@ -1,13 +1,18 @@
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import {
+  addBlock,
   addPage,
   commitTextEdit,
   deletePage,
   mapTexts,
+  moveBlock,
+  removeBlock,
   renamePage,
   setAuthor,
+  setBlockVoice,
   setText,
+  type TextEdit,
 } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../../../../editor/test/fixtures/map.js';
@@ -19,6 +24,11 @@ import { pageChange, seenPages } from '../../../../../../src/entries/editor/stag
 function opened() {
   const model = openMapModel(textsFixture().map);
   return { model, history: createHistory() };
+}
+
+function made(edit: TextEdit | null): TextEdit {
+  if (edit === null) throw new Error('nothing made');
+  return edit;
 }
 
 describe('the page a change touched', () => {
@@ -42,7 +52,7 @@ describe('the page a change touched', () => {
     expect(pageChange(seen, model)).toEqual({ place: { subMap: null, id: 'pg1' } });
   });
 
-  it('is the page whose title or text changed, in the first language it changed in', () => {
+  it('is the block whose text changed, in the first language it changed in', () => {
     const { model, history } = opened();
     const seen = seenPages(model);
     const entry = mapTexts(model).entryOf({ kind: 'record', subMap: null, text: 't11' });
@@ -50,8 +60,25 @@ describe('the page a change touched', () => {
     commitTextEdit(model, history, setText(model, entry, 'eng', 'Eric landed.'));
     expect(pageChange(seen, model)).toEqual({
       place: { subMap: null, id: 'pg1' },
-      text: { part: 'body', language: 'eng' },
+      block: { at: 2, language: 'eng' },
     });
+  });
+
+  it('is the first block a step moved, set or took a recording from, and the language it did so in', () => {
+    const { model, history } = opened();
+    const where = { subMap: null, page: 'pg1', at: 2, lead: 'pol' } as const;
+    let seen = seenPages(model);
+    commitTextEdit(model, history, made(moveBlock(model, where, -1)));
+    expect(pageChange(seen, model)?.block).toEqual({ at: 1, language: null });
+    seen = seenPages(model);
+    commitTextEdit(model, history, made(setBlockVoice(model, { ...where, at: 3 }, 'eng', null, false, '-')));
+    expect(pageChange(seen, model)?.block).toEqual({ at: 3, language: 'eng' });
+    seen = seenPages(model);
+    commitTextEdit(model, history, made(removeBlock(model, { ...where, at: 3 })));
+    expect(pageChange(seen, model)?.block).toEqual({ at: 3, language: null });
+    seen = seenPages(model);
+    commitTextEdit(model, history, made(addBlock(model, { ...where, page: 'pg2', at: 0 }, 'blank')));
+    expect(pageChange(seen, model)?.block).toEqual({ at: 0, language: 'pol' });
   });
 
   it('is none for a change no page reads', () => {

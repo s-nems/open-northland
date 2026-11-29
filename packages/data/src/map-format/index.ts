@@ -22,6 +22,7 @@ export {
   BriefingDocument,
   convertedPictureAsset,
   convertedPictureFile,
+  MAX_BLANK_LINES,
   type Page,
   type PageBlock,
   uniqueLabel,

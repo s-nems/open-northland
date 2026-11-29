@@ -24,6 +24,15 @@ export const SHELL_GLYPH = {
   /* A column of form lines beside an open book: the preview stands beside the fields. */
   bookBeside:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M2 5h6v14H2ZM4 9h2M4 12h2M4 15h2M10 7c2.5-1 4.5-1 6 .7v11c-1.5-1.7-3.5-1.7-6-.7ZM22 7c-2.5-1-4.5-1-6 .7v11c1.5-1.7 3.5-1.7 6-.7Z"/></svg>',
+  /* Four lines of a paragraph set to the left, in the middle, to the right and to both edges. */
+  alignLeft:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>',
+  alignCenter:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>',
+  alignRight:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>',
+  alignJustify:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>',
   /* A cog with eight teeth round its hub. */
   gear: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.2-1.1 2.4 2.4-1.1 2.2.9 1.7 2.4.5v3.4l-2.4.5-.9 1.7 1.1 2.2-2.4 2.4-2.2-1.1-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.2 1.1-2.4-2.4 1.1-2.2-.9-1.7L3 13.7v-3.4l2.4-.5.9-1.7-1.1-2.2 2.4-2.4 2.2 1.1 1.7-.9Z"/><circle cx="12" cy="12" r="3"/></svg>',
 } as const;

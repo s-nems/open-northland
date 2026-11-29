@@ -30,7 +30,13 @@ import type { UploadConverter } from '../../../uploads/convert.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
 import { createFileMedia, type FileMedia } from './media.js';
 import { createRoomSize } from './room-size.js';
-import { createFileSession, type PageSlotPlace, type SlotPlace, samePlace } from './session.js';
+import {
+  createFileSession,
+  type PageFileUse,
+  type PageSlotPlace,
+  type SlotPlace,
+  samePlace,
+} from './session.js';
 import { createFileSlot, type FileSlotView } from './slot.js';
 import { createFilesTab, type FileRow, type FilesTabView } from './tab.js';
 import { type FileWordsContext, fileName, fileSize, sourceText, useText } from './words.js';
@@ -57,8 +63,8 @@ export interface FilesPanelDeps {
   readonly slotsChanged: () => void;
   /** An upload into a page's slot was refused: the keyboard goes to the refusal while it shows. */
   readonly pageRefused: (place: PageSlotPlace) => void;
-  /** Opens the page a file is used on, the keyboard on the slot that holds it. */
-  readonly openPage: (place: PageSlotPlace) => void;
+  /** Opens the page a file is used on, the keyboard on the block that holds it. */
+  readonly openPage: (use: PageFileUse) => void;
   /** How a page of scope `subMap` is named where the author reads it. */
   readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
 }
@@ -199,11 +205,12 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       tab.focusRowAt(0);
     },
     thumb: (id) => media.url(id),
-    open(use: AssetUse) {
+    open(row: FileRow, use: AssetUse) {
       if (use.kind === 'mapPicture') {
         deps.open('map');
         slot.land();
-      } else deps.openPage({ kind: 'page', subMap: use.subMap, page: use.page, language: use.language });
+      } else
+        deps.openPage({ subMap: use.subMap, page: use.page, asset: row.asset.id, language: use.language });
     },
   });
   const slot = createFileSlot(context, { kind: 'picture' }, words.map.picture, {

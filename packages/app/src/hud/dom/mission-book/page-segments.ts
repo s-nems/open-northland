@@ -80,7 +80,7 @@ function alignOf(p: HypertextParagraph, centredPage: boolean): 'left' | 'center'
 }
 
 /** True when more than half of the page's unlinked prose is centred. */
-function centresProse(blocks: readonly HypertextBlock[]): boolean {
+export function centresProse(blocks: readonly HypertextBlock[]): boolean {
   let prose = 0;
   let centred = 0;
   for (const b of blocks) {

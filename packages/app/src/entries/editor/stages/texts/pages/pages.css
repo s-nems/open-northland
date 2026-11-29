@@ -15,10 +15,18 @@
   :is(
     .editor-pages__page,
     .editor-pages__empty,
-    .editor-pages__made,
-    .editor-pages__converted,
     .editor-pages__jump,
-    .editor-pages__previewhead .on-segmented
+    .editor-pages__previewhead .on-segmented,
+    .editor-pages__tools,
+    .editor-pages__toggle,
+    .editor-pages__toggleoption,
+    .editor-pages__control,
+    .editor-pages__adder,
+    .editor-pages__add,
+    .editor-pages__choices,
+    .editor-pages__can,
+    .editor-pages__refusal,
+    .editor-pages__fixed .editor-texts__link
   )[hidden] {
   display: none;
 }
@@ -36,6 +44,7 @@
   scrollbar-width: thin;
 }
 .on-hud .editor-pages__tools {
+  grid-area: tools;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -183,38 +192,6 @@
   border-color: var(--bronze-lo);
   background: #0004;
 }
-.on-hud .editor-pages__voices {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-/* A recording slot per language, each behind its language's tag, the slots starting at one x. */
-.on-hud .editor-pages__voice {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.on-hud .editor-pages__voice .editor-texts__tag {
-  min-width: 64px;
-  margin-top: 8px;
-}
-.on-hud .editor-pages__voice .editor-files__slotbox {
-  flex: 1;
-  margin-bottom: 0;
-}
-.on-hud .editor-pages__converted {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.on-hud .editor-pages__callout {
-  padding: 8px 12px;
-  border-left: 3px solid var(--bronze-hi);
-  background: #0003;
-  color: var(--text-hi);
-}
 /* An icon alone, square at the editor's least target. */
 .on-hud .editor-pages__jump {
   flex-shrink: 0;
@@ -257,8 +234,8 @@
 }
 
 /* ---------- the preview: the game's mission book in a box of its own size ---------- */
-/* Beside a form longer than the column, as a converted page's paragraphs make it, the preview stays in
-   view while the form scrolls. */
+/* Beside a form longer than the column, as a page of many blocks makes it, the preview stays in view
+   while the form scrolls. */
 .on-hud .editor-pages__preview {
   position: sticky;
   top: 0;
@@ -302,31 +279,147 @@
   gap: 4px;
 }
 
-/* ---------- a converted page's paragraphs ---------- */
-.on-hud .editor-pages__paragraphs {
+/* ---------- the open page's blocks, top down in book order ---------- */
+/* A size container of its own, so a block's head lays out by the form's width. */
+.on-hud .editor-pages__blocks {
   display: grid;
-  justify-self: stretch;
-  gap: 2px;
+  gap: 6px;
+  container-type: inline-size;
+}
+.on-hud .editor-pages__can,
+.on-hud .editor-pages__blocknotes .editor-note {
+  margin: 0;
+}
+.on-hud .editor-pages__blocklist {
+  display: grid;
+}
+.on-hud .editor-pages__block {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px 8px 10px;
+  border-left: 3px solid var(--wood-lo);
+  background: #0002;
+}
+.on-hud .editor-pages__block:focus-within {
+  border-left-color: var(--bronze-hi);
+}
+/* A picture or a recording that waits for its file. */
+.on-hud .editor-pages__block[data-pending="true"] {
+  border-left-style: dashed;
+}
+/* The kind, the style tools and the controls on one line, or in a narrow form the tools under the kind
+   and the controls. */
+.on-hud .editor-pages__blockhead {
+  display: grid;
+  grid-template: "name tools controls" auto / minmax(96px, auto) 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+@container (width < 640px) {
+  .on-hud .editor-pages__blockhead {
+    grid-template:
+      "name controls" auto
+      "tools tools" auto / 1fr auto;
+  }
+}
+.on-hud .editor-pages__blockname {
+  grid-area: name;
+  color: var(--bronze-hi);
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.06em;
+}
+.on-hud .editor-pages__tools {
+  grid-area: tools;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-pages__tools .on-segmented {
+  width: 160px;
+}
+/* „↑”, „↓” and „Usuń” at the head's far end. */
+.on-hud .editor-pages__blockcontrols {
+  grid-area: controls;
+  display: flex;
+  gap: 4px;
+}
+.on-hud .editor-pages__control {
+  min-width: var(--editor-min-target);
+  min-height: var(--editor-min-target);
+  padding: 2px 7px;
+}
+/* A few glyph buttons side by side, the pressed one lit, as the segmented strips are. */
+.on-hud .editor-pages__toggle {
+  display: inline-flex;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.on-hud .editor-pages__toggleoption {
+  display: grid;
+  place-items: center;
+  min-width: var(--editor-min-target);
+  min-height: var(--editor-min-target);
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--wood-lo);
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  color: #e6d9bd;
+}
+.on-hud .editor-pages__toggleoption:last-child {
+  border-right: 0;
+}
+.on-hud .editor-pages__toggleoption[aria-pressed="true"] {
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  box-shadow: inset 0 1px 3px #0006;
+}
+/* The book's colours on a scrap of its vellum: its ink, the red of its headings, its dimmed ink. */
+.on-hud .editor-pages__swatch {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #efe2c3;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px #0008;
+}
+.on-hud .editor-pages__swatch[data-colour="red"] {
+  background: #7a2e1d;
+}
+.on-hud .editor-pages__swatch[data-colour="dimmed"] {
+  background: var(--ink-muted);
 }
 /* Two languages side by side from 492 px of form, each half of it; a paragraph one language holds
    alone keeps its column. */
-.on-hud .editor-pages__paragraphs .editor-pages__paragraph {
+.on-hud .editor-pages__text {
   grid-template-columns: repeat(auto-fill, minmax(max(240px, 50% - 6px), 1fr));
 }
-/* A paragraph's field is as tall as its text, and breaks a word longer than itself, so the form
-   keeps its width. */
-.on-hud .editor-pages__paragraph .editor-texts__field {
+/* With no second language the field takes the whole width. */
+.on-hud .editor-pages__text:has(> .editor-texts__pairfield[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.on-hud .editor-pages__text .editor-texts__caption {
+  display: none;
+}
+/* A text's field is as tall as its text, and breaks a word longer than itself, so the form keeps its
+   width. */
+.on-hud .editor-pages__text .editor-texts__field {
   field-sizing: content;
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
   resize: vertical;
 }
-.on-hud .editor-pages__paragraph .editor-texts__pairfield {
+.on-hud .editor-pages__text[data-style="title"] .editor-texts__field {
+  font-weight: 700;
+  font-size: 15px;
+}
+.on-hud .editor-pages__text .editor-texts__pairfield {
   min-width: 0;
 }
 /* The side of a language that holds no such paragraph. */
-.on-hud .editor-pages__paragraph .editor-texts__gap {
+.on-hud .editor-pages__text .editor-texts__gap {
   align-self: center;
   margin: 0;
   padding-left: 10px;
@@ -335,38 +428,95 @@
 .on-hud .editor-texts__gap[hidden] {
   display: none;
 }
+/* Why a paragraph did not take a text, on a line of its own under its fields. */
+.on-hud .editor-pages__text .editor-pages__refusal {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffb3a5;
+}
+.on-hud .editor-pages__voices {
+  display: grid;
+  gap: 6px;
+}
+/* A recording slot per language, each behind its language's tag, the slots starting at one x. */
+.on-hud .editor-pages__voice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.on-hud .editor-pages__voice .editor-texts__tag {
+  min-width: 64px;
+  margin-top: 8px;
+}
+.on-hud :is(.editor-pages__voice, .editor-pages__block) .editor-files__slotbox {
+  flex: 1;
+  margin-bottom: 0;
+}
+.on-hud .editor-pages__lines {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.on-hud .editor-pages__linesfield {
+  width: 72px;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-pages__fixed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+/* A quiet „+” between two blocks: a thin line that shows its sign under the pointer or the keyboard. */
+.on-hud .editor-pages__adder {
+  display: grid;
+  min-height: 14px;
+}
+.on-hud .editor-pages__add {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 18px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(transparent 8px, #ffffff14 8px, #ffffff14 10px, transparent 10px);
+  color: var(--text);
+  opacity: 0.45;
+}
+.on-hud .editor-pages__add:is(:hover, :focus-visible) {
+  opacity: 1;
+  color: var(--bronze-hi);
+}
+.on-hud .editor-pages__add .on-glyph {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--deep);
+}
+.on-hud .editor-pages__adder:last-child .editor-pages__add {
+  min-height: var(--editor-min-target);
+  opacity: 0.8;
+}
+.on-hud .editor-pages__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0;
+}
 .on-hud .editor-pages__absentafter {
   flex-basis: 100%;
   color: var(--text);
   font-size: 12.5px;
 }
-.on-hud .editor-pages__between {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin: 0 0 10px;
-  padding-left: 10px;
-  border-left: 3px solid var(--wood-lo);
-  color: var(--text);
-  font-size: 13px;
-}
-/* A page's picture small beside its line: 64 design px high, an editor design value. */
-.on-hud .editor-pages__thumb {
-  width: auto;
-  max-width: 96px;
-  height: 64px;
-  border: 1px solid var(--wood-lo);
-  object-fit: contain;
-}
-.on-hud .editor-pages__absent:empty,
-.on-hud .editor-pages__find[hidden],
-.on-hud .editor-pages__refusal[hidden] {
+.on-hud .editor-pages__absent:empty {
   display: none;
 }
 .on-hud .editor-pages__absent {
   display: grid;
-  justify-self: stretch;
   gap: 6px;
 }
 .on-hud .editor-pages__absentline {
@@ -379,22 +529,6 @@
   border-left: 3px solid var(--bronze-hi);
   background: #0003;
   color: var(--text-hi);
-}
-.on-hud .editor-pages__find {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-self: stretch;
-  gap: 6px 12px;
-}
-.on-hud .editor-pages__findfield {
-  flex: 0 1 320px;
-}
-/* Why a paragraph did not take a text, on a line of its own under its fields. */
-.on-hud .editor-pages__paragraph .editor-pages__refusal {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: #ffb3a5;
 }
 
 /* The book-beside button pressed: the book takes the list's place, so a narrow window shows it beside the form. */

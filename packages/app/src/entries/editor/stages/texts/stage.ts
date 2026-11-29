@@ -295,10 +295,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     pageRefused(place) {
       if (tab === 'pages') pages.refused(place);
     },
-    openPage(place) {
+    openPage(use) {
       tab = 'pages';
       render();
-      pages.revealFile(place);
+      pages.revealFile(use);
     },
     pageName: (subMap, id) => pages.nameOf({ subMap, id }),
   });
@@ -498,7 +498,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     if (page?.kind === 'page') {
       tab = 'pages';
       render();
-      pages.reveal({ subMap: row.subMap, id: page.page }, page.block, beside ?? required());
+      const text = row.entry.place.kind === 'record' ? row.entry.place.text : null;
+      pages.reveal({ subMap: row.subMap, id: page.page }, text, beside ?? required());
       return;
     }
     tab = 'map';
@@ -800,7 +801,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     openPage(subMap, page) {
       tab = 'pages';
       render();
-      pages.reveal({ subMap, id: page }, 'title', required());
+      pages.reveal({ subMap, id: page }, null, required());
     },
     openText(subMap, text) {
       tab = 'ruleTexts';

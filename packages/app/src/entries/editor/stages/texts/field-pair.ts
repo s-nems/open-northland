@@ -91,6 +91,8 @@ export interface FieldPair {
   show(view: PairView): void;
   /** Put the keyboard on the field of `language`. */
   focus(language: Language): void;
+  /** Name the pair anew, as a block that moved on its page reads. */
+  relabel(caption: string, kind: string): void;
 }
 
 /**
@@ -144,11 +146,12 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
   setHidden(stale, true);
   root.append(caption, first, second, gap, hidden);
 
+  let kind = spec.kind;
   const name = (control: Control, language: Language): void =>
     setAttribute(
       control,
       'aria-label',
-      formatMessage(words.map.fieldLabel, { field: spec.kind, language: names[language] }),
+      formatMessage(words.map.fieldLabel, { field: kind, language: names[language] }),
     );
 
   return {
@@ -179,6 +182,13 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
     },
     focus(language) {
       (language === shown?.beside ? fields[1] : fields[0]).focus();
+    },
+    relabel(text, named) {
+      write(caption, text);
+      kind = named;
+      if (shown === null) return;
+      name(fields[0], shown.required);
+      if (shown.beside !== null) name(fields[1], shown.beside);
     },
   };
 }

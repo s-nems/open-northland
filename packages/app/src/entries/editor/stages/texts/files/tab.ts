@@ -79,7 +79,8 @@ export interface FilesTabEvents {
   replace(row: FileRow, file: File): void;
   remove(row: FileRow): void;
   removeUnused(): void;
-  open(use: AssetUse): void;
+  /** Opens where `row`'s file is used at `use`. */
+  open(row: FileRow, use: AssetUse): void;
   /** The URL of picture `id` for its row's thumbnail, asked once the row is in view; null without
    *  its bytes. */
   thumb(id: AssetId): string | null;
@@ -312,7 +313,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     } else {
       for (const [at, use] of row.uses.entries()) {
         if (at > 0) uses.append(words.usesJoiner);
-        uses.append(action(useText(use, context()), () => events.open(use), 'editor-texts__link'));
+        uses.append(action(useText(use, context()), () => events.open(row, use), 'editor-texts__link'));
       }
     }
     const actions = element('td', 'editor-files__actions');

@@ -10,17 +10,30 @@ const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64
 const FIRST = '0123456789abcdef';
 const SECOND = '1111111111111111';
 
-/** A row as a test reads it: a mark's kind, or each cell's language and words. */
-const read = (row: ConvertedRow) =>
-  row.kind === 'mark' ? row.mark.kind : row.cells.map((cell) => `${cell.language}: ${cell.text}`);
+/** A row as a test reads it: each cell's language and words, a paragraph of the second language alone,
+ *  the empty lines, or the kind of another block. */
+const read = (row: ConvertedRow) => {
+  switch (row.kind) {
+    case 'paragraph':
+      return row.cells.map((cell) => `${cell.language}: ${cell.text}`);
+    case 'alone':
+      return `alone ${row.cell.language}: ${row.cell.text}`;
+    case 'blank':
+      return `blank ${row.lines}`;
+    case 'picture':
+      return 'picture';
+    case 'mark':
+      return row.mark.kind;
+  }
+};
 const page = (converted: ConvertedPage['converted']): ConvertedPage => ({
   id: 'pg2',
   label: 'Stara strona',
   converted,
 });
 
-describe('a converted page as its form shows it', () => {
-  it('sets a translation beside its paragraph between the blocks both languages hold', () => {
+describe('a converted page as its block list shows it', () => {
+  it('sets a translation beside each paragraph of a language laid out alike, every block in its row', () => {
     const view = convertedView(
       page({
         pol: [
@@ -44,10 +57,19 @@ describe('a converted page as its form shows it', () => {
     expect(view.absent).toEqual([]);
     expect(view.rows.map(read)).toEqual([
       ['pol: Wyprawa', 'eng: Voyage'],
+      'blank 2',
       ['pol: Płyniemy.', 'eng: We sail.'],
       'picture',
       ['pol: Jutro.', 'eng: Tomorrow.'],
     ]);
+    expect(view.rows.map((row) => (row.kind === 'alone' ? null : row.at))).toEqual([0, 1, 2, 3, 4]);
+    // Laid out alike, a title stands beside a paragraph of the other style.
+    const styled = convertedView(
+      page({ pol: [text('title', 'Tytuł')], eng: [text('body', 'Plain')] }),
+      'pol',
+      'eng',
+    );
+    expect(styled.rows.map(read)).toEqual([['pol: Tytuł', 'eng: Plain']]);
   });
 
   it('pairs no paragraph of a stretch whose languages hold other counts or styles, and pairs the next stretch again', () => {
@@ -63,20 +85,18 @@ describe('a converted page as its form shows it', () => {
     );
     expect(view.rows.map(read)).toEqual([
       ['pol: Przedzieranie.'],
-      ['eng: BAGHDAD'],
-      ['eng: After.'],
+      'alone eng: BAGHDAD',
+      'alone eng: After.',
       'picture',
       ['pol: Legendy.', 'eng: Legends.'],
     ]);
     const [, title, body] = view.rows;
-    expect(title?.kind === 'paragraph' ? title.cells[0] : null).toMatchObject({ style: 'title', number: 1 });
-    expect(body?.kind === 'paragraph' ? body.cells[0] : null).toMatchObject({ style: 'body', number: 1 });
-    const styled = convertedView(
-      page({ pol: [text('title', 'Tytuł')], eng: [text('body', 'Plain')] }),
-      'pol',
-      'eng',
-    );
-    expect(styled.rows.map(read)).toEqual([['pol: Tytuł'], ['eng: Plain']]);
+    expect(title?.kind === 'alone' ? title.cell : null).toMatchObject({
+      style: 'title',
+      number: 1,
+      block: 0,
+    });
+    expect(body?.kind === 'alone' ? body.cell : null).toMatchObject({ style: 'body', number: 1, block: 1 });
   });
 
   it('pairs nothing around a block the two languages could share in more than one way', () => {
@@ -94,8 +114,8 @@ describe('a converted page as its form shows it', () => {
       ['pol: Jeden.'],
       'picture',
       ['pol: Dwa.'],
-      ['eng: One.'],
-      ['eng: Two.'],
+      'alone eng: One.',
+      'alone eng: Two.',
     ]);
   });
 
@@ -112,11 +132,12 @@ describe('a converted page as its form shows it', () => {
     );
     expect(spaced.rows.map(read)).toEqual([
       ['pol: Jeden.', 'eng: One.'],
+      'blank 1',
       ['pol: Dwa.', 'eng: Two.'],
     ]);
   });
 
-  it('marks each picture by its place among the page`s, the views, a recording and a move of the view', () => {
+  it('shows each picture`s file and marks the views, a recording, a move of the view and another call', () => {
     const view = convertedView(
       page({
         pol: [
@@ -139,10 +160,14 @@ describe('a converted page as its form shows it', () => {
       'pol',
       null,
     );
-    expect(view.rows.flatMap((row) => (row.kind === 'mark' ? [row.mark] : []))).toEqual([
-      { kind: 'picture', asset: SECOND, at: 1, of: 2 },
-      { kind: 'picture', asset: FIRST, at: 2, of: 2 },
-      { kind: 'picture', asset: SECOND, at: 1, of: 2 },
+    expect(
+      view.rows.flatMap((row): unknown[] =>
+        row.kind === 'mark' ? [row.mark] : row.kind === 'picture' ? [row.asset] : [],
+      ),
+    ).toEqual([
+      SECOND,
+      FIRST,
+      SECOND,
       {
         kind: 'view',
         icons: [
@@ -152,6 +177,7 @@ describe('a converted page as its form shows it', () => {
       },
       { kind: 'voice', language: 'pol', clip: 3 },
       { kind: 'move', target: { kind: 'group', group: 'human', id: 7 } },
+      { kind: 'other' },
     ]);
   });
 

@@ -15,7 +15,8 @@ import { documentHeader } from './header.js';
 import { ASSET_ID_HEX_DIGITS, AssetId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
 import { clipText } from './strings.js';
 
-const MAX_BLANK_LINES = 20;
+/** The most empty lines one blank block of an editor page holds. */
+export const MAX_BLANK_LINES = 20;
 
 /** The file a converted page's picture block names asset `asset` by: its id with its type's
  *  extension. */

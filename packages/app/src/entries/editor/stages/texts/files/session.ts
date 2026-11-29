@@ -1,9 +1,12 @@
+import type { Language } from '@open-northland/data';
 import {
   type Asset,
   type AssetId,
   type AssetKind,
   assetIdOf,
   type MapAssetFile,
+  type PageId,
+  type SubMapId,
 } from '@open-northland/data/map-format';
 import {
   type AssetEditResult,
@@ -37,6 +40,15 @@ export interface PendingUpload {
 export type SlotPlace = Exclude<AssetPlace, { readonly kind: 'list' }>;
 export type PageSlotPlace = Extract<AssetPlace, { readonly kind: 'page' }>;
 
+/** A file a page shows or plays: the page, the file and the language of its recording, null for a
+ *  picture. */
+export interface PageFileUse {
+  readonly subMap: SubMapId | null;
+  readonly page: PageId;
+  readonly asset: AssetId;
+  readonly language: Language | null;
+}
+
 /** Where a refusal shows: in the list under the drop area, beside the slot of its place, or under the
  *  row of the file a replacement was for. */
 export type RefusalAnchor =
@@ -44,10 +56,17 @@ export type RefusalAnchor =
   | { readonly kind: 'slot'; readonly place: SlotPlace }
   | { readonly kind: 'row'; readonly asset: AssetId };
 
-/** Whether two places are one: the same kind, and for a page the same page and language. */
+/** Whether two places are one: the same kind, and for a page the same block of the same page, both
+ *  adding one or neither, and the same language. */
 export function samePlace(a: AssetPlace, b: AssetPlace): boolean {
   if (a.kind !== 'page' || b.kind !== 'page') return a.kind === b.kind;
-  return a.subMap === b.subMap && a.page === b.page && a.language === b.language;
+  return (
+    a.subMap === b.subMap &&
+    a.page === b.page &&
+    a.at === b.at &&
+    a.adds === b.adds &&
+    a.language === b.language
+  );
 }
 
 export interface RefusalNote {
@@ -291,7 +310,8 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
   function landedText(text: string, place: AssetPlace, before: AssetId | null, asset?: Asset): string {
     if (place.kind === 'list') return text;
     const { toasts } = deps.words().words;
-    const now = assetAt(model, place);
+    // A file that added its block holds the place that block took.
+    const now = assetAt(model, place.kind === 'page' ? { ...place, adds: false } : place);
     if (asset !== undefined && now !== asset.id) return joinSentences(deps.shell, [text, toasts.pageGone]);
     if (before === null || now === before || assetUses(model).has(before)) return text;
     const previous = model.meta.assets.find((each) => each.id === before);

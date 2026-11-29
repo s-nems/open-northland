@@ -103,7 +103,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
     );
     if (page === undefined || !('converted' in page)) throw new Error('no converted page pg0');
     const rows = convertedView(page, 'pol', 'eng').rows.flatMap((row) =>
-      row.kind === 'paragraph' ? [row.cells] : [],
+      row.kind === 'paragraph' ? [row.cells] : row.kind === 'alone' ? [[row.cell] as const] : [],
     );
     const [first, ...rest] = rows;
     expect(first).toMatchObject([{ language: 'eng', style: 'title', number: 1 }]);

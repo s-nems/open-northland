@@ -32,19 +32,16 @@ export interface PageRow extends PagePlace {
   readonly made: boolean;
   /** Each rule that shows the page, once, in run order. */
   readonly uses: readonly PageUse[];
-  /** An editor page whose title or text misses the second language. */
+  /** An editor page one of whose texts misses the second language. */
   readonly missing: boolean;
 }
 
-/** The texts an editor page's title and body show. */
-export function pageTexts(page: Page): { readonly title?: TextId; readonly body?: TextId } {
-  if (!('layout' in page)) return {};
-  const title = page.layout.find((block) => block.kind === 'title');
-  const body = page.layout.find((block) => block.kind === 'body');
-  return {
-    ...(title?.kind === 'title' ? { title: title.text } : {}),
-    ...(body?.kind === 'body' ? { body: body.text } : {}),
-  };
+/** The texts an editor page's headings and paragraphs show, top down; none for a converted page. */
+export function pageTextIds(page: Page): TextId[] {
+  if (!('layout' in page)) return [];
+  return page.layout.flatMap((block) =>
+    block.kind === 'title' || block.kind === 'body' ? [block.text] : [],
+  );
 }
 
 /** The rules of `index`'s script that show `page`, each once at its first line, in run order. */
@@ -82,12 +79,11 @@ export function pageRows(
     const index = indexOf(scope);
     const { subMap } = scope;
     for (const page of scope.briefing.pages) {
-      const missing = (text: TextId | undefined): boolean => {
-        if (text === undefined || beside === null) return false;
+      const missing = (text: TextId): boolean => {
+        if (beside === null) return false;
         const entry = texts.entryOf({ kind: 'record', subMap, text });
         return entry !== undefined && isMissing(entry, beside, required);
       };
-      const { title, body } = pageTexts(page);
       rows.push({
         subMap,
         id: page.id,
@@ -95,7 +91,7 @@ export function pageRows(
         page,
         made: 'layout' in page,
         uses: pageUses(index, page.id),
-        missing: missing(title) || missing(body),
+        missing: pageTextIds(page).some(missing),
       });
     }
   }
