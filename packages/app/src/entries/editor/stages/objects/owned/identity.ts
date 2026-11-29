@@ -81,15 +81,29 @@ export interface IdentityDeps {
   ) => void;
 }
 
+/** The name the game shows at `unit` of `scope`, read in `language`; null for a unit without one. */
+export function givenName(scope: MapScopeModel, unit: OwnedUnit, language: Language): string | null {
+  if (unit.kind !== 'person') return null;
+  const name = personName(scope.script, unit.id);
+  if (name?.kind !== 'named') return null;
+  return localizedMapText(scope.strings.texts[name.text], language) ?? null;
+}
+
+/** `names` calling a person of `scope` by the name the game gives him, in `language`, where he has one. */
+export function withGivenNames(
+  names: OwnedNames,
+  scope: MapScopeModel,
+  language: () => Language,
+): OwnedNames {
+  return { ...names, unitName: (unit) => givenName(scope, unit, language()) ?? names.unitName(unit) };
+}
+
 /** How the editor calls unit `id` of `scope`: a person by his name in `language` where he has one,
  *  else as `names` calls what it is. */
 export function unitCalled(scope: MapScopeModel, names: OwnedNames, language: Language, id: UnitId): string {
   const unit = scope.script.units.find((each) => each.id === id);
   if (unit === undefined || unit.kind === 'animal') return id;
-  const name = personName(scope.script, id);
-  const text =
-    name?.kind === 'named' ? localizedMapText(scope.strings.texts[name.text], language) : undefined;
-  return text ?? names.unitName(unit);
+  return givenName(scope, unit, language) ?? names.unitName(unit);
 }
 
 /**

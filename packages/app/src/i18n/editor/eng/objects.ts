@@ -817,6 +817,7 @@ export const objects = {
       vehicle: 'vehicle',
       signpost: 'signpost',
     },
+    kindAndTrade: '{kind} · {trade}',
     wild: '20 wild',
     wildTip:
       'Player 20 of a converted map, the owner of the wild. You can give this unit to a player but not take it back.',

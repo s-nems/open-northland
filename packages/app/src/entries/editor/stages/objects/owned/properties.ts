@@ -30,7 +30,7 @@ import type { Crew } from './crew.js';
 import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
 import { experienceSection } from './experience.js';
 import { familySection } from './family.js';
-import { type IdentityDeps, identitySection } from './identity.js';
+import { givenName, type IdentityDeps, identitySection } from './identity.js';
 import type { OwnedNames } from './names.js';
 import type { PeopleLinks } from './people-links.js';
 import type { OwnedPlacing } from './placing.js';
@@ -219,9 +219,15 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       unit.seat === 'wild'
         ? own.wild
         : (deps.owners().find((choice) => choice.seat === unit.seat) ?? String(unit.seat));
+    const kind = deps.names.unitName(unit);
+    // A person the game names stands under his name, his trade beside what he is.
+    const given = givenName(scope, unit, deps.model.meta.language);
     return inspectorHeader({
-      title: deps.names.unitName(unit),
-      kind: own.kinds[unit.kind],
+      title: given ?? kind,
+      kind:
+        given === null
+          ? own.kinds[unit.kind]
+          : formatMessage(own.kindAndTrade, { kind: own.kinds[unit.kind], trade: kind }),
       owner,
       paint: (image) => deps.picture(image, unit),
     });

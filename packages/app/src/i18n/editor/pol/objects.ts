@@ -816,6 +816,7 @@ export const objects = {
       vehicle: 'wehikuł',
       signpost: 'drogowskaz',
     },
+    kindAndTrade: '{kind} · {trade}',
     wild: '20 dzikie',
     wildTip:
       'Gracz 20 z przekonwertowanej mapy, właściciel dzikich. Możesz oddać tę jednostkę graczowi, ale nie odebrać.',

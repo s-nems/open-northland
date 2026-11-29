@@ -19,6 +19,7 @@ import { bodyBlock, peopleBody } from './body.js';
 import { createCrew } from './crew.js';
 import { equipmentBlock, type Person, peopleHolder, takesGoods } from './equipment.js';
 import { ownedOn } from './hit.js';
+import { withGivenNames } from './identity.js';
 import { type OwnedNames, ownedNames } from './names.js';
 import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
@@ -165,8 +166,26 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     });
   const texts = mapTexts(model);
   const compare = compareLabels();
-  const links = createPeopleLinks({ words: deps.words, scope, choices, names, placing, map, commit });
-  const crew = createCrew({ words: deps.words, scope, choices, names, map, commit, select: deps.select });
+  // The lists of a unit's people call each by the name the game gives him.
+  const calling = withGivenNames(names, scope, () => model.meta.language);
+  const links = createPeopleLinks({
+    words: deps.words,
+    scope,
+    choices,
+    names: calling,
+    placing,
+    map,
+    commit,
+  });
+  const crew = createCrew({
+    words: deps.words,
+    scope,
+    choices,
+    names: calling,
+    map,
+    commit,
+    select: deps.select,
+  });
   // A crew's pick takes the map's click as a link's does.
   const peopleLinks: PeopleLinks = { ...links, picking: () => links.picking() || crew.picking() };
   const picture = (image: HTMLImageElement, unit: OwnedUnit): boolean => {

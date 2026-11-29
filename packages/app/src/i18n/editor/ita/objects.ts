@@ -834,6 +834,7 @@ export const objects = {
       vehicle: 'veicolo',
       signpost: 'cartello indicatore',
     },
+    kindAndTrade: '{kind} · {trade}',
     wild: '20 selvatici',
     wildTip:
       'Il giocatore 20 di una mappa convertita, il proprietario delle unità selvatiche. Puoi dare questa unità a un giocatore ma non riprenderla.',

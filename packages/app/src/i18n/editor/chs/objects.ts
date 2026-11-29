@@ -802,6 +802,7 @@ export const objects = {
       vehicle: '载具',
       signpost: '路标',
     },
+    kindAndTrade: '{kind} · {trade}',
     wild: '20 野生',
     wildTip: '转换来的地图中的玩家 20，即野生单位的所有者。你可以把这个单位交给某位玩家，但不能再收回。',
     crewPerson: '此人是某载具的乘员。游戏只让载具所有者的人乘坐载具：交给其他玩家后，此人会离开载具。',

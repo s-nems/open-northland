@@ -831,6 +831,7 @@ export const objects = {
       vehicle: 'Fahrzeug',
       signpost: 'Wegweiser',
     },
+    kindAndTrade: '{kind} · {trade}',
     wild: '20 wild',
     wildTip:
       'Spieler 20 einer umgewandelten Karte, der Besitzer der wilden Einheiten. Du kannst diese Einheit einem Spieler geben, aber nicht zurücknehmen.',
