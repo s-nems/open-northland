@@ -26,6 +26,54 @@ import { DecodeLimitError } from './limit.js';
 const HEADER_BYTES = 0x80;
 const PALETTE_TRAILER_BYTES = 1 + PALETTE_RGB_BYTES; // 0x0C marker + 256 RGB triples
 const PALETTE_MARKER = 0x0c;
+const MANUFACTURER = 0x0a;
+const ENCODING_RLE = 1;
+const OFFSET = {
+  manufacturer: 0,
+  encoding: 2,
+  bitsPerPixel: 3,
+  xMin: 4,
+  yMin: 6,
+  xMax: 8,
+  yMax: 10,
+  planes: 65,
+  bytesPerLine: 66,
+} as const;
+
+/** The fields of a `.pcx` header that say which pictures `decodePcx` reads as written. */
+export interface PcxHeader {
+  readonly width: number;
+  readonly height: number;
+  readonly bitsPerPixel: number;
+  readonly planes: number;
+  readonly bytesPerLine: number;
+  /** The file starts with the 0x0A mark and declares RLE, the only encoding the decoder reads. */
+  readonly rleMarked: boolean;
+}
+
+/**
+ * The header of `bytes`, read without decoding a pixel, so a caller of untrusted files can refuse one
+ * before allocating its picture. Throws a `pcx:`-prefixed error for a buffer shorter than the header or
+ * a picture without area.
+ */
+export function pcxHeader(bytes: Uint8Array): PcxHeader {
+  if (bytes.length < HEADER_BYTES) {
+    throw new Error(`pcx: buffer of ${bytes.length} bytes is too short for the 128-byte header`);
+  }
+  const view = viewOf(bytes);
+  const width = view.getUint16(OFFSET.xMax, true) - view.getUint16(OFFSET.xMin, true) + 1;
+  const height = view.getUint16(OFFSET.yMax, true) - view.getUint16(OFFSET.yMin, true) + 1;
+  if (width <= 0 || height <= 0) throw new Error(`pcx: invalid dimensions ${width}x${height}`);
+  return {
+    width,
+    height,
+    bitsPerPixel: view.getUint8(OFFSET.bitsPerPixel),
+    planes: view.getUint8(OFFSET.planes),
+    bytesPerLine: view.getUint16(OFFSET.bytesPerLine, true),
+    rleMarked:
+      view.getUint8(OFFSET.manufacturer) === MANUFACTURER && view.getUint8(OFFSET.encoding) === ENCODING_RLE,
+  };
+}
 
 /** A decoded `.pcx`: indexed pixels plus the embedded palette (if the file carried one). */
 export interface PcxImage {
@@ -43,23 +91,8 @@ export interface PcxImage {
  * `maxPixels`, before allocating them. Truncated pixel data is tolerated, matching the original decoder.
  */
 export function decodePcx(bytes: Uint8Array, maxPixels = Number.POSITIVE_INFINITY): PcxImage {
-  if (bytes.length < HEADER_BYTES) {
-    throw new Error(`pcx: buffer of ${bytes.length} bytes is too short for the 128-byte header`);
-  }
-
+  const { width, height } = pcxHeader(bytes);
   const view = viewOf(bytes);
-  const xMin = view.getUint16(4, true);
-  const yMin = view.getUint16(6, true);
-  const xMax = view.getUint16(8, true);
-  const yMax = view.getUint16(10, true);
-
-  const width = xMax - xMin + 1;
-  const height = yMax - yMin + 1;
-  if (width <= 0 || height <= 0) {
-    throw new Error(
-      `pcx: invalid dimensions ${width}x${height} (xMin=${xMin} xMax=${xMax} yMin=${yMin} yMax=${yMax})`,
-    );
-  }
   if (width * height > maxPixels) {
     throw new DecodeLimitError(`pcx: ${width}x${height} is more than ${maxPixels} pixels`);
   }
@@ -145,14 +178,14 @@ export function encodePcx(input: PcxImageInput): Uint8Array {
 
   const header = new Uint8Array(HEADER_BYTES);
   const hv = new DataView(header.buffer);
-  header[0] = 0x0a; // manufacturer
+  header[OFFSET.manufacturer] = MANUFACTURER;
   header[1] = 5; // version: 3.0 with palette
-  header[2] = 1; // encoding: RLE
-  header[3] = 8; // bits per pixel
-  hv.setUint16(8, width - 1, true); // xMax (xMin stays 0)
-  hv.setUint16(10, height - 1, true); // yMax (yMin stays 0)
-  header[65] = 1; // color planes
-  hv.setUint16(66, alignedRowBytes, true); // bytes per line
+  header[OFFSET.encoding] = ENCODING_RLE;
+  header[OFFSET.bitsPerPixel] = 8;
+  hv.setUint16(OFFSET.xMax, width - 1, true); // xMin stays 0
+  hv.setUint16(OFFSET.yMax, height - 1, true); // yMin stays 0
+  header[OFFSET.planes] = 1;
+  hv.setUint16(OFFSET.bytesPerLine, alignedRowBytes, true);
   hv.setUint16(68, 1, true); // palette type: color
   for (const b of header) out.push(b);
 

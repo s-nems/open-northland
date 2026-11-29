@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DecodeLimitError } from '../src/limit.js';
-import { decodePcx, encodePcx, expandToRgba } from '../src/pcx.js';
+import { decodePcx, encodePcx, expandToRgba, pcxHeader } from '../src/pcx.js';
 import { rampPalette } from './fixtures/palette.js';
 import { bytesOf } from './support/bytes.js';
 
@@ -169,5 +169,29 @@ describe('encodePcx', () => {
     expect(() => encodePcx({ width: 1, height: 1, pixels: bytesOf(0), palette: bytesOf(1, 2, 3) })).toThrow(
       /palette must be 768 bytes/,
     );
+  });
+});
+
+describe('pcxHeader', () => {
+  it('reads what decides whether the decoder reads a picture as written, before any pixel', () => {
+    const written = encodePcx({ width: 5, height: 3, pixels: new Uint8Array(15), palette: rampPalette() });
+    expect(pcxHeader(written)).toEqual({
+      width: 5,
+      height: 3,
+      bitsPerPixel: 8,
+      planes: 1,
+      bytesPerLine: 6,
+      rleMarked: true,
+    });
+    const unmarked = written.slice();
+    unmarked[0] = 0;
+    expect(pcxHeader(unmarked).rleMarked).toBe(false);
+  });
+
+  it('refuses a buffer shorter than the header and a picture without area', () => {
+    expect(() => pcxHeader(new Uint8Array(127))).toThrow(/pcx: buffer of 127 bytes/);
+    const header = new Uint8Array(128);
+    new DataView(header.buffer).setUint16(4, 1, true);
+    expect(() => pcxHeader(header)).toThrow(/pcx: invalid dimensions 0x1/);
   });
 });

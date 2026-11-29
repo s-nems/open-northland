@@ -18,6 +18,8 @@ import type { CopyStamp } from '../io/index.js';
 import { type CellSize, sideRefusal } from '../model/index.js';
 import { EMPTY_LOBBY, type MapKind } from '../players/control.js';
 import type { GroundRules } from './ground-rules.js';
+import { ruledTransitions } from './transition-bake.js';
+import { triangleRankA, triangleRankB } from './triangles.js';
 
 /** Who makes a new map: its identity, the language every text of it must carry, and its kind. */
 export interface BlankMapMaker {
@@ -35,6 +37,31 @@ const KIND_ENDING: Readonly<Record<MapKind, MetaDocument['ending']['choice']>> =
 /** The first folder of a new script (MAP-FORMAT.md "Script document"). */
 const FIRST_FOLDER = 'f1';
 
+/** The ground a new map starts with: the materials `names` and, cell by cell row by row, the index
+ *  into `names` of the one the cell holds. */
+export interface GroundPlan {
+  readonly size: CellSize;
+  readonly names: readonly string[];
+  readonly cells: Uint8Array;
+}
+
+/** The most materials a plan names: a cell holds its index in a byte. */
+export const MOST_PLAN_GROUNDS = 0x100;
+
+/** The plan of `size` cells all of `ground`. Throws a RangeError for a side `sideRefusal` refuses,
+ *  before it allocates the cells. */
+export function uniformPlan(size: CellSize, ground: string): GroundPlan {
+  refuseSides(size);
+  return { size, names: [ground], cells: new Uint8Array(size.width * size.height) };
+}
+
+function refuseSides(size: CellSize): void {
+  for (const side of [size.width, size.height]) {
+    const refused = sideRefusal(side);
+    if (refused !== null) throw new RangeError(`blank map: a side of ${side} cells is refused (${refused})`);
+  }
+}
+
 /**
  * A new map of `size` cells and one ground, its main map a {@link blankScope}. Its kind writes
  * MAP-FORMAT.md's defaults: a skirmish an empty lobby table, „Ostatni na mapie” and both user lists; a
@@ -46,9 +73,15 @@ export function blankMap(
   rules: GroundRules,
   maker: BlankMapMaker,
 ): MapDocuments {
+  return plannedMap(uniformPlan(size, ground), rules, maker);
+}
+
+/** A new map of the ground `plan` lays, with the defaults of {@link blankMap}; its main map is a
+ *  {@link plannedScope}. Throws as that does. */
+export function plannedMap(plan: GroundPlan, rules: GroundRules, maker: BlankMapMaker): MapDocuments {
   const { id } = maker.stamp;
   const header = (document: MapDocumentKind): Header => ({ document, format: MAP_FORMAT_VERSION, map: id });
-  const main = blankScope({ map: id }, size, ground, rules);
+  const main = plannedScope({ map: id }, plan, rules);
   return {
     meta: MetaDocument.parse({
       header: header('meta'),
@@ -78,30 +111,43 @@ export interface BlankScopePlace {
   readonly subMap?: SubMapId;
 }
 
-/**
- * The four documents of a blank main map or sub-map of `size` cells (MAP-FORMAT.md "Terrain document"):
- * every vertex holds the material `ground` and both triangles of each cell its pattern there, as a
- * stroke bakes it, so no transition lies anywhere; it stands flat at height 0, untinted, with nothing on
- * it. Its script holds no seat and one empty folder, its texts and briefing nothing. Throws a
- * RangeError for a side `sideRefusal` refuses or a ground no tool paints. It costs one pass over the
- * cells.
- */
+/** The four documents of a blank main map or sub-map of `size` cells all of `ground`, a
+ *  {@link plannedScope}, where no transition lies. Throws as that does. */
 export function blankScope(
   place: BlankScopePlace,
   size: CellSize,
   ground: string,
   rules: GroundRules,
 ): MapScope {
-  for (const side of [size.width, size.height]) {
-    const refused = sideRefusal(side);
-    if (refused !== null) throw new RangeError(`blank map: a side of ${side} cells is refused (${refused})`);
+  return plannedScope(place, uniformPlan(size, ground), rules);
+}
+
+/**
+ * The four documents of a new main map or sub-map of the ground `plan` lays (MAP-FORMAT.md "Terrain
+ * document"): each vertex holds its cell's material and each triangle the pattern of the lowest-priority
+ * material among its corners, with the transition rule's overlays where grounds meet, as a fill of the
+ * whole map with each material leaves them; it stands flat at height 0, untinted, with nothing on it.
+ * Its script holds no seat and one empty folder, its texts and briefing nothing. Throws a RangeError
+ * for a side `sideRefusal` refuses, a material no tool paints, more than {@link MOST_PLAN_GROUNDS}
+ * names, or cells that do not cover the size with indexes into `names`. It costs a few passes over the
+ * cells.
+ */
+export function plannedScope(place: BlankScopePlace, plan: GroundPlan, rules: GroundRules): MapScope {
+  refuseSides(plan.size);
+  if (plan.names.length === 0 || plan.names.length > MOST_PLAN_GROUNDS)
+    throw new RangeError(`blank map: a plan of ${plan.names.length} grounds`);
+  for (const ground of plan.names) {
+    const material = rules.materials.find(({ name }) => name === ground);
+    if (material?.tool == null) throw new RangeError(`blank map: no tool paints ${ground}`);
   }
-  const material = rules.materials.find(({ name }) => name === ground);
-  if (material?.tool == null) throw new RangeError(`blank map: no tool paints ${ground}`);
+  if (plan.cells.length !== plan.size.width * plan.size.height)
+    throw new RangeError(
+      `blank map: ${plan.cells.length} planned cells for ${plan.size.width} x ${plan.size.height}`,
+    );
   const owner = { map: place.map, ...(place.subMap === undefined ? {} : { subMap: place.subMap }) };
   const header = (document: MapDocumentKind): Header => ({ document, format: MAP_FORMAT_VERSION, ...owner });
   return {
-    terrain: blankTerrain({ document: 'terrain', format: MAP_FORMAT_VERSION, ...owner }, size, rules, ground),
+    terrain: plannedTerrain({ document: 'terrain', format: MAP_FORMAT_VERSION, ...owner }, plan, rules),
     script: ScriptDocument.parse({
       header: header('script'),
       seats: [],
@@ -124,43 +170,59 @@ export function blankScope(
   };
 }
 
-/** The terrain of {@link blankScope}: the material `ground` everywhere. */
-function blankTerrain(
+/** The terrain of {@link plannedScope}. Throws a RangeError for a cell whose index `plan.names` lacks. */
+function plannedTerrain(
   header: DecodedTerrain['header'],
-  { width, height }: CellSize,
+  plan: GroundPlan,
   rules: GroundRules,
-  ground: string,
 ): DecodedTerrain {
-  const rank = rules.rankOf(ground);
+  const { width, height } = plan.size;
+  const ranks = plan.names.map((name) => rules.rankOf(name));
   const cells = width * height;
+  for (let cell = 0; cell < cells; cell++) {
+    if ((plan.cells[cell] ?? 0) >= ranks.length)
+      throw new RangeError(`blank map: cell ${cell} names no planned ground`);
+  }
   const patterns: string[] = [];
   const indexOf = new Map<string, number>();
-  const pattern = new Uint16Array(cells);
+  const patternOf = (rank: number, column: number, row: number): number => {
+    const name = rules.patternAt(rank, column, row);
+    let index = indexOf.get(name);
+    if (index === undefined) {
+      index = patterns.push(name) - 1;
+      indexOf.set(name, index);
+    }
+    return index;
+  };
+  const a = new Uint16Array(cells);
+  const b = new Uint16Array(cells);
   for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
-      const name = rules.patternAt(rank, column, row);
-      let index = indexOf.get(name);
-      if (index === undefined) {
-        index = patterns.push(name) - 1;
-        indexOf.set(name, index);
-      }
-      pattern[row * width + column] = index;
+      const cell = row * width + column;
+      const rankA = triangleRankA(plan.cells, ranks, width, height, column, row);
+      const rankB = triangleRankB(plan.cells, ranks, width, height, column, row);
+      a[cell] = patternOf(rankA, column, row);
+      b[cell] = rankB === rankA ? (a[cell] ?? 0) : patternOf(rankB, column, row);
     }
   }
+  const ground = { patterns, a, b };
   const none = new Uint32Array(0);
   return {
     header,
     width,
     height,
-    materials: { names: [ground], cells: new Uint16Array(cells) },
-    ground: { patterns, a: pattern, b: pattern.slice() },
-    transitions: {
-      records: [],
-      a1: new Uint16Array(cells),
-      b1: new Uint16Array(cells),
-      a2: new Uint16Array(cells),
-      b2: new Uint16Array(cells),
-    },
+    materials: { names: [...plan.names], cells: Uint16Array.from(plan.cells) },
+    ground,
+    transitions:
+      plan.names.length === 1
+        ? {
+            records: [],
+            a1: new Uint16Array(cells),
+            b1: new Uint16Array(cells),
+            a2: new Uint16Array(cells),
+            b2: new Uint16Array(cells),
+          }
+        : ruledTransitions(width, height, ground, rules.transitions),
     elevation: new Uint8Array(cells),
     shade: { cells: none, values: new Uint8Array(0) },
     roughness: { nodes: none, values: new Uint8Array(0) },

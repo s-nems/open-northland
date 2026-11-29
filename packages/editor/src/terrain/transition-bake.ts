@@ -1,4 +1,4 @@
-import { NO_OVERLAY, overlayValue } from '@open-northland/data/map-format';
+import { type DecodedTerrain, NO_OVERLAY, overlayValue } from '@open-northland/data/map-format';
 import { type CellBox, growBox } from '@open-northland/render/data';
 import { type CellLane, type EditorTerrain, IN_SET, type TerrainEdit } from '../model/index.js';
 import {
@@ -37,6 +37,77 @@ export interface TransitionBake {
   rewriteFrom(box: CellBox, before: Uint16Array): void;
 }
 
+/** Where a layer of overlay lies: the cell, its triangle and the layer of the two. */
+interface LayerPlace {
+  readonly column: number;
+  readonly row: number;
+  readonly triangle: 'a' | 'b';
+  readonly layer: number;
+}
+
+/** The lane value that draws the layer `answer` of the rule at `place`, the index of its record in the
+ *  terrain's dictionary given by `recordIndex`. */
+function ruledOverlay(
+  rules: TransitionRules,
+  recordIndex: (record: string) => number,
+  answer: number,
+  { column, row, triangle, layer }: LayerPlace,
+): number {
+  if (answer === BARE_LAYER) return NO_OVERLAY;
+  const record = rules.recordAt(ruledKind(answer), column, row, triangle, layer);
+  return overlayValue(recordIndex(record), pairOfCorners(triangle, ruledCorners(answer)));
+}
+
+/**
+ * The rule's overlays in every layer of a whole map of `width x height` cells whose triangles hold the
+ * patterns of `ground`, with the records they name: the overlays a new map of several grounds starts
+ * with, as a brush leaves them. It costs a few passes over the cells.
+ */
+export function ruledTransitions(
+  width: number,
+  height: number,
+  ground: Pick<DecodedTerrain['ground'], 'patterns' | 'a' | 'b'>,
+  rules: TransitionRules,
+): DecodedTerrain['transitions'] {
+  const box = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
+  const kinds = ground.patterns.map((pattern) => rules.kindOf(pattern));
+  const now = triangleKinds(
+    width,
+    box,
+    (cell) => kinds[ground.a[cell] ?? 0] ?? NO_KIND,
+    (cell) => kinds[ground.b[cell] ?? 0] ?? NO_KIND,
+  );
+  const ruled = ruledLayers(width, height, now, box, rules.drawn);
+  const records: string[] = [];
+  const indexOf = new Map<string, number>();
+  const recordIndex = (record: string): number => {
+    let index = indexOf.get(record);
+    if (index === undefined) {
+      index = records.push(record) - 1;
+      indexOf.set(record, index);
+    }
+    return index;
+  };
+  const cells = width * height;
+  const lanes = {
+    a1: new Uint16Array(cells),
+    b1: new Uint16Array(cells),
+    a2: new Uint16Array(cells),
+    b2: new Uint16Array(cells),
+  };
+  for (let cell = 0, at = 0; cell < cells; cell++, at += LAYERS_PER_CELL) {
+    const column = cell % width;
+    const row = (cell - column) / width;
+    const value = (slot: number, triangle: 'a' | 'b', layer: number): number =>
+      ruledOverlay(rules, recordIndex, ruled[slot] ?? BARE_LAYER, { column, row, triangle, layer });
+    lanes.a1[cell] = value(at, 'a', 0);
+    lanes.b1[cell] = value(at + 1, 'b', 0);
+    lanes.a2[cell] = value(at + TRIANGLES, 'a', 1);
+    lanes.b2[cell] = value(at + TRIANGLES + 1, 'b', 1);
+  }
+  return { records, ...lanes };
+}
+
 /** The transition overlays of `terrain` through `edit`, by the rule `rules`. */
 export function transitionBake(
   terrain: EditorTerrain,
@@ -51,12 +122,9 @@ export function transitionBake(
       kinds.push(rules.kindOf(names.patterns[at] ?? ''));
   };
   const kindOf = (pattern: number): number => kinds[pattern] ?? NO_KIND;
-  /** The lane value that draws the layer `answer` of the rule on a triangle of a cell. */
-  const laneValue = (answer: number, column: number, row: number, triangle: 'a' | 'b', layer: number) => {
-    if (answer === BARE_LAYER) return NO_OVERLAY;
-    const record = rules.recordAt(ruledKind(answer), column, row, triangle, layer);
-    return overlayValue(edit.nameIndex('transitions', record), pairOfCorners(triangle, ruledCorners(answer)));
-  };
+  const recordIndex = (record: string): number => edit.nameIndex('transitions', record);
+  const laneValue = (answer: number, column: number, row: number, triangle: 'a' | 'b', layer: number) =>
+    ruledOverlay(rules, recordIndex, answer, { column, row, triangle, layer });
 
   /** Settles the cells of `box` outside `picks` against the rule's answers on the map before the edit:
    *  those of `before`, read through the edit where `before` is `'edit'`, and none where it is null, so

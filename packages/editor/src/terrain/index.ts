@@ -1,4 +1,11 @@
-export { type BlankMapMaker, type BlankScopePlace, blankMap, blankScope } from './blank-map.js';
+export {
+  type BlankMapMaker,
+  type BlankScopePlace,
+  blankMap,
+  blankScope,
+  type GroundPlan,
+  plannedMap,
+} from './blank-map.js';
 export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint } from './brush.js';
 export { type BrushStroke, type BrushTool, beginBrushStroke, type Stroke } from './brush-stroke.js';
 export {
@@ -36,6 +43,18 @@ export {
   type Strength,
 } from './height-stroke.js';
 export { TILING_BLOCKS } from './pattern-tile.js';
+export {
+  groundPlanOf,
+  PICTURE_LEGEND,
+  type PictureColour,
+  type PicturePixels,
+  type PicturePlan,
+  type PictureRefusal,
+  pictureLegend,
+  planPicture,
+  type StrangeColour,
+  UNRECOGNISED,
+} from './picture-plan.js';
 export { copyRegion } from './region/copy.js';
 export {
   commitRegionEdit,
