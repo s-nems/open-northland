@@ -529,7 +529,7 @@ export const terrain = {
         animals: 'Tiere',
         fish: 'Fischschwärme',
         effects: 'Effekte',
-        goods: 'goods',
+        goods: 'Waren',
         other: 'andere Objekte',
         buildings: 'Gebäude',
         people: 'Menschen',

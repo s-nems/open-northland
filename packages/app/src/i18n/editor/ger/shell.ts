@@ -50,8 +50,8 @@ export const shell = {
   splitter: 'Breite des Panels',
   splitterTip:
     'Ziehen, um die Breite des Panels zu ändern. Die Pfeiltasten ändern sie auch, ein Doppelklick oder Enter stellt die Standardbreite wieder her',
-  panelStretch: 'Stretch the panel over the whole window',
-  panelRestore: 'Give the panel its width back',
+  panelStretch: 'Die Leiste über das ganze Fenster ziehen',
+  panelRestore: 'Der Leiste ihre Breite zurückgeben',
   undo: 'Rückgängig',
   redo: 'Wiederholen',
   nothingToUndo: 'Nichts rückgängig zu machen',

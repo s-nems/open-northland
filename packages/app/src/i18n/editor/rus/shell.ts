@@ -48,8 +48,8 @@ export const shell = {
   splitter: 'Ширина панели',
   splitterTip:
     'Перетащите, чтобы изменить ширину панели. Её меняют и стрелки, а двойной щелчок или Enter возвращает ширину по умолчанию',
-  panelStretch: 'Stretch the panel over the whole window',
-  panelRestore: 'Give the panel its width back',
+  panelStretch: 'Растянуть панель на всё окно',
+  panelRestore: 'Вернуть панели прежнюю ширину',
   undo: 'Отменить',
   redo: 'Повторить',
   nothingToUndo: 'Нечего отменять',

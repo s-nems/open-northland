@@ -37,7 +37,7 @@ export const slots = {
   nameLabel: 'Name, unter dem du es in den Regeln findest',
   cancel: 'Abbrechen',
   newPage: 'Neue Seite der Einleitung',
-  openPage: 'Open this briefing page',
+  openPage: 'Diese Einleitungsseite öffnen',
   goToRule: 'Zu dieser Regel',
   doneAtStart: {
     noConditions: 'sie hat keine Bedingungen: das Spiel zählt sie sofort als erfüllt',

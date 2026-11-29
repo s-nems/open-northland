@@ -66,7 +66,7 @@ export const rules = {
     openTribute: '開啟貢品的規則',
     paidRule: '等待支付的規則',
     sendingRule: '發出訊號的規則',
-    chestRule: 'rule for when a chest is opened',
+    chestRule: '箱子被開啟時的規則',
     joinGroup: '加入群組',
     leaveGroup: '移出群組',
     duplicateRule: '複製規則',

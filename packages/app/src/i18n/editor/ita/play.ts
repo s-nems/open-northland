@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const play = {
   label: 'Gioca',
-  tip: 'Checks the map, saves it once you confirm and starts an ordinary game on it (F5)',
+  tip: 'Controlla la mappa, la salva dopo la tua conferma e ci avvia una partita normale (F5)',
   refused: {
     title: 'Su questa mappa non si può ancora giocare',
     count: {
