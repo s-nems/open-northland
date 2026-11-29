@@ -2,7 +2,7 @@ import type { MapContentNames } from '../content-names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
 import { migratedMap } from '../migrate/steps.js';
 import { assetRefusals } from './assets.js';
-import { contentNameIndex, contentNameRefusals } from './content.js';
+import { contentNameIndex, contentNameRefusals, ownFieldContentRefusals } from './content.js';
 import { Findings, type MapRefusal, type MapWarning, type ValidationStage } from './findings.js';
 import { fitRefusals } from './fit.js';
 import { identityRefusals } from './identity.js';
@@ -38,9 +38,10 @@ export type MapValidation =
 
 type AssetFiles = ReadonlyMap<string, MapAssetFile> | null;
 
-/** The stages a converted original skips: it is converted again at each content build, where a name
- *  the pack lacks becomes a raw line, and it keeps the seats it shipped with. */
-const SKIPPED_FOR_ORIGINALS: ReadonlySet<ValidationStage> = new Set(['contentNames', 'playable']);
+/** The stages a converted original skips: it keeps the seats it shipped with. It is converted again at
+ *  each content build, where a name the pack lacks becomes a raw line, so of the content stage it runs
+ *  only the check of what the conversion adds to a placed person. */
+const SKIPPED_FOR_ORIGINALS: ReadonlySet<ValidationStage> = new Set(['playable']);
 const NO_WARNINGS: MapWarnings = { warnings: [], omittedWarnings: 0 };
 
 /**
@@ -109,7 +110,10 @@ function* refusingStages(
   const stages: readonly (readonly [ValidationStage, () => Findings<MapRefusal>])[] = [
     ['identity', () => identityRefusals(map, scopes)],
     ['references', () => referenceRefusals(map, scopes)],
-    ['contentNames', () => contentNameRefusals(map, scopes, index)],
+    [
+      'contentNames',
+      () => (original ? ownFieldContentRefusals(scopes, index) : contentNameRefusals(map, scopes, index)),
+    ],
     ['fit', () => fitRefusals(scopes)],
     ['assets', () => (assets === null ? new Findings() : assetRefusals(map.meta.assets, assets))],
     ['playable', () => playableRefusals(map.main)],

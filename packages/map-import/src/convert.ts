@@ -30,7 +30,13 @@ import {
   type RuleSection,
 } from '@open-northland/formats/ini';
 import { DecodeLimitError } from '@open-northland/formats/limit';
-import { additionsMeta, readMapAdditions, scriptWithModules, terrainWithObjectEdits } from './additions.js';
+import {
+  additionsMeta,
+  readMapAdditions,
+  scriptWithModules,
+  scriptWithPeople,
+  terrainWithObjectEdits,
+} from './additions.js';
 import { cutsceneIdsOf, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
 import { sha256Hex } from './digest.js';
 import { type ConvertedDocuments, liftMapDocuments } from './documents.js';
@@ -427,7 +433,9 @@ export async function convertMapFolder(
   }
   if (additions !== undefined) script = scriptWithModules(folder, additions, script, terrain, stringTables);
 
-  const lifted = liftFolderScript(folder, id, script, entities, terrain, options.tables);
+  let lifted = liftFolderScript(folder, id, script, entities, terrain, options.tables);
+  if (additions !== undefined)
+    lifted = scriptWithPeople(folder, additions, lifted, terrain, stringTables, options.tables.script);
 
   report('briefing');
   const availableCharacters = Math.min(

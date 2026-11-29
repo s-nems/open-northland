@@ -160,18 +160,21 @@ describe('references stage', () => {
   });
 
   it("resolves a seat's, a group's, a rule's and a module's texts", () => {
-    const hero = { seat: 0, job: 'soldier', tribe: 'viking', x: 1, y: 1, hitpoints: 10, name: 't4' };
+    const gearSchedule = {
+      seats: [0],
+      steps: [{ atSeconds: 60, notice: { title: 't4' }, grants: [{ goods: ['wood'] }] }],
+    };
     const fields = {
       seats: [{ ...SEAT, name: 't1', shortName: 't2' }],
       groups: [{ ...group('g1', 'people', 1), name: 't3' }],
-      modules: { heroes: { placed: [hero] } },
+      modules: { gearSchedule },
       folders: [{ id: 'f1', rules: [rule('r1', [], [], { goalText: 't5' })] }],
     };
     expect(refusalsOf(draft({ script: script(fields), strings: strings({ t1: {} }) }))).toEqual([
       'references.dangling @ script seats.0.shortName',
       'references.dangling @ script groups.0.name',
       'references.dangling @ script folders.0.rules.0.goalText',
-      'references.dangling @ script modules.heroes.placed.0.name',
+      'references.dangling @ script modules.gearSchedule.steps.0.notice.title',
     ]);
   });
 

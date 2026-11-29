@@ -1,4 +1,10 @@
-import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION, MapModules } from '@open-northland/data';
+import {
+  MAP_ADDITIONS_FILE,
+  MAP_ADDITIONS_VERSION,
+  MapModules,
+  MISSION_BEHAVIOUR,
+} from '@open-northland/data';
+import { lowerScript } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
@@ -22,20 +28,24 @@ const AUTHOR = 'Jozenkow';
 
 const MODULES = {
   deathDrops: { version: 1, withheldSeats: [AI_SEAT] },
-  heroes: {
+  gearSchedule: {
     version: 1,
-    placed: [
-      {
-        seat: AI_SEAT,
-        job: 'soldier',
-        tribe: 'frank',
-        x: 0,
-        y: 0,
-        hitpoints: 100,
-        nameStringId: NAME_STRING,
-      },
-    ],
+    seats: [AI_SEAT],
+    steps: [{ atSeconds: 60, notice: { title: NAME_STRING }, grants: [{ goods: ['wood'] }] }],
   },
+};
+/** A defender the file adds: a named swordsman of the computer's, beyond orders and glowing as a hero. */
+const PERSON = {
+  seat: AI_SEAT,
+  tribe: 'frank',
+  job: 'soldier_sword_short',
+  hx: 0,
+  hy: 0,
+  behaviour: MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GLOWS,
+  hitpoints: 30_000,
+  scalePct: 120,
+  equipment: { misc: ['wood'] },
+  name: DESCRIPTION_STRING,
 };
 
 function additions(over: Record<string, unknown> = {}) {
@@ -96,10 +106,34 @@ describe('a map folder with opennorthland.json', () => {
     expect(map.index.mode).toEqual({ name: { pol: NAME } });
   });
 
+  it('places its people after the script’s own, a named one alone in a people group of a new number', async () => {
+    const map = await convert(additions({ people: [PERSON, { ...PERSON, name: undefined, hy: 1 }] }));
+    const { units, groups } = map.scriptDocument;
+    const { name, ...placed } = PERSON;
+    const [named, plain] = units.slice(-2);
+    expect(named).toMatchObject({ kind: 'person', ...placed });
+    expect(plain).toMatchObject({ kind: 'person', ...placed, hy: 1 });
+    expect(plain).not.toHaveProperty('group');
+    const group = groups.find((row) => named?.kind === 'person' && row.id === named.group);
+    expect(group).toMatchObject({ kind: 'people', name: `t${name}` });
+    expect(map.documents.strings.texts[`t${name}`]).toEqual({ pol: 'Opis' });
+
+    const { strings, meta } = map.documents;
+    const lowered = lowerScript(map.scriptDocument, TABLES.lowering, {
+      texts: strings.texts,
+      subMaps: meta.subMaps.map((subMap) => subMap.id),
+    });
+    expect(lowered.entities.humans.at(-2)).toMatchObject({ missionId: group?.number, hitpoints: 30_000 });
+    expect(lowered.script.humanNames).toContainEqual({ humanId: group?.number, stringId: name });
+  });
+
   it('fails the map on a file it cannot take', async () => {
     const unknownString = {
       ...MODULES,
-      heroes: { ...MODULES.heroes, placed: [{ ...MODULES.heroes.placed[0], nameStringId: UNKNOWN_STRING }] },
+      gearSchedule: {
+        ...MODULES.gearSchedule,
+        steps: [{ ...MODULES.gearSchedule.steps[0], notice: { title: UNKNOWN_STRING } }],
+      },
     };
     const scriptless = { 'map.dat': mapDat(), 'text/pol/strings.ini': `[text]\nstring "${NAME}"\n` };
     const bad: [Promise<unknown>, string][] = [
@@ -111,6 +145,11 @@ describe('a map folder with opennorthland.json', () => {
         `seat ${MISSING_SEAT}`,
       ],
       [convert({ version: MAP_ADDITIONS_VERSION, modules: MODULES }, scriptless), 'script'],
+      [convert(additions({ people: [{ ...PERSON, hx: 4000 }] })), 'people.0 at (4000, 0) lies off the map'],
+      [convert(additions({ people: [{ ...PERSON, seat: MISSING_SEAT }] })), `seat ${MISSING_SEAT}`],
+      [convert(additions({ people: [{ ...PERSON, job: 'pirate' }] })), 'people.0.job'],
+      [convert(additions({ people: [{ ...PERSON, equipment: { armor: 'mail' } }] })), 'equipment.armor'],
+      [convert(additions({ people: [{ ...PERSON, name: UNKNOWN_STRING }] })), `string ${UNKNOWN_STRING}`],
       [convert(additions({ mode: { of: '--', name: NAME_STRING } })), 'mode.of'],
       [
         convert(

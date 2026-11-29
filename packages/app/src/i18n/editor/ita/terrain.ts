@@ -569,8 +569,6 @@ export const terrain = {
       siegeTargets: "obiettivi dell'assedio",
       siegeLandings: "sbarchi dell'assedio dal mare",
       siegePorters: "la bandierina dei trasportatori dell'assedio",
-      heroes: 'eroi',
-      heroesOff: 'eroi: tutti, quindi la meccanica si spegne',
       views: {
         one: '{count} spostamento della vista di gioco nel briefing mostra la parte tagliata: sparisce, e la sua pagina non sposta più la vista lì',
         few: '{count} spostamenti della vista di gioco nel briefing mostrano la parte tagliata: spariscono, e le loro pagine non spostano più la vista lì',

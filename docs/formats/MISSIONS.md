@@ -502,6 +502,9 @@ the encoding). Bits with a known effect (reading; each is a hypothesis to confir
 Bit 0 acts twice: urgent needs skip such a human, and animation events never change its four need
 bars, so they neither fall nor refill.
 
+Ours: a map's gear schedule (MAP-FOLDER.md, "Modules") passes over a bit-19 soldier, who keeps what he
+was placed with.
+
 Original behavior: bit 1 replaces the job a human would run with idling; it still shelters, eats,
 sleeps, prays and follows orders. Approximations: a load it holds goes to a store first, where the
 original drops it beside the human; a hauling cart it pulled is set down for another carrier; it seeks

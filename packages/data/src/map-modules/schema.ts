@@ -1,13 +1,4 @@
 import { z } from 'zod';
-import {
-  PLACED_HITPOINTS_MAX,
-  PLACED_HITPOINTS_MIN,
-  PLACED_SCALE_FULL_PCT,
-  PLACED_SCALE_MAX_PCT,
-  PLACED_SCALE_MIN_PCT,
-  PlacedHitpoints,
-  PlacedScalePct,
-} from '../schema/actors/body.js';
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 
 // The bounds below are ours: they cap what one beat of a map from anywhere may ask of the simulation.
@@ -178,46 +169,23 @@ export const MAP_GEAR_SCHEDULE_BOUNDS = {
   slug: MAX_SLUG,
 } as const;
 
-/** The bounds of the placed heroes' fields as the schemas here hold them, for a form that offers them. */
-export const MAP_HEROES_BOUNDS = {
-  placed: MAX_LIST,
-  minEntries: MIN_ENTRIES,
-  equipment: MAX_LIST,
-  minHitpoints: PLACED_HITPOINTS_MIN,
-  hitpoints: PLACED_HITPOINTS_MAX,
-  minScalePct: PLACED_SCALE_MIN_PCT,
-  maxScalePct: PLACED_SCALE_MAX_PCT,
-  /** The drawn size of a hero without one of his own. */
-  fullScalePct: PLACED_SCALE_FULL_PCT,
-  mapPoint: MAX_MAP_POINT,
-  slug: MAX_SLUG,
-} as const;
-
 /** The bounds of the death drops' seats as the schema here holds them. */
 export const MAP_DEATH_DROPS_BOUNDS = { seats: MAX_SEATS, minEntries: MIN_ENTRIES } as const;
 
 /** How one set of module schemas names the map's texts, and what every module carries. */
-interface ModuleForms<
-  Text extends z.ZodType,
-  HeroName extends z.core.$ZodLooseShape,
-  Carried extends z.core.$ZodLooseShape,
-> {
+interface ModuleForms<Text extends z.ZodType, Carried extends z.core.$ZodLooseShape> {
   /** A reference to one of the map's texts. */
   readonly text: Text;
-  /** The field a placed hero is named by. */
-  readonly heroName: HeroName;
   /** The fields every module carries before its own. */
   readonly carried: Carried;
 }
 
 /** The module schemas of both the IR and the map format, which differ only in `forms`; a change here
  *  changes both. */
-export function mapModuleSchemas<
-  Text extends z.ZodType,
-  HeroName extends z.core.$ZodLooseShape,
-  Carried extends z.core.$ZodLooseShape,
->(forms: ModuleForms<Text, HeroName, Carried>) {
-  const { text, heroName, carried } = forms;
+export function mapModuleSchemas<Text extends z.ZodType, Carried extends z.core.$ZodLooseShape>(
+  forms: ModuleForms<Text, Carried>,
+) {
+  const { text, carried } = forms;
   /** A centre-screen notice told in the map's own words: a title and an optional second line. */
   const notice = z.strictObject({ title: text, detail: text.optional() });
   // No carried field shares a name with a module's own, so a module's value holds its own fields.
@@ -352,8 +320,8 @@ export function mapModuleSchemas<
     })
     .refine((step) => step.grants.length + step.weaponUpgrades.length > 0, 'a gear step gives nothing');
 
-  /** Gear handed out over time: the seats whose soldiers get it, and the steps, ascending. A placed hero
-   *  keeps what he was placed with. */
+  /** Gear handed out over time: the seats whose soldiers get it, and the steps, ascending. A soldier the
+   *  map marks with the hero glow keeps what he was placed with. */
   const gearFields = {
     seats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
     steps: z.array(gearStep).min(MIN_ENTRIES).max(MAX_GEAR_STEPS),
@@ -365,38 +333,12 @@ export function mapModuleSchemas<
       'gear steps must ascend',
     );
 
-  /** A defender placed at match start: a soldier of `job` and `tribe` for `seat` at the node nearest
-   *  (`x`, `y`) free of buildings, with `hitpoints` and `equipment` (each good's equip category names its
-   *  slot). He holds his ground there, outside every scripted task. `heroName` names him from the map's
-   *  texts. */
-  const hero = z.strictObject({
-    seat,
-    job: slug,
-    tribe: slug,
-    x: mapPoint,
-    y: mapPoint,
-    hitpoints: PlacedHitpoints,
-    equipment: z.array(slug).max(MAX_LIST).default([]),
-    ...heroName,
-    /** Marked the way a map marks its heroes: the owner-coloured hero glow, and needs that never fall. */
-    hero: z.boolean().default(false),
-    /** How large he draws, in percent of his look's size, about his feet; absent draws him at full size. */
-    scalePct: PlacedScalePct.optional(),
-  });
-
-  /** The defenders placed once, at match start. None comes back. */
-  const heroes = z.strictObject({ ...carried, placed: z.array(hero).min(MIN_ENTRIES).max(MAX_LIST) });
-
   /** A fallen character of one of `withheldSeats` drops nothing: everything it wore and carried stays
    *  with its bones. */
   const deathDrops = z.strictObject({
     ...carried,
     withheldSeats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
   });
-
-  /** At match start every soldier of a seat the computer player runs becomes a civilian, so the seat
-   *  builds up with them; human, idle and map-scripted seats keep theirs. */
-  const demobilizedStart = z.strictObject(carried);
 
   /**
    * The rules a map adds to its script: mechanics the engine offers and the map configures. Each module
@@ -405,12 +347,10 @@ export function mapModuleSchemas<
   const modules = z.strictObject({
     siege: siege.optional(),
     gearSchedule: gearSchedule.optional(),
-    heroes: heroes.optional(),
     deathDrops: deathDrops.optional(),
-    demobilizedStart: demobilizedStart.optional(),
   });
 
-  return { notice, siege, gearSchedule, hero, heroes, deathDrops, demobilizedStart, modules };
+  return { notice, siege, gearSchedule, deathDrops, modules };
 }
 
 /** The contract revision of every module of this build. */
@@ -419,7 +359,6 @@ export const MAP_MODULE_REVISION = 1;
 /** The modules as the IR holds them: each carries its own revision, and texts are string ids. */
 const IR_MODULES = mapModuleSchemas({
   text: stringId,
-  heroName: { nameStringId: stringId.optional() },
   carried: { version: revision(MAP_MODULE_REVISION) },
 });
 
@@ -429,14 +368,8 @@ export const MapSiege = IR_MODULES.siege;
 export type MapSiege = z.infer<typeof MapSiege>;
 export const MapGearSchedule = IR_MODULES.gearSchedule;
 export type MapGearSchedule = z.infer<typeof MapGearSchedule>;
-export const MapHero = IR_MODULES.hero;
-export type MapHero = z.infer<typeof MapHero>;
-export const MapHeroes = IR_MODULES.heroes;
-export type MapHeroes = z.infer<typeof MapHeroes>;
 export const MapDeathDrops = IR_MODULES.deathDrops;
 export type MapDeathDrops = z.infer<typeof MapDeathDrops>;
-export const MapDemobilizedStart = IR_MODULES.demobilizedStart;
-export type MapDemobilizedStart = z.infer<typeof MapDemobilizedStart>;
 export const MapModules = IR_MODULES.modules;
 export type MapModules = z.infer<typeof MapModules>;
 export type MapModulesInput = z.input<typeof MapModules>;

@@ -28,10 +28,10 @@
 - `src/script-lines/`: a map script's section lines read into rows (roster, lobby, goals, papers,
   permissions, trades, weather, `[AIData]`), the one reader the extractor and the map format's
   lowering share; a source says how it spells a number (`TokenCode`).
-- `src/map-modules/`: the rules a map adds to its script (siege, gear schedule, heroes, death drops,
-  demobilized start), each module versioned on its own, naming content by slug and text by map string
-  id; the schema of a map folder's `opennorthland.json` (modules, mode, room defaults); and the check
-  that modules fit a map and its content. A lowered script holds them in `MapScript.modules`.
+- `src/map-modules/`: the rules a map adds to its script (siege, gear schedule, death drops), each
+  module versioned on its own, naming content by slug and text by map string id; the schema of a map
+  folder's `opennorthland.json` (modules, mode, room defaults, object edits, added people); and the
+  check that modules fit a map and its content. A lowered script holds them in `MapScript.modules`.
 - `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
   versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`; imported as
   `@open-northland/data/map-format`, beside the IR's own map schemas in the package root. Also the

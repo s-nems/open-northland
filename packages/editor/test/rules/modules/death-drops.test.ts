@@ -4,12 +4,10 @@ import {
   setWithheldSeat,
   switchDeathDrops,
 } from '../../../src/rules/modules/death-drops.js';
-import { switchModule } from '../../../src/rules/modules/module.js';
-import { modulesScript } from '../../fixtures/modules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-describe('death drops and the start without an army', () => {
+describe('death drops', () => {
   it("withhold the computer's seats' drops at first, and the last seat stays", () => {
     const script = { ...rulesScript(), modules: {} };
     const drops = blankDeathDrops(script);
@@ -21,13 +19,5 @@ describe('death drops and the start without an army', () => {
     const one = setWithheldSeat(on.script, 1, false);
     expect(setWithheldSeat(one.script, 2, false).refused).toBe('last');
     expect(canonicalScript(one.script)).toStrictEqual(one.script);
-  });
-
-  it('switch the start without an army off and on as an empty module', () => {
-    const script = modulesScript();
-    const off = switchModule(script, 'demobilizedStart', null);
-    expect(off.script.modules.demobilizedStart).toBeUndefined();
-    expect(off.step.key).toBe('rules.addons.demobilizedStart.steps.off');
-    expect(switchModule(off.script, 'demobilizedStart', {}).script).toEqual(script);
   });
 });

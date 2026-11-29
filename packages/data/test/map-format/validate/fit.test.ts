@@ -19,16 +19,11 @@ describe('fit stage', () => {
     ]);
   });
 
-  it("keeps the modules' points on the map and their seats among the script's", () => {
-    const hero = { job: 'soldier', tribe: 'viking', hitpoints: 10 };
-    const placed = [
-      { ...hero, seat: 0, x: PAST, y: 1 },
-      { ...hero, seat: 5, x: 1, y: 1 },
-    ];
-    const modules = { heroes: { placed }, deathDrops: { withheldSeats: [0, 6] } };
+  it("keeps the modules' seats among the script's", () => {
+    const gearSchedule = { seats: [5], steps: [{ atSeconds: 60, grants: [{ goods: ['wood'] }] }] };
+    const modules = { gearSchedule, deathDrops: { withheldSeats: [0, 6] } };
     expect(refusalsOf(draft({ script: script({ modules }) }))).toEqual([
-      'fit.offMap @ script modules.heroes.placed.0',
-      'fit.unlistedModuleSeat @ script modules.heroes.placed.1.seat',
+      'fit.unlistedModuleSeat @ script modules.gearSchedule.seats.0',
       'fit.unlistedModuleSeat @ script modules.deathDrops.withheldSeats.1',
     ]);
   });

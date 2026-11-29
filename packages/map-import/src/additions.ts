@@ -1,17 +1,29 @@
 import {
   assertMapModulesFitMap,
   MAP_ADDITIONS_FILE,
+  type MapAddedPerson,
   MapAdditionsFile,
   type MapCells,
   type MapMeta,
   type MapScript,
+  mapHoldsNode,
   mapModulesStringIds,
   type OriginalGame,
 } from '@open-northland/data';
+import {
+  type Group,
+  type GroupId,
+  ScriptDocument,
+  type TextId,
+  type UnitId,
+} from '@open-northland/data/map-format';
 import { errorMessage, MapImportError } from './errors.js';
 import { DEFAULT_ROOT_NAME, type MapFolder, mapFolderOf } from './folder.js';
 import { mapIdFromFolderName } from './folders.js';
 import { type MapStringTables, mapTextOf } from './meta.js';
+import type { LiftedScript } from './script/lift.js';
+import type { NameTable, ScriptNames } from './script/names.js';
+import { Unstorable } from './script/report.js';
 import type { MapDatTerrainFile } from './terrain/index.js';
 import { applyMapObjectEdits } from './terrain/object-edits.js';
 import type { MapTree } from './tree.js';
@@ -96,6 +108,116 @@ export function scriptWithModules(
       throw refusal(folder, `the map's string tables lack string ${id}`);
   }
   return { ...script, modules };
+}
+
+type Unit = ScriptDocument['units'][number];
+
+/**
+ * The lifted script with the file's people placed after its own units, each as a person the document
+ * holds. A named one stands alone in a people group numbered past every people group the script names,
+ * since a people group's number is what names a placed person in the game. Throws `decode-failed` for
+ * a person off the map, of a seat the roster lacks, of a name its string tables lack, or naming a
+ * tribe, job or good the content lacks.
+ */
+export function scriptWithPeople(
+  folder: MapFolder,
+  additions: MapAdditionsFile,
+  lifted: LiftedScript,
+  size: MapCells,
+  tables: MapStringTables,
+  names: ScriptNames,
+): LiftedScript {
+  const { people } = additions;
+  if (people === undefined) return lifted;
+  const { document } = lifted;
+  const seats = new Set(document.seats.map((row) => row.seat));
+  const peopleNumbers = document.groups.flatMap((group) => (group.kind === 'people' ? [group.number] : []));
+  let number = Math.max(0, ...peopleNumbers);
+  const units: Unit[] = [...document.units];
+  const groups: Group[] = [...document.groups];
+  const texts = new Set(lifted.texts);
+  const unitId = (): UnitId => freshId(units, 'u');
+  const groupId = (): GroupId => freshId(groups, 'g');
+  for (const [at, person] of people.entries()) {
+    const where = `people.${at}`;
+    const { hx, hy, seat, name } = person;
+    if (!mapHoldsNode(size, hx, hy)) throw refusal(folder, `${where} at (${hx}, ${hy}) lies off the map`);
+    if (!seats.has(seat)) throw refusal(folder, `${where}: the map has no seat ${seat}`);
+    for (const [table, slug, field] of namedRecords(person))
+      if (!faithful(names[table], slug))
+        throw refusal(folder, `${where}.${field}: the content lacks ${slug}`);
+    let group: GroupId | undefined;
+    if (name !== undefined) {
+      if (mapTextOf(tables, name) === undefined)
+        throw refusal(folder, `${where}.name: the map's string tables lack string ${name}`);
+      const text: TextId = `t${name}`;
+      number++;
+      group = groupId();
+      groups.push({ id: group, kind: 'people', number, name: text });
+      texts.add(text);
+    }
+    units.push({
+      id: unitId(),
+      kind: 'person',
+      hx,
+      hy,
+      seat,
+      tribe: person.tribe,
+      job: person.job,
+      ...(group === undefined ? {} : { group }),
+      ...(person.behaviour === undefined ? {} : { behaviour: person.behaviour }),
+      ...(person.equipment === undefined ? {} : { equipment: person.equipment }),
+      ...(person.hitpoints === undefined ? {} : { hitpoints: person.hitpoints }),
+      ...(person.scalePct === undefined ? {} : { scalePct: person.scalePct }),
+    });
+  }
+  const parsed = ScriptDocument.safeParse({ ...document, units, groups });
+  if (!parsed.success) {
+    const [issue] = parsed.error.issues;
+    throw refusal(folder, `people: ${issue?.path.join('.') ?? ''} ${issue?.message ?? ''}`);
+  }
+  return { ...lifted, document: parsed.data, texts };
+}
+
+type NamedTable = 'placedTribe' | 'job' | 'good';
+
+/** The records a person names, each with the table that joins it and its field. */
+function namedRecords(person: MapAddedPerson): [NamedTable, string, string][] {
+  const { armor, boots, tool, misc = [] } = person.equipment ?? {};
+  const slots: [string, string | undefined][] = [
+    ['armor', armor],
+    ['boots', boots],
+    ['tool', tool],
+    ...misc.map((good, at): [string, string] => [`misc.${at}`, good]),
+  ];
+  return [
+    ['placedTribe', person.tribe, 'tribe'],
+    ['job', person.job, 'job'],
+    ...slots.flatMap(([slot, good]): [NamedTable, string, string][] =>
+      good === undefined ? [] : [['good', good, `equipment.${slot}`]],
+    ),
+  ];
+}
+
+/** Whether `slug` names a record of `table` by that very slug; a name joining no slug is no record. */
+function faithful(table: NameTable, slug: string): boolean {
+  try {
+    return table.named(slug)?.slug === slug;
+  } catch (error) {
+    if (error instanceof Unstorable) return false;
+    throw error;
+  }
+}
+
+/** An id `<prefix><n>` none of `rows` holds, counting up from one past their number. */
+function freshId<Prefix extends 'u' | 'g'>(
+  rows: readonly { readonly id: string }[],
+  prefix: Prefix,
+): `${Prefix}${number}` {
+  const taken = new Set(rows.map((row) => row.id));
+  let n = rows.length + 1;
+  while (taken.has(`${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
 }
 
 /** The terrain with the file's landscape object edits. Throws `decode-failed` on an edit that does not

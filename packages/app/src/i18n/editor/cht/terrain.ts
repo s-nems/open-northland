@@ -542,8 +542,6 @@ export const terrain = {
       siegeTargets: '圍城目標',
       siegeLandings: '圍城的海上登陸',
       siegePorters: '圍城搬運工的旗幟',
-      heroes: '英雄',
-      heroesOff: '英雄：全部，因此該機制將關閉',
       views: {
         one: '簡報中有 {count} 次遊戲視角移動指向被裁去的部分：它們會消失，頁面不再把視角移到那裡',
         few: '簡報中有 {count} 次遊戲視角移動指向被裁去的部分：它們會消失，頁面不再把視角移到那裡',

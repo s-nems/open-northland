@@ -62,10 +62,6 @@ export const players = {
         'Die Mechanik „{name}“ verliert {count} Ziele, in denen dieser Spieler angreift oder angegriffen wird.',
       ),
       gearSchedule: 'Die Mechanik „{name}“ liefert diesem Spieler keine Ausrüstung mehr.',
-      heroes: counted(
-        'Die Mechanik „{name}“ verliert {count} Figur dieses Spielers.',
-        'Die Mechanik „{name}“ verliert {count} Figuren dieses Spielers.',
-      ),
       deathDrops: 'Die Mechanik „{name}“ gilt nicht mehr für diesen Spieler.',
       off: 'Die Mechanik „{name}“ wird ausgeschaltet: Ohne diesen Spieler bleibt niemand darin.',
     },

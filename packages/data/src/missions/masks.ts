@@ -37,7 +37,7 @@ export const MISSION_BEHAVIOUR = {
   WALKS_FAST: 1 << 17,
   /** Does not age: a baby or child keeps its stage while the bit is set. */
   AGELESS: 1 << 18,
-  /** Drawn with the owner-coloured glow a hero wears; no rule reads it. */
+  /** Drawn with the owner-coloured glow a hero wears; a map's gear steps pass such a soldier over. */
   GLOWS: 1 << 19,
 } as const;
 

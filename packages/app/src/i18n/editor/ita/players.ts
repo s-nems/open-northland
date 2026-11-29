@@ -62,10 +62,6 @@ export const players = {
         'La meccanica «{name}» perde {count} bersagli in cui questo giocatore attacca o viene attaccato.',
       ),
       gearSchedule: 'La meccanica «{name}» non fornisce più equipaggiamento a questo giocatore.',
-      heroes: counted(
-        'La meccanica «{name}» perde {count} personaggio di questo giocatore.',
-        'La meccanica «{name}» perde {count} personaggi di questo giocatore.',
-      ),
       deathDrops: 'La meccanica «{name}» non riguarda più questo giocatore.',
       off: 'La meccanica «{name}» si disattiva: senza questo giocatore non vi resta nessuno.',
     },

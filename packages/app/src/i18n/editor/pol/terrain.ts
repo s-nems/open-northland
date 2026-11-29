@@ -562,8 +562,6 @@ export const terrain = {
       siegeTargets: 'cele oblężenia',
       siegeLandings: 'lądowania oblężenia z morza',
       siegePorters: 'flaga tragarzy oblężenia',
-      heroes: 'bohaterowie',
-      heroesOff: 'bohaterowie: wszyscy, więc mechanika się wyłączy',
       views: {
         one: '{count} przesunięcie widoku gry w odprawie pokazuje uciętą część: zniknie, a strona nie przesunie już tam widoku',
         few: '{count} przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',

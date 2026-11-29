@@ -562,7 +562,6 @@ export const texts = {
     addons: {
       siege: 'Mechaniki: Oblężenie',
       gearSchedule: 'Mechaniki: Dostawy uzbrojenia w czasie',
-      heroes: 'Mechaniki: Bohaterowie',
     },
     page: 'Odprawa „{label}”',
     map: 'Mapa',
@@ -581,7 +580,6 @@ export const texts = {
     shortName: 'Krótka nazwa gracza',
     noticeTitle: 'Tytuł komunikatu',
     noticeDetail: 'Drugi wiersz komunikatu',
-    heroName: 'Imię bohatera',
     pageTitle: 'Tytuł odprawy',
     pageText: 'Tekst odprawy',
     mapName: 'Nazwa mapy',

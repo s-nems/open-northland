@@ -81,30 +81,6 @@ function everyNode(): ScriptDocument {
         },
         porters: { count: 3, vehicle: 'handcart', x: 125, y: 40, radius: 40 },
       },
-      heroes: {
-        placed: [
-          {
-            seat: 1,
-            job: 'soldier',
-            tribe: 'viking',
-            x: 44,
-            y: 46,
-            hitpoints: 100,
-            equipment: [],
-            hero: true,
-          },
-          {
-            seat: 2,
-            job: 'soldier',
-            tribe: 'frank',
-            x: 140,
-            y: 46,
-            hitpoints: 100,
-            equipment: [],
-            hero: true,
-          },
-        ],
-      },
     },
     folders: [
       ...base.folders,
@@ -136,7 +112,6 @@ describe('moved script', () => {
   it('finds a node in every place the script holds one, by its shape', () => {
     const shapes = new Set(nodesIn(everyNode()).map(({ path, keys }) => `${pathOf(path)} ${keys.join(',')}`));
     expect([...shapes].sort()).toEqual([
-      'modules.heroes.placed.# x,y',
       'modules.siege.attacks.targets.# x,y',
       'modules.siege.attacks.targets.#.landings.# spawnX,spawnY',
       'modules.siege.attacks.targets.#.landings.# x,y',
@@ -170,7 +145,6 @@ describe('moved script', () => {
         places: [],
         links: 0,
         siege: null,
-        heroes: null,
         startPositions: 0,
       });
       expect(lost.weather).toEqual({ clipped: 0, removed: 0 });
@@ -260,8 +234,6 @@ describe('moved script', () => {
     const siege = moved.modules.siege;
     expect(siege?.attacks.targets.map((target) => [target.seat, target.landings.length])).toEqual([[0, 1]]);
     expect(siege).not.toHaveProperty('porters');
-    expect(lost.heroes).toEqual({ removed: 1, off: false });
-    expect(moved.modules.heroes?.placed.map((hero) => hero.seat)).toEqual([1]);
     expect(lost.startPositions).toBe(1);
     expect(ScriptDocument.safeParse(moved).success).toBe(true);
   });
@@ -285,31 +257,22 @@ describe('moved script', () => {
     });
   });
 
-  it('switches the siege off with its stronghold and the heroes off with their last hero', () => {
+  it('switches the siege off with its stronghold', () => {
     const script = everyNode();
     const frame: ResizeFrame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'se' });
     // Keeps nodes 40..159 across and 20..139 down.
     const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
     expect(lost.siege).toMatchObject({ off: false });
-    const heroless = ScriptDocument.parse({
+    const keepless = ScriptDocument.parse({
       ...script,
       modules: {
         ...script.modules,
         siege: { ...script.modules.siege, stronghold: { ...script.modules.siege?.stronghold, x: 2 } },
       },
     });
-    const cut = movedScript(heroless, SIZE, frame, nodeShift(frame));
+    const cut = movedScript(keepless, SIZE, frame, nodeShift(frame));
     expect(cut.lost.siege).toMatchObject({ off: true });
     expect(cut.script.modules).not.toHaveProperty('siege');
-    expect(lost.heroes).toBeNull();
-    const northWest = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'nw' });
-    const lone = ScriptDocument.parse({
-      ...script,
-      modules: { heroes: { placed: script.modules.heroes?.placed.slice(1) } },
-    });
-    const gone = movedScript(lone, SIZE, northWest, nodeShift(northWest));
-    expect(gone.lost.heroes).toEqual({ removed: 1, off: true });
-    expect(gone.script.modules).toEqual({});
     expect(moved.units.every((unit) => unit.hx >= 0 && unit.hy >= 0)).toBe(true);
   });
 });

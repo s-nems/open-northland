@@ -150,7 +150,6 @@ export function losesAnything(lost: ResizeLosses): boolean {
     lost.weather.clipped > 0 ||
     lost.weather.removed > 0 ||
     lost.siege !== null ||
-    lost.heroes !== null ||
     lost.startPositions > 0 ||
     lost.views > 0 ||
     lost.mapViews > 0 ||

@@ -48,7 +48,6 @@ export const players = {
         '机制“{name}”将关闭：这名玩家在其中拥有要塞，或是它的最后一个目标。目前无法重新开启；只有撤销才能恢复。',
       siege: counted('机制“{name}”将失去 {count} 个目标，这名玩家在这些目标中进攻或被进攻。'),
       gearSchedule: '机制“{name}”不再向这名玩家提供装备。',
-      heroes: counted('机制“{name}”将失去这名玩家的 {count} 个人物。'),
       deathDrops: '机制“{name}”不再适用于这名玩家。',
       off: '机制“{name}”将关闭：没有这名玩家，其中就不剩任何人了。',
     },

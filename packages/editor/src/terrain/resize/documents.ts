@@ -15,7 +15,6 @@ import { withoutWeatherArea } from '../weather.js';
 
 type Modules = ScriptDocument['modules'];
 type Siege = NonNullable<Modules['siege']>;
-type Heroes = NonNullable<Modules['heroes']>;
 
 /** A place a resize cuts off, the rules whose lines name it and the computer plans' fields that do: each
  *  of those fields goes empty with it. */
@@ -46,8 +45,6 @@ export interface ScriptLosses {
   /** The weather areas cut down to the map, and those none of which is left. */
   readonly weather: { readonly clipped: number; readonly removed: number };
   readonly siege: SiegeLoss | null;
-  /** The placed heroes cut off, and whether the add-on goes off with its last hero. */
-  readonly heroes: { readonly removed: number; readonly off: boolean } | null;
   /** A converted map's start positions cut off, which no reader takes. */
   readonly startPositions: number;
 }
@@ -57,7 +54,7 @@ export interface ScriptLosses {
  * area, add-on point and kept start position at its new node, a weather area that reached an edge at the
  * new edge. What the frame cuts off goes: a unit with every link to it and the offers of a group of
  * buildings it leaves without a building, a place with every field that
- * names it emptied, a weather area cut down to the map or gone when nothing of it is left, a hero, a
+ * names it emptied, a weather area cut down to the map or gone when nothing of it is left, a
  * siege target, a sea landing whose ship or shore is cut off, the porters' flag, and the siege whose
  * stronghold is. The add-on that keeps no row goes off. A place the old map did not hold moves on
  * wherever it lands, counted in `strayPlaces`.
@@ -124,7 +121,6 @@ export function movedScript(
       places: placeLosses,
       weather: weather.lost,
       siege: modules.siege,
-      heroes: modules.heroes,
       startPositions: positions.removed,
     },
     strayPlaces,
@@ -194,26 +190,16 @@ function movedWeather(
 function movedModules(
   modules: Modules,
   move: NodeMove,
-): {
-  readonly modules: Modules;
-  readonly siege: SiegeLoss | null;
-  readonly heroes: ScriptLosses['heroes'];
-} {
+): { readonly modules: Modules; readonly siege: SiegeLoss | null } {
   const point = <Point extends { readonly x: number; readonly y: number }>(at: Point): Point | null => {
     const moved = move(at.x, at.y);
     return moved === null ? null : { ...at, x: moved.hx, y: moved.hy };
   };
-  const { siege, heroes, ...others } = modules;
+  const { siege, ...others } = modules;
   const sieged = siege === undefined ? null : movedSiege(siege, point, move);
-  const placed = heroes === undefined ? null : movedHeroes(heroes, point);
   return {
-    modules: {
-      ...others,
-      ...(sieged?.siege == null ? {} : { siege: sieged.siege }),
-      ...(placed?.heroes == null ? {} : { heroes: placed.heroes }),
-    },
+    modules: { ...others, ...(sieged?.siege == null ? {} : { siege: sieged.siege }) },
     siege: sieged?.lost ?? null,
-    heroes: placed?.lost ?? null,
   };
 }
 
@@ -261,22 +247,6 @@ function movedSiege(
       ...(porters == null ? {} : { porters }),
     },
     lost,
-  };
-}
-
-function movedHeroes(
-  heroes: Heroes,
-  point: Point,
-): { readonly heroes: Heroes | null; readonly lost: ScriptLosses['heroes'] } {
-  const placed = heroes.placed.flatMap((hero) => {
-    const at = point(hero);
-    return at === null ? [] : [at];
-  });
-  const removed = heroes.placed.length - placed.length;
-  const off = placed.length === 0;
-  return {
-    heroes: off ? null : { ...heroes, placed },
-    lost: removed === 0 ? null : { removed, off },
   };
 }
 

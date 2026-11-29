@@ -571,8 +571,6 @@ export const terrain = {
       siegeTargets: 'Ziele der Belagerung',
       siegeLandings: 'Landungen der Belagerung vom Meer',
       siegePorters: 'die Arbeitsfahne der Träger der Belagerung',
-      heroes: 'Helden',
-      heroesOff: 'Helden: alle, also schaltet sich die Mechanik ab',
       views: {
         one: '{count} Schwenk der Spielansicht in der Einleitung zeigt den abgeschnittenen Teil: Er fällt weg, und seine Seite schwenkt die Ansicht nicht mehr dorthin',
         few: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',

@@ -70,11 +70,6 @@ export const players = {
         'Mechanika „{name}” traci {count} celów, w których ten gracz atakuje albo jest atakowany.',
       ),
       gearSchedule: 'Mechanika „{name}” przestaje dostarczać uzbrojenie temu graczowi.',
-      heroes: forms(
-        'Mechanika „{name}” traci {count} postać tego gracza.',
-        'Mechanika „{name}” traci {count} postacie tego gracza.',
-        'Mechanika „{name}” traci {count} postaci tego gracza.',
-      ),
       deathDrops: 'Mechanika „{name}” przestaje dotyczyć tego gracza.',
       off: 'Mechanika „{name}” się wyłącza: bez tego gracza nie zostaje w niej nikt.',
     },

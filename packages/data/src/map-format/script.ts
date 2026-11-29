@@ -318,12 +318,8 @@ const Folder = z.strictObject({
   rules: z.array(Rule).max(MAX_LONG_LIST_ENTRIES),
 });
 
-/** The map's modules: the IR's without per-module versions, naming texts and heroes by text id. */
-const { modules: Modules } = mapModuleSchemas({
-  text: TextId,
-  heroName: { name: TextId.optional() },
-  carried: {},
-});
+/** The map's modules: the IR's without per-module versions, naming texts by text id. */
+const { modules: Modules } = mapModuleSchemas({ text: TextId, carried: {} });
 
 /**
  * Who plays, where everything starts, and the rules: a map's or a sub-map's script. Lists that are

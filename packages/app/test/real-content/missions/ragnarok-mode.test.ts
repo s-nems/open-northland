@@ -31,6 +31,12 @@ const AUTHORED_PLAYER_SEATS = [0, 1, 2, 3];
 const VILLAGE_SEATS = [4, 5];
 /** Owner ruling: Lord Usurper stands a fifth taller than his men. */
 const LORD_SCALE_PCT = 120;
+const LORD_HITPOINTS = 30_000;
+const LORD_JOB = 'soldier_sword_long';
+const LORD_TRIBE = 'frank';
+/** Beyond orders and every scripted list, with the hero glow and needs that never change. */
+const LORD_MARKS =
+  MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GLOWS | MISSION_BEHAVIOUR.NEEDS_FROZEN;
 
 const shipped = (): boolean => hasRealIr() && existsSync(realMapPath(MAP_ID));
 
@@ -465,8 +471,12 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     const catapults = fortressCatapults();
     expect(catapults.length).toBeGreaterThan(0);
 
+    const [lord, ...others] = [...sim.world.query(components.ScriptedName, components.Equipment)];
+    if (lord === undefined || others.length > 0) throw new Error('Ragnarök names one person, its lord');
+    const placedWith = structuredClone(sim.world.get(lord, components.Equipment));
     sim.run((FIRST_STEP_SECONDS + gear.steps.length) * TICKS_PER_SECOND - sim.tick);
     // Lord Usurper keeps what he was placed with, and a tower's archers keep their bows.
+    expect(sim.world.get(lord, components.Equipment)).toEqual(placedWith);
     const garrison = owned(sim, FORTRESS).filter(
       (e) =>
         sim.world.has(e, components.Equipment) &&
@@ -591,25 +601,23 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     expect(ships()).toEqual([]);
   }, 900_000);
 
-  it('turns the computer seats’ soldiers into civilians at the start, the human seat keeping its own', async () => {
-    const SETTLE_TICKS = 5 * TICKS_PER_SECOND;
-    // The placed army, before the computer player's first decision disarms its own start soldiers.
-    const { demobilizedStart, ...armedModules } = ragnarok();
-    if (demobilizedStart === undefined) throw new Error('Ragnarök demobilizes no computer seat');
-    const armed = await earlyAttackWorld(armedModules);
-    const demobilized = await earlyAttackWorld(ragnarok());
-    demobilized.run(SETTLE_TICKS);
-    const soldiers = (sim: Simulation, seat: number) =>
+  it('has the computer turn its seats’ placed soldiers into workers in the first minute, the human seat keeping its own', async () => {
+    const placedSoldiers = (seat: number) =>
+      lowered().entities.humans.filter((h) => h.player === seat && h.role.startsWith('soldier_')).length;
+    /** The computer player turns a seat's start soldiers into builders within its first game minute. */
+    const FIRST_MINUTE_TICKS = 60 * TICKS_PER_SECOND;
+    const sim = await earlyAttackWorld(ragnarok());
+    sim.run(FIRST_MINUTE_TICKS - sim.tick);
+    const soldiers = (seat: number) =>
       owned(sim, seat).filter((e) =>
         systems.isSoldierJob(sim.content, sim.world.get(e, components.Settler).jobType),
       ).length;
 
-    expect(soldiers(demobilized, HUMAN_SEAT)).toBeGreaterThan(0);
-    expect(soldiers(demobilized, HUMAN_SEAT)).toBe(soldiers(armed, HUMAN_SEAT));
+    expect(soldiers(HUMAN_SEAT)).toBe(placedSoldiers(HUMAN_SEAT));
+    expect(soldiers(HUMAN_SEAT)).toBeGreaterThan(0);
     for (const seat of COMPUTER_SEATS) {
-      expect(soldiers(armed, seat), `seat ${seat}`).toBeGreaterThan(0);
-      expect(soldiers(demobilized, seat), `seat ${seat}`).toBe(0);
-      expect(owned(demobilized, seat), `seat ${seat}`).toHaveLength(owned(armed, seat).length);
+      expect(placedSoldiers(seat), `seat ${seat}`).toBeGreaterThan(0);
+      expect(soldiers(seat), `seat ${seat}`).toBe(0);
     }
   }, 300_000);
 
@@ -684,11 +692,10 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     expect(reach).toBeLessThan(FORTRESS_REACH);
   }, 300_000);
 
-  it('mans every fortress tower with its bows on the first beat, and stands Lord Usurper at the keep', async () => {
+  it('mans every fortress tower with its bows on the first beat', async () => {
     const modules = ragnarok();
-    const { towerGarrison, stronghold: keep, guard } = modules.siege;
-    const [lord] = modules.heroes?.placed ?? [];
-    if (towerGarrison === undefined || lord === undefined) throw new Error('Ragnarök mans no towers');
+    const { towerGarrison, guard } = modules.siege;
+    if (towerGarrison === undefined) throw new Error('Ragnarök mans no towers');
     const sim = await earlyAttackWorld(modules);
     const w = sim.world;
     const towers = [...w.query(components.Building, components.Owner)].filter(
@@ -728,29 +735,50 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
         expect(men, `tower ${tower} job ${slot.job}`).toHaveLength(Math.min(slot.count, posts));
       }
     }
+  }, 300_000);
 
-    const named = [...w.query(components.ScriptedName, components.Owner)].filter(
-      (e) => w.get(e, components.ScriptedName).stringId === lord.nameStringId,
+  it('stands Lord Usurper at the keep as a placed person of his own body, gear and name, holding his ground', async () => {
+    const { stronghold: keep } = ragnarok().siege;
+    const script = lowered();
+    // The map's one person with a body of his own, named through the people group he stands alone in.
+    const [lord, ...more] = script.entities.humans.filter((h) => h.hitpoints !== undefined);
+    if (lord === undefined || more.length > 0) throw new Error('Ragnarök places no lone lord');
+    const nameId = script.script.humanNames.find((row) => row.humanId === lord.missionId)?.stringId;
+    expect(realMapStrings().texts[`t${nameId}`]?.pol).toBe('Lord Uzurpator');
+    expect(lord).toMatchObject({
+      role: LORD_JOB,
+      tribe: LORD_TRIBE,
+      player: FORTRESS,
+      scalePct: LORD_SCALE_PCT,
+    });
+
+    const sim = await earlyAttackWorld();
+    const w = sim.world;
+    const named = [...w.query(components.ScriptedName)].filter(
+      (e) => w.get(e, components.ScriptedName).stringId === nameId,
     );
     expect(named).toHaveLength(1);
     const hero = named[0] as Entity;
     expect(w.get(hero, components.Owner).player).toBe(FORTRESS);
-    const heroMarks = MISSION_BEHAVIOUR.GLOWS | MISSION_BEHAVIOUR.NEEDS_FROZEN;
-    expect(w.get(hero, components.MissionBehaviour).flags & heroMarks).toBe(heroMarks);
-    expect(w.get(hero, components.VisualScale).pct).toBe(lord.scalePct);
-    expect(lord.scalePct).toBe(LORD_SCALE_PCT);
+    expect(typeIn(sim.content.jobs, LORD_JOB)).toBe(w.get(hero, components.Settler).jobType);
+    expect(typeIn(sim.content.tribes, LORD_TRIBE)).toBe(w.get(hero, components.Settler).tribe);
+    expect(w.get(hero, components.MissionBehaviour).flags).toBe(LORD_MARKS);
+    expect(w.get(hero, components.VisualScale).pct).toBe(LORD_SCALE_PCT);
     // A temple's aura near the keep lifts a man past his pool.
-    expect(w.get(hero, components.Health).max).toBe(lord.hitpoints);
-    expect(w.get(hero, components.Health).hitpoints).toBeGreaterThanOrEqual(lord.hitpoints);
+    expect(w.get(hero, components.Health).max).toBe(LORD_HITPOINTS);
+    expect(w.get(hero, components.Health).hitpoints).toBeGreaterThanOrEqual(LORD_HITPOINTS);
     const at = w.get(hero, components.Position);
     const node = nodeOfPosition(at.x, at.y);
     expect(hexDistanceBetween(node.hx, node.hy, keep.x, keep.y)).toBeLessThan(keep.range);
+    expect(w.get(hero, components.Stance)).toEqual({
+      mode: systems.MILITARY_MODE.DEFEND,
+      anchorCell: sim.terrain?.nodeAt(node.hx, node.hy),
+    });
     const goods = new Map(sim.content.goods.map((good) => [good.typeId, good.id]));
     const eq = w.get(hero, components.Equipment);
     expect(goods.get(eq.weapon?.goodType ?? -1)).toBe('sword_long');
     expect(goods.get(eq.armor?.goodType ?? -1)).toBe('armor_plate');
     const amulets = eq.misc.flatMap((slot) => (slot === null ? [] : [goods.get(slot.goodType)]));
-    expect(amulets.sort()).toEqual(['amulet_crithit', 'amulet_defense', 'amulet_strength']);
-    expect(realMapStrings().texts[`t${lord.nameStringId}`]?.pol).toBe('Lord Uzurpator');
+    expect(amulets).toEqual(['amulet_strength', 'amulet_defense', 'amulet_crithit']);
   }, 300_000);
 });

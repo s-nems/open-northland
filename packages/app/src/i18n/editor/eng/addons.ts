@@ -1,4 +1,4 @@
-import type { GearStepName, HeroStepName, ModeStepName, SiegeStep } from '@open-northland/editor/rules';
+import type { GearStepName, ModeStepName, SiegeStep } from '@open-northland/editor/rules';
 import { shell } from './shell.js';
 
 /** The Mechaniki tab of the Rules stage: the mechanics a map switches on and their forms. */
@@ -6,12 +6,10 @@ export const addons = {
   heading: 'Gameplay mechanics',
   intro: 'Ready mechanics a map switches on and sets. Each mechanic has its form on the right.',
   listLabel: 'Mechanics',
-  stateOn: 'on',
   stateOff: 'off',
   lockedState: 'locked',
   siegeState: 'on · attacks: {count}',
   gearState: 'on · deliveries: {count}',
-  heroesState: 'on · characters: {count}',
   dropsState: 'on · players: {count}',
   modeState: 'on · a mode of "{map}"',
   ownRulesState: "on · this map's own rules",
@@ -25,14 +23,9 @@ export const addons = {
       name: 'Gear deliveries over time',
       note: 'At set times the chosen players get weapons and armour, or better weapons for old ones.',
     },
-    heroes: { name: 'Heroes', note: 'Named characters who stand on the map from the start of the match.' },
     deathDrops: {
       name: 'No loot from the fallen',
       note: 'The fallen of the chosen players leave nothing behind.',
-    },
-    demobilizedStart: {
-      name: 'Start without an army',
-      note: 'Players the computer runs start with civilians instead of soldiers.',
     },
     mode: {
       name: 'Mode of this map',
@@ -285,7 +278,7 @@ export const addons = {
     sections: { seats: 'Who gets them', steps: 'Deliveries' },
     sectionNotes: {
       seats:
-        'The soldiers of these players get every delivery, those who come later too; placed heroes keep their own gear.',
+        'The soldiers of these players get every delivery, those who come later too; a soldier with the hero’s glow keeps his own gear.',
       steps:
         'When a delivery falls due, every soldier gets its grants and a better weapon for an old one; deliveries go in order of time.',
     },
@@ -348,58 +341,6 @@ export const addons = {
       upgradeTo: 'gear deliveries: what upgrade {n} of delivery {step} gives',
     } satisfies Record<GearStepName, string>,
   },
-  heroes: {
-    needsSeats: 'A hero needs a player he belongs to. Add one in the Players stage.',
-    sections: { placed: 'Characters' },
-    sectionNotes: {
-      placed:
-        'At the start of the match each hero appears at his point and holds it; nobody commands him, and gear deliveries leave him as placed.',
-    },
-    heading: 'Hero {n}',
-    named: 'Hero {n}: {name}',
-    fields: {
-      seat: 'Player',
-      tribe: 'Tribe',
-      job: 'Trade',
-      point: 'Point',
-      hitpoints: 'Health',
-      scalePct: 'Size',
-      hero: "A hero's look",
-      name: 'Name ({language})',
-      equipment: 'Equipment',
-    },
-    units: { hitpoints: 'points', scalePct: '%' },
-    heroNote: "The glow in the player's colour, and needs that never fall.",
-    personHitpoints: 'An ordinary person has {hitpoints} points of health.',
-    emptied: 'An empty name goes when you leave the field; the hero stays unnamed.',
-    tables: {
-      placed: {
-        add: 'Add a hero',
-        remove: 'Delete the hero',
-      },
-    },
-    refusals: {
-      full: 'No more fit here: {max} at most.',
-      last: 'The mechanic needs one hero at least. To have none, switch the mechanic off.',
-      fullGear: 'The hero carries as many goods as he may: {max}.',
-    },
-    steps: {
-      on: 'heroes: switched on',
-      off: 'heroes: switched off',
-      addHero: 'heroes: new hero {n}',
-      deleteHero: 'heroes: hero {n} deleted',
-      seat: 'heroes: player of hero {n}',
-      job: 'heroes: trade of hero {n}',
-      tribe: 'heroes: tribe of hero {n}',
-      point: 'heroes: point of hero {n}',
-      hitpoints: 'heroes: health of hero {n}',
-      scalePct: 'heroes: size of hero {n}',
-      hero: 'heroes: look of hero {n}',
-      addGood: 'heroes: new good of hero {n}',
-      deleteGood: 'heroes: good of hero {n} taken out',
-      name: 'heroes: name of hero {n}',
-    } satisfies Record<HeroStepName, string>,
-  },
   deathDrops: {
     needsSeats: 'The mechanic needs one player at least. Add one in the Players stage.',
     sections: { seats: 'Who drops nothing' },
@@ -418,17 +359,6 @@ export const addons = {
       addSeat: 'no loot from the fallen: player {seat} drops nothing',
       deleteSeat: 'no loot from the fallen: player {seat} drops loot again',
     },
-  },
-  demobilizedStart: {
-    sections: { seats: 'Who starts without an army' },
-    sectionNotes: {
-      seats:
-        'At the start of the match every soldier of a player the computer runs takes up the civilian trade, and his arms go to a store; human players keep their soldiers.',
-    },
-    computerSeats: 'On this map the computer runs: {seats}. A room may hand it other players.',
-    noComputer:
-      'On this map the computer runs no player; a player a room hands it starts without an army too.',
-    steps: { on: 'start without an army: switched on', off: 'start without an army: switched off' },
   },
   mode: {
     pick: 'pick a map',

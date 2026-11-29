@@ -604,28 +604,23 @@ describe('lowerScript, modules', () => {
     const document = script({
       modules: {
         deathDrops: { withheldSeats: [0] },
-        demobilizedStart: {},
-        heroes: {
-          placed: [{ seat: 0, job: 'soldier', tribe: 'viking', x: 3, y: 4, hitpoints: 90, name: 't21' }],
+        gearSchedule: {
+          seats: [0],
+          steps: [{ atSeconds: 60, notice: { title: 't21', detail: 't22' }, grants: [{ goods: ['shoes'] }] }],
         },
       },
     });
     expect(lowered(document).script.modules).toEqual({
       deathDrops: { version: 1, withheldSeats: [0] },
-      demobilizedStart: { version: 1 },
-      heroes: {
+      gearSchedule: {
         version: 1,
-        placed: [
+        seats: [0],
+        steps: [
           {
-            seat: 0,
-            job: 'soldier',
-            tribe: 'viking',
-            x: 3,
-            y: 4,
-            hitpoints: 90,
-            equipment: [],
-            hero: false,
-            nameStringId: 21,
+            atSeconds: 60,
+            notice: { title: 21, detail: 22 },
+            grants: [{ goods: ['shoes'], chancePct: 100, extraChancePct: 0 }],
+            weaponUpgrades: [],
           },
         ],
       },

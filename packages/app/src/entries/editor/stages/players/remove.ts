@@ -114,8 +114,7 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   if (also.length > 0) lines.push(noteLine(formatMessage(own.also, { list: also.join(own.joiner) })));
   const moduleText = ({ module, off, count }: ModuleLoss): string => {
     if (module === 'siege') return off ? own.modules.siegeOff : counted(own.modules.siege, count);
-    if (off) return own.modules.off;
-    return module === 'heroes' ? counted(own.modules.heroes, count) : own.modules[module];
+    return off ? own.modules.off : own.modules[module];
   };
   for (const loss of lost.modules) {
     const name = ctx.words.rules.addons.kinds[loss.module].name;

@@ -196,6 +196,19 @@ describe('content name stage', () => {
     ]);
   });
 
+  it("checks on a converted original only a person's own goods and body, which its import adds", () => {
+    const units = [
+      { ...PERSON, job: 'soldier', equipment: { armor: 'armor_leather' }, hitpoints: 9999, scalePct: 150 },
+      { ...PERSON, id: 'u2', job: 'pirate', equipment: { misc: ['gold'] } },
+      { ...PERSON, id: 'u3', job: 'child_male', hitpoints: 9999 },
+    ];
+    const original = draft({ meta: originalMeta(), script: script({ units }) });
+    expect(refusalsOf(original)).toEqual([
+      'contentNames.missing @ script units.1.equipment.misc.0',
+      'contentNames.unfitBody @ script units.2.hitpoints',
+    ]);
+  });
+
   it('refuses a line that gives people a good no slot takes', () => {
     const actions = [
       { op: 'EquipHumans', people: 'untagged', good: 'wood' },
@@ -212,17 +225,9 @@ describe('content name stage', () => {
   });
 
   it("checks the slugs of the map's modules", () => {
-    const hero = {
-      seat: 0,
-      job: 'soldier',
-      tribe: 'viking',
-      x: 1,
-      y: 1,
-      hitpoints: 10,
-      equipment: ['wood', 'crown'],
-    };
-    expect(refused({ modules: { heroes: { placed: [hero] } } })).toEqual([
-      'contentNames.missing @ script modules.heroes.placed.0.equipment.1',
+    const gearSchedule = { seats: [0], steps: [{ atSeconds: 60, grants: [{ goods: ['wood', 'crown'] }] }] };
+    expect(refused({ modules: { gearSchedule } })).toEqual([
+      'contentNames.missing @ script modules.gearSchedule.steps.0.grants.0.goods.1',
     ]);
   });
 

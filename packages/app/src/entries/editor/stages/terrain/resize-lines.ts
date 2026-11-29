@@ -103,7 +103,6 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
           ...(siege.porters ? [lines.siegePorters] : []),
         ]
       : []),
-    ...(lost.heroes?.off === true ? [lines.heroesOff] : count(lines.heroes, lost.heroes?.removed ?? 0)),
     ...(lost.views > 0 ? [counted(lines.views, lost.views)] : []),
     ...(lost.mapViews > 0 ? [counted(lines.mapViews, lost.mapViews)] : []),
     ...count(lines.weatherRemoved, lost.weather.removed),

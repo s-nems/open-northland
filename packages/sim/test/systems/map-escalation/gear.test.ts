@@ -1,4 +1,10 @@
-import { type ContentSet, type MapModulesInput, type MapNotice, parseContentSet } from '@open-northland/data';
+import {
+  type ContentSet,
+  type MapModulesInput,
+  type MapNotice,
+  MISSION_BEHAVIOUR,
+  parseContentSet,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Equipment, Settler, Stance, Weapon } from '../../../src/components/index.js';
 import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
@@ -20,6 +26,7 @@ import {
   LIGHT_ARMOR_NOTICE,
   LIGHT_ARMOR_SECONDS,
   ownedFighters,
+  POST,
   RAIDER,
   REFILL_EVERY_SECONDS,
   runToSecond,
@@ -108,6 +115,25 @@ describe('map escalation - gear', () => {
       expect(gearOf(sim, e)).toMatchObject({ boots: SHOES, misc: [DEFENSE_AMULET] });
       expect(damageTakenBy(sim.world, ctxOf(sim), e, 10)).toBe(5);
     }
+  });
+
+  it('passes over a soldier the map marks with the hero glow, who keeps what he was placed with', () => {
+    const { sim } = keepWorld(GEARED, gearContent());
+    sim.enqueueSetup({
+      kind: 'spawnSettler',
+      jobType: SPEARMAN,
+      x: POST.x,
+      y: POST.y + 4,
+      tribe: VIKING,
+      owner: FORTRESS,
+      behaviourFlags: MISSION_BEHAVIOUR.GLOWS,
+      equipment: { armor: { goodType: WOOL } },
+    });
+    sim.step();
+    const hero = ownedFighters(sim, FORTRESS).find((e) => gearOf(sim, e).armor === WOOL);
+    if (hero === undefined) throw new Error('no hero');
+    runToSecond(sim, AMULET_SECONDS + 1);
+    expect(gearOf(sim, hero)).toEqual({ armor: WOOL, boots: null, misc: [] });
   });
 
   it('swaps a soldier’s weapon for the better one of its class, trade and combat weapon with it, keeping his stance', () => {

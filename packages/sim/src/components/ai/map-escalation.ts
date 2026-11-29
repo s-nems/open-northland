@@ -62,10 +62,6 @@ export interface MapEscalationProgress {
   landings: MapEscalationLandingRecord[];
   /** Each targeted seat's aim, in the siege's target order; a seat without a record has not been aimed at yet. */
   focus: MapEscalationFocusRecord[];
-  /** Whether the start's computer seats were looked at for soldiers to turn civilian. */
-  demobilized: boolean;
-  /** The defenders placed at match start, in the siege's order, a dead one kept; null before. */
-  heroes: Entity[] | null;
 }
 
 /** No carrier exists until the escalation first writes, so a world before it hashes as one without it. */
@@ -80,8 +76,6 @@ const escalation = defineWorldSingleton<MapEscalationProgress>(
     catapults: null,
     landings: [],
     focus: [],
-    demobilized: false,
-    heroes: null,
   }),
   { simOnly: true },
 );

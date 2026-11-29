@@ -560,8 +560,6 @@ export const terrain = {
       siegeTargets: 'siege targets',
       siegeLandings: 'siege landings from the sea',
       siegePorters: "the siege porters' flag",
-      heroes: 'heroes',
-      heroesOff: 'heroes: all of them, so the mechanic switches off',
       views: {
         one: '{count} game view move in the briefing shows the part that is cut: it goes, and its page no longer moves the view there',
         few: '{count} game view moves in the briefing show the part that is cut: they go, and their pages no longer move the view there',

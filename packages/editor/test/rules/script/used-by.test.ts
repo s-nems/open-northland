@@ -20,17 +20,7 @@ import {
   setGearSeat,
   switchGearSchedule,
 } from '../../../src/rules/modules/gear.js';
-import {
-  addHero,
-  addHeroGood,
-  blankHeroes,
-  deleteHero,
-  setHeroCell,
-  setHeroName,
-  switchHeroes,
-} from '../../../src/rules/modules/heroes.js';
 import { blankMode, setModeOf, setModeText, switchMode } from '../../../src/rules/modules/mode.js';
-import { switchModule } from '../../../src/rules/modules/module.js';
 import { blankSiege, type SiegePart, setSiegeSeat, switchSiege } from '../../../src/rules/modules/siege.js';
 import {
   blankSiegePart,
@@ -241,9 +231,9 @@ function randomModuleEdit(
   draw: (bound: number) => number,
 ): ScriptEdit | EndingEdit | TextScriptEdit | undefined {
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
-  const { gearSchedule, heroes, deathDrops, demobilizedStart } = script.modules;
+  const { gearSchedule, deathDrops } = script.modules;
   const seat = pick(script.seats)?.seat ?? 0;
-  switch (draw(6)) {
+  switch (draw(4)) {
     case 0: {
       if (gearSchedule === undefined) return switchGearSchedule(script, blankGearSchedule(script));
       const table = pick(GEAR_TABLES) ?? { table: 'steps' };
@@ -270,28 +260,9 @@ function randomModuleEdit(
           return setGearNotice(script, strings, 0, 'title', 'pol', pick(['', 'Zbroje', 'Miecze']) ?? '');
       }
     }
-    case 1: {
-      if (heroes === undefined) return switchHeroes(script, blankHeroes(script, SIEGE_CELLS));
-      switch (draw(6)) {
-        case 0:
-          return switchHeroes(script, null);
-        case 1:
-          return addHero(script);
-        case 2:
-          return deleteHero(script, 0);
-        case 3:
-          return setHeroCell(script, { row: 0, column: 'scalePct', value: pick([50, 100, 150]) ?? 100 });
-        case 4:
-          return addHeroGood(script, 0, pick(['shoes', 'sword_long']) ?? 'shoes');
-        default:
-          return setHeroName(script, strings, 0, 'pol', pick(['', 'Bjarni', 'Ragnar']) ?? '');
-      }
-    }
-    case 2:
+    case 1:
       if (deathDrops === undefined) return switchDeathDrops(script, blankDeathDrops(script));
       return draw(3) === 0 ? switchDeathDrops(script, null) : setWithheldSeat(script, seat, draw(2) === 0);
-    case 3:
-      return switchModule(script, 'demobilizedStart', demobilizedStart === undefined ? {} : null);
     default: {
       const mode = meta.listing.mode;
       if (mode === undefined) return switchMode(script, meta, blankMode(meta, pick(MODE_MAPS) ?? 'fjord'));

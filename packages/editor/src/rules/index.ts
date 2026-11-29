@@ -41,24 +41,6 @@ export {
   switchGearSchedule,
 } from './modules/gear.js';
 export {
-  addHero,
-  addHeroGood,
-  addHeroRefusal,
-  blankHeroes,
-  deleteHero,
-  deleteHeroGood,
-  type Hero,
-  type Heroes,
-  type HeroNumber,
-  type HeroRefusal,
-  type HeroStepName,
-  heroBounds,
-  heroScale,
-  setHeroCell,
-  setHeroName,
-  switchHeroes,
-} from './modules/heroes.js';
-export {
   blankMode,
   type Mode,
   type ModeRefusal,

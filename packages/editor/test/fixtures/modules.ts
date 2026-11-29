@@ -3,9 +3,8 @@ import { rulesScript } from './rules.js';
 
 /**
  * The rules script with the add-ons the siege map of the content holds besides its siege, in short:
- * seats 1 and 2 get gear in two steps, the first with a notice naming the fixture's one text `t1`, seat
- * 2 has a named hero, the fallen of seats 1 and 2 drop nothing, and the computer starts without
- * soldiers.
+ * seats 1 and 2 get gear in two steps, the first with a notice naming the fixture's one text `t1`, and
+ * the fallen of seats 1 and 2 drop nothing.
  */
 export function modulesScript(): ScriptDocument {
   return ScriptDocument.parse({
@@ -23,24 +22,7 @@ export function modulesScript(): ScriptDocument {
           { atSeconds: 6300, grants: [{ goods: ['armor_chain'], chancePct: 50, extraChancePct: 10 }] },
         ],
       },
-      heroes: {
-        placed: [
-          {
-            seat: 2,
-            job: 'soldier_sword_long',
-            tribe: 'frank',
-            x: 4,
-            y: 2,
-            hitpoints: 30_000,
-            equipment: ['sword_long', 'armor_plate'],
-            name: 't1',
-            hero: true,
-            scalePct: 120,
-          },
-        ],
-      },
       deathDrops: { withheldSeats: [1, 2] },
-      demobilizedStart: {},
     },
   });
 }

@@ -569,7 +569,6 @@ export const texts = {
     addons: {
       siege: 'Механики: Осада',
       gearSchedule: 'Механики: Поставки снаряжения по времени',
-      heroes: 'Механики: Герои',
     },
     page: 'Брифинг «{label}»',
     map: 'Карта',
@@ -588,7 +587,6 @@ export const texts = {
     shortName: 'Короткое имя игрока',
     noticeTitle: 'Заголовок сообщения',
     noticeDetail: 'Вторая строка сообщения',
-    heroName: 'Имя героя',
     pageTitle: 'Заголовок брифинга',
     pageText: 'Текст брифинга',
     mapName: 'Название карты',

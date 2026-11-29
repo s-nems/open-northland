@@ -15,7 +15,6 @@ export type TextKind =
   | 'shortName'
   | 'noticeTitle'
   | 'noticeDetail'
-  | 'heroName'
   | 'pageTitle'
   | 'pageText'
   | 'mapName'
@@ -54,7 +53,7 @@ export function holdsLines(kind: TextKind): boolean {
 }
 
 /** The add-ons whose forms name texts. */
-export type AddonWithTexts = 'siege' | 'gearSchedule' | 'heroes';
+export type AddonWithTexts = 'siege' | 'gearSchedule';
 
 /** Where a row's text is used, as the „Gdzie” column names it. */
 export type RowWhere =
@@ -146,10 +145,8 @@ function useKind(use: TextUse): TextKind {
       return 'shortName';
     case 'groupName':
       return 'characterName';
-    case 'module': {
-      const field = use.path.at(-1);
-      return field === 'name' ? 'heroName' : field === 'detail' ? 'noticeDetail' : 'noticeTitle';
-    }
+    case 'module':
+      return use.path.at(-1) === 'detail' ? 'noticeDetail' : 'noticeTitle';
     case 'page':
       return use.block === 'title' ? 'pageTitle' : use.block === 'speaker' ? 'characterName' : 'pageText';
   }
@@ -169,10 +166,8 @@ function useWhere(use: TextUse, names: ScriptNames): RowWhere {
       const group = names.groups.get(use.group);
       return { kind: 'group', group: use.group, number: group?.number ?? 0, label: group?.label };
     }
-    case 'module': {
-      const addon = use.path[0];
-      return { kind: 'addon', addon: addon === 'siege' || addon === 'gearSchedule' ? addon : 'heroes' };
-    }
+    case 'module':
+      return { kind: 'addon', addon: use.path[0] === 'siege' ? 'siege' : 'gearSchedule' };
     case 'page':
       return { kind: 'page', label: names.pages.get(use.page) ?? use.page };
   }

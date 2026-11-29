@@ -539,7 +539,6 @@ export const texts = {
     addons: {
       siege: 'Mechaniken: Belagerung',
       gearSchedule: 'Mechaniken: Ausrüstungslieferungen',
-      heroes: 'Mechaniken: Helden',
     },
     page: 'Einleitung „{label}“',
     map: 'Karte',
@@ -558,7 +557,6 @@ export const texts = {
     shortName: 'Kurzer Spielername',
     noticeTitle: 'Titel der Meldung',
     noticeDetail: 'Zweite Zeile der Meldung',
-    heroName: 'Heldenname',
     pageTitle: 'Titel der Einleitung',
     pageText: 'Text der Einleitung',
     mapName: 'Kartenname',

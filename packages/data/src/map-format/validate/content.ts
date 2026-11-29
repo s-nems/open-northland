@@ -4,7 +4,13 @@ import type { EquipCategory } from '../../schema/actors/equipment.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
 import { type LineValue, storedIn } from '../lines.js';
-import { ofNoPeople, PERSON_BODY_FIELDS, PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '../script.js';
+import {
+  ofNoPeople,
+  PERSON_BODY_FIELDS,
+  PERSON_EQUIPMENT_SLOTS,
+  type PersonEquipment,
+  type Unit,
+} from '../script.js';
 import {
   type ContentNameKind,
   type FindingDocument,
@@ -108,6 +114,61 @@ const EQUIPPING = { op: 'EquipHumans', field: 'good' } as const;
 /** `onHouseInRange` takes this in place of a house type. */
 const ANY_HOUSE_TYPE = 'any';
 
+type Person = Extract<Unit, { readonly kind: 'person' }>;
+
+/**
+ * A placed person's own goods and body, at `path`: each good is one the pack has (`missing` reports
+ * one it lacks), fills its slot and is one his job may hold, and his hit points and size are a grown
+ * person's.
+ */
+function ownFieldRefusals(
+  unit: Person,
+  path: FindingPath,
+  at: FindingDocument,
+  index: ContentNameIndex,
+  refusals: Findings<MapRefusal>,
+  missing: (where: FindingPath, good: string) => void,
+): void {
+  for (const held of heldGoods(unit.equipment ?? {})) {
+    const where = [...path, ...held.path];
+    missing(where, held.good);
+    if (!index.goods.has(held.good)) continue;
+    const fits = index.equipSlots.get(held.good) === held.slot;
+    if (!fits || index.holders.get(unit.job)?.has(held.good) !== true)
+      refusals.push(refusal('contentNames.unfitEquipment', at, where, { job: unit.job, good: held.good }));
+  }
+  // A job the pack lacks is refused by its name already; a man of no people is a grown man.
+  const noPeople = ofNoPeople(unit.tribe, unit.job);
+  const keepsStage = !noPeople && index.jobs.has(unit.job) && !index.bodies.has(unit.job);
+  for (const field of PERSON_BODY_FIELDS) {
+    if (keepsStage && unit[field] !== undefined)
+      refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job: unit.job }));
+  }
+}
+
+/**
+ * Stage 7 of a converted original, whose other names its conversion already turned into raw lines:
+ * the goods and the body its converter gives a placed person (a folder's `opennorthland.json`
+ * `people`), checked as on any map, so no unchecked good reaches a slot and no child a body of his own.
+ */
+export function ownFieldContentRefusals(
+  scopes: readonly ValidatedScope[],
+  index: ContentNameIndex,
+): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
+  for (const { subMap, documents } of scopes) {
+    const at: FindingDocument = { document: 'script', subMap };
+    for (const [row, unit] of documents.script.units.entries()) {
+      if (unit.kind !== 'person') continue;
+      ownFieldRefusals(unit, ['units', row], at, index, refusals, (where, good) => {
+        if (!index.goods.has(good))
+          refusals.push(refusal('contentNames.missing', at, where, { kind: 'good', name: good }));
+      });
+    }
+  }
+  return refusals;
+}
+
 /**
  * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
  * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
@@ -196,22 +257,7 @@ export function contentNameRefusals(
       if (unit.kind !== 'person') continue;
       if (!noPeople) name([...path, 'job'], 'job', unit.job);
       name([...path, 'gathers'], 'good', unit.gathers);
-      for (const held of heldGoods(unit.equipment ?? {})) {
-        const where = [...path, ...held.path];
-        name(where, 'good', held.good);
-        if (!index.goods.has(held.good)) continue;
-        const fits = index.equipSlots.get(held.good) === held.slot;
-        if (!fits || index.holders.get(unit.job)?.has(held.good) !== true)
-          refusals.push(
-            refusal('contentNames.unfitEquipment', at, where, { job: unit.job, good: held.good }),
-          );
-      }
-      // A job the pack lacks is refused by its name already; a man of no people is a grown man.
-      const keepsStage = !noPeople && index.jobs.has(unit.job) && !index.bodies.has(unit.job);
-      for (const field of PERSON_BODY_FIELDS) {
-        if (keepsStage && unit[field] !== undefined)
-          refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job: unit.job }));
-      }
+      ownFieldRefusals(unit, path, at, index, refusals, (where, good) => name(where, 'good', good));
       for (const [entry, { track }] of (unit.experience ?? []).entries()) {
         // A fight track is a number the content has no record for.
         if (typeof track === 'string')

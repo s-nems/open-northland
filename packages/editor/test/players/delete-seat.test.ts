@@ -179,16 +179,14 @@ describe('deleteSeat', () => {
     expect(deleted(lastTarget, 4).modules.siege).toBeUndefined();
   });
 
-  it('leaves it out of the gear and the death drops and deletes its heroes, each add-on off with its last', () => {
+  it('leaves it out of the gear and the death drops, each add-on off with its last', () => {
     const model = mapWith(modulesScript());
     expect(deleteSeat(model.main, 2).lost.modules).toEqual([
       { module: 'gearSchedule', off: false, count: 1 },
-      { module: 'heroes', off: true, count: 1 },
       { module: 'deathDrops', off: false, count: 1 },
     ]);
     const next = deleted(model, 2);
     expect(next.modules.gearSchedule?.seats).toEqual([1]);
-    expect(next.modules.heroes).toBeUndefined();
     expect(next.modules.deathDrops).toEqual({ withheldSeats: [1] });
     const last = deleted(model, 1);
     expect(last.modules.gearSchedule).toBeUndefined();

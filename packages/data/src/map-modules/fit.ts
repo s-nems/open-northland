@@ -37,16 +37,6 @@ export interface FittedModules {
         }[];
       }
     | undefined;
-  readonly heroes?:
-    | {
-        readonly placed: readonly (Node & {
-          readonly seat: number;
-          readonly job: string;
-          readonly tribe: string;
-          readonly equipment: readonly string[];
-        })[];
-      }
-    | undefined;
   readonly deathDrops?: { readonly withheldSeats: readonly number[] } | undefined;
 }
 
@@ -107,34 +97,23 @@ export function assertMapModulesFitMap(modules: FittedModules, size: MapCells, k
   }
 }
 
-/** Every id of the map's string table the modules name: their notices' lines and their heroes' names. */
+/** Every id of the map's string table the modules name: their notices' lines. */
 export function mapModulesStringIds(modules: MapModules): number[] {
-  const { siege, gearSchedule, heroes } = modules;
+  const { siege, gearSchedule } = modules;
   const notices = [
     siege?.attacks.notice,
     ...(siege?.attacks.launches ?? []).map((launch) => launch.notice),
     siege?.landings?.notice,
     ...(gearSchedule?.steps ?? []).map((step) => step.notice),
   ];
-  const ids = [
-    ...notices.flatMap((notice) => (notice === undefined ? [] : [notice.title, notice.detail])),
-    ...(heroes?.placed ?? []).map((hero) => hero.nameStringId),
-  ];
+  const ids = notices.flatMap((notice) => (notice === undefined ? [] : [notice.title, notice.detail]));
   return [...new Set(ids.filter((id) => id !== undefined))];
 }
 
 /** Every map point the modules name. */
 export function mapModulePoints(modules: FittedModules): ModulePoint[] {
-  const { siege, heroes } = modules;
-  const placed = (heroes?.placed ?? []).map(
-    (hero, at): ModulePoint => ({
-      path: ['heroes', 'placed', at],
-      name: `seat ${hero.seat}'s hero`,
-      x: hero.x,
-      y: hero.y,
-    }),
-  );
-  if (siege === undefined) return placed;
+  const { siege } = modules;
+  if (siege === undefined) return [];
   const { stronghold, attacks, porters } = siege;
   return [
     { path: ['siege', 'stronghold'], name: 'stronghold', x: stronghold.x, y: stronghold.y },
@@ -158,7 +137,6 @@ export function mapModulePoints(modules: FittedModules): ModulePoint[] {
         ]),
       ];
     }),
-    ...placed,
     ...(porters === undefined
       ? []
       : [{ path: ['siege', 'porters'], name: "porters' flag", x: porters.x, y: porters.y }]),
@@ -169,7 +147,7 @@ export function mapModulePoints(modules: FittedModules): ModulePoint[] {
 export function mapModuleSeats(
   modules: FittedModules,
 ): { readonly path: ModulePath; readonly seat: number }[] {
-  const { siege, gearSchedule, heroes, deathDrops } = modules;
+  const { siege, gearSchedule, deathDrops } = modules;
   return [
     ...(siege === undefined
       ? []
@@ -181,10 +159,6 @@ export function mapModuleSeats(
           ]),
         ]),
     ...(gearSchedule?.seats ?? []).map((seat, at) => ({ path: ['gearSchedule', 'seats', at], seat })),
-    ...(heroes?.placed ?? []).map((hero, at) => ({
-      path: ['heroes', 'placed', at, 'seat'],
-      seat: hero.seat,
-    })),
     ...(deathDrops?.withheldSeats ?? []).map((seat, at) => ({
       path: ['deathDrops', 'withheldSeats', at],
       seat,
@@ -196,7 +170,7 @@ export function mapModuleSeats(
 export function mapModuleSlugs(
   modules: FittedModules,
 ): { readonly path: ModulePath; readonly kind: ModuleContentKind; readonly slug: string }[] {
-  const { siege, gearSchedule, heroes } = modules;
+  const { siege, gearSchedule } = modules;
   const one = (kind: ModuleContentKind, slug: string, ...path: ModulePath) => ({ path, kind, slug });
   return [
     ...(siege === undefined
@@ -225,11 +199,6 @@ export function mapModuleSlugs(
         one('goods', upgrade.from, 'gearSchedule', 'steps', at, 'weaponUpgrades', row, 'from'),
         one('goods', upgrade.to, 'gearSchedule', 'steps', at, 'weaponUpgrades', row, 'to'),
       ]),
-    ]),
-    ...(heroes?.placed ?? []).flatMap((hero, at) => [
-      one('jobs', hero.job, 'heroes', 'placed', at, 'job'),
-      one('tribes', hero.tribe, 'heroes', 'placed', at, 'tribe'),
-      ...hero.equipment.map((good, index) => one('goods', good, 'heroes', 'placed', at, 'equipment', index)),
     ]),
   ];
 }

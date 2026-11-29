@@ -11,7 +11,6 @@ import type { Change, History, RecordChange } from '../history/index.js';
 import { type EditorTerrain, type MapModel, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { setWithheldSeat, switchDeathDrops } from '../rules/modules/death-drops.js';
 import { setGearSeat, switchGearSchedule } from '../rules/modules/gear.js';
-import { deleteHero, switchHeroes } from '../rules/modules/heroes.js';
 import type { ModuleEdit, ModuleName } from '../rules/modules/module.js';
 import { switchSiege } from '../rules/modules/siege.js';
 import { deleteSiegeRow } from '../rules/modules/siege-rows.js';
@@ -27,10 +26,10 @@ type Unit = ScriptDocument['units'][number];
 type Group = ScriptDocument['groups'][number];
 
 /** The add-ons that name seats. */
-type SeatModule = Extract<ModuleName, 'siege' | 'gearSchedule' | 'heroes' | 'deathDrops'>;
+type SeatModule = Extract<ModuleName, 'siege' | 'gearSchedule' | 'deathDrops'>;
 
 /** What an add-on loses with a seat: the whole add-on, switched off, or `count` of its rows (the siege's
- *  targets, the heroes) or the seat's place in its list. */
+ *  targets) or the seat's place in its list. */
 export interface ModuleLoss {
   readonly module: SeatModule;
   readonly off: boolean;
@@ -90,7 +89,7 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
  * building, a converted map's start positions of it, and its name's texts where nothing else names
  * them. Every rule field that names it goes
  * empty; the siege loses the targets it is in, or goes off with its stronghold; the gear schedule and
- * the death drops leave it out, and its heroes go; an add-on that would keep no seat or hero goes off.
+ * the death drops leave it out; an add-on that would keep no seat goes off.
  * No other seat's number changes. A seat the roster lacks deletes nothing.
  */
 export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
@@ -240,7 +239,7 @@ function withoutSeatInModules(
 ): { readonly script: ScriptDocument; readonly lost: readonly ModuleLoss[] } {
   const lost: ModuleLoss[] = [];
   let next = script;
-  const { siege, gearSchedule, heroes, deathDrops } = script.modules;
+  const { siege, gearSchedule, deathDrops } = script.modules;
   if (siege !== undefined) {
     if (siege.stronghold.seat === seat) {
       next = switchSiege(next, null).script;
@@ -264,17 +263,6 @@ function withoutSeatInModules(
     const done = orOff(setGearSeat(next, seat, false), () => switchGearSchedule(next, null));
     next = done.script;
     lost.push({ module: 'gearSchedule', off: done.off, count: 1 });
-  }
-  if (heroes !== undefined) {
-    const rows = heroes.placed.flatMap((hero, at) => (hero.seat === seat ? [at] : []));
-    let off = false;
-    for (const row of rows.reverse()) {
-      if (off) break;
-      const done = orOff(deleteHero(next, row), () => switchHeroes(next, null));
-      next = done.script;
-      off = done.off;
-    }
-    if (rows.length > 0) lost.push({ module: 'heroes', off, count: rows.length });
   }
   if (deathDrops?.withheldSeats.includes(seat) === true) {
     const done = orOff(setWithheldSeat(next, seat, false), () => switchDeathDrops(next, null));

@@ -5,12 +5,10 @@ export const addons = {
   heading: 'Mechaniki rozgrywki',
   intro: 'Gotowe mechaniki, które mapa włącza i ustawia. Każda mechanika ma własny formularz po prawej.',
   listLabel: 'Mechaniki',
-  stateOn: 'włączone',
   stateOff: 'wyłączone',
   lockedState: 'zablokowane',
   siegeState: 'włączone · ataki: {count}',
   gearState: 'włączone · dostawy: {count}',
-  heroesState: 'włączone · postacie: {count}',
   dropsState: 'włączone · gracze: {count}',
   modeState: 'włączone · tryb mapy „{map}”',
   ownRulesState: 'włączone · własne zasady tej mapy',
@@ -24,14 +22,9 @@ export const addons = {
       name: 'Dostawy uzbrojenia w czasie',
       note: 'O ustalonych porach wybrani gracze dostają broń i zbroje albo lepszą broń za starą.',
     },
-    heroes: { name: 'Bohaterowie', note: 'Postacie z imieniem, które stoją na mapie od początku gry.' },
     deathDrops: {
       name: 'Bez łupów po poległych',
       note: 'Polegli wybranych graczy nic po sobie nie zostawiają.',
-    },
-    demobilizedStart: {
-      name: 'Start bez wojska',
-      note: 'Gracze sterowani przez komputer zaczynają z cywilami zamiast żołnierzy.',
     },
     mode: { name: 'Tryb tej mapy', note: 'Ta mapa jest trybem innej mapy: ta sama plansza, inne zasady.' },
   },
@@ -285,7 +278,7 @@ export const addons = {
     sections: { seats: 'Kto je dostaje', steps: 'Dostawy' },
     sectionNotes: {
       seats:
-        'Żołnierze tych graczy dostają każdą dostawę, także ci, którzy pojawią się później; postawieni bohaterowie zostają przy swoim.',
+        'Żołnierze tych graczy dostają każdą dostawę, także ci, którzy pojawią się później; żołnierz z poświatą bohatera zostaje przy swoim.',
       steps:
         'O porze dostawy każdy żołnierz dostaje jej przydziały i lepszą broń za starą; dostawy idą w kolejności czasu.',
     },
@@ -348,58 +341,6 @@ export const addons = {
       upgradeTo: 'dostawy uzbrojenia: co daje ulepszenie {n} dostawy {step}',
     },
   },
-  heroes: {
-    needsSeats: 'Bohater potrzebuje gracza, do którego należy. Dodaj go w etapie Gracze.',
-    sections: { placed: 'Postacie' },
-    sectionNotes: {
-      placed:
-        'Na początku gry każdy bohater pojawia się przy swoim punkcie i go broni; nikt nim nie kieruje, a dostawy uzbrojenia go omijają.',
-    },
-    heading: 'Bohater {n}',
-    named: 'Bohater {n}: {name}',
-    fields: {
-      seat: 'Gracz',
-      tribe: 'Plemię',
-      job: 'Zawód',
-      point: 'Punkt',
-      hitpoints: 'Zdrowie',
-      scalePct: 'Rozmiar',
-      hero: 'Wygląd bohatera',
-      name: 'Imię ({language})',
-      equipment: 'Wyposażenie',
-    },
-    units: { hitpoints: 'pkt', scalePct: '%' },
-    heroNote: 'Poświata w barwie gracza i potrzeby, które nie spadają.',
-    personHitpoints: 'Zwykła osoba ma {hitpoints} pkt zdrowia.',
-    emptied: 'Puste imię zniknie po wyjściu z pola; bohater zostanie bez imienia.',
-    tables: {
-      placed: {
-        add: 'Dodaj bohatera',
-        remove: 'Usuń bohatera',
-      },
-    },
-    refusals: {
-      full: 'Więcej się nie zmieści: najwyżej {max}.',
-      last: 'Mechanika potrzebuje co najmniej jednego bohatera. Żeby żadnego nie było, wyłącz mechanikę.',
-      fullGear: 'Bohater nosi już najwięcej przedmiotów, ile może: {max}.',
-    },
-    steps: {
-      on: 'bohaterowie: włączenie',
-      off: 'bohaterowie: wyłączenie',
-      addHero: 'bohaterowie: nowy bohater {n}',
-      deleteHero: 'bohaterowie: usunięcie bohatera {n}',
-      seat: 'bohaterowie: gracz bohatera {n}',
-      job: 'bohaterowie: zawód bohatera {n}',
-      tribe: 'bohaterowie: plemię bohatera {n}',
-      point: 'bohaterowie: punkt bohatera {n}',
-      hitpoints: 'bohaterowie: zdrowie bohatera {n}',
-      scalePct: 'bohaterowie: rozmiar bohatera {n}',
-      hero: 'bohaterowie: wygląd bohatera {n}',
-      addGood: 'bohaterowie: nowy towar bohatera {n}',
-      deleteGood: 'bohaterowie: usunięcie towaru bohatera {n}',
-      name: 'bohaterowie: imię bohatera {n}',
-    },
-  },
   deathDrops: {
     needsSeats: 'Mechanika potrzebuje co najmniej jednego gracza. Dodaj go w etapie Gracze.',
     sections: { seats: 'Kto nic nie zostawia' },
@@ -418,17 +359,6 @@ export const addons = {
       addSeat: 'bez łupów po poległych: polegli gracza {seat} nic nie zostawiają',
       deleteSeat: 'bez łupów po poległych: polegli gracza {seat} zostawiają łupy',
     },
-  },
-  demobilizedStart: {
-    sections: { seats: 'Kto zaczyna bez wojska' },
-    sectionNotes: {
-      seats:
-        'Na początku gry każdy żołnierz gracza, którego prowadzi komputer, zostaje cywilem, a jego broń trafia do magazynu; gracze ludzie zachowują żołnierzy.',
-    },
-    computerSeats: 'Na tej mapie komputer prowadzi: {seats}. Pokój gry może mu dać innych graczy.',
-    noComputer:
-      'Na tej mapie komputer nie prowadzi żadnego gracza; gracz, którego dostanie w pokoju gry, też zacznie bez wojska.',
-    steps: { on: 'start bez wojska: włączenie', off: 'start bez wojska: wyłączenie' },
   },
   mode: {
     pick: 'wybierz mapę',

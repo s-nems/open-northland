@@ -8,10 +8,9 @@ const ARCHER_JOB = 'soldier_bow_long';
 const ATTACK_TITLE = 9001;
 const STRONGER_TITLE = 9002;
 const STRONGER_DETAIL = 9003;
-const HERO_NAME = 9004;
 
-/** A compact siege map: one stronghold seat raiding two player seats from two camps, with gear steps,
- *  one hero and the flags the other modules take. Points lie on a 300 x 300 cell map. */
+/** A compact siege map: one stronghold seat raiding two player seats from two camps, with gear steps
+ *  and the seats whose fallen drop nothing. Points lie on a 300 x 300 cell map. */
 export const MODULES: MapModules = MapModules.parse({
   siege: {
     version: 1,
@@ -65,23 +64,5 @@ export const MODULES: MapModules = MapModules.parse({
       },
     ],
   },
-  heroes: {
-    version: 1,
-    placed: [
-      {
-        seat: STRONGHOLD_SEAT,
-        job: GUARD_JOB,
-        tribe: TRIBE,
-        x: 150,
-        y: 150,
-        hitpoints: 30000,
-        equipment: ['sword_long', 'armor_plate'],
-        nameStringId: HERO_NAME,
-        hero: true,
-        scalePct: 120,
-      },
-    ],
-  },
   deathDrops: { version: 1, withheldSeats: [STRONGHOLD_SEAT, 3, 4] },
-  demobilizedStart: { version: 1 },
 });

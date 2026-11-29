@@ -536,7 +536,6 @@ export const texts = {
     addons: {
       siege: 'Mechanics: Siege',
       gearSchedule: 'Mechanics: Gear deliveries over time',
-      heroes: 'Mechanics: Heroes',
     },
     page: 'Briefing "{label}"',
     map: 'Map',
@@ -556,7 +555,6 @@ export const texts = {
     shortName: 'Short player name',
     noticeTitle: 'Notice title',
     noticeDetail: 'Notice second line',
-    heroName: 'Hero name',
     pageTitle: 'Briefing title',
     pageText: 'Briefing text',
     mapName: 'Map name',

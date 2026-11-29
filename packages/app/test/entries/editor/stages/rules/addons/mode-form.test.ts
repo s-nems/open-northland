@@ -15,7 +15,7 @@ import {
   useAddonsPage,
 } from '../../../../../support/addons-tab.js';
 
-const MODE = 5;
+const MODE = 3;
 
 useAddonsPage();
 

@@ -92,9 +92,7 @@ export const check = {
     addon: {
       siege: 'Apri «Assedio»',
       gearSchedule: 'Apri «Forniture di armi nel tempo»',
-      heroes: 'Apri «Eroi»',
       deathDrops: 'Apri «Nessun bottino dai caduti»',
-      demobilizedStart: 'Apri «Inizio senza esercito»',
       mode: 'Apri «Modalità di questa mappa»',
     },
     plan: 'Mostra il piano del computer del giocatore {seat}',

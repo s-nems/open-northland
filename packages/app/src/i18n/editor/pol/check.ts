@@ -88,9 +88,7 @@ export const check = {
     addon: {
       siege: 'Otwórz „Oblężenie”',
       gearSchedule: 'Otwórz „Dostawy uzbrojenia w czasie”',
-      heroes: 'Otwórz „Bohaterów”',
       deathDrops: 'Otwórz „Bez łupów po poległych”',
-      demobilizedStart: 'Otwórz „Start bez wojska”',
       mode: 'Otwórz „Tryb tej mapy”',
     },
     plan: 'Pokaż plan komputera gracza {seat}',

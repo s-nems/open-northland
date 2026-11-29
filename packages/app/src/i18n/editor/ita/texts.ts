@@ -547,7 +547,6 @@ export const texts = {
     addons: {
       siege: 'Meccaniche: Assedio',
       gearSchedule: 'Meccaniche: Forniture di armi nel tempo',
-      heroes: 'Meccaniche: Eroi',
     },
     page: 'Briefing «{label}»',
     map: 'Mappa',
@@ -566,7 +565,6 @@ export const texts = {
     shortName: 'Nome breve del giocatore',
     noticeTitle: 'Titolo del messaggio',
     noticeDetail: 'Seconda riga del messaggio',
-    heroName: "Nome dell'eroe",
     pageTitle: 'Titolo del briefing',
     pageText: 'Testo del briefing',
     mapName: 'Nome della mappa',

@@ -29,11 +29,11 @@ function lowerSiege(siege: NonNullable<Modules['siege']>): NonNullable<MapModule
 }
 
 /**
- * A document's modules as the game runs them: each with this build's revision, every notice line and
- * hero name as the number of its text id. Undefined for a document without a module.
+ * A document's modules as the game runs them: each with this build's revision, every notice line as
+ * the number of its text id. Undefined for a document without a module.
  */
 export function lowerModules(modules: Modules): MapModules | undefined {
-  const { siege, gearSchedule, heroes, deathDrops, demobilizedStart } = modules;
+  const { siege, gearSchedule, deathDrops } = modules;
   const version = MAP_MODULE_REVISION;
   const lowered: MapModules = {
     ...(siege === undefined ? {} : { siege: lowerSiege(siege) }),
@@ -46,19 +46,7 @@ export function lowerModules(modules: Modules): MapModules | undefined {
             steps: gearSchedule.steps.map(({ notice: told, ...step }) => ({ ...step, ...notice(told) })),
           },
         }),
-    ...(heroes === undefined
-      ? {}
-      : {
-          heroes: {
-            version,
-            placed: heroes.placed.map(({ name, ...hero }) => ({
-              ...hero,
-              ...(name === undefined ? {} : { nameStringId: idNumber(name) }),
-            })),
-          },
-        }),
     ...(deathDrops === undefined ? {} : { deathDrops: { version, withheldSeats: deathDrops.withheldSeats } }),
-    ...(demobilizedStart === undefined ? {} : { demobilizedStart: { version } }),
   };
   return Object.keys(lowered).length === 0 ? undefined : lowered;
 }

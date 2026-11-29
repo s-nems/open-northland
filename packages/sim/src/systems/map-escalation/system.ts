@@ -8,10 +8,8 @@ import type { System, SystemContext } from '../context.js';
 import { isFighterJob } from '../readviews/index.js';
 import { noteLostCatapults, rememberCatapults, respawnCatapult } from './catapults.js';
 import { keepBuilders, keepPorters } from './crew.js';
-import { demobilizeTurn } from './demobilize.js';
 import { enlistAttackMan, focusTurn } from './focus.js';
 import { gearTurn } from './gear.js';
-import { placeHeroes } from './heroes.js';
 import { fortressHolds, keepStands, occupiedTargets, siegeJobs, spawnAtKeep } from './keep.js';
 import { landingsTurn, launchLandings, revealShips } from './landings.js';
 import { attackBeaten, attackEndsTick, guardCap, launchTick, refillMen } from './schedule.js';
@@ -22,8 +20,8 @@ import { keepTowerGarrison } from './towers.js';
 const END_CHECK_TICKS = TICKS_PER_SECOND;
 
 /**
- * The map's modules (`ctx.mapModules`), each run while it is present: the start's optional
- * demobilizing, the placed defenders, the siege and the gear steps. The siege sends scheduled attacks
+ * The map's modules (`ctx.mapModules`), each run while it is present: the siege and the gear steps.
+ * The siege sends scheduled attacks
  * from the stronghold against every occupied target seat, by land and by sea, and on each refill beat
  * keeps up the guard, catapults, crew and tower archers while the stronghold holds. Nothing spawns at
  * the stronghold while no finished keep stands.
@@ -31,8 +29,6 @@ const END_CHECK_TICKS = TICKS_PER_SECOND;
 export const mapEscalationSystem: System = (world, ctx) => {
   const modules = ctx.mapModules;
   if (modules === undefined) return;
-  if (modules.demobilizedStart !== undefined) demobilizeTurn(world, ctx);
-  if (modules.heroes !== undefined) placeHeroes(world, ctx, modules.heroes);
   if (modules.siege !== undefined) siegeTurn(world, ctx, modules.siege);
   if (modules.gearSchedule !== undefined) gearTurn(world, ctx, modules.gearSchedule);
 };

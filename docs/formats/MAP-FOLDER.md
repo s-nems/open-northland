@@ -34,7 +34,7 @@ The map's id comes from its folder name (accents folded, lower-cased, runs of ot
 | Source | Document |
 | --- | --- |
 | `map.dat`, with the `objects` edits of `opennorthland.json` applied | terrain |
-| the script, its `[StaticObjects]` placements and the `modules` of `opennorthland.json` | script |
+| the script, its `[StaticObjects]` placements and the `people` and `modules` of `opennorthland.json` | script |
 | `[misc_mapname]`, `[misc_music]`, `[misc_maptype]`, the folder's path, `mode` and `roomDefaults` | meta |
 | the string tables | strings: one record per text id, with every language that has it |
 | the pages a `PlayCutscene` names | briefing |
@@ -154,12 +154,39 @@ name. A reader accepts exactly its own `version`.
 | `author` | who made the map, as its author signs it (at most 64 characters); the map card credits it. The import stores it as the meta document's `author` |
 | `roomDefaults` | the room settings a lobby starts at when the map is chosen; the host may change them. `oreYield`: the ore richness factor, 2, 3 or 5 |
 | `objects` | edits to the landscape objects `map.dat` places, applied in order at import, before the terrain is converted: each names a half-cell node `hx`/`hy`, what it holds now (`from`) and what it gets (`to`), each `null` or `{ "type": <EditName>, "level": <level>, "owner": <player slot or null> }`. The terrain document holds the edited objects and no list of edits. A node holding anything but `from`, a node off the map, a `to` type the map does not already place, or a `map.dat` without landscape objects or their levels and owners refuses the map. For what a script cannot place, such as an owned wall post |
+| `people` | people placed after the script's own, at most 50, for what a `sethuman` line cannot carry (below) |
 | `modules` | rules the simulation runs over the map's script (below) |
 
 Every key but `version` is optional. Every string id the file names must exist in the map's string
 tables; every seat must be in the script's roster; every point must lie on the map. These are checked
 at import. Content names (jobs, tribes, buildings, goods, vehicles, by their slug in the game's data)
 are checked when the world is assembled, where the content is known.
+
+### People
+
+Each entry is one person the import adds to the script document after the units its script places,
+as an ordinary placed person the editor shows and edits like the others:
+
+```json
+{
+  "seat": 6, "tribe": "frank", "job": "soldier_sword_long", "hx": 250, "hy": 243,
+  "behaviour": 524321, "hitpoints": 30000, "scalePct": 120,
+  "equipment": { "armor": "armor_plate", "misc": ["amulet_strength", "amulet_defense"] },
+  "name": 90001
+}
+```
+
+`seat`, `tribe` and `job` (content slugs) and the half-cell node `hx`/`hy` are required; a building
+standing there moves him off it, as it does any placed person. `behaviour` is the mask a `sethuman`
+line carries ([MISSIONS.md](MISSIONS.md#human-behaviour-flags)), for example bit 5 for no orders, bit
+19 for the hero glow and bit 0 for needs that never change. `hitpoints` (1 to 1000000), `scalePct` (50
+to 200, absent for full size) and `equipment` (`armor`, `boots`, `tool` and up to four `misc` goods; a
+soldier's weapon is his job's) are the map format's own person fields. `name` is a string id: the
+import puts a named person alone in a new people group numbered past every people group the script
+names, since a people group's number is what a name is given by, so no line of the script reaches
+him. The entries do not depend on the `.inc` files: an edit of the script neither moves nor drops
+them. A node off the map, a seat the roster lacks, a slug the content lacks or a string the tables lack
+refuses the map at import.
 
 ### Modes in the menu
 
@@ -178,10 +205,8 @@ them. The exact fields and bounds are in `packages/data/src/map-modules/schema.t
 | Module | What it does |
 | --- | --- |
 | `siege` | A stronghold seat keeps a growing guard at its keep and sends attacks against every occupied target seat, both of the soldier trades in `jobMix` (another trade sends nobody): `attacks.launches` at fixed times, then `attacks.repeat`; each target names the raider seat that attacks it, the point its men march on and its sea landings. Optional parts: `landings` (ships), `catapults` (lost ones return), `builders`, `porters`, `towerGarrison` |
-| `gearSchedule` | At each step every soldier of the listed seats gets the step's goods and weapon upgrades, as does every soldier those seats create later |
-| `heroes` | Defenders placed once at match start, with hitpoints, equipment, a name from the string table and an optional drawn size |
+| `gearSchedule` | At each step every soldier of the listed seats gets the step's goods and weapon upgrades, as does every soldier those seats create later; a soldier with the hero glow (behaviour bit 19) keeps what he was placed with |
 | `deathDrops` | Fallen characters of the listed seats drop nothing |
-| `demobilizedStart` | Every soldier of a computer-run seat starts as a civilian |
 
 A notice (`{ "title": <string id>, "detail": <string id> }`) is shown centre-screen in the map's own
 words when its event happens.
@@ -190,9 +215,8 @@ The bounds cap what one beat may ask of the simulation (men per spawn, men per a
 pulse), since a map can come from anywhere. They do not cap how many men a long match gathers.
 
 The import stores the modules in the script document's `modules` with the same fields and bounds and
-three differences: no module carries a `version`, since the format's version covers them; a notice's
-`title` and `detail` are text ids (`t<n>` for string `n`); and a hero's `nameStringId` becomes `name`,
-a text id. A module whose only field is `version`, such as `demobilizedStart`, is stored as `{}`.
+two differences: no module carries a `version`, since the format's version covers them; and a
+notice's `title` and `detail` are text ids (`t<n>` for string `n`).
 
 ## Identity and delivery
 

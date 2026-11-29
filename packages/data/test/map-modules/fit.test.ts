@@ -17,21 +17,14 @@ const off = { x: 20, y: 0 };
 type Siege = NonNullable<MapModules['siege']>;
 
 /** The fixture modules moved onto the small map, their siege changed by `change`. */
-function fitted(change: (fit: Siege) => Siege = (fit) => fit, heroAt = onMap): MapModules {
+function fitted(change: (fit: Siege) => Siege = (fit) => fit): MapModules {
   const fit: Siege = {
     ...siege,
     stronghold: { ...siege.stronghold, ...onMap },
     attacks: { ...siege.attacks, targets: [{ ...target, ...onMap, landings: [landing] }] },
     ...(siege.porters === undefined ? {} : { porters: { ...siege.porters, ...onMap } }),
   };
-  const heroes = modules.heroes;
-  return {
-    ...modules,
-    siege: change(fit),
-    ...(heroes === undefined
-      ? {}
-      : { heroes: { ...heroes, placed: heroes.placed.map((h) => ({ ...h, ...heroAt })) } }),
-  };
+  return { ...modules, siege: change(fit) };
 }
 
 /** A map's sixteen seats, so every seat the fixture modules name is on it. */
@@ -45,14 +38,13 @@ const NAMES: MapModulesContentNames = {
     ...siege.jobMix.map((row) => row.job),
     ...(siege.towerGarrison?.slots.map((row) => row.job) ?? []),
   ),
-  tribes: nameSet(siege.tribe, ...(modules.heroes?.placed.map((hero) => hero.tribe) ?? [])),
+  tribes: nameSet(siege.tribe),
   buildings: nameSet(siege.stronghold.building),
   goods: nameSet(
     ...(modules.gearSchedule?.steps.flatMap((step) => [
       ...step.grants.flatMap((grant) => grant.goods),
       ...step.weaponUpgrades.flatMap((row) => [row.from, row.to]),
     ]) ?? []),
-    ...(modules.heroes?.placed.flatMap((hero) => hero.equipment) ?? []),
   ),
   vehicles: nameSet(siege.landings?.vehicle, siege.porters?.vehicle),
 };
@@ -81,7 +73,6 @@ describe('assertMapModulesFitMap', () => {
         ...fit,
         attacks: { ...fit.attacks, targets: [{ ...target, ...onMap, landings: [{ ...landing, ...off }] }] },
       })),
-      fitted(undefined, off),
       fitted((fit) => (fit.porters === undefined ? fit : { ...fit, porters: { ...fit.porters, ...off } })),
     ];
     for (const moved of offPoints) {

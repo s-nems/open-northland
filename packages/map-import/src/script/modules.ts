@@ -6,7 +6,7 @@ type Notice = { readonly title: TextId; readonly detail?: TextId };
 
 /**
  * The folder's modules as the document holds them: without their revisions, and naming each notice
- * line and hero name by text id. `texts` is called with every text id they name.
+ * line by text id. `texts` is called with every text id they name.
  */
 export function liftModules(modules: MapModules | undefined, texts: (id: TextId) => void): Modules {
   if (modules === undefined) return {};
@@ -24,7 +24,7 @@ export function liftModules(modules: MapModules | undefined, texts: (id: TextId)
             ...(value.detail === undefined ? {} : { detail: text(value.detail) }),
           },
         };
-  const { siege, gearSchedule, heroes, deathDrops, demobilizedStart } = modules;
+  const { siege, gearSchedule, deathDrops } = modules;
   return {
     ...(siege === undefined ? {} : { siege: liftSiege(siege, notice) }),
     ...(gearSchedule === undefined
@@ -35,18 +35,7 @@ export function liftModules(modules: MapModules | undefined, texts: (id: TextId)
             steps: gearSchedule.steps.map(({ notice: told, ...step }) => ({ ...step, ...notice(told) })),
           },
         }),
-    ...(heroes === undefined
-      ? {}
-      : {
-          heroes: {
-            placed: heroes.placed.map(({ nameStringId, ...hero }) => ({
-              ...hero,
-              ...(nameStringId === undefined ? {} : { name: text(nameStringId) }),
-            })),
-          },
-        }),
     ...(deathDrops === undefined ? {} : { deathDrops: { withheldSeats: deathDrops.withheldSeats } }),
-    ...(demobilizedStart === undefined ? {} : { demobilizedStart: {} }),
   };
 }
 

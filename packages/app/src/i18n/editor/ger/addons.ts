@@ -6,12 +6,10 @@ export const addons = {
   intro:
     'Fertige Mechaniken, die eine Karte einschaltet und einstellt. Jede Mechanik hat rechts ihr Formular.',
   listLabel: 'Mechaniken',
-  stateOn: 'an',
   stateOff: 'aus',
   lockedState: 'gesperrt',
   siegeState: 'an · Angriffe: {count}',
   gearState: 'an · Lieferungen: {count}',
-  heroesState: 'an · Figuren: {count}',
   dropsState: 'an · Spieler: {count}',
   modeState: 'an · Modus von „{map}“',
   ownRulesState: 'an · eigene Regeln dieser Karte',
@@ -26,14 +24,9 @@ export const addons = {
       name: 'Ausrüstungslieferungen',
       note: 'Zu festen Zeiten bekommen gewählte Spieler Waffen und Rüstungen oder bessere Waffen für alte.',
     },
-    heroes: { name: 'Helden', note: 'Figuren mit Namen, die vom Spielbeginn an auf der Karte stehen.' },
     deathDrops: {
       name: 'Keine Beute von Gefallenen',
       note: 'Gefallene der gewählten Spieler hinterlassen nichts.',
-    },
-    demobilizedStart: {
-      name: 'Start ohne Heer',
-      note: 'Vom Computer geführte Spieler beginnen mit Zivilisten statt Soldaten.',
     },
     mode: {
       name: 'Modus dieser Karte',
@@ -362,53 +355,6 @@ export const addons = {
       upgradeTo: 'Ausrüstungslieferungen: was Tausch {n} der Lieferung {step} gibt',
     },
   },
-  heroes: {
-    needsSeats: 'Ein Held braucht einen Spieler, dem er gehört. Füge einen im Arbeitsschritt Spieler hinzu.',
-    sections: { placed: 'Figuren' },
-    sectionNotes: {
-      placed:
-        'Zu Beginn der Partie erscheint jeder Held an seinem Punkt und hält ihn; niemand befehligt ihn, und Ausrüstungslieferungen lassen ihn aus.',
-    },
-    heading: 'Held {n}',
-    named: 'Held {n}: {name}',
-    fields: {
-      seat: 'Spieler',
-      tribe: 'Stamm',
-      job: 'Beruf',
-      point: 'Punkt',
-      hitpoints: 'Gesundheit',
-      scalePct: 'Größe',
-      hero: 'Aussehen eines Helden',
-      name: 'Name ({language})',
-      equipment: 'Ausrüstung',
-    },
-    units: { hitpoints: 'Punkte', scalePct: '%' },
-    heroNote: 'Das Leuchten in der Farbe des Spielers und Bedürfnisse, die nie sinken.',
-    personHitpoints: 'Ein gewöhnlicher Mensch hat {hitpoints} Punkte Gesundheit.',
-    emptied: 'Ein leerer Name verschwindet, wenn du das Feld verlässt; der Held bleibt ohne Namen.',
-    tables: { placed: { add: 'Held hinzufügen', remove: 'Held löschen' } },
-    refusals: {
-      full: 'Mehr passt hier nicht: höchstens {max}.',
-      last: 'Die Mechanik braucht mindestens einen Helden. Soll es keinen geben, schalte die Mechanik aus.',
-      fullGear: 'Der Held trägt schon so viele Gegenstände, wie er kann: {max}.',
-    },
-    steps: {
-      on: 'Helden: eingeschaltet',
-      off: 'Helden: ausgeschaltet',
-      addHero: 'Helden: neuer Held {n}',
-      deleteHero: 'Helden: Held {n} gelöscht',
-      seat: 'Helden: Spieler des Helden {n}',
-      job: 'Helden: Beruf des Helden {n}',
-      tribe: 'Helden: Stamm des Helden {n}',
-      point: 'Helden: Punkt des Helden {n}',
-      hitpoints: 'Helden: Gesundheit des Helden {n}',
-      scalePct: 'Helden: Größe des Helden {n}',
-      hero: 'Helden: Aussehen des Helden {n}',
-      addGood: 'Helden: neue Ware des Helden {n}',
-      deleteGood: 'Helden: Ware des Helden {n} herausgenommen',
-      name: 'Helden: Name des Helden {n}',
-    },
-  },
   deathDrops: {
     needsSeats: 'Die Mechanik braucht mindestens einen Spieler. Füge einen im Arbeitsschritt Spieler hinzu.',
     sections: { seats: 'Wer nichts zurücklässt' },
@@ -427,17 +373,6 @@ export const addons = {
       addSeat: 'Keine Beute von Gefallenen: Gefallene von Spieler {seat} lassen nichts zurück',
       deleteSeat: 'Keine Beute von Gefallenen: Gefallene von Spieler {seat} lassen wieder Beute zurück',
     },
-  },
-  demobilizedStart: {
-    sections: { seats: 'Wer ohne Heer beginnt' },
-    sectionNotes: {
-      seats:
-        'Zu Beginn der Partie wird jeder Soldat eines Spielers, den der Computer führt, zum Zivilisten, und seine Waffen gehen ins Lager; menschliche Spieler behalten ihre Soldaten.',
-    },
-    computerSeats: 'Auf dieser Karte führt der Computer: {seats}. Ein Raum kann ihm andere Spieler geben.',
-    noComputer:
-      'Auf dieser Karte führt der Computer keinen Spieler; ein Spieler, den ihm ein Raum gibt, beginnt ebenfalls ohne Heer.',
-    steps: { on: 'Start ohne Heer: eingeschaltet', off: 'Start ohne Heer: ausgeschaltet' },
   },
   mode: {
     pick: 'Karte wählen',

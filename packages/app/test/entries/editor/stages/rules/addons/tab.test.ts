@@ -41,9 +41,7 @@ describe('the Mechaniki tab', () => {
     expect(rows.map((row) => row.querySelector('b')?.textContent)).toEqual([
       'Oblężenie',
       'Dostawy uzbrojenia w czasie',
-      'Bohaterowie',
       'Bez łupów po poległych',
-      'Start bez wojska',
       'Tryb tej mapy',
     ]);
     expect(rows[0]?.querySelector('.editor-addons__state')?.textContent).toBe('zablokowane');
@@ -63,8 +61,6 @@ describe('the Mechaniki tab', () => {
     expect(rows().map((row) => row.getAttribute('aria-current'))).toEqual([
       'false',
       'true',
-      'false',
-      'false',
       'false',
       'false',
     ]);
@@ -210,7 +206,7 @@ describe('the Mechaniki tab', () => {
 
 describe('the Mechaniki tab of a sub-map', () => {
   /** „Bez łupów po poległych”, which switches on without players. */
-  const DROPS = 3;
+  const DROPS = 2;
 
   it("switches an add-on on and off in the sub-map's script, and lists no mode, which the main map holds", async () => {
     const { model, history, words } = await openAddons(rulesScript(), DROPS, undefined, SUB_MAP);

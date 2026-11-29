@@ -1,7 +1,8 @@
-import type { MapGearSchedule } from '@open-northland/data';
+import { type MapGearSchedule, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Equipment,
   ensureEquipment,
+  hasMissionBehaviour,
   mapEscalationProgress,
   Owner,
   Settler,
@@ -17,7 +18,6 @@ import { towerPostFor } from '../conflict/tower-post.js';
 import type { SystemContext } from '../context.js';
 import { isSoldierJob, mayChangeEquipment } from '../readviews/index.js';
 import { takeUpWeaponGoodInPlace } from '../settlers/atomics/effects/goods/weapon-class.js';
-import { isEscalationHero } from './heroes.js';
 
 type GearStep = MapGearSchedule['steps'][number];
 type WeaponUpgrade = GearStep['weaponUpgrades'][number];
@@ -76,14 +76,15 @@ function gearNewcomers(world: World, ctx: SystemContext, gear: MapGearSchedule, 
   });
 }
 
-/** A soldier of a gear seat other than a placed defender, who keeps what he was placed with. */
+/** A soldier of a gear seat other than one the map marks with the hero glow, who keeps what he was
+ *  placed with. */
 function isGearedSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
   const settler = world.tryGet(e, Settler);
   return (
     settler !== undefined &&
     isSoldierJob(ctx.content, settler.jobType) &&
     mayChangeEquipment(world, ctx.content, e) &&
-    !isEscalationHero(world, e)
+    !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.GLOWS)
   );
 }
 

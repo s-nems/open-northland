@@ -487,7 +487,6 @@ export const texts = {
     addons: {
       siege: '機制：圍城',
       gearSchedule: '機制：定時裝備補給',
-      heroes: '機制：英雄',
     },
     page: '簡報「{label}」',
     map: '地圖',
@@ -506,7 +505,6 @@ export const texts = {
     shortName: '玩家短名稱',
     noticeTitle: '通知標題',
     noticeDetail: '通知的第二行',
-    heroName: '英雄名字',
     pageTitle: '簡報標題',
     pageText: '簡報文字',
     mapName: '地圖名稱',

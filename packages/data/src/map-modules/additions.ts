@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { UINT32_MAX } from '../map-format/values.js';
+import { PLACED_SCALE_FULL_PCT, PlacedHitpoints, PlacedScalePct } from '../schema/actors/body.js';
+import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 import { MapModules } from './schema.js';
 
@@ -20,6 +23,10 @@ const MAX_MAP_POINT = 4096;
 /** The largest growth level or wall strength a `map.dat` stores for an object. */
 const MAX_OBJECT_LEVEL = 255;
 const MAX_OBJECT_NAME = 64;
+/** The most people one file may add. */
+const MAX_ADDED_PEOPLE = 50;
+/** The longest content slug a person names. */
+const MAX_SLUG = 64;
 /** The longest author credit a map may carry. */
 const MAX_AUTHOR = 64;
 /** Who made a map, as its author signs: a nickname or several joined by `&`. */
@@ -48,6 +55,44 @@ export const MapObjectEdit = z.strictObject({
   to: MapObject.nullable(),
 });
 export type MapObjectEdit = z.infer<typeof MapObjectEdit>;
+
+const slug = z.string().min(1).max(MAX_SLUG);
+
+/** What an added person holds from the start, goods by slug: a good per slot and up to the game's
+ *  carried goods in `misc`. A soldier's weapon is his job's class weapon, so no slot names it. */
+const MapAddedEquipment = z
+  .strictObject({
+    armor: slug.optional(),
+    boots: slug.optional(),
+    tool: slug.optional(),
+    misc: z.array(slug).min(1).max(EQUIP_MISC_PLACES).optional(),
+  })
+  .refine((equipment) => Object.values(equipment).some((held) => held !== undefined), 'holds nothing');
+
+/**
+ * A person the file places beside the ones the script places, after them, as the map's own placed
+ * people are: a `job` of `tribe` (content slugs) for `seat` at half-cell node (`hx`, `hy`), moved off a
+ * building standing there. `behaviour` is the mask a placed person carries (MISSIONS.md "Human
+ * behaviour flags"), `name` an id of the map's string table. Hit points and size are a grown person's
+ * own, as on a person the editor places; absent keeps his people's.
+ */
+export const MapAddedPerson = z.strictObject({
+  seat: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAP_PLAYER_SLOTS - 1),
+  tribe: slug,
+  job: slug,
+  hx: z.number().int().min(0).max(MAX_MAP_POINT),
+  hy: z.number().int().min(0).max(MAX_MAP_POINT),
+  behaviour: z.number().int().min(1).max(UINT32_MAX).optional(),
+  hitpoints: PlacedHitpoints.optional(),
+  scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
+  equipment: MapAddedEquipment.optional(),
+  name: stringId.optional(),
+});
+export type MapAddedPerson = z.infer<typeof MapAddedPerson>;
 
 /** A map that is another map played by other rules: the folder name of that map, and this mode's name
  *  and one-line description as ids in its own string table. Without `of` the map is the base of its
@@ -85,6 +130,8 @@ export const MapAdditionsFile = z.strictObject({
   roomDefaults: MapRoomDefaults.optional(),
   /** Edits to the landscape objects `map.dat` places, applied in order as the map is read. */
   objects: z.array(MapObjectEdit).min(1).max(MAX_OBJECT_EDITS).optional(),
+  /** People placed after the script's own, in this order. */
+  people: z.array(MapAddedPerson).min(1).max(MAX_ADDED_PEOPLE).optional(),
   /** The rules the simulation adds over the map's script. */
   modules: MapModules.optional(),
 });

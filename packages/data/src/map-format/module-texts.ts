@@ -7,9 +7,9 @@ export interface ModuleText {
   readonly id: TextId;
 }
 
-/** Every text the modules name: their notices' lines and their heroes' names. */
+/** Every text the modules name: their notices' lines. */
 export function moduleTexts(modules: ScriptDocument['modules']): ModuleText[] {
-  const { siege, gearSchedule, heroes } = modules;
+  const { siege, gearSchedule } = modules;
   const notice = (
     path: readonly (string | number)[],
     value: { readonly title: TextId; readonly detail?: TextId | undefined } | undefined,
@@ -28,9 +28,6 @@ export function moduleTexts(modules: ScriptDocument['modules']): ModuleText[] {
     ...notice(['siege', 'landings', 'notice'], siege?.landings?.notice),
     ...(gearSchedule?.steps ?? []).flatMap((step, at) =>
       notice(['gearSchedule', 'steps', at, 'notice'], step.notice),
-    ),
-    ...(heroes?.placed ?? []).flatMap((hero, at) =>
-      hero.name === undefined ? [] : [{ path: ['heroes', 'placed', at, 'name'], id: hero.name }],
     ),
   ];
 }

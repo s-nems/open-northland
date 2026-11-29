@@ -5,12 +5,10 @@ export const addons = {
   heading: 'Meccaniche di gioco',
   intro: 'Meccaniche pronte che la mappa attiva e imposta. Ogni meccanica ha il suo modulo a destra.',
   listLabel: 'Meccaniche',
-  stateOn: 'attiva',
   stateOff: 'disattivata',
   lockedState: 'bloccato',
   siegeState: 'attiva · attacchi: {count}',
   gearState: 'attiva · forniture: {count}',
-  heroesState: 'attiva · personaggi: {count}',
   dropsState: 'attiva · giocatori: {count}',
   modeState: 'attiva · modalità di «{map}»',
   ownRulesState: 'attiva · regole proprie di questa mappa',
@@ -24,17 +22,9 @@ export const addons = {
       name: 'Forniture di armi nel tempo',
       note: 'A orari stabiliti i giocatori scelti ricevono armi e armature, o armi migliori al posto delle vecchie.',
     },
-    heroes: {
-      name: 'Eroi',
-      note: "Personaggi con un nome che stanno sulla mappa dall'inizio della partita.",
-    },
     deathDrops: {
       name: 'Nessun bottino dai caduti',
       note: 'I caduti dei giocatori scelti non lasciano nulla.',
-    },
-    demobilizedStart: {
-      name: 'Inizio senza esercito',
-      note: 'I giocatori guidati dal computer iniziano con civili invece che con soldati.',
     },
     mode: {
       name: 'Modalità di questa mappa',
@@ -366,53 +356,6 @@ export const addons = {
       upgradeTo: 'forniture di armi: cosa dà il cambio {n} della fornitura {step}',
     },
   },
-  heroes: {
-    needsSeats: 'Un eroe richiede il giocatore a cui appartiene. Aggiungilo nella fase Giocatori.',
-    sections: { placed: 'Personaggi' },
-    sectionNotes: {
-      placed:
-        "All'inizio della partita ogni eroe compare al suo punto e lo difende; nessuno lo comanda, e le forniture di armi lo saltano.",
-    },
-    heading: 'Eroe {n}',
-    named: 'Eroe {n}: {name}',
-    fields: {
-      seat: 'Giocatore',
-      tribe: 'Tribù',
-      job: 'Professione',
-      point: 'Punto',
-      hitpoints: 'Salute',
-      scalePct: 'Dimensione',
-      hero: "Aspetto d'eroe",
-      name: 'Nome ({language})',
-      equipment: 'Equipaggiamento',
-    },
-    units: { hitpoints: 'punti', scalePct: '%' },
-    heroNote: 'Il bagliore nel colore del giocatore e bisogni che non calano mai.',
-    personHitpoints: 'Una persona comune ha {hitpoints} punti di salute.',
-    emptied: "Un nome vuoto sparisce quando lasci il campo; l'eroe resta senza nome.",
-    tables: { placed: { add: 'Aggiungi un eroe', remove: "Elimina l'eroe" } },
-    refusals: {
-      full: 'Qui non ci sta altro: al massimo {max}.',
-      last: 'La meccanica richiede almeno un eroe. Per non averne nessuno, disattiva la meccanica.',
-      fullGear: "L'eroe porta già tutti gli oggetti che può: {max}.",
-    },
-    steps: {
-      on: 'eroi: attivazione',
-      off: 'eroi: disattivazione',
-      addHero: 'eroi: nuovo eroe {n}',
-      deleteHero: "eroi: eliminazione dell'eroe {n}",
-      seat: "eroi: giocatore dell'eroe {n}",
-      job: "eroi: professione dell'eroe {n}",
-      tribe: "eroi: tribù dell'eroe {n}",
-      point: "eroi: punto dell'eroe {n}",
-      hitpoints: "eroi: salute dell'eroe {n}",
-      scalePct: "eroi: dimensione dell'eroe {n}",
-      hero: "eroi: aspetto dell'eroe {n}",
-      addGood: "eroi: nuova merce dell'eroe {n}",
-      deleteGood: "eroi: merce dell'eroe {n} tolta",
-      name: "eroi: nome dell'eroe {n}",
-    },
-  },
   deathDrops: {
     needsSeats: 'La meccanica richiede almeno un giocatore. Aggiungilo nella fase Giocatori.',
     sections: { seats: 'Chi non lascia nulla' },
@@ -431,17 +374,6 @@ export const addons = {
       addSeat: 'nessun bottino dai caduti: i caduti del giocatore {seat} non lasciano nulla',
       deleteSeat: 'nessun bottino dai caduti: i caduti del giocatore {seat} lasciano di nuovo bottino',
     },
-  },
-  demobilizedStart: {
-    sections: { seats: 'Chi inizia senza esercito' },
-    sectionNotes: {
-      seats:
-        "All'inizio della partita ogni soldato di un giocatore guidato dal computer diventa un civile e le sue armi vanno in magazzino; i giocatori umani tengono i loro soldati.",
-    },
-    computerSeats: 'Su questa mappa il computer guida: {seats}. Una stanza può affidargli altri giocatori.',
-    noComputer:
-      'Su questa mappa il computer non guida nessun giocatore; un giocatore che gli affida una stanza inizia anche lui senza esercito.',
-    steps: { on: 'inizio senza esercito: attivazione', off: 'inizio senza esercito: disattivazione' },
   },
   mode: {
     pick: 'scegli una mappa',

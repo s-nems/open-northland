@@ -52,16 +52,8 @@ describe('shape stage', () => {
     }
   });
 
-  it("refuses on a converted original what only the editor writes: a person's gear and body, a result of ours", () => {
+  it('refuses on a converted original a result of ours, which only the editor writes', () => {
     const original = originalMeta('maps/dolina');
-    const equipped = script({
-      units: [{ ...PERSON, equipment: { boots: 'shoes' }, hitpoints: 9999, scalePct: PLACED_SCALE_MAX_PCT }],
-    });
-    expect(refusalsOf(draft({ meta: original, script: equipped }))).toEqual([
-      'shape.editorOnly @ script units.0.equipment',
-      'shape.editorOnly @ script units.0.hitpoints',
-      'shape.editorOnly @ script units.0.scalePct',
-    ]);
     const actions = [
       { op: 'EquipHumans', people: 'untagged', good: 'mead' },
       { op: 'raw', tokens: ['EquipHumans', '1', 'mead'] },
@@ -74,14 +66,12 @@ describe('shape stage', () => {
     ]);
     // A sub-map of an original is checked as its main map is.
     const listed = { ...original, subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] };
-    const subMaps = {
-      s1: subMap('s1', { script: script({ units: [{ ...PERSON, equipment: { misc: ['mead'] } }] }, 's1') }),
-    };
+    const folders = [{ id: 'f1', rules: [rule('r1', [], actions.slice(0, 1))] }];
+    const subMaps = { s1: subMap('s1', { script: script({ folders }, 's1') }) };
     expect(refusalsOf(draft({ meta: listed, subMaps }))).toEqual([
-      'shape.editorOnly @ s1/script units.0.equipment',
+      'shape.editorOnly @ s1/script folders.0.rules.0.actions.0',
     ]);
-    // A map made in the editor holds both.
-    expect(refusalsOf(draft({ script: equipped }))).toEqual([]);
+    // A map made in the editor holds them.
     expect(refusalsOf(draft({ script: equipping }))).toEqual([]);
   });
 

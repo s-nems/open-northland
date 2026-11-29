@@ -7,17 +7,15 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import type { MapNames } from '../names.js';
 import type { ContentChoices, MapChoice } from './choices.js';
-import { createDemobilizedForm } from './demobilized-form.js';
 import { createDropsForm } from './drops-form.js';
 import type { AddonForm, FormMap, FormPoint } from './form.js';
 import { createGearForm } from './gear-form.js';
-import { createHeroesForm } from './heroes-form.js';
 import { createModeForm } from './mode-form.js';
 import { createSiegeForm } from './siege-form.js';
 import './addons.css';
 
 /** The add-ons a map switches on, in the order the tab lists them. */
-const ADDONS = ['siege', 'gearSchedule', 'heroes', 'deathDrops', 'demobilizedStart', 'mode'] as const;
+const ADDONS = ['siege', 'gearSchedule', 'deathDrops', 'mode'] as const;
 export type Addon = (typeof ADDONS)[number];
 /** The add-ons the editor shows but keeps as the map holds them: the siege's design is to change, and a
  *  siege written now would not fit it. */
@@ -76,9 +74,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   const makers: Readonly<Record<Addon, () => AddonForm>> = {
     siege: () => createSiegeForm(deps),
     gearSchedule: () => createGearForm(deps),
-    heroes: () => createHeroesForm(deps),
     deathDrops: () => createDropsForm(deps),
-    demobilizedStart: () => createDemobilizedForm(deps),
     mode: () => createModeForm(deps),
   };
   const forms = new Map<Addon, AddonForm>();
@@ -126,7 +122,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   }
   /** What the list says of an add-on: off, or on with the count of what it holds. */
   function stateOf(addon: Addon): string {
-    const { siege, gearSchedule, heroes, deathDrops, demobilizedStart } = scope.script.modules;
+    const { siege, gearSchedule, deathDrops } = scope.script.modules;
     switch (addon) {
       case 'siege':
         return siege === undefined
@@ -136,16 +132,10 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
         return gearSchedule === undefined
           ? words.stateOff
           : formatMessage(words.gearState, { count: gearSchedule.steps.length });
-      case 'heroes':
-        return heroes === undefined
-          ? words.stateOff
-          : formatMessage(words.heroesState, { count: heroes.placed.length });
       case 'deathDrops':
         return deathDrops === undefined
           ? words.stateOff
           : formatMessage(words.dropsState, { count: deathDrops.withheldSeats.length });
-      case 'demobilizedStart':
-        return demobilizedStart === undefined ? words.stateOff : words.stateOn;
       case 'mode': {
         const mode = model.meta.listing.mode;
         if (mode === undefined) return words.stateOff;

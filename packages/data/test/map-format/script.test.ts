@@ -130,7 +130,7 @@ const script = blank({
   },
   folders: [{ id: 'f1', rules: [rule] }],
   computer: [computerSeat(3), computerSeat(1)],
-  modules: { deathDrops: { withheldSeats: [3] }, demobilizedStart: {} },
+  modules: { deathDrops: { withheldSeats: [3] } },
   unparsed: [{ section: 'misc_startpositions', key: 'startposition', values: ['0', '64', '40'] }],
 });
 
@@ -201,16 +201,13 @@ describe('script document', () => {
     expect(accepts(unit('signpost', {}))).toBe(false);
   });
 
-  it("holds the IR's modules without versions, naming texts and heroes by text id", () => {
-    const hero = { seat: 1, job: 'soldier', tribe: 'viking', x: 10, y: 10, hitpoints: 500 };
+  it("holds the IR's modules without versions, naming texts by text id", () => {
     const gear = {
       seats: [1],
       steps: [{ atSeconds: 60, notice: { title: 't9' }, grants: [{ goods: ['sword'] }] }],
     };
-    const modules = { heroes: { placed: [{ ...hero, name: 't4' }] }, gearSchedule: gear };
-    expect(accepts(blank({ modules }))).toBe(true);
-    expect(accepts(blank({ modules: { demobilizedStart: { version: 1 } } }))).toBe(false);
-    expect(accepts(blank({ modules: { heroes: { placed: [{ ...hero, nameStringId: 4 }] } } }))).toBe(false);
+    expect(accepts(blank({ modules: { gearSchedule: gear } }))).toBe(true);
+    expect(accepts(blank({ modules: { deathDrops: { version: 1, withheldSeats: [1] } } }))).toBe(false);
     const numbered = { ...gear, steps: [{ ...gear.steps[0], notice: { title: 9 } }] };
     expect(accepts(blank({ modules: { gearSchedule: numbered } }))).toBe(false);
   });

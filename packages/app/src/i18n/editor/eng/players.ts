@@ -63,10 +63,6 @@ export const players = {
         'The mechanic “{name}” loses {count} targets in which this player attacks or is attacked.',
       ),
       gearSchedule: 'The mechanic “{name}” no longer delivers gear to this player.',
-      heroes: counted(
-        'The mechanic “{name}” loses {count} character of this player.',
-        'The mechanic “{name}” loses {count} characters of this player.',
-      ),
       deathDrops: 'The mechanic “{name}” no longer applies to this player.',
       off: 'The mechanic “{name}” switches off: without this player nobody is left in it.',
     },

@@ -99,9 +99,7 @@ export const check = {
     addon: {
       siege: '„Belagerung“ öffnen',
       gearSchedule: '„Ausrüstungslieferungen“ öffnen',
-      heroes: '„Helden“ öffnen',
       deathDrops: '„Keine Beute von Gefallenen“ öffnen',
-      demobilizedStart: '„Start ohne Heer“ öffnen',
       mode: '„Modus dieser Karte“ öffnen',
     },
     plan: 'Computerplan von Spieler {seat} zeigen',

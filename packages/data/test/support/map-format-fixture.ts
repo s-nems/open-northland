@@ -576,24 +576,7 @@ const mainScript = {
         },
       ],
     },
-    heroes: {
-      placed: [
-        {
-          seat: 0,
-          job: 'warden',
-          tribe: 'fjordfolk',
-          x: 6,
-          y: 4,
-          hitpoints: 500,
-          equipment: ['axe'],
-          name: 't25',
-          hero: true,
-          scalePct: 120,
-        },
-      ],
-    },
     deathDrops: { withheldSeats: [1] },
-    demobilizedStart: {},
   },
   unparsed: [
     { section: 'playerdata', key: 'player', values: ['17', '2', '1', '3'] },
@@ -621,7 +604,6 @@ const mainStrings = {
     t22: { pol: 'Atak!' },
     t23: { pol: 'Łodzie na horyzoncie.' },
     t24: { pol: 'Nowe topory.' },
-    t25: { pol: 'Ingrid' },
     t30: { pol: 'Zatoka Szronu', eng: 'Frost Bay' },
     t32: { pol: 'Ingrid' },
     t33: { pol: 'Płyniemy o świcie.', eng: 'We sail at dawn.' },

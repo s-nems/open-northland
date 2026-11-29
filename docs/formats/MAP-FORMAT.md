@@ -529,7 +529,8 @@ type Family =
   `attachedTo` names building units, `crews.vehicle` a vehicle unit, a family's ids person units.
   `experience.amount` is 1..2147483647.
 - `equipment` is what a person holds from the start, our addition: no `[StaticObjects]` verb writes it,
-  so the importer never does. `armor`, `boots` and `tool` hold one good each, `misc` up to the four
+  so the importer writes it only on a person an original folder's `opennorthland.json` adds
+  ([MAP-FOLDER.md](MAP-FOLDER.md#people)). `armor`, `boots` and `tool` hold one good each, `misc` up to the four
   carried goods (mead, potions, amulets) in their places' order. Each good fills the slot its equip
   class names, and the person's `job` must hold it from the start by the game's rule
   (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown man who is no hero
@@ -543,8 +544,8 @@ type Family =
   never changes it. `scalePct` (50..200, never 100, which is the absence) is how large he draws about
   his feet; it changes only his look and his picking box. Both are a grown person's: on a job of a
   baby or a child (`mayTakeOwnBody`, `packages/sim/src/systems/spawn/start-equipment.ts`) the map is
-  refused as `contentNames.unfitBody`, since growing up would carry them on. The bounds are those of
-  the `heroes` module's hero (`packages/data/src/schema/actors/body.ts`).
+  refused as `contentNames.unfitBody`, since growing up would carry them on. The bounds are shared with
+  the `people` of a folder's `opennorthland.json` (`packages/data/src/schema/actors/body.ts`).
 - **A seat's start** is its headquarters building unit when it has one (the first `building` unit of the
   seat, in `units` order, whose house record's building is the headquarters, building id `headquarters`
   in the IR), otherwise the seat's first unit in `units` order. The start position is that unit's node.
@@ -765,12 +766,11 @@ receives it.
 ### Modules
 
 `modules` is the "Mechaniki" tab of the Rules stage and lives in the script document as today. Its
-shape is `MapModules` of `packages/data/src/map-modules/schema.ts` with three changes: no per-module
-`version` (the format version covers them), every `MapNotice` `title` and `detail` is a `TextId`, and
-`MapHero.nameStringId` becomes `name: TextId`. Coordinates stay inline nodes and every bound stays
-the module schema's. A module whose only field was `version` (demobilized start) is stored as `{}`;
-as for every module, its presence switches it on. The `objects` edits of an original folder's `opennorthland.json` are applied to
-the terrain at import and do not exist in the format.
+shape is `MapModules` of `packages/data/src/map-modules/schema.ts` with two changes: no per-module
+`version` (the format version covers them), and every `MapNotice` `title` and `detail` is a `TextId`.
+Coordinates stay inline nodes and every bound stays the module schema's; a module's presence switches
+it on. The `objects` edits and the `people` of an original folder's `opennorthland.json` are applied
+at import, to the terrain and as person units, and neither exists in the format as a list.
 
 ## Meta document
 
@@ -1100,8 +1100,8 @@ The loader checks in this order and stops at the first stage that refuses:
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
    and value bounds; fish swarms inside the lattice; id prefixes; no repeated name in a name
    dictionary; `identity.id` equal to `header.map`. A map whose `origin.kind` is `original` holds no
-   person's `equipment`, `hitpoints` or `scalePct` and no result of our own such as `EquipHumans`,
-   typed or raw (`shape.editorOnly`): the converter writes none, and such a map skips the content stage.
+   result of our own such as `EquipHumans`, typed or raw (`shape.editorOnly`): the converter writes
+   none, and the content stage reads no rule line of such a map.
 5. **Identity**: uniqueness in each scope, page labels unique in their briefing document,
    asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
    seats unique.
@@ -1115,7 +1115,9 @@ The loader checks in this order and stops at the first stage that refuses:
    ("Places, groups, units"): a good in another slot than its own, or one his job may not hold, is
    refused as `contentNames.unfitEquipment`, a baby's or a child's own `hitpoints` or `scalePct` as
    `contentNames.unfitBody`, and an `EquipHumans` line's good that no slot takes as
-   `contentNames.notEquipment`.
+   `contentNames.notEquipment`. A converted original, whose other names its conversion turns into raw
+   lines, has only its persons' `equipment`, `hitpoints` and `scalePct` checked so, the fields its
+   import writes for the `people` of its folder's `opennorthland.json` ([MAP-FOLDER.md](MAP-FOLDER.md#people)).
 8. **Fit**: units and module points inside the lattice, every seat a module names among `seats`, as
    the world build asks of modules (`assertMapModulesFitMap`), and an editor page's text at most 4096
    paragraphs in each language, as many as a converted page holds blocks (`pageParagraphs`).
