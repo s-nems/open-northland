@@ -1,6 +1,6 @@
 import { buildSoundIndex } from '@open-northland/audio';
 import type { ContentSet, EquipCategory, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
-import { systems } from '@open-northland/sim';
+import { CHEST_KINDS, CHEST_LANDSCAPE_SLUG, systems } from '@open-northland/sim';
 import { compareLabels } from '../../../../../i18n/index.js';
 import { listedIn, mapCategory, mapItem } from '../../../../main-menu/map-select/model.js';
 import type { ContentNames } from '../content-names.js';
@@ -80,6 +80,8 @@ export interface ContentChoices {
   /** Every `[GfxHouse]` record at each of its levels, ordered by name. */
   readonly houses: readonly HouseChoice[];
   readonly landscapes: readonly LandscapeChoice[];
+  /** The `[GfxLandscape]` names of the closed chests, the wooden one first. */
+  readonly chests: readonly string[];
   /** The ids a group of the sound bank binds, in order. */
   readonly sounds: readonly SoundChoice[];
 }
@@ -222,6 +224,11 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
         return [{ slug: editName, name: editName, largest: Math.min(maxValency ?? ofType, ofType) }];
       }),
     ),
+    chests: CHEST_KINDS.flatMap((kind) => {
+      const type = content.landscape.find((row) => row.id === CHEST_LANDSCAPE_SLUG[kind])?.typeId;
+      const graphic = content.landscapeGfx.find((row) => row.logicType === type)?.editName;
+      return type === undefined || graphic === undefined ? [] : [graphic];
+    }),
     sounds: [...sounds]
       .sort(([a], [b]) => a - b)
       .map(([id, clips]) => ({ id, name: names.sound(id) ?? String(id), clips })),

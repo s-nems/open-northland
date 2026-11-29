@@ -45,7 +45,10 @@ export function createRecipePreview(
     scope.script = shown.script;
     scope.strings = shown.strings;
     scope.briefing = shown.briefing;
+    // A recipe may write into another map too, as the return from a sub-map; the preview reads the
+    // shown one.
     for (const swap of edit.edit.swaps) {
+      if (swap.document === 'meta' || swap.subMap !== shown.subMap) continue;
       if (swap.document === 'script') scope.script = swap.next;
       if (swap.document === 'briefing') scope.briefing = swap.next;
       if (swap.document === 'textRecords') scope.strings = withRecords(scope.strings, swap.records);

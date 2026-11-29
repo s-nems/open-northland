@@ -113,6 +113,14 @@ export {
   siegeTableState,
 } from './modules/siege-rows.js';
 export { type AttitudeChange, type AttitudeNames, attitudeChange } from './recipes/attitude.js';
+export {
+  CHEST_REACH,
+  type ChestNames,
+  type ChestReward,
+  chestReward,
+  EMPTY_CHEST,
+} from './recipes/chest.js';
+export { commitRecipe } from './recipes/commit.js';
 export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
 export { type FollowUp, type FollowUpNames, followUp } from './recipes/follow-up.js';
 export { type Meeting, type MeetingNames, meeting } from './recipes/meeting.js';
@@ -140,6 +148,7 @@ export {
   reinforcements,
 } from './recipes/reinforcements.js';
 export type { RevealedArea, Reward, Unlockable } from './recipes/rewards.js';
+export { type SubMapTrip, type SubMapTripNames, subMapTrip } from './recipes/sub-map.js';
 export {
   type PriceGood,
   type TributeNames,
@@ -160,8 +169,17 @@ export {
   type WavePace,
 } from './recipes/waves.js';
 export {
+  LIGHT_MOODS,
+  type LightMood,
+  type Sky,
+  type WeatherChange,
+  type WeatherNames,
+  weatherChange,
+} from './recipes/weather.js';
+export {
   type GroupChoice,
   heldPlace,
+  type LaidObject,
   madePlace,
   type PageChoice,
   type PlaceChoice,

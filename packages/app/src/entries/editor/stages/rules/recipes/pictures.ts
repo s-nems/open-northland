@@ -18,7 +18,10 @@ const PICTURES: Readonly<Record<RecipeId, readonly [keyof typeof GLYPH, keyof ty
   meeting: ['people', 'eye'],
   attitude: ['peace', 'swords'],
   village: ['house', 'banner'],
+  weather: ['map', 'eye'],
   passage: ['gate', 'road'],
+  subMap: ['map', 'go'],
+  chest: ['chest', 'star'],
 };
 
 /** A recipe's picture, drawn by the editor rather than painted: a strip of land

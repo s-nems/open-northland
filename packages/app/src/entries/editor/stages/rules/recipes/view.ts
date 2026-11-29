@@ -7,7 +7,7 @@ export const RECIPE_GROUPS = {
   story: ['opening', 'objective', 'victory', 'defeated', 'message', 'defeat'],
   army: ['reinforcements', 'joins', 'killed', 'waves'],
   diplomacy: ['tribute', 'meeting', 'attitude', 'village'],
-  map: ['passage'],
+  map: ['weather', 'passage', 'subMap', 'chest'],
 } as const;
 export type RecipeGroup = keyof typeof RECIPE_GROUPS;
 export type RecipeId = (typeof RECIPE_GROUPS)[RecipeGroup][number];

@@ -32,6 +32,7 @@ const CHOICES: ContentChoices = {
   tributeGoods: [],
   houses: [],
   landscapes: [],
+  chests: [],
   sounds: [],
 };
 /** The maps the fixture's game lists. */

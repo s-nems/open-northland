@@ -42,6 +42,7 @@ const CHOICES = {
     { slug: 'wood', name: 'Drewno' },
   ],
   tributeGoods: [{ slug: 'wood', name: 'Drewno', group: false }],
+  chests: ['chest wooden'],
 };
 
 const panel = () => {
@@ -137,11 +138,14 @@ describe('„Gotowe reguły”', () => {
       'Spotkanie plemienia',
       'Zmiana stosunku',
       'Wioska się przyłącza',
+      'Pogoda i światło',
       'Otwórz przejście',
+      'Do mapy podrzędnej i z powrotem',
+      'Skrzynia z własną nagrodą',
     ]);
     expect(cards.every((each) => each.querySelector('.editor-recipe__picture svg') !== null)).toBe(true);
     // A form says before any field that it writes its rules once and never opens on them again.
-    click(card('passage'));
+    click(card('weather'));
     const once = form()?.querySelector('.editor-recipe__once');
     expect(once?.compareDocumentPosition(form()?.querySelector('.editor-recipe__body') as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -550,6 +554,59 @@ describe('„Gotowe reguły”', () => {
         { op: 'SetVisible', rule: 'r2', flag: true },
       ],
     });
+  });
+
+  it('lay an empty chest where the author clicks, its rule waiting for no closed chest there, in one step', async () => {
+    const { model, map, history } = await openRulesStage(rulesScript(), CHOICES);
+    const before = documents(model);
+    click(card('chest'));
+    expect(missing()).toBe('Brakuje: skrzynia, co się stanie.');
+    click(buttonNamed('Wskaż skrzynię na mapie'));
+    // The fixture's nodes from x 3 on are water, where no chest stands.
+    map.click(4, 1);
+    expect(missing()).toBe('Brakuje: skrzynia, co się stanie.');
+    expect(panel().textContent).toContain('Skrzynia stoi tylko na lądzie.');
+    click(buttonNamed('Wskaż skrzynię na mapie'));
+    map.click(1, 1);
+    pickChoice('recipe.reward.kind', 'Towary do magazynów', panel());
+    pickChoice('recipe.reward.good', 'Złoto', panel());
+    expect(missing()).toBe('');
+    expect(panel().textContent).toContain('Nowa pusta skrzynia w 1, 1');
+    click(buttonNamed('Utwórz reguły'));
+    const area = model.main.script.places.at(-1);
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      require: 'none',
+      conditions: [{ op: 'ChestNearPos', area: area?.id }],
+      actions: [{ op: 'AddGoodsToAnyStock', player: 0, good: 'gold', amount: 20 }],
+    });
+    const { terrain } = model.main;
+    const node = terrain.width * 2 + 1;
+    expect(terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT]).toBe('chest wooden');
+    // The chest and the rule are one undo step.
+    history.undo();
+    expect(documents(model)).toBe(before);
+    expect(model.main.terrain.lanes.objectType[node]).toBe(NO_OBJECT);
+  });
+
+  it('write snow over the whole map for a time, and the rule that clears it after', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('weather'));
+    pickChoice('recipe.weather.light', 'noc', panel());
+    pickChoice('recipe.weather.lasts', 'na pewien czas', panel());
+    expect(missing()).toBe('');
+    expect(preview()).toHaveLength(2);
+    click(buttonNamed('Utwórz reguły'));
+    const [change, back] = model.main.script.folders.at(-1)?.rules ?? [];
+    expect(change?.actions.map((line) => line.op)).toEqual([
+      'SetWeather',
+      'SetVertexColor',
+      'ActivateMission',
+    ]);
+    expect(back).toMatchObject({ active: false, conditions: [{ op: 'TimeGone', seconds: 300 }] });
+    expect(model.main.script.places.slice(-2).map((place) => [place.kind, place.label])).toEqual([
+      ['square', 'Cała mapa'],
+      ['area', 'Cała mapa'],
+    ]);
   });
 
   it('keep the keyboard off the page body when a tab hides the pick it armed', async () => {

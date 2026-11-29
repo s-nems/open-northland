@@ -40,6 +40,7 @@ export const NO_CHOICES: ContentChoices = {
   tributeGoods: [],
   houses: [],
   landscapes: [],
+  chests: [],
   sounds: [],
 };
 /** The ground of the fixture's patterns: a meadow and water. */

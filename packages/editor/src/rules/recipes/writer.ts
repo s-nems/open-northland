@@ -81,7 +81,7 @@ export type GroupChoice =
  *  title and text in the map's language. */
 export type PageChoice = { readonly held: PageId } | { readonly title: string; readonly body: string };
 
-/** A rule a recipe writes: always every condition must hold; `goal` gives it that text in the mission
+/** A rule a recipe writes: every condition must hold, or none where `require` says so; `goal` gives it that text in the mission
  *  objectives, which show it from the start where it is on then and once a rule shows it otherwise, and
  *  `repeat` switches it on again after it fired, as „Powtarzaj” writes it. */
 export interface RecipeRule {
@@ -92,6 +92,7 @@ export interface RecipeRule {
   readonly actions: readonly ResultLine[];
   readonly repeat?: true;
   readonly goal?: TextId;
+  readonly require?: 'none';
 }
 
 /** What a recipe writes with: the map as the recipe has changed it so far, and the things it makes,
@@ -110,6 +111,8 @@ export interface RecipeWriter {
   tribute(label: string): TributeId | null;
   /** A tribute of the map the recipe's rules name, while the map holds it. */
   heldTribute(id: TributeId): TributeId | null;
+  /** A sub-map of the map the recipe's rules name, while the map holds it. */
+  heldSubMap(id: SubMapId): SubMapId | null;
   /** A rule of the map the recipe's rules name, while the map holds it and it `fits` what the recipe
    *  asks of it. */
   rule(id: RuleId, fits?: (rule: Rule) => boolean): RuleId | null;
@@ -117,18 +120,29 @@ export interface RecipeWriter {
   ruleIds(count: number): readonly RuleId[] | null;
 }
 
-/** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person, rule, tribute or page of
- *  the map it names that is gone (`gone`), a rule of the map that no longer fits its field (`unfit`), or no
+/** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person, rule, tribute, page or
+ *  sub-map of the map it names that is gone (`gone`), a rule of the map that no longer fits its field (`unfit`), or no
  *  rule to write (`empty`). */
 export type RecipeRefusal = ThingRefusal | 'gone' | 'unfit' | 'empty';
 
+/** A landscape object a recipe lays on the shown map with its rules: its node, its `[GfxLandscape]` name
+ *  and its level. */
+export interface LaidObject {
+  readonly hx: number;
+  readonly hy: number;
+  readonly name: string;
+  readonly level: number;
+}
+
 /** One recipe written: the edit of the script, the texts and the briefing it makes as one undo step,
- *  its folder and rules; or refused, naming why, every document as it was. */
+ *  its folder and rules, and the objects it lays on free nodes of the shown map in the same step; or
+ *  refused, naming why, every document as it was. */
 export interface RecipeEdit {
   readonly edit: DocumentEdit;
   readonly folder: FolderId | null;
   readonly rules: readonly RuleId[];
   readonly refused: RecipeRefusal | null;
+  readonly objects?: readonly LaidObject[];
 }
 
 /** A new place or group under `label`, or `label (2)`, `label (3)` where one of its kind has it. */
@@ -244,6 +258,10 @@ export function writeRecipe(
       if (refused !== null) return null;
       return script.tributes.some((each) => each.id === id) ? id : refuse('gone');
     },
+    heldSubMap(id) {
+      if (refused !== null) return null;
+      return map.subMaps.has(id) ? id : refuse('gone');
+    },
     rule(id, fits) {
       if (refused !== null) return null;
       const rule = script.folders.flatMap((folder) => folder.rules).find((each) => each.id === id);
@@ -325,13 +343,21 @@ function addTo(rules: readonly Rule[], spec: RecipeRule): Rule[] {
     label: clipText(spec.label, MAX_LABEL_CHARS),
     active: spec.active,
     visible: false,
-    require: 'all',
+    require: spec.require ?? 'all',
     conditions: [...spec.conditions],
     actions: [...spec.actions],
   };
   if (hasEmptyField(rule)) throw new Error(`rules: a recipe left a field of ${spec.label} empty`);
   return inserted(rules, rules.length, rule, MAX_LONG_LIST_ENTRIES);
 }
+
+/** A recipe of `name` in the main map or sub-map `subMap` refused for `why`, every document as it was. */
+export const refusedRecipe = (
+  map: MapContent,
+  subMap: SubMapId | null,
+  name: string,
+  why: RecipeRefusal,
+): RecipeEdit => unchanged(scopeOf(map, subMap), name, why);
 
 /** The recipe's edit of `scope` that changes nothing, refused for `why`. */
 function unchanged(scope: MapScopeModel, name: string, why: RecipeRefusal): RecipeEdit {
