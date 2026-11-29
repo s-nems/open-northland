@@ -1,0 +1,457 @@
+/* The sheet of „Odprawy”: a page of the game's mission book the author types into, set in the book's
+   own classes (`on-book__*`), with its toolbar. Sizes are design px of the HUD plane; the row margins
+   mirror the book's flow, where the book sets them on the paragraphs themselves. */
+.on-hud .editor-sheet {
+  --book-red: #7a2e1d;
+  --book-win: 348px;
+  --sheet-pad: 34px;
+  --sheet-gap: 16px;
+  --sheet-rail: 24px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 2px 0 18px;
+  padding-left: var(--sheet-rail);
+}
+.on-hud
+  :is(
+    .editor-sheet,
+    .editor-sheet__toolbar,
+    .editor-sheet__page,
+    .editor-sheet__caption,
+    .editor-sheet__cell,
+    .editor-sheet__who,
+    .editor-sheet__flourish,
+    .editor-sheet__stale,
+    .editor-sheet__handle,
+    .editor-sheet__figure,
+    .editor-sheet__waits,
+    .editor-sheet__voice,
+    .editor-sheet__chip,
+    .editor-sheet__play,
+    .editor-sheet__explain,
+    .editor-sheet__slots,
+    .editor-sheet__panel > .on-button
+  )[hidden] {
+  display: none;
+}
+
+/* ---------- the toolbar ---------- */
+.on-hud .editor-sheet__toolbar {
+  position: sticky;
+  top: -12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+  background: var(--deep);
+}
+.on-hud .editor-sheet__style {
+  min-height: var(--editor-min-target);
+  max-width: 190px;
+  padding: 2px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  color: #e6d9bd;
+  font: 600 13.5px var(--font-body);
+}
+.on-hud .editor-sheet__style:disabled {
+  opacity: 0.5;
+}
+.on-hud .editor-sheet__group {
+  display: inline-flex;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.on-hud .editor-sheet__tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--editor-min-target);
+  min-height: var(--editor-min-target);
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--wood-lo);
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  color: #e6d9bd;
+  font: 600 13px var(--font-body);
+}
+.on-hud .editor-sheet__tool:last-child {
+  border-right: 0;
+}
+.on-hud .editor-sheet__tool--wide {
+  padding: 0 10px 0 8px;
+}
+.on-hud .editor-sheet__tool[aria-pressed="true"] {
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  box-shadow: inset 0 1px 3px #0006;
+}
+.on-hud .editor-sheet__tool[aria-disabled="true"] {
+  opacity: 0.42;
+}
+/* The book's inks on a scrap of its vellum: its own, the red of its headings, its muted one. */
+.on-hud .editor-sheet__swatch {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #efe2c3;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px #0008;
+}
+.on-hud .editor-sheet__swatch[data-colour="red"] {
+  background: var(--book-red, #7a2e1d);
+}
+.on-hud .editor-sheet__swatch[data-colour="dimmed"] {
+  background: var(--ink-muted);
+}
+.on-hud .editor-sheet__note {
+  flex: 1 1 220px;
+  margin: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  opacity: 0.75;
+}
+.on-hud .editor-sheet__note[data-said="true"] {
+  color: var(--text-hi);
+  opacity: 1;
+}
+
+/* ---------- the page ---------- */
+.on-hud .editor-sheet__page {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: calc(var(--book-win) + 2 * var(--sheet-pad));
+  min-height: 430px;
+  padding: 34px var(--sheet-pad) 48px;
+  color: var(--ink);
+  cursor: text;
+}
+/* A leaf of vellum under each sheet: one, or two side by side with a second language. */
+.on-hud .editor-sheet__page::before,
+.on-hud .editor-sheet[data-layout="pair"] .editor-sheet__page::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--book-win) + 2 * var(--sheet-pad));
+  border: 1px solid #8d7549;
+  border-radius: 2px;
+  background:
+    var(--paper-grain), radial-gradient(ellipse at 50% 0%, var(--parchment-hi), transparent 60%),
+    linear-gradient(170deg, var(--parchment), var(--parchment-lo));
+  box-shadow: 0 6px 16px #0007;
+}
+.on-hud .editor-sheet[data-layout="pair"] .editor-sheet__page {
+  width: calc(2 * var(--book-win) + 4 * var(--sheet-pad) + var(--sheet-gap));
+}
+.on-hud .editor-sheet[data-layout="pair"] .editor-sheet__page::after {
+  left: auto;
+  right: 0;
+}
+.on-hud .editor-sheet__caption {
+  position: absolute;
+  top: 10px;
+  left: var(--sheet-pad);
+  margin: 0;
+  color: var(--ink-muted);
+  font: 700 10.5px var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.on-hud .editor-sheet__caption--pair {
+  left: calc(var(--book-win) + 3 * var(--sheet-pad) + var(--sheet-gap));
+}
+.on-hud .editor-sheet__rows {
+  font: 400 14px / 1.5 var(--font-body);
+}
+
+/* ---------- the rows, spaced as the book's flow spaces them ---------- */
+.on-hud .editor-sheet__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--book-win);
+  align-items: start;
+  margin: 0;
+}
+.on-hud .editor-sheet[data-layout="pair"] .editor-sheet__page[data-side="base"] .editor-sheet__row {
+  grid-template-columns: var(--book-win) var(--book-win);
+  column-gap: calc(2 * var(--sheet-pad) + var(--sheet-gap));
+}
+.on-hud .editor-sheet__row[data-look="para"] {
+  margin-bottom: 0.62em;
+}
+.on-hud .editor-sheet__row[data-look="speech"] {
+  margin-bottom: 0.7em;
+}
+.on-hud .editor-sheet__row[data-look="heading"] {
+  margin: 0.7em 0 0.35em;
+}
+.on-hud .editor-sheet__row[data-look="solemn"] {
+  margin: 32px 0 24px;
+}
+.on-hud .editor-sheet__row[data-look="signature"] {
+  margin-top: 0.8em;
+}
+.on-hud .editor-sheet__row[data-look="picture"] {
+  margin-bottom: 0.6em;
+}
+.on-hud .editor-sheet__row:is([data-look="voice"], [data-look="chip"]) {
+  margin: 0 0 4px;
+}
+.on-hud
+  .editor-sheet__row:is(
+    [data-look="para"],
+    [data-look="speech"],
+    [data-look="heading"],
+    [data-look="solemn"]
+  ):has(+ [data-space="tight"], + :is([data-look="voice"], [data-look="chip"]) + [data-space="tight"]) {
+  margin-bottom: 0;
+}
+.on-hud .editor-sheet__row[data-space="wide"] {
+  margin-top: 1.4em;
+}
+.on-hud .editor-sheet__row[data-look="solemn"][data-space="wide"] {
+  margin-top: 38px;
+}
+/* A picture the book sets as the portrait of the quote under it stands beside that quote. */
+.on-hud .editor-sheet__row[data-look="face"] {
+  z-index: 1;
+  width: 82px;
+  height: 68px;
+  margin-bottom: -68px;
+  grid-template-columns: 82px;
+}
+.on-hud .editor-sheet__row[data-selected="true"] {
+  background: #7a2e1d24;
+  box-shadow: 0 0 0 3px #7a2e1d24;
+}
+.on-hud .editor-sheet__row[data-drop="true"]::before,
+.on-hud .editor-sheet__rows[data-drop="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  height: 2px;
+  background: var(--book-red);
+}
+.on-hud .editor-sheet__rows[data-drop="true"]::after {
+  position: static;
+  display: block;
+  margin-top: 4px;
+}
+
+/* ---------- the words ---------- */
+.on-hud .editor-sheet .editor-sheet__cell {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+.on-hud .editor-sheet .editor-sheet__field {
+  min-height: 1.5em;
+  margin: 0;
+  outline: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  caret-color: var(--ink);
+  cursor: text;
+}
+.on-hud .editor-sheet .editor-sheet__field.on-book__title {
+  min-height: 1.15em;
+}
+.on-hud .editor-sheet .editor-sheet__field:empty::before {
+  content: attr(data-placeholder);
+  color: color-mix(in srgb, currentColor 42%, transparent);
+  pointer-events: none;
+}
+.on-hud .editor-sheet .editor-sheet__who {
+  min-height: 1.4em;
+}
+.on-hud .editor-sheet__link {
+  color: var(--book-red);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.on-hud .editor-sheet__flourish {
+  display: block;
+}
+/* The second sheet reads like the first; what it lacks shows the base words, greyed. */
+.on-hud .editor-sheet [data-side="beside"] .editor-sheet__field:empty::before {
+  color: color-mix(in srgb, var(--ink) 34%, transparent);
+  font-style: normal;
+}
+.on-hud .editor-sheet__stale {
+  position: absolute;
+  top: 0;
+  right: calc(-1 * var(--sheet-pad) + 6px);
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #7a2e1d;
+  color: #f6ead0;
+  font: 700 10px / 16px var(--font-body);
+}
+
+/* ---------- pictures, recordings, chips ---------- */
+.on-hud .editor-sheet__object {
+  position: relative;
+  min-width: 0;
+  border-radius: 3px;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  cursor: default;
+}
+.on-hud .editor-sheet[data-editable="true"] .editor-sheet__object:not(.editor-sheet__object--mirror):hover {
+  outline: 1px dashed #8d7549;
+}
+.on-hud .editor-sheet__object:not(.editor-sheet__object--mirror):is(:focus, :focus-within) {
+  outline: 2px solid var(--book-red);
+}
+.on-hud .editor-sheet .editor-sheet__figure {
+  margin: 0;
+}
+.on-hud .editor-sheet__object--mirror {
+  opacity: 0.8;
+}
+.on-hud .editor-sheet__waits {
+  display: block;
+  padding: 22px 12px;
+  border: 1px dashed #8d7549;
+  border-radius: 3px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+.on-hud .editor-sheet__voice,
+.on-hud .editor-sheet__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 1px 9px;
+  border: 1px solid #8d754988;
+  border-radius: 11px;
+  background: #fff3;
+  color: var(--ink-muted);
+  font: 500 12.5px / 1.5 var(--font-body);
+}
+.on-hud .editor-sheet__chip {
+  border-style: dashed;
+}
+.on-hud .editor-sheet__voice[data-empty="true"] {
+  font-style: italic;
+}
+.on-hud .editor-sheet__voicename {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-sheet__glyph,
+.on-hud .editor-sheet__play {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.on-hud .editor-sheet__play {
+  border-radius: 50%;
+  background: var(--book-red);
+  color: #f6ead0;
+}
+.on-hud .editor-sheet :is(.editor-sheet__glyph, .editor-sheet__play) .on-glyph {
+  width: 13px;
+  height: 13px;
+}
+/* What the keyboard's object offers, under it: its file, or what a chip does and how to get it. */
+.on-hud .editor-sheet__panel {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 8px);
+  left: 0;
+  display: none;
+  gap: 8px;
+  justify-items: start;
+  box-sizing: border-box;
+  width: var(--book-win);
+  padding: 10px 12px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--deep);
+  box-shadow: 0 8px 18px #000a;
+  color: var(--text);
+  font: 13px / 1.4 var(--font-body);
+  cursor: default;
+}
+.on-hud .editor-sheet__object:is(:focus, :focus-within, [data-pending="true"]) > .editor-sheet__panel {
+  display: grid;
+}
+.on-hud .editor-sheet__explain,
+.on-hud .editor-sheet__hint {
+  margin: 0;
+}
+.on-hud .editor-sheet__hint {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.on-hud .editor-sheet__slots {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.on-hud .editor-sheet__slot {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.on-hud .editor-sheet__slot .editor-files__slotbox {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- the grip in the margin ---------- */
+.on-hud .editor-sheet__handle {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--bronze-hi);
+  opacity: 0.55;
+  cursor: grab;
+}
+.on-hud .editor-sheet__handle:hover {
+  background: #fff1;
+  opacity: 1;
+}
+
+/* The caret marks the field the keyboard is in, and a frame the object: neither takes the editor's ring. */
+.on-hud.editor .editor-sheet .editor-sheet__field:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.on-hud.editor .editor-sheet .editor-sheet__object:focus-visible {
+  outline: 2px solid var(--book-red);
+  box-shadow: none;
+}

@@ -50,14 +50,26 @@ export interface FlowContext {
   readonly views: ViewSlot[];
 }
 
+/** The size the book draws `picture` at, in design px, and whether it draws it as a portrait. */
+export function figureBox(picture: Pick<HypertextPicture, 'width' | 'height'>): {
+  readonly w: number;
+  readonly h: number;
+  readonly portrait: boolean;
+} {
+  const scale = Math.min(FIGURE.w / picture.width, FIGURE.h / picture.height, MAX_UPSCALE);
+  return {
+    w: Math.round(picture.width * scale),
+    h: Math.round(picture.height * scale),
+    portrait: picture.width <= PORTRAIT_MAX_W,
+  };
+}
+
 function figure(picture: HypertextPicture, url: string | null): string {
   if (url === null) return '';
-  const scale = Math.min(FIGURE.w / picture.width, FIGURE.h / picture.height, MAX_UPSCALE);
-  const w = Math.round(picture.width * scale);
-  const h = Math.round(picture.height * scale);
+  const { w, h, portrait } = figureBox(picture);
   const img = (className: string): string =>
     `<img class="${className}" src="${escapeHtml(url)}" width="${w}" height="${h}" alt="">`;
-  if (picture.width <= PORTRAIT_MAX_W) {
+  if (portrait) {
     return `<figure class="on-book__fig on-book__fig--portrait">${img('on-book__img on-book__img--portrait')}</figure>`;
   }
   return `<figure class="on-book__fig"><span class="on-book__plate">${img('on-book__img')}</span></figure>`;
@@ -94,17 +106,20 @@ function views(icons: readonly HypertextUserIcon[], ctx: FlowContext): string {
 /** The class that keeps the author's empty lines before a segment. */
 const spaceClass = (s: BookSegment): string => (s.space === undefined ? '' : ` on-book__space--${s.space}`);
 
-function paragraph(s: Extract<BookSegment, { kind: 'para' }>, first: boolean): string {
-  const text = escapeHtml(s.text).replace(/\n/g, '<br>');
-  const classes = ['on-book__p'];
-  if (
-    first &&
+/** Whether paragraph `s`, the first narration of its page, opens with the drop capital. */
+export function opensWithInitial(s: Extract<BookSegment, { kind: 'para' }>): boolean {
+  return (
     s.link === null &&
     (s.align === 'left' || s.align === 'justify') &&
     NARRATIVE_OPENING.test(s.text) &&
     s.text.length >= DROP_CAP_MIN_CHARS
-  )
-    classes.push('on-book__p--first');
+  );
+}
+
+function paragraph(s: Extract<BookSegment, { kind: 'para' }>, first: boolean): string {
+  const text = escapeHtml(s.text).replace(/\n/g, '<br>');
+  const classes = ['on-book__p'];
+  if (first && opensWithInitial(s)) classes.push('on-book__p--first');
   // The book justifies all prose, so only a centred or right-aligned line carries its own class.
   if (s.align === 'center' || s.align === 'right') classes.push(`on-book__p--${s.align}`);
   if (s.tone !== null) classes.push(`on-book__p--${s.tone}`);

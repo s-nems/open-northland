@@ -1,12 +1,9 @@
-import { isLanguage, type Language } from '@open-northland/data';
+import type { HypertextColor, Language } from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
-  convertedPictureAsset,
-  editorPageClips,
   isPictureAsset,
   type Page,
-  type PageSources,
   type RuleId,
   type SubMapId,
   type TextId,
@@ -19,22 +16,23 @@ import {
   type BlockAt,
   deletePage,
   hasMadeUpLabel,
+  joinParagraph,
   type MapTextEntry,
   type MapTexts,
-  moveBlock,
-  removeBlock,
+  moveRowTo,
+  removeRows,
   renamePage,
-  setBlankLines,
-  setBlockAlign,
-  setBlockColor,
   setBlockPicture,
-  setBlockStyle,
   setBlockVoice,
   setConvertedText,
+  setGapBefore,
+  setTextLook,
   startPageTranslation,
+  swapRows,
   type TextEdit,
+  type TextLook,
+  writeParagraphs,
 } from '@open-northland/editor/texts';
-import { voiceRecordings } from '../../../../../content/map-source/briefing-voices.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { hasWords, searchWords } from '../../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -47,21 +45,9 @@ import type { PageFiles } from '../files/panel.js';
 import type { PageFileUse, PageSlotPlace } from '../files/session.js';
 import { placeText } from '../row-words.js';
 import type { StaleMarks } from '../stale.js';
-import type { BlockListEvents } from './block-list.js';
-import {
-  type BlockTarget,
-  fileBlockAt,
-  type PageBlocks,
-  PENDING_KEY,
-  type PendingBlock,
-  pageBlocks,
-  slotPlace,
-} from './block-rows.js';
-import { createPageBook, type PageBookView } from './book.js';
-import { bookBlock, pageBookView, segmentBlock, type TypedText } from './book-view.js';
 import { type PageChange, pageChange, seenPages } from './changes.js';
 import { openPageDeleteDialog } from './delete-dialog.js';
-import { createPageEditor, type PageEditorView } from './editor.js';
+import { createPageEditor, type PageEditorEvents, type PageEditorView } from './editor.js';
 import { createPageList, type PageListRow } from './list.js';
 import {
   type PagePlace,
@@ -72,7 +58,24 @@ import {
   pageTextIds,
   pageUses,
 } from './rows.js';
+import type { SheetSide } from './sheet.js';
+import {
+  fileBlockAt,
+  type PageSheet,
+  PENDING_KEY,
+  type PendingObject,
+  pageSheet,
+  type RowTarget,
+  slotPlace,
+} from './sheet-rows.js';
 import './pages.css';
+import './sheet.css';
+
+/** The list stands beside the open page from this width of the tab on, in design px; narrower, a
+ *  sheet would not fit beside it. */
+const NARROW_TAB_WIDTH = 760;
+/** Paragraphs part where a text holds a line with no words. */
+const EMPTY_LINES = /\n\s*\n/u;
 
 /** Where a rule shows a page: the line of its list. */
 export interface RuleLineAt {
@@ -142,13 +145,10 @@ export interface PagesTab {
   dispose(): void;
 }
 
-/** How long after a keystroke the book shows a text as typed, in ms; an editor design value. */
-const TYPING_PREVIEW_MS = 250;
-
 /**
  * The tab „Odprawy”: the pages of the main map and then of each sub-map in a list, the open one beside
- * it as a list of its blocks with its preview in the game's mission book. Every edit is one undo step
- * through the texts model; the tab follows the documents the model holds, an undo included.
+ * it as a sheet of the game's mission book the author types into. Every edit is one undo step through
+ * the texts model; the tab follows the documents the model holds, an undo included.
  */
 export function createPagesTab(deps: PagesTabDeps): PagesTab {
   const { words, model, texts, names } = deps;
@@ -169,26 +169,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     params: Readonly<Record<string, number>> = {},
   ): string => formatMessage(pluralForm(count, forms, deps.localeTag), { ...params, count });
 
-  /** Per briefing read, the clips its editor pages speak and the recording each clip plays. */
-  const voicing = new WeakMap<
-    BriefingDocument,
-    { readonly clips: PageSources['clips']; readonly recordings: ReadonlyMap<string, AssetId> }
-  >();
-  const voicingOf = (briefing: BriefingDocument) => {
-    let known = voicing.get(briefing);
-    if (known === undefined) {
-      known = { clips: editorPageClips(briefing), recordings: voiceRecordings(briefing) };
-      voicing.set(briefing, known);
-    }
-    return known;
-  };
-
   /** The open page's key; the first page's when it is gone. */
   let selected: string | null = null;
-  /** The language the preview reads, a view choice of the session. */
-  let previewLanguage: Language | null = null;
-  /** The bar's second language the preview last turned to: a new one turns the book to it. */
-  let previewFor: Language | null = null;
   let rows: readonly PageRow[] = [];
   let dialog: EditorDialog | null = null;
   /** What the list's search reads, a view choice of the session. */
@@ -197,27 +179,19 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   let left: HTMLElement | null = null;
   /** The documents a later undo or redo is told against. */
   let seen = seenPages(model);
-  /** The open page's blocks as last drawn. */
-  let blocks: PageBlocks | null = null;
-  /** A picture or a recording a „+” added, waiting for its file; `uploading` names the slot a file
-   *  converts for, its language or null for the picture. */
-  let pending: (PendingBlock & { readonly uploading?: { readonly language: Language | null } }) | null = null;
-  /** The block the keyboard was last in, which the preview button keeps in view. */
-  let lastBlock: string | null = null;
-  let typed: TypedText | null = null;
-  /** The page the book shows, as last drawn. */
-  let shownBook: PageBookView | null = null;
-  let typingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The open page's sheet as last drawn. */
+  let sheet: PageSheet | null = null;
+  /** A picture or a recording the toolbar added, waiting for its file; `uploading` names the slot a
+   *  file converts for, its language or null for the picture. */
+  let pending: (PendingObject & { readonly uploading?: { readonly language: Language | null } }) | null =
+    null;
   /** The pages the list's search found when its words last changed; null while it reads nothing. */
   let found: ReadonlySet<string> | null = null;
-  /** The preview stands beside the form in place of the page list, a view choice of the session. */
-  let besidePreview = false;
 
   const root = element('div', 'editor-pages');
   const list = createPageList(own, {
     pick(key) {
       selected = key;
-      lastBlock = null;
       show();
     },
     add,
@@ -237,187 +211,195 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     },
   });
   const detail = element('div', 'editor-pages__detail');
-  const page = element('article', 'editor-pages__page');
   const editor = createPageEditor(words.texts, names, deps.files.context, {
     rename,
     delete: remove,
-    preview() {
-      besidePreview = !besidePreview;
-      placePreview();
-      // The form stays at the block the author was in.
-      if (lastBlock !== null) editor.blocks.reveal(lastBlock);
-      editor.focusPreview();
-    },
-    blocks: blockEvents(),
-    openUse(rule, link) {
+    sheet: sheetEvents(),
+    toolbar: toolbarEvents(),
+    startTranslation(language, from) {
       const row = current();
-      const use = row?.uses.find((each) => each.rule === rule);
-      if (row === undefined || use === undefined) return;
-      if (row.subMap !== deps.scope.subMap) {
-        deps.openRuleIn(row.subMap, use.rule);
-        return;
-      }
-      left = link;
-      const trail = formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) });
-      deps.openRule(use.rule, { list: use.list, index: use.index }, trail);
+      if (row === undefined) return;
+      if (!commit(startPageTranslation(model, row.subMap, row.id, language, from, names[language]))) return;
+      if (!focusCell(language, 0)) list.focusCurrent();
     },
+    openUse,
   });
-  const book = createPageBook(
-    own,
-    (language) => {
-      previewLanguage = language;
-      show();
-    },
-    { media: deps.files.media, pictureUrl },
-    focusSegment,
-  );
-  // The book stays in view beside a long form only as far as the form goes, never over the rules.
-  const sides = element('div', 'editor-pages__sides');
-  sides.append(editor.element, book.element);
-  page.append(sides, editor.usedBy);
-  const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => placePreview());
-  sized?.observe(root);
+  const page = editor.element;
   const empty = element('div', 'editor-pages__empty');
   detail.append(page, empty);
   root.append(list.element, detail);
+  // A tab too narrow for the list beside a sheet stands the list over the open page.
+  const sized =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => {
+          root.dataset.narrow = String(root.clientWidth < NARROW_TAB_WIDTH);
+        });
+  sized?.observe(root);
 
   const current = (): PageRow | undefined => rows.find((row) => row.key === selected);
-  /** Says where the preview stands, and offers the book-beside button while the window is too narrow for the
-   *  list, the form and the book side by side. */
-  function placePreview(): void {
-    root.dataset.preview = besidePreview ? 'beside' : 'under';
-    const under = book.element.offsetTop > editor.element.offsetTop;
-    editor.offerPreview(besidePreview || under, besidePreview);
-  }
-  /** Esc in a field that holds nothing typed: the keyboard goes to the page's row, or to the
-   *  book-beside button while the list is away. */
-  function leaveField(): void {
-    if (besidePreview) editor.focusPreview();
-    else list.focusCurrent();
-  }
-  /** Where the preview shows a page's picture file from: the session's bytes of the picture the map
-   *  lists of the type the file names, else nowhere. */
-  function pictureUrl(file: string): string | null {
-    const { id, type } = convertedPictureAsset(file);
-    const listed = model.meta.assets.find((asset) => asset.id === id);
-    const shown = listed !== undefined && isPictureAsset(listed) && listed.type === type;
-    return shown ? deps.files.media.url(id) : null;
+
+  function openUse(rule: string, link: HTMLElement): void {
+    const row = current();
+    const use = row?.uses.find((each) => each.rule === rule);
+    if (row === undefined || use === undefined) return;
+    if (row.subMap !== deps.scope.subMap) {
+      deps.openRuleIn(row.subMap, use.rule);
+      return;
+    }
+    left = link;
+    const trail = formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) });
+    deps.openRule(use.rule, { list: use.list, index: use.index }, trail);
   }
 
   /** The block at `at` of the open page, read in the language its blocks are. */
   function blockAt(at: number): BlockAt | null {
     const row = current();
-    const lead = blocks?.lead ?? null;
+    const lead = sheet?.lead ?? null;
     return row === undefined || lead === null ? null : { subMap: row.subMap, page: row.id, at, lead };
   }
-  /** The target of block row `key` of the open page. */
-  const targetOf = (key: string): BlockTarget | undefined => blocks?.targets.get(key);
+  /** The target of row `key` of the open page. */
+  const targetOf = (key: string): RowTarget | undefined => sheet?.targets.get(key);
+  /** The block of row `key`; null for a row that holds none of the page's lead language. */
+  function whereOf(key: string): BlockAt | null {
+    const target = targetOf(key);
+    return target === undefined || target.at === null ? null : blockAt(target.at);
+  }
   /** The key of the row of the open page whose target `is` picks; null for none. */
-  function keyWhere(is: (target: BlockTarget) => boolean): string | null {
-    for (const [key, target] of blocks?.targets ?? []) if (is(target)) return key;
+  function keyWhere(is: (target: RowTarget) => boolean): string | null {
+    for (const [key, target] of sheet?.targets ?? []) if (is(target)) return key;
     return null;
   }
-  const isPending = (target: BlockTarget): boolean => target.kind === 'file' && target.adds;
+  const isPending = (target: RowTarget): boolean => target.kind === 'file' && target.adds;
   const keyAt = (at: number): string | null => keyWhere((target) => target.at === at && !isPending(target));
-  /** What page `row`'s editor blocks render from, as the game reads them. */
-  function sourcesOf(row: PageRow): PageSources {
-    const scope = scopeOf(model, row.subMap);
-    return { strings: scope.strings, assets: model.meta.assets, clips: voicingOf(scope.briefing).clips };
+  /** The kinds of the open page's blocks in the language they are read in. */
+  function kinds(): readonly string[] {
+    const held = current()?.page;
+    const lead = sheet?.lead ?? null;
+    if (held === undefined) return [];
+    return ('layout' in held ? held.layout : lead === null ? [] : (held.converted[lead] ?? [])).map(
+      (block) => block.kind,
+    );
   }
   function commit(edit: TextEdit | null): boolean {
     if (edit === null) return false;
     deps.commit(edit);
     return true;
   }
+  /** Puts the caret in the row of block `at`, or the keyboard on its object. */
+  function land(at: number, caret: number | 'end' = 'end'): boolean {
+    const key = keyAt(at);
+    return key !== null && editor.sheet.focus(key, 'base', caret);
+  }
+  /** The language a side of the open page's sheet reads. */
+  const languageOf = (side: SheetSide): Language | null =>
+    (side === 'base' ? sheet?.view.languages.base : sheet?.view.languages.beside) ?? null;
 
-  function blockEvents(): BlockListEvents {
-    const at = (key: string): BlockAt | null => {
-      const target = targetOf(key);
-      return target === undefined || target.at === null ? null : blockAt(target.at);
-    };
-    /** Where a slot of block row `key` uploads into. */
+  function sheetEvents(): PageEditorEvents['sheet'] {
+    /** Where a slot of row `key` uploads into. */
     const placeOf = (key: string, language: Language | null): PageSlotPlace | null => {
       const row = current();
       const target = targetOf(key);
-      const lead = blocks?.lead ?? null;
+      const lead = sheet?.lead ?? null;
       if (row === undefined || target?.kind !== 'file' || lead === null) return null;
       return slotPlace(row, lead, target.at, target.adds, language);
     };
+    /** A new empty paragraph before block `at`, the caret in it. */
+    const addAt = (at: number): void => {
+      const where = blockAt(at);
+      if (where === null) return;
+      if (commit(addBlock(model, where, 'body'))) land(at);
+      else deps.toast(words.shell.noFreeId);
+    };
     return {
-      add(place, kind) {
-        const where = blockAt(place);
-        const row = current();
-        if (where === null || row === undefined) return;
-        if (kind === 'picture' || kind === 'voice') {
-          pending = { page: row.key, at: place, kind };
-          show();
-          editor.blocks.focusSlot(PENDING_KEY, kind === 'picture' ? null : (blocks?.lead ?? null), 'near');
+      write(key, side, value, gone) {
+        const language = languageOf(side);
+        const where = whereOf(key);
+        const held = sheet?.view.rows.find((each) => each.key === key);
+        if (language === null || held === undefined) return;
+        const parts = value
+          .split(EMPTY_LINES)
+          .map((part) => part.trim())
+          .filter((part) => part !== '');
+        if (side === 'beside' || where === null) {
+          writeText(key, language, parts.join('\n'));
           return;
         }
-        if (!commit(addBlock(model, where, kind))) {
+        // A paragraph left without words takes no room in the book, so it goes; the page's last
+        // row stays, for the author to write on.
+        const body = held.kind === 'text' && held.style === 'body';
+        const last = sheet?.view.rows.at(-1)?.key === key;
+        if (gone && body && parts.length === 0 && !last) commit(removeRows(model, where, [where.at]));
+        else if (held.kind === 'text' && (held.base?.text ?? '') === (parts[0] ?? '') && parts.length < 2)
+          return;
+        else if (parts.length > 1) commit(writeParagraphs(model, where, parts));
+        else writeText(key, language, parts[0] ?? '');
+      },
+      paragraphs(key, texts, caret) {
+        const where = whereOf(key);
+        if (where === null) return;
+        if (!commit(writeParagraphs(model, where, texts))) {
           deps.toast(words.shell.noFreeId);
           return;
         }
-        const key = keyAt(place);
-        if (key === null) return;
-        const lead = blocks?.lead ?? required();
-        if (kind === 'blank' || !editor.blocks.focusText(key, lead)) editor.blocks.focusBlock(key);
+        // Each new paragraph stands after its gap, two blocks on.
+        const PER_PARAGRAPH = 2;
+        land(where.at + PER_PARAGRAPH * (texts.length - 1), caret);
       },
-      move(place, by) {
-        const where = blockAt(place);
-        if (where !== null && commit(moveBlock(model, where, by)))
-          editor.blocks.focusControl(place + by, by < 0 ? 'up' : 'down');
+      join(key, text, caret) {
+        const where = whereOf(key);
+        const at = sheet?.view.rows.findIndex((each) => each.key === key) ?? -1;
+        const above = sheet?.view.rows[at - 1];
+        if (where === null || above === undefined || above.at === null) return;
+        if (commit(joinParagraph(model, where, text))) land(above.at, caret);
       },
-      remove(row) {
-        if (row.pending) {
+      gap(key, lines) {
+        const where = whereOf(key);
+        if (where === null) return;
+        const held = kinds();
+        let from = where.at;
+        while (held[from - 1] === 'blank') from--;
+        if (commit(setGapBefore(model, where, lines))) land(from + (lines > 0 ? 1 : 0), 0);
+      },
+      move(key, by) {
+        const where = whereOf(key);
+        if (where === null) return;
+        const held = kinds();
+        let to = where.at + by;
+        while (held[to] === 'blank') to += by;
+        if (commit(swapRows(model, where, by))) land(to);
+      },
+      moveTo(key, before) {
+        const where = whereOf(key);
+        const to = before === null ? (sheet?.view.length ?? 0) : (targetOf(before)?.at ?? null);
+        if (where === null || to === null) return;
+        if (commit(moveRowTo(model, where, to))) editor.sheet.focus(key);
+      },
+      remove(keys) {
+        if (keys.includes(PENDING_KEY)) {
+          const at = pending?.at ?? 0;
           pending = null;
           show();
-          editor.blocks.focusAdder(row.at ?? 0);
+          if (!land(at)) land(at - 1);
           return;
         }
-        const where = row.at === null ? null : blockAt(row.at);
-        if (where === null) return;
-        const before = targetOf(row.key);
-        if (before?.kind === 'file') stopPlaying(row.key);
-        if (commit(removeBlock(model, where))) editor.blocks.focusAdder(where.at);
+        const row = current();
+        const lead = sheet?.lead ?? null;
+        const ats = keys.flatMap((key) => targetOf(key)?.at ?? []);
+        const [first] = [...ats].sort((a, b) => a - b);
+        if (row === undefined || lead === null || first === undefined) return;
+        for (const key of keys) if (targetOf(key)?.kind === 'file') stopPlaying(key);
+        if (!commit(removeRows(model, { subMap: row.subMap, page: row.id, lead }, ats))) return;
+        const next = sheet?.view.rows.find((each) => each.at !== null && each.at >= first - 1);
+        const landed = next ?? sheet?.view.rows.at(-1);
+        if (landed === undefined || !editor.sheet.focus(landed.key)) list.focusCurrent();
       },
-      style(key, style) {
-        const where = at(key);
-        if (where !== null) commit(setBlockStyle(model, where, style));
+      after(key) {
+        const where = whereOf(key);
+        if (where !== null) addAt(where.at + 1);
       },
-      align(key, align) {
-        const where = at(key);
-        if (where !== null) commit(setBlockAlign(model, where, align));
-      },
-      color(key, color) {
-        const where = at(key);
-        if (where !== null) commit(setBlockColor(model, where, color));
-      },
-      lines(place, count) {
-        const where = blockAt(place);
-        if (where !== null) commit(setBlankLines(model, where, count));
-      },
-      commit: writeText,
-      typing(key, language, value) {
-        if (typingTimer !== null) clearTimeout(typingTimer);
-        typingTimer = setTimeout(() => {
-          typingTimer = null;
-          const row = current();
-          const target = targetOf(key);
-          if (row === undefined || target === undefined) return;
-          typed = { page: row.key, target, language, text: value };
-          // The book reads the language the author writes in, and shows the text as typed.
-          if (language === required() || language === deps.beside()) previewLanguage = language;
-          book.show(bookView(row));
-          turnBookTo(target);
-        }, TYPING_PREVIEW_MS);
-      },
-      focused(key, language) {
-        lastBlock = key;
-        const target = targetOf(key);
-        // The book keeps its language: it only turns to a block it reads.
-        const reads = language === null || language === (previewLanguage ?? required());
-        if (target !== undefined && (reads || current()?.made === true)) turnBookTo(target);
+      append() {
+        addAt(sheet?.view.length ?? 0);
       },
       pick(key, language, id) {
         const row = current();
@@ -442,10 +424,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         }
         if (!commit(edit)) return;
         deps.files.dismiss(place);
-        // A block left without its file went: the keyboard stays at its place, on the „+” there.
+        // A row left without its file went: the keyboard stays at its place.
         const landed = place.adds ? keyAt(place.at) : key;
-        if (landed === null || !editor.blocks.focusSlot(landed, language, 'near'))
-          editor.blocks.focusAdder(place.at);
+        if (landed === null || !editor.sheet.focus(landed)) {
+          if (!land(place.at)) land(place.at - 1);
+        }
       },
       upload(key, language, file) {
         const place = placeOf(key, language);
@@ -456,42 +439,96 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       dismiss(key, language) {
         const place = placeOf(key, language);
         if (place !== null) deps.files.dismiss(place);
-        editor.blocks.focusSlot(key, language, 'near');
+        editor.sheet.focusSlot(key, language, 'near');
       },
       toggle: (id) => deps.files.media.toggle(id),
       openFile: (id) => deps.openFile(id),
-      startTranslation(language, from) {
-        const row = current();
-        if (row === undefined) return;
-        if (!commit(startPageTranslation(model, row.subMap, row.id, language, from, names[language]))) return;
-        if (!focusCell(language, 0)) list.focusCurrent();
+      openRule(from) {
+        const [first] = current()?.uses ?? [];
+        if (first !== undefined) openUse(first.rule, from);
       },
-      leave: leaveField,
+      leave: () => list.focusCurrent(),
     };
   }
 
-  /** The recording a slot of block row `key` gives up stops playing. */
+  function toolbarEvents(): PageEditorEvents['toolbar'] {
+    /** Sets `look` on the rows the toolbar acts on, as one step, the caret left where it was. */
+    const set = (look: TextLook): void => {
+      editor.sheet.flush();
+      const row = current();
+      const lead = sheet?.lead ?? null;
+      const acted = editor.sheet.acted();
+      const ats = acted.flatMap((each) => (each.row.kind === 'text' ? (each.row.at ?? []) : []));
+      if (row === undefined || lead === null || ats.length === 0) return;
+      commit(setTextLook(model, { subMap: row.subMap, page: row.id, lead }, ats, look));
+      refocus();
+    };
+    /** The caret goes back to its row after a control that took the keyboard. */
+    const refocus = (): void => {
+      const active = editor.sheet.active();
+      if (active !== null && !editor.sheet.element.contains(document.activeElement))
+        editor.sheet.focus(active.key, active.side);
+    };
+    return {
+      style(choice) {
+        editor.sheet.flush();
+        const active = editor.sheet.active();
+        const lead = sheet?.lead ?? null;
+        if (active === null || active.row.kind !== 'text' || lead === null) return;
+        const { key } = active;
+        // A signature or a spoken line gives its plain words back before it takes another style.
+        const held = editor.sheet.active();
+        if (held !== null && held.mode !== 'plain' && choice !== held.mode)
+          writeText(key, lead, editor.sheet.valueAs(key, 'plain'));
+        const titled = active.row.style === 'title';
+        const heading: HypertextColor | null = choice === 'solemn' ? 'red' : null;
+        if (choice === 'heading' || choice === 'solemn') set({ style: 'title', color: heading, align: null });
+        else if (titled) set({ style: 'body', color: null });
+        if (choice === 'signature') {
+          const signed = editor.sheet.valueAs(key, 'signature');
+          if (signed !== '') writeText(key, lead, signed);
+        }
+        if (choice === 'speech' || choice === 'signature') editor.sheet.restyle(key, choice);
+        else if (choice === 'text') editor.sheet.restyle(key, 'plain');
+        else refocus();
+      },
+      align: (choice) => set({ align: choice }),
+      colour: (choice) => set({ color: choice === 'ink' ? null : choice }),
+      insert(kind) {
+        editor.sheet.flush();
+        const row = current();
+        const active = editor.sheet.active();
+        if (row === undefined || sheet === null) return;
+        // Under the caret's row, or at the page's end with the caret in none.
+        const under = active === null ? null : (targetOf(active.key)?.at ?? null);
+        pending = { page: row.key, at: under === null ? sheet.view.length : under + 1, kind };
+        show();
+        editor.sheet.focusSlot(PENDING_KEY, kind === 'picture' ? null : sheet.lead, 'near');
+      },
+    };
+  }
+
+  /** The recording a slot of row `key` gives up stops playing. */
   function stopPlaying(key: string, language: Language | null = null, next: AssetId | null = null): void {
-    const target = targetOf(key);
-    const where = target === undefined || target.at === null ? null : blockAt(target.at);
-    const page = current()?.page;
-    if (where === null || page === undefined || !('layout' in page)) return;
-    const block = page.layout[where.at];
-    const held =
+    const where = whereOf(key);
+    const held = current()?.page;
+    if (where === null || held === undefined || !('layout' in held)) return;
+    const block = held.layout[where.at];
+    const assets =
       block?.kind === 'voice'
         ? language === null
           ? Object.values(block.assets)
           : [block.assets[language]]
         : [];
     const playing = deps.files.media.current;
-    if (playing !== null && held.includes(playing) && playing !== next) deps.files.media.stop();
+    if (playing !== null && assets.includes(playing) && playing !== next) deps.files.media.stop();
   }
 
-  /** Writes the text of block row `key` in `language`; answers why it was not taken, or null. */
-  function writeText(key: string, language: Language, value: string): string | null {
+  /** Writes the words of row `key` in `language`. */
+  function writeText(key: string, language: Language, value: string): void {
     const row = current();
     const target = targetOf(key);
-    if (row === undefined || target === undefined) return null;
+    if (row === undefined || target === undefined) return;
     if (target.kind === 'record') {
       const entry: MapTextEntry | undefined = texts.entryOf({
         kind: 'record',
@@ -499,43 +536,20 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         text: target.text,
       });
       if (entry !== undefined) deps.commitText(entry, language, value);
-      return null;
+      return;
     }
-    if (target.kind !== 'converted') return null;
+    if (target.kind !== 'converted') return;
     const block = target.cells[language];
-    if (block === undefined) return null;
+    if (block === undefined) return;
     const edit = setConvertedText(model, row.subMap, row.id, language, block, value);
-    if (edit === 'emptyLine') return own.paragraphRefusals.emptyLine;
-    if (edit !== null) deps.commit(edit);
-    return null;
+    if (edit !== null && edit !== 'emptyLine') deps.commit(edit);
   }
 
-  /** Puts the keyboard on the paragraph block `block` of the open converted page holds in `language`. */
+  /** Puts the caret in the paragraph block `block` of the open converted page holds in `language`. */
   function focusCell(language: Language, block: number): boolean {
     const key = keyWhere((target) => target.kind === 'converted' && target.cells[language] === block);
-    return key !== null && editor.blocks.focusText(key, language);
-  }
-
-  /** Puts the keyboard on the block of the open page the book's segment `segment` shows. */
-  function focusSegment(segment: number): void {
-    const row = current();
-    const read = shownBook?.page;
-    if (row === undefined || read === undefined) return;
-    const shown = previewLanguage ?? required();
-    const at = segmentBlock(row.page, read, segment, sourcesOf(row), shown);
-    if (at === null) return;
-    const lang = read.lang !== null && isLanguage(read.lang) ? read.lang : shown;
-    if (row.made || lang === blocks?.lead) focusBlock(at, row.made ? null : lang);
-    else focusCell(lang, at);
-  }
-
-  /** Turns the book to the spread that shows `target`'s block in the language it reads. */
-  function turnBookTo(target: BlockTarget): void {
-    const row = current();
-    if (row === undefined) return;
-    const shown = previewLanguage ?? required();
-    const at = bookBlock(row.page, target, sourcesOf(row), shown, blocks?.lead ?? null);
-    if (at !== null) book.turnTo(at);
+    if (key === null) return false;
+    return editor.sheet.focus(key, language === sheet?.lead ? 'base' : 'beside');
   }
 
   function add(): void {
@@ -641,14 +655,14 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   }
 
   function editorView(row: PageRow): PageEditorView {
-    // A picture or a recording that converted into its waiting block holds it now: the block goes.
+    // A picture or a recording that converted into its waiting row holds it now: the row goes.
     if (pending?.uploading !== undefined) {
-      const place = slotPlace(row, blocks?.lead ?? required(), pending.at, true, pending.uploading.language);
+      const place = slotPlace(row, sheet?.lead ?? required(), pending.at, true, pending.uploading.language);
       const slot = deps.files.view(null, place);
       if (!slot.converting && slot.refusals.length === 0) pending = null;
     }
     if (pending !== null && pending.page !== row.key) pending = null;
-    blocks = pageBlocks(
+    sheet = pageSheet(
       row,
       {
         words: words.texts,
@@ -665,30 +679,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     );
     return {
       label: row.page.label,
-      blocks: blocks.view,
+      sheet: sheet.view,
       uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use) })),
     };
-  }
-
-  function bookView(row: PageRow): PageBookView {
-    const main = required();
-    const beside = deps.beside();
-    if (beside !== previewFor) {
-      previewFor = beside;
-      previewLanguage = beside ?? main;
-    }
-    if (previewLanguage !== main && previewLanguage !== beside) previewLanguage = main;
-    shownBook = pageBookView(row, {
-      model,
-      words: words.texts,
-      names,
-      media: deps.files.media,
-      pictureUrl,
-      voicing: voicingOf(scopeOf(model, row.subMap).briefing),
-      languages: { main, beside, shown: previewLanguage ?? main },
-      typed: typed?.page === row.key ? typed : null,
-    });
-    return shownBook;
   }
 
   function listRows(listed: readonly PageRow[]): PageListRow[] {
@@ -734,34 +727,27 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   function show(): void {
     rows = pageRows(model, texts, indexOf, required(), deps.beside());
     if (current() === undefined) selected = rows[0]?.key ?? null;
-    // What was typed into a field is written or put back by now.
-    if (typingTimer !== null) clearTimeout(typingTimer);
-    typingTimer = null;
-    typed = null;
     showList();
-    placePreview();
     const row = current();
     setHidden(page, row === undefined);
     setHidden(empty, row !== undefined);
     if (row === undefined) {
-      blocks = null;
+      sheet = null;
       showEmpty();
       return;
     }
     editor.show(editorView(row));
-    book.show(bookView(row));
   }
 
-  /** Puts the keyboard on block `at` of the open page in `language`: its field, its slot from afar, or
-   *  its body; false when the page shows no such block. */
+  /** Puts the keyboard on block `at` of the open page: the caret in its words in `language`, or its
+   *  slot from afar, or its object; false when the page shows no such block. */
   function focusBlock(at: number, language: Language | null): boolean {
     const key = keyAt(at);
     const target = key === null ? undefined : targetOf(key);
     if (key === null || target === undefined) return false;
-    if (target.kind === 'record' || target.kind === 'converted')
-      return editor.blocks.focusText(key, language ?? blocks?.lead ?? required());
-    if (target.kind === 'file') return editor.blocks.focusSlot(key, language, 'afar');
-    return editor.blocks.focusBlock(key);
+    if (target.kind === 'file') return editor.sheet.focusSlot(key, language, 'afar');
+    const beside = language !== null && language === sheet?.view.languages.beside;
+    return editor.sheet.focus(key, beside ? 'beside' : 'base');
   }
 
   return {
@@ -771,7 +757,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       selected = pageKey(place);
       show();
       const key = keyWhere((target) => target.kind === 'record' && (text === null || target.text === text));
-      if (key === null || !editor.blocks.focusText(key, language)) list.focusCurrent();
+      const beside = language === sheet?.view.languages.beside;
+      if (key === null || !editor.sheet.focus(key, beside ? 'beside' : 'base')) list.focusCurrent();
     },
     revealParagraph(place, language, block) {
       selected = pageKey(place);
@@ -791,18 +778,19 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         return;
       }
       const row = current();
-      // A converted page's block of the second language is its paragraph beside the first's.
-      const lead = blocks?.lead ?? null;
+      // A converted page's block of the second language is its paragraph beside the first's; a
+      // change of its layout names the first language that holds it, whichever the page is read in.
+      const lead = sheet?.lead ?? null;
+      const cell =
+        row !== undefined && 'converted' in row.page && block.language !== null && block.language !== lead;
       const landed =
-        row !== undefined && 'converted' in row.page && block.language !== null && block.language !== lead
-          ? focusCell(block.language, block.at)
-          : focusBlock(block.at, block.language);
+        (cell && block.language !== null && focusCell(block.language, block.at)) ||
+        focusBlock(block.at, cell ? null : block.language);
       if (!landed) list.focusCurrent();
     },
     showFiles() {
       const row = current();
       if (row !== undefined) editor.show(editorView(row));
-      book.played();
     },
     nameOf,
     refused(place) {
@@ -810,20 +798,14 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       if (row === undefined || row.subMap !== place.subMap || row.id !== place.page) return;
       editor.show(editorView(row));
       const key = place.adds ? PENDING_KEY : keyAt(place.at);
-      if (key !== null) editor.blocks.focusRefusal(key, place.language);
+      if (key !== null) editor.sheet.focusRefusal(key, place.language);
     },
     revealFile(use) {
       selected = pageKey({ subMap: use.subMap, id: use.page });
       show();
-      const page = current()?.page;
-      const at = page === undefined ? null : fileBlockAt(page, use, blocks?.lead ?? null);
-      const key = at === null ? null : keyAt(at);
-      const landed =
-        key !== null &&
-        (targetOf(key)?.kind === 'file'
-          ? editor.blocks.focusSlot(key, use.language, 'afar')
-          : editor.blocks.focusBlock(key));
-      if (!landed) list.focusCurrent();
+      const held = current()?.page;
+      const at = held === undefined ? null : fileBlockAt(held, use, sheet?.lead ?? null);
+      if (at === null || !focusBlock(at, use.language)) list.focusCurrent();
     },
     dialog: () => dialog,
     returned() {
@@ -833,8 +815,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     dispose() {
       dialog?.close();
       sized?.disconnect();
-      if (typingTimer !== null) clearTimeout(typingTimer);
-      book.dispose();
+      editor.sheet.dispose();
     },
   };
 }

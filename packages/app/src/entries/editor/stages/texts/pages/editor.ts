@@ -10,11 +10,14 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { showStored } from '../../../shell/stored-text.js';
 import { textField } from '../field-pair.js';
 import type { FileWordsContext } from '../files/words.js';
-import { type BlockList, type BlockListEvents, type BlockListView, createBlockList } from './block-list.js';
+import { createAbsentLines } from './absent-lines.js';
+import { createSheet, type Sheet, type SheetEvents } from './sheet.js';
+import type { SheetView } from './sheet-rows.js';
+import { createSheetToolbar, type ToolbarEvents } from './sheet-toolbar.js';
+import { toolbarView } from './sheet-tools.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -31,41 +34,36 @@ export interface PageUseView {
 
 export interface PageEditorView {
   readonly label: string;
-  readonly blocks: BlockListView;
+  readonly sheet: SheetView;
   readonly uses: readonly PageUseView[];
 }
 
 export interface PageEditorEvents {
   rename(value: string): void;
   delete(): void;
-  /** Show the preview beside the form in place of the page list, or the list again. */
-  preview(): void;
-  /** What the page's blocks ask for. */
-  readonly blocks: BlockListEvents;
+  /** What the sheet asks for; the editor itself answers what follows the caret. */
+  readonly sheet: Omit<SheetEvents, 'active' | 'keeps'>;
+  readonly toolbar: ToolbarEvents;
+  /** Give the page `language` with the layout it holds in `from` and no words yet. */
+  startTranslation(language: Language, from: Language): void;
   /** Open `rule` at its line that shows the page; `from` is the link the keyboard returns to. */
   openUse(rule: string, from: HTMLElement): void;
 }
 
 export interface PageEditor {
-  /** The name and the blocks of the page. */
   readonly element: HTMLElement;
-  /** The page's blocks, which the tab puts the keyboard in. */
-  readonly blocks: BlockList;
-  /** The rules that show the page, which the tab places under the preview. */
-  readonly usedBy: HTMLElement;
+  /** The page's sheet, which the tab puts the keyboard in. */
+  readonly sheet: Sheet;
   show(view: PageEditorView): void;
   /** Put the keyboard in the name, its words selected. */
   focusName(): void;
-  /** Offer the book-beside button by the name while the preview stands under the form, pressed while it
-   *  stands beside it in place of the page list. */
-  offerPreview(offered: boolean, beside: boolean): void;
-  /** Put the keyboard on the book-beside button. */
-  focusPreview(): void;
+  /** Put the keyboard on the link of the first rule that shows the page; false without one. */
+  focusUse(): boolean;
 }
 
 /**
- * The open page of „Odprawy”: its name over „Usuń”, then its blocks in book order. The rules that show
- * the page stand apart, in `usedBy`. A field commits when it is left.
+ * The open page of „Odprawy”: its name over „Usuń”, one toolbar, the sheet the author types into, and
+ * under it the rules that show the page. The name commits when it is left.
  */
 export function createPageEditor(
   words: TextsWords,
@@ -75,11 +73,6 @@ export function createPageEditor(
 ): PageEditor {
   const own = words.pages;
   const root = element('section', 'editor-pages__form');
-  const heading = (text: string): HTMLElement => {
-    const node = element('h3', 'on-section');
-    write(node, text);
-    return node;
-  };
   const note = (text: string): HTMLElement => {
     const node = element('p', 'editor-note');
     write(node, text);
@@ -88,8 +81,7 @@ export function createPageEditor(
 
   let shown: PageEditorView | null = null;
   const head = element('header', 'editor-pages__head');
-  // Under the name, what it is for; after an emptied name, that a page needs one. A line rather than a
-  // tip, which would cover the blocks beneath.
+  // Under the name, what it is for; after an emptied name, that a page needs one.
   const nameNote = note(own.nameTip);
   nameNote.classList.add('editor-pages__namenote');
   const sayName = (refused: boolean): void => {
@@ -114,21 +106,32 @@ export function createPageEditor(
   write(remove, own.delete);
   setTip(remove, own.deleteTip);
   remove.addEventListener('click', () => events.delete());
-  const jump = button('on-button editor-pages__jump', SHELL_GLYPH.bookBeside);
-  setAttribute(jump, 'aria-label', own.previewJump);
-  setTip(jump, own.previewJumpTip);
-  jump.addEventListener('click', () => events.preview());
-  setHidden(jump, true);
-  head.append(name, jump, remove);
+  head.append(name, remove);
 
-  const blocks = createBlockList(words, names, files, events.blocks);
+  const toolbar = createSheetToolbar(own.sheet, events.toolbar);
+  const showTools = (): void => {
+    if (shown === null) return;
+    toolbar.show(toolbarView(own.sheet, names, shown.sheet, sheet.acted(), sheet.centredLeft()));
+  };
+  const sheet = createSheet(words, names, files, {
+    ...events.sheet,
+    active: showTools,
+    keeps: (target) => target instanceof Node && toolbar.element.contains(target),
+  });
+  sheet.element.addEventListener('keydown', (event) => {
+    if (toolbar.key(event)) event.preventDefault();
+  });
+  const laid = note('');
+  laid.classList.add('editor-pages__laid');
+  const absent = createAbsentLines(words, names, (language, from) => events.startTranslation(language, from));
 
   const uses = element('ul', 'editor-pages__uses');
   const usesNone = note(own.usesNone);
-  // The rules that show the page stand under the preview, so the form leads straight into the book.
   const usedBy = element('section', 'editor-pages__usedby');
-  usedBy.append(heading(own.uses), uses, usesNone);
-  root.append(head, nameNote, blocks.element);
+  const usesHead = element('h3', 'on-section');
+  write(usesHead, own.uses);
+  usedBy.append(usesHead, uses, usesNone);
+  root.append(head, nameNote, toolbar.element, laid, absent.element, sheet.element, usedBy);
 
   /** Each rule's link, kept while the page shows it, so a commit never replaces a link being pressed. */
   const links = new Map<string, { readonly item: HTMLElement; readonly link: HTMLButtonElement }>();
@@ -158,24 +161,28 @@ export function createPageEditor(
 
   return {
     element: root,
-    blocks,
-    usedBy,
+    sheet,
     show(view) {
       if (shown?.label !== view.label) sayName(false);
       shown = view;
       showStored(name, view.label);
-      blocks.show(view.blocks);
+      setHidden(laid, view.sheet.note === null);
+      write(laid, view.sheet.note ?? '');
+      absent.show(view.sheet.absent);
+      setHidden(toolbar.element, !view.sheet.editable);
+      setHidden(sheet.element, !view.sheet.editable);
+      sheet.show(view.sheet, view.uses.length > 0);
+      showTools();
       showUses(view);
     },
     focusName() {
       name.focus();
       name.select();
     },
-    offerPreview(offered, beside) {
-      setHidden(jump, !offered);
-      setAttribute(jump, 'aria-pressed', String(beside));
-      setTip(jump, beside ? own.previewList : own.previewJumpTip);
+    focusUse() {
+      const [first] = links.values();
+      first?.link.focus();
+      return first !== undefined;
     },
-    focusPreview: () => jump.focus(),
   };
 }

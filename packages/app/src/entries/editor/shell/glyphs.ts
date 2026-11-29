@@ -21,9 +21,8 @@ export const SHELL_GLYPH = {
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M4 12h12M12 8l4 4-4 4"/></svg>',
   restore:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M16 12H4M8 8l-4 4 4 4"/></svg>',
-  /* A column of form lines beside an open book: the preview stands beside the fields. */
-  bookBeside:
-    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M2 5h6v14H2ZM4 9h2M4 12h2M4 15h2M10 7c2.5-1 4.5-1 6 .7v11c-1.5-1.7-3.5-1.7-6-.7ZM22 7c-2.5-1-4.5-1-6 .7v11c1.5-1.7 3.5-1.7 6-.7Z"/></svg>',
+  /* Six dots in two columns: the grip a row of a page is dragged by. */
+  grip: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01"/></svg>',
   /* Four lines of a paragraph set to the left, in the middle, to the right and to both edges. */
   alignLeft:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>',

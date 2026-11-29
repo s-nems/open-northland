@@ -14,7 +14,7 @@ import {
 const VOICE: BriefingVoice = { lang: 'pol', id: 1 };
 
 function page(...callbacks: BookPage['callbacks']): BookPage {
-  return { title: null, segments: [], callbacks };
+  return { title: null, segments: [], callbacks, from: [], titleFrom: null };
 }
 
 function player(shipped: readonly number[]): BriefingVoicePlayer {

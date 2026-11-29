@@ -18,7 +18,7 @@ import {
   replaceAsset,
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
@@ -191,6 +191,26 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     return { text: converted, stored: converted, asset };
   };
 
+  const pageOf = (place: PageSlotPlace) =>
+    scopeOf(model, place.subMap).briefing.pages.find((each) => each.id === place.page);
+  /** `place` where the block it aimed at stands now: itself while the page's blocks stayed, the one
+   *  block that still holds the file it held, or null for a new block's place or a block that went. */
+  const reaimed = (
+    place: PageSlotPlace,
+    aim: { readonly page: ReturnType<typeof pageOf>; readonly held: AssetId | null },
+  ): PageSlotPlace | null => {
+    const page = pageOf(place);
+    // A page that went answers for itself where the file enters.
+    if (page === aim.page || page === undefined) return place;
+    if (place.adds || aim.held === null) return null;
+    const length = 'layout' in page ? page.layout.length : (page.converted[place.lead]?.length ?? 0);
+    const holders = Array.from({ length }, (_, at) => at).filter(
+      (at) => assetAt(model, { ...place, at }) === aim.held,
+    );
+    const [only, ...others] = holders;
+    return only === undefined || others.length > 0 ? null : { ...place, at: only };
+  };
+
   return {
     get pending() {
       return pending;
@@ -207,6 +227,9 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         entry: start(file, place, null),
         outcome: deps.converter.convert(file),
       }));
+      // A page's slot is the block that held this file's place when the upload began, wherever the
+      // page's other blocks move it meanwhile.
+      const aim = place.kind === 'page' ? { page: pageOf(place), held: assetAt(model, place) } : null;
       deps.changed();
       void (async () => {
         const anchor: RefusalAnchor = place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
@@ -217,17 +240,23 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           // Each file enters in the order it was picked, whichever converted first.
           for (const { file, entry, outcome } of jobs) {
             const converted = await outcome;
-            const before = assetAt(model, place);
-            const entered = take(file, converted, placeKind(place), (asset) =>
-              addAsset(model, asset, place, file.name),
+            const aimed = place.kind === 'page' && aim !== null ? reaimed(place, aim) : place;
+            // The block went while the file converted: the file waits among the map's files.
+            const target: AssetPlace = aimed ?? { kind: 'list' };
+            const before = assetAt(model, target);
+            const entered = take(file, converted, placeKind(target), (asset) =>
+              addAsset(model, asset, target, file.name),
             );
             settle(entry);
             if ('refusal' in entered) refuse(entered.refusal, anchor);
             else {
               added++;
-              last = landedText(entered.text, place, before, entered.asset);
+              last =
+                aimed === null
+                  ? formatMessage(deps.words().words.toasts.blockGone, { name: file.name })
+                  : landedText(entered.text, target, before, entered.asset);
               landed = entered.asset?.id ?? landed;
-              if (before !== null && assetAt(model, place) !== before) deps.left(before);
+              if (before !== null && assetAt(model, target) !== before) deps.left(before);
             }
             deps.changed();
           }

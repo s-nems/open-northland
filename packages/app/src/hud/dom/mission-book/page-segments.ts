@@ -60,6 +60,10 @@ export interface BookPage {
   readonly title: string | null;
   readonly segments: readonly BookSegment[];
   readonly callbacks: readonly BookCallback[];
+  /** The block that set each segment; a quote set beside its picture names the quote's block. */
+  readonly from: readonly number[];
+  /** The block of the page's first title paragraph, with words or without; null for a page without. */
+  readonly titleFrom: number | null;
 }
 
 /** A tilde-framed line or a "by …" credit closes a map's page as its author's signature. */
@@ -68,6 +72,22 @@ const SIGNATURE_TILDES = /^~+\s*|\s*~+$/gu;
 /** A speaker is one or two capitalised words before a colon ("Ares:", "Pan Proszak:"). */
 const SPEAKER = /^(\p{Lu}[\p{L}'-]{0,20}(?: \p{Lu}[\p{L}'-]{0,20})?):\s+(.+)$/su;
 const QUOTED = /^["„”«»]/u;
+
+/** `text` as the line the book sets as the author's signature. */
+export function signatureLine(text: string): string {
+  const words = text.trim();
+  return words === '' ? '' : `~~ ${words} ~~`;
+}
+
+/** `text` spoken by `speaker`, as the line the book sets as that speaker's words. */
+export function spokenLine(speaker: string, text: string): string {
+  return `${speaker.trim()}: ${text.trim()}`;
+}
+
+/** Whether the book reads `name` before a colon as a line's speaker. */
+export function isSpeakerName(name: string): boolean {
+  return SPEAKER.test(spokenLine(name, name));
+}
 const QUOTE_MARKS = /^["„”«»]+|["„”«»]+$/gu;
 
 /** Where a paragraph is set. A page that centres most of its prose was centred as a whole for the
@@ -94,13 +114,15 @@ export function centresProse(blocks: readonly HypertextBlock[]): boolean {
 export function pageSegments(blocks: readonly HypertextBlock[]): BookPage {
   const segments: BookSegment[] = [];
   const callbacks: BookCallback[] = [];
+  const from: number[] = [];
+  let titleFrom: number | null = null;
   const centredPage = centresProse(blocks);
   let title: string | null = null;
   /** The page's first title paragraph was read, with words or without. */
   let titled = false;
   /** Empty lines since the last block; none counted before the first. */
   let blanks: number | null = null;
-  for (const b of blocks) {
+  for (const [at, b] of blocks.entries()) {
     // A callback takes no room, so the author's empty lines around it still count as one gap.
     if (b.kind === 'callback') {
       callbacks.push({ before: segments.length, args: b.args });
@@ -109,6 +131,7 @@ export function pageSegments(blocks: readonly HypertextBlock[]): BookPage {
     // A paragraph without words takes no room and breaks no gap: the lines around it still count as
     // one. A first title without words still is the page's title, so no later heading takes its place.
     if (b.kind === 'text' && b.text.trim() === '') {
+      if (b.style === 'title' && !titled) titleFrom = at;
       titled ||= b.style === 'title';
       continue;
     }
@@ -131,11 +154,15 @@ export function pageSegments(blocks: readonly HypertextBlock[]): BookPage {
         if (b.style === 'title' && !titled) {
           title = b.text.trim();
           titled = true;
+          titleFrom = at;
         } else textSegment(b, segments, centredPage, segments.length === 0 ? undefined : spaceOf(before));
         break;
     }
+    // A block sets at most one segment, and a quote takes over its picture's.
+    if (segments.length > from.length || (b.kind === 'text' && titleFrom !== at))
+      from[segments.length - 1] = at;
   }
-  return { title, segments, callbacks };
+  return { title, segments, callbacks, from, titleFrom };
 }
 
 const WIDE_BLANKS = 2;

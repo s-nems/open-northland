@@ -1,0 +1,260 @@
+import type { Language } from '@open-northland/data';
+import type { AssetId } from '@open-northland/data/map-format';
+import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import { SHELL_GLYPH } from '../../../shell/glyphs.js';
+import { createFileSlot, type FileSlot } from '../files/slot.js';
+import type { FileWordsContext } from '../files/words.js';
+import type { RowLook } from './sheet-reading.js';
+import type { SheetObject, SheetVoiceSlot } from './sheet-rows.js';
+
+type TextsWords = EditorMessages['texts'];
+
+export interface SheetObjectEvents {
+  /** What a slot asks for: the picture's for a null `language`, else that language's recording's. */
+  pick(language: Language | null, id: AssetId | null): void;
+  upload(language: Language | null, file: File): void;
+  dismiss(language: Language | null): void;
+  /** Plays a recording from its start, or holds or resumes the one that plays. */
+  toggle(id: AssetId): void;
+  openFile(id: AssetId): void;
+  /** Open the first rule that shows the page, where the author sets what the game does beside it. */
+  openRule(from: HTMLElement): void;
+}
+
+export interface SheetObjectView {
+  readonly object: SheetObject;
+  readonly look: RowLook;
+  readonly pending: boolean;
+  /** A rule shows the page, so the chip of a view move offers the way to it. */
+  readonly ruled: boolean;
+}
+
+export interface SheetObjectPart {
+  /** The thing itself, which takes the keyboard and the frame of a selection. */
+  readonly element: HTMLElement;
+  show(view: SheetObjectView): void;
+  /** Put the keyboard on a slot of its panel, outlining it for a moment from afar; false without one. */
+  focusSlot(language: Language | null, from: 'near' | 'afar'): boolean;
+  focusRefusal(language: Language | null): void;
+}
+
+/** A recording's line: a sound glyph, its name and the button that plays it. */
+function voiceLine(
+  words: TextsWords,
+  toggle: (id: AssetId) => void,
+): { readonly element: HTMLElement; show(slot: SheetVoiceSlot | undefined): void } {
+  const own = words.pages.sheet;
+  const line = element('span', 'editor-sheet__voice');
+  const glyph = element('span', 'editor-sheet__glyph', SHELL_GLYPH.sound);
+  const name = element('span', 'editor-sheet__voicename editor-maptext');
+  const play = button('editor-sheet__play', SHELL_GLYPH.play);
+  let held: AssetId | null = null;
+  play.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (held !== null) toggle(held);
+  });
+  line.append(glyph, name, play);
+  return {
+    element: line,
+    show(slot) {
+      held = slot?.slot.url == null ? null : slot.slot.chosen;
+      write(name, slot?.name ?? own.voiceNone);
+      line.dataset.empty = String(slot?.name == null);
+      setHidden(play, held === null);
+      const label = slot?.slot.playing === true ? own.pause : own.play;
+      setAttribute(play, 'aria-label', label);
+      setAttribute(play, 'aria-pressed', String(slot?.slot.playing === true));
+      setTip(play, label);
+    },
+  };
+}
+
+/** The picture of a row as the book sets it: framed, as an oval portrait, or as a speaker's face. */
+function figure(host: HTMLElement, object: Extract<SheetObject, { kind: 'picture' }>, look: RowLook): void {
+  const { size, slot } = object;
+  if (size === null || slot.url === null) {
+    host.className = 'editor-sheet__figure editor-sheet__figure--none';
+    host.replaceChildren();
+    return;
+  }
+  const { w, h, portrait } = figureBox(size);
+  const face = look.kind === 'face';
+  host.className = `editor-sheet__figure on-book__fig${portrait && !face ? ' on-book__fig--portrait' : ''}`;
+  const image = element(
+    'img',
+    face ? 'on-book__face' : `on-book__img${portrait ? ' on-book__img--portrait' : ''}`,
+  );
+  image.src = slot.url;
+  image.alt = '';
+  image.draggable = false;
+  if (!face) {
+    image.width = w;
+    image.height = h;
+  }
+  if (face || portrait) host.replaceChildren(image);
+  else {
+    const plate = element('span', 'on-book__plate');
+    plate.append(image);
+    host.replaceChildren(plate);
+  }
+}
+
+/** What an object row shows on the second sheet, where it is the base sheet's to change. */
+export function mirrorObject(
+  words: TextsWords,
+  view: SheetObjectView,
+  language: Language,
+  toggle: (id: AssetId) => void,
+): HTMLElement {
+  const root = element('div', 'editor-sheet__object editor-sheet__object--mirror');
+  const { object } = view;
+  root.dataset.kind = object.kind;
+  if (object.kind === 'picture') {
+    const host = element('div', '');
+    figure(host, object, view.look);
+    root.append(host);
+  } else if (object.kind === 'voice') {
+    const line = voiceLine(words, toggle);
+    line.show(object.slots.find((slot) => slot.language === language));
+    root.append(line.element);
+  } else {
+    const chip = element('span', 'editor-sheet__chip editor-maptext');
+    write(chip, object.label);
+    root.append(chip);
+  }
+  return root;
+}
+
+/**
+ * A thing of the sheet the author does not type: a picture as the book sets it, a recording as a small
+ * player, or a block of a converted page as a quiet chip. It takes the keyboard as one thing; while it
+ * holds it, a panel under it offers its file, or says what the chip does for the player and how an
+ * author's own page does the same.
+ */
+export function createSheetObject(
+  words: TextsWords,
+  names: Readonly<Record<Language, string>>,
+  files: () => FileWordsContext,
+  events: SheetObjectEvents,
+): SheetObjectPart {
+  const own = words.pages;
+  const sheet = own.sheet;
+  const root = element('div', 'editor-sheet__object');
+  root.tabIndex = 0;
+  root.draggable = true;
+  root.setAttribute('role', 'group');
+  const face = element('div', 'editor-sheet__figure');
+  const waits = element('span', 'editor-sheet__waits');
+  const voice = voiceLine(words, events.toggle);
+  const chip = element('span', 'editor-sheet__chip editor-maptext');
+  const panel = element('div', 'editor-sheet__panel');
+  const explain = element('p', 'editor-sheet__explain');
+  const inFiles = button('on-button');
+  write(inFiles, own.marks.inFiles);
+  const toRule = button('on-button');
+  write(toRule, sheet.openRule);
+  toRule.addEventListener('click', () => events.openRule(toRule));
+  const slots = element('div', 'editor-sheet__slots');
+  const hint = element('p', 'editor-sheet__hint');
+  write(hint, sheet.objectHint);
+  panel.append(explain, slots, inFiles, toRule, hint);
+  root.append(face, waits, voice.element, chip, panel);
+  // A press inside the panel is the panel's: the sheet's keys and drags leave it alone.
+  panel.addEventListener('keydown', (event) => event.stopPropagation());
+  panel.addEventListener('dragstart', (event) => event.preventDefault());
+
+  let shown: SheetObjectView | null = null;
+  inFiles.addEventListener('click', () => {
+    const object = shown?.object;
+    if (object?.kind === 'chip' && object.file !== null) events.openFile(object.file);
+  });
+  const made = new Map<string, { readonly row: HTMLElement; readonly slot: FileSlot }>();
+  /** The slot of the picture, or of a recording in `language`, made as it first shows. */
+  const slotOf = (language: Language | null) => {
+    const key = language ?? '';
+    const known = made.get(key);
+    if (known !== undefined) return known;
+    const row = element('div', 'editor-sheet__slot');
+    const slot = createFileSlot(
+      files,
+      language === null ? { kind: 'picture' } : { kind: 'recording', toggle: events.toggle },
+      language === null ? own.picture : formatMessage(own.voiceIn, { language: names[language] }),
+      {
+        pick: (id) => events.pick(language, id),
+        upload: (file) => events.upload(language, file),
+        dismiss: () => events.dismiss(language),
+      },
+    );
+    if (language !== null) {
+      const tag = element('span', 'editor-texts__tag');
+      write(tag, names[language]);
+      row.append(tag);
+    }
+    row.append(slot.element);
+    const kept = { row, slot };
+    made.set(key, kept);
+    return kept;
+  };
+
+  return {
+    element: root,
+    show(view) {
+      shown = view;
+      const { object } = view;
+      root.dataset.kind = object.kind;
+      root.dataset.pending = String(view.pending);
+      setHidden(face, object.kind !== 'picture' || view.pending);
+      setHidden(waits, !view.pending);
+      setHidden(voice.element, object.kind !== 'voice' || view.pending);
+      setHidden(chip, object.kind !== 'chip');
+      setHidden(explain, object.kind !== 'chip');
+      setHidden(inFiles, object.kind !== 'chip' || object.file === null);
+      setHidden(toRule, object.kind !== 'chip' || object.mark !== 'move' || !view.ruled);
+      setHidden(slots, object.kind === 'chip');
+      switch (object.kind) {
+        case 'picture': {
+          figure(face, object, view.look);
+          write(waits, sheet.pictureWaits);
+          const { row, slot } = slotOf(null);
+          slot.show(object.slot);
+          slots.replaceChildren(row);
+          setAttribute(root, 'aria-label', sheet.kinds.picture);
+          break;
+        }
+        case 'voice': {
+          voice.show(object.slots[0]);
+          write(waits, sheet.voiceWaits);
+          slots.replaceChildren(
+            ...object.slots.map((each) => {
+              const { row, slot } = slotOf(each.language);
+              slot.show(each.slot);
+              return row;
+            }),
+          );
+          setAttribute(root, 'aria-label', sheet.kinds.voice);
+          break;
+        }
+        case 'chip':
+          write(chip, object.label);
+          write(explain, object.explain);
+          chip.dataset.mark = object.mark;
+          setAttribute(root, 'aria-label', object.label);
+          setAttribute(root, 'aria-description', object.explain);
+          break;
+      }
+    },
+    focusSlot(language, from) {
+      const slot = made.get(language ?? '')?.slot;
+      if (slot === undefined || shown?.object.kind === 'chip') return false;
+      if (from === 'afar') slot.land();
+      else slot.focus();
+      return true;
+    },
+    focusRefusal(language) {
+      made.get(language ?? '')?.slot.focusRefusal();
+    },
+  };
+}

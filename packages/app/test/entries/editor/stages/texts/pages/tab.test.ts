@@ -73,39 +73,78 @@ const current = () =>
 const nameField = () => document.querySelector<HTMLInputElement>('.editor-pages__name-field');
 /** „Usuń” of the open page. */
 const deleteButton = () => document.querySelector('.editor-pages__head .on-button:last-child') as Element;
-/** The text fields of the open page's blocks, top down, the required language's first. */
-const fields = () => [
-  ...document.querySelectorAll<HTMLTextAreaElement>(
-    '.editor-pages__blocklist .editor-texts__pairfield:not([hidden]) .editor-texts__field',
+/** The fields of the open page's sheet, top down: the base sheet's, or the second sheet's. */
+const fields = (side: 'base' | 'beside' = 'base') => [
+  ...document.querySelectorAll<HTMLElement>(
+    `.editor-sheet__cell[data-side="${side}"]:not([hidden]) p.editor-sheet__field`,
   ),
 ];
-/** The open page's blocks, top down: each one's kind. */
-const blockKinds = () =>
-  [...document.querySelectorAll<HTMLElement>('.editor-pages__block')].map((block) => block.dataset.kind);
-/** The block at `at` of the open page. */
-const blockAt = (at: number) => {
-  const block = document.querySelectorAll<HTMLElement>('.editor-pages__block')[at];
-  if (block === undefined) throw new Error(`no block ${at}`);
-  return block;
+/** The rows of the open page's sheet, top down. */
+const lines = () => [
+  ...document.querySelectorAll<HTMLElement>('.editor-sheet__page[data-side="base"] .editor-sheet__row'),
+];
+/** Puts the caret in `field` at character `at`. */
+const caret = (field: HTMLElement, at: number) => {
+  field.focus();
+  const range = document.createRange();
+  const node = field.firstChild;
+  if (node === null) range.setStart(field, 0);
+  else range.setStart(node, at);
+  range.collapse(true);
+  const selection = document.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
 };
-/** A control of `block`'s head or tools, by the start of its name. */
-const control = (block: Element, name: string) => {
-  const found = [...block.querySelectorAll<HTMLButtonElement>('button')].find((each) =>
-    (each.getAttribute('aria-label') ?? each.textContent ?? '').startsWith(name),
+const caretAt = (field: HTMLElement) => {
+  const range = document.getSelection()?.getRangeAt(0);
+  return range !== undefined && field.contains(range.startContainer) ? range.startOffset : null;
+};
+/** Types `text` over what `field` holds, the caret at `at`. */
+const type = (field: HTMLElement, text: string, at = text.length) => {
+  field.focus();
+  field.textContent = text;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  caret(field, at);
+};
+const leave = (field: HTMLElement) => field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+const press = (field: HTMLElement, pressed: string, init: KeyboardEventInit = {}) =>
+  field.dispatchEvent(
+    new KeyboardEvent('keydown', { key: pressed, bubbles: true, cancelable: true, ...init }),
   );
-  if (found === undefined) throw new Error(`no control ${name}`);
+const paste = (field: HTMLElement, text: string) => {
+  const event = new Event('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+  field.dispatchEvent(event);
+};
+/** A control of the sheet's toolbar by its name. */
+const tool = (name: string) => {
+  const found = document.querySelector<HTMLElement>(`.editor-sheet__toolbar [aria-label="${name}"]`);
+  if (found === null) throw new Error(`no tool ${name}`);
   return found;
 };
-/** Adds a block of kind `kind` through the „+” before the block at `at`. */
-const addAt = (at: number, kind: string) => {
-  const adder = document.querySelectorAll<HTMLButtonElement>('.editor-pages__add')[at];
-  if (adder === undefined) throw new Error(`no adder ${at}`);
-  click(adder);
-  click(control(adder.parentElement as Element, kind));
+const styleSelect = () => document.querySelector('.editor-sheet__style') as HTMLSelectElement;
+const optionOf = (value: string) =>
+  [...styleSelect().options].find((option) => option.value === value) as HTMLOptionElement;
+const pick = (select: HTMLSelectElement, value: string) => {
+  select.focus();
+  select.value = value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
 };
-/** What the open converted page's blocks the editor does not change say. */
-const fixedLines = () =>
-  [...document.querySelectorAll('.editor-pages__fixed > span')].map((line) => line.textContent);
+/** The editor page `pg1` as its sheet reads: each block's kind, a text's Polish words after it. */
+const layoutOf = (model: MapModel) => {
+  const page = model.main.briefing.pages.find((each) => each.id === 'pg1');
+  return (page !== undefined && 'layout' in page ? page.layout : []).map((block) =>
+    block.kind === 'title' || block.kind === 'body'
+      ? `${block.kind}:${model.main.strings.texts[block.text]?.pol ?? ''}`
+      : block.kind === 'blank'
+        ? `blank:${block.lines}`
+        : block.kind,
+  );
+};
+const blockOf = (model: MapModel, at: number) => {
+  const page = model.main.briefing.pages.find((each) => each.id === 'pg1');
+  return page !== undefined && 'layout' in page ? page.layout[at] : undefined;
+};
 const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
 const pictureBlock = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
@@ -137,9 +176,15 @@ function setConverted(model: MapModel, converted: Converted = RICH_PAGE): void {
   click(tabNamed('Mapa'));
   click(tabNamed('Odprawy'));
 }
-const change = (field: HTMLInputElement | HTMLTextAreaElement, value: string) => {
-  field.value = value;
-  field.dispatchEvent(new Event('change'));
+/** Types `value` into `field` and leaves it: a name's field, or a field of the sheet. */
+const change = (field: HTMLElement, value: string) => {
+  if (field instanceof HTMLInputElement) {
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    return;
+  }
+  type(field, value);
+  leave(field);
 };
 const pageIds = (documentsOf: { main: { briefing: { pages: readonly { id: string }[] } } }) =>
   documentsOf.main.briefing.pages.map((page) => page.id);
@@ -271,16 +316,15 @@ describe('the Odprawy tab', () => {
     await open();
     const pressed = row('Stara strona');
     const link = document.querySelector('.editor-pages__use');
-    change(fields()[2] as HTMLTextAreaElement, 'Eryk przybił do brzegu o świcie.');
+    change(fields()[1] as HTMLElement, 'Eryk przybił do brzegu o świcie.');
     expect([pressed.isConnected, link?.isConnected]).toEqual([true, true]);
   });
 
-  it('opens a page another stage asks for on its tab, the keyboard in its heading or on a converted page`s row', async () => {
+  it('opens a page another stage asks for on its tab, the caret in its heading or in a converted page`s paragraph', async () => {
     const { stage } = await openTextsStage(documents());
     click(tabNamed('Mapa'));
     stage.openPage(null, 'pg2');
     expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Stara strona', 'true']);
-    expect(document.activeElement).toBe(row('Stara strona'));
     stage.openPage(null, 'pg1');
     expect(current()).toBe('Wstęp');
     expect(document.activeElement).toBe(fields()[0]);
@@ -288,30 +332,18 @@ describe('the Odprawy tab', () => {
 
   it('opens the page an undo or redo changed, on the tab and the field it changed', async () => {
     const { stage, history } = await open();
-    change(fields()[2] as HTMLTextAreaElement, 'Eryk przybił do brzegu o świcie.');
+    change(fields()[1] as HTMLElement, 'Eryk przybił do brzegu o świcie.');
     click(row('Stara strona'));
     click(tabNamed('Mapa'));
     stage.travelled(stepName(history.undo()));
     expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Wstęp', 'true']);
-    expect(document.activeElement).toBe(fields()[2]);
-    await settled();
-    expect(current()).toBe('Wstęp');
+    expect(document.activeElement).toBe(fields()[1]);
+    expect(fields()[1]?.textContent).toBe('Eryk przybił do brzegu.');
 
     click(row('Stara strona'));
     click(deleteButton());
     stage.travelled(stepName(history.undo()));
     expect(current()).toBe('Stara strona');
-  });
-
-  it('writes the title in the required language and its translation, each one undo step', async () => {
-    const { model, history } = await open();
-    const [title, translation] = fields();
-    change(title as HTMLTextAreaElement, 'Przybycie');
-    expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Introduction' });
-    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageText', params: {} });
-    change(translation as HTMLTextAreaElement, 'Arrival');
-    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.translation', params: {} });
-    expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Arrival' });
   });
 
   it('opens each rule that shows the page at its line with the trail back', async () => {
@@ -326,350 +358,20 @@ describe('the Odprawy tab', () => {
     expect(links()).toEqual([]);
   });
 
-  it('writes a paragraph of a converted page in place, and an undo and a redo open it on that field', async () => {
-    const { model, history, stage } = await open();
-    setConverted(model);
-    click(row('Stara strona'));
-    expect(nameField()?.readOnly).toBe(false);
-    expect(fields().map((field) => field.value)).toEqual([
-      'Wyprawa',
-      'Voyage',
-      'Płyniemy na pułnoc.',
-      'We sail north.',
-    ]);
-    expect(fields().map((field) => field.getAttribute('aria-label'))).toEqual([
-      'Nagłówek, Polski',
-      'Nagłówek, English',
-      'Akapit 1, Polski',
-      'Akapit 1, English',
-    ]);
-    expect(blockKinds()).toEqual(['text', 'picture', 'text', 'picture', 'fixed']);
-    expect(fixedLines()).toEqual(['Widok mapy wokół hexu x 4, y 4']);
-    const before = model.main.briefing.pages[1];
-    change(fields()[2] as HTMLTextAreaElement, 'Płyniemy na północ.');
-    const after = model.main.briefing.pages[1];
-    if (before === undefined || after === undefined || !('converted' in before) || !('converted' in after))
-      throw new Error('the page stays converted');
-    expect(after.converted.pol?.[2]).toEqual({ kind: 'text', style: 'body', text: 'Płyniemy na północ.' });
-    expect(after.converted.pol?.filter((_, at) => at !== 2)).toEqual(
-      before.converted.pol?.filter((_, at) => at !== 2),
-    );
-    expect(after.converted.eng).toBe(before.converted.eng);
-    expect(history.nextUndo?.name.key).toBe('texts.steps.pageText');
-    change(fields()[1] as HTMLTextAreaElement, 'Journey');
-    expect(history.nextUndo?.name.key).toBe('texts.steps.translation');
-    history.undo();
-
-    click(tabNamed('Mapa'));
-    stage.travelled(stepName(history.undo()));
-    expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Stara strona', 'true']);
-    expect(model.main.briefing.pages[1]).toBe(before);
-    expect(document.activeElement).toBe(fields()[2]);
-    expect(fields()[2]?.value).toBe('Płyniemy na pułnoc.');
-    stage.travelled(stepName(history.redo()));
-    expect(document.activeElement).toBe(fields()[2]);
-    expect(fields()[2]?.value).toBe('Płyniemy na północ.');
-  });
-
-  it('says which shown language a converted page lacks and writes the one it holds', async () => {
-    const { model } = await open();
-    setConverted(model, { eng: [{ kind: 'text', style: 'title', text: 'Voyage' }] });
-    click(row('Stara strona'));
-    expect(fields().map((field) => field.value)).toEqual(['Voyage']);
-    expect(document.querySelector('.editor-pages__absent')?.textContent).toContain(
-      'Polski: tej strony nie ma w tym języku. Gracz zobaczy ją po angielsku.',
-    );
-    change(fields()[0] as HTMLTextAreaElement, 'Journey');
-    expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{ text: 'Journey' }] } });
-  });
-
-  it('starts a translation from the layout of the language the player gets, in one step, the keyboard on its first paragraph', async () => {
-    const { model, history } = await open();
-    setConverted(model, { eng: RICH_PAGE.eng ?? [] });
-    click(row('Stara strona'));
-    click(buttonNamed('Zacznij tłumaczenie z układu: English'));
-    const page = model.main.briefing.pages[1];
-    if (page === undefined || !('converted' in page)) throw new Error('the page stays converted');
-    expect(page.converted.pol?.map((block) => block.kind)).toEqual(RICH_PAGE.eng?.map((block) => block.kind));
-    expect(history.nextUndo?.name).toEqual({
-      key: 'texts.steps.startTranslation',
-      params: { language: 'Polski' },
-    });
-    expect(fields().map((field) => field.value)).toEqual(['', 'Voyage', '', 'We sail north.']);
-    expect(document.activeElement).toBe(fields()[0]);
-    expect(fields()[0]?.placeholder).toBe('pusty akapit: gracz nic tu nie zobaczy');
-    expect(document.querySelector('.editor-pages__absent')?.textContent).toBe('');
-  });
-
-  it('keeps a paragraph one language holds alone in that language`s column, the other side saying so', async () => {
-    const { model } = await open();
-    setConverted(model, {
-      pol: [{ kind: 'text', style: 'body', text: 'Jeden.' }],
-      eng: [
-        { kind: 'text', style: 'body', text: 'One.' },
-        { kind: 'text', style: 'body', text: 'Two.' },
-      ],
-    });
-    click(row('Stara strona'));
-    const pairs = [...document.querySelectorAll('.editor-pages__block')].map((block) => ({
-      caption: block.querySelector('.editor-pages__blockname')?.textContent,
-      fields: [...block.querySelectorAll('.editor-texts__pairfield')].map((label) =>
-        (label as HTMLElement).hidden ? null : label.querySelector('textarea')?.value,
-      ),
-      gap: block.querySelector<HTMLElement>('.editor-texts__gap:not([hidden])')?.textContent ?? null,
-    }));
-    expect(pairs).toEqual([
-      {
-        caption: 'Akapit 1',
-        fields: ['Jeden.', null],
-        gap: 'tylko po polsku: strona po angielsku nie ma tego akapitu',
-      },
-      {
-        caption: 'Akapit 1 (po angielsku)',
-        fields: [null, 'One.'],
-        gap: 'tylko po angielsku: strona po polsku nie ma tego akapitu',
-      },
-      {
-        caption: 'Akapit 2 (po angielsku)',
-        fields: [null, 'Two.'],
-        gap: 'tylko po angielsku: strona po polsku nie ma tego akapitu',
-      },
-    ]);
-    // A paragraph the first language lacks takes words alone: no control moves it.
-    expect(blockAt(1).querySelector<HTMLElement>('.editor-pages__tools')?.hidden).toBe(true);
-    expect(control(blockAt(1), 'Usuń blok').hidden).toBe(true);
-    change(fields()[2] as HTMLTextAreaElement, 'Second.');
-    expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{}, { text: 'Second.' }] } });
-  });
-
-  it('keeps a found page listed after an edit takes the searched word from it', async () => {
-    const { model } = await open();
-    setConverted(model);
+  it('finds the pages by words, and gives Esc in an untouched paragraph to the page`s row', async () => {
+    await open();
     const search = document.querySelector<HTMLInputElement>('.editor-pages__search input');
     if (search === null) throw new Error('no search');
-    search.value = 'pułnoc';
-    search.dispatchEvent(new Event('input'));
-    click(row('Stara strona'));
-    change(fields()[2] as HTMLTextAreaElement, 'Płyniemy na północ.');
-    expect(rows()).toEqual([['Stara strona', 'z przekonwertowanej mapy', 'bez reguł']]);
+    search.value = 'przybił';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(rows().flat()).toContain('Wstęp');
+    expect(rows().flat()).not.toContain('Stara strona');
+    caret(fields()[1] as HTMLElement, 0);
+    press(fields()[1] as HTMLElement, 'Escape');
+    expect(document.activeElement).toBe(row('Wstęp'));
   });
 
-  it('refuses an empty line inside a paragraph beside its field, until the next text it takes', async () => {
-    const { model, history } = await open();
-    setConverted(model);
-    click(row('Stara strona'));
-    const refusal = () => document.querySelector<HTMLElement>('.editor-pages__refusal:not([hidden])');
-    change(fields()[2] as HTMLTextAreaElement, 'Płyniemy.\n\nJutro.');
-    expect(refusal()?.textContent).toContain('Akapit nie może mieć pustej linii w środku');
-    expect(history.nextUndo).toBeNull();
-    // What was typed stays for the author to mend, through a redraw too.
-    expect(fields()[2]?.value).toBe('Płyniemy.\n\nJutro.');
-    click(tabNamed('Mapa'));
-    click(tabNamed('Odprawy'));
-    expect(fields()[2]?.value).toBe('Płyniemy.\n\nJutro.');
-    key(fields()[2] as Element, { key: 'Escape' });
-    expect([fields()[2]?.value, refusal()]).toEqual(['Płyniemy na pułnoc.', null]);
-    change(fields()[2] as HTMLTextAreaElement, 'Płyniemy.\n\nJutro.');
-    change(fields()[2] as HTMLTextAreaElement, 'Płyniemy.\nJutro.');
-    expect(refusal()).toBeNull();
-    expect(history.nextUndo?.name.key).toBe('texts.steps.pageText');
-  });
-
-  it('finds the pages by name, rule and words, and gives Esc in an untouched paragraph to the page`s row', async () => {
-    const { model } = await open();
-    setConverted(model);
-    const search = document.querySelector<HTMLInputElement>('.editor-pages__search input');
-    const type = (value: string) => {
-      if (search === null) throw new Error('no search');
-      search.value = value;
-      search.dispatchEvent(new Event('input'));
-    };
-    type('pułnoc');
-    expect(rows()).toEqual([['Stara strona', 'z przekonwertowanej mapy', 'bez reguł']]);
-    expect(document.querySelector('.editor-pages__list .editor-pages__found')?.textContent).toBe(
-      'Pasuje 1 z 3 stron.',
-    );
-    type('odprawa');
-    expect(rows().map((each) => (Array.isArray(each) ? each[0] : each))).toEqual(['Wstęp']);
-    type('');
-    click(row('Stara strona'));
-    fields()[0]?.focus();
-    key(fields()[0] as Element, { key: 'Escape' });
-    expect(document.activeElement).toBe(row('Stara strona'));
-  });
-
-  it('adds a paragraph between two blocks, moves, centres, colours and removes it, one undo step each', async () => {
-    const { model, history } = await open();
-    const layout = () => {
-      const page = model.main.briefing.pages[0];
-      return page !== undefined && 'layout' in page ? page.layout : [];
-    };
-    expect(document.querySelector('.editor-pages__can')?.textContent).toBe(
-      'Księga misji zna nagłówek, wyrównanie i kolor tekstu. Pogrubienia, kursywy ani cytatów w niej nie ma.',
-    );
-    // Esc closes the choice with the keyboard back on its „+”.
-    const adder = document.querySelectorAll<HTMLButtonElement>('.editor-pages__add')[2] as HTMLButtonElement;
-    click(adder);
-    expect(document.activeElement?.textContent).toBe('Nagłówek');
-    key(document.activeElement as Element, { key: 'Escape' });
-    expect(document.activeElement).toBe(adder);
-
-    addAt(2, 'Akapit');
-    expect(layout()[2]).toEqual({ kind: 'body', text: 't14' });
-    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.newBlock', params: {} });
-    expect(blockKinds()).toEqual(['text', 'picture', 'text', 'text', 'voice']);
-    expect(document.activeElement).toBe(fields()[2]);
-    change(fields()[2] as HTMLTextAreaElement, 'Wpleciony akapit.');
-    expect(model.main.strings.texts.t14).toEqual({ pol: 'Wpleciony akapit.' });
-
-    click(control(blockAt(2), 'Przesuń niżej'));
-    expect(layout().map((block) => block.kind)).toEqual(['title', 'picture', 'body', 'body', 'voice']);
-    expect(layout()[3]).toEqual({ kind: 'body', text: 't14' });
-    expect(history.nextUndo?.name.key).toBe('texts.steps.moveBlock');
-    expect(document.activeElement).toBe(control(blockAt(3), 'Przesuń niżej'));
-    click(control(blockAt(3), 'Do środka'));
-    click(control(blockAt(3), 'Czerwony'));
-    expect(layout()[3]).toEqual({ kind: 'body', text: 't14', align: 'center', color: 'red' });
-    expect(control(blockAt(3), 'Czerwony').getAttribute('aria-pressed')).toBe('true');
-    // A heading offers the book's ink and red alone, and no alignment.
-    click(control(blockAt(3), 'Nagłówek'));
-    expect(control(blockAt(3), 'Przygaszony').hidden).toBe(true);
-    expect(blockAt(3).querySelector<HTMLElement>('.editor-pages__toggle')?.hidden).toBe(true);
-    expect(control(blockAt(0), 'Przesuń wyżej').getAttribute('aria-disabled')).toBe('true');
-
-    click(control(blockAt(3), 'Usuń blok'));
-    expect(layout().map((block) => block.kind)).toEqual(['title', 'picture', 'body', 'voice']);
-    expect(document.activeElement).toBe(document.querySelectorAll('.editor-pages__add')[3]);
-    for (let step = 0; step < 6; step++) history.undo();
-    await settled();
-    expect(layout()[2]).toEqual({ kind: 'body', text: 't14' });
-  });
-
-  it('adds a picture that waits under its „+” for a file and enters the page with the one picked', async () => {
-    const { model, history } = await open();
-    addAt(4, 'Obraz');
-    expect(blockKinds()).toEqual(['text', 'picture', 'text', 'voice', 'picture']);
-    const waiting = blockAt(4);
-    expect(waiting.dataset.pending).toBe('true');
-    expect(history.nextUndo).toBeNull();
-    click(control(waiting, 'Nie dodawaj'));
-    expect(blockKinds()).toEqual(['text', 'picture', 'text', 'voice']);
-    addAt(4, 'Obraz');
-    const option = [...blockAt(4).querySelectorAll('[role="option"]')].find((each) =>
-      each.textContent?.startsWith('Wstęp: obraz'),
-    );
-    click(option as Element);
-    const page = model.main.briefing.pages[0];
-    expect(page !== undefined && 'layout' in page ? page.layout.at(-1) : null).toEqual({
-      kind: 'picture',
-      asset: PICTURE,
-    });
-    expect(blockAt(4).dataset.pending).toBe('false');
-    expect(history.nextUndo?.name.key).toBe('texts.steps.pagePicture');
-  });
-
-  it('adds and moves a converted page`s block in each language laid out alike, saying which are not', async () => {
-    const { model } = await open();
-    setConverted(model, {
-      ...RICH_PAGE,
-      ger: [{ kind: 'text', style: 'title', text: 'Reise' }],
-    });
-    click(row('Stara strona'));
-    expect(document.querySelector('.editor-pages__blocknotes')?.textContent).toBe(
-      'Ta strona ma inny układ w językach: Deutsch. Dodawanie, przesuwanie i usuwanie bloków ich nie zmienia.',
-    );
-    addAt(1, 'Pusta linia');
-    click(control(blockAt(0), 'Przesuń niżej'));
-    const page = model.main.briefing.pages[1];
-    const kinds = (language: 'pol' | 'eng' | 'ger') =>
-      page !== undefined && 'converted' in page ? page.converted[language]?.map((block) => block.kind) : [];
-    expect([kinds('pol'), kinds('eng'), kinds('ger')]).toEqual([
-      ['blank', 'text', 'picture', 'text', 'picture', 'icons'],
-      ['blank', 'text', 'picture', 'text', 'picture', 'icons'],
-      ['text'],
-    ]);
-    // A view of the map moves and goes, and its words stay as they are.
-    expect(control(blockAt(5), 'Usuń blok').hidden).toBe(false);
-    expect(blockAt(5).querySelector('textarea')).toBeNull();
-  });
-
-  it('shows the first rule beside a label the conversion made up, until the author names the page', async () => {
-    const { model } = await open();
-    const briefing = model.main.briefing;
-    const numbered: Page[] = [
-      { id: 'pg70', label: 'Strona 70', converted: {} },
-      { id: 'pg71', label: 'Strona 71', converted: {} },
-    ];
-    model.setDocument(null, 'briefing', { ...briefing, pages: [...briefing.pages, ...numbered] }, ['texts']);
-    const script = model.main.script;
-    const [first, ...rest] = script.folders;
-    if (first === undefined) throw new Error('the fixture has a folder');
-    const rules = [...first.rules, showsPage('r5', 'Kupiec', ['pg70']), showsPage('r6', 'Żona', ['pg70'])];
-    model.setDocument(null, 'script', { ...script, folders: [{ ...first, rules }, ...rest] }, ['rules']);
-    click(tabNamed('Mapa'));
-    click(tabNamed('Odprawy'));
-    expect(rows().slice(2, 4)).toEqual([
-      ['Strona 70', 'reguła #5 „Kupiec” i inne', 'z przekonwertowanej mapy', '2 reguły'],
-      ['Strona 71', 'z przekonwertowanej mapy', 'bez reguł'],
-    ]);
-    click(row('Strona 70'));
-    expect(nameField()?.value).toBe('Strona 70');
-    change(nameField() as HTMLInputElement, 'Rozmowa z kupcem');
-    expect(rows()[2]).toEqual(['Rozmowa z kupcem', 'z przekonwertowanej mapy', '2 reguły']);
-  });
-
-  it('turns the mission book to the language put beside, flips it back, a missing text in another', async () => {
-    await openTextsStage(documents());
-    click(tabNamed('Odprawy'));
-    const book = () => document.querySelector('.editor-pages__book');
-    const title = () => book()?.querySelector('.on-book__title')?.textContent;
-    const prose = () => book()?.querySelector('.on-book__p')?.textContent;
-    const flip = (name: string) =>
-      [...document.querySelectorAll('.editor-pages__previewhead button')].find(
-        (button) => button.textContent === name,
-      );
-    const switcher = () => document.querySelector('.editor-pages__previewhead .on-segmented');
-    expect([title(), prose()]).toEqual(['Wstęp', 'Eryk przybił do brzegu.']);
-    expect(switcher()?.hasAttribute('hidden')).toBe(true);
-    click(languageChip('English'));
-    expect([title(), prose()]).toEqual(['Introduction', 'Eryk przybił do brzegu.']);
-    expect(switcher()?.hasAttribute('hidden')).toBe(false);
-    click(flip('Polski') as Element);
-    expect(title()).toBe('Wstęp');
-    click(flip('English') as Element);
-    expect(title()).toBe('Introduction');
-    const notes = () =>
-      [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
-    // The session holds no bytes of the fixture's files.
-    expect(notes()).toContain('Obrazu tej strony nie ma w edytorze, więc podgląd go nie rysuje.');
-    expect(notes()).toContain('Nagrania tej strony nie ma w edytorze, więc podgląd go nie odtworzy.');
-    expect(notes()).toContain(
-      'Brak tłumaczenia po angielsku: tekst stoi po polsku, tak jak zobaczy go gracz.',
-    );
-    // Only a page that shows a view of the map reads otherwise in the game than here.
-    click(row('Stara strona'));
-    expect(notes()).not.toContain('Podgląd jest przybliżony');
-    click(buttonNamed('Nowa strona'));
-    expect(notes()).toContain('Strona nie ma jeszcze tekstu.');
-    expect(book()?.textContent).not.toContain('Ta mapa nie ma odprawy.');
-  });
-
-  it('puts the keyboard on the block a press on the book`s page shows', async () => {
-    const { model } = await open();
-    const segment = (at: number) =>
-      document.querySelector(`.editor-pages__book [data-segment="${at}"]`) as Element;
-    // Each page reads its picture first, which the session holds no bytes of, and its paragraph next.
-    click(segment(1));
-    expect(document.activeElement).toBe(fields()[2]);
-    setConverted(model);
-    click(row('Stara strona'));
-    // The book reads English, put beside: the keyboard goes to the English paragraph.
-    click(segment(1));
-    expect(document.activeElement).toBe(fields()[3]);
-    expect(fields()[3]?.value).toBe('We sail north.');
-  });
-
-  it('is where a page`s missing text of „Tylko brakujące” leads, the keyboard on its field', async () => {
+  it('is where a page`s missing text of „Tylko brakujące” leads, the caret in its translation', async () => {
     await openTextsStage(documents());
     click(tabNamed('Teksty reguł'));
     click(buttonNamed('Tylko brakujące'));
@@ -678,7 +380,227 @@ describe('the Odprawy tab', () => {
       ?.querySelector<HTMLElement>('.editor-texts__link');
     click(link as Element);
     expect(current()).toBe('Wstęp');
-    expect(document.activeElement).toBe(fields()[3]);
+    expect(document.activeElement).toBe(fields('beside')[1]);
+  });
+});
+
+describe('the sheet of a page', () => {
+  it('writes the title where the author types it and its translation on the second sheet, each one undo step', async () => {
+    const { model, history } = await open();
+    change(fields()[0] as HTMLElement, 'Przybycie');
+    expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Introduction' });
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageText', params: {} });
+    change(fields('beside')[0] as HTMLElement, 'Arrival');
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.translation', params: {} });
+    expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Arrival' });
+  });
+
+  it('splits a paragraph at the caret with Enter and joins it back with Backspace, one undo step each', async () => {
+    const { model, history } = await open();
+    const body = fields()[1] as HTMLElement;
+    caret(body, 'Eryk przybił'.length);
+    press(body, 'Enter');
+    expect(layoutOf(model)).toEqual([
+      'title:Wstęp',
+      'picture',
+      'body:Eryk przybił',
+      'blank:1',
+      'body:do brzegu.',
+      'voice',
+    ]);
+    const lower = fields()[2] as HTMLElement;
+    expect([document.activeElement, caretAt(lower)]).toEqual([lower, 0]);
+    press(lower, 'Backspace');
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+    expect([document.activeElement, caretAt(fields()[1] as HTMLElement)]).toEqual([
+      fields()[1],
+      'Eryk przybił'.length,
+    ]);
+    history.undo();
+    history.undo();
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+  });
+
+  it('holds an empty line as the gap before a paragraph: Enter at its start widens it to two, Backspace takes one back', async () => {
+    const { model } = await open();
+    caret(fields()[1] as HTMLElement, 'Eryk przybił'.length);
+    press(fields()[1] as HTMLElement, 'Enter');
+    press(fields()[2] as HTMLElement, 'Enter');
+    expect(layoutOf(model).slice(2, 5)).toEqual(['body:Eryk przybił', 'blank:2', 'body:do brzegu.']);
+    expect(lines()[3]?.dataset.space).toBe('wide');
+    // The book tells no wider gap apart, so the page holds none.
+    press(fields()[2] as HTMLElement, 'Enter');
+    expect(layoutOf(model)[3]).toBe('blank:2');
+    press(fields()[2] as HTMLElement, 'Backspace');
+    expect(layoutOf(model)[3]).toBe('blank:1');
+    expect(document.querySelector('.editor-pages__form input[type="number"]')).toBeNull();
+  });
+
+  it('opens an empty paragraph under one with Enter at its end, which goes again when left empty', async () => {
+    const { model } = await open();
+    const body = fields()[1] as HTMLElement;
+    caret(body, body.textContent?.length ?? 0);
+    press(body, 'Enter');
+    expect(layoutOf(model).slice(2, 5)).toEqual(['body:Eryk przybił do brzegu.', 'blank:1', 'body:']);
+    const fresh = fields()[2] as HTMLElement;
+    expect(document.activeElement).toBe(fresh);
+    type(fresh, 'Zbuduj osadę.');
+    leave(fresh);
+    expect(layoutOf(model)[4]).toBe('body:Zbuduj osadę.');
+    type(fields()[2] as HTMLElement, '');
+    leave(fields()[2] as HTMLElement);
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+  });
+
+  it('makes a paragraph of each pasted line, the caret after the last', async () => {
+    const { model, history } = await open();
+    const body = fields()[1] as HTMLElement;
+    caret(body, body.textContent?.length ?? 0);
+    paste(body, ' Potem\r\nzbudował dom.\n\nI został.');
+    expect(layoutOf(model).slice(2, 7)).toEqual([
+      'body:Eryk przybił do brzegu.Potem',
+      'blank:1',
+      'body:zbudował dom.',
+      'blank:1',
+      'body:I został.',
+    ]);
+    expect(caretAt(fields()[3] as HTMLElement)).toBe('I został.'.length);
+    history.undo();
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+  });
+
+  it('moves the caret`s paragraph and a picture with Alt and the arrows, and removes a picture with Delete', async () => {
+    const { model, history } = await open();
+    const body = fields()[1] as HTMLElement;
+    caret(body, 0);
+    press(body, 'ArrowUp', { altKey: true });
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'body:Eryk przybił do brzegu.', 'picture', 'voice']);
+    expect(document.activeElement).toBe(fields()[1]);
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.moveBlock', params: {} });
+    const pictureOf = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="picture"]');
+    pictureOf()?.focus();
+    press(pictureOf() as HTMLElement, 'ArrowUp', { altKey: true });
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+    expect(document.activeElement).toBe(pictureOf());
+    press(pictureOf() as HTMLElement, 'Delete');
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'body:Eryk przybił do brzegu.', 'voice']);
+    // The arrows walk the page as one text: from the title down into the paragraph.
+    caret(fields()[0] as HTMLElement, 0);
+    press(fields()[0] as HTMLElement, 'ArrowDown');
+    expect(document.activeElement).toBe(fields()[1]);
+  });
+
+  it('sets the toolbar by the caret`s paragraph and acts on it: alignment, ink and style, one undo step each', async () => {
+    const { model, history } = await open();
+    caret(fields()[1] as HTMLElement, 0);
+    expect(styleSelect().value).toBe('text');
+    click(tool('Do środka'));
+    click(tool('Czerwony'));
+    expect(blockOf(model, 2)).toEqual({ kind: 'body', text: 't11', align: 'center', color: 'red' });
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.blockColor', params: {} });
+    expect(tool('Do środka').getAttribute('aria-pressed')).toBe('true');
+    pick(styleSelect(), 'solemn');
+    expect(blockOf(model, 2)).toEqual({ kind: 'title', text: 't11', color: 'red' });
+    expect(lines()[2]?.dataset.look).toBe('solemn');
+    // A heading takes no alignment, and the page's title neither that nor an ink: the book sets both.
+    expect(tool('Do środka').getAttribute('aria-disabled')).toBe('true');
+    expect(tool('Do środka').getAttribute('data-tip')).toBe('Nagłówek księga zawsze składa po swojemu.');
+    caret(fields()[0] as HTMLElement, 0);
+    expect([styleSelect().value, styleSelect().selectedOptions[0]?.textContent]).toEqual([
+      'heading',
+      'Tytuł strony',
+    ]);
+    expect(tool('Czerwony').getAttribute('aria-disabled')).toBe('true');
+    expect(optionOf('solemn').disabled).toBe(true);
+    caret(fields()[1] as HTMLElement, 0);
+    press(fields()[1] as HTMLElement, '0', { ctrlKey: true, altKey: true, code: 'Digit0' });
+    expect(blockOf(model, 2)).toEqual({ kind: 'body', text: 't11' });
+  });
+
+  it('sets a paragraph as the author`s signature, stored between tildes and typed without them', async () => {
+    const { model } = await open();
+    caret(fields()[1] as HTMLElement, 0);
+    pick(styleSelect(), 'signature');
+    expect(model.main.strings.texts.t11).toEqual({ pol: '~~ Eryk przybił do brzegu. ~~' });
+    expect([lines()[2]?.dataset.look, fields()[1]?.textContent]).toEqual([
+      'signature',
+      'Eryk przybił do brzegu.',
+    ]);
+    change(fields()[1] as HTMLElement, 'Stworzone przez Eryka');
+    expect(model.main.strings.texts.t11).toEqual({ pol: '~~ Stworzone przez Eryka ~~' });
+    expect(styleSelect().value).toBe('signature');
+    pick(styleSelect(), 'text');
+    expect(model.main.strings.texts.t11).toEqual({ pol: 'Stworzone przez Eryka' });
+  });
+
+  it('shows a line the book reads as spoken with its speaker over the words, and writes both back as one line', async () => {
+    const { model } = await open();
+    change(fields()[1] as HTMLElement, 'Eryk: Płyniemy na północ.');
+    expect(lines()[2]?.dataset.look).toBe('speech');
+    const who = document.querySelector<HTMLElement>('.editor-sheet__who:not([hidden])');
+    expect([who?.textContent, fields()[1]?.textContent]).toEqual(['Eryk', 'Płyniemy na północ.']);
+    change(fields()[1] as HTMLElement, 'Zostajemy.');
+    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk: Zostajemy.' });
+  });
+
+  it('takes translations alone on the second sheet: no split, no style, the base words greyed where one lacks', async () => {
+    const { model } = await open();
+    const translation = fields('beside')[1] as HTMLElement;
+    expect(translation.dataset.placeholder).toBe('Eryk przybił do brzegu.');
+    type(translation, 'Eric landed.', 4);
+    press(translation, 'Enter');
+    leave(translation);
+    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.', eng: 'Eric landed.' });
+    expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
+    caret(fields('beside')[1] as HTMLElement, 0);
+    expect(styleSelect().disabled).toBe(true);
+    expect(tool('Do środka').getAttribute('data-tip')).toBe('Styl ustawiasz na arkuszu w języku: Polski.');
+  });
+
+  it('opens a converted page in the same sheet, its blocks the author cannot type as chips that say what they do', async () => {
+    const { model, history, stage } = await open();
+    setConverted(model);
+    click(row('Stara strona'));
+    expect(lines().map((line) => line.dataset.look)).toEqual(['title', 'picture', 'para', 'picture', 'chip']);
+    const chip = document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="chip"]');
+    expect(chip?.getAttribute('aria-label')).toBe('Widok mapy wokół hexu x 4, y 4');
+    expect(chip?.querySelector('.editor-sheet__explain')?.textContent).toContain('wstaw obraz przyciskiem');
+    change(fields()[1] as HTMLElement, 'Płyniemy na północ.');
+    const converted = () => {
+      const page = model.main.briefing.pages.find((each) => each.id === 'pg2');
+      return page !== undefined && 'converted' in page ? page.converted : {};
+    };
+    expect(converted().pol?.[2]).toMatchObject({ text: 'Płyniemy na północ.' });
+    expect(converted().eng?.[2]).toMatchObject({ text: 'We sail north.' });
+    // An undo of a change of its layout opens the page on the block, whichever language reads it.
+    chip?.focus();
+    press(chip as HTMLElement, 'Delete');
+    expect(converted().pol).toHaveLength(4);
+    expect(converted().eng).toHaveLength(4);
+    click(tabNamed('Mapa'));
+    stage.travelled(stepName(history.undo()));
+    expect(document.activeElement).toBe(document.querySelector('.editor-sheet__object[data-kind="chip"]'));
+  });
+
+  it('inserts a picture under the caret`s paragraph, which waits for its file and enters the page with the one picked', async () => {
+    const { model } = await open();
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool('Wstaw obraz pod akapitem, w którym stoi kursor'));
+    const waiting = document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
+    expect(waiting?.parentElement).toBe(lines()[3]);
+    expect(layoutOf(model)).toHaveLength(4);
+    const option = [...(waiting?.querySelectorAll('[role="option"]') ?? [])].find((each) =>
+      each.textContent?.startsWith('Wstęp: obraz'),
+    );
+    click(option as Element);
+    expect(layoutOf(model)).toEqual([
+      'title:Wstęp',
+      'picture',
+      'body:Eryk przybił do brzegu.',
+      'picture',
+      'voice',
+    ]);
+    expect(document.querySelector('.editor-sheet__object[data-pending="true"]')).toBeNull();
   });
 });
 
@@ -688,14 +610,14 @@ describe('the slots of a page`s files', () => {
   /** The picture's slot of the open page. */
   const pictureSlot = () => {
     const slot = document.querySelector<HTMLElement>(
-      '.editor-pages__block[data-kind="picture"] .editor-files__slotbox',
+      '.editor-sheet__object[data-kind="picture"] .editor-files__slotbox',
     );
     if (slot === null) throw new Error('no picture slot');
     return slot;
   };
   /** The recording's slot of the language shown as `name`. */
   const voiceSlot = (name: string) => {
-    const row = [...document.querySelectorAll<HTMLElement>('.editor-pages__voice')].find(
+    const row = [...document.querySelectorAll<HTMLElement>('.editor-sheet__slot')].find(
       (each) => each.querySelector('.editor-texts__tag')?.textContent === name,
     );
     const slot = row?.querySelector<HTMLElement>('.editor-files__slotbox');
@@ -749,8 +671,8 @@ describe('the slots of a page`s files', () => {
       key: 'texts.steps.pagePicture',
       params: { name: 'bez obrazu' },
     });
-    // The block without its picture went: the keyboard stays at its place, on the „+” there.
-    expect(document.activeElement).toBe(document.querySelectorAll('.editor-pages__add')[1]);
+    // The picture went with its file: the keyboard stays at its place, in the paragraph there.
+    expect(document.activeElement).toBe(fields()[1]);
     pickIn(voiceSlot('English'), 'Wstęp: nagranie (Polski)');
     expect(voicesOf(model)).toEqual({ kind: 'voice', assets: { pol: VOICE_PL, eng: VOICE_PL } });
     expect(history.nextUndo?.name).toEqual({
@@ -916,79 +838,5 @@ describe('the slots of a page`s files', () => {
     await settled();
     click(tabNamed('Odprawy'));
     expect(chosen(voiceSlot('Polski'))).toBe('bez nagrania');
-  });
-
-  it('draws the picture and plays the recording the slots set in the preview`s book', async () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-    const { answers } = await openWithUploads();
-    answers.set('fiord.png', Promise.resolve(picture(320, 200, { width: 320, height: 200 })));
-    answers.set('lektor.wav', Promise.resolve(recording(40)));
-    upload(pictureSlot(), 'fiord.png', 'image/png');
-    await ticks();
-    upload(voiceSlot('Polski'), 'lektor.wav', 'audio/wav');
-    await ticks();
-    const book = () => document.querySelector<HTMLElement>('.editor-pages__book');
-    const notes = () =>
-      [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
-    expect(book()?.querySelector('.on-book__img')?.getAttribute('src')).toBe('blob:file');
-    expect(notes()).toContain('Lektor czyta tę stronę po polsku.');
-    expect(notes()).not.toContain('nie ma w edytorze');
-    const row = () => book()?.querySelector<HTMLElement>('.on-voice');
-    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
-    const slotPlay = () => voiceSlot('Polski').querySelector('.editor-files__slotplay') as Element;
-    await frame();
-    // The slot plays the recording, and the book follows it without having played it.
-    click(slotPlay());
-    await frame();
-    expect([play.mock.calls.length, row()?.dataset.state]).toEqual([1, 'playing']);
-    click(row()?.querySelector('[data-voice-toggle]') as Element);
-    await frame();
-    expect([play.mock.calls.length, row()?.dataset.state]).toEqual([1, 'paused']);
-    click(row()?.querySelector('[data-voice-toggle]') as Element);
-    await frame();
-    expect([row()?.dataset.state, slotPlay().textContent]).toEqual(['playing', 'Pauza']);
-    click(row()?.querySelector('[data-voice-toggle]') as Element);
-    await frame();
-    expect(row()?.dataset.state).toBe('paused');
-    // The slot holds and resumes the one recording the book holds.
-    expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Odtwórz');
-    // The page keeps an English recording, so Polish says it reads without one.
-    pickIn(voiceSlot('Polski'), 'bez nagrania');
-    await settled();
-    expect(notes()).toContain('Gracz czyta tę stronę po polsku bez lektora.');
-  });
-
-  it('shows a page naming a file the map lacks or of the other kind without a preview, and plays nothing', async () => {
-    const { model } = await openWithUploads();
-    // A recording whose bytes the session holds, named as the page's picture.
-    const held = model.assetFiles.put({ type: 'audio/ogg', bytes: new Uint8Array([5, 5]) });
-    model.setMeta(
-      { ...model.meta, assets: [...model.meta.assets, { id: held, type: 'audio/ogg', bytes: 2 }] },
-      ['assets'],
-    );
-    const briefing = model.main.briefing;
-    const pages = briefing.pages.map((page) =>
-      page.id === 'pg1' && 'layout' in page
-        ? {
-            ...page,
-            layout: page.layout.map((block) =>
-              block.kind === 'picture'
-                ? { ...block, asset: held }
-                : block.kind === 'voice'
-                  ? { ...block, assets: { pol: 'ffffffffffffffff', eng: PICTURE } }
-                  : block,
-            ),
-          }
-        : page,
-    );
-    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts', 'assets']);
-    await settled();
-    expect(pictureSlot().querySelector('.editor-files__thumb')?.textContent).toBe('bez podglądu');
-    expect(pictureSlot().querySelector('img')?.hidden).toBe(true);
-    for (const name of ['Polski', 'English']) {
-      const play = voiceSlot(name).querySelector('.editor-files__slotplay');
-      expect(play?.getAttribute('aria-disabled')).toBe('true');
-    }
   });
 });

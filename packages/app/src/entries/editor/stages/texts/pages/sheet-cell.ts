@@ -1,0 +1,216 @@
+import { FLOURISH } from '../../../../../hud/dom/mission-book/markup.js';
+import { signatureLine, spokenLine } from '../../../../../hud/dom/mission-book/page-segments.js';
+import { element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { type Caret, caretOf, placeCaret } from './caret.js';
+import { type RowLook, readSheet } from './sheet-reading.js';
+
+/** How a cell holds its words: as typed, as a speaker's name over the words spoken, or as the words
+ *  of the author's signature, which the page stores between tildes. */
+export type CellMode = 'plain' | 'speech' | 'signature';
+
+/** A part of a cell the caret stands in. */
+export type CellPart = 'who' | 'text';
+
+export interface SheetCellView {
+  /** The words the map stores. */
+  readonly text: string;
+  /** How the book sets the row on the base sheet. */
+  readonly look: RowLook;
+  /** What the empty cell says, and an empty speaker's name. */
+  readonly placeholder: string;
+  readonly whoPlaceholder: string;
+  /** How a screen reader names the cell: its style, and its language on the second sheet. */
+  readonly label: string;
+  readonly whoLabel: string;
+  /** The translation may lag behind the base text: what its mark says. */
+  readonly stale: { readonly text: string; readonly tip: string } | null;
+  /** The cell reads its own words to find a speaker or a signature, as a translation does. */
+  readonly own: boolean;
+}
+
+export interface SheetCell {
+  readonly element: HTMLElement;
+  /** The words' field, and the speaker's of a spoken line. */
+  readonly field: HTMLElement;
+  readonly who: HTMLElement;
+  /** Show the stored words; a cell that holds the keyboard and typing keeps its typing. */
+  show(view: SheetCellView): void;
+  /** Set the cell as the book sets its row now, its words left as they are. */
+  dress(look: RowLook): void;
+  /** Hold the words as `mode` does from now on. */
+  be(mode: CellMode): void;
+  readonly mode: CellMode;
+  /** The words as the page stores them, and `words` in the field's place as it would store them. */
+  value(): string;
+  storedAs(words: string): string;
+  /** The words of the field as they read now. */
+  words(): string;
+  /** Whether the cell holds typing the map does not. */
+  typed(): boolean;
+  /** Take the words it holds as the map's. */
+  settle(): void;
+  /** Put the map's words back. */
+  revert(): void;
+  focus(at: number | 'end', part?: CellPart): void;
+  /** The part the caret stands in and where; null while it stands elsewhere. */
+  caret(): { readonly part: CellPart; readonly caret: Caret } | null;
+}
+
+/** A field without words holds no node, so its placeholder shows. */
+function tidy(field: HTMLElement): void {
+  const text = field.textContent ?? '';
+  if ((text === '' || text === '\n') && field.childNodes.length > 0) field.replaceChildren();
+}
+
+const textOf = (field: HTMLElement): string => (field.textContent ?? '').replace(/\n$/u, '');
+
+function editable(tag: 'p' | 'b', className: string): HTMLElement {
+  const field = element(tag, className);
+  field.setAttribute('contenteditable', 'plaintext-only');
+  field.setAttribute('role', 'textbox');
+  field.spellcheck = false;
+  field.tabIndex = 0;
+  field.addEventListener('input', () => tidy(field));
+  return field;
+}
+
+/** The book's classes for a row's words. */
+function classesOf(look: RowLook): string {
+  switch (look.kind) {
+    case 'title':
+      return 'on-book__title';
+    case 'heading':
+      return look.solemn ? 'on-book__sub on-book__sub--red' : 'on-book__sub';
+    case 'signature':
+      return 'on-book__sign';
+    case 'para': {
+      const classes = ['on-book__p'];
+      if (look.initial) classes.push('on-book__p--first');
+      if (look.align === 'center' || look.align === 'right') classes.push(`on-book__p--${look.align}`);
+      if (look.tone !== null) classes.push(`on-book__p--${look.tone}`);
+      if (look.link) classes.push('editor-sheet__link');
+      return classes.join(' ');
+    }
+    default:
+      return 'on-book__p';
+  }
+}
+
+/** The mode a look asks of its cell. */
+export function modeOf(look: RowLook): CellMode {
+  if (look.kind === 'signature') return 'signature';
+  return look.kind === 'speech' && look.speaker !== null ? 'speech' : 'plain';
+}
+
+/** `text` as a line of its own reads in the book: a translation's own speaker or signature. */
+function ownLook(text: string): RowLook {
+  const [look] = readSheet([{ gap: 0, block: { kind: 'text', style: 'body', text } }]).looks;
+  return look ?? { kind: 'none' };
+}
+
+/**
+ * One paragraph of a sheet, typed straight into: a field set in the book's own classes, over it the
+ * speaker's name for a spoken line. A signature shows without its tildes and a spoken line without its
+ * „Name:”; {@link SheetCell.value} puts both back.
+ */
+export function createSheetCell(): SheetCell {
+  const root = element('div', 'editor-sheet__cell');
+  const who = editable('b', 'on-book__who editor-sheet__field editor-sheet__who');
+  const field = editable('p', 'editor-sheet__field');
+  setAttribute(field, 'aria-multiline', 'true');
+  const flourish = element('span', 'editor-sheet__flourish');
+  flourish.innerHTML = FLOURISH;
+  const stale = element('span', 'editor-sheet__stale');
+  root.append(who, field, flourish, stale);
+  setHidden(who, true);
+  setHidden(flourish, true);
+  setHidden(stale, true);
+
+  let mode: CellMode = 'plain';
+  /** The parts as the map's words last filled them. */
+  let stored = { who: '', text: '' };
+  const fill = (): void => {
+    if (textOf(who) !== stored.who) who.textContent = stored.who;
+    if (textOf(field) !== stored.text) field.textContent = stored.text;
+    tidy(who);
+    tidy(field);
+  };
+  const typed = (): boolean => textOf(field) !== stored.text || textOf(who) !== stored.who;
+  const dress = (look: RowLook): void => {
+    const face = look.kind === 'speech' && look.speaker === null;
+    root.className = `editor-sheet__cell${look.kind === 'speech' || mode === 'speech' ? ` on-book__speech${face ? ' on-book__speech--face' : ''}` : ''}`;
+    field.className = `editor-sheet__field ${mode === 'signature' ? 'on-book__sign' : classesOf(look)}`;
+    setHidden(who, mode !== 'speech');
+    setHidden(flourish, look.kind !== 'title');
+  };
+
+  /** `words` in the field as the page stores them: a signature between its tildes, a spoken line
+   *  after its speaker. */
+  const storedAs = (words: string): string => {
+    const text = words.trim();
+    if (mode === 'signature') return ownLook(text).kind === 'signature' ? text : signatureLine(text);
+    const name = textOf(who).trim();
+    return mode === 'speech' && name !== '' && text !== '' ? spokenLine(name, text) : text;
+  };
+
+  return {
+    element: root,
+    field,
+    who,
+    show(view) {
+      const read = view.own ? ownLook(view.text) : view.look;
+      const next = modeOf(view.look);
+      const parts =
+        next === 'speech'
+          ? read.kind === 'speech' && read.speaker !== null
+            ? { who: read.speaker, text: read.text }
+            : { who: '', text: view.text }
+          : next === 'signature' && read.kind === 'signature'
+            ? { who: '', text: read.text }
+            : { who: '', text: view.text };
+      const focused = root.contains(document.activeElement);
+      const holds = focused && typed();
+      stored = parts;
+      // A cell the author turned into a spoken line or a signature keeps that while the caret is in it.
+      if (next !== 'plain' || !focused) mode = next;
+      if (!holds) fill();
+      dress(view.look);
+      field.dataset.placeholder = view.placeholder;
+      who.dataset.placeholder = view.whoPlaceholder;
+      setAttribute(field, 'aria-label', view.label);
+      setAttribute(who, 'aria-label', view.whoLabel);
+      setHidden(stale, view.stale === null);
+      if (view.stale !== null) {
+        write(stale, view.stale.text);
+        setTip(stale, view.stale.tip);
+      }
+    },
+    dress,
+    be(next) {
+      mode = next;
+      setHidden(who, mode !== 'speech');
+      root.classList.toggle('on-book__speech', mode === 'speech');
+      if (mode === 'signature') field.className = 'editor-sheet__field on-book__sign';
+    },
+    get mode() {
+      return mode;
+    },
+    value: () => storedAs(textOf(field)),
+    storedAs,
+    words: () => textOf(field),
+    typed,
+    settle() {
+      stored = { who: textOf(who), text: textOf(field) };
+    },
+    revert: fill,
+    focus(at, part = 'text') {
+      placeCaret(part === 'who' && mode === 'speech' ? who : field, at);
+    },
+    caret() {
+      const inWho = caretOf(who);
+      if (inWho !== null) return { part: 'who', caret: inWho };
+      const inText = caretOf(field);
+      return inText === null ? null : { part: 'text', caret: inText };
+    },
+  };
+}

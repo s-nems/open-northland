@@ -38,14 +38,20 @@ describe('pageSegments', () => {
     const body = (text: string): HypertextBlock => ({ kind: 'text', style: 'body', text });
     const gap: HypertextBlock = { kind: 'blank', lines: 2 };
     const whole = pageSegments([body('Jeden.'), gap, body('Dwa.')]);
-    expect(pageSegments([body('Jeden.'), gap, body(' '), body('Dwa.')])).toEqual(whole);
+    const parted = pageSegments([body('Jeden.'), gap, body(' '), body('Dwa.')]);
+    expect(parted.segments).toEqual(whole.segments);
+    // Each segment names the block that set it.
+    expect([whole.from, parted.from]).toEqual([
+      [0, 2],
+      [0, 3],
+    ]);
     expect(whole.segments.at(-1)?.space).toBe('wide');
     const headed = pageSegments([
       { kind: 'text', style: 'title', text: '' },
       { kind: 'text', style: 'title', text: 'Targ' },
       body('Tekst.'),
     ]);
-    expect(headed.title).toBeNull();
+    expect([headed.title, headed.titleFrom]).toEqual([null, 0]);
     expect(headed.segments[0]).toMatchObject({ kind: 'heading', text: 'Targ' });
   });
 
