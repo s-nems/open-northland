@@ -377,6 +377,50 @@ export function setBlockColor(
   });
 }
 
+/** What a toolbar sets on headings and paragraphs: a part left out stays as each block holds it. */
+export interface TextLook {
+  readonly style?: BlockStyle;
+  readonly align?: HypertextAlign | null;
+  readonly color?: HypertextColor | null;
+}
+
+/**
+ * The map with `look` set on each heading or paragraph among the blocks `rows` of the page at `where`,
+ * as one step named after the first part `look` holds; other blocks stay. A converted page's language
+ * other than `lead` keeps its title as {@link setBlockStyle} does.
+ */
+export function setTextLook(
+  map: MapContent,
+  where: Omit<BlockAt, 'at'>,
+  rows: readonly number[],
+  look: TextLook,
+): TextEdit | null {
+  const step =
+    look.style !== undefined ? 'blockStyle' : look.align !== undefined ? 'blockAlign' : 'blockColor';
+  const set = <Block extends TextSettings>(block: Block): Block => {
+    const aligned = look.align === undefined ? block : withSet(block, 'align', look.align);
+    return look.color === undefined ? aligned : withSet(aligned, 'color', look.color);
+  };
+  const { style } = look;
+  return relaid(map, { ...where, at: 0 }, step, {
+    layout: (layout) =>
+      layout.map((block, at) => {
+        if (!rows.includes(at) || (block.kind !== 'title' && block.kind !== 'body')) return block;
+        return set(style === undefined || block.kind === style ? block : { ...block, kind: style });
+      }),
+    converted: (blocks, language) =>
+      blocks.map((block, at) => {
+        if (!rows.includes(at) || block.kind !== 'text') return block;
+        const untitles =
+          style === 'title' &&
+          language !== where.lead &&
+          block.text.trim() === '' &&
+          precedesFirstTitle(blocks, at);
+        return set(style === undefined || block.style === style || untitles ? block : { ...block, style });
+      }),
+  });
+}
+
 /** The map with the empty lines at `where` counting `lines`, held to the format's 1 to
  *  {@link MAX_BLANK_LINES}. */
 export function setBlankLines(map: MapContent, where: BlockAt, lines: number): TextEdit | null {

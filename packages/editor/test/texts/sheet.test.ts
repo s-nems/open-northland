@@ -6,7 +6,7 @@ import {
   commitTextEdit,
   joinParagraph,
   moveRowTo,
-  removeRow,
+  removeRows,
   setGapBefore,
   swapRows,
   type TextEdit,
@@ -121,7 +121,7 @@ describe('the sheet of an editor page', () => {
   it('removes a row with the empty lines before it', () => {
     const { model, run } = opened();
     run(setGapBefore(model, at(2), 2));
-    run(removeRow(model, at(3)));
+    run(removeRows(model, at(3), [3]));
     expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'voice']);
     // The paragraph's words stay as an unused text of the map.
     expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });

@@ -12,6 +12,8 @@ export {
   setBlockPicture,
   setBlockStyle,
   setBlockVoice,
+  setTextLook,
+  type TextLook,
   textNamedOnlyByBlock,
 } from './blocks.js';
 export {
@@ -52,7 +54,7 @@ export { type TextWords, type WrittenText, writtenText } from './records.js';
 export {
   joinParagraph,
   moveRowTo,
-  removeRow,
+  removeRows,
   reshapePage,
   type SheetAt,
   type SheetPiece,

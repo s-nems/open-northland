@@ -212,14 +212,19 @@ export function setGapBefore(map: MapContent, where: BlockAt, lines: number): Te
   ]);
 }
 
-/** The map without the block at `where` and the empty lines right before it. */
-export function removeRow(map: MapContent, where: BlockAt): TextEdit | null {
+/** The map without the blocks `rows` of the page at `where` and the empty lines right before each. */
+export function removeRows(map: MapContent, where: SheetAt, rows: readonly number[]): TextEdit | null {
   const kinds = kindsAt(map, where);
-  if (kinds === null || kinds[where.at] === undefined) return null;
-  return reshapePage(map, where, 'removeBlock', [
-    ...keeps(0, gapStart(kinds, where.at)),
-    ...keeps(where.at + 1, kinds.length),
-  ]);
+  if (kinds === null || rows.length === 0 || rows.some((at) => kinds[at] === undefined)) return null;
+  const gone = new Set(
+    rows.flatMap((at) => Array.from({ length: at - gapStart(kinds, at) + 1 }, (_, n) => at - n)),
+  );
+  return reshapePage(
+    map,
+    where,
+    'removeBlock',
+    kinds.flatMap((_, keep) => (gone.has(keep) ? [] : [{ keep }])),
+  );
 }
 
 /** The map with the block at `where` and the nearest one towards `by` that is no empty line in each
