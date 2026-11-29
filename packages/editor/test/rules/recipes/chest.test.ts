@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { NO_OBJECT } from '../../../src/model/index.js';
-import { CHEST_REACH, type ChestReward, chestReward, EMPTY_CHEST } from '../../../src/rules/recipes/chest.js';
+import { type ChestReward, chestReward, EMPTY_CHEST } from '../../../src/rules/recipes/chest.js';
 import { commitRecipe } from '../../../src/rules/recipes/commit.js';
+import { CHEST_WATCH_RANGE } from '../../../src/rules/script/chests.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 
 const NAMES = { folder: 'Skrzynia', rule: 'Skrzynia otwarta', page: 'Skrzynia', place: 'Skrzynia' };
@@ -27,7 +28,7 @@ describe('„Skrzynia z własną nagrodą”', () => {
     commitRecipe(model, history, chestReward(model, null, CHEST, NAMES));
     const { script, terrain } = model.main;
     const [area, point] = script.places.slice(before.places.length);
-    expect(area).toMatchObject({ kind: 'area', hx: 2, hy: 2, range: CHEST_REACH, label: 'Skrzynia' });
+    expect(area).toMatchObject({ kind: 'area', hx: 2, hy: 2, range: CHEST_WATCH_RANGE, label: 'Skrzynia' });
     expect(script.folders.at(-1)?.rules[0]).toMatchObject({
       active: true,
       require: 'none',

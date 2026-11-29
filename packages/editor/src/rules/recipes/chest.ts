@@ -1,13 +1,13 @@
 import type { Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
+import { CHEST_WATCH_RANGE } from '../script/chests.js';
 import { type Outcome, outcomeLines } from './outcome.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type RecipeEdit, writeRecipe } from './writer.js';
 
-/** The hexes round the chest the rule watches: the corpus's chest areas take 0 to 2, most of them 1. */
-export const CHEST_REACH = 1;
-/** The contents type of a chest the recipe lays: the one 25 of the corpus's 31 chests a rule rewards
- *  hold, which the game's chest table gives nothing for, so the chest hands out only the rule's reward. */
+/** The contents type of a chest the recipe lays: 21 of the 28 chests the shipped maps' chest rules watch
+ *  hold it, and the game's chest table gives nothing for it, so the chest hands out only the rule's
+ *  reward. */
 export const EMPTY_CHEST = 13;
 
 /** What „Skrzynia z własną nagrodą” asks. */
@@ -35,7 +35,7 @@ export interface ChestNames {
 
 /**
  * „Skrzynia z własną nagrodą”: one rule, on at start, that holds once no closed chest lies within
- * {@link CHEST_REACH} of the chest, the corpus's 34 rules of `ChestNearPos` read with „żaden z
+ * {@link CHEST_WATCH_RANGE} of the chest, the corpus's 34 rules of `ChestNearPos` read with „żaden z
  * warunków”: once the chest is opened the seat gets the reward, the next objective is switched on and the
  * page shows. Where no chest stands there, the recipe lays an empty one in the same step.
  */
@@ -47,7 +47,10 @@ export function chestReward(
 ): RecipeEdit {
   const { hx, hy } = values.at;
   const written = writeRecipe(map, subMap, names.folder, (writer) => {
-    const area = writer.place({ place: { kind: 'area', hx, hy, range: CHEST_REACH }, label: names.place });
+    const area = writer.place({
+      place: { kind: 'area', hx, hy, range: CHEST_WATCH_RANGE },
+      label: names.place,
+    });
     const reward = values.reward === null ? [] : rewardLines(writer, values.player, values.reward);
     const after = outcomeLines(writer, { ...values.after, reveal: null }, names.page);
     const [id] = writer.ruleIds(1) ?? [];

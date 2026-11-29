@@ -114,7 +114,6 @@ export {
 } from './modules/siege-rows.js';
 export { type AttitudeChange, type AttitudeNames, attitudeChange } from './recipes/attitude.js';
 export {
-  CHEST_REACH,
   type ChestNames,
   type ChestReward,
   chestReward,

@@ -1,7 +1,7 @@
 /** `one` for the count 1, `many` for every other; English has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
 
-/** „Recipes” of the Rules stage: the list of recipes in the right column and each recipe's form. */
+/** „Recipes” of the Skrypty stage: the list of recipes in the right column and each recipe's form. */
 export const recipes = {
   title: 'Recipes',
   lead: 'A few questions, and the editor writes ordinary rules into a folder of their own. You then change them like any other.',

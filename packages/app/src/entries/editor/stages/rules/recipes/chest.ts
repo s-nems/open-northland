@@ -2,7 +2,7 @@ import { GROUND_LAND, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { Seat } from '@open-northland/data/map-format';
 import { NO_OBJECT } from '@open-northland/editor/model';
 import { groundKindAt } from '@open-northland/editor/objects';
-import { CHEST_REACH, chestReward, type PlaceChoice } from '@open-northland/editor/rules';
+import { CHEST_WATCH_RANGE, chestReward, type PlaceChoice } from '@open-northland/editor/rules';
 import { hexDistanceBetween } from '@open-northland/sim';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -192,7 +192,9 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
     places(): readonly PlaceMark[] {
       const { at: node } = draft;
       if (node === null) return [];
-      return [{ kind: 'area', hx: node.hx, hy: node.hy, size: CHEST_REACH, label: said.place, lit: true }];
+      return [
+        { kind: 'area', hx: node.hx, hy: node.hy, size: CHEST_WATCH_RANGE, label: said.place, lit: true },
+      ];
     },
     reset() {
       draft = blank();
