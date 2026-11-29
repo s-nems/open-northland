@@ -24,6 +24,8 @@ import {
   lineAt,
   stuckHeading,
 } from './layout.js';
+import { createRowDrag } from './moving/drag.js';
+import type { DropPlace } from './moving/place.js';
 import type { ShortForm, ShortPiece } from './short.js';
 
 /** Line heights in design px, editor design values: a one-line row keeps the 32 px target, a row
@@ -103,6 +105,16 @@ export interface RuleListEvents {
   renameFolder(id: FolderId, typed: string | null): void;
   /** The remove button of folder `id`'s heading. */
   removeFolder(id: FolderId): void;
+  /** The rules a drag of rule `id` carries, in run order: the selection it is in, else itself. */
+  moving(id: RuleId): readonly RuleId[];
+  /** Whether rules `ids` moved to `place` would change the script. */
+  moves(ids: readonly RuleId[], place: DropPlace): boolean;
+  /** Rules `ids` dropped at `place`, one undo step. */
+  move(ids: readonly RuleId[], place: DropPlace): void;
+  /** Alt + Up or Down on rule `id`: it, or the selection, one place down (1) or up (-1). */
+  step(id: RuleId, by: 1 | -1): void;
+  /** Whether dragged rules may land between two rows; a filtered list takes them on a heading only. */
+  dropsBetween(): boolean;
 }
 
 export interface RuleList {
@@ -124,6 +136,8 @@ export interface RuleList {
 
 /** On a heading the right arrow unfolds its folder and the left one folds it. */
 const FOLD_KEYS: Readonly<Record<string, boolean>> = { ArrowRight: true, ArrowLeft: false };
+/** With Alt, the keys that move a rule one place. */
+const MOVE_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 /** The keys that step a line, with which Shift takes the rules it passes into the selection. */
 const STEPS = new Set(['ArrowDown', 'ArrowUp']);
 export const DELETE_KEY = 'Delete';
@@ -181,6 +195,9 @@ export function createRuleList(
   let foldedFromTop: FolderId | null = null;
   /** The folder whose heading shows its name in a field. */
   let renaming: FolderId | null = null;
+  /** The rules a drag carries, and the heading it would drop them on. */
+  let dragged: ReadonlySet<RuleId> = new Set();
+  let dropHeading: FolderId | null = null;
 
   const applyHeights = (): void => {
     heights = twoLines?.matches === true ? TWO_LINES : ONE_LINE;
@@ -404,6 +421,7 @@ export function createRuleList(
       line.append(...(control === undefined ? [] : [control]), ...tools);
     }
     line.style.top = `${top}px`;
+    markDrag(line, item);
     line.setAttribute('aria-posinset', String(index + 1));
     line.setAttribute('aria-setsize', String(layout.items.length));
     const control = line.firstElementChild;
@@ -413,6 +431,12 @@ export function createRuleList(
     }
     drawnLines.set(key, { line, said });
     return line;
+  }
+
+  /** Line `line` of `item` marked as a drag's rule or as the heading it would drop on. */
+  function markDrag(line: HTMLLIElement, item: ListItem): void {
+    line.toggleAttribute('data-dragged', item.kind === 'rule' && dragged.has(item.rule));
+    line.toggleAttribute('data-drop', item.kind === 'folder' && item.folder === dropHeading);
   }
 
   /** The stuck copy of the heading over the top line: drawn anew only when its folder or the layout
@@ -432,6 +456,7 @@ export function createRuleList(
       stuckDrawn = { item: heading.item, folder: item.folder, layout };
     }
     stuck.style.transform = `translateY(${heading.offset}px)`;
+    stuck.toggleAttribute('data-drop', dropHeading !== null && stuckDrawn.folder === dropHeading);
   }
 
   /** Draw the lines in view, and the heading over them; `always` draws when the same lines are in view. */
@@ -539,6 +564,12 @@ export function createRuleList(
       events.delete(here.kind === 'rule' ? { rule: here.rule } : { folder: here.folder });
       return;
     }
+    const by = event.altKey && !event.ctrlKey && !event.metaKey ? MOVE_KEYS[event.key] : undefined;
+    if (by !== undefined && here?.kind === 'rule') {
+      event.preventDefault();
+      events.step(here.rule, by);
+      return;
+    }
     if (event.key === RENAME_KEY && here?.kind === 'folder') {
       event.preventDefault();
       startRenaming(here.folder);
@@ -560,6 +591,43 @@ export function createRuleList(
       if (goes?.kind === 'rule') events.rule(goes.rule, 'add');
     }
     walkTo(target);
+  });
+
+  const drag = createRowDrag({
+    view: root,
+    scroller,
+    layout: () => layout,
+    ruleOf(row) {
+      const item = layout.items[places.get(row.dataset.key ?? '') ?? -1];
+      return item?.kind === 'rule' ? item.rule : null;
+    },
+    stuckAt(clientX, clientY) {
+      if (stuck.hidden || stuckDrawn === null) return null;
+      const box = stuck.getBoundingClientRect();
+      const inside = clientX >= box.left && clientX < box.right && clientY >= box.top && clientY < box.bottom;
+      return inside ? stuckDrawn.folder : null;
+    },
+    moving: (id) => events.moving(id),
+    ghost(ids) {
+      const [first] = ids;
+      if (ids.length !== 1 || first === undefined)
+        return formatMessage(pluralForm(ids.length, words.rules, tag), { count: ids.length });
+      const view = source.rule(first);
+      return `#${view.number} ${view.label ?? view.sentence}`;
+    },
+    betweenRows: () => events.dropsBetween(),
+    changes: (ids, place) => events.moves(ids, place),
+    mark(ids, heading) {
+      dragged = ids;
+      dropHeading = heading;
+      for (const [key, { line }] of drawnLines) {
+        const item = layout.items[places.get(key) ?? -1];
+        if (item !== undefined) markDrag(line, item);
+      }
+      drawStuck(scroller.scrollTop);
+    },
+    unfold: (folder) => events.folder(folder, true),
+    drop: (ids, place) => events.move(ids, place),
   });
 
   return {
@@ -593,6 +661,7 @@ export function createRuleList(
       if (at !== undefined) walkTo(at);
     },
     dispose() {
+      drag.dispose();
       resize.disconnect();
       twoLines?.removeEventListener('change', onWidth);
     },

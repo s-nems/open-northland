@@ -53,6 +53,10 @@ export const help = {
     allRules: 'zaznacza wszystkie reguły z listy',
     pickRules: 'zaznacza kilka reguł, ich zakres',
     stepRules: 'dodaje mijane reguły do zaznaczenia',
+    dragRules:
+      'przenosi regułę lub zaznaczone między dwa wiersze albo na koniec folderu, na którego nagłówku je upuścisz',
+    shiftRules:
+      'przesuwa regułę lub zaznaczone o jedno miejsce w górę lub w dół, także do sąsiedniego folderu',
     removeRule: 'usuwa regułę lub folder',
     renameFolder: 'zmienia nazwę folderu',
     nextCell: 'następna, poprzednia komórka',

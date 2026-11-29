@@ -536,6 +536,85 @@ describe('the Rules stage', () => {
     expect(scroller.scrollTop).toBeGreaterThan(0);
   });
 
+  it('drags a rule onto a heading and the selection between two rows, a step each, and Esc takes a drag back', async () => {
+    const { model, history, toasts } = await open();
+    const order = () => model.main.script.folders.map((folder) => folder.rules.map((rule) => rule.id));
+    // jsdom lays out nothing: the list's lines stand at their design px from the page's top, headings
+    // 34 px and rows 32 px tall.
+    const pointer = (type: string, target: EventTarget, clientY: number): void => {
+      const buttons = type === 'pointerup' ? 0 : 1;
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientY, buttons }));
+    };
+    const drag = (from: Element, fromY: number, toY: number, before?: () => void): void => {
+      pointer('pointerdown', from, fromY);
+      pointer('pointermove', document.body, toY);
+      before?.();
+      pointer('pointerup', document.body, toY);
+      // The release's click belongs to the drag and opens no rule.
+      click(from);
+    };
+
+    // #1 onto the heading of „Koniec” (130 to 164 px): the end of that folder, its new number said.
+    drag(row(1), 40, 140);
+    expect(order()).toEqual([
+      ['r2', 'r3'],
+      ['r4', 'r5', 'r1'],
+    ]);
+    expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.moveRule', params: {} });
+    expect([toasts.at(-1), document.querySelector('.editor-rules__row[aria-current="true"]')]).toEqual([
+      'Przeniesiono 1 regułę do folderu „Koniec”: ma teraz numer #5.',
+      null,
+    ]);
+
+    // Three selected rules dragged by one of them onto the lower half of #1's row: between r2 and r3.
+    click(row(1), { ctrlKey: true });
+    click(row(3), { ctrlKey: true });
+    click(row(5), { ctrlKey: true });
+    drag(row(3), 140, 60, () =>
+      expect(document.querySelector('.editor-rules__ghost')?.textContent).toBe('3 reguły'),
+    );
+    expect(order()).toEqual([['r2', 'r4', 'r1', 'r3'], ['r5']]);
+    expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.moveRules', params: { count: 3 } });
+    history.undo();
+    expect(order()).toEqual([
+      ['r2', 'r3'],
+      ['r4', 'r5', 'r1'],
+    ]);
+
+    // Esc during a drag takes it back alone: the selection stays and nothing moves.
+    const picked = picks();
+    pointer('pointerdown', row(1), 40);
+    pointer('pointermove', document.body, 140);
+    key(document.body, { key: 'Escape' });
+    pointer('pointerup', document.body, 140);
+    expect([order(), picks(), history.nextRedo?.name.key]).toEqual([
+      [
+        ['r2', 'r3'],
+        ['r4', 'r5', 'r1'],
+      ],
+      picked,
+      'rules.steps.moveRules',
+    ]);
+  });
+
+  it('moves the rule the keyboard stands on one place with Alt and an arrow, over a folder heading too', async () => {
+    const { model } = await open();
+    const order = () => model.main.script.folders.map((folder) => folder.rules.map((rule) => rule.id));
+    focusArrivesBy('keyboard');
+    row(3).focus();
+    key(row(3), { key: 'ArrowDown', altKey: true });
+    expect(order()).toEqual([
+      ['r1', 'r2'],
+      ['r3', 'r4', 'r5'],
+    ]);
+    // The keyboard stays on the moved rule, so the next press moves it on.
+    key(document.activeElement as Element, { key: 'ArrowDown', altKey: true });
+    expect(order()).toEqual([
+      ['r1', 'r2'],
+      ['r4', 'r3', 'r5'],
+    ]);
+  });
+
   it('folds and unfolds a heading the keyboard stands on with the left and right arrows', async () => {
     await open();
     focusArrivesBy('keyboard');

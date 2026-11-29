@@ -25,15 +25,23 @@ import { folderAt, rewritten, ruleEdit, withRules, withSetting } from './rules.j
 
 const counted = (ids: readonly RuleId[]) => ({ count: new Set(ids).size });
 
-/** Rules `ids` taken out of their folders and put, in run order, at the end of folder `folder`. */
-export function moveRules(script: ScriptDocument, ids: readonly RuleId[], folder: FolderId): ScriptEdit {
+/** Rules `ids` taken out of their folders and put, in run order, into folder `folder` before rule
+ *  `before`, or at its end for null. A `before` among `ids` stands for the first rule after it that
+ *  stays. */
+export function moveRules(
+  script: ScriptDocument,
+  ids: readonly RuleId[],
+  folder: FolderId,
+  before: RuleId | null = null,
+): ScriptEdit {
   const chosen: ReadonlySet<RuleId> = new Set(ids);
   const target = folderAt(script, folder);
   const moved = script.folders.flatMap((holder) => holder.rules.filter((rule) => chosen.has(rule.id)));
   if (moved.length !== chosen.size) throw new Error(`rules: the script lacks a rule of ${ids.join(', ')}`);
   const folders = script.folders.map((holder, at) => {
     const kept = holder.rules.filter((rule) => !chosen.has(rule.id));
-    const rules = at === target ? [...kept, ...moved] : kept;
+    const into = at === target ? keptBefore(holder.rules, chosen, before) : -1;
+    const rules = into < 0 ? kept : [...kept.slice(0, into), ...moved, ...kept.slice(into)];
     if (rules.length > MAX_LONG_LIST_ENTRIES) {
       throw new RangeError(`rules: a folder holds at most ${MAX_LONG_LIST_ENTRIES} rules`);
     }
@@ -43,6 +51,13 @@ export function moveRules(script: ScriptDocument, ids: readonly RuleId[], folder
   });
   const moves = folders.some((holder, at) => holder !== script.folders[at]);
   return ruleEdit(script, moves ? { ...script, folders } : script, ruleStep('moveRules', counted(ids)));
+}
+
+/** How many of `rules` that stay stand before rule `before`; all of them for null. */
+function keptBefore(rules: readonly Rule[], chosen: ReadonlySet<RuleId>, before: RuleId | null): number {
+  const anchor = before === null ? rules.length : rules.findIndex((rule) => rule.id === before);
+  if (anchor < 0) throw new Error(`rules: the folder holds no rule ${before}`);
+  return rules.slice(0, anchor).filter((rule) => !chosen.has(rule.id)).length;
 }
 
 /** A switch of the state row set alike on every selected rule. */

@@ -26,6 +26,19 @@ describe('bulk edits', () => {
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
   });
 
+  it('moves rules in run order before a rule of a folder, a rule among them standing for the next that stays', () => {
+    expect(order(moveRules(rulesScript(), ['r4', 'r1'], 'f1', 'r3').script)).toEqual([
+      ['r2', 'r1', 'r4', 'r3'],
+      ['r5'],
+    ]);
+    expect(order(moveRules(rulesScript(), ['r1', 'r2'], 'f1', 'r2').script)).toEqual([
+      ['r1', 'r2', 'r3'],
+      ['r4', 'r5'],
+    ]);
+    expect(moveRules(rulesScript(), ['r1', 'r2'], 'f1', 'r1').script).toEqual(rulesScript());
+    expect(() => moveRules(rulesScript(), ['r1'], 'f1', 'r5')).toThrow('holds no rule');
+  });
+
   it('switches every selected rule on or off at start, or out of the game and back', () => {
     const base = rulesScript();
     const off = setRules(base, ['r1', 'r4'], { setting: 'active', value: false });

@@ -179,6 +179,8 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
         scoped(ctrl(ALL_RULES_LETTER), does.allRules, 'rules'),
         scoped(both(plus(CTRL, inputs.click), plus(SHIFT, inputs.click)), does.pickRules, 'rules'),
         scoped(plus(SHIFT, inputs.arrows), does.stepRules, 'rules'),
+        scoped(inputs.drag, does.dragRules, 'rules'),
+        scoped(plus(ALT, inputs.arrows), does.shiftRules, 'rules'),
         scoped(RULE_DELETE_KEY, does.removeRule, 'rules'),
         scoped(RENAME_KEY, does.renameFolder, 'rules'),
         scoped(both(TAB, plus(SHIFT, TAB)), does.nextCell, 'texts'),

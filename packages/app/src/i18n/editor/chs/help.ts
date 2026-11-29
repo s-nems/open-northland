@@ -53,6 +53,9 @@ export const help = {
     allRules: 'selects every rule the list shows',
     pickRules: 'selects several rules, a range of them',
     stepRules: 'adds the rules passed to the selection',
+    dragRules:
+      'moves the rule or the selection between two rows, or to the end of the folder whose heading it is dropped on',
+    shiftRules: 'moves the rule or the selection one place up or down, into the next folder too',
     removeRule: 'deletes the rule or the folder',
     renameFolder: 'renames the folder',
     nextCell: 'next, previous cell',

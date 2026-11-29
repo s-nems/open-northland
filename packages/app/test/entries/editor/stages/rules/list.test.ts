@@ -57,6 +57,11 @@ describe('the rule list', () => {
         delete: () => {},
         renameFolder: () => {},
         removeFolder: () => {},
+        moving: (id) => [id],
+        moves: () => false,
+        move: () => {},
+        step: () => {},
+        dropsBetween: () => true,
       },
     );
     document.body.append(list.element);

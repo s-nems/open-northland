@@ -59,6 +59,7 @@ import { createFolderActions } from './folders.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
+import { type DropPlace, moveEdit, stepPlace } from './moving/place.js';
 import { createRuleColumn } from './opened/column.js';
 import type { LineList } from './opened/lines.js';
 import {
@@ -574,6 +575,17 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       },
       renameFolder: (id, typed) => folders.rename(id, typed),
       removeFolder: (id) => folders.remove(id),
+      moving: (id) => (picked.has(id) ? pickedInRunOrder() : [id]),
+      moves: (ids, place) => moveEdit(script(), ids, place) !== null,
+      move: (ids, place) => moveTo(ids, place, ids[0]),
+      // As Delete does, the keys move the selection while there is one.
+      step(id, by) {
+        if (filtering()) return;
+        const ids = picked.size > 0 ? pickedInRunOrder() : [id];
+        const place = stepPlace(script(), ids, by);
+        if (place !== null) moveTo(ids, place, id);
+      },
+      dropsBetween: () => !filtering(),
     },
   );
   const folders = createFolderActions({
@@ -829,6 +841,20 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tools.search.value = '';
     filters.clear();
     uses = null;
+  }
+  /** Rules `ids` moved to `place` as one undo step, their folder unfolded and rule `shown` in view. A
+   *  move into another folder says the numbers it gave, as „Przenieś do folderu” does. */
+  function moveTo(ids: readonly RuleId[], place: DropPlace, shown: RuleId | undefined): void {
+    const edit = moveEdit(script(), ids, place);
+    if (edit === null) return;
+    const before = folders.numbers(ids);
+    const target = script().folders.find((folder) => folder.id === place.folder);
+    const crossed = ids.some((id) => target?.rules.some((rule) => rule.id === id) !== true);
+    folded.delete(place.folder);
+    if (ids.every((id) => picked.has(id))) commitBulk(edit);
+    else commit(edit);
+    if (crossed) folders.moved(ids, before);
+    ruleList.reveal((item) => item.kind === 'rule' && item.rule === shown);
   }
   function pickedInRunOrder(): RuleId[] {
     return rules()
