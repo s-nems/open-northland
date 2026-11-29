@@ -865,3 +865,27 @@
   padding-top: 4px;
   font-size: 13px;
 }
+
+/* A section's switches in groups (inspector/parts.ts switchGroups): a quiet heading, then the switches
+   close under it; one the map has on reads brighter than its neighbours. */
+.on-hud .editor-inspector__group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.on-hud .editor-inspector__group + .editor-inspector__group {
+  margin-top: 4px;
+}
+.on-hud .editor-inspector__group-title {
+  margin: 0;
+  color: var(--muted);
+  font: 700 11px var(--font-caps);
+  letter-spacing: 0.08em;
+}
+.on-hud .editor-inspector__group .editor-objects__all {
+  color: var(--text);
+}
+.on-hud .editor-inspector__group .editor-objects__all[data-on] {
+  color: var(--text-hi);
+  font-weight: 700;
+}

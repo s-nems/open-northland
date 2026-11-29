@@ -113,25 +113,28 @@ export interface SectionView {
   /** How many things the section lists, beside its title. */
   readonly count?: number;
   readonly rows: readonly HTMLElement[];
+  /** Whether the section shows folded until the author opens it: one that holds nothing yet. */
+  readonly startsFolded?: boolean;
 }
 
 /** A section of the inspector of a `Subject`: its view, or null where the subject has none. An inspector
  *  lists its sections in order, so a new one is a module and a line of that list. */
 export type Section<Subject> = (subject: Subject) => SectionView | null;
 
-/** Which sections the author folded, kept while the stage lives so the next selection opens the same. */
+/** Which sections the author folded or opened, kept while the stage lives so the next selection shows
+ *  the same. */
 export interface SectionFolds {
-  folded(id: string): boolean;
+  /** Whether section `id` is folded: as the author left it, else as it `starts`. */
+  folded(id: string, starts?: boolean): boolean;
   fold(id: string, folded: boolean): void;
 }
 
 export function createSectionFolds(): SectionFolds {
-  const folded = new Set<string>();
+  const chosen = new Map<string, boolean>();
   return {
-    folded: (id) => folded.has(id),
-    fold(id, on) {
-      if (on) folded.add(id);
-      else folded.delete(id);
+    folded: (id, starts = false) => chosen.get(id) ?? starts,
+    fold: (id, on) => {
+      chosen.set(id, on);
     },
   };
 }
@@ -163,13 +166,14 @@ export function inspectorSections(
     }
     const body = element('div', 'editor-inspector__rows');
     body.append(...section.rows);
+    const isFolded = (): boolean => folds.folded(section.id, section.startsFolded);
     const lay = (): void => {
-      const folded = folds.folded(section.id);
+      const folded = isFolded();
       setAttribute(head, 'aria-expanded', String(!folded));
       setHidden(body, folded);
     };
     head.addEventListener('click', () => {
-      folds.fold(section.id, !folds.folded(section.id));
+      folds.fold(section.id, !isFolded());
       lay();
     });
     lay();
@@ -198,4 +202,38 @@ export function createInspectorFrame(): InspectorFrame {
       setChildren(scroll, parts);
     },
   };
+}
+
+/** A group of a section's switches under a short heading of its own. */
+export interface SwitchGroup {
+  readonly title: string;
+  readonly switches: readonly HTMLElement[];
+}
+
+/** The rows of `groups`, each under its heading; a lone switch stands without one. Empty groups are left
+ *  out. */
+export function switchGroups(groups: readonly SwitchGroup[]): HTMLElement[] {
+  const filled = groups.filter((group) => group.switches.length > 0);
+  const total = filled.reduce((sum, group) => sum + group.switches.length, 0);
+  return filled.flatMap((group) => {
+    if (total === 1) return [...group.switches];
+    const box = element('div', 'editor-inspector__group');
+    box.setAttribute('role', 'group');
+    const title = element('h5', 'editor-inspector__group-title');
+    write(title, group.title);
+    box.setAttribute('aria-label', group.title);
+    box.append(title, ...group.switches);
+    return [box];
+  });
+}
+
+/** A section of behaviour switches: its head counts those on, and it starts folded with none on, as most
+ *  things of a map have none. */
+export function behaviourView(
+  title: string,
+  on: number,
+  rows: readonly HTMLElement[],
+  id = 'behaviour',
+): SectionView {
+  return { id, title, ...(on > 0 ? { count: on } : {}), rows, startsFolded: on === 0 };
 }

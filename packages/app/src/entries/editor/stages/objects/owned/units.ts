@@ -8,12 +8,12 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
 import { type OwnedEntry, type OwnedKinds, ownedEntries, type PeopleKind } from '../catalogue.js';
-import type { SectionFolds, SectionView } from '../inspector/parts.js';
+import { behaviourView, type SectionFolds, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
-import { behaviourRows, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';
+import { behaviourRows, behavioursOn, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
 import { equipmentBlock, type Person, peopleHolder, takesGoods } from './equipment.js';
 import { ownedOn } from './hit.js';
@@ -200,6 +200,11 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           step: { key: `objects.steps.${step}`, params: { count: people.length } },
           swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
         });
+      const behaviours = peopleBehaviour(
+        people,
+        () => scope.script,
+        (next) => commitPeople(next, 'behaviour'),
+      );
       const holder = peopleHolder(
         people.filter((person) => takesGoods(choices, person)),
         own.equipment.nothing,
@@ -216,19 +221,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
             peopleBody(people, choices, () => scope.script, commitPeople),
           ),
         },
-        {
-          id: 'behaviour',
-          title: own.behaviours.title,
-          count: people.length,
-          rows: behaviourRows(
-            deps.words,
-            peopleBehaviour(
-              people,
-              () => scope.script,
-              (next) => commitPeople(next, 'behaviour'),
-            ),
-          ),
-        },
+        behaviourView(own.behaviours.title, behavioursOn(behaviours), behaviourRows(deps.words, behaviours)),
         ...(holder === null
           ? []
           : [

@@ -10,6 +10,7 @@ import { createNote } from '../../../shell/note.js';
 import type { ShowPlace } from '../../../shell/show-on-map.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import {
+  behaviourView,
   createInspectorFrame,
   type InspectorNotes,
   inspectorHeader,
@@ -21,7 +22,7 @@ import {
 } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options.js';
 import { basicsSection } from './basics.js';
-import { behaviourRows, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
+import { behaviourRows, behavioursOn, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
 import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
 import { experienceSection } from './experience.js';
@@ -156,7 +157,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       () => scope.script,
       (next) => deps.commit(next, 'behaviour', unit),
     );
-    return { id: 'behaviour', title: own.behaviours.title, rows: behaviourRows(deps.words, holder) };
+    return behaviourView(own.behaviours.title, behavioursOn(holder), behaviourRows(deps.words, holder));
   };
   const equipment: Section<OwnedUnit> = (unit) => {
     if (unit.kind !== 'person' || !takesGoods(deps.choices, unit)) return null;

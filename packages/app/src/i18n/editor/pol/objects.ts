@@ -736,6 +736,13 @@ export const objects = {
     behaviours: {
       title: 'Zachowanie',
       mixed: '{name} (różne)',
+      groups: {
+        work: 'Praca i rozkazy',
+        needs: 'Potrzeby i wiek',
+        fight: 'Walka',
+        movement: 'Ruch',
+        look: 'Wygląd i powiadomienia',
+      },
       items: {
         ignoresOrders: {
           label: 'Nie słucha rozkazów',
@@ -956,6 +963,10 @@ export const objects = {
     selected: 'Co zaznaczono',
     animalFlags: {
       title: 'Zachowanie',
+      groups: {
+        place: 'Miejsce',
+        life: 'Życie',
+      },
       items: {
         fixedPlace: {
           label: 'Trzyma się swojego miejsca',

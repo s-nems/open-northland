@@ -120,7 +120,9 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
     return {
       id: 'experience',
       title: own.title,
+      ...(rows.length > 0 ? { count: rows.length } : {}),
       rows: [fightRow, ...(work.length > 0 ? [list] : []), adder, inspectorNote(own.workNote)],
+      startsFolded: rows.length === 0,
     };
   };
 }

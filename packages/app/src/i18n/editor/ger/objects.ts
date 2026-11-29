@@ -750,6 +750,13 @@ export const objects = {
     behaviours: {
       title: 'Behaviour',
       mixed: '{name} (mixed)',
+      groups: {
+        work: 'Work and orders',
+        needs: 'Needs and age',
+        fight: 'Fighting',
+        movement: 'Movement',
+        look: 'Look and notices',
+      },
       items: {
         ignoresOrders: {
           label: 'Ignores orders',
@@ -972,6 +979,10 @@ export const objects = {
     selected: 'What is selected',
     animalFlags: {
       title: 'Behaviour',
+      groups: {
+        place: 'Place',
+        life: 'Life',
+      },
       items: {
         fixedPlace: {
           label: 'Keeps to its place',

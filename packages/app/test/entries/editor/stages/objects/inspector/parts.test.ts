@@ -6,6 +6,7 @@ import {
   inspectorNote,
   inspectorSections,
   type SectionView,
+  switchGroups,
 } from '../../../../../../src/entries/editor/stages/objects/inspector/parts.js';
 
 const section = (id: string, rows: number): SectionView => ({
@@ -47,5 +48,30 @@ describe('the inspector of the Objects stage', () => {
     frame.lay(inspectorNote('other head'), [inspectorNote('other rows')]);
     expect(frame.element.querySelector('.editor-inspector__scroll')).toBe(scrolled);
     expect(frame.element.textContent).toBe('other headother rows');
+  });
+
+  it('starts a section that holds nothing folded until the author opens it, then keeps it open', () => {
+    const folds = createSectionFolds();
+    const empty: SectionView = { ...section('behaviour', 1), startsFolded: true };
+    const [head] = heads(inspectorSections([empty], folds));
+    expect(head?.getAttribute('aria-expanded')).toBe('false');
+    head?.click();
+    const [again] = heads(inspectorSections([empty], folds));
+    expect(again?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('heads each group of switches, and leaves a lone switch without a heading', () => {
+    const one = inspectorNote('a');
+    expect(
+      switchGroups([
+        { title: 'Walka', switches: [one] },
+        { title: 'Ruch', switches: [] },
+      ]),
+    ).toEqual([one]);
+    const grouped = switchGroups([
+      { title: 'Walka', switches: [inspectorNote('a'), inspectorNote('b')] },
+      { title: 'Ruch', switches: [inspectorNote('c')] },
+    ]);
+    expect(grouped.map((group) => group.querySelector('h5')?.textContent)).toEqual(['Walka', 'Ruch']);
   });
 });
