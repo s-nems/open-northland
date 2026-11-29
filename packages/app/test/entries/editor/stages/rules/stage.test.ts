@@ -134,7 +134,9 @@ describe('the Rules stage', () => {
   it('shows the Reguły tab for a rule another stage names while another tab was open', async () => {
     const { stage } = await open();
     const tabNamed = (name: string) =>
-      [...document.querySelectorAll<HTMLElement>('.on-tab')].find((each) => each.textContent?.startsWith(name));
+      [...document.querySelectorAll<HTMLElement>('.on-tab')].find((each) =>
+        each.textContent?.startsWith(name),
+      );
     tabNamed('Trybuty i sygnały')?.click();
     expect(tabNamed('Reguły')?.getAttribute('aria-selected')).toBe('false');
     stage.select('r4');
