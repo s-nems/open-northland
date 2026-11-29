@@ -202,19 +202,28 @@
   border-radius: 50%;
   background: var(--editor-seat, #999);
 }
-/* The button beside a slot naming a briefing page, which opens the page: a quiet arrow at the slot's
-   height. Editor design value. */
+/* A slot with the buttons beside it: the box stands on the slot's baseline among the words and centres
+   the buttons on the slot. */
+.on-hud .editor-slot-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 2px;
+  vertical-align: baseline;
+}
+/* The button beside a slot that leads to what it names, a page or a condition: a quiet arrow at the
+   slot's height. Editor design value. */
 .on-hud .editor-slot-go {
   display: inline-grid;
+  flex-shrink: 0;
   place-items: center;
   width: 26px;
   height: 26px;
-  margin: 0 2px 0 0;
+  padding: 0;
   border: 1px solid #fff3;
   border-radius: 3px;
   background: none;
   color: var(--muted);
-  vertical-align: middle;
 }
 .on-hud .editor-slot-go:hover {
   background: #fff2;

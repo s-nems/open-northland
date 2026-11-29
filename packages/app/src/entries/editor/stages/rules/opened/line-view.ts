@@ -183,7 +183,8 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
           beside.push(shown);
         }
         if (beside.length === 0) return slot;
-        const pair = document.createDocumentFragment();
+        // One box keeps the buttons centred on the slot and on its line when the sentence wraps.
+        const pair = element('span', 'editor-slot-pair');
         pair.append(slot, ...beside);
         return pair;
       },
