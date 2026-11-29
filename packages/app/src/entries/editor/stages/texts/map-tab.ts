@@ -169,17 +169,24 @@ export function createMapTab(
       ? formatMessage(map.musicPiece, { number: piece })
       : formatMessage(map.musicNamed, { number: piece, name: stem });
   };
-  const musicEntries: DropdownChoice<MusicChoice>[] = [
+  const pieceEntry = (piece: number): DropdownChoice<MusicChoice> => ({
+    id: `${piece}`,
+    label: pieceName(piece),
+  });
+  /** The pieces the game has something to play for; a number without a segment is not offered. */
+  const playable = Array.from({ length: MUSIC_TYPE_LIMIT }, (_, piece) => piece).filter(
+    (piece) => musicStem(piece) !== null,
+  );
+  /** The choices, with the map's own piece among them when the game plays nothing for its number. */
+  const musicEntriesFor = (chosen: number | null): DropdownChoice<MusicChoice>[] => [
     { id: NO_MUSIC, label: map.musicNone },
-    ...Array.from({ length: MUSIC_TYPE_LIMIT }, (_, piece) => ({
-      id: `${piece}` as const,
-      label: pieceName(piece),
-    })),
+    ...(chosen === null || playable.includes(chosen) ? [] : [pieceEntry(chosen)]),
+    ...playable.map(pieceEntry),
   ];
   const music: DropdownHandle<MusicChoice> = dropdownControl({
     label: map.music,
     className: 'on-res-select',
-    entries: musicEntries,
+    entries: musicEntriesFor(null),
     active: NO_MUSIC,
     onPick: (id) => events.music(id === NO_MUSIC ? null : Number(id)),
   });
@@ -266,6 +273,7 @@ export function createMapTab(
         hidden: view.hidden.description,
       });
       showStored(author, view.author);
+      music.setEntries(musicEntriesFor(view.music));
       music.setActive(view.music === null ? NO_MUSIC : `${view.music}`);
       if (view.music !== listened) sounds.player.stop();
       listened = view.music;

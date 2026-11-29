@@ -566,8 +566,10 @@ describe('the „Mapa” tab', () => {
         (line) => line.textContent === words.texts.map.musicNoSegment,
       );
     expect(silent()?.hidden).toBe(true);
-    choose('utwór 1');
-    expect([listen()?.dataset.tip, silent()?.hidden]).toEqual([words.texts.map.musicNoSegment, false]);
+    // A number the game plays nothing for is not offered.
+    click(document.querySelector('.editor-texts__music button') as Element);
+    const offered = [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent);
+    expect(offered.filter((text) => text?.startsWith('utwór'))).toEqual([]);
     choose('10:');
     expect(silent()?.hidden).toBe(true);
     click(listen() as HTMLButtonElement);
