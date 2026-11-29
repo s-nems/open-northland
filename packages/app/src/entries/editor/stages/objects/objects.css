@@ -133,21 +133,10 @@
   height: 28px;
   object-fit: contain;
 }
+/* The search spans the catalogue's width and keeps its own height in the column. */
 .on-hud .editor-objects .editor-objects__search {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: none;
   min-height: 34px;
-}
-/* The search with „Pokaż wszystkie” beside it, which wraps under a narrow search. */
-.on-hud .editor-objects__search-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  flex-shrink: 0;
-}
-.on-hud .editor-objects__search-row .editor-objects__search {
-  flex-basis: 150px;
 }
 /* Whom the list is for: the owner's chips and the people's emblems on one line where they fit. */
 .on-hud .editor-objects__for {
@@ -434,7 +423,6 @@
     .editor-objects__all,
     .editor-objects__recent,
     .editor-objects__lead,
-    .editor-objects__reveal-all,
     .editor-objects__steps
   )[hidden] {
   display: none;

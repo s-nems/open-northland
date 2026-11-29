@@ -67,7 +67,6 @@ export const objects = {
   noMatch:
     'Ничего не подходит к «{query}». Возможно, в каталоге нет такого объекта: попробуйте другое название или слово короче.',
   fromCategories: 'Из подходящих категорий',
-  onlyHidden: 'К «{query}» подходят только скрытые изображения, которые обычно не ставят.',
   catalogue: 'Объекты, которые можно поставить',
   shelf: {
     label: 'Что поставить',
@@ -83,6 +82,7 @@ export const objects = {
   mixes: 'Смеси',
   singles: 'Отдельные виды',
   heroes: 'Heroes',
+  markers: 'Stages and markers',
   variant: {
     line: 'Вариант {at} из {count}: {kind}. Следующий: {key}.',
     one: 'У этого объекта один вариант.',
@@ -584,9 +584,6 @@ export const objects = {
     caption: 'Племя',
     tip: 'Здания, люди и машины племени: {nation}. Игроку могут принадлежать здания, люди и машины любого племени.',
   },
-  showAll: 'Показать всё',
-  showAllTip:
-    'Показывает и то, что не ставят: значки и флажки игроков, метки и промежуточные стадии, например падающее дерево.',
   sizes: {
     small: { mark: 'S', tip: 'малая' },
     medium: { mark: 'M', tip: 'средняя' },
@@ -788,6 +785,8 @@ export const objects = {
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
       mixed: 'mixed',
+      reset: 'Default',
+      resetTip: 'Back to what his people has, for each of the selected.',
       stage: 'Children keep the hit points and size of their age.',
     },
     equipment: {

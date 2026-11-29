@@ -53,7 +53,6 @@ export const objects = {
   searchTip: '在名稱、日常用詞和原始圖形名稱中搜尋，涵蓋所有類別。',
   noMatch: '沒有與「{query}」相符的內容。目錄中可能沒有這種物件：請換個名稱或用更短的詞。',
   fromCategories: '來自相符的類別',
-  onlyHidden: '只有作者通常不放置的隱藏圖形與「{query}」相符。',
   catalogue: '可放置的物件',
   shelf: {
     label: '可放置',
@@ -69,6 +68,7 @@ export const objects = {
   mixes: '組合',
   singles: '單一種類',
   heroes: 'Heroes',
+  markers: 'Stages and markers',
   variant: { line: '變體 {at}/{count}：{kind}。下一個：{key}。', one: '這個物件只有一種變體。' },
   shoal: '魚群',
   herdFits: '{asked} 隻中的 {placed} 隻',
@@ -560,8 +560,6 @@ export const objects = {
     caption: '民族',
     tip: '該民族的建築、人員和載具：{nation}。玩家可以擁有任何民族的建築、人員和載具。',
   },
-  showAll: '顯示全部',
-  showAllTip: '也顯示作者不放置的內容：玩家的標誌和旗幟、標記以及倒下的樹等過渡階段。',
   sizes: {
     small: { mark: 'S', tip: '小' },
     medium: { mark: 'M', tip: '中等' },
@@ -759,6 +757,8 @@ export const objects = {
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
       mixed: 'mixed',
+      reset: 'Default',
+      resetTip: 'Back to what his people has, for each of the selected.',
       stage: 'Children keep the hit points and size of their age.',
     },
     equipment: {

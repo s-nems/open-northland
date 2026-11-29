@@ -476,6 +476,7 @@ function mountMapView(
     units,
     goodIcons: createGoodIconPainter(presentationPack(params), scene.content),
     ownerColour: scene.ownerColour,
+    prepareTribe: (tribe) => scene.prepareTribe(tribe),
     nodeAt(x, y) {
       const position = cursorPosition({ x, y });
       return position === null || position === 'offMap' ? null : position;

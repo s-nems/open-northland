@@ -4,7 +4,11 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { authoredBuildingSheet, rebindableBuildingSheet } from '../../content/building-gfx/authored.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import type { GoodRef } from '../../content/settler-gfx/index.js';
-import { resolveSpriteSheet } from '../../content/sprite-sheet/index.js';
+import {
+  type GrowingSpriteSheet,
+  resolveGrowingSpriteSheet,
+  resolveSpriteSheet,
+} from '../../content/sprite-sheet/index.js';
 import { diag } from '../../diag/index.js';
 import { resolveAuthoredPlacements } from '../../game/world/authored-placements.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
@@ -26,6 +30,20 @@ export function loadWorldSpriteSheet(
   return pack !== null
     ? pack.spriteSheet(ir, goods, params)
     : resolveSpriteSheet(goods, tribes, characterTribes);
+}
+
+/** {@link loadWorldSpriteSheet} a civilization can join while it draws, for a view whose map gains
+ *  peoples after it opened. A presentation pack draws its own art, so its sheet takes none. */
+export async function loadGrowingWorldSpriteSheet(
+  pack: PresentationPack | null,
+  ir: ContentIr | null,
+  goods: readonly GoodRef[],
+  params: URLSearchParams,
+  tribes: WorldTribes,
+): Promise<GrowingSpriteSheet> {
+  return pack !== null
+    ? { sheet: await pack.spriteSheet(ir, goods, params), grow: async () => {} }
+    : resolveGrowingSpriteSheet(goods, tribes);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
 import {
   type Component,
   type DeepReadonly,
@@ -58,12 +59,9 @@ export const SCRIPTED_LOOK_RECIPE_MAX_CHARS = 64;
  */
 export const VisualScale = defineComponent<{ pct: number }>('VisualScale', 'settlers');
 
-/** The size every unit draws at unless a {@link VisualScale} says otherwise. */
-export const VISUAL_SCALE_FULL_PCT = 100;
-
-/** Give `e` a drawn size of `pct` percent; the full size drops the component. */
+/** Give `e` a drawn size of `pct` percent; the full size (`PLACED_SCALE_FULL_PCT`) drops the component. */
 export function setVisualScale(world: World, e: Entity, pct: number): void {
-  if (pct === VISUAL_SCALE_FULL_PCT) {
+  if (pct === PLACED_SCALE_FULL_PCT) {
     if (world.has(e, VisualScale)) world.remove(e, VisualScale);
   } else if (world.tryGet(e, VisualScale)?.pct !== pct) world.add(e, VisualScale, { pct });
 }

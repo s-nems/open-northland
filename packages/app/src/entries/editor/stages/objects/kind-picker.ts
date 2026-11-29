@@ -45,7 +45,8 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets
  * under „Mieszanki” before its single kinds, „Inne” under its headings, the people's heroes under
- * „Bohaterowie” after the people; each tile's look. A chip leads to the first entry that keeps the way
+ * „Bohaterowie” after the people, and what an author rarely places last under „Etapy i znaczniki”; each
+ * tile's look. A chip leads to the first entry that keeps the way
  * of placing `brushing` says: a preset while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
@@ -62,22 +63,31 @@ export function placePickerKinds(
     leads: (choice) => (choice.thing === 'preset') === brushing(),
     groups(entries, category) {
       const kinds = entries.filter((entry): entry is CatalogueEntry => entry.thing !== 'preset');
+      const ordinary = kinds.filter((entry) => !rarelyPlaced(entry));
+      // What an author rarely places stands last in its category, under a heading of its own.
+      const markers = [{ heading: words.markers, entries: kinds.filter(rarelyPlaced) }];
       if (category === 'other')
-        return OTHER_GROUPS.map((group) => ({
-          heading: words.groups[group],
-          entries: kinds.filter((entry) => entry.thing === 'landscape' && entry.group === group),
-        }));
-      const heroes = kinds.filter(isHero);
-      if (heroes.length > 0)
         return [
-          { heading: words.categories.people.label, entries: kinds.filter((entry) => !isHero(entry)) },
+          ...OTHER_GROUPS.map((group) => ({
+            heading: words.groups[group],
+            entries: ordinary.filter((entry) => entry.thing === 'landscape' && entry.group === group),
+          })),
+          ...markers,
+        ];
+      if (category === 'people') {
+        const heroes = ordinary.filter(isHero);
+        if (heroes.length === 0) return [{ heading: null, entries: ordinary }];
+        return [
+          { heading: words.categories.people.label, entries: ordinary.filter((entry) => !isHero(entry)) },
           { heading: words.heroes, entries: heroes },
         ];
+      }
       const presets = entries.filter((entry) => entry.thing === 'preset');
-      if (presets.length === 0) return [{ heading: null, entries: kinds }];
+      if (presets.length === 0) return [{ heading: null, entries: ordinary }, ...markers];
       return [
         { heading: words.mixes, entries: presets },
-        { heading: words.singles, entries: kinds },
+        { heading: words.singles, entries: ordinary },
+        ...markers,
       ];
     },
     look: {

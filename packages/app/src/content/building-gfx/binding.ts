@@ -1,4 +1,5 @@
 import {
+  type AuthoredBuildingDraw,
   type BuildingBobRef,
   type BuildingOverlayRef,
   type BuildingSkinTables,
@@ -97,6 +98,41 @@ export function buildingBinding(
     ...(byRecord.size > 0 ? { byRecord } : {}),
     ...(Object.keys(doorByBody).length > 0 ? { doorByBody } : {}),
     ...(Object.keys(upgradeTargetByType).length > 0 ? { upgradeTargetByType } : {}),
+  };
+}
+
+/** A building binding a civilization can join while it draws. */
+export interface GrowingBuildingBinding {
+  /** The binding the sheet holds, whose tribe, record and door tables {@link grow} adds to in place. */
+  readonly binding: BuildingTypeBinding;
+  /** Bind `tribe`'s buildings, drawn from `families`, every family loaded so far. */
+  grow(tribe: number, families: readonly BuildingFamily[]): void;
+}
+
+/** {@link buildingBinding} with its per-tribe tables kept open to {@link GrowingBuildingBinding.grow}. */
+export function growingBuildingBinding(
+  ir: ContentIr | null,
+  tribes: WorldTribes,
+  families: readonly BuildingFamily[],
+): GrowingBuildingBinding {
+  const first = buildingBinding(ir, tribes, families);
+  const byTribe: Record<number, BuildingTribeTables> = { ...first.byTribe };
+  const byRecord = new Map<string, AuthoredBuildingDraw>(first.byRecord);
+  const doorByBody: Record<string, number> = { ...first.doorByBody };
+  const bound: number[] = [...tribes];
+  return {
+    binding: { ...first, byTribe, byRecord, doorByBody },
+    grow(tribe, loaded) {
+      if (bound.includes(tribe)) return;
+      bound.push(tribe);
+      const [base, ...others] = bound;
+      if (base === undefined) return;
+      const next = buildingBinding(ir, [base, ...others], loaded);
+      const tables = next.byTribe?.[tribe];
+      if (tables !== undefined) byTribe[tribe] = tables;
+      for (const [key, draw] of next.byRecord ?? []) if (!byRecord.has(key)) byRecord.set(key, draw);
+      for (const [body, bob] of Object.entries(next.doorByBody ?? {})) doorByBody[body] ??= bob;
+    },
   };
 }
 

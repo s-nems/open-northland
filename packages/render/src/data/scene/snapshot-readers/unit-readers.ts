@@ -1,5 +1,5 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
-import { ONE, components as simComponents } from '@open-northland/sim';
+import { MISSION_BEHAVIOUR, PLACED_SCALE_FULL_PCT } from '@open-northland/data';
+import { ONE } from '@open-northland/sim';
 import { readNumField, readNumFieldOrNull } from '../../snapshot/index.js';
 import type { SpriteState } from '../draw-item.js';
 
@@ -301,9 +301,7 @@ export function readBehaviourGhost(components: Readonly<Record<string, unknown>>
 /** The factor a unit draws at about its feet (`VisualScale.pct` / 100), or undefined at full size. */
 export function readVisualScale(components: Readonly<Record<string, unknown>>): number | undefined {
   const pct = readNumField(components, 'VisualScale', 'pct');
-  return pct === undefined || pct === simComponents.VISUAL_SCALE_FULL_PCT
-    ? undefined
-    : pct / simComponents.VISUAL_SCALE_FULL_PCT;
+  return pct === undefined || pct === PLACED_SCALE_FULL_PCT ? undefined : pct / PLACED_SCALE_FULL_PCT;
 }
 
 /** Whether a human's mission behaviour mask carries the scripted import marker. */

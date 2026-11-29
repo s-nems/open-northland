@@ -14,7 +14,7 @@ import {
   sharedBit,
   sharedBody,
 } from '@open-northland/editor/objects';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -28,6 +28,7 @@ export const IGNORES_ORDERS = MISSION_BEHAVIOUR.NOT_CONTROLLABLE;
 
 /** The keys of the block's controls, which the keyboard finds again once they are drawn anew. */
 const KEYS = { hitpoints: 'unit.hitpoints', scalePct: 'unit.scale', orders: 'unit.orders' } as const;
+const RESET_KEY = 'reset';
 
 export interface BodyBlockDeps {
   readonly words: EditorMessages;
@@ -37,7 +38,7 @@ export interface BodyBlockDeps {
 /** Whom a block of hit points, size and orders is for: one placed person, the kind „Postaw” places, or
  *  the people of a selection. */
 export interface BodyHolder {
-  /** Their trades and their peoples, each once. */
+  /** Their trades, and the peoples of those who may take a body of their own, each once. */
   readonly jobs: readonly string[];
   readonly tribes: readonly string[];
   /** Whether the block sets what „Postaw” places, a tool's setting, rather than people of the map. */
@@ -51,8 +52,9 @@ export interface BodyHolder {
 
 /**
  * „Punkty życia” and „Rozmiar”, each empty for the people's own and showing it as a placeholder, „różne”
- * where the people differ, with a line where some of them are children, who keep their stage's; and the
- * switch „Nie słucha rozkazów”.
+ * where the people differ, and „Domyślne” beside one that holds a value, which gives them all their
+ * people's again; a line where some of them are children, who keep their stage's; and the switch „Nie
+ * słucha rozkazów”.
  */
 export function bodyBlock(deps: BodyBlockDeps, holder: BodyHolder): HTMLElement[] {
   const own = deps.words.objects.properties.body;
@@ -64,24 +66,19 @@ export function bodyBlock(deps: BodyBlockDeps, holder: BodyHolder): HTMLElement[
     const [onePool] = pools.size === 1 ? pools : [];
     const peoples = onePool === undefined ? own.ofPeople : String(onePool);
     nodes.push(
-      bodyField(holder, 'hitpoints', own.hitpoints, own.hitpointsTip, peoples, {
+      bodyField(own, holder, 'hitpoints', own.hitpoints, own.hitpointsTip, peoples, {
         least: PLACED_HITPOINTS_MIN,
         most: PLACED_HITPOINTS_MAX,
         refusal: own.hitpointsRange,
-        mixed: own.mixed,
       }),
       bodyField(
+        own,
         holder,
         'scalePct',
         own.scale,
         formatMessage(own.scaleTip, { full: PLACED_SCALE_FULL_PCT }),
         String(PLACED_SCALE_FULL_PCT),
-        {
-          least: PLACED_SCALE_MIN_PCT,
-          most: PLACED_SCALE_MAX_PCT,
-          refusal: own.scaleRange,
-          mixed: own.mixed,
-        },
+        { least: PLACED_SCALE_MIN_PCT, most: PLACED_SCALE_MAX_PCT, refusal: own.scaleRange },
       ),
     );
   }
@@ -91,12 +88,13 @@ export function bodyBlock(deps: BodyBlockDeps, holder: BodyHolder): HTMLElement[
 }
 
 function bodyField(
+  own: BodyWords,
   holder: BodyHolder,
   field: PersonBodyField,
   caption: string,
   tip: string,
   placeholder: string,
-  bounds: { readonly least: number; readonly most: number; readonly refusal: string; readonly mixed: string },
+  bounds: { readonly least: number; readonly most: number; readonly refusal: string },
 ): HTMLElement {
   const { least, most } = bounds;
   const number = createOptionalNumberField(
@@ -110,16 +108,28 @@ function bodyField(
   // A value typed for people of the map is an edit, which waits for the field's commit.
   if (!holder.placing) delete number.input.dataset.toolSetting;
   const held = holder.held(field);
-  if (held.kind === 'mixed') number.show(null, bounds.mixed);
+  if (held.kind === 'mixed') number.show(null, own.mixed);
   else number.show(held.value ?? null, placeholder);
   const row = element('div', 'editor-objects__field');
   const label = element('span', 'editor-objects__caption');
   write(label, caption);
-  row.append(label, number.input, number.note);
+  row.append(label, number.input);
+  // Emptying a field that shows „różne” changes nothing, so the people's own comes back by this button.
+  if (held.kind === 'mixed' || held.value !== undefined) {
+    const reset = button('on-button editor-objects__reset');
+    write(reset, own.reset);
+    setTip(reset, own.resetTip);
+    reset.setAttribute(KEY_ATTRIBUTE, `${KEYS[field]}.${RESET_KEY}`);
+    reset.addEventListener('click', () => holder.set(field, undefined));
+    row.append(reset);
+  }
+  row.append(number.note);
   return row;
 }
 
-function ordersRow(own: EditorMessages['objects']['properties']['body'], holder: BodyHolder): HTMLElement {
+type BodyWords = EditorMessages['objects']['properties']['body'];
+
+function ordersRow(own: BodyWords, holder: BodyHolder): HTMLElement {
   const row = element('label', 'editor-objects__all');
   const caption = element('span', 'editor-objects__caption');
   const shared = holder.ignoresOrders;
@@ -139,11 +149,13 @@ export function peopleBody(
   commit: (next: ScriptDocument, step: 'hitpoints' | 'scale' | 'orders') => void,
 ): BodyHolder {
   const ids = new Set(people.map((person) => person.id));
+  // A child never holds a body of his own, so he says nothing of what the others hold.
+  const bodied = people.filter((person) => choices.body.takes(person.job));
   return {
     jobs: [...new Set(people.map((person) => person.job))],
-    tribes: [...new Set(people.map((person) => person.tribe))],
+    tribes: [...new Set(bodied.map((person) => person.tribe))],
     placing: false,
-    held: (field) => sharedBody(people, field),
+    held: (field) => sharedBody(bodied, field),
     ignoresOrders: sharedBit(people, IGNORES_ORDERS),
     set: (field, value) =>
       commit(

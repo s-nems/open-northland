@@ -11,11 +11,24 @@ import {
 } from '../ir/joins.js';
 import type { ContentIr } from '../ir/rows.js';
 import { type GoodRef, isAnimalBody } from '../settler-gfx/index.js';
-import { loadLookLayers, resolveAnimalJobLooks, resolveLooks } from './character-looks.js';
+import {
+  type LoadedLook,
+  loadLookLayers,
+  type ResolvedLook,
+  resolveAnimalJobLooks,
+  resolveLooks,
+} from './character-looks.js';
 import { type TribeCharacterInputs, tribeCharacters } from './tribe-characters.js';
 
 /** A map's hidden man belongs to no people and has no look. */
 const NO_PEOPLE: ReadonlySet<number> = new Set([NO_PEOPLE_TRIBE]);
+
+/** The characters of a sheet, and the way to add a civilization's to them while the sheet draws. */
+export interface GrowingCharacters {
+  readonly set: SettlerCharacterSet;
+  /** Load `tribe`'s looks into {@link set}, composed over the base table as the first ones were. */
+  grow(tribe: number): Promise<void>;
+}
 
 /**
  * Load the per-job {@link SettlerCharacterSet} for every civilization in `tribes`, the first of which is
@@ -31,45 +44,73 @@ export async function loadCharacters(
   /** The skin every bob set loads in, or `undefined` to keep each record's own authored one. */
   palette: string | undefined,
   tribes: WorldTribes,
-): Promise<SettlerCharacterSet | undefined> {
+): Promise<GrowingCharacters | undefined> {
   if (ir?.bobSequences === undefined || ir.bobSequences.length === 0) return undefined;
 
-  const looksByTribe = resolveLooks(ir, tribes, palette);
-  const animalJobsByTribe = resolveAnimalJobLooks(ir, tribes);
-  const looks = [
-    ...[...looksByTribe.values()].flatMap((bySpec) => [...bySpec.values()].flat()),
-    ...[...animalJobsByTribe.values()].flatMap((byJob) => [...byJob.values()].flat()),
-  ];
-  const layersByBody = await loadLookLayers(looks);
-  const bmdByStem = new Map(looks.map((look) => [look.bodyStem, look.bodyBmd]));
   const sequences = humanSequences(ir);
   // An animal body plays the animal bob set's own table.
   const animalSequences = sequencesFor(ir, ANIMAL_BODY_IMAGELIB);
-  const sequencesByBody = new Map(
-    [...layersByBody].map(([stem, layers]) => [
-      stem,
-      isAnimalBody(stem)
-        ? playableSequences(animalSequences, layers.body.atlas)
-        : bodySequences(ir, bmdByStem.get(stem) ?? stem, layers.body.atlas),
-    ]),
-  );
+  const layersByBody = new Map<string, LoadedLook>();
+  const sequencesByBody = new Map<string, ReturnType<typeof bodySequences>>();
+  /** Load each body of `looks` not loaded yet, or loaded without a head they name, with every head they
+   *  name on it, and its sequences. A table composed before keeps the layers it was composed from. */
+  const loadBodies = async (looks: readonly ResolvedLook[]): Promise<void> => {
+    const wanted = new Set(
+      looks.flatMap((look) => {
+        const held = layersByBody.get(look.bodyStem);
+        const lacks = held === undefined || look.headStems.some((stem) => !held.headsByStem.has(stem));
+        return lacks ? [look.bodyStem] : [];
+      }),
+    );
+    const loaded = await loadLookLayers(looks.filter((look) => wanted.has(look.bodyStem)));
+    const bmdByStem = new Map(looks.map((look) => [look.bodyStem, look.bodyBmd]));
+    for (const [stem, layers] of loaded) {
+      layersByBody.set(stem, layers);
+      sequencesByBody.set(
+        stem,
+        isAnimalBody(stem)
+          ? playableSequences(animalSequences, layers.body.atlas)
+          : bodySequences(ir, bmdByStem.get(stem) ?? stem, layers.body.atlas),
+      );
+    }
+  };
+  const looksOf = (of: readonly number[]) => {
+    const looksByTribe = resolveLooks(ir, of, palette);
+    const animalJobsByTribe = resolveAnimalJobLooks(ir, of);
+    const looks = [
+      ...[...looksByTribe.values()].flatMap((bySpec) => [...bySpec.values()].flat()),
+      ...[...animalJobsByTribe.values()].flatMap((byJob) => [...byJob.values()].flat()),
+    ];
+    return { looksByTribe, animalJobsByTribe, looks };
+  };
+  const first = looksOf(tribes);
+  await loadBodies(first.looks);
 
   const basePrograms = gfxAtomicProgramsByAction(ir, tribes[0]);
-  const inputsFor = (tribe: number): TribeCharacterInputs => ({
-    looks: looksByTribe.get(tribe) ?? new Map(),
-    animalJobs: animalJobsByTribe.get(tribe) ?? new Map(),
+  const inputsFor = (read: ReturnType<typeof looksOf>, tribe: number): TribeCharacterInputs => ({
+    looks: read.looksByTribe.get(tribe) ?? new Map(),
+    animalJobs: read.animalJobsByTribe.get(tribe) ?? new Map(),
     layersByBody,
     sequencesByBody,
     sequences,
     basePrograms,
     baseTribe: tribes[0],
   });
-  const baseTable = tribeCharacters(ir, goods, tribes[0], inputsFor(tribes[0]));
+  const baseTable = tribeCharacters(ir, goods, tribes[0], inputsFor(first, tribes[0]));
   if (baseTable === undefined) return undefined;
   const byTribe: Record<number, ByJobTable<SettlerCharacter>> = { [tribes[0]]: baseTable };
   for (const tribe of tribes.slice(1)) {
-    const table = tribeCharacters(ir, goods, tribe, inputsFor(tribe), baseTable);
+    const table = tribeCharacters(ir, goods, tribe, inputsFor(first, tribe), baseTable);
     if (table !== undefined) byTribe[tribe] = table;
   }
-  return { ...(byTribe[tribes[0]] ?? baseTable), byTribe, unseenTribes: NO_PEOPLE };
+  return {
+    set: { ...(byTribe[tribes[0]] ?? baseTable), byTribe, unseenTribes: NO_PEOPLE },
+    async grow(tribe) {
+      if (byTribe[tribe] !== undefined) return;
+      const read = looksOf([tribe]);
+      await loadBodies(read.looks);
+      const table = tribeCharacters(ir, goods, tribe, inputsFor(read, tribe), baseTable);
+      if (table !== undefined) byTribe[tribe] = table;
+    },
+  };
 }

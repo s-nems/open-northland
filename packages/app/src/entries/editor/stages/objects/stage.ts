@@ -844,9 +844,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (chosenByHand && chosen.thing === 'owned' && chosen.tribe !== '') return;
     nations.follow(ownerTribe());
   }
-  /** The nation switch moved: the catalogue shows the people's kinds, and an armed kind of another people
-   *  gives way to the same kind of this one, else the category's first. */
+  /** The nation switch moved: the people's art loads, the catalogue shows its kinds, and an armed kind of
+   *  another people gives way to the same kind of this one, else the category's first. */
   function nationChanged(): void {
+    const tribe = content.tribeTypes.get(nations.nation());
+    if (tribe !== undefined) deps.map.prepareTribe(tribe);
     picker.refresh();
     if (chosen.thing !== 'owned' || ofNation(chosen, nations.nation())) return;
     const { kind, slug } = chosen;

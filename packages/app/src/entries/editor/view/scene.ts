@@ -37,7 +37,7 @@ import {
   haltOnMissingContent,
   loadLocalizedRealContentOrHalt,
 } from '../../../view/runtime/world-bootstrap.js';
-import { loadWorldSpriteSheet, worldBodySheet } from '../../../view/runtime/world-sheet.js';
+import { loadGrowingWorldSpriteSheet, worldBodySheet } from '../../../view/runtime/world-sheet.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
 import { createGroundScene, type GroundScene } from './ground.js';
@@ -46,6 +46,7 @@ import { type GroundColours, loadGroundColours } from './ground-colours.js';
 import { type GroundSwatch, loadGroundSwatches } from './ground-swatches.js';
 import type { HexNamesDeps } from './hex-names.js';
 import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
+import { createTribeArt, type TribeArt } from './tribe-art.js';
 import { createDrawnWaves, type DrawnWaves } from './waves.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
 import { drawnScript } from './world/drawn-script.js';
@@ -81,6 +82,8 @@ export interface MapScene {
   readonly uiString: UiString;
   /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
   readonly ownerColour: (player: number) => number;
+  /** Load the art of the people of tribe type `tribe`, before a unit of it is placed. */
+  prepareTribe(tribe: number): void;
 }
 
 /** The rules the ground tools bake by, from the content's pattern rows. */
@@ -197,21 +200,29 @@ export async function buildMapScene(
   const content = realContent?.content ?? null;
   const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
-  const { host, first } = startWorld(model, subMap, ir, content, ({ world, request, units }) =>
-    drawn?.show(world, request, units),
-  );
+  let art: TribeArt | null = null;
+  /** Counts the worlds built after the first, so one waiting for art gives way to a later one. */
+  let arrived = 0;
+  const { host, first } = startWorld(model, subMap, ir, content, ({ world, request, units }) => {
+    const at = ++arrived;
+    const show = (): void => {
+      if (at === arrived) drawn?.show(world, request, units);
+    };
+    // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base
+    // people's look; the units it placed show as their marks meanwhile.
+    if (art === null) show();
+    else void art.ready(worldTribes(request.script, request.entities ?? undefined, ir)).then(show);
+  });
   let built = false;
   try {
     await boot.begin('sprites');
     const opened = loweredScript(model, subMap, ir);
     const goods = content?.goods ?? sandboxGoods();
     const tribes = worldTribes(opened?.script ?? null, opened?.entities, ir);
-    const bodies = worldBodySheet(
-      await loadWorldSpriteSheet(pack, ir, goods, params, tribes),
-      pack,
-      terrain,
-      ir,
-    );
+    const growing = await loadGrowingWorldSpriteSheet(pack, ir, goods, params, tribes);
+    art = createTribeArt(growing, tribes);
+    const tribeArt = art;
+    const bodies = worldBodySheet(growing.sheet, pack, terrain, ir);
     await boot.begin('terrain');
     let textures: TerrainTextureSet;
     try {
@@ -325,6 +336,9 @@ export async function buildMapScene(
               },
       }),
       ownerColour: (player) => teamSwatch(playerColour(scriptNow(), player)),
+      prepareTribe(tribe) {
+        void tribeArt.ready([tribe]);
+      },
     };
   } finally {
     if (!built) host.dispose();

@@ -63,7 +63,7 @@ export type SpawnCommand =
       readonly y: number;
       readonly tribe: number;
       /** The settler's max hitpoint pool. Omit (or a non-positive value) for the stage-appropriate pool
-       *  above. */
+       *  above; an imported payload holds it to the placed bounds (`PLACED_HITPOINTS_MIN`..`MAX`). */
       readonly hitpoints?: number;
       /** A combatant's worn armor class (a `[armortype]` tier 1..4; stamps an `Armor` component), which
        *  selects the damage column an incoming hit reads. Omit (or a non-positive value) for an
@@ -117,8 +117,8 @@ export type SpawnCommand =
       /** The map's `[misc_humangraphics]` recipes for this settler, stamped as a `ScriptedLook`; omit
        *  (or leave empty) for a settler the map gave no look. */
       readonly paletteRecipes?: readonly string[];
-      /** How large the settler draws, in percent of its look's size (stamps a `VisualScale`); omit, or a
-       *  value outside the placed bounds (`PLACED_SCALE_MIN_PCT`..`PLACED_SCALE_MAX_PCT`), for full size. */
+      /** How large the settler draws, in percent of its look's size (stamps a `VisualScale`); omit for full
+       *  size. An imported payload holds it to the placed bounds (`PLACED_SCALE_MIN_PCT`..`MAX_PCT`). */
       readonly scalePct?: number;
     }
   | {

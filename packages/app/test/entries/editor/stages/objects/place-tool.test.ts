@@ -107,6 +107,7 @@ async function toolOver(
       },
       release: () => release?.(),
       showPlace: () => {},
+      prepareTribe: () => {},
       canvas: document.createElement('canvas'),
       nodeAt: (x, y) => ({ col: x, row: y }),
       setMouse(mouse) {

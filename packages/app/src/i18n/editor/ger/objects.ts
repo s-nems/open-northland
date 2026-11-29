@@ -71,7 +71,6 @@ export const objects = {
   noMatch:
     'Nichts passt zu „{query}“. Der Katalog hat so etwas vielleicht nicht: versuche einen anderen Namen oder ein kürzeres Wort.',
   fromCategories: 'Aus passenden Kategorien',
-  onlyHidden: 'Zu „{query}“ passen nur ausgeblendete Grafiken, die man normalerweise nicht setzt.',
   catalogue: 'Objekte zum Setzen',
   shelf: {
     label: 'Zum Setzen',
@@ -87,6 +86,7 @@ export const objects = {
   mixes: 'Mischungen',
   singles: 'Einzelne Arten',
   heroes: 'Heroes',
+  markers: 'Stages and markers',
   variant: {
     line: 'Variante {at} von {count}: {kind}. Nächste: {key}.',
     one: 'Dieses Objekt hat nur eine Variante.',
@@ -588,9 +588,6 @@ export const objects = {
     caption: 'Stamm',
     tip: 'Gebäude, Menschen und Fahrzeuge des Stammes: {nation}. Ein Spieler kann solche jedes Stammes besitzen.',
   },
-  showAll: 'Alle zeigen',
-  showAllTip:
-    'Zeigt auch, was man nicht setzt: Zeichen und Flaggen der Spieler, Markierungen und Zwischenstufen wie einen fallenden Baum.',
   sizes: {
     small: { mark: 'S', tip: 'klein' },
     medium: { mark: 'M', tip: 'mittel' },
@@ -794,6 +791,8 @@ export const objects = {
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
       mixed: 'mixed',
+      reset: 'Default',
+      resetTip: 'Back to what his people has, for each of the selected.',
       stage: 'Children keep the hit points and size of their age.',
     },
     equipment: {

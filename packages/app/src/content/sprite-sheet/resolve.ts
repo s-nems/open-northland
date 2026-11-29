@@ -8,7 +8,7 @@ import { diag } from '../../diag/index.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
 import { MissingAtlasError } from '../ir/load.js';
 import type { GoodRef } from '../settler-gfx/index.js';
-import { loadHumanSpriteSheet } from './human-sheet.js';
+import { type GrowingSpriteSheet, loadGrowingHumanSpriteSheet } from './human-sheet.js';
 
 /** The reproducible synthetic atlas used when a checkout has no decoded graphics. */
 export function syntheticSpriteSheet(): SpriteSheet {
@@ -32,8 +32,17 @@ export async function resolveSpriteSheet(
   /** Tribes that need settler looks but no building pages. */
   extraCharacterTribes?: readonly number[],
 ): Promise<SpriteSheet> {
+  return (await resolveGrowingSpriteSheet(goods, tribes, extraCharacterTribes)).sheet;
+}
+
+/** {@link resolveSpriteSheet} a civilization can join while it draws; the synthetic markers take none. */
+export async function resolveGrowingSpriteSheet(
+  goods: readonly GoodRef[] = [],
+  tribes?: WorldTribes,
+  extraCharacterTribes?: readonly number[],
+): Promise<GrowingSpriteSheet> {
   try {
-    return await loadHumanSpriteSheet(goods, tribes, extraCharacterTribes);
+    return await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes);
   } catch (err) {
     if (!(err instanceof MissingAtlasError)) throw err;
     diag.warn(
@@ -41,6 +50,6 @@ export async function resolveSpriteSheet(
       'real atlas unavailable (is content/ populated?) - falling back to synthetic markers',
       err,
     );
-    return syntheticSpriteSheet();
+    return { sheet: syntheticSpriteSheet(), grow: async () => {} };
   }
 }

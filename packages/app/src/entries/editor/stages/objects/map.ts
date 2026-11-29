@@ -70,4 +70,6 @@ export interface ObjectsMap {
   readonly units: Pick<UnitPreview, 'hover' | 'hold'>;
   /** The editor world the view shows now, and what names its things. */
   world(): StartWorld & { readonly hexNames: HexNames };
+  /** Load the art of the people of tribe type `tribe`, so a unit of it placed later shows at once. */
+  prepareTribe(tribe: number): void;
 }

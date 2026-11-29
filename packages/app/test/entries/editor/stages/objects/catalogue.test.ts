@@ -263,7 +263,7 @@ describe('the objects catalogue', () => {
     expect([defaultLevel(wall), wall.kind.highest, wall.kind.ownable]).toEqual([100, 100, true]);
   });
 
-  it('puts the goods apart and „Inne” in its parts, hides the rarely placed and orders the rocks by size', () => {
+  it('puts the goods apart and „Inne” in its parts, marks the rarely placed and orders the rocks by size', () => {
     const named = catalogue();
     expect(
       [
@@ -284,7 +284,7 @@ describe('the objects catalogue', () => {
         (name) => named.get(name)?.kind.category,
       ),
     ).toEqual(['goods', 'goods', 'goods', 'other']);
-    // Only the players' signs, passing states and a plain picture of displacement maps hide; debris shows.
+    // Only the players' signs, passing states and a plain picture of displacement maps are rarely placed.
     expect(
       [...named.values()]
         .filter((entry) => entry.rarelyPlaced)

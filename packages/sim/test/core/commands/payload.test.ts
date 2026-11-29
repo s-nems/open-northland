@@ -1,3 +1,9 @@
+import {
+  PLACED_HITPOINTS_MAX,
+  PLACED_HITPOINTS_MIN,
+  PLACED_SCALE_MAX_PCT,
+  PLACED_SCALE_MIN_PCT,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { HOUSE_RECORD_NAME_MAX_CHARS } from '../../../src/components/economy/infrastructure.js';
 import { SCRIPTED_LOOK_MAX_RECIPES, SCRIPTED_LOOK_RECIPE_MAX_CHARS } from '../../../src/components/index.js';
@@ -138,6 +144,7 @@ describe('command payload contracts', () => {
       y: 6,
       tribe: 1,
       hitpoints: 40,
+      scalePct: 150,
       armorClass: 2,
       weaponTypeId: 11,
       equipment: { boots: { goodType: 30 }, tool: null, misc: [{ goodType: 31, degreeOfUsePct: 50 }] },
@@ -159,6 +166,16 @@ describe('command payload contracts', () => {
     const tooLong = ['x'.repeat(SCRIPTED_LOOK_RECIPE_MAX_CHARS + 1)];
     expect(() => parse({ ...spawn, paletteRecipes: tooLong })).toThrow(/command.paletteRecipes/);
     expect(() => parse({ ...spawn, paletteRecipes: [7] })).toThrow(/command.paletteRecipes/);
+  });
+
+  it("holds a spawn's own hit points and drawn size to the bounds a map may give them", () => {
+    const spawn = { kind: 'spawnSettler', jobType: 3, x: 4, y: 6, tribe: 1 };
+    for (const hitpoints of [PLACED_HITPOINTS_MIN - 1, PLACED_HITPOINTS_MAX + 1, 2.5])
+      expect(() => parse({ ...spawn, hitpoints })).toThrow(/command.hitpoints/);
+    for (const scalePct of [PLACED_SCALE_MIN_PCT - 1, PLACED_SCALE_MAX_PCT + 1, 120.5])
+      expect(() => parse({ ...spawn, scalePct })).toThrow(/command.scalePct/);
+    const bounds = { hitpoints: PLACED_HITPOINTS_MAX, scalePct: PLACED_SCALE_MIN_PCT };
+    expect(parse({ ...spawn, ...bounds })).toEqual(imported({ ...spawn, ...bounds }));
   });
 
   it('refuses a string where a coordinate belongs', () => {

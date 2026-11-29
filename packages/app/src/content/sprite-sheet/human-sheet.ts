@@ -124,6 +124,24 @@ export async function loadHumanSpriteSheet(
   /** Tribes that need settler looks but no building pages: the admin panel's spawnable monsters. */
   extraCharacterTribes: readonly number[] = [],
 ): Promise<SpriteSheet> {
+  return (await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes)).sheet;
+}
+
+/** A sheet a civilization can join while it draws, as the editor's, where a people placed after the
+ *  map opened brings its art then. */
+export interface GrowingSpriteSheet {
+  readonly sheet: SpriteSheet;
+  /** Load `tribe`'s settler looks and building pages into {@link sheet}; resolves once they draw. */
+  grow(tribe: number): Promise<void>;
+}
+
+/** {@link loadHumanSpriteSheet} with the tables of its characters and buildings kept open to
+ *  {@link GrowingSpriteSheet.grow}. */
+export async function loadGrowingHumanSpriteSheet(
+  goods: readonly GoodRef[] = [],
+  tribes: WorldTribes = [VIKING_TRIBE],
+  extraCharacterTribes: readonly number[] = [],
+): Promise<GrowingSpriteSheet> {
   // The tree/house/family loads wait for the IR's body-stem → shadow-stem join to attach each atlas's
   // twin. An absent tree or house atlas is the sign `content/` is not populated.
   const ir = await loadIr();
@@ -151,8 +169,8 @@ export async function loadHumanSpriteSheet(
   ]);
   const characters =
     humanCharacters !== undefined && animalCharacters !== undefined
-      ? { ...humanCharacters, animals: animalCharacters }
-      : humanCharacters;
+      ? { ...humanCharacters.set, animals: animalCharacters }
+      : humanCharacters?.set;
   const { body, head } = await loadBaseHumanLayers(characters !== undefined);
   // Gathering economy: the per-good bindings are built against exactly the families that loaded, the same
   // load-then-drop-unloaded contract the building families use. The default yew node stays the
@@ -210,7 +228,11 @@ export async function loadHumanSpriteSheet(
   // The building, gathering and vehicle families merge into one map: their served stems are disjoint
   // (`ls_houses_*` vs `ls_ground`/`ls_goods`/`ls_temp`/`ls_mushrooms` vs `cr_veh_*`/`ls_vehicles`), so
   // the merge never collides.
-  const families = { ...buildings.families, ...gatheringFamilies, ...vehicles.families };
+  const families: Record<string, SpriteLayer> = {
+    ...buildings.families,
+    ...gatheringFamilies,
+    ...vehicles.families,
+  };
   const guidepostFrames = (layer: string) => ({
     post: { layer, bob: GUIDEPOST_POST_BOB },
     boards: GUIDEPOST_BOARD_BOBS.map((bob) => ({ layer, bob })),
@@ -232,7 +254,7 @@ export async function loadHumanSpriteSheet(
           },
         }
       : {};
-  return {
+  const sheet: SpriteSheet = {
     source: body.source,
     atlas: body.atlas,
     bindings: {
@@ -278,6 +300,13 @@ export async function loadHumanSpriteSheet(
     ...(lut !== undefined
       ? { palette: lut, ...(characters !== undefined ? { cartDrive: CART_DRIVE } : {}) }
       : {}),
+  };
+  return {
+    sheet,
+    async grow(tribe) {
+      const [pages] = await Promise.all([buildings.grow(tribe), humanCharacters?.grow(tribe)]);
+      Object.assign(families, pages);
+    },
   };
 }
 

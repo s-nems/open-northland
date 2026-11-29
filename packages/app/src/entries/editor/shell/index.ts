@@ -232,6 +232,8 @@ export interface EditorShellDeps {
   readonly goodIcons: GoodIconPainter;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
+  /** Load the art of the people of tribe type `tribe` the map draws. */
+  readonly prepareTribe: (tribe: number) => void;
   /** The node under a client point of the map, or null off the map or over the interface. */
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
   /** The cell whose ground is drawn under a client point of the map, or null off it or over the
@@ -690,6 +692,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         return state === 'build' || state === 'walk';
       },
       ownerColour: deps.ownerColour,
+      prepareTribe: deps.prepareTribe,
     },
   });
   const texts = createTextsStage({

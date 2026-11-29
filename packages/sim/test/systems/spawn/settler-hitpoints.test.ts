@@ -1,9 +1,4 @@
-import {
-  PLACED_SCALE_FULL_PCT,
-  PLACED_SCALE_MAX_PCT,
-  PLACED_SCALE_MIN_PCT,
-  parseContentSet,
-} from '@open-northland/data';
+import { PLACED_SCALE_FULL_PCT, PLACED_SCALE_MAX_PCT, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Health, VisualScale } from '../../../src/components/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
@@ -66,7 +61,7 @@ describe('createSettler - spawn hitpoints', () => {
 });
 
 describe('createSettler - drawn size', () => {
-  it('draws a settler at a placed size within the bounds, else at full size', () => {
+  it('draws a settler at a placed size, and keeps no size at full size', () => {
     const world = new World();
     const spawn = (scalePct: number) => {
       const e = createSettler(
@@ -81,6 +76,5 @@ describe('createSettler - drawn size', () => {
     };
     expect(spawn(PLACED_SCALE_MAX_PCT)).toEqual({ pct: PLACED_SCALE_MAX_PCT });
     expect(spawn(PLACED_SCALE_FULL_PCT)).toBeUndefined();
-    expect(spawn(PLACED_SCALE_MIN_PCT - 1)).toBeUndefined();
   });
 });

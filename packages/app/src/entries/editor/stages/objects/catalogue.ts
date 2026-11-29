@@ -62,7 +62,7 @@ export interface LandscapeEntry {
   readonly level: LevelField;
   /** The part of „Inne” it shows in; null in the other categories. */
   readonly group: OtherGroup | null;
-  /** Shown only with „Pokaż wszystkie”. */
+  /** One an author rarely places, listed last in its category under „Etapy i znaczniki”. */
   readonly rarelyPlaced: boolean;
   /** A rock's size; null for the other kinds. */
   readonly size: RockSize | null;
@@ -131,7 +131,7 @@ export function categoryOf(entry: CatalogueEntry): ObjectCategory {
   }
 }
 
-/** Whether `entry` shows only with „Pokaż wszystkie”. */
+/** Whether `entry` is one an author rarely places. */
 export function rarelyPlaced(entry: CatalogueEntry): boolean {
   return entry.thing === 'landscape' && entry.rarelyPlaced;
 }

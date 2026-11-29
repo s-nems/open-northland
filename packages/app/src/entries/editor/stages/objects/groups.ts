@@ -102,10 +102,10 @@ export interface HiddenGraphic {
 }
 
 /**
- * Whether the catalogue shows a graphic only with „Pokaż wszystkie”: the players' signs, flags and
- * markers, a passing state of another kind (a graphic that ends in another, as a falling tree does), and
- * a graphic drawn plainly from a bob set of displacement maps, which the shore waves draw only as
- * effects (`displacementSets`), so it shows the raw map: test art.
+ * Whether an author rarely places a graphic, which the catalogue lists last under „Etapy i znaczniki”:
+ * the players' signs, flags and markers, a passing state of another kind (a graphic that ends in another,
+ * as a falling tree does), and a graphic drawn plainly from a bob set of displacement maps, which the
+ * shore waves draw only as effects (`displacementSets`), so it shows the raw map: test art.
  */
 export function hiddenGraphic(graphic: HiddenGraphic, displacementSets: ReadonlySet<string>): boolean {
   if ((graphic.editGroups ?? []).includes(PLAYER_SIGNS_GROUP)) return true;

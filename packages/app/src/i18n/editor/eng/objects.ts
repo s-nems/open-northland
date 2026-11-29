@@ -65,7 +65,6 @@ export const objects = {
   noMatch:
     'Nothing matches “{query}”. The catalogue may have no such object: try another name or a shorter word.',
   fromCategories: 'From matching categories',
-  onlyHidden: 'Only hidden graphics match “{query}”, the kind an author does not place.',
   catalogue: 'Objects to place',
   shelf: {
     label: 'To place',
@@ -81,6 +80,7 @@ export const objects = {
   mixes: 'Mixes',
   singles: 'Single kinds',
   heroes: 'Heroes',
+  markers: 'Stages and markers',
   variant: { line: 'Variant {at} of {count}: {kind}. Next: {key}.', one: 'This object has one variant.' },
   shoal: 'Fish shoal',
   herdFits: '{placed} of {asked}',
@@ -574,9 +574,6 @@ export const objects = {
     caption: 'Tribe',
     tip: 'Buildings, people and vehicles of the {nation} tribe. A player may own those of any tribe.',
   },
-  showAll: 'Show all',
-  showAllTip:
-    "Also shows what an author does not place: the players' signs and flags, markers and passing stages such as a falling tree.",
   sizes: {
     small: { mark: 'S', tip: 'small' },
     medium: { mark: 'M', tip: 'medium' },
@@ -778,6 +775,8 @@ export const objects = {
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
       mixed: 'mixed',
+      reset: 'Default',
+      resetTip: 'Back to what his people has, for each of the selected.',
       stage: 'Children keep the hit points and size of their age.',
     },
     equipment: {

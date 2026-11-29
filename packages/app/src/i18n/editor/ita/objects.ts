@@ -75,7 +75,6 @@ export const objects = {
   noMatch:
     'Nessun risultato per «{query}». Il catalogo forse non ha un oggetto simile: prova un altro nome o una parola più corta.',
   fromCategories: 'Dalle categorie corrispondenti',
-  onlyHidden: 'Per «{query}» corrispondono solo grafiche nascoste, che di solito non si posano.',
   catalogue: 'Oggetti da posare',
   shelf: {
     label: 'Da posare',
@@ -91,6 +90,7 @@ export const objects = {
   mixes: 'Miscele',
   singles: 'Tipi singoli',
   heroes: 'Heroes',
+  markers: 'Stages and markers',
   variant: {
     line: 'Variante {at} di {count}: {kind}. Successiva: {key}.',
     one: 'Questo oggetto ha una sola variante.',
@@ -591,9 +591,6 @@ export const objects = {
     caption: 'Tribù',
     tip: 'Edifici, persone e veicoli della tribù: {nation}. Un giocatore può possedere quelli di qualsiasi tribù.',
   },
-  showAll: 'Mostra tutto',
-  showAllTip:
-    'Mostra anche ciò che non si posa: insegne e bandiere dei giocatori, segnalini e fasi di passaggio come un albero che cade.',
   sizes: {
     small: { mark: 'S', tip: 'piccola' },
     medium: { mark: 'M', tip: 'media' },
@@ -796,6 +793,8 @@ export const objects = {
       ordersTip:
         'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
       mixed: 'mixed',
+      reset: 'Default',
+      resetTip: 'Back to what his people has, for each of the selected.',
       stage: 'Children keep the hit points and size of their age.',
     },
     equipment: {

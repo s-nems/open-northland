@@ -1,4 +1,12 @@
-import { EQUIP_CATEGORIES, HomeQualityEffect, MAP_GOAL_GOODS_MAX } from '@open-northland/data';
+import {
+  EQUIP_CATEGORIES,
+  HomeQualityEffect,
+  MAP_GOAL_GOODS_MAX,
+  PLACED_HITPOINTS_MAX,
+  PLACED_HITPOINTS_MIN,
+  PLACED_SCALE_MAX_PCT,
+  PLACED_SCALE_MIN_PCT,
+} from '@open-northland/data';
 import { COMPUTER_DIFFICULTIES, COMPUTER_MODULE_IDS } from '../../components/ai/control.js';
 import {
   ASSISTANT_ARMING_INTENTS,
@@ -32,12 +40,14 @@ import {
  * What one payload field must hold. Entity references, content ids and half-cell coordinates are all
  * `'integer'`: the sim indexes stores and grids with them, and a fractional or non-finite value would
  * write state no later read can find. `'count'` is a non-negative integer, a number of units.
- * `{ string: n }` is text of at most `n` code points with no control character.
+ * `{ string: n }` is text of at most `n` code points with no control character. `{ least, most }` is an
+ * integer within those bounds.
  */
 type FieldCheck =
   | 'integer'
   | 'count'
   | 'boolean'
+  | { readonly least: number; readonly most: number }
   | { readonly string: number }
   | { readonly oneOf: readonly string[] }
   | {
@@ -500,8 +510,8 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
         arrayOf: { string: SCRIPTED_LOOK_RECIPE_MAX_CHARS },
         maxLength: SCRIPTED_LOOK_MAX_RECIPES,
       },
-      hitpoints: 'integer',
-      scalePct: 'integer',
+      hitpoints: { least: PLACED_HITPOINTS_MIN, most: PLACED_HITPOINTS_MAX },
+      scalePct: { least: PLACED_SCALE_MIN_PCT, most: PLACED_SCALE_MAX_PCT },
       armorClass: 'integer',
       weaponTypeId: 'integer',
       equipment: EQUIPMENT,
@@ -584,6 +594,19 @@ function checkField(value: unknown, check: FieldCheck, at: string): void {
   if (check === 'boolean') {
     if (typeof value !== 'boolean') {
       throw new Error(`${at}: expected a boolean, got ${described(value)}`);
+    }
+    return;
+  }
+  if ('least' in check) {
+    if (
+      typeof value !== 'number' ||
+      !Number.isSafeInteger(value) ||
+      value < check.least ||
+      value > check.most
+    ) {
+      throw new Error(
+        `${at}: expected an integer from ${check.least} to ${check.most}, got ${described(value)}`,
+      );
     }
     return;
   }

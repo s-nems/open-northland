@@ -12,6 +12,7 @@ import { openGround, uniformGround } from '../../../../../../editor/test/support
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { MapPlace } from '../../../../../src/entries/editor/shell/show-on-map.js';
+import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 import {
   createObjectClipboard,
   type ObjectClipboard,
@@ -43,6 +44,9 @@ const TREES = landscapeKinds({
     { editName: 'beech 02', logicType: 4, maxValency: 3, frames: [0, 1, 2] },
   ],
 });
+/** The tribe types of the fixture's peoples. */
+const VIKING_TYPE = 1;
+const FRANK_TYPE = 2;
 const TREE = TREES.get('beech 01');
 const SECOND_TREE = TREES.get('beech 02');
 /** The palisade's logic type, which no other kind of the catalogue takes. */
@@ -114,6 +118,8 @@ async function openedStage(
   clipboard: ObjectClipboard = createObjectClipboard(),
   subMap: typeof SUB_MAP | null = null,
   choices: PlayerChoices = CHOICES,
+  /** Kinds the catalogue lists before the fixture's own. */
+  leading: readonly CatalogueEntry[] = [],
 ) {
   if (TREE === undefined || SECOND_TREE === undefined || PALISADE === undefined)
     throw new Error('no tree or palisade kind');
@@ -141,6 +147,7 @@ async function openedStage(
     links: [] as (number | null)[],
     ghosts: [] as (string | null)[],
     tools: [] as (string | null)[],
+    prepared: [] as number[],
   };
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
@@ -149,6 +156,7 @@ async function openedStage(
     history,
     content: {
       catalogue: [
+        ...leading,
         {
           thing: 'landscape',
           kind: TREE,
@@ -208,7 +216,10 @@ async function openedStage(
       vehicles: [],
       signpost: 'Drogowskaz',
       ownedPicture: () => false,
-      tribeTypes: new Map(),
+      tribeTypes: new Map([
+        ['viking', VIKING_TYPE],
+        ['frank', FRANK_TYPE],
+      ]),
       nationEmblem: () => null,
       houseLevels: () => [0],
     },
@@ -257,6 +268,7 @@ async function openedStage(
       centreOn: (hx, hy) => seen.centred.push({ hx, hy }),
       showPlace: (place) => seen.placesShown.push(place),
       scale: () => 1,
+      prepareTribe: (tribe) => seen.prepared.push(tribe),
     },
     toast: (text) => seen.toasts.push(text),
     goodIcons: () => {},
@@ -1036,6 +1048,55 @@ describe('the Objects stage', () => {
     expect(catalogueShown()).toBe(true);
     pressEscape();
     expect([catalogueShown(), head()?.hidden]).toEqual([true, true]);
+    stage.dispose();
+  });
+
+  it('lists what an author rarely places last under its own heading, after the others in a search too', async () => {
+    if (TREE === undefined) throw new Error('no tree kind');
+    const falling: CatalogueEntry = {
+      thing: 'landscape',
+      kind: TREE,
+      label: 'Buk padający',
+      gameName: null,
+      level: { kind: 'fixed' },
+      group: null,
+      rarelyPlaced: true,
+      size: null,
+      bodyCells: 0,
+      alike: null,
+      search: { name: ['buk', 'padający'], graphic: ['beech', 'falling'], category: [] },
+    };
+    const { stage } = await openedStage(undefined, undefined, undefined, null, CHOICES, [falling]);
+    const listed = () =>
+      [
+        ...stage.element.querySelectorAll(
+          '.editor-objects__picker:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
+        ),
+      ].map((node) => node.textContent);
+    const chosen = () =>
+      stage.element.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')
+        ?.textContent;
+    chooseChip(stage.element, 'Skały');
+    chooseChip(stage.element, 'Drzewa');
+    // Listed first, the falling tree is still no category's default; the mixes lead the single kinds.
+    const singles = listed().slice(listed().indexOf('Pojedyncze rodzaje'));
+    expect([singles, chosen()]).toEqual([
+      ['Pojedyncze rodzaje', 'Buk 1', 'Buk 2', 'Etapy i znaczniki', 'Buk padający'],
+      'Buk 1',
+    ]);
+    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    if (search === null) throw new Error('no search');
+    search.value = 'buk';
+    search.dispatchEvent(new Event('input'));
+    expect(listed()).toEqual(['Gaj bukowy', 'Buk 1', 'Buk 2', 'Buk padający']);
+    stage.dispose();
+  });
+
+  it('loads the art of the people the nation switch moves to', async () => {
+    const { stage, seen } = await openedStage();
+    chooseChip(stage.element, 'Ludzie');
+    stage.element.querySelector<HTMLButtonElement>('.editor-objects__nation[aria-label="Frank"]')?.click();
+    expect(seen.prepared.at(-1)).toBe(FRANK_TYPE);
     stage.dispose();
   });
 

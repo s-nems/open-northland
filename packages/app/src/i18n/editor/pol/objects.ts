@@ -63,7 +63,6 @@ export const objects = {
   noMatch:
     'Nic nie pasuje do „{query}”. Katalog może nie mieć takiego obiektu: spróbuj innej nazwy albo krótszego słowa.',
   fromCategories: 'Z pasujących kategorii',
-  onlyHidden: 'Do „{query}” pasują tylko ukryte grafiki, których autor zwykle nie stawia.',
   catalogue: 'Obiekty do postawienia',
   shelf: {
     label: 'Do postawienia',
@@ -79,6 +78,7 @@ export const objects = {
   mixes: 'Mieszanki',
   singles: 'Pojedyncze rodzaje',
   heroes: 'Bohaterowie',
+  markers: 'Etapy i znaczniki',
   variant: { line: 'Wariant {at} z {count}: {kind}. Następny: {key}.', one: 'Ten obiekt ma jeden wariant.' },
   shoal: 'Ławica ryb',
   herdFits: '{placed} z {asked}',
@@ -576,9 +576,6 @@ export const objects = {
     caption: 'Plemię',
     tip: 'Budynki, ludzie i wehikuły plemienia: {nation}. Gracz może mieć te każdego plemienia.',
   },
-  showAll: 'Pokaż wszystkie',
-  showAllTip:
-    'Pokazuje też to, czego autor nie stawia: znaki i flagi graczy, znaczniki oraz etapy przejściowe, jak padające drzewo.',
   sizes: {
     small: { mark: 'S', tip: 'mała' },
     medium: { mark: 'M', tip: 'średnia' },
@@ -778,6 +775,8 @@ export const objects = {
       orders: 'Nie słucha rozkazów',
       ordersTip: 'Gracz nie wyda mu rozkazu, a zadania komputera z reguł mapy nie wezmą go na żołnierza.',
       mixed: 'różne',
+      reset: 'Domyślne',
+      resetTip: 'Wraca do tego, co ma jego lud, u każdego z zaznaczonych.',
       stage: 'Dzieci mają punkty życia i rozmiar swojego wieku.',
     },
     equipment: {

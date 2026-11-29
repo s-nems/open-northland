@@ -1,5 +1,5 @@
 import type { ContentSet, EquipCategory } from '@open-northland/data';
-import { MISSION_BEHAVIOUR, PLACED_SCALE_MAX_PCT, PLACED_SCALE_MIN_PCT } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   Armor,
@@ -187,9 +187,7 @@ export function createSettler(
   if (spec.paletteRecipes !== undefined && spec.paletteRecipes.length > 0) {
     world.add(e, ScriptedLook, { recipes: [...spec.paletteRecipes] });
   }
-  const scale = spec.scalePct;
-  if (scale !== undefined && scale >= PLACED_SCALE_MIN_PCT && scale <= PLACED_SCALE_MAX_PCT)
-    setVisualScale(world, e, scale);
+  if (spec.scalePct !== undefined) setVisualScale(world, e, spec.scalePct);
   // The default stance is owned-only, so an unowned or golden settler carries no Stance at all.
   if (world.has(e, Owner)) stampDefaultStance(world, content, e, spec.jobType);
   return e;
