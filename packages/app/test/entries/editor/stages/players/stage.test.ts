@@ -16,6 +16,7 @@ import {
   HQ,
   HQ_WOOD_SLOT,
   lastToastActions,
+  MONSTER,
   openDetailTab,
   openPlayersStage,
   PRESS,
@@ -158,6 +159,50 @@ describe('the Players stage', () => {
       }).toEqual({ label, ...lobby });
       document.body.replaceChildren();
     }
+  });
+
+  it('the room may be kept from giving a free seat to the computer or leaving it out, and the list says who may take it', async () => {
+    const { model, history } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
+      'skirmish',
+    );
+    selectSeat(1);
+    pick('seat.1.control', 'Wybiera pokój');
+    await drawn();
+    click(control('seat.1.computer') as Element);
+    await drawn();
+    const offers = () => {
+      const slot = mapLobbySlots(lowerScript(model.main.script, ROWS).script).find((row) => row.player === 1);
+      if (slot === undefined) throw new Error('seat 1 left the lobby slots');
+      return vacantOffers(slot);
+    };
+    expect([offers(), facts(1), shown('seat.1.control')]).toEqual([
+      ['idle', 'absent'],
+      'Wiking · Człowiek lub nikt',
+      'Wybiera pokój',
+    ]);
+    click(control('seat.1.empty') as Element);
+    await drawn();
+    expect([offers(), facts(1), shown('seat.1.control')]).toEqual([
+      ['idle'],
+      'Wiking · Tylko człowiek',
+      'Wybiera pokój',
+    ]);
+    expect(history.nextUndo?.name).toEqual({ key: 'players.steps.roomOffers', params: { seat: 1 } });
+  });
+
+  it('a monster people is offered as computer only, and choosing it hands the player to the map plan', async () => {
+    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+    selectSeat(1);
+    pick('seat.1.control', 'Wybiera pokój');
+    await drawn();
+    pick('seat.1.tribe', 'Wężołak');
+    await drawn();
+    expect([facts(1), model.main.script.seats[1]?.tribe]).toEqual(['Wężołak · AI mapy', MONSTER]);
+    const labels = document.querySelectorAll(
+      '[data-key="seat.1.control"] ~ [role="listbox"] .on-res-select-option-label',
+    );
+    expect([...labels].map((label) => label.textContent)).toEqual(['AI mapy', 'Zamknięte']);
   });
 
   it('a new team with a player reads back as one team in both rows of the list', async () => {

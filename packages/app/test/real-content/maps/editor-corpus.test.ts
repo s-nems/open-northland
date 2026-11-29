@@ -18,7 +18,7 @@ import {
 import { copyAsEditorMap, type MapSave, type MapSaveDeps, saveMap } from '@open-northland/editor/io';
 import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
 import { type LinkRules, landscapeKinds } from '@open-northland/editor/objects';
-import type { HeadquartersTest } from '@open-northland/editor/players';
+import type { HeadquartersTest, MonsterTest } from '@open-northland/editor/players';
 import { groundRules } from '@open-northland/editor/terrain';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -155,19 +155,22 @@ interface Content {
   readonly houseWater: HouseWaterOf;
   readonly links: LinkRules;
   readonly houseTribe: (house: string, level: number) => string | undefined;
+  readonly isMonster: MonsterTest;
 }
 
 /** Every finding the editor gives `model`: the game's stages, the checks of the ground and the
  *  editor's own checks. */
 function findingsOf(
   model: MapModel,
-  { names, ground, isHeadquarters, houseWater, links, houseTribe }: Content,
+  { names, ground, isHeadquarters, houseWater, links, houseTribe, isMonster }: Content,
 ): Finding[] {
   const game = gameStageFindings(model, names, ({ terrain }) => decodedTerrainOf(terrain));
   const { width, height, names: terrainNames, lanes } = model.main.terrain;
   const groundLanes = { patterns: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
   const lattice = groundLatticeOf(width, height, groundLanes, ground);
-  const own = createProblemChecker(mapChecks(model, { isHeadquarters, links, houseTribe })).refresh(model);
+  const own = createProblemChecker(
+    mapChecks(model, { isHeadquarters, links, houseTribe, isMonster }),
+  ).refresh(model);
   const onGround = groundFindings(model, mapGround(lattice, width, height), { isHeadquarters, houseWater });
   return [...game.findings, ...onGround, ...own];
 }
@@ -182,7 +185,7 @@ async function readEveryMap(): Promise<Corpus> {
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the content has no names to check maps against');
   const { real, merge } = await loadContentUnderTest();
-  const { isHeadquarters, houseWater, linkRules, houseType } = playerChoices(real, {
+  const { isHeadquarters, houseWater, linkRules, houseType, isMonster } = playerChoices(real, {
     content: (_kind, id) => id,
     stance: (stance) => stance,
   });
@@ -198,6 +201,7 @@ async function readEveryMap(): Promise<Corpus> {
     houseWater,
     links: linkRules,
     houseTribe,
+    isMonster,
   };
   const journeyContent = {
     rules: groundRules(conversionViewUnderTest(), transitionRecordsUnderTest()),

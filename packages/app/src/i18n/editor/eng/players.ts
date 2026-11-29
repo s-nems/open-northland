@@ -111,6 +111,15 @@ export const players = {
     noPerson: 'No player has the control “{human}”: a scenario needs one.',
   },
   skirmishTribe: 'In a skirmish the room may change it.',
+  monster: {
+    detail: 'computer only',
+    note: "A monster people: no person can take this player, the room cannot change its people, and only the map's plan (“{mapAi}”) plays it.",
+    toPlan: "Only the map's plan plays a monster people: the control is now “{mapAi}”.",
+    start:
+      'A monster people has no headquarters and builds nothing: it starts with the units placed in Objects, and rules can bring more.',
+    kits: 'A monster people takes no kit: none of its people learns a trade.',
+    compare: 'A monster people: no headquarters; its units come from Objects or rules.',
+  },
   controls: {
     room: 'The room decides',
     closed: 'Closed',
@@ -153,7 +162,6 @@ export const players = {
     controlLabel: 'Control of player {seat}',
     teamLabel: 'Team of player {seat}',
     noStart: 'no start',
-    monsterTip: 'A monster tribe of a converted map stays as the map has it.',
     blankName: 'Spaces alone are no name. Clear the field to name the player by its colour.',
     bansMoved: counted(
       '{count} map ban moved to the tribe {tribe}.',

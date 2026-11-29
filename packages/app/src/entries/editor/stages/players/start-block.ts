@@ -69,7 +69,7 @@ export interface StartBlock {
  * for a player without a headquarters arms the map to place it, „Brak” takes the headquarters away once
  * the author says so. Then what the start holds and its „Zapasy”; each edit one undo step that the map
  * draws as it lands. A closed player's start stays editable as data, but is placed and moved only once it
- * is open.
+ * is open. A monster people's player without a headquarters has no kit: a line says what it starts with.
  */
 export function createStartBlock(
   ctx: PlayersContext,
@@ -155,6 +155,16 @@ export function createStartBlock(
         noteLine(formatMessage(pluralForm(start.outside, own.outside, bcp47Tag()), { count: start.outside })),
       );
 
+    // A monster people has no headquarters and no trades, so no kit: what it starts with is its units.
+    const monster = ctx.choices.isMonster(entry.tribe);
+    if (start === undefined && monster) {
+      nodes.push(noteLine(ctx.words.players.monster.start), ...countersLine(ctx, view, seat, COUNTERS_KEY));
+      nodes.push(...startHolds(ctx, view, entry));
+      root.replaceChildren(...nodes);
+      drawCopy(view, entry, start);
+      return;
+    }
+
     // „Zestaw”: what the map holds, or the kit the armed map places.
     const matched: StartChoice | null = start === undefined ? 'none' : kitOf(start);
     const placingKit = start === undefined && placing.armed() === seat;
@@ -162,7 +172,9 @@ export function createStartBlock(
     // A player without a headquarters takes one only where it is open and its tribe has one.
     const refused =
       start !== undefined
-        ? ''
+        ? monster
+          ? ctx.words.players.monster.kits
+          : ''
         : closed
           ? own.closedTip
           : ctx.choices.houses.headquarters(entry.tribe) === undefined

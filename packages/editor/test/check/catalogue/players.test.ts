@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildProblemReport } from '../../../src/check/report.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
-import { checked, findingsOf, mapOf } from './support.js';
+import { checked, findingsOf, MONSTER, mapOf } from './support.js';
 
 const person = (id: string, seat: number) =>
   ({ id, kind: 'person', hx: 2, hy: 2, seat, tribe: 'viking', job: 'carrier' }) as const;
@@ -130,8 +130,15 @@ describe('the seat checks', () => {
     const frankHome = (id: string) => ({ ...hq(id, 0), hx: 8, house: 'frank home' });
     const model = mapOf(
       playersScript({
-        seats: [seatRow(0, 'blue', { type: 'human' })],
-        units: [hq('u0', 0), frankHome('u1'), frankHome('u2'), { ...frankHome('u3'), seat: 'wild' as const }],
+        seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { tribe: MONSTER })],
+        units: [
+          hq('u0', 0),
+          frankHome('u1'),
+          frankHome('u2'),
+          { ...frankHome('u3'), seat: 'wild' as const },
+          // A monster people has no buildings of its own, so none of its seat's is foreign.
+          { ...frankHome('u4'), seat: 1 },
+        ],
       }),
     );
     expect(checked(model, 'players.foreignBuildings')).toEqual([

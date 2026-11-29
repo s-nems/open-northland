@@ -26,9 +26,12 @@ export const ROWS: LoweringRows = {
     { typeId: 2, id: 'frank' },
   ],
 };
+/** The monster people of the fixture, which only the map's plan plays. */
+export const MONSTER = 'weresnake';
 const NAMES: Readonly<Record<string, string>> = {
   viking: 'Wiking',
   frank: 'Frank',
+  [MONSTER]: 'Wężołak',
   woman: 'Kobieta',
   headquarters: 'Kwatera główna',
 };
@@ -44,6 +47,7 @@ export const HQ_WOOD_SLOT = 150;
 const HUMAN_POOL = 5000;
 export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
+  isMonster: (tribe) => tribe === MONSTER,
   bansOf: () => ({ job: [], house: [], good: [] }),
   buildingsOf: () => [],
   isHeadquarters: (house) => house === HQ || house === FRANK_HQ,
@@ -66,7 +70,7 @@ export const CHOICES: PlayerChoices = {
   people: [{ slug: 'woman', name: 'Kobieta' }],
   heroesOf: () => [],
   lifeStages: [],
-  monsters: [],
+  monsters: [{ tribe: MONSTER, job: 'soldier_unarmed', name: NAMES[MONSTER] ?? MONSTER }],
   wonders: [],
   body: { takes: () => true, pool: () => HUMAN_POOL },
   goods: [{ slug: 'wood', name: 'Drewno' }],

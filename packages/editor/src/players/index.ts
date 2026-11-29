@@ -21,9 +21,9 @@ export {
   OFFERED_CONTROLS,
   planOf,
   type ReopenedType,
+  type RoomOffers,
   reopenedControl,
   reopenSeat,
-  type RoomOffers,
   roomOffers,
   type SeatControl,
   seatControl,
@@ -75,6 +75,14 @@ export {
   removeOffer,
   setOffer,
 } from './offers.js';
+export {
+  MONSTER_CONTROLS,
+  type MonsterTest,
+  monsterTest,
+  type PeopleChange,
+  SEAT_MONSTER_TRIBES,
+  setPeople,
+} from './peoples.js';
 export {
   type BuildingGround,
   offsetNode,

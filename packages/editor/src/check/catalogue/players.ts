@@ -2,6 +2,7 @@ import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { seatControl } from '../../players/control.js';
 import { offersOf } from '../../players/offers.js';
+import type { MonsterTest } from '../../players/peoples.js';
 import { headquartersOf } from '../../players/start-units.js';
 import { type HeadquartersTest, seatHoldings } from '../../players/starts.js';
 import type { ScriptIndex } from '../../rules/script/used-by.js';
@@ -115,16 +116,21 @@ function seatFindings(
  * The buildings of a seat that are of another people than the seat's, one row per seat with their count.
  * The game stands, draws and staffs such a building as its own people's, but its owner raises it a level
  * only where the professions' progression opens that people's buildings to it, which it does not by
- * default.
+ * default. A monster people has no buildings of its own and raises none, so its seat is left out.
  */
 export function foreignBuildings(
   houseTribe: (house: string, level: number) => string | undefined,
+  isMonster: MonsterTest,
 ): Check<MapModel> {
   return {
     ids: ['players.foreignBuildings'],
     run(model) {
       return scopesOf(model).flatMap(({ subMap, script }) => {
-        const tribes = new Map(script.seats.map((entry) => [entry.seat, entry.tribe]));
+        const tribes = new Map(
+          script.seats.flatMap((entry) =>
+            isMonster(entry.tribe) ? [] : [[entry.seat, entry.tribe] as const],
+          ),
+        );
         const foreign = new Map<Seat, number>();
         for (const unit of script.units) {
           if (unit.kind !== 'building' || unit.seat === 'wild') continue;

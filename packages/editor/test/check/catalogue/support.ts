@@ -10,6 +10,8 @@ import { openWithScript } from '../../fixtures/rules.js';
 const HQ = 'viking hq';
 /** The people each house record of the fixture is of. */
 const HOUSE_TRIBES: Readonly<Record<string, string>> = { [HQ]: 'viking', 'frank home': 'frank' };
+/** The monster people of the fixture. */
+export const MONSTER = 'weresnake';
 
 /** Links that know no building: the checks of a fixture without content read none of them. */
 export const UNKNOWN_LINKS: LinkRules = {
@@ -27,6 +29,7 @@ export const findingsOf = (model: MapModel, links: LinkRules = UNKNOWN_LINKS) =>
       isHeadquarters: (house) => house === HQ,
       links,
       houseTribe: (house) => HOUSE_TRIBES[house],
+      isMonster: (tribe) => tribe === MONSTER,
     }),
   ).refresh(model);
 

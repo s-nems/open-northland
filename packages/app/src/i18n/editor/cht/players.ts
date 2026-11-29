@@ -96,6 +96,15 @@ export const players = {
     noPerson: '沒有任何玩家的控制方為「{human}」：劇本需要一位這樣的玩家。',
   },
   skirmishTribe: 'In a skirmish the room may change it.',
+  monster: {
+    detail: 'computer only',
+    note: "A monster people: no person can take this player, the room cannot change its people, and only the map's plan (“{mapAi}”) plays it.",
+    toPlan: "Only the map's plan plays a monster people: the control is now “{mapAi}”.",
+    start:
+      'A monster people has no headquarters and builds nothing: it starts with the units placed in Objects, and rules can bring more.',
+    kits: 'A monster people takes no kit: none of its people learns a trade.',
+    compare: 'A monster people: no headquarters; its units come from Objects or rules.',
+  },
   controls: {
     room: '由房間決定',
     closed: '已關閉',
@@ -138,7 +147,6 @@ export const players = {
     controlLabel: '玩家 {seat} 的控制方',
     teamLabel: '玩家 {seat} 的隊伍',
     noStart: '沒有起點',
-    monsterTip: '轉換而來的地圖中的怪物民族保持地圖原有的設定。',
     blankName: '只有空格不算名稱。清空此欄位，玩家將以顏色命名。',
     bansMoved: counted('{count} 條地圖禁令已改為針對{tribe}。'),
     liftsStale: counted('有 {count} 條規則是為{tribe}解除這些禁令的，因此它們不再能解除這些禁令。'),

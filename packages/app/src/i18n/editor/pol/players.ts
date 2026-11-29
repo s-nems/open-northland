@@ -120,6 +120,15 @@ export const players = {
     noPerson: 'Żaden gracz nie ma sterowania „{human}”: scenariusz potrzebuje jednego.',
   },
   skirmishTribe: 'W potyczce pokój może je zmienić.',
+  monster: {
+    detail: 'tylko komputer',
+    note: 'Lud potworów: nikt nie zajmie tego gracza, pokój nie zmieni mu ludu, a gra nim tylko plan mapy („{mapAi}”).',
+    toPlan: 'Ludem potworów gra tylko plan mapy: sterowanie to teraz „{mapAi}”.',
+    start:
+      'Lud potworów nie ma kwatery głównej i niczego nie buduje: zaczyna z jednostkami postawionymi w Obiektach, a reguły mogą dodać kolejne.',
+    kits: 'Lud potworów nie bierze zestawu: nikt z niego nie uczy się zawodu.',
+    compare: 'Lud potworów: bez kwatery; jednostki stawia się w Obiektach albo dają je reguły.',
+  },
   controls: {
     room: 'Wybiera pokój',
     closed: 'Zamknięte',
@@ -162,7 +171,6 @@ export const players = {
     controlLabel: 'Sterowanie gracza {seat}',
     teamLabel: 'Drużyna gracza {seat}',
     noStart: 'bez startu',
-    monsterTip: 'Plemię potworów z przekonwertowanej mapy zostaje takie, jak ma je mapa.',
     blankName: 'Same spacje nie są nazwą. Wyczyść pole, żeby gracz nosił nazwę koloru.',
     bansMoved: forms(
       '{count} zakaz mapy przeszedł na plemię {tribe}.',

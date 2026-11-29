@@ -13,6 +13,8 @@ import {
   type BuildingGround,
   type HeadquartersTest,
   type HouseOf,
+  type MonsterTest,
+  monsterTest,
   offsetNode,
   type StartNode,
 } from '@open-northland/editor/players';
@@ -45,6 +47,8 @@ export interface NamedSlug {
 export interface PlayerChoices {
   /** The civilizations a player may be, by name. */
   readonly tribes: readonly NamedSlug[];
+  /** Whether a player may be of people `tribe` as a monster people, which only the map's plan plays. */
+  readonly isMonster: MonsterTest;
   /** What a ban of a player of `tribe` can act on, each kind by name: the trades a settler takes up, the
    *  buildings and the goods made or gathered, of those the tribe has. A tribe the content lacks has none. */
   bansOf(tribe: string): Readonly<Record<BanKind, readonly NamedSlug[]>>;
@@ -283,6 +287,7 @@ export function playerChoices(
   };
   return {
     tribes: named('tribe', systems.playableTribes(content)),
+    isMonster: monsterTest(content.tribes),
     bansOf,
     buildingsOf: (slug) => bansOf(slug).house,
     isHeadquarters,

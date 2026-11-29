@@ -273,9 +273,14 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     const why = element('td', 'editor-compare__why');
     why.colSpan = COLUMNS.length;
     const text = element('span', '');
-    write(text, row.state === 'closed' ? own.closed : own.noStart);
+    // A monster people takes no headquarters, so its player is not offered one.
+    const monster = entry !== undefined && ctx.choices.isMonster(entry.tribe);
+    write(
+      text,
+      row.state === 'closed' ? own.closed : monster ? ctx.words.players.monster.compare : own.noStart,
+    );
     why.append(text);
-    if (row.state === 'noStart') {
+    if (row.state === 'noStart' && !monster) {
       const place = button('on-button on-button--primary');
       place.setAttribute(KEY_ATTRIBUTE, seatKey(row.seat));
       write(place, own.place);

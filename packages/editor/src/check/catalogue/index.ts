@@ -1,5 +1,6 @@
 import type { MapModel } from '../../model/index.js';
 import type { LinkRules } from '../../objects/links.js';
+import type { MonsterTest } from '../../players/peoples.js';
 import type { HeadquartersTest } from '../../players/starts.js';
 import type { Check } from '../checker.js';
 import { scopeIndexes } from './finding.js';
@@ -15,6 +16,7 @@ export interface CheckContent {
   readonly links: LinkRules;
   /** The people slug house record `house` at `level` is of; undefined for a record the content lacks. */
   readonly houseTribe: (house: string, level: number) => string | undefined;
+  readonly isMonster: MonsterTest;
 }
 
 /** The editor's own checks of `model`, run on the page: the players and rules of the main map and of
@@ -25,7 +27,7 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
   return [
     firstSteps,
     seatChecks(indexOf, content.isHeadquarters),
-    foreignBuildings(content.houseTribe),
+    foreignBuildings(content.houseTribe, content.isMonster),
     matchEnding,
     ruleTraps(indexOf),
     unusedThings(indexOf),

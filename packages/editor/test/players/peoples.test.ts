@@ -1,0 +1,36 @@
+import { mapLobbySlots } from '@open-northland/data';
+import { type LoweringRows, lowerScript, type ScriptDocument } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { seatControl, setControl } from '../../src/players/control.js';
+import { monsterTest, setPeople } from '../../src/players/peoples.js';
+import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
+
+const TRIBES = [
+  { typeId: 1, id: 'viking' },
+  { typeId: 5, id: 'weresnake' },
+];
+const ROWS: LoweringRows = { tribes: TRIBES };
+const isMonster = monsterTest(TRIBES);
+const seatOne = (script: ScriptDocument) => script.seats[1] as ScriptDocument['seats'][number];
+const twoSeats = (fields: Readonly<Record<string, unknown>> = {}) =>
+  playersScript({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')], ...fields });
+
+describe('setPeople', () => {
+  it('hands a room seat turned monster to the map plan, which no person may take', () => {
+    const room = setControl(twoSeats(), 'skirmish', 1, 'room').script;
+    const change = setPeople(room, 'skirmish', 1, 'weresnake', isMonster);
+    expect([change.toPlan, seatControl(change.script, seatOne(change.script))]).toEqual([true, 'mapAi']);
+    const slot = mapLobbySlots(lowerScript(change.script, ROWS).script).find((row) => row.player === 1);
+    expect([slot?.claimable, slot?.tribeId]).toEqual([false, 5]);
+  });
+
+  it('keeps a plan the seat holds, a closed seat closed, and a civilization’s control as it was', () => {
+    const planned = setPeople(twoSeats({ computer: [heldPlan(1)] }), 'scenario', 1, 'weresnake', isMonster);
+    expect(planned.script.computer).toEqual([heldPlan(1)]);
+    const closed = setControl(twoSeats(), 'scenario', 1, 'closed').script;
+    const stays = setPeople(closed, 'scenario', 1, 'weresnake', isMonster);
+    expect([stays.toPlan, seatControl(stays.script, seatOne(stays.script))]).toEqual([false, 'closed']);
+    const person = setPeople(twoSeats(), 'scenario', 0, 'viking', isMonster);
+    expect(person.toPlan).toBe(false);
+  });
+});

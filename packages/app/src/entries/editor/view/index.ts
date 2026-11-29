@@ -466,6 +466,7 @@ function mountMapView(
         houseWater: choices.houseWater,
         links: choices.linkRules,
         houseTribe: choices.houseTribe,
+        isMonster: choices.isMonster,
       },
       converted?.notes ?? null,
     ),

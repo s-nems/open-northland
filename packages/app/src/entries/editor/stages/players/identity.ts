@@ -2,6 +2,7 @@ import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import {
   isBlankPlan,
+  MONSTER_CONTROLS,
   OFFERED_CONTROLS,
   playerStep,
   type ReopenedType,
@@ -12,13 +13,13 @@ import {
   seatControl,
   setColour,
   setControl,
+  setPeople,
   setRoomOffers,
   setSeatName,
-  setTribe,
   shownControl,
   type WrittenControl,
 } from '@open-northland/editor/players';
-import { element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
@@ -138,7 +139,7 @@ export function createIdentity(
   const tribe = pickField('', '', (id) => {
     if (shown !== null) changeTribe(shown, id);
   });
-  const tribeNote = noteLine(own.skirmishTribe);
+  const tribeNote = noteLine('');
   const tribeNotice = noticeLine();
   const control = pickField('', '', (id) => {
     const choice = OFFERED_CONTROLS[ctx.read().kind].find((offered) => offered === id);
@@ -181,7 +182,8 @@ export function createIdentity(
   }
 
   /** The tribe changes as one undo step; beside it the form says which map bans moved with it and how
-   *  many rules no longer lift them, since a rule lifts a ban for the tribe it names. */
+   *  many rules no longer lift them, since a rule lifts a ban for the tribe it names, and that a monster
+   *  people's player went to the map's plan. */
   function changeTribe(seat: Seat, next: string): void {
     const view = ctx.read();
     const held = view.script.seats.find((entry) => entry.seat === seat)?.tribe;
@@ -195,7 +197,9 @@ export function createIdentity(
         .map((lift) => lift.rule),
     ).size;
     const at = rowKey(seat, 'tribe');
-    ctx.commit(scriptEdit(playerStep('tribe', { seat }), view.script, setTribe(view.script, seat, next)), at);
+    const change = setPeople(view.script, view.kind, seat, next, ctx.choices.isMonster);
+    ctx.commit(scriptEdit(playerStep('tribe', { seat }), view.script, change.script), at);
+    if (change.toPlan) ctx.tell(at, lobbyWords(own.monster.toPlan));
     const tag = bcp47Tag();
     const named = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
     if (moved.length > 0)
@@ -323,23 +327,26 @@ export function createIdentity(
         rowKey(seat, 'colour'),
       );
 
-      const known = ctx.choices.tribes.map((choice) => ({ id: choice.slug, label: choice.name }));
-      // A monster tribe stays; a tribe the game lacks may be changed to a civilization.
-      const monster =
-        !known.some((choice) => choice.id === entry.tribe) &&
-        ctx.choices.name('tribe', entry.tribe) !== undefined;
+      // The monster peoples follow the civilizations, each saying that only the map's plan plays it.
+      const peoples = [
+        ...ctx.choices.tribes.map((choice) => ({ id: choice.slug, label: choice.name })),
+        ...ctx.choices.monsters
+          .filter((choice) => ctx.choices.isMonster(choice.tribe))
+          .map((choice) => ({ id: choice.tribe, label: choice.name, detail: own.monster.detail })),
+      ];
+      const monster = ctx.choices.isMonster(entry.tribe);
       keyed(tribe.dropdown.button, 'tribe', seat);
       tribe.dropdown.button.setAttribute('aria-label', formatMessage(own.row.tribeLabel, { seat }));
       tribe.dropdown.setEntries(
-        withHeld(known, entry.tribe, contentName(ctx.words, ctx.choices, 'tribe', entry.tribe)),
+        withHeld(peoples, entry.tribe, contentName(ctx.words, ctx.choices, 'tribe', entry.tribe)),
       );
       tribe.dropdown.setActive(entry.tribe);
-      tribe.dropdown.setDisabled(monster);
-      setTip(tribe.root, monster ? own.row.monsterTip : '');
-      setHidden(tribeNote, view.kind !== 'skirmish');
+      write(tribeNote, monster ? lobbyWords(own.monster.note) : own.skirmishTribe);
+      setHidden(tribeNote, !monster && view.kind !== 'skirmish');
       tribeNotice.show(ctx.told(rowKey(seat, 'tribe')));
 
-      const offered = OFFERED_CONTROLS[view.kind].map((id) => ({
+      const controls = monster ? MONSTER_CONTROLS : OFFERED_CONTROLS[view.kind];
+      const offered = controls.map((id) => ({
         id,
         label: controlName(ctx, id),
         detail: lobbyWords(own.controls.details[id]),
