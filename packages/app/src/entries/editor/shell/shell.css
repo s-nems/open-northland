@@ -395,6 +395,11 @@
   border-radius: 0;
   z-index: 2;
 }
+/* A popover open in the panel may reach over the splitter, its handle and the map: the panel then
+   stands over them, so its own edge never covers the popover. */
+.on-hud .editor-panel:has(.editor-popover:not([hidden])) {
+  z-index: 5;
+}
 .on-hud .editor-stage {
   display: flex;
   flex-direction: column;
