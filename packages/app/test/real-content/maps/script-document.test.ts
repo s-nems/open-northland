@@ -345,11 +345,11 @@ const SHORTCUT_PAIRS: Tally = { bothWays: 187, unlockHouse: 6, unlockJob: 6 };
  *  or lost (35 maps, among them `czarnoksieznik_z_szeolu`), where the game adds no last-one-standing
  *  rule. `battle_for_the_four_hills_multiplayer` ends by elimination beside a row waiting for a win
  *  that no rule declares. The original games' resource maps (9, among them
- *  `multiplayer_001_ressourcen`) end by a goal row of several goods, which the editor reads as the
- *  author's own and does not write. */
+ *  `multiplayer_001_ressourcen`) end by a goal row of several goods, which the editor reads and writes
+ *  as its goods ending. */
 const ENDING_READINGS: Tally = {
   'scenario ownRules current': 158,
   'skirmish eliminate current': 25,
-  'skirmish goods edited': 9,
+  'skirmish goods current': 9,
   'skirmish ownRules current': 35,
 };
