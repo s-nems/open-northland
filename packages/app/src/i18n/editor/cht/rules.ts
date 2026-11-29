@@ -318,14 +318,33 @@ export const rules = {
       'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
     rawAction:
       'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
-    rawValues:
-      'A value in this line lies outside what the line takes, so the editor cannot show it as a sentence. The game reads it as written.',
     rawLine: 'script line',
     rawNote:
       'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
-    rawUnread: 'Write at least one word, and close every quote.',
     rawTyped: 'The editor now reads this line as a sentence.',
-    rawKept: 'The editor still does not read this line, so it stays text.',
+    rawRefused: {
+      empty: 'Write at least one word.',
+      openQuote: 'Close every quote.',
+      tooLong: 'A line holds at most {max} words.',
+    },
+    rawKept: {
+      unknownOpcode: 'The game does not know "{opcode}", so the line stays text.',
+      nameUnresolved: 'A name in the line is not in the game data, so the line stays text.',
+      playerNotASeat: 'A player number in the line is not a seat of the map, so the line stays text.',
+      ruleOutOfScript: 'The line names a rule past the last one, so it stays text.',
+      stanceUnreadable: 'The attitude in the line is not one the game knows, so the line stays text.',
+      valueOutOfRange: 'A number in the line lies outside what its place takes, so the line stays text.',
+      groupOfOtherKind:
+        'A group number in the line belongs to a group of another kind, so the line stays text.',
+      noText: 'The line names a text the map lacks, so it stays text. Add the text in Texts first.',
+      noPage: 'The line names a briefing page the map lacks, so it stays text.',
+      listFull: 'The map has no room for another place, group, signal or tribute, so the line stays text.',
+      noNames: 'The game data could not be loaded, so the line stays text for now. Try again later.',
+    },
+    rawFilled: 'Values its words read: {expected}, values it holds: {got}. The missing ones count as 0.',
+    rawDropped: 'Values its words read: {expected}, values it holds: {got}. The rest are left out.',
+    rawValues:
+      'The editor cannot show this line as a sentence: a value in it does not fit, such as a number out of range, a name the game data lacks or a group of another kind. The game reads it as written.',
     notRunAction: 'The game does not run this action yet and skips it.',
     notRunBlocks:
       'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',

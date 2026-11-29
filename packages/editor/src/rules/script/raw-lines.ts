@@ -2,45 +2,57 @@ import { decodeMissionGoal, decodeMissionResult, type MissionDecodeWarning } fro
 import {
   GOAL_FIELDS,
   GoalLine,
-  type Group,
   type LineField,
   MAX_LIST_ENTRIES,
-  MAX_LONG_LIST_ENTRIES,
   type Place,
   RESULT_FIELDS,
   ResultLine,
   type RuleId,
   type ScriptDocument,
+  slotTakesGroup,
 } from '@open-northland/data/map-format';
-import { type EditedLine, liftEditedLine, type ScriptNames } from '@open-northland/map-import';
-import { freeId } from '../../model/index.js';
+import {
+  type EditedLine,
+  liftEditedLine,
+  type RawLineReason,
+  type ScriptNames,
+  type TokenCount,
+} from '@open-northland/map-import';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import type { ListedLine } from './lines.js';
-import { locate, withRule } from './rules.js';
-import { placeSize } from './things.js';
+import { locate, ruleIds, withRule } from './rules.js';
+import {
+  addNumberedGroup,
+  addPlace,
+  addSignalAt,
+  addTributeAt,
+  type NewPlace,
+  type NewThing,
+  NUMBER_SPACE,
+  placeSize,
+} from './things.js';
 
 /** A token written bare: no space, quote or backslash in it. Any other token is written quoted, as a
  *  JSON string, so a text reads back to exactly the tokens it shows. */
 const BARE_TOKEN = /^[^\s"\\]+$/;
+const SPACE = /\s/;
 const QUOTE = '"';
 const BACKSLASH = '\\';
-/** The prefix the ids of each kind of place take in a script. */
-const PLACE_PREFIX = { point: 'p', area: 'a', square: 'sq' } as const satisfies Record<Place['kind'], string>;
-/** The groups the game tells apart by number: buildings and animals share the object numbers. */
-const NUMBER_SPACE = {
-  people: 'people',
-  vehicles: 'vehicles',
-  buildings: 'objects',
-  animals: 'objects',
-} as const;
-/** The field values that name a place, a group, a signal, a tribute or a rule. */
-const PLACE_VALUES: ReadonlySet<LineField['value']> = new Set(['point', 'area', 'areaOrWholeMap', 'square']);
-const GROUP_VALUES: ReadonlySet<LineField['value']> = new Set([
+/** The most tokens a raw line holds: as many as a list of the format takes. */
+export const RAW_LINE_TOKENS_MAX = MAX_LIST_ENTRIES;
+/** The field values that name a place, a group, a signal or a tribute, each joined by its lifted id. */
+const JOINED_VALUES: ReadonlySet<LineField['value']> = new Set([
+  'point',
+  'area',
+  'areaOrWholeMap',
+  'square',
   'people',
   'peopleOrKeep',
   'vehicles',
   'buildings',
   'animals',
+  'signal',
+  'tribute',
 ]);
 /** The run index a lifted line's rule id carries after its `r`. */
 const LIFTED_RULE = /^r(\d+)$/;
@@ -55,39 +67,45 @@ export function rawLineText(tokens: readonly string[]): string {
   return tokens.map((token) => (BARE_TOKEN.test(token) ? token : JSON.stringify(token))).join(' ');
 }
 
-/** The tokens `text` holds, as {@link rawLineText} writes them; null for no token or a quote left open. */
-export function rawLineTokens(text: string): string[] | null {
+/** Why a text holds no raw line: no token, a quote left open, or more tokens than a line holds. */
+export type RawTextRefusal = 'empty' | 'openQuote' | 'tooLong';
+
+/** The tokens `text` holds, as {@link rawLineText} writes them, or why it holds none. */
+export function readRawLine(
+  text: string,
+): { readonly tokens: string[] } | { readonly refused: RawTextRefusal } {
   const tokens: string[] = [];
   let at = 0;
   while (at < text.length) {
     const char = text.charAt(at);
-    if (/\s/.test(char)) {
+    if (SPACE.test(char)) {
       at += 1;
       continue;
     }
     if (char !== QUOTE) {
       let end = at;
-      while (end < text.length && !/\s/.test(text.charAt(end))) end += 1;
+      while (end < text.length && !SPACE.test(text.charAt(end))) end += 1;
       tokens.push(text.slice(at, end));
       at = end;
       continue;
     }
     let end = at + 1;
     while (end < text.length && text.charAt(end) !== QUOTE) end += text.charAt(end) === BACKSLASH ? 2 : 1;
-    if (end >= text.length) return null;
+    if (end >= text.length) return { refused: 'openQuote' };
     try {
       tokens.push(String(JSON.parse(text.slice(at, end + 1))));
     } catch {
-      return null;
+      return { refused: 'openQuote' };
     }
     at = end + 1;
   }
-  return tokens.length === 0 ? null : tokens;
+  if (tokens.length === 0) return { refused: 'empty' };
+  return tokens.length > RAW_LINE_TOKENS_MAX ? { refused: 'tooLong' } : { tokens };
 }
 
-/** Whether the game knows the opcode raw line `tokens` of `list` names: it then reads the line's values
- *  as written; an opcode it does not know reads as a condition that holds, or an action that does
- *  nothing. */
+/** Whether the game knows the opcode raw line `tokens` of `list` names, read as the game reads a line:
+ *  it then reads the line's values as written; an opcode it does not know reads as a condition that
+ *  holds, or an action that does nothing. */
 export function rawLineKnown(list: ListedLine['list'], tokens: readonly string[]): boolean {
   let known = true;
   const warn = (warning: MissionDecodeWarning): void => {
@@ -99,155 +117,174 @@ export function rawLineKnown(list: ListedLine['list'], tokens: readonly string[]
   return known;
 }
 
-/** What the script's lines lift against: its rules in run order and the numbers its buildings hold. */
-function liftScriptOf(script: ScriptDocument) {
-  const rules = script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));
-  const buildingNumbers = new Set(
-    script.groups.filter((group) => group.kind === 'buildings').map((group) => group.number),
-  );
-  return { rules, buildingNumbers };
+/** What a re-read raw line became: a typed line, or why it stays raw: a reason the lift gives, a text
+ *  or page the map lacks, a list of the script with no room or id left, or no content names to read it
+ *  with. */
+export type RawLineOutcome = 'typed' | RawLineReason | 'noText' | 'noPage' | 'listFull' | 'noNames';
+
+/** The ids of the texts and the briefing pages the map holds, which a typed line may name. */
+export interface NamedTexts {
+  readonly texts: ReadonlySet<string>;
+  readonly pages: ReadonlySet<string>;
 }
 
-/** The thing of `script` the lifted thing stands for, made where the script lacks one: a place of its
- *  kind, node and size; a group of its number space and number; a signal or tribute of its slot. Null
- *  where the script holds that number under a group of another kind, or has no room or id left. */
-function joinedThings(script: ScriptDocument, lifted: EditedLine, rules: readonly RuleId[]) {
+/** A place as a new place of the script takes it: its kind, node and size. */
+function unnamed(place: Place): NewPlace {
+  switch (place.kind) {
+    case 'point':
+      return { kind: 'point', hx: place.hx, hy: place.hy };
+    case 'area':
+      return { kind: 'area', hx: place.hx, hy: place.hy, range: place.range };
+    case 'square':
+      return { kind: 'square', hx: place.hx, hy: place.hy, half: place.half };
+  }
+}
+
+/**
+ * `script` with the things `lifted` names, and the id each lifted id stands for: a place of the script
+ * of the same kind, node and size, else a new one; a group of the same number space and number, else a
+ * new one; a signal or tribute of the same slot, else a new one. Why not, where the script holds the
+ * number under a group of another kind, or a list has no room or id left.
+ */
+function joinedThings(
+  script: ScriptDocument,
+  lifted: EditedLine,
+): { readonly ids: ReadonlyMap<string, string>; readonly script: ScriptDocument } | RawLineOutcome {
   const ids = new Map<string, string>();
-  const places = [...script.places];
+  let next = script;
+  const made = <Id extends string>(added: NewThing<Id>, lifted: string): boolean => {
+    if (added.id === null) return false;
+    next = added.script;
+    ids.set(lifted, added.id);
+    return true;
+  };
   for (const place of lifted.places) {
-    const same = places.find(
+    const same = next.places.find(
       (each) =>
         each.kind === place.kind &&
         each.hx === place.hx &&
         each.hy === place.hy &&
         placeSize(each) === placeSize(place),
     );
-    const id =
-      same?.id ??
-      freeId(
-        PLACE_PREFIX[place.kind],
-        places.filter((each) => each.kind === place.kind).map((each) => each.id),
-      );
-    if (id === null || (same === undefined && places.length >= MAX_LONG_LIST_ENTRIES)) return null;
-    if (same === undefined) places.push({ ...place, id } as Place);
-    ids.set(place.id, id);
+    if (same !== undefined) ids.set(place.id, same.id);
+    else if (!made(addPlace(next, unnamed(place), undefined), place.id)) return 'listFull';
   }
-  const groups = [...script.groups];
   for (const group of lifted.groups) {
     const space = NUMBER_SPACE[group.kind];
-    const same = groups.find((each) => each.number === group.number && NUMBER_SPACE[each.kind] === space);
-    if (
-      same !== undefined &&
-      same.kind !== group.kind &&
-      !(group.kind === 'animals' && same.kind === 'buildings')
-    )
-      return null;
-    const id =
-      same?.id ??
-      freeId(
-        'g',
-        groups.map((each) => each.id),
-      );
-    if (id === null || (same === undefined && groups.length >= MAX_LONG_LIST_ENTRIES)) return null;
-    if (same === undefined) groups.push({ id, kind: group.kind, number: group.number } as Group);
-    ids.set(group.id, id);
+    const same = next.groups.find((each) => each.number === group.number && space.includes(each.kind));
+    if (same !== undefined && !slotTakesGroup(group.kind, same.kind)) return 'groupOfOtherKind';
+    if (same !== undefined) ids.set(group.id, same.id);
+    else if (!made(addNumberedGroup(next, group.kind, group.number, undefined), group.id)) return 'listFull';
   }
-  const slotted = <Row extends { readonly id: string; readonly slot: number }>(
-    held: readonly Row[],
-    named: readonly { readonly id: string; readonly slot: number }[],
-    prefix: string,
-  ): Row[] | null => {
-    const rows = [...held];
-    for (const { id: lifted, slot } of named) {
-      const same = rows.find((each) => each.slot === slot);
-      const id =
-        same?.id ??
-        freeId(
-          prefix,
-          rows.map((each) => each.id),
-        );
-      if (id === null || (same === undefined && rows.length >= MAX_LIST_ENTRIES)) return null;
-      // A new row holds its id and slot alone, as a row the editor adds unnamed does.
-      if (same === undefined) rows.push({ id, slot } as Row);
-      ids.set(lifted, id);
-    }
-    return rows;
-  };
-  const signals = slotted(script.signals, lifted.signals, 'sg');
-  const tributes = slotted(script.tributes, lifted.tributes, 'tr');
-  if (signals === null || tributes === null) return null;
-  const rule = (lifted: string): string | null => {
-    const index = LIFTED_RULE.exec(lifted)?.[1];
-    return index === undefined ? null : (rules[Number(index)] ?? null);
-  };
-  return { ids, rule, script: { ...script, places, groups, signals, tributes } };
+  for (const signal of lifted.signals) {
+    const same = next.signals.find((each) => each.slot === signal.slot);
+    if (same !== undefined) ids.set(signal.id, same.id);
+    else if (!made(addSignalAt(next, signal.slot, undefined), signal.id)) return 'listFull';
+  }
+  for (const tribute of lifted.tributes) {
+    const same = next.tributes.find((each) => each.slot === tribute.slot);
+    if (same !== undefined) ids.set(tribute.id, same.id);
+    else if (!made(addTributeAt(next, tribute.slot, undefined), tribute.id)) return 'listFull';
+  }
+  return { ids, script: next };
+}
+
+/** What a raw line re-read from tokens made: the line, the script with what it names, what became of
+ *  it, and the count of tokens where its opcode reads another. */
+export interface RetypedLine {
+  readonly line: ListedLine;
+  readonly script: ScriptDocument;
+  readonly outcome: RawLineOutcome;
+  readonly counted: TokenCount | null;
 }
 
 /**
  * The line `tokens` make in `list`, and the script with what it names: a line the editor reads as a
  * typed line of its own, the places, groups, signals and tributes it names joined to the script's own or
- * added, its rule named by run order; else, and where `names` are not there to lift with, the raw line
- * of the tokens as the author wrote them.
+ * added, its rule named by run order, its text and page ones the map holds; else, and where `names` are
+ * not there to read it with, the raw line of the tokens as the author wrote them and why.
  */
 export function retypedLine(
   script: ScriptDocument,
   list: ListedLine['list'],
   tokens: readonly string[],
   names: ScriptNames | null,
-): { readonly line: ListedLine; readonly script: ScriptDocument } {
-  const raw = { list, line: { op: 'raw', tokens: [...tokens] } } as ListedLine;
-  if (names === null) return { line: raw, script };
-  const { rules, buildingNumbers } = liftScriptOf(script);
+  held: NamedTexts,
+): RetypedLine {
+  const raw = (outcome: RawLineOutcome): RetypedLine => ({
+    line: { list, line: { op: 'raw', tokens: [...tokens] } },
+    script,
+    outcome,
+    counted: null,
+  });
+  if (names === null) return raw('noNames');
+  const rules = ruleIds(script);
+  const buildingNumbers = new Set(
+    script.groups.filter((group) => group.kind === 'buildings').map((group) => group.number),
+  );
   const key = list === 'conditions' ? 'goal' : 'result';
   const lifted = liftEditedLine(names, key, tokens, { rules: rules.length, buildingNumbers });
-  if (lifted.line.op === 'raw') return { line: raw, script };
-  const joined = joinedThings(script, lifted, rules);
-  if (joined === null) return { line: raw, script };
+  if (lifted.raw !== null) return raw(lifted.raw);
+  const joined = joinedThings(script, lifted);
+  if (typeof joined === 'string') return raw(joined);
   const table: Readonly<Record<string, readonly LineField[]>> =
     list === 'conditions' ? GOAL_FIELDS : RESULT_FIELDS;
-  const fields = table[lifted.line.op] ?? [];
   const typed: Record<string, unknown> = { ...lifted.line };
-  for (const { name, value } of fields) {
-    const held = typed[name];
-    if (typeof held !== 'string') continue;
-    if (PLACE_VALUES.has(value) || GROUP_VALUES.has(value) || value === 'signal' || value === 'tribute')
-      typed[name] = joined.ids.get(held) ?? held;
+  for (const { name, value } of table[lifted.line.op] ?? []) {
+    const named = typed[name];
+    if (typeof named !== 'string') continue;
+    if (JOINED_VALUES.has(value)) typed[name] = joined.ids.get(named) ?? named;
     else if (value === 'rule') {
-      const rule = joined.rule(held);
-      if (rule === null) return { line: raw, script };
+      const index = LIFTED_RULE.exec(named)?.[1];
+      const rule = index === undefined ? undefined : rules[Number(index)];
+      if (rule === undefined) return raw('ruleOutOfScript');
       typed[name] = rule;
-    }
+    } else if (value === 'text' && !held.texts.has(named)) return raw('noText');
+    else if (value === 'page' && !held.pages.has(named)) return raw('noPage');
   }
-  const parsed = (list === 'conditions' ? GoalLine : ResultLine).safeParse(typed);
-  if (!parsed.success) return { line: raw, script };
-  return { line: { list, line: parsed.data } as ListedLine, script: joined.script };
+  const counted = lifted.counted;
+  if (list === 'conditions') {
+    const parsed = GoalLine.safeParse(typed);
+    if (!parsed.success) return raw('valueOutOfRange');
+    return { line: { list, line: parsed.data }, script: joined.script, outcome: 'typed', counted };
+  }
+  const parsed = ResultLine.safeParse(typed);
+  if (!parsed.success) return raw('valueOutOfRange');
+  return { line: { list, line: parsed.data }, script: joined.script, outcome: 'typed', counted };
 }
 
+/** An edit of a raw line: what became of it, null where nothing changed, and the count of tokens where
+ *  its opcode reads another. */
+export type RawLineEdit = ScriptEdit & {
+  readonly outcome: RawLineOutcome | null;
+  readonly counted: TokenCount | null;
+};
+
 /**
- * Raw line `index` of `list` of rule `id` with the tokens `text` holds, as one undo step: a line the
- * editor reads becomes its typed line, and what it names joins the script ({@link retypedLine}). The
- * script stays as it is where the text holds the tokens the line has. Throws for a text of no token, or
- * a line at `index` that is not raw.
+ * Raw line `index` of `list` of rule `id` with `tokens`, as one undo step: a line the editor reads
+ * becomes its typed line, and what it names joins the script ({@link retypedLine}). The script stays as
+ * it is where the tokens are the ones the line has. Throws for a line at `index` that is not raw.
  */
 export function setRawLine(
   script: ScriptDocument,
   id: RuleId,
   list: ListedLine['list'],
   index: number,
-  text: string,
+  tokens: readonly string[],
   names: ScriptNames | null,
-): ScriptEdit {
-  const tokens = rawLineTokens(text);
-  if (tokens === null) throw new RangeError('rules: a raw line holds one token at least');
+  held: NamedTexts,
+): RawLineEdit {
   const step = ruleStep(CHANGED[list]);
   const line = locate(script, id).rule[list][index];
   if (line?.op !== 'raw') throw new Error(`rules: line ${index} of ${list} of ${id} is not raw`);
   if (JSON.stringify(line.tokens) === JSON.stringify(tokens))
-    return { base: script, script, step, parts: ['rules'] };
-  const made = retypedLine(script, list, tokens, names);
-  const next = withRule(made.script, id, (rule) => ({
-    ...rule,
-    [list]: rule[list].map((each, at) => (at === index ? made.line.line : each)),
-  }));
-  return { base: script, script: next, step, parts: ['rules'] };
+    return { base: script, script, step, parts: ['rules'], outcome: null, counted: null };
+  const made = retypedLine(script, list, tokens, names, held);
+  const listed = made.line;
+  const next = withRule(made.script, id, (rule) =>
+    listed.list === 'conditions'
+      ? { ...rule, conditions: rule.conditions.map((each, at) => (at === index ? listed.line : each)) }
+      : { ...rule, actions: rule.actions.map((each, at) => (at === index ? listed.line : each)) },
+  );
+  return { base: script, script: next, step, parts: ['rules'], outcome: made.outcome, counted: made.counted };
 }

@@ -134,11 +134,9 @@ export function typedValue(spec: TypedSpec): TypedField {
 export interface TextSpec {
   readonly label: string;
   readonly text: string;
-  /** The language the text is in, shown before the field; none for a text of no language. */
-  readonly tag?: string;
+  readonly tag: string;
   readonly done: string;
-  /** Take the text; false while it is refused, the popover staying open. */
-  readonly take: (text: string) => boolean | undefined;
+  readonly take: (text: string) => void;
   /** Tab on a field the author left as it was: back to where the popover came from. */
   readonly leave: () => void;
 }
@@ -151,7 +149,7 @@ export function typedText(spec: TextSpec): {
 } {
   const line = element('div', 'editor-slot-menu__entry');
   const tag = element('span', 'editor-slot-menu__tag');
-  write(tag, spec.tag ?? '');
+  write(tag, spec.tag);
   const input = quietTextField(
     element('input', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--text'),
   );
@@ -160,9 +158,61 @@ export function typedText(spec: TextSpec): {
   input.setAttribute('aria-label', spec.label);
   const ok = button('on-button on-button--primary');
   write(ok, spec.done);
-  line.append(...(spec.tag === undefined ? [] : [tag]), input, ok);
+  line.append(tag, input, ok);
   const changed = (): boolean => input.value !== spec.text;
-  const take = (): boolean => spec.take(input.value) !== false;
+  const take = (): boolean => {
+    spec.take(input.value);
+    return true;
+  };
+  input.addEventListener('keydown', (event) => {
+    if (event.key === ENTER) {
+      event.preventDefault();
+      take();
+    } else if (event.key === TAB && !event.shiftKey) {
+      event.preventDefault();
+      if (changed()) take();
+      else spec.leave();
+    }
+  });
+  ok.addEventListener('click', take);
+  return { element: line, input, pending: { changed, take } };
+}
+
+/** A line of script text, as {@link TextSpec} takes it without a language; `take` answers false for a
+ *  text it refuses, the popover staying open. */
+export interface ScriptLineSpec extends Omit<TextSpec, 'tag' | 'take'> {
+  readonly take: (text: string) => boolean;
+}
+
+/** One line of script text in a field that wraps and grows with it, so a long line shows whole: Enter,
+ *  the button or Tab take it, and a line break typed or pasted becomes a space. */
+export function typedScriptLine(spec: ScriptLineSpec): {
+  readonly element: HTMLElement;
+  readonly input: HTMLTextAreaElement;
+  readonly pending: Pending;
+} {
+  const line = element('div', 'editor-slot-menu__entry editor-slot-menu__entry--script');
+  const input = quietTextField(
+    element('textarea', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--script'),
+  );
+  input.rows = 1;
+  input.value = spec.text;
+  input.setAttribute('aria-label', spec.label);
+  const ok = button('on-button on-button--primary');
+  write(ok, spec.done);
+  line.append(input, ok);
+  const grow = (): void => {
+    input.style.height = 'auto';
+    // The border lies outside the scrolled height.
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+  };
+  input.addEventListener('input', () => {
+    if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/[\r\n]+/g, ' ');
+    grow();
+  });
+  requestAnimationFrame(grow);
+  const changed = (): boolean => input.value !== spec.text;
+  const take = (): boolean => spec.take(input.value);
   input.addEventListener('keydown', (event) => {
     if (event.key === ENTER) {
       event.preventDefault();

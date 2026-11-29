@@ -9,7 +9,7 @@
 }
 /* A raw line's text runs long: its popover takes the width of a script line. An editor design value. */
 .on-hud .editor-slot-menu--raw {
-  width: 480px;
+  width: 440px;
 }
 .on-hud .editor-choices {
   display: flex;
@@ -116,11 +116,18 @@
   min-width: 0;
   font-variant-numeric: tabular-nums;
 }
-.on-hud .editor-slot-menu__input--raw {
+.on-hud .editor-slot-menu__entry--script {
+  align-items: flex-start;
+}
+/* A script line wraps and grows with its text, so a whole line shows. */
+.on-hud .editor-slot-menu__input--script {
+  resize: none;
+  overflow: hidden;
   font:
     12.5px ui-monospace,
     Menlo,
     monospace;
+  line-height: 1.5;
 }
 .on-hud .editor-slot-menu__tag {
   padding: 2px 6px;

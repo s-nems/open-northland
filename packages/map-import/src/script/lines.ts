@@ -1,5 +1,6 @@
 import {
   decodeMissionGoal,
+  decodeMissionResult,
   decodeOriginalResult,
   type MapScriptLine,
   MISSION_PARAMS,
@@ -44,6 +45,11 @@ export interface LineContext {
   readonly buildingNumbers: ReadonlySet<number>;
   /** Called with every text id a typed line names. */
   readonly texts: (id: TextId) => void;
+  /** The results a line is read against: the original's, as a map from the original holds them, or the
+   *  game's, ours among them, as an author writes a line in the editor. The original's by default. */
+  readonly results?: 'original' | 'game';
+  /** Called with each count of tokens a typed line's opcode reads other than the line holds. */
+  readonly counted?: (warning: Extract<MissionDecodeWarning, { readonly expected: number }>) => void;
 }
 
 type LineKey = 'goal' | 'result';
@@ -272,7 +278,8 @@ function typedLine(
   const warn = (warning: MissionDecodeWarning): void => {
     mismatches.push(warning);
   };
-  const decoded: Decoded = key === 'goal' ? decodeMissionGoal(line, warn) : decodeOriginalResult(line, warn);
+  const decodeResult = context.results === 'game' ? decodeMissionResult : decodeOriginalResult;
+  const decoded: Decoded = key === 'goal' ? decodeMissionGoal(line, warn) : decodeResult(line, warn);
   if (mismatches.some((warning) => warning.reason === 'unknownOpcode')) throw new Unstorable('unknownOpcode');
   const op = String(decoded.opcode);
   const fields: Readonly<Record<string, readonly LineField[]>> = key === 'goal' ? GOAL_FIELDS : RESULT_FIELDS;
@@ -282,6 +289,7 @@ function typedLine(
   const parsed = (key === 'goal' ? GoalLine : ResultLine).safeParse(stored);
   if (!parsed.success) throw new Unstorable('valueOutOfRange');
   if (mismatches.length > 0) draft.changes.push('tokenCount');
+  for (const warning of mismatches) if (warning.reason !== 'unknownOpcode') context.counted?.(warning);
   return parsed.data;
 }
 

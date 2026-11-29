@@ -12,8 +12,10 @@ import {
   filledSlot,
   isPeopleLine,
   ownText,
+  RAW_LINE_TOKENS_MAX,
+  type RawLineEdit,
   rawLineText,
-  rawLineTokens,
+  readRawLine,
   restingSlot,
   type ScriptEdit,
   type ScriptIndex,
@@ -29,7 +31,7 @@ import {
 import { startLoops } from '@open-northland/editor/sub-maps';
 import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import {
@@ -48,7 +50,7 @@ import { type ChoiceEntry, choiceList } from './choice-list.js';
 import type { Pending, SlotEditing, SlotTarget } from './editing.js';
 import { type SlotChoice, slotChoices } from './entries.js';
 import { equipmentParts } from './equipment.js';
-import { maskChecklist, typedText, wordRow } from './inputs.js';
+import { maskChecklist, typedScriptLine, typedText, wordRow } from './inputs.js';
 import { createSlotMakers, wide } from './makers.js';
 import { rawLineNames } from './raw-names.js';
 import { typedPart } from './typed.js';
@@ -155,13 +157,31 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const line = deps.index.rule(target.rule)?.rule[target.list][target.index];
     return line?.op === 'raw' ? line.tokens : null;
   };
-  /** Write `text` into the raw line at the target as one step, once the names a line the editor reads
-   *  is lifted with are there, and say whether it became a sentence. */
-  function writeRaw(target: SlotTarget, text: string): void {
+  /** What the toast says after a raw line was written: whether it became a sentence and why not, and
+   *  what the game makes of a count of values its words do not take. */
+  const rawSaid = (edit: RawLineEdit, opcode: string): string => {
+    const { opened } = words.rules;
+    const parts =
+      edit.outcome === null || edit.outcome === 'typed'
+        ? [opened.rawTyped]
+        : [formatMessage(opened.rawKept[edit.outcome], { opcode })];
+    const { counted } = edit;
+    if (counted !== null)
+      parts.push(
+        formatMessage(counted.got < counted.expected ? opened.rawFilled : opened.rawDropped, {
+          expected: counted.expected,
+          got: counted.got,
+        }),
+      );
+    return joinSentences(words.shell, parts);
+  };
+  /** Write `tokens` into the raw line at the target as one step, once the names a line the editor reads
+   *  is lifted with are there, and say what became of it. */
+  function writeRaw(target: SlotTarget, tokens: readonly string[]): void {
     chosen();
     closeMenu();
     const was = rawAt(target);
-    if (was === null || rawLineText(was) === text.trim()) {
+    if (was === null || JSON.stringify(was) === JSON.stringify(tokens)) {
       if (!leaving) target.refocus();
       return;
     }
@@ -169,28 +189,32 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     void rawLineNames().then((names) => {
       // The names may come after the author changed the rules: the line must still stand raw there.
       if (rawAt(target) === null) return;
-      const edit = setRawLine(scope.script, target.rule, target.list, target.index, text, names);
+      const held = {
+        texts: new Set(Object.keys(scope.strings.texts)),
+        pages: new Set(scope.briefing.pages.map((page) => page.id)),
+      };
+      const edit = setRawLine(scope.script, target.rule, target.list, target.index, tokens, names, held);
       if (edit.script === scope.script) return;
       deps.commit(edit);
-      const now = rawAt(target);
-      deps.toast(now === null ? words.rules.opened.rawTyped : words.rules.opened.rawKept);
+      deps.toast(rawSaid(edit, tokens[0] ?? ''));
       if (!away) target.refocus();
     });
   }
-  /** The popover of a raw line: its text, word for word, to correct. */
+  /** The popover of a raw line: its text, word for word, to correct, in a field as wide as the line. */
   function rawContent(target: SlotTarget, tokens: readonly string[]): HTMLElement[] {
     const { opened } = words.rules;
     const refused = createNote();
-    const text = typedText({
+    const text = typedScriptLine({
       label: target.noun,
       text: rawLineText(tokens),
       done: slots.typed.done,
       take: (typed) => {
-        if (rawLineTokens(typed) === null) {
-          refused.say(opened.rawUnread);
+        const read = readRawLine(typed);
+        if ('refused' in read) {
+          refused.say(formatMessage(opened.rawRefused[read.refused], { max: RAW_LINE_TOKENS_MAX }));
           return false;
         }
-        writeRaw(target, typed);
+        writeRaw(target, read.tokens);
         return true;
       },
       leave: () => {
@@ -198,7 +222,6 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         target.refocus();
       },
     });
-    text.input.classList.add('editor-slot-menu__input--raw');
     pending = text.pending;
     const note = element('p', 'editor-note');
     write(note, opened.rawNote);
@@ -399,10 +422,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           text: named === null ? '' : (scope.strings.texts[named]?.[language] ?? ''),
           tag: bcp47Tag(language).toUpperCase(),
           done: slots.typed.done,
-          take: (typedText) => {
-            writeText(target, named, typedText);
-            return true;
-          },
+          take: (typedText) => writeText(target, named, typedText),
           leave: editing.leave,
         });
         editing.typing(text.pending);

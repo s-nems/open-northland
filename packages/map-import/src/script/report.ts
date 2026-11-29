@@ -126,9 +126,16 @@ export class LiftTally {
   private readonly unparsedRows: Partial<Record<UnparsedReason, number>> = {};
   private readonly droppedRows: Partial<Record<DropReason, number>> = {};
   private readonly changedRows: Partial<Record<ChangeKind, number>> = {};
+  private lastRaw: RawLineReason | null = null;
 
   raw(reason: RawLineReason): void {
     this.rawLines[reason] = (this.rawLines[reason] ?? 0) + 1;
+    this.lastRaw = reason;
+  }
+
+  /** Why the last line kept raw was kept; null before any was. */
+  lastRawReason(): RawLineReason | null {
+    return this.lastRaw;
   }
 
   unparsed(reason: UnparsedReason, count = 1): void {

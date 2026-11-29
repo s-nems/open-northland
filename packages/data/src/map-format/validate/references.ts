@@ -22,7 +22,7 @@ const RECORDING: AssetKind = 'recording';
 
 /** Whether a slot that reads `expected` groups takes a group of `kind`: a slot reading animals also
  *  takes a `buildings` group, since the two share their numbers, and only warns. */
-function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): boolean {
+export function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): boolean {
   return kind === expected || (expected === 'animals' && kind === 'buildings');
 }
 

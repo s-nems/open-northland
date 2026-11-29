@@ -8,6 +8,7 @@ import {
   type PointId,
   type SignalId,
   type SquareId,
+  slotTakesGroup,
   type TributeId,
 } from '@open-northland/data/map-format';
 import { Unstorable, withinCap } from './report.js';
@@ -91,8 +92,7 @@ export class ScriptRegistry {
     const key = `${NUMBER_SPACES[kind]}:${number}`;
     const known = this.groupByNumber.get(key);
     if (known !== undefined) {
-      if (known.kind !== kind && !(kind === 'animals' && known.kind === 'buildings'))
-        throw new Unstorable('groupOfOtherKind');
+      if (!slotTakesGroup(kind, known.kind)) throw new Unstorable('groupOfOtherKind');
       return known.id;
     }
     withinCap(this.groups.length + 1, MAX_LONG_LIST_ENTRIES, 'the groups');
