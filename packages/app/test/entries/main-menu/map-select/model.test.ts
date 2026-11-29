@@ -419,7 +419,6 @@ describe('foldMapModes', () => {
           name: { eng: 'Big Country' },
           provenance: { kind, folder: 'big_country' },
           fingerprint: TINY_FINGERPRINT,
-          picture: false,
           minimap: false,
           game: 'asgard',
           author: 'Joz',

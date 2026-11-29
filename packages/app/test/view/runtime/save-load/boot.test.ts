@@ -76,7 +76,7 @@ describe('taking a staged session', () => {
   it('hands a staged replay back as the document its boot plays, with no save of its own', async () => {
     const text = documentTextOf(null);
     await storePendingReplay(await compressSaveText(text));
-    const staged = await takeStagedSession(null);
+    const staged = await takeStagedSession(null, null);
     expect(staged.save).toBeNull();
     expect(staged.text).toBeNull();
     expect(staged.resume).toBe(false);
@@ -92,7 +92,7 @@ describe('taking a staged session', () => {
   it('derives the boot restore save from the one embedded in the replay', async () => {
     const saveText = savedSessionText();
     await storePendingReplay(await compressSaveText(documentTextOf(saveText)));
-    const staged = await takeStagedSession(null);
+    const staged = await takeStagedSession(null, null);
     if (staged.replay === null) throw new Error('the staged replay came back as nothing');
     expect(staged.replay.document.initialSave).toEqual(JSON.parse(saveText));
     if (staged.save === null || staged.text === null)
@@ -105,7 +105,7 @@ describe('taking a staged session', () => {
   it('still hands a staged save back as the save it was staged as', async () => {
     const saveText = savedSessionText();
     await storePendingLoad(await compressSaveText(saveText));
-    const staged = await takeStagedSession(MAP_ID);
+    const staged = await takeStagedSession(MAP_ID, null);
     expect(staged.replay).toBeNull();
     if (staged.save === null) throw new Error('the staged save came back as nothing');
     expect(staged.save.header.mapId).toBe(MAP_ID);
@@ -115,7 +115,7 @@ describe('taking a staged session', () => {
   it('boots a resumed staged save running, as a sub-mission hand-off stages it', async () => {
     const saveText = savedSessionText();
     await storePendingLoad(await compressSaveText(saveText), true);
-    const staged = await takeStagedSession(MAP_ID);
+    const staged = await takeStagedSession(MAP_ID, null);
     expect(staged.resume).toBe(true);
   });
 });

@@ -36,6 +36,7 @@ function bootOf(inputs: MapWorldInputs, saveText: string | null, replayText: str
     map: inputs.map,
     ir: inputs.ir,
     script: inputs.script,
+    entities: inputs.entities,
     content: inputs.content,
     session: inputs.session,
     missions: inputs.missions,

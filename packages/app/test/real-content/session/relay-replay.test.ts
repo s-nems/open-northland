@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mapLobbySlots } from '@open-northland/data';
 import {
   applyInitialSaveSeats,
@@ -35,8 +35,8 @@ import {
   replayDocumentTextOf,
   replaySessionOf,
 } from '../../../src/view/runtime/save-load/replay.js';
-import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
-import { realMapPath, realMapScript } from '../real-map-world.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { realLoweredScript, realMapPath, realMapScript } from '../real-map-world.js';
 
 /**
  * A relayed match's recording plays back through the single-player world builder: the relayed
@@ -68,13 +68,14 @@ type BootOf = (session: GameSession, saveText: string | null, replayText: string
 
 async function mapBoot(): Promise<BootOf> {
   const { merge } = await loadContentUnderTest();
-  const map = JSON.parse(readFileSync(realMapPath(MAP_ID), 'utf8'));
+  const map = servedTerrain(MAP_ID);
   const ir = rawIrUnderTest() as ContentIr;
-  const script = realMapScript(MAP_ID);
+  const lowered = realLoweredScript(MAP_ID);
   return (session, saveText, replayText) => ({
     map,
     ir,
-    script,
+    script: lowered?.script ?? null,
+    entities: lowered?.entities ?? null,
     content: merge.content,
     session,
     missions: null,
