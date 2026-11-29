@@ -144,12 +144,20 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     // The line and its button go with the closed state: the keyboard moves to the control it set.
     reveal(rowKey(seat, 'control'));
   });
+  /** A switch of „W grze”: what it does and its script key in its tooltip; the line under its name stays
+   *  for a warning. */
   const flag = (key: string, label: string, scriptKey: string, change: (seat: Seat, on: boolean) => void) => {
-    const toggle = createSwitch(label, formatMessage(own.flags.key, { key: scriptKey }), (on) => {
+    const toggle = createSwitch(label, '', (on) => {
       if (shown !== null) change(shown.seat, on);
     });
     toggle.element.setAttribute(KEY_ATTRIBUTE, key);
-    return { ...switchRow(label, '', toggle.element), toggle };
+    const line = switchRow(label, '', toggle.element);
+    const explain = (does: string): void => {
+      const tip = joinSentences(ctx.words.shell, [does, formatMessage(own.flags.key, { key: scriptKey })]);
+      setTip(line.row, tip);
+      setTip(toggle.element, tip);
+    };
+    return { ...line, toggle, explain };
   };
   const neverDies = flag(FLAG_KEYS.neverDies, own.flags.neverDies, SEAT_LINE_KEYS.neverDies, (seat, on) => {
     const script = ctx.scope.script;
@@ -159,7 +167,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     const script = ctx.scope.script;
     ctx.commit(scriptEdit(playerStep('hideInMenu', { seat }), script, setHiddenInMenu(script, seat, on)));
   });
-  write(neverDies.note, own.flags.neverDiesNote);
+  neverDies.explain(own.flags.neverDiesNote);
   const flags = element('section', 'editor-players__block');
   flags.append(countedLabel(own.flags.title), neverDies.row, hidden.row);
   const bans = createBansBlock(ctx);
@@ -251,14 +259,9 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     // Nobody picks a scenario's players in a lobby, so there is no list to hide one from.
     const scenario = view.kind === 'scenario';
     hidden.toggle.update(hiddenInMenu(view.script, seat), !scenario);
-    write(
-      hidden.note,
-      scenario
-        ? own.flags.hiddenScenario
-        : view.script.lobby === undefined
-          ? own.flags.hiddenNoLobby
-          : own.flags.hiddenNote,
-    );
+    hidden.explain(scenario ? own.flags.hiddenScenario : own.flags.hiddenNote);
+    // A switch that changes nothing on this map says so where the author looks.
+    write(hidden.note, !scenario && view.script.lobby === undefined ? own.flags.hiddenNoLobby : '');
     bans.show(view, entry);
     offers.show(view.script, { seat: entry });
     start.show(view, entry);

@@ -19,7 +19,7 @@ import {
   shownControl,
   type WrittenControl,
 } from '@open-northland/editor/players';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
@@ -91,8 +91,8 @@ function formLine(name: string, control: HTMLElement, ...said: HTMLElement[]): H
 /**
  * Who the shown player is, a line per fact: its name, its lobby colour, its tribe, who plays it and its
  * team. Each change is one undo step; the name commits on Enter or when the focus leaves it, and Esc puts
- * back what the map holds. Under the control stands what the lobby shows for it, under the tribe which
- * map bans moved with it. `events.plan` runs once „AI mapy” is chosen, the control that takes a plan.
+ * back what the map holds. What the lobby shows for the tribe and the control is in their tooltips; under
+ * the tribe stands which map bans moved with it. `events.plan` runs once „AI mapy” is chosen, the control that takes a plan.
  */
 export function createIdentity(
   ctx: PlayersContext,
@@ -139,27 +139,31 @@ export function createIdentity(
   const tribe = pickField('', '', (id) => {
     if (shown !== null) changeTribe(shown, id);
   });
-  const tribeNote = noteLine('');
   const tribeNotice = noticeLine();
   const control = pickField('', '', (id) => {
     const choice = OFFERED_CONTROLS[ctx.read().kind].find((offered) => offered === id);
     if (choice !== undefined && shown !== null) changeControl(shown, choice);
   });
-  const says = noteLine('');
-  says.classList.add('editor-players__says');
   const free = own.controls.free;
-  /** What the room may do with a seat a person may take that nobody takes, one switch each. */
-  const offerSwitch = (part: keyof RoomOffers, name: string, note: string) => {
-    const toggle = createSwitch(name, '', (on) => {
+  /** What the room may do with a seat a person may take that nobody takes, one switch each, what the
+   *  lobby shows for it in its tooltip. */
+  const offerSwitch = (part: keyof RoomOffers, name: string, tip: string) => {
+    const toggle = createSwitch(name, tip, (on) => {
       if (shown !== null) changeOffers(shown, part, on);
     });
-    return { toggle, ...switchRow(name, lobbyWords(note), toggle.element) };
+    const { row } = switchRow(name, '', toggle.element);
+    setTip(row, tip);
+    return { toggle, row };
   };
-  const offerComputer = offerSwitch('computer', free.computer, free.computerNote);
-  const offerEmpty = offerSwitch('empty', free.empty, free.emptyNote);
-  const offerIdle = noteLine(lobbyWords(free.idle));
+  const offerComputer = offerSwitch('computer', free.computer, lobbyWords(free.computerNote));
+  const offerEmpty = offerSwitch(
+    'empty',
+    free.empty,
+    joinSentences(ctx.words.shell, [lobbyWords(free.emptyNote), lobbyWords(free.idle)]),
+  );
+  // „Gdy nikt go nie zajmie:” leads the room's two switches.
   const offers = element('div', 'editor-players__roomoffers');
-  offers.append(offerComputer.row, offerEmpty.row, offerIdle);
+  offers.append(noteLine(own.controls.says.room), offerComputer.row, offerEmpty.row);
   const teamHolder = element('span', 'editor-players__teamholder');
   const teamNotice = noticeLine();
   /** The team select of each seat shown this session, which keeps its key. */
@@ -169,8 +173,8 @@ export function createIdentity(
   root.append(
     nameLine,
     formLine(own.identity.colour, colour.element),
-    formLine(own.identity.tribe, tribe.root, tribeNotice.element, tribeNote),
-    formLine(own.identity.control, control.root, says, offers),
+    formLine(own.identity.tribe, tribe.root, tribeNotice.element),
+    formLine(own.identity.control, control.root, offers),
     formLine(own.identity.team, teamHolder, teamNotice.element),
   );
 
@@ -345,8 +349,10 @@ export function createIdentity(
         withHeld(peoples, entry.tribe, contentName(ctx.words, ctx.choices, 'tribe', entry.tribe)),
       );
       tribe.dropdown.setActive(entry.tribe);
-      write(tribeNote, monster ? lobbyWords(own.monster.note) : own.skirmishTribe);
-      setHidden(tribeNote, !monster && view.kind !== 'skirmish');
+      setTip(
+        tribe.dropdown.button,
+        monster ? lobbyWords(own.monster.note) : view.kind === 'skirmish' ? own.skirmishTribe : '',
+      );
       tribeNotice.show(ctx.told(rowKey(seat, 'tribe')));
 
       const controls = monster ? MONSTER_CONTROLS : OFFERED_CONTROLS[view.kind];
@@ -359,8 +365,11 @@ export function createIdentity(
       control.dropdown.button.setAttribute('aria-label', formatMessage(own.row.controlLabel, { seat }));
       control.dropdown.setEntries(withHeld(offered, reads, controlName(ctx, reads)));
       control.dropdown.setActive(reads);
-      write(says, reads === 'closed' ? '' : lobbyWords(own.controls.says[reads]));
-      setHidden(says, reads === 'closed');
+      // The room's choice says it above its switches; every other control says it in its tooltip.
+      setTip(
+        control.dropdown.button,
+        reads === 'closed' || reads === 'room' ? '' : lobbyWords(own.controls.says[reads]),
+      );
       const room = reads === 'room' ? roomOffers(view.script, entry) : null;
       setHidden(offers, room === null);
       keyed(offerComputer.toggle.element, 'computer', seat);

@@ -162,9 +162,9 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
       },
     });
     add.button.setAttribute(KEY_ATTRIBUTE, ADD_BAN_KEY);
+    setTip(add.button, own.note);
     const addField = element('span', 'on-res-field editor-players__select editor-players__adder');
     addField.append(add.root);
-    nodes.push(noteLine(own.note));
     if (bans.length > 0) nodes.push(liftingNote(seat, bans));
     root.replaceChildren(listHead(title, addField), ...nodes);
   }

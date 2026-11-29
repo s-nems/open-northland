@@ -289,7 +289,7 @@ describe('the Players stage', () => {
     expect((control('roster.add') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('each control says who plays the player and what the lobby shows, the chosen one under the select', async () => {
+  it('each control says who plays the player and what the lobby shows, the chosen one in its tooltip', async () => {
     await openPlayersStage({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] }, 'scenario');
     selectSeat(1);
     const option = [
@@ -298,11 +298,9 @@ describe('the Players stage', () => {
       .map((node) => node.textContent)
       .find((text) => text?.startsWith('Komputer'));
     expect(option).toContain('w lobby „AI mapy”');
-    const says = document.querySelector<HTMLElement>('.editor-players__says');
-    expect({ hidden: says?.hidden, text: says?.textContent }).toEqual({
-      hidden: false,
-      text: 'Nikt go nie zajmie. W lobby: „AI mapy”.',
-    });
+    expect(control('seat.1.control')?.getAttribute('data-tip')).toBe(
+      'Nikt go nie zajmie. W lobby: „AI mapy”.',
+    );
   });
 
   it('deleting a player that holds units asks first with their counts and the rules it empties, as one undo step', async () => {
