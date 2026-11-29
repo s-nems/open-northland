@@ -247,6 +247,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let mode: PlaceMode = 'single';
   let open = false;
   let chosen: PlaceChoice = first;
+  /** Whether the author chose the armed kind himself, rather than a category or the nation switch. */
+  let chosenByHand = false;
   /** Which of a preset's variants single placing shows, counted round the ones a node offers. */
   let variant = 0;
   /** The owner of a wall or a gate, null for „niczyje”, and of a unit. */
@@ -339,7 +341,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     onOwner(next) {
       if (chosen.thing === 'owned') {
         unitOwner = next;
-        nations.follow(ownerTribe());
+        followOwner();
       } else owner = next;
       show();
     },
@@ -374,6 +376,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     onChoose(entry, remembered) {
       // A kind of another people, from „Ostatnie”, takes the switch to its people.
       if (entry.thing === 'owned' && !ofNation(entry, nations.nation())) nations.pick(entry.tribe);
+      // A category arms its first kind itself; every other choice is the author's.
+      chosenByHand = remembered;
       if (remembered) picker.remember(entry);
       select(entry);
     },
@@ -636,6 +640,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
       if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;
       if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
+      chosenByHand = true;
       picker.remember(entry);
       select(entry);
       picker.reveal(entry);
@@ -782,8 +787,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   function pickMode(next: PlaceMode): void {
     if (chooseMode(next, true)) modePicked = next;
   }
-  /** Place `choice` from now on with „Postaw”, the way the author chose, or by its own: a single kind
-   *  singly, a preset with the brush. */
+  /** The nation switch follows the owner's people, unless the author chose the armed kind of a people
+   *  himself: that kind stays what he chose, whoever owns it. */
+  function followOwner(): void {
+    if (chosenByHand && chosen.thing === 'owned' && chosen.tribe !== '') return;
+    nations.follow(ownerTribe());
+  }
   /** The nation switch moved: the catalogue shows the people's kinds, and an armed kind of another people
    *  gives way to the same kind of this one, else the category's first. */
   function nationChanged(): void {
@@ -800,6 +809,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const next = same ?? picker.firstOf(categoryOf(chosen));
     if (next !== undefined) select(next);
   }
+  /** Place `choice` from now on with „Postaw”, the way the author chose, or by its own: a single kind
+   *  singly, a preset with the brush. */
   function select(choice: PlaceChoice): void {
     chosen = choice;
     variant = 0;
@@ -837,7 +848,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       // headquarters changes the owners „Postaw” offers, also while another stage is open.
       foot.changed(null);
       hidden.show(scope.script);
-      if (change.parts.includes('seats')) nations.follow(ownerTribe());
+      if (change.parts.includes('seats')) followOwner();
       if (chosen.thing !== 'preset' && change.parts.some((part) => part === 'seats' || part === 'units'))
         options.show(chosen, levelOf(chosen), ownerFor(chosen), tool === 'place' && mode === 'single');
       return;
@@ -906,7 +917,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     opened() {
       open = true;
       nations.newVisit();
-      nations.follow(ownerTribe());
+      followOwner();
       foot.shown(true);
       showShoals();
       selectTool.refresh();

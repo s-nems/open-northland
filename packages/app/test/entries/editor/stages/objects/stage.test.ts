@@ -513,6 +513,32 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it("places the people's kind the author chose for an owner of another people, also after the stage opens again", async () => {
+    const model = openMapModel(openedFixture().map);
+    const seats = model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, tribe: 'frank' } : row));
+    model.setDocument(null, 'script', { ...model.main.script, seats }, ['seats']);
+    const { stage, seen } = await openedStage(model);
+    const owners = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__owner')];
+    const nation = () =>
+      stage.element.querySelector('.editor-objects__nation[aria-pressed="true"]')?.getAttribute('aria-label');
+    chooseTile(stage.element, 'Buk 1');
+    chooseChip(stage.element, 'Ludzie');
+    // The Frankish player moves the switch to the Franks, whose woman the author chooses.
+    owners()[1]?.click();
+    expect(nation()).toBe('Frank');
+    chooseTile(stage.element, 'Kobieta');
+    owners()[0]?.click();
+    expect(nation()).toBe('Frank');
+    seen.pick?.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(model.main.script.units.at(-1)).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank' });
+    stage.left();
+    stage.opened();
+    chooseTile(stage.element, 'Kobieta');
+    seen.pick?.picked({ col: 7, row: 7 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(model.main.script.units.at(-1)).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank' });
+    stage.dispose();
+  });
+
   it('offers no closed player as the owner of a unit to place, and places for an open one once the chosen one closes', async () => {
     const { stage, model, seen } = await placingStage();
     const picker = '.editor-objects__picker:not([hidden])';
