@@ -32,7 +32,9 @@ async function frame(stored = PANEL_DEFAULT_PX) {
   // jsdom has no pointer capture.
   splitter.setPointerCapture = () => {};
   const width = (): string => shell.element.style.getPropertyValue('--editor-panel-width');
-  return { shell, splitter, kept, width };
+  const stretch = shell.element.querySelector<HTMLButtonElement>('.editor-stretch');
+  if (stretch === null) throw new Error('the frame has no stretch button');
+  return { shell, splitter, stretch, kept, width, words: words.shell };
 }
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', NoResizes));
@@ -45,13 +47,13 @@ afterEach(() => {
 describe('the shell frame', () => {
   it('sets one panel width for every stage by dragging its edge, keeps it, and puts the default back on a double click', async () => {
     const { shell, splitter, kept, width } = await frame();
-    shell.setStage('terrain');
+    shell.setStage('terrain', false);
     splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
     expect(shell.dragging()).toBe(true);
     splitter.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900 }));
     splitter.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 }));
     expect(shell.dragging()).toBe(false);
-    shell.setStage('rules');
+    shell.setStage('rules', true);
     expect(width()).toBe('900px');
     expect(kept.at(-1)).toBe(900);
 
@@ -92,5 +94,46 @@ describe('the shell frame', () => {
     shell.setArmed(true);
     shell.setArmed(false, true);
     expect(width()).toBe(`${FRAME_PX / 2}px`);
+  });
+
+  it('stretches the panel over the map on a stage that allows it, keeping the width the author dragged', async () => {
+    const dragged = 700;
+    const { shell, splitter, stretch, kept, width, words } = await frame(dragged);
+    const stretched = (): boolean => shell.element.dataset.stretched !== undefined;
+    shell.setStage('terrain', false);
+    expect(stretch.hidden).toBe(true);
+
+    shell.setStage('rules', true);
+    expect(stretch.hidden).toBe(false);
+    expect(stretch.getAttribute('aria-label')).toBe(words.panelStretch);
+    stretch.click();
+    expect(stretched()).toBe(true);
+    expect(splitter.hidden).toBe(true);
+    expect(stretch.getAttribute('aria-label')).toBe(words.panelRestore);
+    expect(kept).toEqual([]);
+    // The other text stage keeps the panel stretched; a map stage gives it its width back for good.
+    shell.setStage('texts', true);
+    expect(stretched()).toBe(true);
+    shell.setStage('objects', false);
+    expect(stretched()).toBe(false);
+    expect(splitter.hidden).toBe(false);
+    shell.setStage('rules', true);
+    expect(stretched()).toBe(false);
+
+    stretch.click();
+    stretch.click();
+    expect(stretched()).toBe(false);
+    expect(width()).toBe(`${dragged}px`);
+    expect(kept).toEqual([]);
+  });
+
+  it('gives the map back when a pick arms it on a stretched panel', async () => {
+    const { shell, stretch, width } = await frame();
+    shell.setStage('rules', true);
+    stretch.click();
+    shell.setArmed(true);
+    expect(shell.element.dataset.stretched).toBeUndefined();
+    shell.setArmed(false);
+    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
   });
 });

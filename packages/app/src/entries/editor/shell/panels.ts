@@ -5,6 +5,8 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 export interface StagePanels {
   readonly element: HTMLElement;
   show(stage: StageId): void;
+  /** Whether `stage`'s panel may stretch over the map. */
+  stretches(stage: StageId): boolean;
   /** Hand the keyboard to the first control of `stage` a Tab reaches, without the ring a key gives it,
    *  so the arrows go on panning the map until a key walks there; false when the stage has none. */
   focusFirst(stage: StageId): boolean;
@@ -19,6 +21,8 @@ export interface StageContent {
   readonly body: HTMLElement;
   readonly head?: HTMLElement;
   readonly foot?: HTMLElement;
+  /** The stage is about text and lists, not the map: its panel may stretch over the whole map. */
+  readonly stretches?: true;
 }
 
 /** A titled note on parchment: a tab's introduction, or what an empty list waits for. */
@@ -66,6 +70,7 @@ export function createStagePanels(
     show(stage) {
       for (const { stage: own, section } of sections) setHidden(section, own !== stage);
     },
+    stretches: (stage) => contents[stage].stretches === true,
     focusFirst(stage) {
       const section = sections.find((one) => one.stage === stage)?.section;
       const first = [...(section?.querySelectorAll<HTMLElement>(TAB_STOPS) ?? [])].find(

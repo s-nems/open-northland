@@ -46,6 +46,8 @@ export const shell = {
   help: '說明：快捷鍵（F1）',
   splitter: '面板寬度',
   splitterTip: '拖曳以改變面板寬度。方向鍵也可以改變，按兩下或按 Enter 恢復預設寬度',
+  panelStretch: 'Stretch the panel over the whole window',
+  panelRestore: 'Give the panel its width back',
   undo: '復原',
   redo: '重做',
   nothingToUndo: '沒有可復原的操作',

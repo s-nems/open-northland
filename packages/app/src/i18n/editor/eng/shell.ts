@@ -49,6 +49,8 @@ export const shell = {
   splitter: 'Panel width',
   splitterTip:
     'Drag to change the width of the panel. The arrow keys change it too, and a double click or Enter puts the default back',
+  panelStretch: 'Stretch the panel over the whole window',
+  panelRestore: 'Give the panel its width back',
   undo: 'Undo',
   redo: 'Redo',
   nothingToUndo: 'Nothing to undo',

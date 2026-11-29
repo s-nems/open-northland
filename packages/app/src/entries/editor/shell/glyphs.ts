@@ -16,6 +16,11 @@ export const SHELL_GLYPH = {
   /* The plain pointer: an arrow cursor. */
   pointer:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M6 3v16l4.4-4.2 3 6.7 2.7-1.2-3-6.6H19Z"/></svg>',
+  /* An arrow out to the window's edge, and one back from it: the panel stretched over the map and back. */
+  stretch:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M4 12h12M12 8l4 4-4 4"/></svg>',
+  restore:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M20 4v16M16 12H4M8 8l-4 4 4 4"/></svg>',
   /* A cog with eight teeth round its hub. */
   gear: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.2-1.1 2.4 2.4-1.1 2.2.9 1.7 2.4.5v3.4l-2.4.5-.9 1.7 1.1 2.2-2.4 2.4-2.2-1.1-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.2 1.1-2.4-2.4 1.1-2.2-.9-1.7L3 13.7v-3.4l2.4-.5.9-1.7-1.1-2.2 2.4-2.4 2.2 1.1 1.7-.9Z"/><circle cx="12" cy="12" r="3"/></svg>',
 } as const;

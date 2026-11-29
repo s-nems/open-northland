@@ -49,6 +49,8 @@ export const shell = {
   splitter: 'Larghezza del pannello',
   splitterTip:
     'Trascina per cambiare la larghezza del pannello. Anche i tasti freccia la cambiano, e un doppio clic o Invio ripristina quella predefinita',
+  panelStretch: 'Stretch the panel over the whole window',
+  panelRestore: 'Give the panel its width back',
   undo: 'Annulla',
   redo: 'Ripeti',
   nothingToUndo: 'Niente da annullare',

@@ -46,6 +46,8 @@ export const shell = {
   help: '帮助：快捷键（F1）',
   splitter: '面板宽度',
   splitterTip: '拖动以改变面板宽度。方向键也可以改变，双击或按 Enter 恢复默认宽度',
+  panelStretch: 'Stretch the panel over the whole window',
+  panelRestore: 'Give the panel its width back',
   undo: '撤销',
   redo: '重做',
   nothingToUndo: '没有可撤销的操作',

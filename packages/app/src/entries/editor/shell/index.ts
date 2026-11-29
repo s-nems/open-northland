@@ -908,8 +908,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
     players: { body: players.element },
-    rules: { body: rules.element, head: rules.head },
-    texts: { body: texts.element },
+    rules: { body: rules.element, head: rules.head, stretches: true },
+    texts: { body: texts.element, stretches: true },
     check: { body: check.element, foot: exportFoot.element },
   });
   const status = createStatusBar(
@@ -1269,7 +1269,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     stage = next;
     terrain.shown(next === 'terrain');
     showMarks();
-    frame.setStage(next);
+    frame.setStage(next, panels.stretches(next));
     panels.show(next);
     showProblems();
     trail.stageOpened(next);

@@ -1,7 +1,8 @@
 import type { StageId } from '@open-northland/editor/model';
-import { element, setAttribute, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ViewInsets } from '../../../view/camera/index.js';
+import { SHELL_GLYPH } from './glyphs.js';
 import { keyboardFocusWithin } from './keys.js';
 import {
   ARMED_LIST_ASIDE_PX,
@@ -18,15 +19,18 @@ const RESET_KEY = 'Enter';
 
 /**
  * The editor's frame: a top bar, a status bar, and between them the stage's panel and the map view. The
- * panel's inner edge is a handle that sets its width for every stage; the map takes the rest.
+ * panel's inner edge is a handle that sets its width for every stage; the map takes the rest. On a stage
+ * that `stretches`, a button at the edge spreads the panel over the whole map and back.
  */
 export interface ShellFrame {
   readonly element: HTMLElement;
   /** Where the map shows: nothing covers the canvas here. */
   readonly view: HTMLElement;
-  setStage(stage: StageId): void;
-  /** While the map is armed it takes at least half of the frame, the rule list stepping aside in a narrow
-   *  frame; disarmed, the panel goes back to its width, or stays as the pick left it with `keepPanel`. */
+  /** Opens `stage`; one that does not `stretch` gives a stretched panel its width back. */
+  setStage(stage: StageId, stretches: boolean): void;
+  /** While the map is armed it takes at least half of the frame, a stretched panel giving it back and the
+   *  rule list stepping aside in a narrow frame; disarmed, the panel goes back to its width, or stays as
+   *  the pick left it with `keepPanel`. */
   setArmed(armed: boolean, keepPanel?: boolean): void;
   /** Whether the author drags the panel's edge now. */
   dragging(): boolean;
@@ -64,8 +68,31 @@ export function createShellFrame(
   splitter.setAttribute('aria-label', words.splitter);
   splitter.tabIndex = 0;
   setTip(splitter, words.splitterTip);
+  const stretch = button('editor-stretch');
   const view = element('main', 'editor-view');
-  frame.append(parts.top, parts.panel, splitter, view, parts.status);
+  frame.append(parts.top, parts.panel, splitter, stretch, view, parts.status);
+
+  /** The open stage lets the panel stretch over the map, and it does now: the width the author set stays
+   *  `chosen` meanwhile. */
+  let stretchable = false;
+  let stretched = false;
+  const showStretch = (): void => {
+    setHidden(stretch, !stretchable);
+    setHidden(splitter, stretched);
+    if (stretched) frame.dataset.stretched = '';
+    else delete frame.dataset.stretched;
+    stretch.innerHTML = stretched ? SHELL_GLYPH.restore : SHELL_GLYPH.stretch;
+    const name = stretched ? words.panelRestore : words.panelStretch;
+    setAttribute(stretch, 'aria-label', name);
+    setTip(stretch, name);
+  };
+  const setStretched = (on: boolean): void => {
+    if (stretched === on) return;
+    stretched = on;
+    showStretch();
+  };
+  stretch.addEventListener('click', () => setStretched(!stretched));
+  showStretch();
 
   /** The width the author set; the frame shows it clamped to the room there is. */
   let chosen = widthStore.read();
@@ -130,8 +157,12 @@ export function createShellFrame(
   return {
     element: frame,
     view,
-    setStage(next) {
+    setStage(next, stretches) {
       setAttribute(frame, 'data-stage', next);
+      // Between stages that stretch, the panel stays as it is.
+      stretchable = stretches;
+      if (!stretches) stretched = false;
+      showStretch();
     },
     setArmed(armed, keepPanel = false) {
       if (!armed) {
@@ -144,6 +175,8 @@ export function createShellFrame(
         beforeArmed = null;
         return;
       }
+      // The map a pick needs shows again, at the width the author set.
+      setStretched(false);
       frame.dataset.armed = frameWidth() < ARMED_LIST_ASIDE_PX ? 'narrow' : 'wide';
       const most = frameWidth() * (1 - ARMED_VIEW_SHARE);
       if (beforeArmed !== null || shown() <= most) return;

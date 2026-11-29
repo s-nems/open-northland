@@ -129,7 +129,9 @@
     .editor-minimap__size,
     .editor-mouse__hint,
     .editor-mouse__back,
-    .editor-mouse__armed
+    .editor-mouse__armed,
+    .editor-splitter,
+    .editor-stretch
   )[hidden] {
   display: none;
 }
@@ -459,6 +461,45 @@
 .on-hud .editor-splitter:focus-visible {
   outline: 2px solid var(--bronze-hi);
   outline-offset: -2px;
+}
+/* A quiet tab astride the splitter's top that spreads the panel over the map; stretched, the map's
+   columns close and the tab keeps to the window's edge. */
+.on-hud .editor-frame[data-stretched] {
+  grid-template-columns: minmax(0, 1fr) 0 0;
+}
+.on-hud .editor-stretch {
+  grid-area: split;
+  z-index: 3;
+  align-self: start;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: var(--editor-min-target);
+  margin-top: 10px;
+  padding: 0;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--wood-lo);
+  color: var(--bronze-hi);
+  cursor: pointer;
+}
+.on-hud .editor-frame[data-stretched] .editor-stretch {
+  justify-self: end;
+  border-right: 0;
+  border-radius: 3px 0 0 3px;
+}
+.on-hud .editor-stretch:is(:hover, :focus-visible) {
+  border-color: var(--bronze-hi);
+  color: var(--text-hi);
+}
+.on-hud .editor-stretch:focus-visible {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 1px;
+}
+.on-hud.editor .editor-stretch .on-glyph {
+  width: 14px;
+  height: 14px;
 }
 
 /* ---------- map view: transparent over the canvas; only what floats on it takes the pointer ---------- */
