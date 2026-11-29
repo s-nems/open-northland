@@ -10,6 +10,7 @@ export const PLAYER_STEPS = [
   'name',
   'tribe',
   'control',
+  'roomOffers',
   'team',
   'stance',
   'bothWays',

@@ -6,8 +6,11 @@ import {
   type MapKind,
   reopenedControl,
   reopenSeat,
+  roomOffers,
   seatControl,
   setControl,
+  setRoomOffers,
+  shownControl,
   type WrittenControl,
 } from '../../src/players/control.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
@@ -196,5 +199,33 @@ describe('setControl', () => {
     expect(change.removedPlan).toEqual(script.computer[0]);
     expect(change.script.computer).toEqual([]);
     expect(setControl(change.script, 'scenario', 1, 'computer').script).toBe(change.script);
+  });
+});
+
+describe('setRoomOffers', () => {
+  /** What the lobby lets the room do with seat 1 when nobody takes it, once the script is lowered. */
+  const lobbyLets = (script: ScriptDocument) => {
+    const slot = mapLobbySlots(lowerScript(script, ROWS).script).find((row) => row.player === 1);
+    return { claimable: slot?.claimable, computer: slot?.aiAllowed, empty: slot?.noneAllowed };
+  };
+  const roomSeat = () => setControl(twoSeats(), 'skirmish', 1, 'room').script;
+  const seatOne = (script: ScriptDocument) => script.seats[1] as ScriptDocument['seats'][number];
+
+  it('writes every combination the lobby honours, and each stays the room’s choice on a skirmish', () => {
+    for (const computer of [true, false])
+      for (const empty of [true, false]) {
+        const next = setRoomOffers(roomSeat(), 1, { computer, empty });
+        expect(lobbyLets(next)).toEqual({ claimable: true, computer, empty });
+        expect(roomOffers(next, seatOne(next))).toEqual({ computer, empty });
+        expect(shownControl(next, 'skirmish', seatOne(next))).toBe('room');
+      }
+  });
+
+  it('leaves a seat no person may take as it is, and an unchanged choice writes nothing', () => {
+    const computer = setControl(twoSeats(), 'skirmish', 1, 'computer').script;
+    expect(roomOffers(computer, seatOne(computer))).toBeNull();
+    expect(setRoomOffers(computer, 1, { computer: true, empty: false })).toBe(computer);
+    const room = roomSeat();
+    expect(setRoomOffers(room, 1, { computer: true, empty: true })).toBe(room);
   });
 });

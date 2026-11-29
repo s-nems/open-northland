@@ -71,6 +71,39 @@ export function seatControl(script: ScriptDocument, entry: SeatEntry): SeatContr
   return claimable && personOnly ? 'human' : 'room';
 }
 
+/** The control the Players stage shows: on a skirmish a person's seat is the room's choice too, its
+ *  {@link RoomOffers} saying what the room may do with it when nobody takes it. */
+export function shownControl(script: ScriptDocument, kind: MapKind, entry: SeatEntry): SeatControl {
+  const control = seatControl(script, entry);
+  return kind === 'skirmish' && control === 'human' ? 'room' : control;
+}
+
+/** What the lobby may do with a seat a person may take that nobody takes, besides leaving it idle: hand
+ *  it to the computer, or leave it out of the match with everything it owns. */
+export interface RoomOffers {
+  readonly computer: boolean;
+  readonly empty: boolean;
+}
+
+/** The {@link RoomOffers} of a seat a person may take; null for any other seat, whose lobby mode the
+ *  map fixes. */
+export function roomOffers(script: ScriptDocument, entry: SeatEntry): RoomOffers | null {
+  const { claimable, aiAllowed, noneAllowed } = seatEligibility(script, entry);
+  return claimable ? { computer: aiAllowed, empty: noneAllowed } : null;
+}
+
+/** `script` with the lobby row of `seat`, a seat a person may take, offering a person and `offers`;
+ *  the same script for any other seat or offers it already has. */
+export function setRoomOffers(script: ScriptDocument, seat: Seat, offers: RoomOffers): ScriptDocument {
+  const entry = script.seats.find((row) => row.seat === seat);
+  const held = entry === undefined ? null : roomOffers(script, entry);
+  if (held === null || (held.computer === offers.computer && held.empty === offers.empty)) return script;
+  const allowed: LobbyControl[] = ['human'];
+  if (offers.computer) allowed.push('computer');
+  if (offers.empty) allowed.push('none');
+  return withLobbyRow(script, seat, allowed);
+}
+
 /** A blank plan: the computer runs every module and the plan holds no line. */
 export function blankPlan(seat: Seat): ComputerSeat {
   return {

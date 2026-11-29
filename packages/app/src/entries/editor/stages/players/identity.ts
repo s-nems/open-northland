@@ -5,17 +5,22 @@ import {
   OFFERED_CONTROLS,
   playerStep,
   type ReopenedType,
+  type RoomOffers,
   reopenSeat,
+  roomOffers,
   scriptEdit,
   seatControl,
   setColour,
   setControl,
+  setRoomOffers,
   setSeatName,
   setTribe,
+  shownControl,
   type WrittenControl,
 } from '@open-northland/editor/players';
 import { element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
@@ -25,7 +30,7 @@ import { createNote } from '../../shell/note.js';
 import { type SeatColour, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
 import { showStored, writeStored } from '../../shell/stored-text.js';
 import { lifts, liftsOf } from './bans.js';
-import { noteLine, noticeLine, type PlayersContext, withHeld } from './context.js';
+import { noteLine, noticeLine, type PlayersContext, switchRow, withHeld } from './context.js';
 import { controlName, rowKey } from './seat-row.js';
 import { createTeamPick } from './team-pick.js';
 import { contentName, type PlayersView, seatText, typedName } from './view.js';
@@ -141,6 +146,19 @@ export function createIdentity(
   });
   const says = noteLine('');
   says.classList.add('editor-players__says');
+  const free = own.controls.free;
+  /** What the room may do with a seat a person may take that nobody takes, one switch each. */
+  const offerSwitch = (part: keyof RoomOffers, name: string, note: string) => {
+    const toggle = createSwitch(name, '', (on) => {
+      if (shown !== null) changeOffers(shown, part, on);
+    });
+    return { toggle, ...switchRow(name, lobbyWords(note), toggle.element) };
+  };
+  const offerComputer = offerSwitch('computer', free.computer, free.computerNote);
+  const offerEmpty = offerSwitch('empty', free.empty, free.emptyNote);
+  const offerIdle = noteLine(lobbyWords(free.idle));
+  const offers = element('div', 'editor-players__roomoffers');
+  offers.append(offerComputer.row, offerEmpty.row, offerIdle);
   const teamHolder = element('span', 'editor-players__teamholder');
   const teamNotice = noticeLine();
   /** The team select of each seat shown this session, which keeps its key. */
@@ -151,7 +169,7 @@ export function createIdentity(
     nameLine,
     formLine(own.identity.colour, colour.element),
     formLine(own.identity.tribe, tribe.root, tribeNotice.element, tribeNote),
-    formLine(own.identity.control, control.root, says),
+    formLine(own.identity.control, control.root, says, offers),
     formLine(own.identity.team, teamHolder, teamNotice.element),
   );
 
@@ -199,7 +217,8 @@ export function createIdentity(
   function changeControl(seat: Seat, next: WrittenControl): void {
     const view = ctx.read();
     const entry = view.script.seats.find((row) => row.seat === seat);
-    if (entry === undefined) return;
+    // A skirmish's person's seat shows as the room's choice already: picking it keeps the room's offers.
+    if (entry === undefined || shownControl(view.script, view.kind, entry) === next) return;
     const change = setControl(view.script, view.kind, seat, next);
     if (change.script === view.script) return;
     ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
@@ -217,6 +236,16 @@ export function createIdentity(
     else if (next === 'closed') ctx.toast(formatMessage(own.toasts.closed, { player }));
     // „AI mapy” is the computer with a plan: choosing it opens the plan.
     if (next === 'mapAi') events.plan(seat);
+  }
+
+  /** Whether the room may give `seat` `part` when nobody takes it changes as one undo step. */
+  function changeOffers(seat: Seat, part: keyof RoomOffers, on: boolean): void {
+    const view = ctx.read();
+    const entry = view.script.seats.find((row) => row.seat === seat);
+    const held = entry === undefined ? null : roomOffers(view.script, entry);
+    if (held === null) return;
+    const next = setRoomOffers(view.script, seat, { ...held, [part]: on });
+    ctx.commit(scriptEdit(playerStep('roomOffers', { seat }), view.script, next), rowKey(seat, part));
   }
 
   /** A scenario keeps one person: words naming each player a new person's seat turned over to the
@@ -263,7 +292,7 @@ export function createIdentity(
     show(view, entry) {
       const { seat } = entry;
       shown = seat;
-      const reads = seatControl(view.script, entry);
+      const reads = shownControl(view.script, view.kind, entry);
       const colourName = seatColourName(entry.colour);
 
       keyed(name, 'name', seat);
@@ -321,6 +350,12 @@ export function createIdentity(
       control.dropdown.setActive(reads);
       write(says, reads === 'closed' ? '' : lobbyWords(own.controls.says[reads]));
       setHidden(says, reads === 'closed');
+      const room = reads === 'room' ? roomOffers(view.script, entry) : null;
+      setHidden(offers, room === null);
+      keyed(offerComputer.toggle.element, 'computer', seat);
+      keyed(offerEmpty.toggle.element, 'empty', seat);
+      offerComputer.toggle.update(room?.computer === true, room !== null);
+      offerEmpty.toggle.update(room?.empty === true, room !== null);
 
       const team = teams.get(seat) ?? createTeamPick(ctx, seat, rowKey(seat, 'team'));
       teams.set(seat, team);

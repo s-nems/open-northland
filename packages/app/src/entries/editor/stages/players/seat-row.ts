@@ -1,5 +1,11 @@
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
-import { type SeatControl, seatControl, seatEligibility, teamOf } from '@open-northland/editor/players';
+import {
+  roomOffers,
+  type SeatControl,
+  seatEligibility,
+  shownControl,
+  teamOf,
+} from '@open-northland/editor/players';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { element, setAttribute, setStyleVar, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
@@ -11,8 +17,18 @@ import { contentName, type PlayersView, seatName } from './view.js';
 type SeatEntry = ScriptDocument['seats'][number];
 
 /** The controls of a player the keyboard can be handed to: its row of the list (`number`), and in its
- *  detail its name, colour, tribe, control and team, and the button that deletes it. */
-export type RowControl = 'number' | 'name' | 'colour' | 'tribe' | 'control' | 'team' | 'remove';
+ *  detail its name, colour, tribe, control, the room's offers (`computer`, `empty`) and team, and the
+ *  button that deletes it. */
+export type RowControl =
+  | 'number'
+  | 'name'
+  | 'colour'
+  | 'tribe'
+  | 'control'
+  | 'computer'
+  | 'empty'
+  | 'team'
+  | 'remove';
 
 /** The key of a player's control. */
 export const rowKey = (seat: Seat, control: RowControl): string => `seat.${seat}.${control}`;
@@ -45,9 +61,19 @@ export function controlName(ctx: Pick<PlayersContext, 'words'>, control: SeatCon
   }
 }
 
+/** Who may take a seat that the room decides: a person, and the computer or nobody where the map lets
+ *  the room give the seat to them. */
+function roomWho(ctx: Pick<PlayersContext, 'words'>, script: ScriptDocument, entry: SeatEntry): string {
+  const who = ctx.words.players.controls.who;
+  const offers = roomOffers(script, entry);
+  if (offers === null) return controlName(ctx, 'room');
+  if (offers.computer) return offers.empty ? who.all : who.computer;
+  return offers.empty ? who.empty : who.person;
+}
+
 /**
  * A player's row of the list: the number on its lobby colour, its name, and under it its tribe, who
- * plays it and its team; at the end „bez startu” with a warning where a person may take it and it owns
+ * plays it (for the room's choice, who may take it) and its team; at the end „bez startu” with a warning where a person may take it and it owns
  * no unit, or that it is closed. A closed player's row has a dashed edge and a crossed number. The row is an
  * option of the list: a press selects the player.
  */
@@ -69,7 +95,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
   return {
     element: row,
     show(view, entry, selected, armed) {
-      const reads = seatControl(view.script, entry);
+      const reads = shownControl(view.script, view.kind, entry);
       const closed = reads === 'closed';
       const chip = seatChipOf(entry.colour);
       setStyleVar(number, '--editor-seat-fill', chip.fill);
@@ -94,7 +120,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
         [
           contentName(ctx.words, ctx.choices, 'tribe', entry.tribe),
           // A closed player says so at the end of its row.
-          ...(closed ? [] : [controlName(ctx, reads)]),
+          ...(closed ? [] : [reads === 'room' ? roomWho(ctx, view.script, entry) : controlName(ctx, reads)]),
           ...(team === undefined
             ? []
             : [formatMessage(messages().mainMenu.lineup.team, { n: view.teams.indexOf(team) + 1 })]),

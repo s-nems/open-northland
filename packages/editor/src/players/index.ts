@@ -23,10 +23,14 @@ export {
   type ReopenedType,
   reopenedControl,
   reopenSeat,
+  type RoomOffers,
+  roomOffers,
   type SeatControl,
   seatControl,
   seatEligibility,
   setControl,
+  setRoomOffers,
+  shownControl,
   type WrittenControl,
 } from './control.js';
 export { copyStart } from './copy-start.js';

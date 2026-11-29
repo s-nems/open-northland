@@ -274,6 +274,10 @@
 .on-hud .editor-players__fieldvalue .editor-note {
   margin: 0;
 }
+/* Under the room's choice: what the room may do with the seat when nobody takes it. */
+.on-hud .editor-players__roomoffers .editor-players__flag {
+  margin: 2px 0;
+}
 .on-hud .editor-players__teamholder {
   display: grid;
   min-width: 0;
