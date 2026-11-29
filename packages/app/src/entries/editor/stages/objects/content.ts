@@ -6,7 +6,11 @@ import type { ContentIr } from '../../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../../content/map/loader.js';
 import { vehicleTitle } from '../../../../hud/details-panel/model/context.js';
 import { createGoodIconPainter } from '../../../../hud/dom/good-art.js';
-import { createKnowledgeArt } from '../../../../hud/dom/knowledge/art.js';
+import {
+  createKnowledgeArt,
+  createUnitPictures,
+  type UnitPictures,
+} from '../../../../hud/dom/knowledge/art.js';
 import { tribeEmblem } from '../../../../hud/dom/tribe-emblems.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, messages } from '../../../../i18n/index.js';
@@ -28,6 +32,8 @@ export function objectsContent(
   words: EditorMessages['objects'],
 ): ObjectsContent {
   let buildings: ReadonlyMap<number, string> | null = null;
+  let units: UnitPictures | null = null;
+  const unitPictures = (): UnitPictures => (units ??= createUnitPictures(ir));
   const naming = {
     content,
     uiString,
@@ -89,17 +95,37 @@ export function objectsContent(
       const typeId = tribeTypes.get(tribe);
       return typeId === undefined ? null : tribeEmblem(typeId, 'editor-objects__emblem');
     },
-    buildingPicture(image, slug, people, boxPx) {
-      const building = content.buildings.find((row) => row.id === slug);
-      // The building as its people draws it, else as the first people that raises it.
-      const tribe =
-        tribeTypes.get(people) ??
-        content.buildingBobs.find((row) => row.typeId === building?.typeId)?.tribeId;
-      return (
-        building !== undefined &&
-        tribe !== undefined &&
-        art.buildingThumb(image, building.typeId, boxPx, tribe)
-      );
+    ownedPicture(image, kind, slug, people, boxPx) {
+      const tribe = tribeTypes.get(people);
+      switch (kind) {
+        case 'building': {
+          const building = content.buildings.find((row) => row.id === slug);
+          // The building as its people draws it, else as the first people that raises it.
+          const raiser =
+            tribe ?? content.buildingBobs.find((row) => row.typeId === building?.typeId)?.tribeId;
+          return (
+            building !== undefined &&
+            raiser !== undefined &&
+            art.buildingThumb(image, building.typeId, boxPx, raiser)
+          );
+        }
+        case 'person': {
+          const job = content.jobs.find((row) => row.id === slug);
+          return (
+            job !== undefined && tribe !== undefined && unitPictures().person(image, job.typeId, tribe, boxPx)
+          );
+        }
+        case 'vehicle': {
+          const vehicle = content.vehicles.find((row) => row.id === slug);
+          return (
+            vehicle !== undefined &&
+            tribe !== undefined &&
+            unitPictures().vehicle(image, vehicle.typeId, tribe, boxPx)
+          );
+        }
+        case 'signpost':
+          return unitPictures().signpost(image, boxPx);
+      }
     },
   };
 }

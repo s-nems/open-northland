@@ -134,9 +134,36 @@ export class ColouredPages {
 async function servedLayer(layer: FilmLayer) {
   for (const stem of layer.stems) {
     const atlas = await servedAtlas(stem);
-    if (atlas !== null && (layer.palette === undefined || atlas.palette !== undefined)) return atlas;
+    if (atlas !== null && (layer.palette === undefined || atlas.palette !== undefined))
+      return { stem, atlas };
   }
   return null;
+}
+
+/** One bob of a film's first step, with the composed palette its sheet is coloured by where it takes one. */
+export interface StillLayer {
+  readonly stem: string;
+  readonly bob: number;
+  readonly palette?: string;
+}
+
+/** The first step of `film` as a still, body first: each layer's served stem and first bob, coloured as
+ *  the film colours it. Null where no sheet draws the body. */
+export async function filmStill(
+  film: KnowledgeFilm,
+  book: HumanPaletteBook | undefined,
+): Promise<readonly StillLayer[] | null> {
+  const served = await Promise.all(film.layers.map(servedLayer));
+  if (served[0] === null || served[0] === undefined) return null;
+  const colours = createHumanPaletteColours();
+  if (film.identity !== undefined) book?.compose(film.identity, colours);
+  return film.layers.flatMap((layer, index) => {
+    const found = served[index];
+    const bob = layer.bobs[0];
+    if (found === null || found === undefined || bob === undefined) return [];
+    const composed = layer.palette === undefined ? {} : { palette: paletteBase64(colours[layer.palette]) };
+    return [{ stem: found.stem, bob, ...composed }];
+  });
 }
 
 /** Runs `step` once per display frame while `canvas` is on screen. The observer also reports a canvas
@@ -174,8 +201,8 @@ async function loadFilm(
   const colours = createHumanPaletteColours();
   if (film.identity !== undefined) book?.compose(film.identity, colours);
   const sheets = film.layers.flatMap((layer, index) => {
-    const atlas = served[index];
-    if (atlas === null || atlas === undefined) return [];
+    const atlas = served[index]?.atlas;
+    if (atlas === undefined) return [];
     const composed = layer.palette === undefined ? {} : { palette: paletteBase64(colours[layer.palette]) };
     return [{ layer, atlas, sheet: { ...atlas, ...composed } }];
   });

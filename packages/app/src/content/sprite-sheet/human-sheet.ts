@@ -20,10 +20,15 @@ import {
 import { FISH_ATLAS, FISH_BOBS } from '../fish-gfx.js';
 import { loadGoodsIconManifest } from '../goods-gfx.js';
 import {
+  GUIDEPOST_ATLAS_BAKED,
+  GUIDEPOST_BOARD_BOBS,
+  GUIDEPOST_POST_BOB,
+  guidepostPlayerAtlas,
+} from '../guidepost-gfx.js';
+import {
   HOLY_FIRE_EFFECT_NAME,
   holyFireLookup,
   inHouseProgramLookup,
-  playerPaletteAtlasStem,
   sequencesFor,
   shadowStemsByAtlasStem,
 } from '../ir/joins.js';
@@ -70,15 +75,6 @@ const UNDRAWN_LAYER: SpriteLayer = {
   source: Texture.EMPTY.source,
   atlas: { width: 0, height: 0, frames: new Map() },
 };
-
-/** The scout's guidepost atlases: bob 0 the post, bobs 1..18 the direction board in ~20° angular steps
- *  around the post top. Each owner draws its own `ls_guidepost.player_NN` bake, baked rather than
- *  indexed+LUT so the bob's graded edge alpha survives; the `bridge01` bake is the single-colour
- *  fallback. */
-const GUIDEPOST_ATLAS_BAKED = 'ls_guidepost.bridge01';
-const guidepostPlayerAtlas = (player: number): string => playerPaletteAtlasStem('ls_guidepost', player);
-const GUIDEPOST_POST_BOB = 0;
-const GUIDEPOST_BOARD_BOBS = Array.from({ length: 18 }, (_, i) => i + 1);
 
 /**
  * Load the gathering-economy family atlases named by the resolved gathering refs. Each loads best-effort: a

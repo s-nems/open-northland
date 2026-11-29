@@ -3,7 +3,7 @@ import type { MapObjectSprite } from '@open-northland/render';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type CatalogueEntry, categoryOf, pictureOf, rarelyPlaced } from './catalogue.js';
+import { type CatalogueEntry, categoryOf, type OwnedKind, pictureOf, rarelyPlaced } from './catalogue.js';
 import { OTHER_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
 import type { PresetEntry } from './presets.js';
@@ -13,11 +13,21 @@ import type { TileLook } from './tiles.js';
 /** The corner mark of a kind the game draws with another kind's picture. */
 const ALIKE_MARK = '≈';
 
-/** The pictures of the catalogue's kinds: a landscape kind's sprite from the map's loader, and a
- *  building type's, an animal's and the swarm fish from the game's art. */
+/** Paints the game's picture of a unit a seat owns, by its kind, its type's slug and its people's slug,
+ *  into `image`, `boxPx` square; false where it has none. */
+export type OwnedPicture = (
+  image: HTMLImageElement,
+  kind: OwnedKind,
+  slug: string,
+  tribe: string,
+  boxPx: number,
+) => boolean;
+
+/** The pictures of the catalogue's kinds: a landscape kind's sprite from the map's loader, and a unit's,
+ *  an animal's and the swarm fish from the game's art. */
 export interface KindPictures {
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
-  readonly building: (image: HTMLImageElement, slug: string, tribe: string, boxPx: number) => boolean;
+  readonly owned: OwnedPicture;
   readonly animal: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
   readonly fish: (frame: HTMLElement, boxPx: number) => void;
 }
@@ -113,7 +123,7 @@ export function kindTileLook(
     },
     async paint(entry, image) {
       if (entry.thing === 'owned')
-        return entry.kind === 'building' && pictures.building(image, entry.slug, entry.tribe, THUMB_PX);
+        return pictures.owned(image, entry.kind, entry.slug, entry.tribe, THUMB_PX);
       if (entry.thing === 'herd') return pictures.animal(image, entry.species, THUMB_PX);
       if (entry.thing === 'shoal') return paintShoal(image, pictures.fish);
       const picture = pictureOf(entry);

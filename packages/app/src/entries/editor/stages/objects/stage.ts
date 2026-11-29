@@ -50,7 +50,7 @@ import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
 import { createHiddenLine } from './hidden-line.js';
-import { choiceCategory, type PlaceChoice, placePickerKinds } from './kind-picker.js';
+import { choiceCategory, type OwnedPicture, type PlaceChoice, placePickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { createNationSwitch } from './owned/nations.js';
@@ -126,9 +126,10 @@ export interface ObjectsContent {
   readonly vehicles: readonly { readonly slug: string; readonly sails: boolean }[];
   /** The game's name of a signpost. */
   readonly signpost: string;
-  /** Paint the game's picture of building type `slug` as people `tribe` raises it into `image`, `boxPx`
-   *  square; false where it has none. */
-  readonly buildingPicture: (image: HTMLImageElement, slug: string, tribe: string, boxPx: number) => boolean;
+  /** Paint the game's picture of a unit of `kind` and type `slug` as people `tribe` draws it into
+   *  `image`, `boxPx` square: a building type, a trade, a vehicle type or the signpost; false where it has
+   *  none. */
+  readonly ownedPicture: OwnedPicture;
   /** Each people's type number by its slug. */
   readonly tribeTypes: ReadonlyMap<string, number>;
   /** The emblem of people `tribe`, null for one the content cannot draw. */
@@ -360,7 +361,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       words,
       {
         sprite: content.sprite,
-        building: content.buildingPicture,
+        owned: content.ownedPicture,
         animal: content.animalPicture,
         fish: content.fishPicture,
       },

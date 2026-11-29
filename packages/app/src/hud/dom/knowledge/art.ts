@@ -1,4 +1,6 @@
+import type { VehicleGraphics } from '@open-northland/data';
 import type { AtlasManifest } from '@open-northland/render';
+import { GUIDEPOST_ATLAS_BAKED, GUIDEPOST_POST_BOB } from '../../../content/guidepost-gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import {
   animalPictureBob,
@@ -6,27 +8,33 @@ import {
   standingVehicleFrame,
   vehiclePictureRows,
 } from '../../../content/sprite-good-icons.js';
+import { humanPaletteBook } from '../../../content/sprite-sheet/human-palettes.js';
 import { diag } from '../../../diag/index.js';
+import { knowledgeFilm } from '../../knowledge/film.js';
 import { buildingPicture, type PictureLayer } from '../../knowledge/picture.js';
 import { type BuildingThumbs, THUMB_BACKING_SCALE, thumbFit } from '../building-thumb.js';
 import type { GoodIconPainter } from '../good-art.js';
 import { createStaticPictures, type StaticPicture, showPicture } from '../static-picture.js';
 import type { KnowledgeArt } from './context.js';
-import { ColouredPages, createKnowledgeMotion } from './motion.js';
+import { ColouredPages, createKnowledgeMotion, filmStill } from './motion.js';
 
-interface PlacedFrame {
-  readonly layer: PictureLayer;
+interface PlacedFrame<Layer extends PictureLayer> {
+  readonly layer: Layer;
   readonly rect: AtlasManifest['frames'][number]['rect'];
   readonly left: number;
   readonly top: number;
 }
 
 /** The frames of `layers` and their box from one anchor; null when the first, the body, draws nothing. */
-export function placeLayers(
-  layers: readonly PictureLayer[],
-  framesOf: (layer: PictureLayer) => AtlasManifest['frames'][number] | undefined,
-): { readonly frames: readonly PlacedFrame[]; readonly width: number; readonly height: number } | null {
-  const frames: PlacedFrame[] = [];
+export function placeLayers<Layer extends PictureLayer>(
+  layers: readonly Layer[],
+  framesOf: (layer: Layer) => AtlasManifest['frames'][number] | undefined,
+): {
+  readonly frames: readonly PlacedFrame<Layer>[];
+  readonly width: number;
+  readonly height: number;
+} | null {
+  const frames: PlacedFrame<Layer>[] = [];
   for (const layer of layers) {
     const frame = framesOf(layer);
     if (frame === undefined || frame.rect.width === 0) continue;
@@ -49,8 +57,12 @@ export function placeLayers(
   };
 }
 
+/** A bob of a still, its sheet coloured by a composed palette where the sheet's own would draw it wrong:
+ *  a human's body and head are indexed, and only the palette the map composes colours them. */
+type ServedLayer = PictureLayer & { readonly palette?: string };
+
 /** A picture's layers, or how to find them once the sheets they may come from are known. */
-type PictureLayers = readonly PictureLayer[] | (() => Promise<readonly PictureLayer[] | null>);
+type PictureLayers = readonly ServedLayer[] | (() => Promise<readonly ServedLayer[] | null>);
 
 /** Stills composed from the served sheets, kept as small images: a page is coloured once for its first
  *  picture and closed soon after the last, so an open tab holds pictures, not pages. */
@@ -77,24 +89,24 @@ function createServedPictures() {
     );
     if (placed === null) return null;
     const held: string[] = [];
-    const sheetOf = (atlas: AtlasManifest): Promise<CanvasImageSource | null> => {
-      const page = pages.acquire(atlas);
+    const sheetKey = (layer: ServedLayer): string => `${layer.stem}:${layer.palette ?? ''}`;
+    const sheetOf = async (layer: ServedLayer): Promise<readonly [string, CanvasImageSource | null]> => {
+      const atlas = atlases.get(layer.stem);
+      if (atlas === undefined || atlas === null) return [sheetKey(layer), null];
+      const page = pages.acquire(layer.palette === undefined ? atlas : { ...atlas, palette: layer.palette });
       held.push(page.key);
-      return page.bitmap;
+      return [sheetKey(layer), await page.bitmap];
     };
     try {
-      const sheets = new Map(
-        await Promise.all(
-          [...atlases].map(async ([stem, atlas]) => [stem, atlas && (await sheetOf(atlas))] as const),
-        ),
-      );
+      const distinct = new Map(layers.map((layer) => [sheetKey(layer), layer]));
+      const sheets = new Map(await Promise.all([...distinct.values()].map(sheetOf)));
       const fit = thumbFit(placed, size, maxScale);
       const scale = fit.dw / placed.width;
       return pictures.picture(key, size, size, (ctx) => {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         for (const { layer, rect, left, top } of placed.frames) {
-          const sheet = sheets.get(layer.stem);
+          const sheet = sheets.get(sheetKey(layer));
           if (sheet === undefined || sheet === null) continue;
           ctx.drawImage(
             sheet,
@@ -141,6 +153,17 @@ function createServedPictures() {
   };
 }
 
+/** The standing vehicle of the first of `rows` that draws one; null for no rows. */
+function standingVehicle(
+  rows: readonly VehicleGraphics[],
+): (() => Promise<readonly PictureLayer[] | null>) | null {
+  if (rows.length === 0) return null;
+  return async () => {
+    const frame = await standingVehicleFrame(rows);
+    return frame === null ? null : [{ stem: frame.stem, bob: frame.bobId, x: 0, y: 0 }];
+  };
+}
+
 /** A vehicle yard is pictured as the vehicle it builds, as `tribe` draws it: its site is one shared
  *  shape for every vehicle of a kind (both ships stand on one hull). Null for any other building. */
 function vehiclePicture(
@@ -150,11 +173,56 @@ function vehiclePicture(
 ): (() => Promise<readonly PictureLayer[] | null>) | null {
   const spawned = ir.buildings?.find((building) => building.typeId === typeId)?.vehicleType;
   if (spawned === undefined) return null;
-  const rows = vehiclePictureRows(ir, ir.vehicles ?? [], spawned, tribe);
-  if (rows.length === 0) return null;
-  return async () => {
-    const frame = await standingVehicleFrame(rows);
-    return frame === null ? null : [{ stem: frame.stem, bob: frame.bobId, x: 0, y: 0 }];
+  return standingVehicle(vehiclePictureRows(ir, ir.vehicles ?? [], spawned, tribe));
+}
+
+/** The board a signpost's picture shows, the one pointing right of the post: bob 1 points away from the
+ *  camera and the boards sweep clockwise in 20° steps. An editor design value. */
+const SIGNPOST_PICTURE_BOARD = 5;
+
+/** Stills of the units a seat owns besides its buildings, from the served sheets as the map draws them. */
+export interface UnitPictures {
+  /** A person of job `jobType` standing as people `tribe` draws it, facing the reader, its palette
+   *  composed as the map composes it in a neutral team colour. */
+  person(image: HTMLImageElement, jobType: number, tribe: number, boxPx: number): boolean;
+  /** A vehicle of `vehicleType` standing as people `tribe` draws it, else as another people does. */
+  vehicle(image: HTMLImageElement, vehicleType: number, tribe: number, boxPx: number): boolean;
+  /** A signpost, a post with one board, in the single-colour bake. */
+  signpost(image: HTMLImageElement, boxPx: number): boolean;
+}
+
+/** {@link UnitPictures} of the served IR, each composed the first time a caller asks and kept. A person
+ *  keeps the game's scale, as an animal does, so a child stands smaller than a grown man. */
+export function createUnitPictures(ir: ContentIr): UnitPictures {
+  const paint = createServedPictures();
+  const book = humanPaletteBook(ir);
+  return {
+    person(image, jobType, tribe, boxPx) {
+      const film = knowledgeFilm(ir, book, { kind: 'job', jobType, tribe, action: 'walk' });
+      if (film === null) return false;
+      // The head's bob shares the body's anchor, as the map draws them.
+      const layers = async () =>
+        (await filmStill(film, book))?.map((layer) => ({ ...layer, x: 0, y: 0 })) ?? null;
+      paint(image, `person:${jobType}:${tribe}`, layers, boxPx, THUMB_BACKING_SCALE);
+      return true;
+    },
+    vehicle(image, vehicleType, tribe, boxPx) {
+      // An empty type table keeps the type itself: a cart placed without its ox stands without it.
+      const layers = standingVehicle(vehiclePictureRows(ir, [], vehicleType, tribe));
+      if (layers === null) return false;
+      paint(image, `vehicle-unit:${vehicleType}:${tribe}`, layers, boxPx);
+      return true;
+    },
+    signpost(image, boxPx) {
+      const layers = [GUIDEPOST_POST_BOB, SIGNPOST_PICTURE_BOARD].map((bob) => ({
+        stem: GUIDEPOST_ATLAS_BAKED,
+        bob,
+        x: 0,
+        y: 0,
+      }));
+      paint(image, 'signpost', layers, boxPx, THUMB_BACKING_SCALE);
+      return true;
+    },
   };
 }
 

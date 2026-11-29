@@ -200,7 +200,7 @@ async function openedStage(
       vehicleName: () => null,
       vehicles: [],
       signpost: 'Drogowskaz',
-      buildingPicture: () => false,
+      ownedPicture: () => false,
       tribeTypes: new Map(),
       nationEmblem: () => null,
       houseLevels: () => [0],
