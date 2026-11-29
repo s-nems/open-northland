@@ -28,6 +28,12 @@ export function unitKindOfEntity(entity: SnapshotEntity): Unit['kind'] | null {
   return isSettler(entity) ? 'person' : null;
 }
 
+/** The kind of unit the world's spawn pushes off a building's walls onto a free node beside them. */
+const PUSHED_KIND = 'person';
+/** The farthest, in nodes, a pushed person is looked for from its unit. Approximation: the spawn takes
+ *  the nearest free node, which lies past the widest building's walls. */
+const PUSH_REACH_NODES = 12;
+
 const keyOf = (kind: Unit['kind'], hx: number, hy: number): string => `${kind}:${hx},${hy}`;
 
 /** How many entities of a world stand as units on each node, counted once a world. */
@@ -53,11 +59,15 @@ export function unitEntitiesAt(world: WorldSnapshot, hx: number, hy: number): nu
 
 /**
  * The documents' units as the world shows them, `units` read as they stand. The world places each unit
- * on its node, as the game's load does, so an entity is the unit of its kind on its node. The units are
- * indexed by kind and node once per list of units.
+ * on its node, as the game's load does, so an entity is the first unit of its kind on its node. A
+ * person the world's spawn pushed off a building's walls stands on another node: it is the nearest unit
+ * of its kind that no entity stands on, entities taken in id order. The units are indexed once per list
+ * of units, the pushed ones once per world.
  */
 export function createWorldUnits(units: () => readonly Unit[]): WorldUnits {
   let indexed: { readonly units: readonly Unit[]; readonly byNode: ReadonlyMap<string, Unit> } | null = null;
+  /** The unit each pushed entity of a world stands as, for the units indexed now. */
+  let pushedOf = new WeakMap<WorldSnapshot, ReadonlyMap<number, Unit>>();
   const index = (): ReadonlyMap<string, Unit> => {
     const now = units();
     if (indexed?.units !== now) {
@@ -67,17 +77,55 @@ export function createWorldUnits(units: () => readonly Unit[]): WorldUnits {
         if (!byNode.has(key)) byNode.set(key, unit);
       }
       indexed = { units: now, byNode };
+      pushedOf = new WeakMap();
     }
     return indexed.byNode;
+  };
+  const onOwnNode = (entity: SnapshotEntity): Unit | null => {
+    const kind = unitKindOfEntity(entity);
+    const position = positionOf(entity);
+    if (kind === null || position === undefined) return null;
+    const node = nodeOfPosition(position.x, position.y);
+    return index().get(keyOf(kind, node.hx, node.hy)) ?? null;
+  };
+  const pushed = (world: WorldSnapshot): ReadonlyMap<number, Unit> => {
+    // Indexing a new list of units forgets the pushed ones found for the old.
+    index();
+    const known = pushedOf.get(world);
+    if (known !== undefined) return known;
+    const met = new Set<Unit>();
+    const strays: { readonly id: number; readonly hx: number; readonly hy: number }[] = [];
+    for (const entity of world.entities) {
+      const unit = onOwnNode(entity);
+      const position = positionOf(entity);
+      if (unit !== null) met.add(unit);
+      else if (unitKindOfEntity(entity) === PUSHED_KIND && position !== undefined)
+        strays.push({ id: entity.id, ...nodeOfPosition(position.x, position.y) });
+    }
+    const left = units().filter((unit) => unit.kind === PUSHED_KIND && !met.has(unit));
+    const found = new Map<number, Unit>();
+    for (const stray of strays.sort((a, b) => a.id - b.id)) {
+      let nearest: Unit | null = null;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const unit of left) {
+        const distance = Math.hypot(unit.hx - stray.hx, unit.hy - stray.hy);
+        if (!met.has(unit) && distance <= PUSH_REACH_NODES && distance < nearestDistance) {
+          nearest = unit;
+          nearestDistance = distance;
+        }
+      }
+      if (nearest === null) continue;
+      met.add(nearest);
+      found.set(stray.id, nearest);
+    }
+    pushedOf.set(world, found);
+    return found;
   };
   return {
     unitOf(world, id) {
       const entity = entityById(world, id);
-      const kind = entity === undefined ? null : unitKindOfEntity(entity);
-      const position = entity === undefined ? undefined : positionOf(entity);
-      if (kind === null || position === undefined) return null;
-      const node = nodeOfPosition(position.x, position.y);
-      return index().get(keyOf(kind, node.hx, node.hy)) ?? null;
+      if (entity === undefined) return null;
+      return onOwnNode(entity) ?? pushed(world).get(id) ?? null;
     },
   };
 }
