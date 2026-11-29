@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { MetaDocument, RuleId, SubMapId } from '@open-northland/data/map-format';
 import { type CheckId, type Finding, type ProblemRow, scopeToShow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
@@ -11,7 +12,7 @@ import {
 } from '@open-northland/editor/model';
 import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { hasEmptyField } from '@open-northland/editor/rules';
-import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
+import { type GroundRules, NO_TINT, roughnessExceptionAt } from '@open-northland/editor/terrain';
 import type {
   Camera,
   CellBox,
@@ -55,6 +56,7 @@ import {
   GROUND_WASH_PARTNER,
   HAND_FIXED_ROWS,
   type LegendSign,
+  RINGED_WALK_ROWS,
   type ViewLayerId,
 } from '../layers/catalogue.js';
 import type { GridCell } from '../layers/cells.js';
@@ -64,6 +66,7 @@ import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import { countFixedByHand } from '../layers/picks.js';
 import { type NodeRange, visibleNodes } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
+import { countRingedHexes } from '../layers/walk.js';
 import { createLibrary, type LibraryDeps } from '../library/view.js';
 import { createOpenMapExport } from '../map-file/export.js';
 import type { WorldBox } from '../marks/hexagon.js';
@@ -89,6 +92,7 @@ import type { ContentNames } from '../stages/rules/content-names.js';
 import type { RulesMap } from '../stages/rules/map-marks.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createCellOutline } from '../stages/terrain/cell-outline.js';
+import type { GroundPlay } from '../stages/terrain/ground-play.js';
 import type { RegionClipboard } from '../stages/terrain/region/clipboard.js';
 import { createRegionOverlay } from '../stages/terrain/region/region-overlay.js';
 import { openResizeDialog } from '../stages/terrain/resize-dialog.js';
@@ -198,6 +202,8 @@ export interface EditorShellDeps {
   /** The rules the ground tools bake by, and the colour of each ground they paint. */
   readonly groundRules: GroundRules;
   readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** What the game does with each ground the rules name, which the ground tools' tips say. */
+  readonly groundPlays: ReadonlyMap<string, GroundPlay>;
   /** The pages the ground is drawn from, for „Popraw pole”'s pictures; null under a presentation pack. */
   readonly groundArt: GroundArt | null;
   /** The game's vertex colour table „Barwa” paints from, null when the content has none. */
@@ -480,6 +486,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     rules: deps.groundRules,
     swatches: deps.groundSwatches,
+    plays: deps.groundPlays,
     tintTable: deps.tintTable,
     groundArt: deps.groundArt,
     busy: () => keys.openPopover() !== undefined,
@@ -1106,6 +1113,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     starts: () => deps.world().starts,
     tints: { lane: deps.scope.terrain.lanes.tints, table: () => tintTable },
     handFixed: deps.scope.terrain.lanes,
+    roughness: deps.scope.terrain.lanes.roughness,
   });
   // „Barwy” follows the tints as a stroke paints them, once the game's table is read.
   void deps.tintTable.then((table) => {
@@ -1115,8 +1123,22 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // „Rodzaje podłoża”'s legend says whether a cell of the map is fixed by hand.
   const fixedCount = countFixedByHand(deps.scope.terrain.lanes, deps.scope.terrain.width);
   const showFixedLegend = (): void => viewBar.setLayerRows('flat', fixedCount.any() ? HAND_FIXED_ROWS : null);
+  // „Chodzenie i budowa”'s legend says whether a hex of the map walks at a pace the map sets.
+  const ringedCount = countRingedHexes(
+    deps.scope.terrain.lanes.roughness,
+    deps.scope.terrain.width * HALF_CELLS_PER_CELL,
+  );
+  const showRingedLegend = (): void =>
+    viewBar.setLayerRows('walk', ringedCount.any() ? RINGED_WALK_ROWS : null);
   const stopMarkedLanes = deps.model.listen((change) => {
-    if (change.subMap !== deps.scope.subMap || change.kind !== 'cells') return;
+    if (change.subMap !== deps.scope.subMap) return;
+    if (change.kind === 'nodes' && change.lane === 'roughness') {
+      layers.changed('roughness');
+      const before = ringedCount.any();
+      ringedCount.changed(change.box);
+      if (ringedCount.any() !== before) showRingedLegend();
+    }
+    if (change.kind !== 'cells') return;
     if (change.lane === 'tints') layers.changed('tints');
     if (change.lane !== 'picks' && change.lane !== 'shade') return;
     layers.changed('picks');
@@ -1158,6 +1180,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     lifetime.signal,
   );
   showFixedLegend();
+  showRingedLegend();
   const minimap = createEditorMinimap({
     words: shell,
     terrain: deps.terrain,
@@ -1661,7 +1684,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
       status.showHexLine(
-        node === null || hex === null ? null : hexLineText(hex, node, hexNames, words, tintAt(node)),
+        node === null || hex === null
+          ? null
+          : hexLineText(
+              hex,
+              node,
+              hexNames,
+              words,
+              tintAt(node),
+              roughnessExceptionAt(deps.scope.terrain, deps.groundRules, node.col, node.row),
+            ),
       );
     },
     groundDrawn() {

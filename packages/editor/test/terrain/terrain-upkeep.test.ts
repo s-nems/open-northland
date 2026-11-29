@@ -1,4 +1,4 @@
-import { GROUND_LAND, HALF_CELLS_PER_CELL, TRIANGLE_A_NODES, TRIANGLE_B_NODES } from '@open-northland/data';
+import { GROUND_LAND } from '@open-northland/data';
 import {
   derivedLanes,
   groundLatticeOf,
@@ -29,11 +29,11 @@ import {
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const PROTECTED = { protectHandPicked: true };
+const UNPROTECTED = { protectHandPicked: false };
 const STEP = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as const;
 const NAMES = RULES.materials.map(({ name }) => name);
 const WIDTH = 30;
 const HEIGHT = 26;
-const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
 
 /** The shade and roughness the rules give `terrain`, its exceptions left out. */
 function ruleLanes(terrain: EditorTerrain) {
@@ -84,7 +84,7 @@ function strays(lane: ArrayLike<number>, rule: ArrayLike<number>, before: ArrayL
 }
 
 describe('terrain upkeep', () => {
-  it('drops the exceptions a ground stroke turned into the rule’s value or repainted under, and no other', () => {
+  it('drops the exceptions a ground stroke turned into the rule’s value, and keeps the others under it', () => {
     const MEADOW_COST = 2;
     const BORDER_SHADE = 0;
     let cleared = 0;
@@ -118,32 +118,9 @@ describe('terrain upkeep', () => {
         before.roughness,
         NO_ROUGHNESS_EXCEPTION,
       );
-      // An exception the rule still differs from leaves only on a node of a repainted triangle.
-      const repainted = new Set<number>();
-      const touched = (lane: ArrayLike<number>, was: readonly number[], nodes: typeof TRIANGLE_A_NODES) => {
-        for (const [cell, pattern] of was.entries()) {
-          if (lane[cell] === pattern) continue;
-          const row = Math.floor(cell / WIDTH);
-          const hx = (cell % WIDTH) * HALF_CELLS_PER_CELL + (row & 1);
-          for (const [dx, dy] of nodes) {
-            const x = hx + dx;
-            const y = row * HALF_CELLS_PER_CELL + dy;
-            if (x >= 0 && x < NODE_WIDTH && y < HEIGHT * HALF_CELLS_PER_CELL)
-              repainted.add(y * NODE_WIDTH + x);
-          }
-        }
-      };
-      touched(terrain.lanes.groundA, before.a, TRIANGLE_A_NODES);
-      touched(terrain.lanes.groundB, before.b, TRIANGLE_B_NODES);
-      const owed = [...repainted]
-        .filter((node) => {
-          const held = before.roughness[node];
-          return held !== NO_ROUGHNESS_EXCEPTION && held !== rules.roughness[node];
-        })
-        .sort((one, other) => one - other);
       expect({ shade, roughness }, `seed ${seed}`).toEqual({
         shade: { redundant: [], dropped: [] },
-        roughness: { redundant: [], dropped: owed },
+        roughness: { redundant: [], dropped: [] },
       });
       cleared += before.roughness.filter((value, node) => value !== terrain.lanes.roughness[node]).length;
     }
@@ -151,29 +128,34 @@ describe('terrain upkeep', () => {
     expect(cleared).toBeGreaterThan(100);
   });
 
-  it('drops a roughness exception on the nodes of a repainted triangle and no further, and undo brings it back', () => {
+  it('drops a roughness exception under a repainted triangle only off „Chroń ręcznie poprawione pola”, and undo brings it back', () => {
     // An imported 0 on every node of a mountain map. A stamp of meadow rewrites the six triangles
     // at the vertex (12, 12), whose nodes lie within two of its node (24, 24).
-    const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'mountain all', 'mountain 01'));
-    const edit = model.editTerrain(null);
-    for (const node of terrain.lanes.roughness.keys()) edit.set('roughness', node, 0);
-    edit.finish(STEP);
-    const stroke = model.editTerrain(null);
-    const upkeep = terrainUpkeep(terrain, stroke, RULES, PROTECTED);
-    groundStroke(terrain, stroke, RULES, upkeep, { material: 'meadow green', spread: true }).paint([
-      12 * WIDTH + 12,
-    ]);
-    upkeep.settle();
-    const step = stroke.finish(STEP);
-    const nodeWidth = WIDTH * 2;
-    const freed = [...terrain.lanes.roughness].flatMap((value, node) =>
-      value === NO_ROUGHNESS_EXCEPTION ? [[node % nodeWidth, Math.floor(node / nodeWidth)]] : [],
-    );
+    const freedBy = (options: typeof PROTECTED) => {
+      const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'mountain all', 'mountain 01'));
+      const edit = model.editTerrain(null);
+      for (const node of terrain.lanes.roughness.keys()) edit.set('roughness', node, 0);
+      edit.finish(STEP);
+      const stroke = model.editTerrain(null);
+      const upkeep = terrainUpkeep(terrain, stroke, RULES, options);
+      groundStroke(terrain, stroke, RULES, upkeep, { material: 'meadow green', spread: true }).paint([
+        12 * WIDTH + 12,
+      ]);
+      upkeep.settle();
+      const step = stroke.finish(STEP);
+      const nodeWidth = WIDTH * 2;
+      const freed = [...terrain.lanes.roughness].flatMap((value, node) =>
+        value === NO_ROUGHNESS_EXCEPTION ? [[node % nodeWidth, Math.floor(node / nodeWidth)]] : [],
+      );
+      step?.revert();
+      expect([...terrain.lanes.roughness].every((value) => value === 0)).toBe(true);
+      return freed;
+    };
+    expect(freedBy(PROTECTED)).toEqual([]);
+    const freed = freedBy(UNPROTECTED);
     // The hexagon of 19 nodes around the vertex: 3, 4, 5, 4 and 3 nodes on the rows 22 to 26.
     expect(freed).toHaveLength(19);
     expect(freed.every(([hx = 0, hy = 0]) => Math.abs(hx - 24) <= 2 && Math.abs(hy - 24) <= 2)).toBe(true);
-    step?.revert();
-    expect([...terrain.lanes.roughness].every((value) => value === 0)).toBe(true);
   });
 
   it('drops the shade exceptions of every cell that reads a levelled height, two rows up and two columns east', () => {

@@ -39,6 +39,7 @@ import {
 } from '../../../view/runtime/world-bootstrap.js';
 import { loadGrowingWorldSpriteSheet, worldBodySheet } from '../../../view/runtime/world-sheet.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
+import { type GroundPlay, groundPlays } from '../stages/terrain/ground-play.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
 import { createGroundScene, type GroundScene } from './ground.js';
 import { type GroundArt, groundArt } from './ground-art.js';
@@ -74,6 +75,8 @@ export interface MapScene {
    *  presentation pack's ground. */
   readonly groundRules: GroundRules;
   readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** What the game does with each ground the rules name. */
+  readonly groundPlays: ReadonlyMap<string, GroundPlay>;
   /** The pages the ground is drawn from; null under a presentation pack's ground. */
   readonly groundArt: GroundArt | null;
   /** What the hex line names the things of a world and the ground by, but its words. */
@@ -327,6 +330,10 @@ export async function buildMapScene(
       colours,
       groundRules: rules,
       groundSwatches,
+      groundPlays: groundPlays(rules, {
+        gfxPatterns: ir.gfxPatterns ?? [],
+        trianglePatternTypes: ir.trianglePatternTypes ?? [],
+      }),
       groundArt: pack === null ? groundArt(textures) : null,
       content: naming,
       uiString,

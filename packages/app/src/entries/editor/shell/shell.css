@@ -695,6 +695,13 @@
   border-color: #14110c;
   background: #3e6f96;
 }
+/* Its ring round a hex whose walking pace the map sets, light on a dark line over the ground shade. */
+.on-hud .editor-legend__row[data-sign="rough"] .editor-legend__sign {
+  border-color: #14110c;
+  background:
+    radial-gradient(ellipse 5px 3.5px, transparent 0 60%, #fff 60% 80%, #14110c 80% 100%, transparent 100%),
+    #6a7a4a;
+}
 /* „Zajęte hexy”: the layer's pale line over a dark one, solid over a faint fill or dashed. */
 .on-hud .editor-legend__row:is([data-sign="blocks"], [data-sign="holds"]) .editor-legend__sign {
   border: 2px solid var(--editor-taken-rim);

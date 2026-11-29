@@ -31,6 +31,7 @@ import { LARGER_BARE_KEY, SMALLER_BARE_KEY } from '../../../../../src/entries/ed
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
 import type { MapPlace } from '../../../../../src/entries/editor/shell/show-on-map.js';
 import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
+import { groundPlays } from '../../../../../src/entries/editor/stages/terrain/ground-play.js';
 import {
   copiedEntry,
   createRegionClipboard,
@@ -44,7 +45,7 @@ import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const WIDTH = 12;
 const MEADOW = RULES.rankOf('meadow green');
-const MOUNTAIN = RULES.rankOf('mountain all');
+const HOUSE_GROUND = RULES.rankOf('house all');
 const WATER = RULES.rankOf('water shallow');
 const DARK = 5;
 const DARK_AGAIN = 7;
@@ -56,7 +57,7 @@ const TINT_TABLE = Array.from({ length: 256 }, (_, entry) =>
 
 /**
  * The stage open over a 12 x 12 meadow at height 20, with a pond in the cell (9, 9) and, at (10, 2),
- * rock that no tool paints, with `tool` chosen. One client px is a node, so the vertex of the cell
+ * the ground under a house, which no tool paints, with `tool` chosen. One client px is a node, so the vertex of the cell
  * (c, r) is the client point (2c + (r & 1), 2r).
  */
 /** The stages a test opened. Test files share one window, so each goes with its window listeners after
@@ -66,7 +67,7 @@ const opened: { dispose(): void }[] = [];
 async function stage(tool: ToolId = 'ground') {
   const cells = Array.from({ length: WIDTH * WIDTH }, () => MEADOW);
   cells[9 * WIDTH + 9] = WATER;
-  cells[2 * WIDTH + 10] = MOUNTAIN;
+  cells[2 * WIDTH + 10] = HOUSE_GROUND;
   const elevation = Array.from({ length: WIDTH * WIDTH }, () => 20);
   const { model, terrain } = openGround({ ...bakedGround(RULES, WIDTH, WIDTH, cells), elevation });
   const words = await loadEditorMessages('pol');
@@ -106,6 +107,10 @@ async function stage(tool: ToolId = 'ground') {
     history,
     rules: RULES,
     swatches: Promise.resolve(new Map()),
+    plays: groundPlays(RULES, {
+      gfxPatterns: GROUND_VIEW.patterns,
+      trianglePatternTypes: GROUND_VIEW.triangleTypes,
+    }),
     tintTable: Promise.resolve(TINT_TABLE),
     groundArt: null,
     busy: () => false,
@@ -129,7 +134,7 @@ async function stage(tool: ToolId = 'ground') {
       roads: (shown) => {
         seen.roads = shown;
       },
-      // The game lays no road on the rock at the cell (10, 2), as under a tree.
+      // The game lays no road at the cell (10, 2), as under a tree.
       roadBlocker: ({ col, row }) => (Math.abs(col - 20) > 1 || Math.abs(row - 4) > 1 ? null : 'plant'),
       weather: () => {},
       setMouse: (mouse) => {
@@ -371,7 +376,7 @@ describe('the Terrain stage', () => {
     expect(chosenTool()).toBe('ground');
     click(9, 9, { altKey: true });
     expect(chosenTool()).toBe('water');
-    expect(view.element.querySelector('.on-segmented [aria-pressed="true"]')?.textContent).toBe(
+    expect(view.element.querySelector('[aria-label="Rodzaj wody"] [aria-pressed="true"]')?.textContent).toBe(
       'Płytka woda',
     );
     expect(history.nextUndo).toBeNull();
@@ -380,7 +385,9 @@ describe('the Terrain stage', () => {
   it('says by the status bar that no tool paints a ground, until the next choice', async () => {
     const { click, key, seen, chosenTool } = await stage();
     click(10, 2, { altKey: true });
-    expect(seen.said).toEqual(['Podłoża „mountain all” nie maluje żadne narzędzie, więc nic nie pobrano.']);
+    expect(seen.said).toEqual([
+      'Podłoża „Ziemia pod budynkiem” nie maluje żadne narzędzie, więc nic nie pobrano.',
+    ]);
     expect(chosenTool()).toBe('ground');
     key(']');
     expect(seen.said).toEqual([]);

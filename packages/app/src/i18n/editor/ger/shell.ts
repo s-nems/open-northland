@@ -195,6 +195,7 @@ export const shell = {
     walk: 'gelb mit Strich: nur Gehen, hier kann kein Gebäude stehen',
     blocked: 'rot mit Kreuz: kein Durchkommen',
     water: 'Wasser ohne Farbe: nur Schiffe',
+    rough: 'ring: the map sets the walking pace here apart from what the ground gives',
     blocks: 'durchgezogene Linie: das Objekt versperrt den Weg (Baum, Fels, Vorkommen, Gebäude)',
     holds:
       'gestrichelte Linie: belegt das Hexfeld nur (Einheit, Wegweiser oder der Platz neben einem Gebäude oder Baum)',
@@ -214,6 +215,11 @@ export const shell = {
     water: 'Wasser, nur Schiffe',
   },
   hexLine: {
+    rough: {
+      quicker: 'quicker step than on this ground (from the map)',
+      slower: 'slower step than on this ground (from the map)',
+      set: 'step pace set in the map',
+    },
     separator: ' · ',
     owned: '{thing}, Spieler {player} ({colour})',
     beside: 'neben: {thing}',

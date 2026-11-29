@@ -446,6 +446,7 @@ function mountMapView(
     cellColours: colours?.cells ?? null,
     groundRules: scene.groundRules,
     groundSwatches: scene.groundSwatches,
+    groundPlays: scene.groundPlays,
     groundArt: scene.groundArt,
     tintTable: loadVertexPalette(),
     camera,

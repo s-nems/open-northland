@@ -1,3 +1,4 @@
+import type { RoughnessException } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
 import type { Hex } from '../../../../src/entries/editor/layers/hexes.js';
 import { type CellTint, hexLineText } from '../../../../src/entries/editor/shell/hex-line.js';
@@ -31,8 +32,13 @@ function hex(state: Hex['state'], take: Hex['take'], id: number | null, road = f
 describe('the hex line', () => {
   it('says what stands on the hex with its owner, else its ground, then what it allows', async () => {
     const words = await loadEditorMessages('pol');
-    const line = (of: Hex, at = AT, tint: CellTint = { entry: 0, colour: 0x808080 }) => {
-      const { what, state } = hexLineText(of, at, NAMES, words, tint);
+    const line = (
+      of: Hex,
+      at = AT,
+      tint: CellTint = { entry: 0, colour: 0x808080 },
+      rough: RoughnessException | null = null,
+    ) => {
+      const { what, state } = hexLineText(of, at, NAMES, words, tint, rough);
       return `${what}${state}`;
     };
     expect(line(hex('build', null, null))).toBe(' · Łąka · chodzenie i budowa');
@@ -48,6 +54,10 @@ describe('the hex line', () => {
     );
     expect(line(hex('build', null, null), AT, { entry: 37, colour: 0x404040 })).toBe(
       ' · Łąka, ciemniejsza (barwa 37) · chodzenie i budowa',
+    );
+    // A pace the map sets apart from the ground's, after what the hex allows.
+    expect(line(hex('walk', null, null), AT, { entry: 0, colour: null }, 'slower')).toBe(
+      ' · Łąka · tylko chodzenie · wolniejszy krok niż na tym podłożu (z mapy)',
     );
   });
 });

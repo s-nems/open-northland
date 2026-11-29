@@ -47,6 +47,7 @@ async function fills(side = 8) {
     swatches: Promise.resolve(new Map()),
     choices: {
       grounds: ['meadow green', 'plaster 1x1', 'mud 2x2', 'misc'],
+      play: () => '',
       recent: () => [],
       ground: () => 'meadow green',
       height: () => 50,

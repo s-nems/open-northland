@@ -350,9 +350,8 @@ function ranksIn(terrain: EditorTerrain, rules: GroundRules, box: CellBox) {
 }
 
 /**
- * Settles what `writeRegion` wrote, through `edit`, a second edit of the terrain: a roughness
- * exception resting on a triangle baked anew leaves, every exception the writes can reach stays only
- * where its rule does not give its value, and the overlays of the cells they reach take the rule's
+ * Settles what `writeRegion` wrote, through `edit`, a second edit of the terrain: every exception the
+ * writes can reach stays only where its rule does not give its value, and the overlays of the cells they reach take the rule's
  * where it answers otherwise than before: a copied triangle against where it was copied, any other
  * against the map before. A hand-picked cell keeps its overlays.
  */

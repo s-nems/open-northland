@@ -189,6 +189,7 @@ export const shell = {
     walk: '帶斜線的黃色：只能通行，不能在此建造',
     blocked: '帶叉的紅色：無法通過',
     water: '無色的水：只能行船',
+    rough: 'ring: the map sets the walking pace here apart from what the ground gives',
     blocks: '實線：物件擋住通路（樹、岩石、礦藏、建築）',
     holds: '虛線：只佔用該格（單位、路標，或建築或樹旁的空地）',
     owner: '小旗：擁有者，旗內是玩家編號',
@@ -206,6 +207,11 @@ export const shell = {
     water: '水域，只能行船',
   },
   hexLine: {
+    rough: {
+      quicker: 'quicker step than on this ground (from the map)',
+      slower: 'slower step than on this ground (from the map)',
+      set: 'step pace set in the map',
+    },
     separator: ' · ',
     owned: '{thing}，玩家 {player}（{colour}）',
     beside: '旁邊：{thing}',

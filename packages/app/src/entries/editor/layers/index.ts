@@ -51,6 +51,17 @@ const GROUND_PARTS: readonly LayerPart[] = ['flat', 'picks', 'wash', 'numbers', 
 const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners', 'starts'];
 const TINT_PARTS: readonly LayerPart[] = ['tints'];
 const PICKS_PARTS: readonly LayerPart[] = ['picks'];
+const ROUGHNESS_PARTS: readonly LayerPart[] = ['marks'];
+
+/** The parts that draw each thing a change can be told of. */
+const PARTS_CHANGED = {
+  ground: GROUND_PARTS,
+  world: WORLD_PARTS,
+  tints: TINT_PARTS,
+  picks: PICKS_PARTS,
+  roughness: ROUGHNESS_PARTS,
+} as const satisfies Readonly<Record<string, readonly LayerPart[]>>;
+type LayerChange = keyof typeof PARTS_CHANGED;
 
 /** The flat layer lies under the other layers of the ground. */
 const FLAT_CHILD_INDEX = 0;
@@ -138,6 +149,8 @@ export interface ViewLayersDeps {
   readonly starts: () => readonly WorldStart[];
   /** The lanes the model edits that say which cells were fixed by hand. */
   readonly handFixed: HandFixedLanes;
+  /** The roughness exceptions, the lane the model edits, which „Chodzenie i budowa” rings. */
+  readonly roughness: Uint8Array;
 }
 
 /**
@@ -158,9 +171,10 @@ export interface ViewLayers {
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
   hover(hex: Tile | null): void;
-  /** The ground, the world, the tints or the cells fixed by hand changed: the layers that draw it are
-   *  drawn again where the view shows them. The ground's layers take their flat colours anew. */
-  changed(what: 'ground' | 'world' | 'tints' | 'picks'): void;
+  /** The ground, the world, the tints, the cells fixed by hand or the roughness exceptions changed: the
+   *  layers that draw it are drawn again where the view shows them. The ground's layers take their flat
+   *  colours anew. */
+  changed(what: LayerChange): void;
   /** An edit of the ground in `box` ended: whether the ends of the „Wysokości” wash moved, which draws
    *  its wash again. */
   groundSettled(box: CellBox): boolean;
@@ -181,6 +195,7 @@ export function createViewLayers({
   tints,
   starts,
   handFixed,
+  roughness,
 }: ViewLayersDeps): ViewLayers {
   const nodes: NodeGrid = nodeBounds(terrain);
   const cells: CellGrid = {
@@ -193,7 +208,7 @@ export function createViewLayers({
   let flat = createFlatLayer(cells, flatFrom);
   const heights = createHeightsLayer(cells, elevation, terrain);
   const grid = new Graphics();
-  const walk = createWalkLayer(cells, elevation, hexes);
+  const walk = createWalkLayer(cells, elevation, hexes, roughness);
   const occupied = createOccupiedLayer(cells, hexes);
   const hovered = createHoverOutline(cells);
   const surroundings = createSurroundingsLayer((hx, hy) => nodeCentre(hx, hy, cells), {
@@ -338,15 +353,7 @@ export function createViewLayers({
         flat = createFlatLayer(cells, colours);
         root.addChildAt(flat.container, FLAT_CHILD_INDEX);
       }
-      const parts =
-        what === 'ground'
-          ? GROUND_PARTS
-          : what === 'world'
-            ? WORLD_PARTS
-            : what === 'tints'
-              ? TINT_PARTS
-              : PICKS_PARTS;
-      for (const part of parts) drawn.delete(part);
+      for (const part of PARTS_CHANGED[what]) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
     },
     groundSettled(box) {

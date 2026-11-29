@@ -17,6 +17,8 @@ import { createGroundPalette } from '../palette.js';
 export interface FillChoices {
   /** The grounds the palette offers, in its order. */
   readonly grounds: readonly string[];
+  /** What the game does with a ground, in words. */
+  readonly play: (ground: string) => string;
   /** The grounds painted with last, which the palette lists first. */
   readonly recent: () => readonly string[];
   readonly ground: () => string;
@@ -67,6 +69,7 @@ export function groundForm(
       palette.show(to, choices.recent());
       settled();
     },
+    play: choices.play,
     waterTool: null,
     // Esc in the empty search leaves it for the dialog, whose next Esc closes it.
     leave: () => shownIn?.window.focus(),

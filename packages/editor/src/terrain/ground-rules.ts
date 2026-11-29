@@ -14,7 +14,8 @@ export type GroundTool = 'ground' | 'water';
 export interface GroundMaterial {
   /** The `GfxPattern` edit group that names the material. */
   readonly name: string;
-  /** Null for a material no tool paints: one without a full set of block patterns, other than void. */
+  /** Null for a material no tool paints: one of no listed ground kind (`GROUND_KINDS`) and without a
+   *  full set of block patterns, such as the ground the game lays under a house or a road itself. */
   readonly tool: GroundTool | null;
 }
 
@@ -58,9 +59,10 @@ export function groundRules(view: GroundView, records: readonly TransitionRecord
   );
   const toolOf = (rank: number): GroundTool | null => {
     if (rank === voidRank) return 'ground';
-    const tile = tiles[rank];
-    if (tile === undefined || tile.names.length === 1) return null;
-    return grounds.groundOf(tile.names[0] ?? '').kind === GROUND_WATER ? 'water' : 'ground';
+    const first = tiles[rank]?.names[0];
+    if (first === undefined) return null;
+    if (tiles[rank]?.names.length === 1 && table.kindOf(first) === undefined) return null;
+    return grounds.groundOf(first).kind === GROUND_WATER ? 'water' : 'ground';
   };
   const rankOfName = new Map(table.names.map((name, rank) => [name, rank]));
   const waters = new Set(

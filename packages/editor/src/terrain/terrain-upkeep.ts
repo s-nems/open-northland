@@ -27,25 +27,25 @@ import { VERTEX_NEIGHBOURS, vertexNeighbour } from './triangles.js';
 /** How one terrain edit treats the cells an author corrected by hand. */
 export interface UpkeepOptions {
   /**
-   * „Chroń ręcznie poprawione pola”: on, a cell in `picks` keeps its transitions and a `shade`
-   * exception its value under the brush. Off, a cell the brush covers and each of its six neighbours
-   * leaves `picks`, takes the transition rule's overlays and drops its `shade` exception.
+   * „Chroń ręcznie poprawione pola”: on, a cell in `picks` keeps its transitions, a `shade` exception
+   * and a `roughness` exception their values under the brush, the latter also where the ground under
+   * its node changes. Off, a cell the brush covers and each of its six neighbours leaves `picks`, takes
+   * the transition rule's overlays and drops its `shade` exception, and a `roughness` exception on a
+   * node of a triangle whose pattern changed leaves the lane.
    */
   readonly protectHandPicked: boolean;
 }
 
 /**
  * Keeps what follows from the ground and the heights of one terrain edit (MAP-FORMAT.md "Terrain
- * document", "Canonical form"). Transition overlays follow the ground around them. A roughness
- * exception on a node of a triangle whose pattern the edit changed leaves the lane: it rested on that
- * ground. Every other exception holds its value through the edit and leaves the lane only where the
- * edit made its rule give that very value.
+ * document", "Canonical form"). Transition overlays follow the ground around them. An exception
+ * holds its value through the edit and leaves the lane where the edit made its rule give that very
+ * value, or where {@link UpkeepOptions} gives it up.
  */
 export interface TerrainUpkeep {
   /** The brush covered the vertices of the cells `cells`, whatever it changed there. */
   covered(cells: ArrayLike<number>): void;
-  /** The pattern of triangle `a` or `b` of the cell `(column, row)` changed; a cell off the map is one a
-   *  resize cut off, whose triangle the nodes on the map's edge lost. */
+  /** The pattern of triangle `a` or `b` of the cell `(column, row)` changed. */
   patternChanged(column: number, row: number, triangle: 'a' | 'b'): void;
   /** The ground patterns of cells inside `box` changed, each already told to `patternChanged`. */
   groundChanged(box: CellBox): void;
@@ -178,6 +178,7 @@ export function terrainUpkeep(
       }
     },
     patternChanged(column, row, triangle) {
+      if (protectHandPicked) return;
       const hx = column * HALF_CELLS_PER_CELL + (row & 1);
       const hy = row * HALF_CELLS_PER_CELL;
       for (const [dx, dy] of triangle === 'a' ? TRIANGLE_A_NODES : TRIANGLE_B_NODES) {

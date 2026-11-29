@@ -193,6 +193,7 @@ export const shell = {
     walk: 'жёлтый с чертой: только проход, здание здесь не встанет',
     blocked: 'красный с крестиком: непроходимо',
     water: 'вода без цвета: только корабли',
+    rough: 'ring: the map sets the walking pace here apart from what the ground gives',
     blocks: 'сплошная линия: объект преграждает путь (дерево, скала, залежь, здание)',
     holds: 'пунктир: только занимает гекс (юнит, знак или место рядом со зданием или деревом)',
     owner: 'флажок: владелец, внутри номер игрока',
@@ -210,6 +211,11 @@ export const shell = {
     water: 'вода, только корабли',
   },
   hexLine: {
+    rough: {
+      quicker: 'quicker step than on this ground (from the map)',
+      slower: 'slower step than on this ground (from the map)',
+      set: 'step pace set in the map',
+    },
     separator: ' · ',
     owned: '{thing}, игрок {player} ({colour})',
     beside: 'рядом: {thing}',

@@ -72,6 +72,9 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
 /** „Rodzaje podłoża”'s rows once a cell of the map was fixed by hand, in place of its own. */
 export const HAND_FIXED_ROWS: readonly LegendSign[] = ['picked'];
 
+/** „Chodzenie i budowa”'s rows once a hex of the map holds a roughness exception, in place of its own. */
+export const RINGED_WALK_ROWS: readonly LegendSign[] = [...LEGEND_ROWS.walk, 'rough'];
+
 /** A colour as `0xRRGGBB` with its opacity. */
 export interface Wash {
   readonly colour: number;

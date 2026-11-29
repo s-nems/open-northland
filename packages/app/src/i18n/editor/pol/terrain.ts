@@ -28,6 +28,11 @@ export const terrain = {
     misc: 'Pustka',
     'water shallow': 'Płytka woda',
     'water 2x2': 'Głęboka woda',
+    'mountain all': 'Ciemna skała',
+    sand: 'Złoty piasek',
+    'water all': 'Ciemna woda',
+    'water bright': 'Jasna woda',
+    'house all': 'Ziemia pod budynkiem',
   },
   toolGrid: 'Narzędzia terenu',
   groups: {
@@ -118,9 +123,26 @@ export const terrain = {
       void: 'Pustka',
       other: 'Inne',
     },
-    swatchTip: '{ground} ({material})',
+    swatchTip: '{ground} ({material}). {play}.',
     noMatch: 'Żadne podłoże nie pasuje do „{query}”.',
     waterTool: 'Wodę maluje narzędzie „Woda”.',
+  },
+  play: {
+    use: {
+      build: 'W grze: chodzenie i budowa',
+      walk: 'W grze: tylko chodzenie, budynek tu nie stanie',
+      blocked: 'W grze: nie do przejścia',
+      water: 'W grze: woda, pływają po niej statki',
+      void: 'W grze: pustka, nikt tu nie wejdzie ani nie wpłynie',
+    },
+    plants: 'rosną rośliny i można siać',
+    pace: {
+      quicker: 'chodzi się szybciej niż zwykle',
+      usual: 'chodzi się zwykłym krokiem',
+      slower: 'chodzi się wolniej niż zwykle',
+      slowest: 'chodzi się dużo wolniej niż zwykle',
+    },
+    joint: ', ',
   },
   waterKind: 'Rodzaj wody',
   strength: 'Siła',
@@ -144,7 +166,7 @@ export const terrain = {
   square: 'Kwadrat',
   protect: 'Chroń ręcznie poprawione pola',
   protectTip:
-    'Pędzel omija pola poprawione ręcznie: zostawia ich styki podłoży i cień. Na mapach z gry włączone od początku',
+    'Pędzel omija pola poprawione ręcznie: zostawia ich styki podłoży i cień, a hexom z kółkiem w widoku „Chodzenie i budowa” szybkość chodzenia zapisaną w mapie. Na mapach z gry włączone od początku',
   mouse: {
     pickGround: 'pobiera podłoże',
     pickHeight: 'pobiera wysokość',
@@ -447,7 +469,8 @@ export const terrain = {
       'Duży obszar zmienia się po kawałku, żeby edytor nie stanął. „Anuluj” zostawia mapę taką jak przed zmianą.',
     cancelled: 'Anulowano: mapa jest taka jak przed zmianą.',
     failed: 'Wypełnianie przerwał błąd: mapa jest taka jak przed nim.',
-    protectTip: 'Wypełnienie omija pola poprawione ręcznie: zostawia ich styki podłoży i cień',
+    protectTip:
+      'Wypełnienie omija pola poprawione ręcznie: zostawia ich styki podłoży i cień, a hexom z kółkiem w widoku „Chodzenie i budowa” szybkość chodzenia zapisaną w mapie',
     stranded: {
       one: 'Na polach, które się zmienią, stoi {count} jednostka, która nie stanie na tym podłożu: zostanie na miejscu.',
       few: 'Na polach, które się zmienią, stoją {count} jednostki, które nie staną na tym podłożu: zostaną na miejscu.',

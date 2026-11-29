@@ -279,10 +279,12 @@ interface TerrainDocument {
   kind and void (`misc`) lowest ([MAP-GROUND.md](MAP-GROUND.md) "Priority" holds the list and what
   it rests on). A material of a kind the list leaves out (`road all`, `house all`)
   ranks with `plaster` and `lava`, and materials of one rank keep the order their first patterns have
-  in the content. The editor's „Podłoże” palette offers 22 of the 30: the 21 land
-  materials and void (`misc`); „Woda” writes `water shallow` and `water 2x2`. The six others
-  (`mountain all`, `sand`, `water all`, `water bright`, `road all`, `house all`) are valid in a
-  document and kept on import and on save, and no editor tool writes them. The game never reads the materials lane; an unknown name only warns and
+  in the content. The editor's „Podłoże” palette offers 24 of the 30: the 23 land
+  materials and void (`misc`); „Woda” writes `water shallow`, `water 2x2`, `water bright` and
+  `water all`. A material of one pattern paints that pattern on every triangle, as the shipped maps
+  hold it. The two others, `road all` and `house all`, are the ground the game lays itself under a
+  road and a house: no listed kind and no block set, so no editor tool writes them, and they are
+  valid in a document and kept on import and on save. The game never reads the materials lane; an unknown name only warns and
   the editor infers the material again from the patterns. Two editor rules complete the triangle
   rule: a corner that lies off the map does not count, so a triangle at the map's edge follows its
   corners on the map; and a material name the content lacks ranks as void, the lowest.
@@ -299,10 +301,12 @@ interface TerrainDocument {
   changed, and a transition only where the transition rule's answer before the stroke and after it
   differs. The answer is a triangle's, both layers together: where either layer's kind or corners
   differ, the stroke rewrites both layers of the triangle. Imported values the rules do not reproduce stay until a stroke changes what they rest on.
-  A `roughness` exception rests on the triangles that touch its node: a stroke that rewrites the
-  pattern of one of them drops the exception, and the node takes the rule's value. Any other
-  `roughness` exception keeps its value and leaves the lane only where the stroke made the rule give
-  that value ("Canonical form"). Recomputed ground shows no seam against imported ground
+  A `roughness` exception behaves as a `shade` exception: with the switch on, it keeps its value under
+  a stroke, also where the stroke rewrites the triangles that touch its node, and leaves the lane only
+  where the stroke made the rule give that value ("Canonical form"); with it off, a stroke that
+  rewrites the pattern of a triangle touching its node drops it, and the node takes the rule's value.
+  A resize, a road and a paste around the pasted nodes keep it as the switch on does; a paste writes
+  the copied nodes' own exceptions. Recomputed ground shows no seam against imported ground
   ([MAP-GROUND.md](MAP-GROUND.md) "What recomputing looked like").
 - "Popraw pole" writes one cell's `transitions` values: its 12 variants are the six corner masks
   (`pair` 0..5) of the two records the transition rule offers for the cell's ground kinds, applied to

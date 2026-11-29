@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   type MapModel,
   movedTerrain,
-  NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
   type ResizeFrame,
   type ResizeRequest,
@@ -62,7 +61,7 @@ describe('settled resized ground', () => {
     }
   });
 
-  it('drops a roughness exception whose node lost a triangle and a shade exception the edge now gives', () => {
+  it('keeps a roughness exception whose node lost a triangle and drops a shade exception the edge now gives', () => {
     const { model } = ruledMap(RULES);
     const nodeWidth = SIZE.width * HALF_CELLS_PER_CELL;
     const edit = model.editTerrain(null);
@@ -77,7 +76,7 @@ describe('settled resized ground', () => {
     settle(model, { width: 60, height: 62, anchor: 'w' });
     const { lanes } = model.main.terrain;
     const newWidth = 60 * HALF_CELLS_PER_CELL;
-    expect(lanes.roughness[5 * newWidth + 119]).toBe(NO_ROUGHNESS_EXCEPTION);
+    expect(lanes.roughness[5 * newWidth + 119]).toBe(9);
     expect(lanes.roughness[30 * newWidth + 60]).toBe(9);
     expect(lanes.shade[31 * 60 + 59]).toBe(NO_SHADE_EXCEPTION);
     expect(lanes.shade[30 * 60 + 30]).toBe(0);

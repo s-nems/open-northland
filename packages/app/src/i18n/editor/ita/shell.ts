@@ -194,6 +194,7 @@ export const shell = {
     walk: 'giallo con una barra: solo passaggio, qui non può sorgere un edificio',
     blocked: 'rosso con una croce: non si passa',
     water: 'acqua senza colore: solo navi',
+    rough: 'ring: the map sets the walking pace here apart from what the ground gives',
     blocks: "linea continua: l'oggetto sbarra il passaggio (albero, roccia, giacimento, edificio)",
     holds:
       "linea tratteggiata: occupa soltanto l'esagono (unità, cartello indicatore o spazio accanto a un edificio o a un albero)",
@@ -215,6 +216,11 @@ export const shell = {
     water: 'acqua, solo navi',
   },
   hexLine: {
+    rough: {
+      quicker: 'quicker step than on this ground (from the map)',
+      slower: 'slower step than on this ground (from the map)',
+      set: 'step pace set in the map',
+    },
     separator: ' · ',
     owned: '{thing}, giocatore {player} ({colour})',
     beside: 'accanto a: {thing}',

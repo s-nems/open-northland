@@ -31,9 +31,8 @@ type Side = 'west' | 'east' | 'north' | 'south';
  * one it had on the map before takes its new material's pattern, as a stroke bakes it, and every
  * triangle of a new cell does. The overlays of the cells along a moved side take the rule's answer where
  * it answers otherwise than it did on the map before, whose edge and frame lay elsewhere, and every new
- * cell takes it; a hand-picked cell keeps them. Each triangle the edge took from the nodes along it is
- * told to the upkeep, so a roughness exception that rested on it leaves, and the shade and roughness
- * exceptions near the edge leave where their rules came to give their values.
+ * cell takes it; a hand-picked cell keeps them. The shade and roughness exceptions near the edge leave
+ * where their rules came to give their values.
  */
 export function settleResizedGround(
   before: EditorTerrain,
@@ -87,10 +86,6 @@ export function settleResizedGround(
     upkeep.groundChanged(band);
     upkeep.elevationChanged(band);
   }
-  tellCutTriangles(before, frame, (column, row) => {
-    upkeep.patternChanged(column, row, 'a');
-    upkeep.patternChanged(column, row, 'b');
-  });
   for (const strip of strips)
     overlays.rewriteFrom(strip, ruledBefore(before, strip, frame, rules.transitions));
   upkeep.settle();
@@ -151,33 +146,6 @@ function bandOf(side: Side, overlap: ReturnType<typeof overlapOf>, frame: Resize
       const { from, to } = around(overlap.maxRow, lastRow);
       return { ...whole, minRow: from, maxRow: to };
     }
-  }
-}
-
-/**
- * Calls `cut` with each cell of `before` the frame cuts off whose triangles touch a node the new map
- * keeps, in the new map's columns and rows: the ring of cells just past a side that lost cells, one
- * cell wide, since no triangle reaches a node further than one cell from its own.
- */
-function tellCutTriangles(
-  before: EditorTerrain,
-  frame: ResizeFrame,
-  cut: (column: number, row: number) => void,
-): void {
-  const held = (column: number, row: number): boolean => {
-    const [x, y] = [column - frame.west, row - frame.north];
-    return x >= 0 && y >= 0 && x < before.width && y < before.height;
-  };
-  const visit = (column: number, row: number): void => {
-    if (held(column, row)) cut(column, row);
-  };
-  for (let column = -1; column <= frame.width; column++) {
-    visit(column, -1);
-    visit(column, frame.height);
-  }
-  for (let row = 0; row < frame.height; row++) {
-    visit(-1, row);
-    visit(frame.width, row);
   }
 }
 

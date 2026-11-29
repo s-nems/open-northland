@@ -1,3 +1,5 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { NO_ROUGHNESS_EXCEPTION } from '@open-northland/editor/model';
 import type { ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { AMOUNTS_FROM_ZOOM } from '../../../../src/entries/editor/layers/catalogue.js';
@@ -27,6 +29,7 @@ function layers() {
     tints: { lane: new Uint8Array(CELLS * CELLS), table: () => null },
     starts: () => [],
     handFixed: { picks: new Uint8Array(CELLS * CELLS), shade: new Uint16Array(CELLS * CELLS).fill(0xffff) },
+    roughness: new Uint8Array((CELLS * HALF_CELLS_PER_CELL) ** 2).fill(NO_ROUGHNESS_EXCEPTION),
   });
   return { view, asked };
 }

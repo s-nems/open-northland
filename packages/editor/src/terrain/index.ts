@@ -60,6 +60,7 @@ export {
   type ResizeStrays,
 } from './resize/plan.js';
 export { beginRoadStroke, ROAD_WIDTH, type RoadMode, type RoadStroke, roadFootprint } from './road-stroke.js';
+export { type RoughnessException, roughnessExceptionAt } from './roughness-exception.js';
 export {
   shadeReachOfElevation,
   shadeReachOfGround,

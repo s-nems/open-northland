@@ -50,6 +50,6 @@ describe('blank map', () => {
 
   it('refuses a side outside the editor’s and a ground no tool paints', () => {
     expect(() => blankMap({ width: 1001, height: 60 }, 'mud 2x2', RULES, maker)).toThrow(RangeError);
-    expect(() => blankMap({ width: 60, height: 60 }, 'mountain all', RULES, maker)).toThrow(RangeError);
+    expect(() => blankMap({ width: 60, height: 60 }, 'house all', RULES, maker)).toThrow(RangeError);
   });
 });

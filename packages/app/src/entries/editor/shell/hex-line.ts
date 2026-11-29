@@ -1,4 +1,4 @@
-import { NO_TINT } from '@open-northland/editor/terrain';
+import { NO_TINT, type RoughnessException } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
@@ -22,8 +22,9 @@ export interface HexLine {
 /**
  * The hex line after „Pozycja”: what stands on the hex, or else its ground, and
  * the tint of its cell where it has one, named as the palette names it once the table is read, then what
- * the hex allows in the legend's words, each after the separator. A thing with an owner names it; a hex
- * a thing keeps free lies beside it.
+ * the hex allows in the legend's words and, where the map sets its walking pace apart from its ground's,
+ * which way, each after the separator. A thing with an owner names it; a hex a thing keeps free lies
+ * beside it.
  */
 export function hexLineText(
   hex: Hex,
@@ -31,6 +32,7 @@ export function hexLineText(
   names: HexNames,
   words: EditorMessages,
   tint: CellTint,
+  rough: RoughnessException | null,
 ): HexLine {
   const { shell } = words;
   const { separator } = shell.hexLine;
@@ -45,7 +47,7 @@ export function hexLineText(
   const what = [named, tinted].filter((part) => part !== null).join(shell.hexLine.joint);
   return {
     what: what === '' ? '' : `${separator}${what}`,
-    state: `${separator}${shell.hexStates[hex.state]}`,
+    state: `${separator}${shell.hexStates[hex.state]}${rough === null ? '' : `${separator}${shell.hexLine.rough[rough]}`}`,
   };
 }
 

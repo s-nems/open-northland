@@ -194,6 +194,7 @@ export const shell = {
     walk: 'żółty z kreską: tylko chodzenie, budynek tu nie stanie',
     blocked: 'czerwony z krzyżykiem: nie do przejścia',
     water: 'woda bez koloru: tylko statki',
+    rough: 'kółko: mapa ustala tu szybkość chodzenia inaczej, niż wynika z podłoża',
     blocks: 'ciągła linia: obiekt blokuje przejście (drzewo, skała, złoże, budynek)',
     holds:
       'przerywana linia: tylko zajmuje hex (jednostka, drogowskaz albo miejsce przy budynku lub drzewie)',
@@ -212,6 +213,11 @@ export const shell = {
     water: 'woda, tylko statki',
   },
   hexLine: {
+    rough: {
+      quicker: 'szybszy krok niż na tym podłożu (z mapy)',
+      slower: 'wolniejszy krok niż na tym podłożu (z mapy)',
+      set: 'szybkość kroku zapisana w mapie',
+    },
     separator: ' · ',
     owned: '{thing}, gracz {player} ({colour})',
     beside: 'przy: {thing}',

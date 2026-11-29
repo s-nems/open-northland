@@ -26,6 +26,11 @@ export const terrain = {
     misc: 'Void',
     'water shallow': 'Shallow water',
     'water 2x2': 'Deep water',
+    'mountain all': 'Dark rock',
+    sand: 'Golden sand',
+    'water all': 'Dark water',
+    'water bright': 'Bright water',
+    'house all': 'Ground under a building',
   },
   toolGrid: 'Terrain tools',
   groups: {
@@ -116,9 +121,26 @@ export const terrain = {
       void: 'Void',
       other: 'Other',
     },
-    swatchTip: '{ground} ({material})',
+    swatchTip: '{ground} ({material}). {play}.',
     noMatch: 'No ground matches "{query}".',
     waterTool: 'Water is painted with the "Water" tool.',
+  },
+  play: {
+    use: {
+      build: 'In the game: walking and building',
+      walk: 'In the game: walking only, no building stands here',
+      blocked: 'In the game: no way through',
+      water: 'In the game: water, ships sail on it',
+      void: 'In the game: void, nobody walks or sails here',
+    },
+    plants: 'plants grow and can be sown',
+    pace: {
+      quicker: 'walking is quicker than usual',
+      usual: 'walking at the usual pace',
+      slower: 'walking is slower than usual',
+      slowest: 'walking is much slower than usual',
+    },
+    joint: ', ',
   },
   waterKind: 'Kind of water',
   strength: 'Strength',
@@ -142,7 +164,7 @@ export const terrain = {
   square: 'Square',
   protect: 'Protect hand-fixed cells',
   protectTip:
-    'The brush leaves the cells fixed by hand: it keeps their ground transitions and their shade. On from the start on maps from the game',
+    'The brush leaves the cells fixed by hand: it keeps their ground transitions and their shade, and on the hexes ringed in the "Walking and building" view the walking pace the map sets. On from the start on maps from the game',
   mouse: {
     pickGround: 'picks the ground',
     pickHeight: 'picks the height',
@@ -445,7 +467,8 @@ export const terrain = {
       'A large area changes piece by piece so the editor does not stall. "Cancel" leaves the map as it was.',
     cancelled: 'Cancelled: the map is as it was.',
     failed: 'An error stopped the fill: the map is as it was.',
-    protectTip: 'The fill passes over hand-fixed cells: it keeps their ground edges and shade',
+    protectTip:
+      'The fill passes over hand-fixed cells: it keeps their ground edges and shade, and on the hexes ringed in the "Walking and building" view the walking pace the map sets',
     stranded: {
       one: '{count} unit stands on cells that change and cannot stand on this ground: it stays where it is.',
       few: '{count} units stand on cells that change and cannot stand on this ground: they stay where they are.',

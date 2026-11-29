@@ -43,6 +43,7 @@ import type { GroundSwatch } from '../../view/ground-swatches.js';
 import type { CellOutlineView } from './cell-outline.js';
 import { createCellPictures } from './cell-picture.js';
 import { createFixTool } from './fix-tool.js';
+import { type GroundPlay, groundPlayText } from './ground-play.js';
 import {
   brushOf,
   brushToolOf,
@@ -72,6 +73,7 @@ import {
   TOOL_PICKS,
   type ToolId,
 } from './tools.js';
+import { createWaterKinds, orderedWaters } from './water-kinds.js';
 import type { WeatherOutlineView } from './weather-outline.js';
 import { createWeatherTool } from './weather-tool.js';
 import './terrain.css';
@@ -128,6 +130,8 @@ export interface TerrainStageDeps {
   readonly rules: GroundRules;
   /** Each ground's colour, as the map's pages give it. */
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** What the game does with each ground, which a swatch's tip says. */
+  readonly plays: ReadonlyMap<string, GroundPlay>;
   /** The game's vertex colour table, null when the content has none. */
   readonly tintTable: Promise<readonly number[] | null>;
   /** The pages the map's ground is drawn from, which „Popraw pole” pictures its variants with; null
@@ -187,10 +191,14 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const words = deps.words.terrain;
   const { terrain } = scope;
   const lifetime = new AbortController();
-  const waters = materialsOf(rules, 'water');
+  const waters = orderedWaters(materialsOf(rules, 'water'));
+  const playOf = (ground: string): string => {
+    const play = deps.plays.get(ground);
+    return play === undefined ? '' : groundPlayText(words.play, play);
+  };
 
   const grounds = groupedGrounds(materialsOf(rules, 'ground')).flatMap((group) => group.materials);
-  let options: TerrainOptions = openingOptions(rules, grounds[0] ?? '');
+  let options: TerrainOptions = openingOptions(grounds[0] ?? '', waters[0] ?? '');
   let recent: readonly string[] = [];
   let recentTints: readonly number[] = [];
   let tintTable: readonly number[] | null = null;
@@ -231,6 +239,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   };
   const palette = createGroundPalette(words, grounds, {
     pick: (ground) => choose({ ground }),
+    play: playOf,
     // A search for water finds its tool.
     waterTool: waters.length === 0 ? null : { names: waters, open: () => choose({ tool: 'water' }) },
     leave: () => tools.focus(options.tool),
@@ -248,6 +257,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   };
   void Promise.all([deps.swatches, deps.tintTable]).then(([swatches, table]) => {
     palette.setSwatches(swatches);
+    waterKind.setSwatches(swatches);
     swatchesOf = swatches;
     tintTable = table;
     tints.setTable(table);
@@ -268,13 +278,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     return terrain.names.materials[most] ?? '';
   }
 
-  const waterKind = createSegmented(waters, words.waterKind, (water) => choose({ water }));
-  const syncWaterKeys = walkStripWithArrows(waterKind.element);
-  const waterRow = row(words.waterKind, waterKind.element);
-  waterRow.classList.add('editor-terrain__row--wide');
-  const waterLabels = Object.fromEntries(
-    waters.map((water) => [water, { label: groundName(words, water) }] as const),
-  );
+  const waterKind = createWaterKinds(words, waters, playOf, (water) => choose({ water }));
 
   const roadMode = createSegmented(['lay', 'remove'] as const, words.road.mode, (road) => choose({ road }));
   const syncRoadKeys = walkStripWithArrows(roadMode.element);
@@ -423,6 +427,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     swatches: deps.swatches,
     choices: {
       grounds,
+      play: playOf,
       recent: () => recent,
       ground: () => options.ground,
       height: () => options.height,
@@ -455,7 +460,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const sections: readonly { readonly node: HTMLElement; readonly tools: readonly ToolId[] }[] = [
     { node: pointerNote, tools: ['pointer'] },
     { node: palette.element, tools: ['ground'] },
-    { node: waterRow, tools: ['water'] },
+    { node: waterKind.element, tools: ['water'] },
     { node: tints.element, tools: ['tint'] },
     { node: landOnlyRow, tools: ['tint'] },
     { node: roadBox, tools: ['road'] },
@@ -586,8 +591,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     }
     palette.show(options.ground, recent);
     tints.show(options.tint, recentTints);
-    waterKind.update(waterLabels, options.water);
-    syncWaterKeys();
+    waterKind.show(options.water);
     roadMode.update({ lay: { label: words.road.lay }, remove: { label: words.road.remove } }, options.road);
     syncRoadKeys();
     lift.update({ raise: { label: words.lift.raise }, lower: { label: words.lift.lower } }, options.lift);

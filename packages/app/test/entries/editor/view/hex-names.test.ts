@@ -121,10 +121,10 @@ describe('the hex names', () => {
     expect(names.ownerColour(OFF_ROSTER)).toBe('cyjan');
   });
 
-  it("names the ground by the editor's word, and a material no tool paints by its own name", async () => {
+  it("names the ground by the editor's word", async () => {
     const { names } = await editorNames();
     expect(names.ground(0, 0)).toBe('Łąka');
-    expect(names.ground(3, 1)).toBe('water all');
+    expect(names.ground(3, 1)).toBe('Ciemna woda');
   });
 
   it('names a unit of the documents by the names it has in the world', async () => {

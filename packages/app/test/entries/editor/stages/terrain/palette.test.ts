@@ -17,6 +17,7 @@ async function palette() {
   const left: string[] = [];
   const view = createGroundPalette(words, GROUNDS, {
     pick: (ground) => picked.push(ground),
+    play: (ground) => (ground === 'meadow green' ? 'W grze: chodzenie i budowa' : ''),
     waterTool: { names: ['water shallow'], open: () => left.push('water') },
     leave: () => left.push('tools'),
   });
@@ -54,11 +55,11 @@ describe('the ground palette', () => {
     expect(withRecent(six, 'g')).toHaveLength(RECENT_GROUNDS);
   });
 
-  it("names a ground in the editor's words, with the material in its tooltip", async () => {
+  it("names a ground in the editor's words, with the material and what the game does with it in its tooltip", async () => {
     const { view } = await palette();
     const meadow = view.element.querySelector<HTMLElement>('[data-ground="meadow green"]');
     expect(meadow?.textContent).toBe('Łąka');
-    expect(meadow?.dataset.tip).toBe('Łąka (meadow green)');
+    expect(meadow?.dataset.tip).toBe('Łąka (meadow green). W grze: chodzenie i budowa.');
   });
 
   it("searches by the ground's name and by its material, and says when nothing matches", async () => {

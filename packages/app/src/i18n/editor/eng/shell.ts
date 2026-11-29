@@ -194,6 +194,7 @@ export const shell = {
     walk: 'yellow with a slash: walking only, no building can stand here',
     blocked: 'red with a cross: no way through',
     water: 'water without colour: ships only',
+    rough: 'ring: the map sets the walking pace here apart from what the ground gives',
     blocks: 'solid line: the object blocks the way (a tree, a rock, a deposit, a building)',
     holds: 'dashed line: only takes the hex (a unit, a signpost, or the ground beside a building or a tree)',
     owner: "pennant: the owner, the player's number inside",
@@ -211,6 +212,11 @@ export const shell = {
     water: 'water, ships only',
   },
   hexLine: {
+    rough: {
+      quicker: 'quicker step than on this ground (from the map)',
+      slower: 'slower step than on this ground (from the map)',
+      set: 'step pace set in the map',
+    },
     separator: ' · ',
     owned: '{thing}, player {player} ({colour})',
     beside: 'beside: {thing}',

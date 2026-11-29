@@ -25,10 +25,11 @@ const patterns = (names: readonly string[], editGroups: readonly string[], logic
   names.map((editName) => ({ editName, editGroups, logicType }));
 
 /**
- * A content set of six materials, by priority: `meadow green` (2 x 2 blocks and the single
- * `meadow 01`), `mountain all` (one pattern, so no tool paints it), `water shallow` (one block),
- * `plaster 1x1` and `mud 2x2` of no ground kind, and void (`misc`). Meadow walks at a cost of 2,
- * mountain 4, plaster and mud 3, water 1.
+ * A content set of seven materials, by priority: `meadow green` (2 x 2 blocks and the single
+ * `meadow 01`), `mountain all` (one pattern of a listed kind, painted whole), `water shallow` (one
+ * block), `plaster 1x1` and `mud 2x2` of no ground kind, `house all` (one pattern of no listed kind,
+ * so no tool paints it) and void (`misc`). Meadow and house ground walk at a cost of 2, mountain 4,
+ * plaster and mud 3, water 1.
  */
 export const GROUND_VIEW: GroundView = {
   patterns: [
@@ -39,11 +40,13 @@ export const GROUND_VIEW: GroundView = {
     ...patterns(blockNames('water shallow', 1), ['water shallow', 'water all'], 1),
     ...patterns(blockNames('plaster', 1), ['plaster 1x1', 'plaster all'], 10),
     ...patterns(blockNames('mud', 2), ['mud 2x2', 'mud all'], 10),
+    ...patterns(['overlay house'], ['house all'], 2),
   ],
   pointTypes: [
     { name: 'meadow', patternGroup: 'meadow all' },
     { name: 'mountain', patternGroup: 'mountain all' },
     { name: 'water', patternGroup: 'water all' },
+    { name: 'House', patternGroup: 'house all' },
   ],
   triangleTypes: [
     { type: 1, isWater: true, humanCanWalkOn: false, moveResistance: 1 },

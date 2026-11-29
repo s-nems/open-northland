@@ -32,6 +32,7 @@ const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readon
       'mud 2x2',
       'ice 2x2',
       'snow buildable 2x2',
+      'sand',
     ],
   },
   { id: 'beach', materials: ['sand 2x2', 'sandNosound 2x2'] },
@@ -39,7 +40,7 @@ const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readon
     id: 'stone',
     materials: ['desertStone 3x3', 'desertStone oracle', 'desertStone underworld', 'plaster 1x1'],
   },
-  { id: 'rock', materials: ['mountain 3x3', 'snow 2x2'] },
+  { id: 'rock', materials: ['mountain 3x3', 'mountain all', 'snow 2x2'] },
   { id: 'swamp', materials: ['swamp 1x1', 'lava 1x1'] },
   { id: 'void', materials: ['misc'] },
 ];
@@ -63,6 +64,44 @@ export function groupedGrounds(
   return [...groups, { id: OTHER_GROUP, materials: other }].filter((group) => group.materials.length > 0);
 }
 
+/** A ground's swatch: a piece of its texture over its colour once `paintSwatch` has it, its name, and
+ *  a tip that says what the game does with it, `play`. */
+export function groundSwatch(
+  words: EditorMessages['terrain'],
+  material: string,
+  play: string,
+  pick: (ground: string) => void,
+): HTMLButtonElement {
+  const swatch = button('editor-swatch');
+  swatch.dataset.ground = material;
+  swatch.tabIndex = -1;
+  const chip = element('i', 'editor-swatch__chip');
+  const name = element('span', '');
+  const ground = groundName(words, material);
+  write(name, ground);
+  setTip(swatch, formatMessage(words.palette.swatchTip, { ground, material, play }));
+  swatch.append(chip, name);
+  swatch.addEventListener('click', () => pick(material));
+  return swatch;
+}
+
+/** Shows `tile`'s ground as `swatches` give it, pressed when it is `chosen`. */
+export function paintSwatch(
+  tile: HTMLButtonElement,
+  swatches: ReadonlyMap<string, GroundSwatch>,
+  chosen: string,
+): void {
+  const material = tile.dataset.ground ?? '';
+  const swatch = swatches.get(material);
+  const chip = tile.firstElementChild;
+  if (swatch !== undefined && chip instanceof HTMLElement) {
+    if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
+    chip.style.backgroundImage = `url("${swatch.page}")`;
+    chip.style.backgroundPosition = `${-swatch.x}px ${-swatch.y}px`;
+  }
+  setAttribute(tile, 'aria-pressed', String(material === chosen));
+}
+
 /** `recent` with `ground` put first, the oldest dropped past {@link RECENT_GROUNDS}. */
 export function withRecent(recent: readonly string[], ground: string): readonly string[] {
   return [ground, ...recent.filter((other) => other !== ground)].slice(0, RECENT_GROUNDS);
@@ -78,6 +117,8 @@ export interface GroundPalette {
 
 export interface GroundPaletteEvents {
   readonly pick: (ground: string) => void;
+  /** What the game does with a ground, in words. */
+  readonly play: (ground: string) => string;
   /** The waters „Woda” paints and the way to that tool, which a search that finds no ground but
    *  names water offers; null for content without water. */
   readonly waterTool: { readonly names: readonly string[]; readonly open: () => void } | null;
@@ -121,28 +162,9 @@ export function createGroundPalette(
 
   let swatches: ReadonlyMap<string, GroundSwatch> = new Map();
   let chosen = '';
-  const paint = (tile: HTMLButtonElement): void => {
-    const material = tile.dataset.ground ?? '';
-    const swatch = swatches.get(material);
-    const chip = tile.firstElementChild;
-    if (swatch !== undefined && chip instanceof HTMLElement) {
-      if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
-      chip.style.backgroundImage = `url("${swatch.page}")`;
-      chip.style.backgroundPosition = `${-swatch.x}px ${-swatch.y}px`;
-    }
-    setAttribute(tile, 'aria-pressed', String(material === chosen));
-  };
+  const paint = (tile: HTMLButtonElement): void => paintSwatch(tile, swatches, chosen);
   const swatchOf = (material: string): HTMLButtonElement => {
-    const swatch = button('editor-swatch');
-    swatch.dataset.ground = material;
-    swatch.tabIndex = -1;
-    const chip = element('i', 'editor-swatch__chip');
-    const name = element('span', '');
-    const ground = groundName(words, material);
-    write(name, ground);
-    setTip(swatch, formatMessage(own.swatchTip, { ground, material }));
-    swatch.append(chip, name);
-    swatch.addEventListener('click', () => events.pick(material));
+    const swatch = groundSwatch(words, material, events.play(material), events.pick);
     paint(swatch);
     return swatch;
   };

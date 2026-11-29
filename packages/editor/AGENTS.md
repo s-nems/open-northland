@@ -108,8 +108,9 @@ applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/forma
   tool tells it the cells its brush covered and the box of ground patterns or heights it changed,
   and `settle` runs once before the edit's `finish`. It rewrites the transition overlays as the
   ground changes and keeps `shade` and `roughness` canonical: an exception holds its value through
-  the edit and leaves the lane where its rule came to give that value. A roughness exception also
-  leaves where the edit rewrote a triangle touching its node (MAP-FORMAT.md "Terrain document").
+  the edit and leaves the lane where its rule came to give that value. With „Chroń ręcznie
+  poprawione pola” off, a roughness exception also leaves where the stroke rewrote a triangle touching
+  its node (MAP-FORMAT.md "Terrain document").
 - A triangle's two transition layers are rewritten together, and only where the transition rule
   answers for either otherwise, kind and corners, than on the map before the edit; where a later
   stamp brings the answer back, both take back the values they held before the edit. Imported
