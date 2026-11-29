@@ -429,7 +429,6 @@ export function createRuleList(
     }
     if (stuckDrawn?.item !== heading.item || stuckDrawn.layout !== layout) {
       folderHeading(item, source.folder(item), stuck);
-      stuck.style.width = `${scroller.clientWidth}px`;
       stuckDrawn = { item: heading.item, folder: item.folder, layout };
     }
     stuck.style.transform = `translateY(${heading.offset}px)`;
@@ -493,7 +492,12 @@ export function createRuleList(
     events.folder(stuckDrawn.folder);
   });
   scroller.addEventListener('scroll', () => draw(false));
-  const resize = new ResizeObserver(() => draw(true));
+  // The stuck heading follows every change of the list's width, the panel's drag among them; a width
+  // kept from its first draw would leave rows showing beside it.
+  const resize = new ResizeObserver(() => {
+    stuck.style.width = `${scroller.clientWidth}px`;
+    draw(true);
+  });
   resize.observe(scroller);
   // Across the width where rows change their height, the line at the top stays there.
   const onWidth = (): void => {
