@@ -155,24 +155,26 @@
 }
 
 /* ---------- „Mapa” ---------- */
+/* The card stands beside the form only where the form keeps its least width; otherwise it wraps under
+   it, so the two never overlap at any panel width or interface scale. */
 .on-hud .editor-texts__map {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  align-content: start;
+  --editor-texts-form-least: 440px;
+  --editor-texts-card-width: 340px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
   gap: 0 28px;
   padding: 2px 18px 18px;
 }
 .on-hud .editor-texts__form {
+  flex: 1 1 var(--editor-texts-form-least);
+  min-width: 0;
   max-width: 900px;
 }
-/* A panel too narrow for the card beside the form stands the card under it. */
-.on-hud .editor-texts__panel:has(> .editor-texts__map) {
-  container-type: inline-size;
-}
-@container (width < 760px) {
-  .on-hud .editor-texts__map {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.on-hud .editor-texts__aside {
+  flex: 0 1 var(--editor-texts-card-width);
+  min-width: 0;
 }
 .on-hud .editor-texts__kind {
   width: 260px;
