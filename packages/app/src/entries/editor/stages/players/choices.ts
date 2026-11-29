@@ -1,6 +1,7 @@
 import {
   BUILDING_KIND,
   buildingFootprintFor,
+  buildingHitpointsFor,
   type ContentSet,
   type EquipCategory,
   type EquipClass,
@@ -79,6 +80,9 @@ export interface PlayerChoices {
    *  game reads it before a lobby's storage rule multiplies a store's; undefined for a record the content
    *  lacks. */
   stockSlots(house: string, level: number): ReadonlyMap<string, number> | undefined;
+  /** The hit points a building of house record `house` at `level` has in full, as the game gives its
+   *  type for the record's people; undefined for a record the content lacks or a type without any. */
+  hitpoints(house: string, level: number): number | undefined;
   /** The ground the building of record `house` at `level` takes with its anchor at `at`, as the game's
    *  placement reads its footprint; null for one without a footprint. */
   footprint(house: string, level: number, at: StartNode): BuildingGround | null;
@@ -342,6 +346,13 @@ export function playerChoices(
     },
     houseOfType,
     stockSlots,
+    hitpoints(house, level) {
+      const type = houseType(house, level);
+      const building = type === undefined ? undefined : buildings.get(type.typeId);
+      return building === undefined || type === undefined
+        ? undefined
+        : buildingHitpointsFor(building, type.tribe);
+    },
     houseWater(house, level) {
       const type = houseType(house, level);
       const building = type === undefined ? undefined : buildings.get(type.typeId);

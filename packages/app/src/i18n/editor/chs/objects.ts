@@ -692,6 +692,8 @@ export const objects = {
     conditionTip:
       "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
     conditionRefused: 'From {least} to {most} percent.',
+    buildingConditionTip:
+      "The building's health when the game starts, in percent, as the game's panel shows it. A badly damaged one smokes and from about half its health burns; its owner's builders mend it.",
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1062,6 +1064,7 @@ export const objects = {
         full: '该建筑已满',
       },
     },
+    conditionHitpoints: '{hitpoints} of {max} hit points',
     body: {
       hitpoints: 'Hit points',
       hitpointsTip:
@@ -1096,6 +1099,7 @@ export const objects = {
       name: 'name: {kind}',
       owner: '所有者：{kind}',
       level: '等级：{kind}',
+      condition: 'health: {kind}',
       job: '职业：{kind}',
       stock: '存货：{kind}',
       offer: '交易报价：{kind}',
@@ -1158,6 +1162,7 @@ export const objects = {
     ownerAll: '全部物体的所有者',
     ownerAnimals: 'Owner of the animals',
     conditionWalls: 'Palisade health (%)',
+    conditionBuildings: 'Building health (%)',
     crewSet:
       '选中的内容里有载具的乘员。游戏只让载具所有者的人乘坐载具：更换所有者后，其他玩家的人会离开载具。',
     kinds: {
@@ -1261,6 +1266,7 @@ export const objects = {
     move: '移动物体（{count}）',
     owners: '物体的所有者（{count}）',
     condition: 'palisade health ({count})',
+    buildingCondition: 'building health ({count})',
     object: '修改：{kind}',
     fish: '鱼群中的鱼（{count}）',
     equipment: '人员装备（{count}）',

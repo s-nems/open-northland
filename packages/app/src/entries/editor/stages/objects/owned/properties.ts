@@ -46,6 +46,7 @@ type KeptField = (typeof KEPT_FIELDS)[number];
 export type UnitStep =
   | 'owner'
   | 'level'
+  | 'condition'
   | 'job'
   | 'stock'
   | 'offer'

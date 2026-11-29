@@ -715,6 +715,8 @@ export const objects = {
     conditionTip:
       "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
     conditionRefused: 'From {least} to {most} percent.',
+    buildingConditionTip:
+      "The building's health when the game starts, in percent, as the game's panel shows it. A badly damaged one smokes and from about half its health burns; its owner's builders mend it.",
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1089,6 +1091,7 @@ export const objects = {
         full: 'здание заполнено',
       },
     },
+    conditionHitpoints: '{hitpoints} of {max} hit points',
     body: {
       hitpoints: 'Hit points',
       hitpointsTip:
@@ -1123,6 +1126,7 @@ export const objects = {
       name: 'name: {kind}',
       owner: 'владелец: {kind}',
       level: 'уровень: {kind}',
+      condition: 'health: {kind}',
       job: 'профессия: {kind}',
       stock: 'запасы: {kind}',
       offer: 'торговое предложение: {kind}',
@@ -1190,6 +1194,7 @@ export const objects = {
     ownerAll: 'Владелец всех',
     ownerAnimals: 'Owner of the animals',
     conditionWalls: 'Palisade health (%)',
+    conditionBuildings: 'Building health (%)',
     crewSet:
       'В выделении есть экипаж машины. Игра сажает в машину только людей её владельца: после смены владельца человек другого игрока покинет экипаж.',
     kinds: {
@@ -1293,6 +1298,7 @@ export const objects = {
     move: 'перенос объектов ({count})',
     owners: 'владелец объектов ({count})',
     condition: 'palisade health ({count})',
+    buildingCondition: 'building health ({count})',
     object: 'изменение: {kind}',
     fish: 'рыба в косяке ({count})',
     equipment: 'снаряжение людей ({count})',

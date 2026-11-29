@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PlacedHitpoints, PlacedScalePct } from '../actors/body.js';
+import { PlacedConditionPct, PlacedHitpoints, PlacedScalePct } from '../actors/body.js';
 import { EQUIP_MISC_PLACES } from '../actors/equipment.js';
 
 /**
@@ -39,6 +39,9 @@ export const TerrainEntities = z.strictObject({
         hy: z.number().int().nonnegative(),
         missionId: MissionObjectId,
         goods: AuthoredGoods,
+        /** The share of its hit points it starts with, which no `StaticObjects` verb writes: only a map
+         *  made in the editor carries it. */
+        conditionPct: PlacedConditionPct.optional(),
       }),
     )
     .default([]),

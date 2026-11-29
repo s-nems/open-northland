@@ -73,6 +73,27 @@ const nodes = (snapshot: WorldSnapshot) =>
 const ids = (snapshot: WorldSnapshot) => snapshot.entities.map((entity) => entity.id);
 
 describe('the unit edits drawn over a built world', () => {
+  it('draws a building at the hit points the condition the documents gave it starts with', () => {
+    const pool = 3000;
+    const healthy: WorldSnapshot = {
+      ...BUILT,
+      entities: BUILT.entities.map((entity) =>
+        entity.id === 1
+          ? { ...entity, components: { ...entity.components, Health: { hitpoints: pool, max: pool } } }
+          : entity,
+      ),
+    };
+    const join = joinUnits(healthy, UNITS);
+    const hurt = [{ ...HOUSE, conditionPct: 40 }, HUT_UNIT, WOMAN, BOAR];
+    const { snapshot, edited } = drawUnitEdits(join, hurt);
+    expect(snapshot.entities.find((entity) => entity.id === 1)?.components.Health).toEqual({
+      hitpoints: 1200,
+      max: pool,
+    });
+    expect([...edited]).toEqual(['u1']);
+    expect(drawUnitEdits(join, UNITS).snapshot).toBe(healthy);
+  });
+
   it('stands a moved unit on its new node under its id, walking the same way, and nothing else', () => {
     const join = joinUnits(BUILT, UNITS);
     const moved = [{ ...HOUSE, hx: 12, hy: 11 }, HUT_UNIT, WOMAN, { ...BOAR, hx: 34 }];

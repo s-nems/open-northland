@@ -182,6 +182,7 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         ...(p.goods !== undefined ? { initialGoods: p.goods } : {}),
         ...(p.missionId !== undefined ? { missionId: p.missionId } : {}),
         ...(p.level !== undefined ? { level: p.level } : {}),
+        ...(p.conditionPct !== undefined ? { conditionPct: p.conditionPct } : {}),
         ...(p.graphics?.[0] !== undefined ? { record: p.graphics[0].editName } : {}),
       });
     } else {

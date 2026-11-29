@@ -1,4 +1,5 @@
 export { setAnimalFlag, setAnimalOwner, sharedAnimalFlag, sharedAnimalOwner } from './animal-fields.js';
+export { buildingCondition, setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
 export {
   type CensusKind,
   createObjectCounts,

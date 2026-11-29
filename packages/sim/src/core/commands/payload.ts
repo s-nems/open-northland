@@ -364,6 +364,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       fillStock: 'boolean',
       initialGoods: { arrayOf: { fields: { required: { good: 'integer', amount: 'integer' } } } },
       level: 'integer',
+      conditionPct: 'integer',
       record: { string: HOUSE_RECORD_NAME_MAX_CHARS },
       paper: PAPER,
     },

@@ -4,9 +4,11 @@ import {
   buildingHitpointsFor,
   hasRecordFootprint,
   houseRecordsFor,
+  PLACED_CONDITION_FULL_PCT,
 } from '@open-northland/data';
 import {
   Building,
+  Damaged,
   DefenceMode,
   Health,
   JobAssignment,
@@ -154,6 +156,7 @@ export function placeBuilding(
     initialGoods: command.initialGoods,
     level: command.level,
     record: command.record,
+    conditionPct: command.conditionPct,
   });
 }
 
@@ -205,6 +208,15 @@ export interface BuildingSpec {
   readonly level?: number | undefined;
   /** The house record the placement names, kept when it stands on a footprint of its own. */
   readonly record?: string | undefined;
+  /** The share of its hit points a finished building starts with, in percent; absent for full. */
+  readonly conditionPct?: number | undefined;
+}
+
+/** The hit points a finished building of pool `max` starts with at condition `pct`: at least one, at
+ *  most its pool. */
+export function conditionHitpoints(max: number, pct: number | undefined): number {
+  if (pct === undefined) return max;
+  return Math.min(max, Math.max(1, Math.floor((max * pct) / PLACED_CONDITION_FULL_PCT)));
 }
 
 /**
@@ -258,9 +270,14 @@ export function assembleBuilding(
     for (const g of spec.initialGoods ?? []) {
       if (g.amount > 0) amounts.set(g.good, (amounts.get(g.good) ?? 0) + g.amount);
     }
-    // A placed-built building arrives at full life so it can be besieged; a type with no extracted
-    // `hitpoints` carries no Health and cannot be attacked.
-    if (hitpoints !== undefined) world.add(e, Health, { hitpoints, max: hitpoints });
+    // A placed-built building arrives at full life so it can be besieged, or at the condition a map
+    // gives it, standing damaged for builders to mend as after a blow that no one struck; a type with no
+    // extracted `hitpoints` carries no Health and cannot be attacked.
+    if (hitpoints !== undefined) {
+      const start = conditionHitpoints(hitpoints, spec.conditionPct);
+      world.add(e, Health, { hitpoints: start, max: hitpoints });
+      if (start < hitpoints) world.add(e, Damaged, { lastHitTick: null });
+    }
   }
   world.add(e, Stockpile, { amounts });
   stampOwner(world, e, spec.owner);

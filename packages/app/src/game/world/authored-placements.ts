@@ -41,6 +41,8 @@ export type AuthoredPlacement =
       missionId?: number;
       /** The `sethouse` level, the record level the house was joined at. */
       level?: number;
+      /** The share of its hit points it starts with, in percent; absent for full. */
+      conditionPct?: number;
     }
   | {
       kind: 'human';
@@ -181,6 +183,7 @@ export function resolveAuthoredPlacements(
       ...(goods.length > 0 ? { goods } : {}),
       ...(b.missionId !== undefined ? { missionId: b.missionId } : {}),
       level: b.level,
+      ...(b.conditionPct !== undefined ? { conditionPct: b.conditionPct } : {}),
     });
     const kind = joins.buildingKind(hit.typeId);
     if (kind !== undefined) kindByAnchor.set(key, kind);

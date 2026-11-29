@@ -52,7 +52,10 @@ export interface SelectBlockDeps {
   readonly catalogue: readonly CatalogueEntry[];
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** The stage's buildings, people, vehicles and signposts: their names, trials and properties. */
-  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleSections'>;
+  readonly owned: Pick<
+    OwnedUnits,
+    'names' | 'placing' | 'properties' | 'peopleLinks' | 'peopleSections' | 'buildingsCondition'
+  >;
   /** Which sections of the inspector the author folded. */
   readonly folds: SectionFolds;
   /** The players a wall, a gate or a unit may belong to. */
@@ -195,6 +198,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     owners: deps.owners,
     herds,
     people: owned.peopleSections,
+    buildings: owned.buildingsCondition,
     links,
     folds: deps.folds,
   });

@@ -28,6 +28,7 @@ import {
   type SectionView,
 } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options.js';
+import type { Building } from '../owned/condition.js';
 import type { Person } from '../owned/equipment.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
 import { animalOwnerSection } from './animal-owner.js';
@@ -61,6 +62,8 @@ export interface SelectionSummaryDeps {
   readonly herds: ReadonlyMap<string, HerdEntry>;
   /** The sections of the selected people, each edit of which changes all of them at once. */
   readonly people: (people: readonly Person[]) => readonly SectionView[];
+  /** The condition of the selected buildings under a caption, an edit of which changes all of them. */
+  readonly buildings: (buildings: readonly Building[], caption: string) => HTMLElement | null;
   readonly links: RuleLinks;
   /** Which sections the author folded. */
   readonly folds: SectionFolds;
@@ -222,9 +225,23 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     }
     return inspectorRow(own.ownerAll, parts);
   };
-  /** „Podstawy”: the owner of them all and the walls' condition; null where neither is offered. */
-  const basicsSection = (set: ObjectSet, count: number): SectionView | null => {
-    const rows = [ownerRow(set), conditionRow(set, count)].filter((row): row is HTMLElement => row !== null);
+  /** „Zdrowie (%)” of the buildings of `set`, captioned as theirs where other things are selected too. */
+  const buildingsRow = (set: ObjectSet, count: number): HTMLElement | null => {
+    const buildings = scope.script.units.filter(
+      (unit): unit is Building => unit.kind === 'building' && set.units.has(unit.id),
+    );
+    const caption = buildings.length === count ? words.objects.options.condition : own.conditionBuildings;
+    return deps.buildings(buildings, caption);
+  };
+  /** „Podstawy”: the owner of them all, the condition of the walls and of the buildings, and `animals`,
+   *  the animals' section's rows; null where none is offered. */
+  const basicsSection = (set: ObjectSet, count: number, animals: SectionView | null): SectionView | null => {
+    const rows = [
+      ownerRow(set),
+      conditionRow(set, count),
+      buildingsRow(set, count),
+      ...(animals?.rows ?? []),
+    ].filter((row): row is HTMLElement => row !== null);
     return rows.length === 0 ? null : { id: 'basics', title: words.objects.properties.basics, rows };
   };
 
@@ -254,8 +271,11 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
         inspectorSections(
           [
             kindsSection(kinds),
-            basicsSection(set, count),
-            animalOwner(animals, animals.length === count ? own.ownerAll : own.ownerAnimals),
+            basicsSection(
+              set,
+              count,
+              animalOwner(animals, animals.length === count ? own.ownerAll : own.ownerAnimals),
+            ),
             ...deps.people(people),
             animalBehaviour(animals),
             deps.links.groupsOf(units),

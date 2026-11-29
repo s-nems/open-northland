@@ -709,6 +709,8 @@ export const objects = {
     conditionTip:
       'Ile zdrowia ma na starcie gry, w procentach, jak w panelu gry. Słupek z mniejszym zdrowiem stoi głębiej w ziemi, a brama wygląda na uszkodzoną; jedno i drugie pada od mniejszej liczby ciosów.',
     conditionRefused: 'Od {least} do {most} procent.',
+    buildingConditionTip:
+      'Ile zdrowia ma budynek na starcie gry, w procentach, jak w panelu gry. Mocno uszkodzony dymi, a od mniej więcej połowy zdrowia płonie; budowniczowie właściciela go naprawią.',
     wildAnimal: 'dzikie',
     wildAnimalTip: 'Dzikie: nie należy do żadnego gracza.',
     ownedLivestock:
@@ -1080,6 +1082,7 @@ export const objects = {
         full: 'budynek jest pełny',
       },
     },
+    conditionHitpoints: '{hitpoints} z {max} pkt zdrowia',
     body: {
       hitpoints: 'Punkty życia',
       hitpointsTip:
@@ -1114,6 +1117,7 @@ export const objects = {
       name: 'imię: {kind}',
       owner: 'właściciel: {kind}',
       level: 'poziom: {kind}',
+      condition: 'zdrowie: {kind}',
       job: 'zawód: {kind}',
       stock: 'zapasy: {kind}',
       offer: 'oferta handlowa: {kind}',
@@ -1181,6 +1185,7 @@ export const objects = {
     ownerAll: 'Właściciel wszystkich',
     ownerAnimals: 'Właściciel zwierząt',
     conditionWalls: 'Zdrowie palisady (%)',
+    conditionBuildings: 'Zdrowie budynków (%)',
     crewSet:
       'W zaznaczeniu jest załoga wehikułu. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
     kinds: {
@@ -1288,6 +1293,7 @@ export const objects = {
     move: 'przeniesienie obiektów ({count})',
     owners: 'właściciel obiektów ({count})',
     condition: 'zdrowie palisady ({count})',
+    buildingCondition: 'zdrowie budynków ({count})',
     object: 'zmiana: {kind}',
     fish: 'ryby w ławicy ({count})',
     equipment: 'wyposażenie ludzi ({count})',

@@ -60,6 +60,7 @@ export const CHOICES: PlayerChoices = {
   houseTribe: (house) => (house === HQ ? 'viking' : house === FRANK_HQ ? 'frank' : undefined),
   houseOfType: () => undefined,
   stockSlots: (house) => (house === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
+  hitpoints: () => undefined,
   footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
   houseWater: () => null,
   // The headquarters employs three carriers; a carrier may take a home and a workplace, a woman a home.

@@ -59,6 +59,7 @@ export function lowerUnits(
           hy,
           ...missionId(unit.group, `${where}.group`),
           ...goods(unit.stock),
+          ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
         });
         break;
       case 'vehicle':

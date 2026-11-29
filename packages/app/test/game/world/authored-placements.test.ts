@@ -8,7 +8,7 @@ import { authoredMap } from '../../support/world-maps.js';
 /** The pure authored-entity join: a decoded map's `map.cif` StaticObjects → sim placements. */
 
 describe('resolveAuthoredPlacements', () => {
-  it('keeps the first resolved house at an anchor without importing a duplicate owner or stock', () => {
+  it('keeps the first resolved house at an anchor without importing a duplicate owner or stock, and its condition', () => {
     const first = { name: 'viking barracks', level: 0, player: 1, hx: 8, hy: 4, missionId: 70 };
     const { placements, skipped } = resolveAuthoredPlacements(
       {
@@ -16,7 +16,7 @@ describe('resolveAuthoredPlacements', () => {
           { ...first, name: 'missing house' },
           { ...first, goods: [{ name: 'wheat', count: 3 }] },
           { ...first, player: 2, missionId: 71, goods: [{ name: 'wheat', count: 99 }] },
-          { ...first, player: 2, hx: 2, hy: 2 },
+          { ...first, player: 2, hx: 2, hy: 2, conditionPct: 40 },
         ],
         humans: [],
         animals: [],
@@ -37,7 +37,17 @@ describe('resolveAuthoredPlacements', () => {
         missionId: 70,
         goods: [{ good: 4, amount: 3 }],
       },
-      { kind: 'building', level: 0, typeId: 30, tribe: 1, x: 2, y: 2, owner: 2, missionId: 70 },
+      {
+        kind: 'building',
+        level: 0,
+        typeId: 30,
+        tribe: 1,
+        x: 2,
+        y: 2,
+        owner: 2,
+        missionId: 70,
+        conditionPct: 40,
+      },
     ]);
   });
 

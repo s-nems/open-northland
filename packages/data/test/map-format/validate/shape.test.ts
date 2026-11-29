@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../../src/map-format/lanes.js';
 import {
+  PLACED_CONDITION_FULL_PCT,
+  PLACED_CONDITION_MIN_PCT,
   PLACED_HITPOINTS_MAX,
   PLACED_SCALE_FULL_PCT,
   PLACED_SCALE_MAX_PCT,
@@ -50,6 +52,20 @@ describe('shape stage', () => {
       const [field] = Object.keys(body);
       expect(refusalsOf(person(body))).toEqual([`shape.invalid @ script units.0.${field}`]);
     }
+  });
+
+  it("refuses a building's condition past its bounds, a fraction, and full condition written out", () => {
+    const building = (condition: object) =>
+      draft({
+        script: script({
+          units: [
+            { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0, ...condition },
+          ],
+        }),
+      });
+    expect(refusalsOf(building({ conditionPct: PLACED_CONDITION_MIN_PCT }))).toEqual([]);
+    for (const conditionPct of [PLACED_CONDITION_MIN_PCT - 1, PLACED_CONDITION_FULL_PCT, 40.5])
+      expect(refusalsOf(building({ conditionPct }))).toEqual(['shape.invalid @ script units.0.conditionPct']);
   });
 
   it('refuses on a converted original a result of ours, which only the editor writes', () => {

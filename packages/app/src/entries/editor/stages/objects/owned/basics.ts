@@ -21,6 +21,7 @@ import { createOwnerChips } from '../inspector/owner-chips.js';
 import { type InspectorNotes, inspectorNote, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
 import type { OwnerChoice } from '../options.js';
+import { buildingConditionRow } from './condition.js';
 import type { OwnedPlacing } from './placing.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -54,7 +55,7 @@ export interface BasicsDeps {
    *  they did not hold, show until the world has them. */
   readonly commit: (
     next: ScriptDocument,
-    step: 'owner' | 'level' | 'job' | 'gathers',
+    step: 'owner' | 'level' | 'condition' | 'job' | 'gathers',
     unit: OwnedUnit,
     placed?: readonly Unit[],
   ) => void;
@@ -67,7 +68,7 @@ export interface BasicsDeps {
 /**
  * „Podstawy” of a building, person, vehicle or signpost: „Właściciel”, the players' chips, with „20 dzikie”
  * pressed for a converted unit of player 20, which can be given to a player and not back, and what the
- * change does to a crew; a building's level; a person's trade and the good a gatherer is held to; and „Pozycja (hexy)”. A refused move or
+ * change does to a crew; a building's level and its condition; a person's trade and the good a gatherer is held to; and „Pozycja (hexy)”. A refused move or
  * level says why beside its control.
  */
 export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<OwnedUnit> {
@@ -147,6 +148,17 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return [inspectorRow(own.level, [pick.root, notes.said(KEYS.level)])];
   }
 
+  function conditionRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
+    const row = buildingConditionRow(
+      deps,
+      [unit],
+      deps.words.objects.options.condition,
+      () => scope.script,
+      (next) => deps.commit(next, 'condition', unit),
+    );
+    return row === null ? [] : [row];
+  }
+
   function jobRow(unit: Extract<OwnedUnit, { kind: 'person' }>): HTMLElement {
     // A man of no people has no trade a tribe holds: he keeps his name, as no pick would write him whole.
     if (ofNoPeople(unit.tribe, unit.job)) {
@@ -216,7 +228,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     title: own.basics,
     rows: [
       ownerRow(unit),
-      ...(unit.kind === 'building' ? levelRow(unit) : []),
+      ...(unit.kind === 'building' ? [...levelRow(unit), ...conditionRow(unit)] : []),
       ...(unit.kind === 'person' ? [jobRow(unit), ...gathersRow(unit)] : []),
       positionRow({
         words: deps.words,

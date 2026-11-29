@@ -720,6 +720,8 @@ export const objects = {
     conditionTip:
       "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
     conditionRefused: 'From {least} to {most} percent.',
+    buildingConditionTip:
+      "The building's health when the game starts, in percent, as the game's panel shows it. A badly damaged one smokes and from about half its health burns; its owner's builders mend it.",
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1095,6 +1097,7 @@ export const objects = {
         full: 'das Gebäude ist voll',
       },
     },
+    conditionHitpoints: '{hitpoints} of {max} hit points',
     body: {
       hitpoints: 'Hit points',
       hitpointsTip:
@@ -1129,6 +1132,7 @@ export const objects = {
       name: 'name: {kind}',
       owner: 'Besitzer: {kind}',
       level: 'Stufe: {kind}',
+      condition: 'health: {kind}',
       job: 'Beruf: {kind}',
       stock: 'Vorräte: {kind}',
       offer: 'Handelsangebot: {kind}',
@@ -1196,6 +1200,7 @@ export const objects = {
     ownerAll: 'Besitzer aller',
     ownerAnimals: 'Owner of the animals',
     conditionWalls: 'Palisade health (%)',
+    conditionBuildings: 'Building health (%)',
     crewSet:
       'In der Auswahl ist die Besatzung eines Fahrzeugs. Das Spiel setzt in ein Fahrzeug nur Menschen seines Besitzers: nach einem Besitzerwechsel verlässt ein Mensch eines anderen Spielers die Besatzung.',
     kinds: {
@@ -1305,6 +1310,7 @@ export const objects = {
     move: 'Objekte verschieben ({count})',
     owners: 'Besitzer von Objekten ({count})',
     condition: 'palisade health ({count})',
+    buildingCondition: 'building health ({count})',
     object: 'Änderung: {kind}',
     fish: 'Fische eines Schwarms ({count})',
     equipment: 'Ausrüstung von Leuten ({count})',

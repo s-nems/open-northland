@@ -1,6 +1,13 @@
 import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
-import { type Fixed, fx, nodeOfPosition, positionOfNode, type WorldSnapshot } from '@open-northland/sim';
-import { positionOf } from '../../../../game/snapshot/index.js';
+import {
+  type Fixed,
+  fx,
+  nodeOfPosition,
+  positionOfNode,
+  systems,
+  type WorldSnapshot,
+} from '@open-northland/sim';
+import { num, positionOf } from '../../../../game/snapshot/index.js';
 import { unitKindOfEntity } from '../world-units.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -107,8 +114,13 @@ export function joinUnits(snapshot: WorldSnapshot, units: readonly Unit[]): Unit
   return { snapshot, units: new Map(units.map((unit) => [unit.id, unit])), entities, templates, nextId };
 }
 
+/** A building's own condition, which only its hit points draw; undefined for full and any other unit. */
+function conditionOf(unit: Unit): number | undefined {
+  return unit.kind === 'building' ? unit.conditionPct : undefined;
+}
+
 /** `entity`, which stands as unit `from`, as it would stand as unit `to` under `id`: as many nodes on,
- *  walking the same way, and owned by `to`'s seat. */
+ *  walking the same way, owned by `to`'s seat, and a building at the hit points its condition gives. */
 function standingAs(entity: Entity, from: Unit, to: Unit, id: number): Entity {
   const before = positionOfNode(from.hx, from.hy);
   const after = positionOfNode(to.hx, to.hy);
@@ -127,14 +139,18 @@ function standingAs(entity: Entity, from: Unit, to: Unit, id: number): Entity {
   const owner = entity.components.Owner;
   if (typeof owner === 'object' && owner !== null && typeof to.seat === 'number')
     components.Owner = { ...owner, player: to.seat };
+  const health = entity.components.Health as { readonly max?: unknown } | undefined;
+  const max = num(health?.max);
+  if (to.kind === 'building' && max !== undefined)
+    components.Health = { ...health, hitpoints: systems.conditionHitpoints(max, conditionOf(to)) };
   return { id, components };
 }
 
 /**
  * The snapshot of `join`'s world with `units`, the documents' units now, drawn in: a unit the documents
- * moved or gave another owner stands where and as whose they say, one they took away is gone, and one
- * they added or gave another look stands as a unit of that look the world placed, under a new id for an
- * added one. A unit whose look the world holds no unit of keeps its entity's look, or is not drawn when
+ * moved or gave another owner or condition stands where, as whose and as hurt as they say, one they took
+ * away is gone, and one they added or gave another look stands as a unit of that look the world placed,
+ * under a new id for an added one. A unit whose look the world holds no unit of keeps its entity's look, or is not drawn when
  * added; the rebuilt world draws it. The same snapshot when nothing the world placed changed.
  */
 export function drawUnitEdits(join: UnitJoin, units: readonly Unit[]): DrawnUnits {
@@ -153,7 +169,14 @@ export function drawUnitEdits(join: UnitJoin, units: readonly Unit[]): DrawnUnit
     const template = join.templates.get(look);
     if (built !== undefined && entity !== undefined) {
       const sameLook = lookOf(built) === look;
-      if (sameLook && built.hx === unit.hx && built.hy === unit.hy && built.seat === unit.seat) continue;
+      if (
+        sameLook &&
+        built.hx === unit.hx &&
+        built.hy === unit.hy &&
+        built.seat === unit.seat &&
+        conditionOf(built) === conditionOf(unit)
+      )
+        continue;
       const from = sameLook || template === undefined ? { unit: built, entity } : template;
       replaced.set(entity.id, standingAs(from.entity, from.unit, unit, entity.id));
       edited.add(unit.id);

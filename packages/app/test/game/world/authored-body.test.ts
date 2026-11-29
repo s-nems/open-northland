@@ -7,6 +7,9 @@ import { createSceneWorld } from '../../../src/scenes/runtime.js';
 
 const POOL = 9999;
 const SCALE_PCT = 180;
+/** A dwelling, and the share of its hit points a map starts it with. */
+const HOME = 2;
+const CONDITION = 30;
 
 it("gives a placed person the map's own hit points and drawn size, and another his people's", () => {
   const boss = cellAnchorNode(3, 3);
@@ -33,4 +36,33 @@ it("gives a placed person the map's own hit points and drawn size, and another h
   const people = [...sim.world.canonicalQuery(components.Settler)];
   expect(people.map((e) => sim.world.get(e, components.Health).max)).toEqual([POOL, systems.HUMAN_HITPOINTS]);
   expect(people.map((e) => sim.world.tryGet(e, components.VisualScale)?.pct)).toEqual([SCALE_PCT, undefined]);
+});
+
+it("starts a placed building at the map's condition, marked for its owner's builders to mend, and another full", () => {
+  const hurt = cellAnchorNode(3, 3);
+  const whole = cellAnchorNode(9, 9);
+  const sim = createSceneWorld({
+    seed: 1,
+    terrain: grassTerrain(14, 14),
+    build: (s) =>
+      enqueuePlacements(s, [
+        {
+          kind: 'building',
+          typeId: HOME,
+          tribe: VIKING,
+          x: hurt.hx,
+          y: hurt.hy,
+          owner: 0,
+          conditionPct: CONDITION,
+        },
+        { kind: 'building', typeId: HOME, tribe: VIKING, x: whole.hx, y: whole.hy, owner: 0 },
+      ]),
+  });
+  sim.step();
+  const homes = [...sim.world.canonicalQuery(components.Building)];
+  const health = homes.map((e) => sim.world.get(e, components.Health));
+  const max = health[0]?.max ?? 0;
+  expect(max).toBeGreaterThan(0);
+  expect(health.map(({ hitpoints }) => hitpoints)).toEqual([systems.conditionHitpoints(max, CONDITION), max]);
+  expect(homes.map((e) => sim.world.has(e, components.Damaged))).toEqual([true, false]);
 });

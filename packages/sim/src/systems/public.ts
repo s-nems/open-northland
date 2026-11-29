@@ -18,6 +18,8 @@ export {
   jobCanOpenChest,
   resolveChestReward,
 } from './chests/index.js';
+// What a map's damaged building starts with, which the map editor states and draws.
+export { conditionHitpoints } from './command/placement.js';
 // The AI opening plan's content bindings, exported so the real-content suite can pin every id against
 // the served IR: an unknown id silently skips its entry in the sim.
 export {

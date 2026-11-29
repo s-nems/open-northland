@@ -33,7 +33,13 @@ function copiedUnit(
   if (unit.kind === 'building') {
     const record = houses.forTribe(unit.house, unit.level, tribe);
     if (record === undefined) return null;
-    return { kind: 'building', seat, ...record, ...(unit.stock === undefined ? {} : { stock: unit.stock }) };
+    return {
+      kind: 'building',
+      seat,
+      ...record,
+      ...(unit.stock === undefined ? {} : { stock: unit.stock }),
+      ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
+    };
   }
   if (unit.kind !== 'person') return null;
   const { id: _, hx: __, hy: ___, attachedTo, crews: _____, group: ______, ...rest } = unit;

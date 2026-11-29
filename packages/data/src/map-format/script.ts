@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { mapModuleSchemas } from '../map-modules/schema.js';
 import { MISSION_TRIBUTE_SLOTS } from '../missions/slots.js';
-import { PLACED_SCALE_FULL_PCT, PlacedHitpoints, PlacedScalePct } from '../schema/actors/body.js';
+import {
+  PLACED_SCALE_FULL_PCT,
+  PlacedConditionPct,
+  PlacedHitpoints,
+  PlacedScalePct,
+} from '../schema/actors/body.js';
 import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
 import {
   MAP_GOAL_GOODS_MAX,
@@ -207,6 +212,8 @@ export const Unit = z.discriminatedUnion('kind', [
     level: z.number().int().min(0).max(MAX_BUILDING_LEVEL),
     group: GroupId.optional(),
     stock: someOf(Stock),
+    /** The share of its hit points it starts with, in percent; absent for full. */
+    conditionPct: PlacedConditionPct.optional(),
   }),
   z.strictObject({
     id: UnitId,

@@ -485,7 +485,7 @@ type Unit = {
   readonly hy: number;
 } & (
   | { readonly kind: 'building'; readonly seat: Seat | 'wild'; readonly house: string; readonly level: number;   // level 0..255
-      readonly group?: GroupId; readonly stock?: readonly Stock[] }
+      readonly group?: GroupId; readonly stock?: readonly Stock[]; readonly conditionPct?: number }  // 1..99
   | { readonly kind: 'person'; readonly seat: Seat | 'wild'; readonly tribe: string; readonly job: string;
       readonly group?: GroupId; readonly behaviour?: number; readonly gathers?: string;
       readonly attachedTo?: readonly UnitId[]; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean };
@@ -553,6 +553,11 @@ type Family =
   baby or a child (`mayTakeOwnBody`, `packages/sim/src/systems/spawn/start-equipment.ts`) the map is
   refused as `contentNames.unfitBody`, since growing up would carry them on. The bounds are shared with
   the `people` of a folder's `opennorthland.json` (`packages/data/src/schema/actors/body.ts`).
+- `conditionPct` is the share of its hit points a building starts with, our addition: no `sethouse`
+  column writes it, and 1..99 stands where full (100) is the absence. The game starts it at
+  `floor(pool × conditionPct / 100)`, at least one, of its type's pool for its people, marked damaged
+  as after a blow, so its owner's builders mend it; the renderer draws it smoking and burning by that
+  share as any hurt building. A finished vehicle house, which stands as its vehicle, ignores it.
 - **A seat's start** is its headquarters building unit when it has one (the first `building` unit of the
   seat, in `units` order, whose house record's building is the headquarters, building id `headquarters`
   in the IR), otherwise the seat's first unit in `units` order. The start position is that unit's node.

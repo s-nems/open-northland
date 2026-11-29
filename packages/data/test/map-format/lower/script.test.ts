@@ -522,6 +522,7 @@ describe('lowerScript, units', () => {
           level: 2,
           group: 'g2',
           stock: [{ good: 'wood', count: 30 }],
+          conditionPct: 40,
         },
         { id: 'u2', kind: 'vehicle', hx: 4, hy: 4, seat: 0, tribe: 'viking', vehicle: 'ship' },
         {
@@ -564,6 +565,7 @@ describe('lowerScript, units', () => {
           hy: 12,
           missionId: 31,
           goods: [{ name: 'wood', count: 30 }],
+          conditionPct: 40,
         },
       ],
       vehicles: [{ tribe: 'viking', type: 'ship', player: 0, hx: 4, hy: 4 }],

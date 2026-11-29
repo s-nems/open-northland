@@ -167,6 +167,9 @@ interface AuthoredPlaceBuildingFields {
    *  only on a type whose `[GfxHouse]` record draws it above the type's own rung (a wonder's stage); any
    *  other type keeps its rung. */
   readonly level?: number;
+  /** A map's condition for the house: the share of its hit points a finished one starts with, in
+   *  percent; ignored for an `underConstruction` site. */
+  readonly conditionPct?: number;
 }
 
 /** A `placeBuilding` a seat issues: the authored-setup options are unrepresentable. */

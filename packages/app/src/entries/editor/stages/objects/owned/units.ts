@@ -16,6 +16,7 @@ import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
 import { behaviourRows, behavioursOn, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
+import { type Building, buildingConditionRow } from './condition.js';
 import { createCrew } from './crew.js';
 import { equipmentBlock, type Person, peopleHolder, takesGoods } from './equipment.js';
 import { ownedOn } from './hit.js';
@@ -37,6 +38,9 @@ export interface OwnedUnits {
   readonly placingKit: PlacingKit;
   /** „Cechy” and „Wyposażenie” of the selected `people`, each edit one undo step for all of them. */
   peopleSections(people: readonly Person[]): SectionView[];
+  /** The condition of the selected `buildings` under `caption`, an edit one undo step for all of them;
+   *  null for none. */
+  buildingsCondition(buildings: readonly Building[], caption: string): HTMLElement | null;
   /** Paints the game's picture of `unit` into `image`; false where it has none. */
   picture(image: HTMLImageElement, unit: OwnedUnit): boolean;
   /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug, people, owner and a person's
@@ -293,6 +297,20 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
             ]),
       ];
     },
+    buildingsCondition: (buildings, caption) =>
+      buildingConditionRow(
+        { words: deps.words, choices },
+        buildings,
+        caption,
+        () => scope.script,
+        (next) =>
+          commitDocumentEdit(model, deps.history, {
+            stage: 'objects',
+            subMap: scope.subMap,
+            step: { key: 'objects.steps.buildingCondition', params: { count: buildings.length } },
+            swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
+          }),
+      ),
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;
