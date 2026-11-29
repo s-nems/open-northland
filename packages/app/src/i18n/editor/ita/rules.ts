@@ -145,10 +145,9 @@ export const rules = {
       repeatPause: 'Ripeti, {pause}',
       goal: 'obiettivo',
       goalTip: 'Si vede negli obiettivi della missione',
-      goalEmpty: 'obiettivo senza testo',
       goalEmptyTip:
         'Mostrata negli obiettivi della missione senza testo: il giocatore non ne vede nulla nel libro delle missioni',
-      offAtStart: "spenta all'inizio",
+      offAtStart: 'off',
       offAtStartTip: "Spenta all'inizio: aspetta che un'altra regola la attivi",
       skipped: 'esclusa',
       skippedTip: "Esclusa dalla partita: resta nell'editor, ma in partita non c'è",

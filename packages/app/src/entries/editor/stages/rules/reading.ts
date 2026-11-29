@@ -3,6 +3,7 @@ import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   goalSentence,
   resultSentence,
+  ruleKinds,
   ruleSentence,
   type ScriptIndex,
   type SentenceContext,
@@ -40,8 +41,9 @@ export interface RowMarks {
   readonly phrase: string;
 }
 
-/** Characters a hit's line keeps before the hit, an editor design value. */
-const HIT_LEAD_CHARS = 24;
+/** Characters a hit's line keeps before the hit, an editor design value: few, so the hit shows in the
+ *  little room a row has beside its name. */
+const HIT_LEAD_CHARS = 12;
 const HIT_FIELDS = ['label', 'sentence', 'goal', 'script'] as const;
 
 /** Where `phrase` stands in `fields`, the first field that holds it, with the words before it cut to
@@ -180,8 +182,11 @@ export function ruleReading(
       return {
         number: run + 1,
         label: rule.label,
-        short: shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag),
-        sentence: text.plain,
+        short:
+          rule.label === undefined
+            ? shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag)
+            : null,
+        kinds: ruleKinds(rule),
         hit: phrase === '' ? null : hitIn(text.fields, phrase),
         repeat: repeatTip(rule),
         goal: rule.visible,

@@ -23,16 +23,14 @@ export type ShortPiece =
   | { readonly kind: 'seat'; readonly seat: number };
 
 /**
- * A rule in one line: what it waits for, then its first action. The lead is the
- * first condition its sentence lists, or, with none, how the sentence opens.
+ * A rule in one line, which stands for the name of a rule without one: what it waits for, then its
+ * first action. The lead is the first condition its sentence lists, or, with none, how the sentence
+ * opens.
  */
 export interface ShortForm {
   readonly lead: readonly ShortPiece[];
-  /** The conditions the sentence lists after the first. */
-  readonly moreConditions: number;
   /** Null for a rule without an action, whose lead is its whole sentence. */
   readonly action: readonly ShortPiece[] | null;
-  readonly moreActions: number;
 }
 
 /** What closes a sentence's opening before its actions: a colon, a full-width colon, spaces. */
@@ -101,36 +99,23 @@ export function shortForm(
   gap: string,
   localeTag: string,
 ): ShortForm {
-  const actions = sentence.filter((part) => isLine(part, 'actions'));
-  const [firstAction] = actions;
+  const firstAction = sentence.find((part) => isLine(part, 'actions'));
   if (firstAction === undefined)
-    return {
-      lead: piecesOf(sentence, undefined, 'conditions', gap),
-      moreConditions: 0,
-      action: null,
-      moreActions: 0,
-    };
+    return { lead: piecesOf(sentence, undefined, 'conditions', gap), action: null };
   const opening = sentence.slice(0, sentence.indexOf(firstAction));
-  const conditions = opening.filter((part) => isLine(part, 'conditions'));
   const action = piecesOf(firstAction.parts, rule.actions[firstAction.index], 'actions', gap);
-  const moreActions = actions.length - 1;
-  const [first] = conditions;
+  const first = opening.find((part) => isLine(part, 'conditions'));
   if (first === undefined) {
     const text = piecesOf(opening, undefined, 'conditions', gap)
       .map((piece) => (piece.kind === 'text' ? piece.text : ''))
       .join('')
       .replace(OPENING_END, '');
-    return { lead: [{ kind: 'text', text }], moreConditions: 0, action, moreActions };
+    return { lead: [{ kind: 'text', text }], action };
   }
   const line = rule.conditions[first.index];
   if (line === undefined) throw new Error(`rule ${rule.id} has no condition ${first.index}`);
   const reading = timeReadings(rule, situation)[first.index];
   // A pause listed first is all the rule waits for, which its sentence reads as the interval.
   const lead = goalSentence(line, context, reading === 'pause' ? 'every' : reading);
-  return {
-    lead: capitalized(piecesOf(lead, line, 'conditions', gap), localeTag),
-    moreConditions: conditions.length - 1,
-    action,
-    moreActions,
-  };
+  return { lead: capitalized(piecesOf(lead, line, 'conditions', gap), localeTag), action };
 }

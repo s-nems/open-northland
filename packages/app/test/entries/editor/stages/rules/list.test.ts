@@ -20,8 +20,8 @@ const WIDE_PX = 700;
 const ROW: RuleRowView = {
   number: 1,
   label: undefined,
-  short: { lead: [], moreConditions: 0, action: null, moreActions: 0 },
-  sentence: '',
+  short: { lead: [], action: null },
+  kinds: { trigger: 'flow', results: [] },
   hit: null,
   repeat: null,
   goal: false,
@@ -39,39 +39,112 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** A list of one folder with the one rule `view`, in the document. */
+async function listOf(view: RuleRowView) {
+  vi.stubGlobal('ResizeObserver', ManualResizes);
+  const words = (await loadEditorMessages('eng')).rules;
+  const list = createRuleList(
+    words.list,
+    {
+      rule: () => view,
+      folder: () => ({ name: 'Folder 1', count: '1', warned: 0, only: true }),
+      seatChip: () => undefined,
+      kindName: (kind) => words.vocabulary.categories[kind],
+    },
+    {
+      rule: () => {},
+      folder: () => {},
+      pickAll: () => {},
+      delete: () => {},
+      renameFolder: () => {},
+      removeFolder: () => {},
+      moving: (id) => [id],
+      moves: () => false,
+      move: () => {},
+      step: () => {},
+      dropsBetween: () => true,
+    },
+  );
+  document.body.append(list.element);
+  list.show(
+    [
+      { kind: 'folder', folder: 'f1', at: 0, shown: 1, total: 1, open: true },
+      { kind: 'rule', rule: 'r1', folder: 'f1' },
+    ],
+    false,
+  );
+  return { list, words };
+}
+
+/** What the one row of the list shows: its name or short form, its hit, its kinds and their count. */
+function rowParts() {
+  const row = document.querySelector<HTMLElement>('.editor-rules__row');
+  if (row === null) throw new Error('the list drew no row');
+  const text = (selector: string) => row.querySelector(selector)?.textContent ?? null;
+  return {
+    row,
+    name: text('.editor-rules__name'),
+    short: text('.editor-rules__short'),
+    found: text('.editor-rules__found'),
+    kinds: [...row.querySelectorAll('.editor-rules__kind')].map((kind) => kind.getAttribute('aria-label')),
+    more: text('.editor-rules__more'),
+  };
+}
+
+describe("a rule's row", () => {
+  it('shows a named rule by its name and the kinds of what it waits for and does, never a sentence', async () => {
+    const { list, words } = await listOf({
+      ...ROW,
+      label: 'Wave 2',
+      short: null,
+      kinds: { trigger: 'places', results: ['people', 'messages'] },
+    });
+    const { categories } = words.vocabulary;
+    const parts = rowParts();
+    expect(parts).toMatchObject({ name: 'Wave 2', short: null, found: null, more: null });
+    expect(parts.kinds).toEqual([categories.places, categories.people, categories.messages]);
+    // Neither the row nor a part of it carries a description or a tip beyond its kinds and tags.
+    expect(parts.row.hasAttribute('aria-description')).toBe(false);
+    expect(parts.row.querySelector('.editor-rules__content')?.hasAttribute('title')).toBe(false);
+    list.dispose();
+  });
+
+  it("shows a rule without a name by its short form in the name's place", async () => {
+    const { list } = await listOf({
+      ...ROW,
+      short: { lead: [{ kind: 'text', text: 'After 10 min' }], action: [{ kind: 'text', text: 'you win' }] },
+    });
+    expect(rowParts()).toMatchObject({ name: null, short: 'After 10 min→you win' });
+    list.dispose();
+  });
+
+  it('draws three kinds of result and counts the rest', async () => {
+    const { list, words } = await listOf({
+      ...ROW,
+      label: 'Finale',
+      short: null,
+      kinds: { trigger: 'flow', results: ['messages', 'people', 'goods', 'map', 'ending'] },
+    });
+    const { categories } = words.vocabulary;
+    const parts = rowParts();
+    expect(parts.kinds).toEqual([categories.flow, categories.messages, categories.people, categories.goods]);
+    expect(parts.more).toBe('+2');
+    list.dispose();
+  });
+
+  it('shows beside the name the words around a phrase the search found inside the rule', async () => {
+    const hit = { field: 'sentence', before: '…the ', match: 'carp', after: 'enter arrives' } as const;
+    const { list } = await listOf({ ...ROW, label: 'Wave 2', short: null, hit });
+    const parts = rowParts();
+    expect(parts).toMatchObject({ name: 'Wave 2', found: '…the carpenter arrives' });
+    expect(parts.row.querySelector('.editor-rules__found mark')?.textContent).toBe('carp');
+    list.dispose();
+  });
+});
+
 describe('the rule list', () => {
   it('stretches its stuck folder heading over the whole list whenever the panel changes its width', async () => {
-    vi.stubGlobal('ResizeObserver', ManualResizes);
-    const words = (await loadEditorMessages('eng')).rules.list;
-    const list = createRuleList(
-      words,
-      {
-        rule: () => ROW,
-        folder: () => ({ name: 'Folder 1', count: '1', warned: 0, only: true }),
-        seatChip: () => undefined,
-      },
-      {
-        rule: () => {},
-        folder: () => {},
-        pickAll: () => {},
-        delete: () => {},
-        renameFolder: () => {},
-        removeFolder: () => {},
-        moving: (id) => [id],
-        moves: () => false,
-        move: () => {},
-        step: () => {},
-        dropsBetween: () => true,
-      },
-    );
-    document.body.append(list.element);
-    list.show(
-      [
-        { kind: 'folder', folder: 'f1', at: 0, shown: 1, total: 1, open: true },
-        { kind: 'rule', rule: 'r1', folder: 'f1' },
-      ],
-      false,
-    );
+    const { list } = await listOf(ROW);
     const scroller = list.element.querySelector<HTMLElement>('.editor-rules__scroll');
     const stuck = list.element.querySelector<HTMLElement>('.editor-rules__stuck');
     if (scroller === null || stuck === null) throw new Error('the list has no scroller or stuck heading');

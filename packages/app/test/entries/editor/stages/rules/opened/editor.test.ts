@@ -36,9 +36,7 @@ describe('the opened rule', () => {
     expect(opened()?.hidden).toBe(true);
     click(ruleRow(3));
     expect(opened()?.hidden).toBe(false);
-    expect(document.querySelector('.editor-rule__words-all')?.textContent).toBe(
-      ruleRow(3).getAttribute('aria-description'),
-    );
+    expect(document.querySelector('.editor-rule__words-all')?.textContent).toContain('odpadł z gry');
     expect(lines('conditions')).toHaveLength(2);
     expect(lines('conditions')[1]?.hasAttribute('data-pause')).toBe(true);
     expect(lines('actions')).toHaveLength(2);
@@ -356,7 +354,7 @@ describe('the opened rule', () => {
     const warning = () => document.querySelector<HTMLElement>('.editor-rule__goalwarning');
     expect([warning()?.hidden, ruleRow(2).querySelector('.editor-rules__tag--warn')?.textContent]).toEqual([
       false,
-      words.rules.list.tags.goalEmpty,
+      words.rules.list.tags.goal,
     ]);
     expect(control('goalTexts')?.closest('p')?.textContent).toContain(words.rules.opened.otherLanguages);
     expect(control('goalTexts')?.hidden).toBe(true);

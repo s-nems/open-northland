@@ -146,10 +146,9 @@ export const rules = {
       repeatPause: 'Repeat, {pause}',
       goal: 'goal',
       goalTip: 'Shown in the mission objectives',
-      goalEmpty: 'goal without text',
       goalEmptyTip:
         'Shown in the mission objectives without a text: the player sees nothing of it in the mission book',
-      offAtStart: 'off at start',
+      offAtStart: 'off',
       offAtStartTip: 'Switched off at the start: it waits for another rule to switch it on',
       skipped: 'left out',
       skippedTip: 'Left out of the game: it stays in the editor, the game does not have it',

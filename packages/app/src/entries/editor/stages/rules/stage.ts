@@ -562,6 +562,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         return { name: folderName(folder?.label, item.at), count, warned, only };
       },
       seatChip: (seat) => reading.names.seatChip(seat),
+      kindName: (kind) => words.rules.vocabulary.categories[kind],
     },
     {
       rule: pickRow,

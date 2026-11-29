@@ -39,15 +39,10 @@ const text = (pieces: readonly ShortPiece[] | null) =>
   pieces?.map((piece) => (piece.kind === 'text' ? piece.text : `[${piece.seat}]`)).join('') ?? null;
 const short = (of: Rule, situation = ONCE): ShortForm =>
   shortForm(of, situation, ruleSentence(of, situation, context), context, '…', 'pl');
-const read = (form: ShortForm) => ({
-  lead: text(form.lead),
-  more: form.moreConditions,
-  action: text(form.action),
-  actions: form.moreActions,
-});
+const read = (form: ShortForm) => ({ lead: text(form.lead), action: text(form.action) });
 
 describe("a rule row's short form", () => {
-  it('leads with the first condition its sentence lists, a seat as a chip, and counts the rest', () => {
+  it('leads with the first condition its sentence lists, a seat as a chip, then its first action', () => {
     const form = short(
       rule({
         conditions: [
@@ -61,21 +56,11 @@ describe("a rule row's short form", () => {
         ],
       }),
     );
-    expect(read(form)).toEqual({
-      lead: 'Gracz [2] odpadł z gry',
-      more: 1,
-      action: 'gracz [3] wygrywa',
-      actions: 2,
-    });
+    expect(read(form)).toEqual({ lead: 'Gracz [2] odpadł z gry', action: 'gracz [3] wygrywa' });
   });
 
   it('opens a rule without a condition as its sentence opens it', () => {
-    expect(read(short(rule({})))).toEqual({
-      lead: 'Na początku gry',
-      more: 0,
-      action: 'gracz [3] wygrywa',
-      actions: 0,
-    });
+    expect(read(short(rule({})))).toEqual({ lead: 'Na początku gry', action: 'gracz [3] wygrywa' });
     // Switched on by another rule, it fires whenever that happens.
     expect(text(short(rule({}), { switchedOnAgain: true }).lead)).toBe('Od razu po włączeniu');
     // A condition that always holds under „którykolwiek” fires it at once whatever the others say.
@@ -97,15 +82,10 @@ describe("a rule row's short form", () => {
 
   it('is the whole sentence for a rule without an action', () => {
     const form = short(rule({ conditions: [{ op: 'PlayerDied', player: 2 }], actions: [] }));
-    expect(read(form)).toEqual({
-      lead: 'Ta reguła jeszcze nic nie robi.',
-      more: 0,
-      action: null,
-      actions: 0,
-    });
+    expect(read(form)).toEqual({ lead: 'Ta reguła jeszcze nic nie robi.', action: null });
   });
 
-  it("counts the actions as the rule lists them, a shortcut's two lines as one", () => {
+  it("reads a shortcut's two lines as one action", () => {
     const form = short(
       rule({
         actions: [
@@ -115,9 +95,6 @@ describe("a rule row's short form", () => {
         ],
       }),
     );
-    expect(read(form)).toMatchObject({
-      action: 'ustaw stosunek gracza [2] wobec gracza [3]: friend, w obie strony',
-      actions: 1,
-    });
+    expect(read(form).action).toBe('ustaw stosunek gracza [2] wobec gracza [3]: friend, w obie strony');
   });
 });

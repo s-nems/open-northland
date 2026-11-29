@@ -69,7 +69,16 @@ describe('the Rules stage', () => {
     expect(tags(2)).toBe(words.rules.list.tags.offAtStart);
     expect(tags(4)).toBe(words.rules.list.tags.goal);
     expect(row(3).querySelector('.editor-rules__tag--glyph')).not.toBeNull();
-    expect(row(1).getAttribute('aria-description')).toContain('Na początku gry');
+    // A row says what kind of rule it is in the vocabulary's groups, and never its sentence.
+    const { categories } = words.rules.vocabulary;
+    const kinds = (number: number) =>
+      [...row(number).querySelectorAll('.editor-rules__kind')].map((kind) => kind.getAttribute('aria-label'));
+    expect(kinds(1)).toEqual([categories.flow, categories.messages, categories.places, categories.flow]);
+    expect(kinds(2)).toEqual([categories.places, categories.goods, categories.players, categories.flow]);
+    expect(row(1).querySelector('.editor-rules__name')?.textContent).toBe('Odprawa');
+    expect(row(1).textContent).not.toContain('Na początku gry');
+    // A rule without a name stands by what it waits for and its first action.
+    expect(row(4).querySelector('.editor-rules__short')?.textContent).toContain(words.rules.list.arrow);
     // The line under the toolbar takes no room while the list is neither narrowed nor selected from.
     expect(document.querySelector<HTMLElement>('.editor-rules__countline')?.hidden).toBe(true);
   });
@@ -320,12 +329,14 @@ describe('the Rules stage', () => {
     const seats = base.seats.map((seat) => (seat.seat === 2 ? { ...seat, name: 't1' as const } : seat));
     const { model } = await open(ScriptSchema.parse({ ...base, seats }));
     // r3 waits for seat 2, named by the text t1.
-    expect(row(3).getAttribute('aria-description')).toContain('gracz 2 (Witaj)');
+    search('(witaj)');
+    expect(numbers()).toContain('3');
     const strings = model.main.strings;
     model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t1: { pol: 'Bjørn' } } }, [
       'texts',
     ]);
-    expect(row(3).getAttribute('aria-description')).toContain('gracz 2 (Bjørn)');
+    search('(bjørn)');
+    expect(numbers()).toContain('3');
   });
 
   it('shows the folders of a map without rules above its card, which follows the kind of map', async () => {

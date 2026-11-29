@@ -344,7 +344,7 @@
   filter: brightness(1.25);
 }
 
-/* ---------- a rule: one line up to 1800 px window width, two lines from there ---------- */
+/* ---------- a rule: its number, its name, its marks and the glyphs of its kind, on one line ---------- */
 .on-hud .editor-rules__row {
   display: block;
   width: 100%;
@@ -368,40 +368,61 @@
   background: #9fc6e633;
   box-shadow: inset 4px 0 #9fc6e6;
 }
+/* The kinds stand in a column of their own at the row's end, so the glyphs of what rules wait for line
+   up down the list. */
+.on-hud .editor-rules__content {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  gap: 0 8px;
+  align-items: center;
+  height: 100%;
+  padding: 0 8px;
+}
 .on-hud .editor-rules__number {
   color: var(--muted);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* The name takes the room it needs; what the search found inside the rule takes what the name leaves,
+   and keeps a least width beside a long name. */
+.on-hud .editor-rules__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
 .on-hud .editor-rules__name {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   color: var(--text-hi);
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .on-hud .editor-rules__row[data-skipped] .editor-rules__name {
   color: var(--muted);
   text-decoration: line-through;
 }
-.on-hud :is(.editor-rules__short, .editor-rules__sentence) {
-  min-width: 0;
-  overflow: hidden;
-  color: #d9d0bb;
-  font-size: 13px;
-  white-space: nowrap;
-}
-/* The cause and the effect are cut apart: where both are too long the cause keeps 45 % of the room and
-   the effect the rest, and either takes what the other leaves. Editor design values. */
+/* A rule without a name: what it waits for and its first action, quieter than a name. The two are cut
+   apart: where both are too long the cause keeps 45 % of the room and the effect the rest, and either
+   takes what the other leaves. Editor design values. */
 .on-hud .editor-rules__short {
   display: flex;
-  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+.on-hud .editor-rules__row[aria-current="true"] .editor-rules__short {
+  color: var(--text);
 }
 .on-hud :is(.editor-rules__cause, .editor-rules__effect) {
-  display: flex;
   min-width: 0;
   max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .on-hud .editor-rules__cause {
   flex: 45 1 0;
@@ -409,41 +430,25 @@
 .on-hud .editor-rules__effect {
   flex: 55 1 0;
 }
-.on-hud .editor-rules__clip {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .on-hud .editor-rules__arrow {
   flex: none;
+  color: var(--muted);
+}
+.on-hud .editor-rules__short .editor-rules__arrow {
   padding: 0 5px;
 }
-.on-hud .editor-rules__row[aria-current="true"] :is(.editor-rules__short, .editor-rules__sentence) {
-  color: var(--text);
-}
-.on-hud .editor-rules__more {
-  flex: none;
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.on-hud .editor-rules__sentence {
-  display: none;
-}
-/* Where the search found a rule: the words around the phrase, the phrase marked, in place of the short
-   form and of the second line. */
+/* Where the search found a rule inside it: the words around the phrase, the phrase marked. */
 .on-hud .editor-rules__found {
+  flex: 1 0 9em;
   min-width: 0;
   overflow: hidden;
-  color: #d9d0bb;
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 12px;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .on-hud .editor-rules__foundfield {
   margin-right: 4px;
-  color: var(--muted);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 .on-hud .editor-rules__mark {
   padding: 0 1px;
@@ -454,19 +459,23 @@
 .on-hud .editor-rules__tags {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 .on-hud .editor-rules__tag {
   display: inline-grid;
   place-items: center;
-  min-height: 18px;
-  padding: 0 5px;
+  min-height: 16px;
+  padding: 0 4px;
   border: 1px solid #fff5;
   border-radius: 3px;
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1;
   white-space: nowrap;
+}
+.on-hud .editor-rules__tag--glyph {
+  padding: 0 1px;
+  border-color: transparent;
 }
 .on-hud .editor-rules__tag--dashed {
   border-style: dashed;
@@ -475,19 +484,30 @@
   border-color: var(--warning);
   color: var(--text-hi);
 }
+/* What the rule waits for, an arrow, up to three kinds of what it does and the count of the rest: every
+   part in a track of its own, so the parts line up down the list. */
+.on-hud .editor-rules__kinds {
+  display: grid;
+  grid-template-columns: 16px 12px repeat(3, 16px) 18px;
+  gap: 0 3px;
+  align-items: center;
+  justify-items: center;
+}
+.on-hud .editor-rules__kind {
+  display: grid;
+}
+.on-hud .editor-rules__kind > svg {
+  width: 16px;
+  height: 16px;
+}
+.on-hud .editor-rules__more {
+  grid-column: -2;
+  color: var(--muted);
+  font-size: 11.5px;
+}
 /* On a map without rules the list is only as tall as its folders, with the card under them. */
 .on-hud .editor-rules__view[data-fit="true"] {
   flex: 0 1 var(--editor-rules-height);
-}
-/* The row's content carries its tooltip, so a pointer resting on it shows the sentence and a keyboard
-   focus on the row does not lay it over the next rows; it fills the row, so the tip layer finds it shown. */
-.on-hud .editor-rules__content {
-  display: grid;
-  grid-template-columns: 30px fit-content(42%) minmax(0, 1fr) auto;
-  gap: 0 8px;
-  align-items: center;
-  height: 100%;
-  padding: 0 10px 0 8px;
 }
 /* A seat in the short form: its number on its lobby colour, no name. */
 .on-hud .editor-rules__seat {
@@ -503,30 +523,6 @@
   font: 700 11.5px / 1 var(--font-body);
   font-style: normal;
   vertical-align: 1px;
-}
-.on-hud .editor-rules__view[data-lines="two"] .editor-rules__content {
-  grid-template: auto auto / 30px minmax(0, 1fr) auto;
-  align-content: center;
-}
-.on-hud .editor-rules__view[data-lines="two"] .editor-rules__number {
-  grid-row: span 2;
-  align-self: start;
-}
-.on-hud .editor-rules__view[data-lines="two"] .editor-rules__short {
-  display: none;
-}
-/* The hit stands where the sentence stands, the second line, the tags beside the name over it. */
-.on-hud .editor-rules__view[data-lines="two"] .editor-rules__found {
-  grid-row: 2;
-  grid-column: 2 / -1;
-}
-.on-hud .editor-rules__view[data-lines="two"] .editor-rules__sentence {
-  display: -webkit-box;
-  grid-column: 2 / -1;
-  color: var(--muted);
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 /* ---------- empty list, the filter popover, the bulk popovers ---------- */

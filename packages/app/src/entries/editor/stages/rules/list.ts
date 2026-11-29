@@ -1,4 +1,5 @@
 import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/data/map-format';
+import type { RuleCategory, RuleKinds } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,
@@ -15,25 +16,23 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
 import { paintMark } from '../../shell/marks.js';
 import type { SeatChip } from '../../shell/seat-ink.js';
+import { KIND_GLYPH } from './kind-glyphs.js';
 import {
   type ItemHeights,
   itemsInView,
   type ListItem,
   type ListLayout,
   layOut,
-  lineAt,
   stuckHeading,
 } from './layout.js';
 import { createRowDrag } from './moving/drag.js';
 import type { DropPlace } from './moving/place.js';
 import type { ShortForm, ShortPiece } from './short.js';
 
-/** Line heights in design px, editor design values: a one-line row keeps the 32 px target, a row
- *  from {@link TWO_LINES_FROM_PX} shows its whole sentence in up to two more lines. */
-const ONE_LINE: ItemHeights = { folder: 34, rule: 32 };
-const TWO_LINES: ItemHeights = { folder: 34, rule: 66 };
-/** Rows take two lines from this window width. */
-const TWO_LINES_FROM_PX = 1800;
+/** Line heights in design px, editor design values; a row keeps the 32 px target. */
+const heights: ItemHeights = { folder: 34, rule: 32 };
+/** The kinds of result a row draws before it counts the rest, an editor design value. */
+const RESULT_KINDS_SHOWN = 3;
 /** Lines drawn beyond each edge of the view, in design px, so a scroll shows no gap before the next
  *  draw. */
 const DRAWN_MARGIN_PX = 160;
@@ -50,11 +49,11 @@ export interface RuleHit {
 export interface RuleRowView {
   readonly number: number;
   readonly label: string | undefined;
-  readonly short: ShortForm;
-  /** The whole sentence: the row's tooltip, and its second line in two-line rows. */
-  readonly sentence: string;
-  /** Where the search found the rule, which the row shows in place of its short form and its second
-   *  line, or in its name; null while the search has no phrase or found the rule by its number. */
+  /** What a rule without a name shows in its name's place; null for a named rule. */
+  readonly short: ShortForm | null;
+  readonly kinds: RuleKinds;
+  /** Where the search found the rule: marked in its name, or shown beside it as the words around the
+   *  phrase; null while the search has no phrase or found the rule by its number. */
   readonly hit: RuleHit | null;
   /** The repeat glyph's tooltip; null for a rule that fires once. */
   readonly repeat: string | null;
@@ -87,6 +86,8 @@ export interface RuleListSource {
   folder(item: FolderItem): FolderHeadingView;
   /** A seat's chip; undefined for a seat the roster lacks. */
   seatChip(seat: number): SeatChip | undefined;
+  /** The name of a group of the rule vocabulary, which a kind glyph is read by. */
+  kindName(kind: RuleCategory): string;
 }
 
 /** How a row is chosen: alone, toggled in the bulk selection, the range from the open rule, or added
@@ -173,9 +174,6 @@ export function createRuleList(
   root.append(scroller, stuck);
   const tag = bcp47Tag();
 
-  const twoLines =
-    typeof window.matchMedia === 'function' ? window.matchMedia(`(min-width: ${TWO_LINES_FROM_PX}px)`) : null;
-  let heights = ONE_LINE;
   const heightOf = (item: ListItem): number => heights[item.kind];
   let layout: ListLayout = layOut<ListItem>([], heightOf, isFolder);
   /** Each line's place, by key. */
@@ -199,13 +197,8 @@ export function createRuleList(
   let dragged: ReadonlySet<RuleId> = new Set();
   let dropHeading: FolderId | null = null;
 
-  const applyHeights = (): void => {
-    heights = twoLines?.matches === true ? TWO_LINES : ONE_LINE;
-    root.dataset.lines = heights === TWO_LINES ? 'two' : 'one';
-    setStyleVar(root, '--editor-rules-row', `${heights.rule}px`);
-    setStyleVar(root, '--editor-rules-folder', `${heights.folder}px`);
-  };
-  applyHeights();
+  setStyleVar(root, '--editor-rules-row', `${heights.rule}px`);
+  setStyleVar(root, '--editor-rules-folder', `${heights.folder}px`);
 
   const seatChip = (seat: number): HTMLElement => {
     const chip = element('i', 'editor-rules__seat');
@@ -217,12 +210,43 @@ export function createRuleList(
     }
     return chip;
   };
-  /** A cause or an effect of the short form, cut on its own, with the count of the rest after it. */
-  const segment = (className: string, pieces: readonly ShortPiece[], rest: number): HTMLElement => {
+  /** A cause or an effect of the short form, cut on its own. */
+  const segment = (className: string, pieces: readonly ShortPiece[]): HTMLElement => {
     const node = element('span', className);
-    const clip = element('span', 'editor-rules__clip');
-    for (const piece of pieces) clip.append(piece.kind === 'text' ? piece.text : seatChip(piece.seat));
-    node.append(clip);
+    for (const piece of pieces) node.append(piece.kind === 'text' ? piece.text : seatChip(piece.seat));
+    return node;
+  };
+  const shortView = ({ lead, action }: ShortForm): HTMLElement => {
+    const node = element('span', 'editor-rules__short');
+    node.append(segment('editor-rules__cause', lead));
+    if (action === null) return node;
+    const arrow = element('span', 'editor-rules__arrow');
+    write(arrow, words.arrow);
+    node.append(arrow, segment('editor-rules__effect', action));
+    return node;
+  };
+  const kindGlyph = (kind: RuleCategory): HTMLElement => {
+    const node = element('span', 'editor-rules__kind', KIND_GLYPH[kind]);
+    const name = source.kindName(kind);
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', name);
+    setTip(node, name);
+    return node;
+  };
+  /** What kind of rule it is: the glyph of what it waits for, an arrow, the glyphs of what it does. */
+  const kindsView = ({ trigger, results }: RuleKinds): HTMLElement => {
+    const node = element('span', 'editor-rules__kinds');
+    const waits = trigger === null ? element('span', 'editor-rules__kind') : kindGlyph(trigger);
+    const shown = results.slice(0, RESULT_KINDS_SHOWN);
+    if (shown.length === 0) {
+      node.append(waits);
+      return node;
+    }
+    const arrow = element('span', 'editor-rules__arrow');
+    arrow.setAttribute('aria-hidden', 'true');
+    write(arrow, words.arrow);
+    node.append(waits, arrow, ...shown.map(kindGlyph));
+    const rest = results.length - shown.length;
     if (rest > 0) {
       const more = element('small', 'editor-rules__more');
       write(more, formatMessage(words.more, { count: rest }));
@@ -230,21 +254,12 @@ export function createRuleList(
     }
     return node;
   };
-  const shortView = ({ lead, moreConditions, action, moreActions }: ShortForm): HTMLElement => {
-    const node = element('span', 'editor-rules__short');
-    node.append(segment('editor-rules__cause', lead, moreConditions));
-    if (action === null) return node;
-    const arrow = element('span', 'editor-rules__arrow');
-    write(arrow, words.arrow);
-    node.append(arrow, segment('editor-rules__effect', action, moreActions));
-    return node;
-  };
   const marked = (text: string): HTMLElement => {
     const node = element('mark', 'editor-rules__mark');
     write(node, text);
     return node;
   };
-  /** The words around the search's phrase, the field named where it is not the sentence. */
+  /** The words around the search's phrase inside the rule, the field named where it is not the sentence. */
   const hitView = (hit: RuleHit): HTMLElement => {
     const node = element('span', 'editor-rules__found');
     const where = hit.field === 'goal' ? words.hits.goal : hit.field === 'script' ? words.hits.script : null;
@@ -281,17 +296,26 @@ export function createRuleList(
     if (view.skipped) row.dataset.skipped = '';
     const number = element('span', 'editor-rules__number');
     write(number, String(view.number));
-    const name = element('b', 'editor-rules__name');
     const { hit } = view;
-    if (hit?.field === 'label') name.append(hit.before, marked(hit.match), hit.after);
-    else write(name, view.label ?? '');
+    const inside = hit !== null && hit.field !== 'label' ? hit : null;
+    const title = element('span', 'editor-rules__title');
+    if (view.short === null) {
+      const name = element('b', 'editor-rules__name');
+      if (hit?.field === 'label') name.append(hit.before, marked(hit.match), hit.after);
+      else write(name, view.label ?? '');
+      title.append(name);
+    } else if (inside === null) title.append(shortView(view.short));
+    // A rule without a name is found by the words around the phrase, which stand for its short form.
+    if (inside !== null) title.append(hitView(inside));
     const tags = element('span', 'editor-rules__tags');
     if (view.repeat !== null) {
       const glyph = element('span', 'editor-rules__tag editor-rules__tag--glyph', GLYPH.replay);
+      glyph.setAttribute('role', 'img');
+      glyph.setAttribute('aria-label', view.repeat);
       setTip(glyph, view.repeat);
       tags.append(glyph);
     }
-    if (view.goalEmpty) tags.append(tagView(words.tags.goalEmpty, words.tags.goalEmptyTip, 'warn'));
+    if (view.goalEmpty) tags.append(tagView(words.tags.goal, words.tags.goalEmptyTip, 'warn'));
     else if (view.goal) tags.append(tagView(words.tags.goal, words.tags.goalTip));
     if (view.offAtStart) tags.append(tagView(words.tags.offAtStart, words.tags.offAtStartTip));
     if (view.skipped) tags.append(tagView(words.tags.skipped, words.tags.skippedTip, 'dashed'));
@@ -301,16 +325,8 @@ export function createRuleList(
       });
       tags.append(warningMark(view.warnings, tip));
     }
-    // The sentence is the tip of the row's content, which the pointer rests on; on the row itself a
-    // keyboard focus would show it over the next rows.
     const content = element('span', 'editor-rules__content');
-    if (hit === null || hit.field === 'label') {
-      const sentence = element('span', 'editor-rules__sentence');
-      write(sentence, view.sentence);
-      content.append(number, name, shortView(view.short), tags, sentence);
-    } else content.append(number, name, hitView(hit), tags);
-    setTip(content, view.sentence);
-    row.setAttribute('aria-description', view.sentence);
+    content.append(number, title, tags, kindsView(view.kinds));
     row.append(content);
     onPress(row, (event) =>
       events.rule(id, event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'toggle' : 'select'),
@@ -524,15 +540,6 @@ export function createRuleList(
     draw(true);
   });
   resize.observe(scroller);
-  // Across the width where rows change their height, the line at the top stays there.
-  const onWidth = (): void => {
-    const top = lineAt(layout, scroller.scrollTop);
-    applyHeights();
-    setLayout(layout.items);
-    scroller.scrollTop = layout.tops[top] ?? 0;
-    draw(true);
-  };
-  twoLines?.addEventListener('change', onWidth);
 
   lines.addEventListener('focusin', (event) => {
     if (event.target instanceof HTMLElement && event.target.dataset.key !== undefined)
@@ -613,7 +620,8 @@ export function createRuleList(
       if (ids.length !== 1 || first === undefined)
         return formatMessage(pluralForm(ids.length, words.rules, tag), { count: ids.length });
       const view = source.rule(first);
-      return `#${view.number} ${view.label ?? view.sentence}`;
+      const number = formatMessage(words.number, { number: view.number });
+      return view.label === undefined ? number : `${number} ${view.label}`;
     },
     betweenRows: () => events.dropsBetween(),
     changes: (ids, place) => events.moves(ids, place),
@@ -663,7 +671,6 @@ export function createRuleList(
     dispose() {
       drag.dispose();
       resize.disconnect();
-      twoLines?.removeEventListener('change', onWidth);
     },
   };
 }

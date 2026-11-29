@@ -14,6 +14,7 @@ export {
   type Shortcut,
   TRAIT_PRESETS,
 } from './catalogue.js';
+export { type RuleKinds, ruleKinds } from './kinds.js';
 export {
   blankDeathDrops,
   type DeathDrops,
