@@ -16,13 +16,17 @@
 .editor-dialog::backdrop {
   background: #0006;
 }
+/* The window's corner ornaments stand past its frame, so the body scrolls a tall dialog, not the window. */
 .on-hud .editor-dialog__window {
   top: 50%;
   left: 50%;
   max-width: calc(100% - 32px);
   max-height: calc(100% - 56px);
-  overflow-y: auto;
   transform: translate(-50%, -50%);
+}
+.on-hud .editor-dialog__window > .on-window__body {
+  min-height: 0;
+  overflow-y: auto;
 }
 .on-hud .editor-dialog__list {
   display: grid;
