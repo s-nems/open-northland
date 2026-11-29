@@ -30,7 +30,11 @@
 /* In a tab too narrow for the list beside a sheet, the list stands over the open page. */
 .on-hud .editor-pages[data-narrow="true"] {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(150px, 34%) minmax(0, 1fr);
+  grid-template-rows: minmax(118px, 26%) minmax(0, 1fr);
+}
+/* The list keeps its room for the pages: what a page is for is said in the wide tab. */
+.on-hud .editor-pages[data-narrow="true"] .editor-pages__list > .editor-note:not(.editor-pages__found) {
+  display: none;
 }
 .on-hud .editor-pages[data-narrow="true"] .editor-pages__list {
   border-right: 0;
@@ -126,8 +130,8 @@
   white-space: nowrap;
 }
 
-/* ---------- the open page: its fields, then the book beside them or under them ---------- */
-/* A size container, so the book fits the column's height. */
+/* ---------- the open page: its name, the toolbar, the sheet and the rules that show it ---------- */
+/* A size container, so the sheet answers to the room the tab gives it. */
 .on-hud .editor-pages__detail {
   min-width: 0;
   min-height: 0;
@@ -167,7 +171,6 @@
   border-color: var(--bronze-lo);
   background: #0004;
 }
-/* An icon alone, square at the editor's least target. */
 .on-hud .editor-pages__uses {
   display: flex;
   flex-direction: column;
@@ -202,9 +205,19 @@
   margin-top: 56px;
 }
 
-/* ---------- the preview: the game's mission book in a box of its own size ---------- */
-/* Beside a form longer than the column, as a page of many blocks makes it, the preview stays in view
+.on-hud .editor-pages__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 28px;
+}
+/* The rules that show the page stay in view beside a long sheet, under the toolbar. */
 .on-hud .editor-pages__usedby {
+  position: sticky;
+  top: 44px;
+  flex: 1 1 260px;
+  min-width: 240px;
+  max-width: 520px;
   margin-top: 6px;
 }
 /* One calm line over the sheet of a page laid out otherwise in some language. */

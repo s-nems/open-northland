@@ -73,6 +73,11 @@ const SIGNATURE_TILDES = /^~+\s*|\s*~+$/gu;
 const SPEAKER = /^(\p{Lu}[\p{L}'-]{0,20}(?: \p{Lu}[\p{L}'-]{0,20})?):\s+(.+)$/su;
 const QUOTED = /^["„”«»]/u;
 
+/** A quote's words as the book sets them beside its portrait: without the marks around them. */
+export function quotedWords(text: string): string {
+  return text.trim().replace(QUOTE_MARKS, '');
+}
+
 /** `text` as the line the book sets as the author's signature. */
 export function signatureLine(text: string): string {
   const words = text.trim();
@@ -204,7 +209,7 @@ function textSegment(
     segments[segments.length - 1] = {
       kind: 'speech',
       speaker: null,
-      text: text.replace(QUOTE_MARKS, ''),
+      text: quotedWords(text),
       portrait: last.picture,
     };
     return;

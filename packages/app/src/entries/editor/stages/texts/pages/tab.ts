@@ -212,7 +212,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     },
   });
   const detail = element('div', 'editor-pages__detail');
-  const editor = createPageEditor(words.texts, names, deps.files.context, {
+  const editor = createPageEditor(words.texts, names, deps.files.context, deps.localeTag, {
     rename,
     delete: remove,
     sheet: sheetEvents(),
@@ -366,8 +366,17 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         const where = whereOf(key);
         if (where === null) return;
         const held = kinds();
-        let to = where.at + by;
-        while (held[to] === 'blank') to += by;
+        /** The first block of the row at `at` with the empty lines before it. */
+        const startOf = (at: number): number => {
+          let from = at;
+          while (held[from - 1] === 'blank') from--;
+          return from;
+        };
+        let other = where.at + by;
+        while (held[other] === 'blank') other += by;
+        // The row lands where its neighbour's stood, each with its own empty lines.
+        const to =
+          by < 0 ? startOf(other) + where.at - startOf(where.at) : where.at + other - startOf(other) + 1;
         if (commit(swapRows(model, where, by))) land(to);
       },
       moveTo(key, before) {

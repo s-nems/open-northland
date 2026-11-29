@@ -69,6 +69,7 @@ export function createPageEditor(
   words: TextsWords,
   names: Readonly<Record<Language, string>>,
   files: () => FileWordsContext,
+  localeTag: string,
   events: PageEditorEvents,
 ): PageEditor {
   const own = words.pages;
@@ -113,7 +114,7 @@ export function createPageEditor(
     if (shown === null) return;
     toolbar.show(toolbarView(own.sheet, names, shown.sheet, sheet.acted(), sheet.centredLeft()));
   };
-  const sheet = createSheet(words, names, files, {
+  const sheet = createSheet(words, names, files, localeTag, {
     ...events.sheet,
     active: showTools,
     keeps: (target) => target instanceof Node && toolbar.element.contains(target),
@@ -131,7 +132,10 @@ export function createPageEditor(
   const usesHead = element('h3', 'on-section');
   write(usesHead, own.uses);
   usedBy.append(usesHead, uses, usesNone);
-  root.append(head, nameNote, toolbar.element, laid, absent.element, sheet.element, usedBy);
+  // Beside a single sheet where the tab has the room, else under it.
+  const body = element('div', 'editor-pages__body');
+  body.append(sheet.element, usedBy);
+  root.append(head, nameNote, toolbar.element, laid, absent.element, body);
 
   /** Each rule's link, kept while the page shows it, so a commit never replaces a link being pressed. */
   const links = new Map<string, { readonly item: HTMLElement; readonly link: HTMLButtonElement }>();

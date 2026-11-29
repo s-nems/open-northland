@@ -11,6 +11,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
+  flex: 0 0 auto;
+  max-width: 100%;
   margin: 2px 0 18px;
 }
 .on-hud
@@ -439,6 +441,11 @@
   color: var(--ink-muted);
   opacity: 0.45;
   cursor: grab;
+  -webkit-user-drag: element;
+}
+/* The grip itself is what the pointer takes hold of, not the glyph drawn on it. */
+.on-hud .editor-sheet__handle .on-glyph {
+  pointer-events: none;
 }
 .on-hud .editor-sheet__handle:hover {
   background: #0001;
@@ -466,5 +473,15 @@
 @container (width < 430px) {
   .on-hud .editor-sheet__page {
     zoom: 0.9;
+  }
+}
+
+/* A narrow tab keeps the toolbar to its controls: its quiet line shows only when it has news. */
+@container (width < 430px) {
+  .on-hud .editor-sheet__note[data-said="false"] {
+    display: none;
+  }
+  .on-hud .editor-sheet__toolbar {
+    padding: 4px 0;
   }
 }

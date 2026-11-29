@@ -239,35 +239,38 @@ export function removeRows(map: MapContent, where: SheetAt, rows: readonly numbe
   );
 }
 
+/** A block of the page with the empty lines right before it, which move with it. */
+const unitOf = (kinds: readonly string[], at: number): SheetPiece[] => keeps(gapStart(kinds, at), at + 1);
+
 /** The map with the block at `where` and the nearest one towards `by` that is no empty line in each
- *  other's place, the empty lines between them where they were. Null at the page's edge. */
+ *  other's place, each taking the empty lines before it along. Null at the page's edge. */
 export function swapRows(map: MapContent, where: BlockAt, by: -1 | 1): TextEdit | null {
   const kinds = kindsAt(map, where);
   if (kinds === null || kinds[where.at] === undefined) return null;
   const other = neighbour(kinds, where.at, by);
   if (other < 0) return null;
-  return reshapePage(
-    map,
-    where,
-    'moveBlock',
-    kinds.map((_, at) => ({ keep: at === where.at ? other : at === other ? where.at : at })),
-  );
+  const upper = Math.min(where.at, other);
+  const lower = Math.max(where.at, other);
+  return reshapePage(map, where, 'moveBlock', [
+    ...keeps(0, gapStart(kinds, upper)),
+    ...unitOf(kinds, lower),
+    ...unitOf(kinds, upper),
+    ...keeps(lower + 1, kinds.length),
+  ]);
 }
 
-/** The map with the block at `where` moved to stand before the block at `to` and the empty lines
- *  before that one, or at the page's end for its length. Null for a place that moves nothing. */
+/** The map with the block at `where` and the empty lines before it moved to stand before the block at
+ *  `to` and its empty lines, or at the page's end for its length. Null for a place that moves nothing. */
 export function moveRowTo(map: MapContent, where: BlockAt, to: number): TextEdit | null {
   const kinds = kindsAt(map, where);
   if (kinds === null || kinds[where.at] === undefined || to < 0 || to > kinds.length) return null;
+  const from = gapStart(kinds, where.at);
   const before = to === kinds.length ? to : gapStart(kinds, to);
-  if (before === where.at || before === where.at + 1) return null;
-  const rest = kinds.map((_, at) => at).filter((at) => at !== where.at);
-  const slot = rest.findIndex((at) => at >= before);
-  rest.splice(slot < 0 ? rest.length : slot, 0, where.at);
-  return reshapePage(
-    map,
-    where,
-    'moveBlock',
-    rest.map((keep) => ({ keep })),
-  );
+  if (before >= from && before <= where.at + 1) return null;
+  return reshapePage(map, where, 'moveBlock', [
+    ...keeps(0, Math.min(from, before)),
+    ...(before < from ? [...unitOf(kinds, where.at), ...keeps(before, from)] : []),
+    ...(before > from ? [...keeps(where.at + 1, before), ...unitOf(kinds, where.at)] : []),
+    ...keeps(Math.max(where.at + 1, before), kinds.length),
+  ]);
 }

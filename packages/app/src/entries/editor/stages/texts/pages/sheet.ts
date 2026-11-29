@@ -1,7 +1,7 @@
 import type { Language } from '@open-northland/data';
 import type { AssetId } from '@open-northland/data/map-format';
+import { displayTitle, quotedWords } from '../../../../../hud/dom/mission-book/page-segments.js';
 import {
-  button,
   element,
   setAttribute,
   setChildren,
@@ -151,6 +151,7 @@ export function createSheet(
   words: TextsWords,
   names: Readonly<Record<Language, string>>,
   files: () => FileWordsContext,
+  localeTag: string,
   events: SheetEvents,
 ): Sheet {
   const own = words.pages.sheet;
@@ -168,10 +169,10 @@ export function createSheet(
   /** The caption of the second sheet while it stands beside the first, over its column. */
   const pairCaption = element('p', 'editor-sheet__caption editor-sheet__caption--pair');
   first.leaf.append(pairCaption);
-  const handle = button('editor-sheet__handle', SHELL_GLYPH.grip);
+  // A grip for the pointer alone: the keyboard moves a row with Alt and the arrows.
+  const handle = element('div', 'editor-sheet__handle', SHELL_GLYPH.grip);
   handle.draggable = true;
-  handle.tabIndex = -1;
-  setAttribute(handle, 'aria-label', own.handle);
+  setAttribute(handle, 'aria-hidden', 'true');
   setTip(handle, own.handle);
   setHidden(handle, true);
   root.append(first.leaf, second.leaf, handle);
@@ -284,6 +285,15 @@ export function createSheet(
     return language === null ? style : formatMessage(own.inLanguage, { style, language: names[language] });
   }
 
+  /** What the book prints in place of `text` set as `look`: a title typed in capitals in the case the
+   *  book gives it, a quote beside its portrait without its marks. */
+  const faceOf = (look: RowLook, text: string): string | null =>
+    look.kind === 'title'
+      ? displayTitle(text, localeTag)
+      : look.kind === 'speech' && look.speaker === null
+        ? quotedWords(text)
+        : null;
+
   function draw(each: Parts, row: SheetRow, shown: SheetView): void {
     each.row = row;
     const bodies = shown.rows.filter((other) => other.kind === 'text' && other.style === 'body');
@@ -298,6 +308,7 @@ export function createSheet(
         label: labelOf(each.look, null),
         whoLabel: own.who,
         stale: null,
+        face: faceOf(each.look, baseText),
         own: false,
       });
       const beside = row.beside;
@@ -310,6 +321,7 @@ export function createSheet(
           label: labelOf(each.look, beside.language),
           whoLabel: own.who,
           stale: beside.stale,
+          face: faceOf(each.look, beside.text),
           own: true,
         });
       if (each.base !== undefined) setHidden(each.base.element, row.base === null);
@@ -664,6 +676,8 @@ export function createSheet(
     handle.style.top = `${box.top - host.top + root.scrollTop}px`;
   }
   first.lines.addEventListener('mousemove', (event) => {
+    // A held button may be a drag beginning at the grip, which must stay under the pointer for it.
+    if (event.buttons !== 0) return;
     const key = keyIn(event.target);
     if (key !== null && key !== handled && dragged === null) showHandle(key);
   });
@@ -710,12 +724,13 @@ export function createSheet(
     typeof ResizeObserver === 'undefined'
       ? null
       : new ResizeObserver(() => {
-          const wide = root.clientWidth >= PAIR_MIN_WIDTH;
+          const wide = (watched ?? root).clientWidth >= PAIR_MIN_WIDTH;
           if (wide === paired) return;
           paired = wide;
           if (view !== null) place(view);
         });
-  sized?.observe(root);
+  /** The element whose width says how much room the sheets have. */
+  let watched: HTMLElement | null = null;
 
   const activeRow = (key: string, side: SheetSide): ActiveRow | null => {
     const each = partsOf(key);
@@ -741,6 +756,12 @@ export function createSheet(
         const held = parts.get(row.key) ?? make(row);
         parts.set(row.key, held);
         held.row = row;
+      }
+      // The sheets stand side by side by the room the sheet's place has, not by what they fill.
+      if (root.parentElement !== null && watched !== root.parentElement) {
+        if (watched !== null) sized?.unobserve(watched);
+        watched = root.parentElement;
+        sized?.observe(watched);
       }
       // The looks read the stored words first, so each cell shows them in the right shape.
       for (const row of next.rows) {

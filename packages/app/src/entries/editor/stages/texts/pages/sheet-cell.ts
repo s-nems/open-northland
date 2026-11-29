@@ -24,6 +24,9 @@ export interface SheetCellView {
   readonly whoLabel: string;
   /** The translation may lag behind the base text: what its mark says. */
   readonly stale: { readonly text: string; readonly tip: string } | null;
+  /** What the book prints in place of the words while the caret is elsewhere, as a title typed in
+   *  capitals or a quote without its marks; null where it prints them as typed. */
+  readonly face: string | null;
   /** The cell reads its own words to find a speaker or a signature, as a translation does. */
   readonly own: boolean;
 }
@@ -133,13 +136,34 @@ export function createSheetCell(): SheetCell {
   let shownText = '';
   /** The parts as the map's words last filled them. */
   let stored = { who: '', text: '' };
+  /** What the book prints in place of the stored words, and whether the field shows that now. */
+  let face: string | null = null;
+  let faced = false;
+  /** The words of the field as the author typed them. */
+  const fieldText = (): string => (faced ? stored.text : textOf(field));
   const fill = (): void => {
+    faced = face !== null && !root.contains(document.activeElement);
+    const shown = faced && face !== null ? face : stored.text;
     if (textOf(who) !== stored.who) who.textContent = stored.who;
-    if (textOf(field) !== stored.text) field.textContent = stored.text;
+    if (textOf(field) !== shown) field.textContent = shown;
     tidy(who);
     tidy(field);
   };
-  const typed = (): boolean => textOf(field) !== stored.text || textOf(who) !== stored.who;
+  const typed = (): boolean => fieldText() !== stored.text || textOf(who) !== stored.who;
+  // The caret brings the typed words back; leaving them untouched shows the book's again.
+  root.addEventListener('focusin', () => {
+    if (faced) fill();
+  });
+  root.addEventListener('focusout', (event) => {
+    if (
+      face === null ||
+      typed() ||
+      (event.relatedTarget instanceof Node && root.contains(event.relatedTarget))
+    )
+      return;
+    faced = true;
+    field.textContent = face;
+  });
   const dress = (look: RowLook): void => {
     const face = look.kind === 'speech' && look.speaker === null;
     root.className = `editor-sheet__cell${look.kind === 'speech' || mode === 'speech' ? ` on-book__speech${face ? ' on-book__speech--face' : ''}` : ''}`;
@@ -175,6 +199,7 @@ export function createSheetCell(): SheetCell {
       const focused = root.contains(document.activeElement);
       const holds = focused && typed();
       stored = parts;
+      face = view.face !== null && view.face !== parts.text ? view.face : null;
       // A cell the author turned into a spoken line or a signature keeps that while the caret is in
       // it and the map's words stay: an undo shows what the map holds.
       if (view.text !== shownText) forced = false;
@@ -203,12 +228,12 @@ export function createSheetCell(): SheetCell {
     get mode() {
       return mode;
     },
-    value: () => storedAs(textOf(field)),
+    value: () => storedAs(fieldText()),
     storedAs,
-    words: () => textOf(field),
+    words: fieldText,
     typed,
     settle() {
-      stored = { who: textOf(who), text: textOf(field) };
+      stored = { who: textOf(who), text: fieldText() };
     },
     revert: fill,
     focus(at, part = 'text') {

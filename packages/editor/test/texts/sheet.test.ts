@@ -100,22 +100,36 @@ describe('the sheet of an editor page', () => {
     expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
   });
 
-  it('moves a row past its neighbour and leaves the gap where it was', () => {
+  it('moves a row past its neighbour with the empty lines before it', () => {
     const { model, run } = opened();
     run(setGapBefore(model, at(2), 1));
     run(swapRows(model, at(3), -1));
     expect(sheet(model)).toEqual([
       'title:Wstęp',
-      'body:Eryk przybił do brzegu.',
       'blank:1',
+      'body:Eryk przybił do brzegu.',
       'picture',
       'voice',
     ]);
     expect(swapRows(model, at(0), -1)).toBeNull();
-    run(moveRowTo(model, at(3), 0));
-    expect(sheet(model)[0]).toBe('picture');
-    run(moveRowTo(model, at(0), 5));
-    expect(sheet(model).at(-1)).toBe('picture');
+    run(moveRowTo(model, at(2), 5));
+    expect(sheet(model)).toEqual([
+      'title:Wstęp',
+      'picture',
+      'voice',
+      'blank:1',
+      'body:Eryk przybił do brzegu.',
+    ]);
+    run(moveRowTo(model, at(4), 0));
+    expect(sheet(model)).toEqual([
+      'blank:1',
+      'body:Eryk przybił do brzegu.',
+      'title:Wstęp',
+      'picture',
+      'voice',
+    ]);
+    expect(moveRowTo(model, at(1), 0)).toBeNull();
+    expect(moveRowTo(model, at(1), 2)).toBeNull();
   });
 
   it('removes a row with the empty lines before it', () => {

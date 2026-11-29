@@ -396,6 +396,23 @@ describe('the sheet of a page', () => {
     expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Arrival' });
   });
 
+  it('prints a title typed in capitals as the book does until the caret returns, and leaves Enter to an input method composing', async () => {
+    const { model } = await open();
+    change(fields()[0] as HTMLElement, 'WYPRAWA NA PÓŁNOC');
+    expect(model.main.strings.texts.t10?.pol).toBe('WYPRAWA NA PÓŁNOC');
+    fields()[1]?.focus();
+    expect(fields()[0]?.textContent).toBe('Wyprawa Na Północ');
+    fields()[0]?.focus();
+    expect(fields()[0]?.textContent).toBe('WYPRAWA NA PÓŁNOC');
+
+    const body = fields()[1] as HTMLElement;
+    caret(body, 4);
+    body.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    press(body, 'Enter', { isComposing: true });
+    body.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'k' }));
+    expect(layoutOf(model)).toHaveLength(4);
+  });
+
   it('splits a paragraph at the caret with Enter and joins it back with Backspace, one undo step each', async () => {
     const { model, history } = await open();
     const body = fields()[1] as HTMLElement;
