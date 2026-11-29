@@ -85,7 +85,11 @@ export const objects = {
   searchTip: 'Sucht im Namen, in Alltagswörtern und im ursprünglichen Grafiknamen, in allen Kategorien.',
   noMatch:
     'Nichts passt zu „{query}“. Der Katalog hat so etwas vielleicht nicht: versuche einen anderen Namen oder ein kürzeres Wort.',
-  fromCategories: 'Aus passenden Kategorien',
+  fromCategory: 'More from {category}',
+  allKinds: {
+    label: 'All',
+    tip: 'The whole catalogue, category by category. A search starts in every category at once, and a category button narrows the hits to it.',
+  },
   catalogue: 'Objekte zum Setzen',
   shelf: {
     label: 'Zum Setzen',

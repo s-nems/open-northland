@@ -77,7 +77,11 @@ export const objects = {
   searchTip: 'Szuka w nazwie, w zwykłych słowach i w oryginalnej nazwie grafiki, we wszystkich kategoriach.',
   noMatch:
     'Nic nie pasuje do „{query}”. Katalog może nie mieć takiego obiektu: spróbuj innej nazwy albo krótszego słowa.',
-  fromCategories: 'Z pasujących kategorii',
+  fromCategory: 'Więcej z kategorii „{category}”',
+  allKinds: {
+    label: 'Wszystko',
+    tip: 'Cały katalog, kategoria po kategorii. Wyszukiwanie zaczyna od wszystkich kategorii naraz, a przycisk kategorii zawęża wyniki do niej.',
+  },
   catalogue: 'Obiekty do postawienia',
   shelf: {
     label: 'Do postawienia',

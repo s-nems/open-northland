@@ -65,6 +65,10 @@
   padding: 4px 8px;
   font-size: 13px;
 }
+/* Under a search a category without a hit fades (picker.ts). */
+.on-hud.editor .editor-objects__chip[data-empty]:not([aria-pressed="true"]) {
+  opacity: 0.5;
+}
 /* The category chips (category-chips.ts) fill a grid whose every row is full, each chip spanning its
    share of the tracks; a panel wide enough takes them on one row. */
 .on-hud .editor-objects__chips.editor-objects__categories {

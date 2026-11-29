@@ -81,7 +81,11 @@ export const objects = {
   searchTip: 'Ищет в названии, в обычных словах и в исходном имени графики, во всех категориях.',
   noMatch:
     'Ничего не подходит к «{query}». Возможно, в каталоге нет такого объекта: попробуйте другое название или слово короче.',
-  fromCategories: 'Из подходящих категорий',
+  fromCategory: 'More from {category}',
+  allKinds: {
+    label: 'All',
+    tip: 'The whole catalogue, category by category. A search starts in every category at once, and a category button narrows the hits to it.',
+  },
   catalogue: 'Объекты, которые можно поставить',
   shelf: {
     label: 'Что поставить',

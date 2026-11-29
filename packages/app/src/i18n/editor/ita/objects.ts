@@ -89,7 +89,11 @@ export const objects = {
   searchTip: 'Cerca nel nome, nelle parole comuni e nel nome originale della grafica, in tutte le categorie.',
   noMatch:
     'Nessun risultato per «{query}». Il catalogo forse non ha un oggetto simile: prova un altro nome o una parola più corta.',
-  fromCategories: 'Dalle categorie corrispondenti',
+  fromCategory: 'More from {category}',
+  allKinds: {
+    label: 'All',
+    tip: 'The whole catalogue, category by category. A search starts in every category at once, and a category button narrows the hits to it.',
+  },
   catalogue: 'Oggetti da posare',
   shelf: {
     label: 'Da posare',

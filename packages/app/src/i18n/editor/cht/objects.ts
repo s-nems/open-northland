@@ -67,7 +67,11 @@ export const objects = {
   searchLabel: '搜尋物件',
   searchTip: '在名稱、日常用詞和原始圖形名稱中搜尋，涵蓋所有類別。',
   noMatch: '沒有與「{query}」相符的內容。目錄中可能沒有這種物件：請換個名稱或用更短的詞。',
-  fromCategories: '來自相符的類別',
+  fromCategory: 'More from {category}',
+  allKinds: {
+    label: 'All',
+    tip: 'The whole catalogue, category by category. A search starts in every category at once, and a category button narrows the hits to it.',
+  },
   catalogue: '可放置的物件',
   shelf: {
     label: '可放置',

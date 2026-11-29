@@ -79,7 +79,11 @@ export const objects = {
   searchTip: 'Matches the name, everyday words and the original graphic name, in every category.',
   noMatch:
     'Nothing matches “{query}”. The catalogue may have no such object: try another name or a shorter word.',
-  fromCategories: 'From matching categories',
+  fromCategory: 'More from {category}',
+  allKinds: {
+    label: 'All',
+    tip: 'The whole catalogue, category by category. A search starts in every category at once, and a category button narrows the hits to it.',
+  },
   catalogue: 'Objects to place',
   shelf: {
     label: 'To place',

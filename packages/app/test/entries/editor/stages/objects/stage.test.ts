@@ -1122,7 +1122,49 @@ describe('the Objects stage', () => {
     if (search === null) throw new Error('no search');
     search.value = 'buk';
     search.dispatchEvent(new Event('input'));
-    expect(listed()).toEqual(['Gaj bukowy', 'Buk 1', 'Buk 2', 'Buk padający']);
+    expect(listed()).toEqual(['Drzewa', 'Gaj bukowy', 'Buk 1', 'Buk 2', 'Buk padający']);
+    stage.dispose();
+  });
+
+  it('searches every category from its first letter, under the categories’ names, and narrows the hits by a chip', async () => {
+    const { stage } = await openedStage();
+    const listed = () =>
+      [
+        ...stage.element.querySelectorAll(
+          '.editor-objects__picker:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
+        ),
+      ].map((node) => node.textContent);
+    const pressed = () =>
+      stage.element.querySelector('.editor-objects__chip[aria-pressed="true"]')?.textContent;
+    const faded = () =>
+      [...stage.element.querySelectorAll('.editor-objects__chip[data-empty]')].map(
+        (chip) => chip.textContent,
+      );
+    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    if (search === null) throw new Error('no search');
+    const type = (query: string) => {
+      search.value = query;
+      search.dispatchEvent(new Event('input'));
+    };
+    chooseChip(stage.element, 'Ludzie');
+    type('pa');
+    expect([pressed(), listed()]).toEqual(['Wszystko', ['Drzewa', 'Gaj palmowy', 'Palisady', 'Palisada']]);
+    expect(faded()).not.toContain('Palisady');
+    expect(faded()).toContain('Ludzie');
+    // Emptied, the search gives back the chip its first letter left.
+    type('');
+    expect(pressed()).toBe('Ludzie');
+    // A chip narrows the hits to its category and keeps the search, which then keeps the chip.
+    type('pa');
+    chooseChip(stage.element, 'Palisady');
+    expect([pressed(), search.value, listed()]).toEqual(['Palisady', 'pa', ['Palisady', 'Palisada']]);
+    type('pal');
+    expect(pressed()).toBe('Palisady');
+    chooseChip(stage.element, 'Wszystko');
+    expect(listed()).toContain('Gaj palmowy');
+    chooseChip(stage.element, 'Palisady');
+    type('');
+    expect(pressed()).toBe('Palisady');
     stage.dispose();
   });
 
