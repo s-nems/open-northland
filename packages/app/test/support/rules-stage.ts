@@ -14,6 +14,7 @@ import type { ContentNames } from '../../src/entries/editor/stages/rules/content
 import type { RulesMap } from '../../src/entries/editor/stages/rules/map-marks.js';
 import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+import { stubClothing } from './clothing.js';
 import { testSoundPlayer } from './game-sounds.js';
 
 /** Content names as stored, which the Rules stage's tests read back. */
@@ -227,6 +228,7 @@ export async function openRulesStage(
     content: STORED_NAMES,
     choices,
     equipment,
+    clothing: stubClothing(),
     grounds: FIXTURE_GROUNDS,
     maps: [],
     frame: () => document.body,

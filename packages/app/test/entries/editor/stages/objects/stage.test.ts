@@ -29,6 +29,7 @@ import {
 } from '../../../../../src/entries/editor/stages/objects/stage.js';
 import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { stubClothing } from '../../../../support/clothing.js';
 import { CHOICES, WORLD } from '../../../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
@@ -157,6 +158,7 @@ async function openedStage(
   };
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
+    clothing: stubClothing(),
     model,
     scope: scopeOf(model, subMap),
     history,

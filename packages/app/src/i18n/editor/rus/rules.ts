@@ -80,6 +80,7 @@ export const rules = {
     areaRange: 'радиус области',
     squareHalf: 'половина стороны квадрата',
     emptyGroup: 'очистка группы',
+    groupClothing: 'clothing of a group',
     openTribute: 'правило, назначающее дань',
     paidRule: 'правило, ждущее оплаты',
     sendingRule: 'правило, подающее сигнал',

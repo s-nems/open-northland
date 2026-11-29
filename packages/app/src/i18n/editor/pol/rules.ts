@@ -80,6 +80,7 @@ export const rules = {
     areaRange: 'zasięg obszaru',
     squareHalf: 'pół boku kwadratu',
     emptyGroup: 'usunięcie wszystkich z grupy',
+    groupClothing: 'stroje grupy',
     openTribute: 'reguła otwierająca trybut',
     paidRule: 'reguła czekająca na zapłatę',
     sendingRule: 'reguła nadająca sygnał',

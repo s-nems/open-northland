@@ -83,6 +83,8 @@ export interface SelectBlock {
   links(unit: MapModel['main']['script']['units'][number]): SectionView;
   /** What `thing` is, as its properties name it. */
   nameOf(thing: Thing): string;
+  /** Open group `id` in Reguły, the way back giving the keyboard to the control of key `at`. */
+  openGroup(id: GroupId, at: string): void;
   /** Select `thing` and bring it into view. */
   showThing(thing: Thing): void;
   /** Back from Reguły: the keyboard returns to the link the author left by, else to the panel. */
@@ -101,13 +103,14 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
   let filter: CategoryFilter = 'all';
   /** The key of the link the author left the stage by, which the way back gives the keyboard again. */
   let leftBy: string | null = null;
+  const openGroup = (id: GroupId, at: string): void => {
+    leftBy = at;
+    deps.openGroup(id);
+  };
   const links = createRuleLinks({
     words: deps.words,
     scope,
-    openGroup(id, at) {
-      leftBy = at;
-      deps.openGroup(id);
-    },
+    openGroup,
     openRule(id, at) {
       leftBy = at;
       deps.openRule(id);
@@ -283,6 +286,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     marksAgain,
     tool,
     links: (unit) => links.of(unit),
+    openGroup,
     nameOf(thing) {
       if (thing.kind === 'unit') return unitNameOf(thing.id) ?? thing.id;
       if (thing.kind === 'shoal') return deps.words.objects.shoal;

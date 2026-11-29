@@ -11,6 +11,7 @@ import type { RulesTab } from '../../../../../src/entries/editor/stages/rules/ta
 import { createThingTabs } from '../../../../../src/entries/editor/stages/rules/thing-tabs.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { nodeBounds } from '../../../../../src/view/picking.js';
+import { stubClothing } from '../../../../support/clothing.js';
 import { fakeMap, STORED_NAMES, stubRulesLayout } from '../../../../support/rules-stage.js';
 
 /** The tabs of things over the fixture, its area `a1` on the 6 x 4 nodes of the fixture map. */
@@ -47,6 +48,7 @@ async function thingTabs() {
     reading,
     index,
     goods: [],
+    clothing: stubClothing(),
     commit: (edit) => commitScriptEdit(model, history, edit),
     commitText: () => {},
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),

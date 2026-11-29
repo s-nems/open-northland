@@ -13,6 +13,7 @@ import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { noteCard } from '../../../shell/panels.js';
+import type { Clothing } from '../../../units/clothing.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { byNumber } from '../slots/entries.js';
@@ -20,6 +21,7 @@ import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingChange, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
+import { createGroupClothing } from './clothing.js';
 import { createGroupForm } from './form.js';
 
 /** The kinds in the tab's order. */
@@ -51,6 +53,8 @@ export interface GroupsTabDeps {
   readonly showUsers: (candidate: UseCandidate) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
+  /** The looks a people group may wear. */
+  readonly clothing: Clothing;
   /** The tab shows `group` with its placed `members`, chosen `anew` when another one than before; null
    *  for none. */
   readonly shown: (group: Group | null, members: readonly Unit[], anew: boolean) => void;
@@ -154,6 +158,13 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       picks,
       members: membersOf,
       name: nameOf,
+      clothing: createGroupClothing({
+        words: words.objects.clothing,
+        clothing: deps.clothing,
+        script,
+        members: membersOf,
+        commit: deps.commit,
+      }),
     });
     detail.append(intro, form.element);
 

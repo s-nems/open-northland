@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { GroupId, ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import type { LatticeNode, OwnedUnit } from '@open-northland/editor/objects';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
@@ -8,6 +8,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
 import type { ShowPlace } from '../../../shell/show-on-map.js';
+import type { Clothing } from '../../../units/clothing.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import {
   behaviourView,
@@ -24,6 +25,7 @@ import type { OwnerChoice } from '../options.js';
 import { basicsSection } from './basics.js';
 import { behaviourRows, behavioursOn, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
+import { clothingSection } from './clothing.js';
 import type { Crew } from './crew.js';
 import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
 import { experienceSection } from './experience.js';
@@ -80,6 +82,10 @@ export interface OwnedPropertiesDeps {
   readonly links: (unit: Unit) => SectionView;
   /** A vehicle's crew and the vehicle a person crews. */
   readonly crew: Pick<Crew, 'section'>;
+  /** The looks a person's group may dress him in. */
+  readonly clothing: Clothing;
+  /** Open group `id` in Reguły, the way back giving the keyboard to the control of key `at`. */
+  readonly openGroup: (id: GroupId, at: string) => void;
   /** A building's people and a person's home and workplace. */
   readonly peopleLinks: Pick<PeopleLinks, 'section'>;
   /** Move `unit` to node `to` as a drag of it does, asking first where a rule's group holds it; why not
@@ -106,7 +112,7 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
 
 /**
  * The inspector of one building, person, vehicle or signpost: the header with its picture, name, kind
- * and owner, then its sections in the order an author thinks of them: „Podstawy”, a person's „Cechy”,
+ * and owner, then its sections in the order an author thinks of them: „Podstawy”, a person's „Cechy”, „Wygląd”,
  * „Doświadczenie”, „Zachowanie” and „Wyposażenie”, a person's „Dom i praca” or a building's people, a building's „Zapasy w budynku” and
  * „Oferty handlowe”, a vehicle's „Ładunek”, and „Skrypty”; and the line „Z mapy: …” naming what the unit keeps that no field
  * edits. Each edit is one undo step; a refused one says why beside its control.
@@ -184,6 +190,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   const sections: readonly Section<OwnedUnit>[] = [
     basicsSection(deps, notes),
     traits,
+    clothingSection(deps),
     experienceSection(deps, notes),
     behaviour,
     equipment,

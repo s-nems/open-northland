@@ -66,6 +66,7 @@ export const rules = {
     areaRange: "raggio di un'area",
     squareHalf: 'mezzo lato di un quadrato',
     emptyGroup: 'svuotamento di un gruppo',
+    groupClothing: 'clothing of a group',
     openTribute: 'regola che apre un tributo',
     paidRule: 'regola che aspetta il pagamento',
     sendingRule: 'regola che invia un segnale',

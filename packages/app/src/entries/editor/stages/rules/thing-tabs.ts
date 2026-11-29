@@ -4,6 +4,7 @@ import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/ed
 import type { TextEdit } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
+import type { Clothing } from '../../units/clothing.js';
 import type { TributeGoodChoice } from './addons/choices.js';
 import { createGroupsTab } from './groups/tab.js';
 import { type GuardedMap, placeBox, type RuleMarks, type TabMarks } from './map-marks.js';
@@ -27,6 +28,8 @@ export interface ThingTabsDeps {
   readonly index: ScriptIndex;
   /** The goods a tribute may ask for. */
   readonly goods: readonly TributeGoodChoice[];
+  /** The looks a people group may wear. */
+  readonly clothing: Clothing;
   readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
@@ -120,6 +123,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   const groups = createGroupsTab({
     ...shared,
     commitPage: deps.commitPage,
+    clothing: deps.clothing,
     reveal: () => deps.reveal('groups'),
     map,
     marks,

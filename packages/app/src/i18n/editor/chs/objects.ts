@@ -595,6 +595,27 @@ export const objects = {
   sizeTip: '按占地大小：{size}',
   tileTip: '{name} · 图形“{graphic}”',
   alikeTip: '在游戏中看起来像：{kind}',
+  clothing: {
+    section: 'Looks',
+    title: 'Clothing',
+    lead: 'What the game dresses every person of this group placed on the map in.',
+    random: 'The game picks some shades for each person, so the people of a group may differ a little.',
+    gameFamily: 'Default',
+    game: 'As the game picks',
+    gameTip: "The game dresses each person by his trade, in his owner's colours.",
+    map: 'Clothing from the map',
+    mapTip: "Clothing the map puts together from several of the game's. It stays until you choose another.",
+    other: 'Clothing {number}',
+    families: { team: 'Player colours', characters: 'Characters', other: 'Other clothing' },
+    tips: {
+      team: 'Colours: {name}. The game dresses them in these colours, whoever owns them.',
+      characters: 'Dressed as {name}.',
+      other: "{name}: clothing the game's maps give their groups.",
+    },
+    change: 'Change in group {group}',
+    noGroup:
+      'Clothing is set for a group of people. Add him to a group on the Scripts stage, in the Groups tab.',
+  },
   options: {
     owner: '所有者',
     nobody: '无主',

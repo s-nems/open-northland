@@ -431,6 +431,26 @@ export function emptyGroup(script: ScriptDocument, id: GroupId): ScriptEdit {
   return edit(script, units === script.units ? script : { ...script, units }, 'emptyGroup', MEMBERS);
 }
 
+/**
+ * The script with people group `id` dressing every member the map places in it in the recipes
+ * `palettes`, laid in order over the look the game gives each; none leaves the game's own look. A group
+ * of another kind, or one that already wears exactly these, is left as it is.
+ */
+export function setGroupPalettes(
+  script: ScriptDocument,
+  id: GroupId,
+  palettes: readonly string[],
+): ScriptEdit {
+  const groups = rewritten(script.groups, (group) => {
+    if (group.id !== id || group.kind !== 'people') return group;
+    const held = group.palettes ?? [];
+    if (held.length === palettes.length && held.every((recipe, at) => recipe === palettes[at])) return group;
+    const { palettes: _, ...rest } = group;
+    return palettes.length === 0 ? rest : { ...rest, palettes: [...palettes] };
+  });
+  return edit(script, groups === script.groups ? script : { ...script, groups }, 'groupClothing');
+}
+
 /** The placed units of each group, in placement order. */
 export function groupMembers(units: readonly Unit[]): ReadonlyMap<GroupId, readonly Unit[]> {
   const members = new Map<GroupId, Unit[]>();

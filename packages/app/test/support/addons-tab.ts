@@ -6,6 +6,7 @@ import { openWithScript } from '../../../editor/test/fixtures/rules.js';
 import type { ContentChoices, MapChoice } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+import { stubClothing } from './clothing.js';
 import { testSoundPlayer } from './game-sounds.js';
 import {
   click,
@@ -93,6 +94,7 @@ export async function openAddons(
     content: STORED_NAMES,
     choices: CHOICES,
     equipment: NO_EQUIPMENT,
+    clothing: stubClothing(),
     grounds: FIXTURE_GROUNDS,
     maps,
     frame: () => document.body,

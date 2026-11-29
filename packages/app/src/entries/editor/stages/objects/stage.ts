@@ -31,6 +31,7 @@ import type { ToolHint } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 import { walkStripWithArrows } from '../../shell/strip-keys.js';
+import type { Clothing } from '../../units/clothing.js';
 import type { PlayerChoices } from '../players/choices.js';
 import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
 import { type BrushSource, kindBrush, presetBrush } from './brush.js';
@@ -148,6 +149,8 @@ export interface ObjectsStageDeps {
   readonly content: ObjectsContent;
   /** What the Players stage names and offers from the content, which the units a seat owns read. */
   readonly choices: PlayerChoices;
+  /** The looks a people group may wear, which a person's „Strój” shows. */
+  readonly clothing: Clothing;
   readonly map: ObjectsMap;
   readonly toast: (text: string) => void;
   /** Paints a good's icon from the game's art. */
@@ -503,6 +506,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     owners: () => ownerChoices(scope, deps.map).filter((owner) => !owner.closed),
     links: (unit) => selectBlock.links(unit),
     select: (id) => selectBlock.showThing({ kind: 'unit', id }),
+    clothing: deps.clothing,
+    openGroup: (id, at) => selectBlock.openGroup(id, at),
     move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
   });
   const owned = ownedUnits.names;

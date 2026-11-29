@@ -323,6 +323,7 @@ export {
   type PlaceSpot,
   placeRefusal,
   placeSize,
+  setGroupPalettes,
   setPlaceSpot,
   setThingLabel,
   type ThingRefusal,

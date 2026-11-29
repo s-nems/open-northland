@@ -1,0 +1,58 @@
+/* The looks a people group may wear: a caption per family, its chips of pictures in a wrapping row. */
+.on-hud .editor-clothing {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.on-hud .editor-clothing__caption {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .editor-clothing__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.on-hud.editor .editor-clothing__chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 2px;
+}
+/* A look's picture, on its chip and beside its name. */
+.on-hud.editor :is(.editor-clothing__chip, .editor-clothing__worn) img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.on-hud.editor .editor-clothing__chip[aria-checked="true"] {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 1px;
+  background: linear-gradient(#e8c479, #b58a3f);
+}
+/* A look worn: its picture and its name on one line. */
+.on-hud .editor-clothing__worn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-hi);
+}
+/* The game's own look and the map's own mix say their name beside the picture. */
+.on-hud.editor .editor-clothing__chip--named {
+  grid-auto-flow: column;
+  gap: 6px;
+  padding: 2px 10px 2px 2px;
+}
+/* A team look's colour in the chip's corner, as the colour reads small on the figure. */
+.on-hud .editor-clothing__swatch {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #000a;
+  border-radius: 50%;
+}

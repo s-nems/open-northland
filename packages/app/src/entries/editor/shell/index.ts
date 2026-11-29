@@ -104,6 +104,7 @@ import { createTextsStage } from '../stages/texts/stage.js';
 import { createSubMapActions } from '../sub-maps/actions.js';
 import { createSubMapList } from '../sub-maps/list.js';
 import { createScopeSwitch } from '../sub-maps/switch.js';
+import type { Clothing } from '../units/clothing.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import { ACTUAL_SIZE } from '../view/camera.js';
 import type { GroundArt } from '../view/ground-art.js';
@@ -225,6 +226,8 @@ export interface EditorShellDeps {
   readonly objects: ObjectsContent;
   /** What the Players stage offers and names from the content. */
   readonly playerChoices: PlayerChoices;
+  /** The looks a people group may wear. */
+  readonly clothing: Clothing;
   /** The session's copied region, which a view built anew keeps. */
   readonly regionClipboard: RegionClipboard;
   /** The objects copied in Obiekty, which another map pastes too. */
@@ -579,6 +582,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     choices: deps.ruleChoices,
     equipment: { choices: deps.playerChoices, goodIcons: deps.goodIcons },
     grounds: deps.objects.grounds,
+    clothing: deps.clothing,
     maps: deps.ruleMaps,
     frame: () => frame.element,
     toast: (text, actions) => toasts.show(text, actions),
@@ -626,6 +630,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     content: deps.objects,
     choices: deps.playerChoices,
+    clothing: deps.clothing,
     toast: (text) => toasts.show(text),
     goodIcons: deps.goodIcons,
     busy: () => keys.openPopover() !== undefined,

@@ -11,6 +11,7 @@ import {
   joinGroup,
   numberTwins,
   placeRefusal,
+  setGroupPalettes,
   setPlaceSpot,
   setThingLabel,
 } from '../../../src/rules/script/things.js';
@@ -172,6 +173,22 @@ describe('new things of the script', () => {
     expect(canonicalScript(sized.script)).toStrictEqual(sized.script);
     expect(() => setPlaceSpot(script, 'a1', { hx: 1.5, hy: 2 })).toThrow(RangeError);
     expect(() => setPlaceSpot(script, 'a1', { hx: 1, hy: 2, size: -1 })).toThrow(RangeError);
+  });
+
+  it('dresses a people group in the chosen looks and gives it back the look the game picks', () => {
+    const script = rulesScript();
+    const people = script.groups.find((group) => group.kind === 'people');
+    if (people === undefined) throw new Error('the fixture holds a people group');
+    const dressed = setGroupPalettes(script, people.id, ['hero_bjarni']);
+    expect(dressed.step.key).toBe('rules.steps.groupClothing');
+    expect(dressed.script.groups.find((group) => group.id === people.id)).toEqual({
+      ...people,
+      palettes: ['hero_bjarni'],
+    });
+    expect(setGroupPalettes(dressed.script, people.id, ['hero_bjarni']).script).toBe(dressed.script);
+    const plain = setGroupPalettes(dressed.script, people.id, []).script;
+    expect(plain.groups).toEqual(script.groups);
+    expect(canonicalScript(dressed.script)).toStrictEqual(dressed.script);
   });
 
   it('takes every placed member out of a group and keeps the rest', () => {

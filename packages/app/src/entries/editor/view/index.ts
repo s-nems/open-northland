@@ -86,6 +86,7 @@ import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../stages/players/choices.js';
 import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
+import { createClothing } from '../units/clothing.js';
 import { bindModelToView } from './bridge.js';
 import { createMapCamera, type MapCentre } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
@@ -458,6 +459,7 @@ function mountMapView(
     ruleMaps,
     objects,
     playerChoices: choices,
+    clothing: createClothing(ir, scene.content, choices, words.objects.clothing),
     regionClipboard: session.regionClipboard,
     objectClipboard: session.objectClipboard,
     problems: session.problems(

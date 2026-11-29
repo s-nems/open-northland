@@ -63,6 +63,8 @@ export interface OwnedUnitsDeps {
   readonly select: (id: UnitId) => void;
   /** The section „Skrypty” of a unit's properties. */
   readonly links: OwnedPropertiesDeps['links'];
+  readonly clothing: OwnedPropertiesDeps['clothing'];
+  readonly openGroup: OwnedPropertiesDeps['openGroup'];
   /** A unit's typed „Pozycja”, which moves it as a drag of it does. */
   readonly move: OwnedPropertiesDeps['move'];
 }
@@ -185,6 +187,8 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     houseLevels: content.houseLevels,
     commit,
     links: deps.links,
+    clothing: deps.clothing,
+    openGroup: deps.openGroup,
     peopleLinks,
     move: deps.move,
     showPlace: map.showPlace,

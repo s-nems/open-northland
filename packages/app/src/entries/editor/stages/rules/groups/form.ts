@@ -18,6 +18,7 @@ import { createThingHead } from '../things/head.js';
 import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
+import type { GroupClothing } from './clothing.js';
 
 export interface GroupFormDeps {
   readonly words: EditorMessages['rules'];
@@ -41,6 +42,8 @@ export interface GroupFormDeps {
   readonly members: (group: Group) => readonly Unit[];
   /** A group as running text names it: „„Bjarni””, or its number without a name. */
   readonly name: (group: Group) => string;
+  /** A people group's „Strój”. */
+  readonly clothing: GroupClothing;
 }
 
 export interface GroupForm {
@@ -56,6 +59,7 @@ export interface GroupForm {
 /**
  * A group's form: its name, what a group of its kind is, how
  * many the map places in it, „Wskaż na mapie”, which picks members until Esc, „Usuń wszystkich z grupy”,
+ * a people group's „Strój”,
  * the rules and computer plans that use it, and under „Dla wprawnych” the number the game knows it by.
  * Each change is one undo step.
  */
@@ -137,7 +141,17 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   const number = element('p', 'editor-note');
   advanced.append(summary, number);
 
-  root.append(head.element, lead, twins, count, tools, pickNote, uses.element, advanced);
+  root.append(
+    head.element,
+    lead,
+    twins,
+    count,
+    tools,
+    pickNote,
+    deps.clothing.element,
+    uses.element,
+    advanced,
+  );
 
   return {
     element: root,
@@ -177,6 +191,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
           : formatMessage(own.sharedNumber, { number: group.number, other: deps.name(other) }),
       );
       setHidden(twins, other === undefined);
+      deps.clothing.show(group);
       uses.show(group.id, own.unused);
       write(number, formatMessage(own.number, { number: group.number }));
     },

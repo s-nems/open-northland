@@ -47,6 +47,7 @@ import { nodePlace } from '../../shell/show-on-map.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';
+import type { Clothing } from '../../units/clothing.js';
 import type { EquipmentContent } from '../objects/owned/equipment.js';
 import type { ContentChoices, MapChoice } from './addons/choices.js';
 import type { FormPoint } from './addons/form.js';
@@ -107,6 +108,8 @@ export interface RulesStageDeps {
   readonly equipment: EquipmentContent;
   /** The ground of the content's patterns, which tells a recipe's place on water from one on land. */
   readonly grounds: GroundTable;
+  /** The looks a people group may wear. */
+  readonly clothing: Clothing;
   /** The maps the game lists, which the mode form offers. */
   readonly maps: readonly MapChoice[];
   /** The editor's frame, which a popover keeps inside. */
@@ -409,6 +412,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     reading,
     index,
     goods: deps.choices.tributeGoods,
+    clothing: deps.clothing,
     commit,
     commitText,
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),

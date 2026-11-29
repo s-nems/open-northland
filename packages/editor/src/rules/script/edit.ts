@@ -57,6 +57,7 @@ export type RuleStep =
   | 'areaRange'
   | 'squareHalf'
   | 'emptyGroup'
+  | 'groupClothing'
   | 'openTribute'
   | 'paidRule'
   | 'sendingRule'

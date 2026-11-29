@@ -180,11 +180,18 @@ function vehiclePicture(
  *  camera and the boards sweep clockwise in 20° steps. An editor design value. */
 const SIGNPOST_PICTURE_BOARD = 5;
 
+/** How a person's picture is dressed: in player colour `player` and in the map's palette recipes
+ *  `recipes`, laid in order over his look as the map lays a group's. */
+export interface PersonLook {
+  readonly player?: number | undefined;
+  readonly recipes: readonly string[];
+}
+
 /** Stills of the units a seat owns besides its buildings, from the served sheets as the map draws them. */
 export interface UnitPictures {
   /** A person of job `jobType` standing as people `tribe` draws it, facing the reader, its palette
-   *  composed as the map composes it in a neutral team colour. */
-  person(image: HTMLImageElement, jobType: number, tribe: number, boxPx: number): boolean;
+   *  composed as the map composes it in a neutral team colour, or in `look`'s. */
+  person(image: HTMLImageElement, jobType: number, tribe: number, boxPx: number, look?: PersonLook): boolean;
   /** A vehicle of `vehicleType` standing as people `tribe` draws it, else as another people does. */
   vehicle(image: HTMLImageElement, vehicleType: number, tribe: number, boxPx: number): boolean;
   /** A signpost, a post with one board, in the single-colour bake. */
@@ -197,13 +204,22 @@ export function createUnitPictures(ir: ContentIr): UnitPictures {
   const paint = createServedPictures();
   const book = humanPaletteBook(ir);
   return {
-    person(image, jobType, tribe, boxPx) {
+    person(image, jobType, tribe, boxPx, look) {
       const film = knowledgeFilm(ir, book, { kind: 'job', jobType, tribe, action: 'walk' });
       if (film === null) return false;
+      const { identity } = film;
+      const worn =
+        look === undefined || identity === undefined
+          ? film
+          : {
+              ...film,
+              identity: { ...identity, player: look.player ?? identity.player, scripted: look.recipes },
+            };
       // The head's bob shares the body's anchor, as the map draws them.
       const layers = async () =>
-        (await filmStill(film, book))?.map((layer) => ({ ...layer, x: 0, y: 0 })) ?? null;
-      paint(image, `person:${jobType}:${tribe}`, layers, boxPx, THUMB_BACKING_SCALE);
+        (await filmStill(worn, book))?.map((layer) => ({ ...layer, x: 0, y: 0 })) ?? null;
+      const dressed = look === undefined ? '' : `:${look.player ?? ''}:${look.recipes.join('+')}`;
+      paint(image, `person:${jobType}:${tribe}${dressed}`, layers, boxPx, THUMB_BACKING_SCALE);
       return true;
     },
     vehicle(image, vehicleType, tribe, boxPx) {

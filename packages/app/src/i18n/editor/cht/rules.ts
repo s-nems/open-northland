@@ -63,6 +63,7 @@ export const rules = {
     areaRange: '區域範圍',
     squareHalf: '方形區域半邊長',
     emptyGroup: '清空群組',
+    groupClothing: 'clothing of a group',
     openTribute: '開啟貢品的規則',
     paidRule: '等待支付的規則',
     sendingRule: '發出訊號的規則',
