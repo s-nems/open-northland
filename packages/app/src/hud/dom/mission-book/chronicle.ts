@@ -28,7 +28,7 @@ function excerpt(page: BookPage): string {
       s.kind === 'para'
         ? [s.text]
         : s.kind === 'speech'
-          ? [s.speaker === null ? s.text : `${s.speaker}: ${s.text}`]
+          ? [s.speaker === null || s.speaker === '' ? s.text : `${s.speaker}: ${s.text}`]
           : [],
     )
     .join(' ')
