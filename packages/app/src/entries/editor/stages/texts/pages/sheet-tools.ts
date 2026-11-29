@@ -33,6 +33,7 @@ export function toolbarView(
     picture: view.editable ? null : offs.absent,
     view: view.editable ? null : offs.absent,
     voice: !view.editable ? offs.absent : view.made ? null : offs.voiceConverted,
+    move: !view.editable ? offs.absent : view.made ? offs.moveMade : null,
   };
   const off = (why: string, note: string | null = null): ToolbarView => ({
     style: { value: null, off: why },

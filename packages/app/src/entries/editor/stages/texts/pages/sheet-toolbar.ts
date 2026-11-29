@@ -23,9 +23,14 @@ const ALIGNS: readonly AlignChoice[] = [null, 'center', 'right', 'justify'];
 /** The inks the book draws a paragraph in, its own first, which a block holds as none. */
 export type ColourChoice = 'ink' | 'red' | 'dimmed';
 const COLOURS: readonly ColourChoice[] = ['ink', 'red', 'dimmed'];
-export type InsertChoice = 'picture' | 'voice' | 'view';
-const INSERTS: readonly InsertChoice[] = ['picture', 'voice', 'view'];
-const INSERT_GLYPHS = { picture: SHELL_GLYPH.picture, voice: SHELL_GLYPH.sound, view: GLYPH.map } as const;
+export type InsertChoice = 'picture' | 'voice' | 'view' | 'move';
+const INSERTS: readonly InsertChoice[] = ['picture', 'voice', 'view', 'move'];
+const INSERT_GLYPHS = {
+  picture: SHELL_GLYPH.picture,
+  voice: SHELL_GLYPH.sound,
+  view: GLYPH.map,
+  move: GLYPH.center,
+} as const;
 
 const ALIGN_GLYPHS = {
   left: SHELL_GLYPH.alignLeft,

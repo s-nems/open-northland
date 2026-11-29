@@ -1,5 +1,6 @@
 import {
   type BriefingIconSubject,
+  type BriefingViewTarget,
   callbackClip,
   type HypertextAlign,
   type HypertextColor,
@@ -48,7 +49,7 @@ export interface PendingObject {
   /** The page it waits on. */
   readonly page: string;
   readonly at: number;
-  readonly kind: 'picture' | 'voice' | 'view';
+  readonly kind: 'picture' | 'voice' | 'view' | 'move';
 }
 
 /** The key of the row that waits for its file. */
@@ -70,6 +71,8 @@ export type RowTarget =
   | { readonly kind: 'file'; readonly at: number; readonly adds: boolean }
   /** A map view, or one waiting for what it shows. */
   | { readonly kind: 'view'; readonly at: number; readonly adds: boolean }
+  /** A converted page's move of the game's view, or one waiting for where it goes. */
+  | { readonly kind: 'move'; readonly at: number; readonly adds: boolean }
   | { readonly kind: 'block'; readonly at: number };
 
 /** The words of a paragraph in one sheet. */
@@ -121,6 +124,25 @@ export interface ViewGroupChoice {
   readonly name: string;
 }
 
+/** The things of a scope a move of the game's view may go to, by the groups that hold them. */
+export type MoveGroup = Extract<BriefingViewTarget, { kind: 'group' }>['group'];
+const MOVE_GROUP_KINDS: Readonly<Record<MoveGroup, Group['kind']>> = {
+  human: 'people',
+  vehicle: 'vehicles',
+  house: 'buildings',
+};
+
+/** Where a move of the sheet takes the game's view: a node, or the things of a group, which the game
+ *  knows by its number; `group` is the scope's group of that kind under it, null for none. */
+export type MoveShows =
+  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }
+  | { readonly kind: MoveGroup; readonly group: GroupId | null; readonly number: number };
+
+/** A group a move may go to, as the sheet names it, with the number the game knows it by. */
+export interface MoveGroupChoice extends ViewGroupChoice {
+  readonly number: number;
+}
+
 /** A node of the page's map. */
 type MapNode = { readonly hx: number; readonly hy: number };
 
@@ -145,10 +167,23 @@ export type SheetObject =
       /** The people groups of the page's scope, which a view of a person picks from. */
       readonly groups: readonly ViewGroupChoice[];
     }
+  /** A converted page's move of the game's view as the page is read. */
+  | {
+      readonly kind: 'move';
+      /** Null while a new move waits for where it goes. */
+      readonly shows: MoveShows | null;
+      readonly label: string;
+      /** What it does for the player. */
+      readonly explain: string;
+      /** Where „Pokaż na mapie” takes the view: its node, or the things of its group. */
+      readonly nodes: readonly MapNode[];
+      /** The groups of the page's scope a move to each kind of thing picks from. */
+      readonly groups: Readonly<Record<MoveGroup, readonly MoveGroupChoice[]>>;
+    }
   /** A block of a converted page the editor moves and removes and does not change. */
   | {
       readonly kind: 'chip';
-      readonly mark: ConvertedMark['kind'];
+      readonly mark: Exclude<ConvertedMark['kind'], 'move'>;
       readonly label: string;
       /** What it does for the player and how an author's own page does the same. */
       readonly explain: string;
@@ -267,6 +302,7 @@ function pendingRow(
   const place = (language: Language | null) => slotPlace(row, lead, pending.at, true, language);
   const base = { key: PENDING_KEY, at: pending.at, pending: true, block: null };
   if (pending.kind === 'view') return { ...base, ...viewObject(deps, row.subMap, null) };
+  if (pending.kind === 'move') return { ...base, ...moveObject(deps, row.subMap, null) };
   return pending.kind === 'picture'
     ? { ...base, kind: 'picture', size: null, slot: deps.files.view(null, place(null)) }
     : {
@@ -361,6 +397,45 @@ function viewObject(
       shows === null ? [] : shows.kind === 'node' ? [{ hx: shows.hx, hy: shows.hy }] : person(shows.group),
     groups: groups.map((group) => ({ id: group.id, name: deps.groupName(group) })),
   };
+}
+
+/** The move of the sheet to `target` in scope `subMap`, or one waiting for where it goes for null. */
+function moveObject(
+  deps: SheetRowsDeps,
+  subMap: SubMapId | null,
+  target: BriefingViewTarget | null,
+): Extract<SheetObject, { kind: 'move' }> {
+  const { marks, sheet } = deps.words.pages;
+  const { script } = scopeOf(deps.model, subMap);
+  const groupsOf = (kind: MoveGroup): readonly Group[] =>
+    script.groups.filter((group) => group.kind === MOVE_GROUP_KINDS[kind]);
+  const choices = (kind: MoveGroup): readonly MoveGroupChoice[] =>
+    groupsOf(kind).map((group) => ({ id: group.id, name: deps.groupName(group), number: group.number }));
+  const groups = { human: choices('human'), vehicle: choices('vehicle'), house: choices('house') };
+  const moving = (shows: MoveShows | null, label: string, nodes: readonly MapNode[]) =>
+    ({
+      kind: 'move',
+      shows,
+      label,
+      explain: shows === null ? '' : sheet.move.explain[shows.kind],
+      nodes,
+      groups,
+    }) as const;
+  if (target === null) return moving(null, sheet.kinds.move, []);
+  if (target.kind === 'node')
+    return moving(target, formatMessage(marks.moveNode, { x: target.hx, y: target.hy }), [
+      { hx: target.hx, hy: target.hy },
+    ]);
+  const group = groupsOf(target.group).find((each) => each.number === target.id);
+  const things =
+    group === undefined ? [] : script.units.filter((unit) => 'group' in unit && unit.group === group.id);
+  const name =
+    group === undefined ? formatMessage(sheet.view.missing, { number: target.id }) : deps.groupName(group);
+  return moving(
+    { kind: target.group, group: group?.id ?? null, number: target.id },
+    formatMessage(marks.moveGroup[target.group], { id: name }),
+    things.map((unit) => ({ hx: unit.hx, hy: unit.hy })),
+  );
 }
 
 /** The block the book reads a view as: a row of its one user icon; null for one it draws nothing for. */
@@ -514,7 +589,7 @@ function chipOf(
   deps: SheetRowsDeps,
   subMap: SubMapId | null,
   page: ConvertedPage,
-  mark: ConvertedMark,
+  mark: Exclude<ConvertedMark, { kind: 'move' }>,
 ): Extract<SheetObject, { kind: 'chip' }> {
   const { marks } = deps.words.pages;
   const chip = (
@@ -548,14 +623,6 @@ function chipOf(
       return name === null || asset === undefined
         ? chip(marks.voiceNone)
         : chip(formatMessage(marks.voice, { name }), asset);
-    }
-    case 'move': {
-      const { target } = mark;
-      return target.kind === 'node'
-        ? chip(formatMessage(marks.moveNode, { x: target.hx, y: target.hy }), null, [
-            { hx: target.hx, hy: target.hy },
-          ])
-        : chip(formatMessage(marks.moveGroup[target.group], { id: target.id }));
     }
     case 'other':
       return chip(marks.other);
@@ -657,6 +724,18 @@ function convertedSheet(
           targets.set(key, { kind: 'view', at: each.at, adds: false });
           break;
         }
+        if (each.mark.kind === 'move') {
+          const key = `move/${each.at}`;
+          list.push({
+            key,
+            at: each.at,
+            pending: false,
+            ...moveObject(deps, row.subMap, each.mark.target),
+            block,
+          });
+          targets.set(key, { kind: 'move', at: each.at, adds: false });
+          break;
+        }
         const key = `chip/${each.at}`;
         list.push({ key, at: each.at, pending: false, ...chipOf(deps, row.subMap, page, each.mark), block });
         targets.set(key, { kind: 'block', at: each.at });
@@ -668,7 +747,7 @@ function convertedSheet(
     list.push(pendingRow(row, deps, lead, { ...pending, at: blocks.length }, []));
   if (pending !== null)
     targets.set(PENDING_KEY, {
-      kind: pending.kind === 'view' ? 'view' : 'file',
+      kind: pending.kind === 'view' || pending.kind === 'move' ? pending.kind : 'file',
       at: Math.min(pending.at, blocks.length),
       adds: true,
     });

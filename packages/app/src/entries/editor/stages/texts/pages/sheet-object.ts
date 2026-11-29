@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import type { BriefingViewTarget, Language } from '@open-northland/data';
 import type { AssetId, PageView } from '@open-northland/data/map-format';
 import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -8,6 +8,7 @@ import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { createShowOnMap } from '../../../shell/show-on-map.js';
 import { createFileSlot, type FileSlot } from '../files/slot.js';
 import type { FileWordsContext } from '../files/words.js';
+import { createSheetMove } from './sheet-move.js';
 import type { RowLook } from './sheet-reading.js';
 import type { SheetObject, SheetVoiceSlot } from './sheet-rows.js';
 import { createSheetView, drawLens } from './sheet-view.js';
@@ -28,7 +29,9 @@ export interface SheetObjectEvents {
   openRule(from: HTMLElement): void;
   /** A map view shows `shows` from now on. */
   view(shows: PageView): void;
-  /** Arm the map for the place a map view shows. */
+  /** A converted page's move takes the game's view to `target` from now on. */
+  moveView(target: BriefingViewTarget): void;
+  /** Arm the map for the place a map view shows or a move goes to. */
   pickPlace(): void;
   /** Take the object off the page, as Delete does. */
   remove(): void;
@@ -38,7 +41,7 @@ export interface SheetObjectView {
   readonly object: SheetObject;
   readonly look: RowLook;
   readonly pending: boolean;
-  /** A rule shows the page, so the chip of a view move offers the way to it. */
+  /** A rule shows the page, so a move of the game's view offers the way to it. */
   readonly ruled: boolean;
 }
 
@@ -152,8 +155,9 @@ export interface SheetShowOnMap {
 /**
  * A thing of the sheet the author does not type: a picture as the book sets it, a recording as a small
  * player, a map view, or a block of a converted page as a quiet chip. It takes the keyboard as one
- * thing; while it holds it, a panel under it offers its file or what the view shows, or says what the
- * chip does for the player and how an author's own page does the same.
+ * thing; while it holds it, a panel under it offers its file, what the view shows or where a move of
+ * the game's view goes, or says what the chip does for the player and how an author's own page does
+ * the same.
  */
 export function createSheetObject(
   words: TextsWords,
@@ -183,7 +187,8 @@ export function createSheetObject(
   write(hint, sheet.objectHint);
   const showChip = createShowOnMap(events.showOnMap.words);
   const view = createSheetView(words, events);
-  panel.append(explain, slots, view.controls, showChip.element, inFiles, toRule, hint);
+  const move = createSheetMove(words, events);
+  panel.append(explain, slots, view.controls, move.controls, showChip.element, inFiles, toRule, hint);
   root.append(face, waits, voice.element, view.lens, chip, panel);
   // A press inside the panel is the panel's: the sheet's keys and drags leave it alone.
   panel.addEventListener('keydown', (event) => event.stopPropagation());
@@ -232,16 +237,21 @@ export function createSheetObject(
       setHidden(face, object.kind !== 'picture' || shownView.pending);
       setHidden(waits, !shownView.pending);
       setHidden(voice.element, object.kind !== 'voice' || shownView.pending);
-      setHidden(chip, object.kind !== 'chip');
-      // A view waiting for what it shows says so in its place on the sheet.
-      setHidden(explain, object.kind !== 'chip' && (object.kind !== 'view' || shownView.pending));
+      setHidden(chip, (object.kind !== 'chip' && object.kind !== 'move') || shownView.pending);
+      // A view or a move waiting for what it shows says so in its place on the sheet.
+      setHidden(
+        explain,
+        object.kind !== 'chip' && ((object.kind !== 'view' && object.kind !== 'move') || shownView.pending),
+      );
       setHidden(inFiles, object.kind !== 'chip' || object.file === null);
       setHidden(view.lens, object.kind !== 'view' || shownView.pending);
       setHidden(view.controls, object.kind !== 'view');
-      const nodes = object.kind === 'chip' || object.kind === 'view' ? object.nodes : [];
+      setHidden(move.controls, object.kind !== 'move');
+      const nodes =
+        object.kind === 'chip' || object.kind === 'view' || object.kind === 'move' ? object.nodes : [];
       showChip.set(nodes.length === 0 ? null : () => events.showOnMap.show(nodes));
-      setHidden(toRule, object.kind !== 'chip' || object.mark !== 'move' || !shownView.ruled);
-      setHidden(slots, object.kind === 'chip' || object.kind === 'view');
+      setHidden(toRule, object.kind !== 'move' || shownView.pending || !shownView.ruled);
+      setHidden(slots, object.kind === 'chip' || object.kind === 'view' || object.kind === 'move');
       switch (object.kind) {
         case 'picture': {
           figure(face, object, shownView.look);
@@ -273,6 +283,15 @@ export function createSheetObject(
           setAttribute(root, 'aria-label', object.label);
           break;
         }
+        case 'move':
+          move.show(object, shownView.pending);
+          write(waits, sheet.moveWaits);
+          write(chip, object.label);
+          write(explain, object.explain);
+          chip.dataset.mark = 'move';
+          setAttribute(root, 'aria-label', object.label);
+          setAttribute(root, 'aria-description', object.explain);
+          break;
         case 'chip':
           write(chip, object.label);
           write(explain, object.explain);
@@ -284,7 +303,7 @@ export function createSheetObject(
     },
     focusSlot(language, from) {
       const slot = made.get(language ?? '')?.slot;
-      if (slot === undefined || shown?.object.kind === 'chip') return false;
+      if (slot === undefined || shown?.object.kind === 'chip' || shown?.object.kind === 'move') return false;
       if (from === 'afar') slot.land();
       else slot.focus();
       return true;

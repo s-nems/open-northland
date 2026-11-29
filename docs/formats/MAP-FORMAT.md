@@ -908,12 +908,14 @@ clip number in decimal without leading zeros. An empty `voices`, a language in i
 voice block with no recording refuses the map. The importer labels a converted page with its first
 title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`. The editor writes the
 `text` of a converted page's `text` block in one language, which holds no empty line. It sets a
-block's `style`, `align`, `color`, a `blank` block's `lines`, a `picture` and the one icon of an
-`icons` row that holds one, and adds, moves and removes blocks, in the language the author reads the
-page in and in each other language whose blocks are of the same kinds in the same order; a language
-laid out otherwise keeps its blocks. A block it adds is a `text` with an empty `text`, a `blank`, a
-`picture` or a centred `icons` row of one icon, as an editor page's `view` lowers; it adds no
-`callback`. A `view` names a group of kind `people`, which the scope's script holds. Unlike a unit's,
+block's `style`, `align`, `color`, a `blank` block's `lines`, a `picture`, the one icon of an
+`icons` row that holds one and where a callback that moves the main view takes it, and adds, moves
+and removes blocks, in the language the author reads the page in and in each other language whose
+blocks are of the same kinds in the same order; a language laid out otherwise keeps its blocks. A
+block it adds is a `text` with an empty `text`, a `blank`, a `picture`, a centred `icons` row of one
+icon, as an editor page's `view` lowers, or a callback that moves the main view, `[1000, hx, hy]` or
+`[1001 | 1002 | 1003, number, 0]`; it adds no voice callback. A callback it retargets is written anew
+in that form. A `view` names a group of kind `people`, which the scope's script holds. Unlike a unit's,
 its node may lie off the map, as a converted page's may: nothing refuses it, and a resize moves it on
 with the map.
 The book passes over a `text` with an empty `text`, except that a page's first `title` is its title

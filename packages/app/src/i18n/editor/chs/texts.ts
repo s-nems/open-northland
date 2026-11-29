@@ -42,6 +42,7 @@ export const texts = {
     pagePicture: '简报图片：{name}',
     pageVoice: '旁白录音：{name}',
     pageView: 'briefing map view',
+    pageMove: 'briefing camera move',
     toSkirmish: '更改地图类型：遭遇战',
     toScenario: '更改地图类型：剧本',
   },
@@ -122,7 +123,6 @@ export const texts = {
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Several views of the game side by side. Your own page does the same: insert several views one under another with "Map view", and the book sets them side by side.',
-        move: '玩家阅读这一页时，游戏视角会移到这个地方。在你自己的页面上，要在显示这一页的规则中做到：在那里添加结果“将视角移到点”或“让视角跟随群组的第一个人”。',
         voice: '旁白从这里开始朗读这一页。在你自己的页面上，用“录音”按钮插入录音。',
         other: '编辑器不认识的原版游戏命令。它按原样留在页面上。',
       },
@@ -156,11 +156,12 @@ export const texts = {
       colour: '文本颜色',
       colours: { ink: '书的墨色', red: '红色', dimmed: '暗淡' },
       insert: '插入',
-      inserts: { picture: '图片', voice: '录音', view: 'Map view' },
+      inserts: { picture: '图片', voice: '录音', view: 'Map view', move: 'Camera' },
       insertTips: {
         picture: '在光标所在段落下方插入图片',
         voice: '在光标所在段落下方插入旁白录音',
         view: 'Insert a map view under the paragraph the cursor is in',
+        move: 'Insert a move of the game camera under the paragraph the cursor is in',
       },
       keyed: '{text} ({keys})',
       plain: '任务之书没有粗体和斜体。',
@@ -179,16 +180,19 @@ export const texts = {
         fixed: '书按自己的方式排版台词和署名。',
         titleLook: '页面标题在书中只有一种样子。',
         voiceConverted: '旁白录音只能插入在编辑器中制作的页面。',
+        moveMade:
+          'On a page made in the editor, the rule that shows the page moves the camera: add the result "move the camera to point" there.',
       },
       titlePlaceholder: '标题',
       startPlaceholder: '开始书写…',
       who: '谁在说话',
       whoPlaceholder: '谁在说话',
       handle: '拖动以移动。Alt 加上下方向键也能移动。',
-      kinds: { picture: '图片', voice: '旁白录音', view: 'Map view' },
+      kinds: { picture: '图片', voice: '旁白录音', view: 'Map view', move: 'Camera move' },
       pictureWaits: '在下方选择图片',
       voiceWaits: '在下方选择录音',
       viewWaits: 'Pick a spot on the map or choose a people group below',
+      moveWaits: 'Pick a spot on the map or choose a group below',
       view: {
         shows: 'Shows',
         kinds: { node: 'Map around a spot', human: 'Map around a person', figure: 'The person alone' },
@@ -212,6 +216,25 @@ export const texts = {
         otherScope: 'This page belongs to another map. Switch to that map at the top to pick a spot.',
         severalViews:
           'In another language this view stands in a row of several views, so the editor does not change it.',
+      },
+      move: {
+        goesTo: 'Where the camera goes',
+        kinds: { node: 'Spot', human: 'People', vehicle: 'Vehicles', house: 'Buildings' },
+        explain: {
+          node: 'When the player has read this far, the game camera moves to this spot on the map.',
+          human:
+            "When the player has read this far, the game camera moves to the middle of the group's people.",
+          vehicle:
+            "When the player has read this far, the game camera moves to the middle of the group's vehicles.",
+          house:
+            "When the player has read this far, the game camera moves to the middle of the group's buildings.",
+        },
+        pickTip: 'Click the spot on the map the camera moves to',
+        groups: { human: 'People group', vehicle: 'Vehicle group', house: 'Building group' },
+        noGroups: 'The map has no such group yet. You add groups in Scripts, on the Groups tab.',
+        remove: 'Remove the move',
+        banner: 'Click the spot the game camera moves to',
+        mouse: 'picks where the camera goes',
       },
       voiceNone: '这种语言没有录音',
       play: '播放录音',

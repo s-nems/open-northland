@@ -1,4 +1,4 @@
-import type { HypertextColor, Language } from '@open-northland/data';
+import type { BriefingViewTarget, HypertextColor, Language } from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
@@ -24,6 +24,7 @@ import {
   moveRowTo,
   removeRows,
   renamePage,
+  setBlockMove,
   setBlockPicture,
   setBlockView,
   setBlockVoice,
@@ -283,7 +284,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     return null;
   }
   const isPending = (target: RowTarget): boolean =>
-    (target.kind === 'file' || target.kind === 'view') && target.adds;
+    (target.kind === 'file' || target.kind === 'view' || target.kind === 'move') && target.adds;
   const keyAt = (at: number): string | null => keyWhere((target) => target.at === at && !isPending(target));
   /** The kinds of the open page's blocks in the language they are read in. */
   function kinds(): readonly string[] {
@@ -473,6 +474,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         editor.sheet.focusSlot(key, language, 'near');
       },
       view: setView,
+      moveView: setMove,
       pickPlace,
       toggle: (id) => deps.files.media.toggle(id),
       openFile: (id) => deps.openFile(id),
@@ -507,18 +509,39 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     if (landed === null || !editor.sheet.focus(landed)) list.focusCurrent();
   }
 
-  /** „Wskaż na mapie” of the map view of row `key`: the map arms, and the place clicked is the one the
-   *  view shows. A page of another map than the one the view shows says so instead. */
+  /** The move of the game's view of row `key`, or the one waiting for where it goes, goes to `target`:
+   *  the keyboard lands on it. */
+  function setMove(key: string, target: BriefingViewTarget): void {
+    const held = targetOf(key);
+    const where = held?.kind === 'move' ? blockAt(held.at) : null;
+    if (held?.kind !== 'move' || where === null) return;
+    const edit = setBlockMove(model, where, target, held.adds);
+    if (edit === null) return;
+    // The waiting row goes before the step draws the page.
+    if (held.adds) pending = null;
+    commit(edit);
+    const landed = held.adds ? keyAt(where.at) : key;
+    if (landed === null || !editor.sheet.focus(landed)) list.focusCurrent();
+  }
+
+  /** „Wskaż na mapie” of the map view or the move of row `key`: the map arms, and the place clicked is
+   *  the one the view shows or the move goes to. A page of another map than the one the view shows says
+   *  so instead. */
   function pickPlace(key: string): void {
     const row = current();
     if (row === undefined) return;
-    const own = words.texts.pages.sheet.view;
+    const sheetWords = words.texts.pages.sheet;
     if (row.subMap !== deps.scope.subMap) {
-      deps.toast(own.otherScope);
+      deps.toast(sheetWords.view.otherScope);
       return;
     }
-    const place = (at: { readonly col: number; readonly row: number }): void =>
-      setView(key, { kind: 'node', hx: at.col, hy: at.row });
+    const moves = targetOf(key)?.kind === 'move';
+    const own = moves ? sheetWords.move : sheetWords.view;
+    const place = (at: { readonly col: number; readonly row: number }): void => {
+      const node = { kind: 'node', hx: at.col, hy: at.row } as const;
+      if (moves) setMove(key, node);
+      else setView(key, node);
+    };
     deps.arm({
       purpose: own.banner,
       mouse: own.mouse,
@@ -591,11 +614,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         const under = active === null ? null : (targetOf(active.key)?.at ?? null);
         pending = { page: row.key, at: under === null ? sheet.view.length : under + 1, kind };
         show();
-        if (kind !== 'view') {
+        if (kind !== 'view' && kind !== 'move') {
           editor.sheet.focusSlot(PENDING_KEY, kind === 'picture' ? null : sheet.lead, 'near');
           return;
         }
-        // A new view starts with the place it shows, picked on the map; its panel offers a group instead.
+        // A new view or move starts with its place, picked on the map; its panel offers a group instead.
         editor.sheet.focus(PENDING_KEY);
         if (row.subMap === deps.scope.subMap) pickPlace(PENDING_KEY);
       },

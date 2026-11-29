@@ -688,6 +688,39 @@ describe('the sheet of a page', () => {
     expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'node', hx: 12, hy: 40 } });
   });
 
+  it('retargets and adds a converted page`s camera move as it does a map view, and leaves an own page`s camera to its rule', async () => {
+    const { model, picks } = await open();
+    const insertMove = 'Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor';
+    expect(tool(insertMove).getAttribute('aria-disabled')).toBe('true');
+    const toPeople = { kind: 'callback' as const, args: [1001, 200, 0] satisfies [number, number, number] };
+    const paragraph = (text: string) => ({ kind: 'text', style: 'body', text }) as const;
+    setConverted(model, {
+      pol: [toPeople, paragraph('Płyniemy.')],
+      eng: [toPeople, paragraph('We sail.')],
+    });
+    click(row('Stara strona'));
+    const move = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="move"]');
+    expect(move()?.getAttribute('aria-label')).toBe('Widok gry przesuwa się na ludzi z grupy nr 200');
+    const converted = () => {
+      const page = model.main.briefing.pages.find((each) => each.id === 'pg2');
+      return page !== undefined && 'converted' in page ? page.converted : {};
+    };
+    // „Miejsce” arms the map, and the place clicked is where the camera goes in every language.
+    click(move()?.querySelector('.editor-sheet__movecontrols .editor-sheet__tool') as Element);
+    picks.at(-1)?.picked({ col: 30, row: 8 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    const toPlace = { kind: 'callback', args: [1000, 30, 8] };
+    expect([converted().pol?.[0], converted().eng?.[0]]).toEqual([toPlace, toPlace]);
+    expect(document.activeElement).toBe(move());
+    // A new move under the caret's paragraph starts with its place, picked on the map.
+    caret(fields()[0] as HTMLElement, 0);
+    click(tool(insertMove));
+    picks.at(-1)?.picked({ col: 12, row: 40 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    expect([converted().pol?.[2], converted().eng?.[2]]).toEqual([
+      { kind: 'callback', args: [1000, 12, 40] },
+      { kind: 'callback', args: [1000, 12, 40] },
+    ]);
+  });
+
   it('inserts a picture under the caret`s paragraph, which waits for its file and enters the page with the one picked', async () => {
     const { model } = await open();
     caret(fields()[1] as HTMLElement, 0);

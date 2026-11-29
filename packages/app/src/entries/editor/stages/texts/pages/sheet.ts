@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import type { BriefingViewTarget, Language } from '@open-northland/data';
 import type { AssetId, PageView } from '@open-northland/data/map-format';
 import { displayTitle, quotedWords } from '../../../../../hud/dom/mission-book/page-segments.js';
 import {
@@ -67,7 +67,9 @@ export interface SheetEvents {
   dismiss(key: string, language: Language | null): void;
   /** The map view of row `key` shows `shows` from now on. */
   view(key: string, shows: PageView): void;
-  /** Arm the map for the place the map view of row `key` shows. */
+  /** The move of the game's view of row `key` goes to `target` from now on. */
+  moveView(key: string, target: BriefingViewTarget): void;
+  /** Arm the map for the place the map view of row `key` shows or its move goes to. */
   pickPlace(key: string): void;
   toggle(id: AssetId): void;
   openFile(id: AssetId): void;
@@ -234,6 +236,7 @@ export function createSheet(
       upload: (language, file) => events.upload(key(), language, file),
       dismiss: (language) => events.dismiss(key(), language),
       view: (shows) => events.view(key(), shows),
+      moveView: (target) => events.moveView(key(), target),
       pickPlace: () => events.pickPlace(key()),
       remove: () => events.remove([key()]),
       toggle: events.toggle,

@@ -48,18 +48,27 @@ export type BriefingViewTarget =
   | { readonly kind: 'group'; readonly group: 'human' | 'vehicle' | 'house'; readonly id: number };
 
 const CENTRE_ON_NODE = 1000;
-const CENTRE_ON_GROUP: Readonly<Record<number, 'human' | 'vehicle' | 'house' | undefined>> = {
-  1001: 'human',
-  1002: 'vehicle',
-  1003: 'house',
-};
+type CentredGroup = Extract<BriefingViewTarget, { kind: 'group' }>['group'];
+const GROUP_CENTRES: Readonly<Record<CentredGroup, number>> = { human: 1001, vehicle: 1002, house: 1003 };
+const CENTRED_GROUPS: readonly CentredGroup[] = ['human', 'vehicle', 'house'];
+const CENTRE_ON_GROUP: ReadonlyMap<number, CentredGroup> = new Map(
+  CENTRED_GROUPS.map((group) => [GROUP_CENTRES[group], group]),
+);
 
 /** The view a callback centres, or null for a kind that moves no view, as the voice callback, which
  *  still takes the pending slot. */
 export function callbackView([kind, a, b]: readonly [number, number, number]): BriefingViewTarget | null {
   if (kind === CENTRE_ON_NODE) return { kind: 'node', hx: a, hy: b };
-  const group = CENTRE_ON_GROUP[kind];
+  const group = CENTRE_ON_GROUP.get(kind);
   return group === undefined ? null : { kind: 'group', group, id: a };
+}
+
+/** The callback that centres the main view on `target`, a group's unused number 0 as the original
+ *  pages mostly hold it. */
+export function viewCallback(target: BriefingViewTarget): [number, number, number] {
+  return target.kind === 'node'
+    ? [CENTRE_ON_NODE, target.hx, target.hy]
+    : [GROUP_CENTRES[target.group], target.id, 0];
 }
 
 /** What a briefing's `<usericon:kind,a,b,_>` draws in the mission book: kind 1 the map round half-cell

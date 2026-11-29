@@ -45,6 +45,7 @@ export const texts = {
     pagePicture: 'briefing picture: {name}',
     pageVoice: 'narrator recording: {name}',
     pageView: 'briefing map view',
+    pageMove: 'briefing camera move',
     toSkirmish: 'map kind change: Skirmish',
     toScenario: 'map kind change: Scenario',
   } satisfies Readonly<Record<TextStep | AssetStep, string>>,
@@ -138,7 +139,6 @@ export const texts = {
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Several views of the game side by side. Your own page does the same: insert several views one under another with "Map view", and the book sets them side by side.',
-        move: 'While the player reads this page, the game view moves to this place. On your own page you do it in the rule that shows the page: add the result "move the camera to point" or "follow the first person of group with the camera" there.',
         voice:
           'From here the narrator reads the page. On your own page you insert a recording with the "Recording" button.',
         other: 'A command of the original game the editor does not know. It stays on the page as it came.',
@@ -174,11 +174,12 @@ export const texts = {
       colour: 'Text colour',
       colours: { ink: 'Book ink', red: 'Red', dimmed: 'Muted' },
       insert: 'Insert',
-      inserts: { picture: 'Picture', voice: 'Recording', view: 'Map view' },
+      inserts: { picture: 'Picture', voice: 'Recording', view: 'Map view', move: 'Camera' },
       insertTips: {
         picture: 'Insert a picture under the paragraph the cursor is in',
         voice: 'Insert a narrator recording under the paragraph the cursor is in',
         view: 'Insert a map view under the paragraph the cursor is in',
+        move: 'Insert a move of the game camera under the paragraph the cursor is in',
       },
       keyed: '{text} ({keys})',
       plain: 'The mission book has no bold or italics.',
@@ -197,16 +198,19 @@ export const texts = {
         fixed: 'The book sets a spoken line and a signature its own way.',
         titleLook: "The book gives a page's title one look.",
         voiceConverted: 'You insert a narrator recording on a page made in the editor.',
+        moveMade:
+          'On a page made in the editor, the rule that shows the page moves the camera: add the result "move the camera to point" there.',
       },
       titlePlaceholder: 'Title',
       startPlaceholder: 'Start writing…',
       who: 'Who speaks',
       whoPlaceholder: 'Who speaks',
       handle: 'Drag to move. Alt with the up or down arrow moves it too.',
-      kinds: { picture: 'Picture', voice: 'Narrator recording', view: 'Map view' },
+      kinds: { picture: 'Picture', voice: 'Narrator recording', view: 'Map view', move: 'Camera move' },
       pictureWaits: 'Choose a picture below',
       voiceWaits: 'Choose a recording below',
       viewWaits: 'Pick a spot on the map or choose a people group below',
+      moveWaits: 'Pick a spot on the map or choose a group below',
       view: {
         shows: 'Shows',
         kinds: { node: 'Map around a spot', human: 'Map around a person', figure: 'The person alone' },
@@ -230,6 +234,25 @@ export const texts = {
         otherScope: 'This page belongs to another map. Switch to that map at the top to pick a spot.',
         severalViews:
           'In another language this view stands in a row of several views, so the editor does not change it.',
+      },
+      move: {
+        goesTo: 'Where the camera goes',
+        kinds: { node: 'Spot', human: 'People', vehicle: 'Vehicles', house: 'Buildings' },
+        explain: {
+          node: 'When the player has read this far, the game camera moves to this spot on the map.',
+          human:
+            "When the player has read this far, the game camera moves to the middle of the group's people.",
+          vehicle:
+            "When the player has read this far, the game camera moves to the middle of the group's vehicles.",
+          house:
+            "When the player has read this far, the game camera moves to the middle of the group's buildings.",
+        },
+        pickTip: 'Click the spot on the map the camera moves to',
+        groups: { human: 'People group', vehicle: 'Vehicle group', house: 'Building group' },
+        noGroups: 'The map has no such group yet. You add groups in Scripts, on the Groups tab.',
+        remove: 'Remove the move',
+        banner: 'Click the spot the game camera moves to',
+        mouse: 'picks where the camera goes',
       },
       voiceNone: 'no recording in this language',
       play: 'Play the recording',

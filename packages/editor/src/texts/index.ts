@@ -28,6 +28,7 @@ export {
   type TextPlace,
 } from './map-texts.js';
 export { isMissing } from './missing.js';
+export { setBlockMove } from './moves.js';
 export {
   addPage,
   type ConvertedPage,

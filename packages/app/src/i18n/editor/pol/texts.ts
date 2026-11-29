@@ -39,6 +39,7 @@ export const texts = {
     pagePicture: 'obraz odprawy: {name}',
     pageVoice: 'nagranie lektora: {name}',
     pageView: 'widok mapy odprawy',
+    pageMove: 'przesunięcie widoku gry w odprawie',
     toSkirmish: 'zmiana rodzaju mapy: Potyczka',
     toScenario: 'zmiana rodzaju mapy: Scenariusz',
   },
@@ -133,7 +134,6 @@ export const texts = {
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Kilka widoków z gry obok siebie. Własna strona robi to samo: wstaw przyciskiem „Widok mapy” kilka widoków jeden pod drugim, a księga postawi je obok siebie.',
-        move: 'Gdy gracz czyta tę stronę, widok gry przesuwa się w to miejsce. Na własnej stronie zrobisz to w regule, która ją pokazuje: dodaj tam skutek „przesuń kamerę do punktu” albo „śledź kamerą pierwszą osobę z grupy”.',
         voice:
           'Od tego miejsca lektor czyta stronę. Na własnej stronie wstawisz nagranie przyciskiem „Nagranie”.',
         other: 'Polecenie oryginalnej gry, którego edytor nie zna. Zostaje na stronie tak, jak przyszło.',
@@ -172,11 +172,12 @@ export const texts = {
       colour: 'Kolor tekstu',
       colours: { ink: 'Atrament księgi', red: 'Czerwony', dimmed: 'Przygaszony' },
       insert: 'Wstaw',
-      inserts: { picture: 'Obraz', voice: 'Nagranie', view: 'Widok mapy' },
+      inserts: { picture: 'Obraz', voice: 'Nagranie', view: 'Widok mapy', move: 'Kamera' },
       insertTips: {
         picture: 'Wstaw obraz pod akapitem, w którym stoi kursor',
         voice: 'Wstaw nagranie lektora pod akapitem, w którym stoi kursor',
         view: 'Wstaw widok mapy pod akapitem, w którym stoi kursor',
+        move: 'Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor',
       },
       keyed: '{text} ({keys})',
       plain: 'Księga misji nie zna pogrubień ani kursywy.',
@@ -195,16 +196,19 @@ export const texts = {
         fixed: 'Kwestię i podpis księga składa po swojemu.',
         titleLook: 'Tytuł strony ma w księdze jeden wygląd.',
         voiceConverted: 'Nagranie lektora wstawisz na stronie zrobionej w edytorze.',
+        moveMade:
+          'Na stronie zrobionej w edytorze kamerę przesuwa reguła, która ją pokazuje: dodaj w niej skutek „przesuń kamerę do punktu”.',
       },
       titlePlaceholder: 'Tytuł',
       startPlaceholder: 'Zacznij pisać…',
       who: 'Kto mówi',
       whoPlaceholder: 'Kto mówi',
       handle: 'Przeciągnij, żeby przenieść. Alt ze strzałką w górę lub w dół też przesuwa.',
-      kinds: { picture: 'Obraz', voice: 'Nagranie lektora', view: 'Widok mapy' },
+      kinds: { picture: 'Obraz', voice: 'Nagranie lektora', view: 'Widok mapy', move: 'Przesunięcie kamery' },
       pictureWaits: 'Wybierz obraz poniżej',
       voiceWaits: 'Wybierz nagranie poniżej',
       viewWaits: 'Wskaż miejsce na mapie albo wybierz grupę ludzi poniżej',
+      moveWaits: 'Wskaż miejsce na mapie albo wybierz grupę poniżej',
       view: {
         shows: 'Co pokazuje',
         kinds: { node: 'Mapę wokół miejsca', human: 'Mapę wokół postaci', figure: 'Samą postać' },
@@ -227,6 +231,25 @@ export const texts = {
         mouse: 'wybiera środek widoku mapy',
         otherScope: 'Ta strona należy do innej mapy. Przełącz na nią mapę u góry, żeby wskazać miejsce.',
         severalViews: 'W innym języku ten widok stoi w rzędzie kilku widoków, więc edytor go nie zmienia.',
+      },
+      move: {
+        goesTo: 'Dokąd przesuwa się kamera',
+        kinds: { node: 'Miejsce', human: 'Ludzie', vehicle: 'Wehikuły', house: 'Budynki' },
+        explain: {
+          node: 'Gdy gracz doczyta stronę do tego miejsca, kamera gry przesunie się na ten punkt mapy.',
+          human:
+            'Gdy gracz doczyta stronę do tego miejsca, kamera gry przesunie się na środek ludzi z grupy.',
+          vehicle:
+            'Gdy gracz doczyta stronę do tego miejsca, kamera gry przesunie się na środek wehikułów z grupy.',
+          house:
+            'Gdy gracz doczyta stronę do tego miejsca, kamera gry przesunie się na środek budynków z grupy.',
+        },
+        pickTip: 'Kliknij na mapie miejsce, na które przesunie się kamera',
+        groups: { human: 'Grupa ludzi', vehicle: 'Grupa wehikułów', house: 'Grupa budynków' },
+        noGroups: 'Mapa nie ma jeszcze takiej grupy. Dodasz ją w Skryptach, w zakładce Grupy.',
+        remove: 'Usuń przesunięcie',
+        banner: 'Kliknij miejsce, na które przesunie się kamera gry',
+        mouse: 'wybiera miejsce kamery',
       },
       voiceNone: 'brak nagrania w tym języku',
       play: 'Odtwórz nagranie',

@@ -62,6 +62,7 @@ export type TextStep =
   | 'pagePicture'
   | 'pageVoice'
   | 'pageView'
+  | 'pageMove'
   | 'toSkirmish'
   | 'toScenario';
 

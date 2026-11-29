@@ -220,7 +220,7 @@
 .on-hud .editor-sheet__row[data-look="picture"] {
   margin-bottom: 0.6em;
 }
-.on-hud .editor-sheet__row:is([data-look="voice"], [data-look="chip"]) {
+.on-hud .editor-sheet__row:is([data-look="voice"], [data-look="chip"], [data-look="move"]) {
   margin: 0 0 4px;
 }
 .on-hud
@@ -229,7 +229,10 @@
     [data-look="speech"],
     [data-look="heading"],
     [data-look="solemn"]
-  ):has(+ [data-space="tight"], + :is([data-look="voice"], [data-look="chip"]) + [data-space="tight"]) {
+  ):has(
+    + [data-space="tight"],
+    + :is([data-look="voice"], [data-look="chip"], [data-look="move"]) + [data-space="tight"]
+  ) {
   margin-bottom: 0;
 }
 .on-hud .editor-sheet__row[data-space="wide"] {

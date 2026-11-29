@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callbackView, callbackVoice } from '../../src/index.js';
+import { callbackView, callbackVoice, viewCallback } from '../../src/index.js';
 
 describe('briefing voices', () => {
   it('maps a 2000 callback in a map text language to its clip, and nothing else', () => {
@@ -20,5 +20,19 @@ describe('callbackView', () => {
     expect(callbackView([1003, 7, 0])).toEqual({ kind: 'group', group: 'house', id: 7 });
     expect(callbackView([2000, 3, 0])).toBeNull();
     expect(callbackView([0, 0, 0])).toBeNull();
+  });
+});
+
+describe('viewCallback', () => {
+  it('writes the callback callbackView reads back for each target', () => {
+    for (const args of [
+      [1000, 296, 188],
+      [1001, 5, 0],
+      [1002, 6, 0],
+      [1003, 7, 0],
+    ] as const) {
+      const target = callbackView(args);
+      expect(target === null ? null : viewCallback(target)).toEqual(args);
+    }
   });
 });
