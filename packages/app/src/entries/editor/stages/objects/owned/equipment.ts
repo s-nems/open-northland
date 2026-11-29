@@ -175,6 +175,12 @@ export function equipmentBlock(
   return nodes;
 }
 
+/** Whether `person` may be given goods: a monster fights with what its body has, as the shipped maps
+ *  place every one, without goods. */
+export function takesGoods(choices: Pick<PlayerChoices, 'monsters'>, person: Person): boolean {
+  return !choices.monsters.some(({ tribe, job }) => tribe === person.tribe && job === person.job);
+}
+
 /** Whom a block equips: `people` of `script`, a man of no people left out as no pick would write him
  *  whole, `empty` said where none may hold anything; each pick is put in place by `commit`. Null where
  *  nobody is left. */

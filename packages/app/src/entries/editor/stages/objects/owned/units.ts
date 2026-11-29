@@ -14,7 +14,7 @@ import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
 import { bodyBlock, IGNORES_ORDERS, peopleBody } from './body.js';
-import { equipmentBlock, type Person, peopleHolder } from './equipment.js';
+import { equipmentBlock, type Person, peopleHolder, takesGoods } from './equipment.js';
 import { ownedOn } from './hit.js';
 import { type OwnedNames, ownedNames } from './names.js';
 import { createPeopleLinks, type PeopleLinks } from './people-links.js';
@@ -200,7 +200,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
         });
       const holder = peopleHolder(
-        people,
+        people.filter((person) => takesGoods(choices, person)),
         own.equipment.nothing,
         () => scope.script,
         (next) => commitPeople(next, 'equipment'),

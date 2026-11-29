@@ -22,7 +22,7 @@ import {
 import type { OwnerChoice } from '../options.js';
 import { basicsSection } from './basics.js';
 import { bodyBlock, IGNORES_ORDERS, peopleBody } from './body.js';
-import { equipmentBlock, peopleHolder } from './equipment.js';
+import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
 import type { OwnedNames } from './names.js';
 import type { PeopleLinks } from './people-links.js';
 import type { OwnedPlacing } from './placing.js';
@@ -148,7 +148,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     return { id: 'traits', title: own.traits, rows: bodyBlock(deps, holder) };
   };
   const equipment: Section<OwnedUnit> = (unit) => {
-    if (unit.kind !== 'person') return null;
+    if (unit.kind !== 'person' || !takesGoods(deps.choices, unit)) return null;
     const holder = peopleHolder(
       [unit],
       own.equipment.nothing,

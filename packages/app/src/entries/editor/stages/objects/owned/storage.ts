@@ -24,6 +24,14 @@ export interface StorageDeps {
   readonly commit: (next: ScriptDocument, step: 'stock' | 'offer', unit: OwnedUnit) => void;
 }
 
+/** Whether `unit` is a building that stores and trades: a wonder is only built, it holds no goods and
+ *  makes no offers. */
+function stores(deps: StorageDeps, unit: OwnedUnit): unit is Extract<OwnedUnit, { kind: 'building' }> {
+  if (unit.kind !== 'building') return false;
+  const type = deps.choices.houseType(unit.house, unit.level)?.building;
+  return !deps.choices.wonders.some((wonder) => wonder.slug === type);
+}
+
 const stockCount = (stock: readonly { readonly count: number }[]): number =>
   stock.reduce((sum, row) => sum + row.count, 0);
 
@@ -31,7 +39,7 @@ const stockCount = (stock: readonly { readonly count: number }[]): number =>
 export function stockSection(deps: StorageDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
   return (unit) => {
-    if (unit.kind !== 'building') return null;
+    if (!stores(deps, unit)) return null;
     const stock = unit.stock ?? [];
     return {
       id: 'stock',
@@ -77,7 +85,7 @@ export function offersSection(deps: StorageDeps, notes: InspectorNotes): Section
     told: notes.told,
   });
   return (unit) => {
-    if (unit.kind !== 'building' || unit.seat === 'wild') return null;
+    if (!stores(deps, unit) || unit.seat === 'wild') return null;
     const seat = scope.script.seats.find((row) => row.seat === unit.seat);
     if (seat === undefined) return null;
     shown = unit;

@@ -115,6 +115,13 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
       write(value, own.noPeople);
       return inspectorRow(own.job, [value, inspectorNote(own.noPeopleNote)]);
     }
+    // A monster is a person of the monster's people in its one trade: another trade would make it none.
+    const monster = deps.choices.monsters.find(({ tribe, job }) => tribe === unit.tribe && job === unit.job);
+    if (monster !== undefined) {
+      const value = element('span', 'editor-objects__fixed');
+      write(value, monster.name);
+      return inspectorRow(own.job, [value]);
+    }
     // A person may become one of his people's heroes, as a placed hero may take up a trade.
     const jobs = [...deps.choices.people, ...deps.choices.heroesOf(unit.tribe)];
     const known = jobs.some((job) => job.slug === unit.job);
