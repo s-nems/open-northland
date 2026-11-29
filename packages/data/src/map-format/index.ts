@@ -19,7 +19,9 @@ export {
 } from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 export {
+  type BlockText,
   BriefingDocument,
+  blockTexts,
   convertedPictureAsset,
   convertedPictureFile,
   MAX_BLANK_LINES,
@@ -76,11 +78,14 @@ export {
 } from './lines.js';
 export type { LoweringRows } from './lower/names.js';
 export {
+  type BookBlock,
+  type BookParagraph,
   editorPageClips,
   type LayoutPage,
   lowerPage,
   type PageSources,
   type PageText,
+  type ParagraphRole,
 } from './lower/page.js';
 export { type LowerRefusal, ScriptNotLowered } from './lower/refusal.js';
 export {

@@ -1,5 +1,11 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { BriefingDocument, Page, StringsDocument, SubMapId } from '@open-northland/data/map-format';
+import {
+  type BriefingDocument,
+  blockTexts,
+  type Page,
+  type StringsDocument,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
 import type { PagePlace } from './rows.js';
 
@@ -60,12 +66,13 @@ export function pageChange(
     for (const page of briefing.pages) {
       if (!('layout' in page)) continue;
       for (const [at, block] of page.layout.entries()) {
-        if (block.kind !== 'title' && block.kind !== 'body') continue;
-        const was = before.strings.texts[block.text];
-        const is = strings.texts[block.text];
-        if (was === is) continue;
-        const language = LANGUAGES.find((each) => was?.[each] !== is?.[each]) ?? null;
-        return { place: { subMap, id: page.id }, block: { at, language } };
+        for (const { id } of blockTexts(block)) {
+          const was = before.strings.texts[id];
+          const is = strings.texts[id];
+          if (was === is) continue;
+          const language = LANGUAGES.find((each) => was?.[each] !== is?.[each]) ?? null;
+          return { place: { subMap, id: page.id }, block: { at, language } };
+        }
       }
     }
   }

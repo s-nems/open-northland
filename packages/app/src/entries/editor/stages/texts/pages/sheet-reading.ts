@@ -1,4 +1,4 @@
-import type { HypertextBlock } from '@open-northland/data';
+import type { BookBlock } from '@open-northland/data/map-format';
 import { opensWithInitial } from '../../../../../hud/dom/mission-book/markup.js';
 import {
   type BookSegment,
@@ -12,7 +12,7 @@ import {
  *  a row the book draws nothing for. */
 export interface ReadRow {
   readonly gap: number;
-  readonly block: HypertextBlock | null;
+  readonly block: BookBlock | null;
 }
 
 /** How the book sets a row of the sheet. */
@@ -74,7 +74,7 @@ function lookOf(segment: BookSegment, first: boolean): RowLook {
 
 /** `rows` as the game's book sets them, read by the book's own reading of the page in one pass. */
 export function readSheet(rows: readonly ReadRow[]): SheetReading {
-  const blocks: HypertextBlock[] = [];
+  const blocks: BookBlock[] = [];
   /** The row each block came from. */
   const rowOf: number[] = [];
   for (const [at, row] of rows.entries()) {

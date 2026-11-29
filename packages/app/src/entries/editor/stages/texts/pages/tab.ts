@@ -336,6 +336,15 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         else if (parts.length > 1) commit(writeParagraphs(model, where, parts));
         else writeText(key, language, parts[0] ?? '');
       },
+      speaker(key, side, name) {
+        const row = current();
+        const target = targetOf(key);
+        const language = languageOf(side);
+        if (row === undefined || target?.kind !== 'record' || target.speaker === null || language === null)
+          return;
+        const entry = texts.entryOf({ kind: 'record', subMap: row.subMap, text: target.speaker });
+        if (entry !== undefined) deps.commitText(entry, language, name);
+      },
       paragraphs(key, texts, caret) {
         const where = whereOf(key);
         if (where === null) return;
@@ -489,15 +498,19 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         const lead = sheet?.lead ?? null;
         if (active === null || active.row.kind !== 'text' || lead === null) return;
         const { key } = active;
-        // A signature or a spoken line gives its plain words back before it takes another style.
-        const held = editor.sheet.active();
-        if (held !== null && held.mode !== 'plain' && choice !== held.mode)
-          writeText(key, lead, editor.sheet.valueAs(key, 'plain'));
         const titled = active.row.style === 'title';
         const heading: HypertextColor | null = choice === 'solemn' ? 'red' : null;
+        // An editor page states what each paragraph is and keeps its words as typed. A converted
+        // page's words tell the book: a signature or a spoken line gives its plain words back before
+        // it takes another style, and a signature it takes writes them between tildes.
+        const made = sheet?.view.made === true;
+        if (!made && active.mode !== 'plain' && choice !== active.mode)
+          writeText(key, lead, editor.sheet.valueAs(key, 'plain'));
+        const untitled = titled ? { color: null } : {};
         if (choice === 'heading' || choice === 'solemn') set({ style: 'title', color: heading, align: null });
+        else if (made) set({ style: choice === 'text' ? 'body' : choice, ...untitled });
         else if (titled) set({ style: 'body', color: null });
-        if (choice === 'signature') {
+        if (!made && choice === 'signature') {
           const signed = editor.sheet.valueAs(key, 'signature');
           if (signed !== '') writeText(key, lead, signed);
         }
@@ -770,9 +783,14 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     reveal(place, text, language) {
       selected = pageKey(place);
       show();
-      const key = keyWhere((target) => target.kind === 'record' && (text === null || target.text === text));
+      const names = (target: RowTarget): boolean =>
+        target.kind === 'record' && (text === null || target.text === text || target.speaker === text);
+      const key = keyWhere(names);
+      const target = key === null ? undefined : targetOf(key);
+      const part = text !== null && target?.kind === 'record' && target.speaker === text ? 'who' : 'text';
       const beside = language === sheet?.view.languages.beside;
-      if (key === null || !editor.sheet.focus(key, beside ? 'beside' : 'base')) list.focusCurrent();
+      if (key === null || !editor.sheet.focus(key, beside ? 'beside' : 'base', 'end', part))
+        list.focusCurrent();
     },
     revealParagraph(place, language, block) {
       selected = pageKey(place);

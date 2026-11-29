@@ -1,7 +1,6 @@
 import {
   callbackClip,
   type HypertextAlign,
-  type HypertextBlock,
   type HypertextColor,
   LANGUAGES,
   type Language,
@@ -9,10 +8,12 @@ import {
 } from '@open-northland/data';
 import {
   type AssetId,
+  type BookBlock,
   convertedPictureAsset,
   convertedPictureFile,
   isPictureAsset,
   type Page,
+  type ParagraphRole,
   type TextId,
 } from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
@@ -28,6 +29,7 @@ import type { StaleMarks } from '../stale.js';
 import type { AbsentLanguage } from './absent-lines.js';
 import { type ConvertedMark, convertedView, type ParagraphCell } from './converted.js';
 import type { PageRow } from './rows.js';
+import type { CellMode } from './sheet-cell.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -44,8 +46,9 @@ export const PENDING_KEY = 'pending';
 
 /** What a row of the sheet writes to. */
 export type RowTarget =
-  /** A heading or a paragraph of an editor page, its words in record `text`. */
-  | { readonly kind: 'record'; readonly at: number; readonly text: TextId }
+  /** A heading or a paragraph of an editor page, its words in record `text`, a spoken line's speaker
+   *  in record `speaker`. */
+  | { readonly kind: 'record'; readonly at: number; readonly text: TextId; readonly speaker: TextId | null }
   /** A paragraph of a converted page: its block in each shown language that holds it; `at` is null
    *  for a paragraph only the second language holds. */
   | {
@@ -69,6 +72,9 @@ export interface SheetCell {
 export interface SheetText {
   readonly kind: 'text';
   readonly style: 'title' | 'body';
+  /** How an editor page states the row, its cells holding the words as that mode does; null on a
+   *  converted page, whose words tell the book. */
+  readonly stated: CellMode | null;
   readonly align: HypertextAlign | null;
   readonly color: HypertextColor | null;
   /** The book page the paragraph links, which a converted page alone holds. */
@@ -77,6 +83,9 @@ export interface SheetText {
   readonly base: SheetCell | null;
   /** Its words on the second sheet, null where that sheet holds no such paragraph. */
   readonly beside: SheetCell | null;
+  /** The speaker's name of a spoken line an editor page states, on the base sheet and on the second
+   *  one; null for any other row. */
+  readonly speaker: { readonly base: string; readonly beside: string | null } | null;
 }
 
 /** A recording of the sheet in one shown language. */
@@ -118,7 +127,7 @@ interface RowHead {
   readonly pending: boolean;
   /** The block the book reads the row as on the base sheet; null for one it draws nothing for. A text
    *  row's holds the words the map stores. */
-  readonly block: HypertextBlock | null;
+  readonly block: BookBlock | null;
 }
 
 export type SheetRow = RowHead & (SheetText | SheetObject);
@@ -265,13 +274,17 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
     const place = (language: Language | null) => slotPlace(row, required, at, false, language);
     switch (block.kind) {
       case 'title':
-      case 'body': {
+      case 'body':
+      case 'signature':
+      case 'speech': {
         // A hand-made page may name one text twice: each block keeps its own row.
         const repeat = (texts.get(block.text) ?? 0) + 1;
         texts.set(block.text, repeat);
         const key = `text/${block.text}/${repeat}`;
-        const held =
-          deps.texts.entryOf({ kind: 'record', subMap: row.subMap, text: block.text })?.words ?? {};
+        const wordsOf = (text: TextId) =>
+          deps.texts.entryOf({ kind: 'record', subMap: row.subMap, text })?.words ?? {};
+        const held = wordsOf(block.text);
+        const named = block.kind === 'speech' ? wordsOf(block.speaker) : null;
         const stale =
           beside !== null &&
           held[beside] !== undefined &&
@@ -283,26 +296,45 @@ function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject |
             ? { text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }
             : null;
         const text = held[required] ?? '';
+        const style = block.kind === 'title' ? 'title' : 'body';
+        const { align, color } = block.kind === 'title' || block.kind === 'body' ? block : {};
+        const who = named?.[required] ?? '';
+        // The book reads a title by its style, and anything else by the role the page states.
+        const role: ParagraphRole | null =
+          block.kind === 'title'
+            ? null
+            : block.kind === 'speech'
+              ? { role: 'speech', speaker: who }
+              : { role: block.kind === 'signature' ? 'signature' : 'prose' };
         list.push({
           key,
           at,
           pending: false,
           kind: 'text',
-          style: block.kind,
-          align: block.align ?? null,
-          color: block.color ?? null,
+          style,
+          stated: block.kind === 'signature' || block.kind === 'speech' ? block.kind : 'plain',
+          align: align ?? null,
+          color: color ?? null,
           link: null,
           base: { language: required, text, stale: null },
           beside: beside === null ? null : { language: beside, text: held[beside] ?? '', stale },
+          speaker:
+            named === null ? null : { base: who, beside: beside === null ? null : (named[beside] ?? '') },
           block: {
             kind: 'text',
-            style: block.kind,
+            style,
             text,
-            ...(block.align === undefined ? {} : { align: block.align }),
-            ...(block.color === undefined ? {} : { color: block.color }),
+            ...(align === undefined ? {} : { align }),
+            ...(color === undefined ? {} : { color }),
+            ...role,
           },
         });
-        targets.set(key, { kind: 'record', at, text: block.text });
+        targets.set(key, {
+          kind: 'record',
+          at,
+          text: block.text,
+          speaker: block.kind === 'speech' ? block.speaker : null,
+        });
         break;
       }
       case 'picture': {
@@ -438,11 +470,13 @@ function convertedSheet(
           pending: false,
           kind: 'text',
           style: held.style,
+          stated: null,
           align: held.align,
           color: held.color,
           link: block?.kind === 'text' ? (block.link ?? null) : null,
           base: cell(held),
           beside: cell(beside),
+          speaker: null,
           block,
         });
         const cells: Partial<Record<Language, number>> = { [lead]: each.at };
@@ -459,11 +493,13 @@ function convertedSheet(
           pending: false,
           kind: 'text',
           style: held.style,
+          stated: null,
           align: held.align,
           color: held.color,
           link: null,
           base: null,
           beside: cell(held),
+          speaker: null,
           block: null,
         });
         targets.set(key, { kind: 'converted', at: null, cells: { [held.language]: held.block } });

@@ -4,6 +4,7 @@ import type {
   HypertextPicture,
   HypertextUserIcon,
 } from '@open-northland/data';
+import type { BookBlock } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { MissionGoal } from '../../../../src/game/map/mission-brief.js';
 import {
@@ -87,6 +88,28 @@ describe('pageSegments', () => {
       },
       { kind: 'signature', text: 'by Autor', space: 'tight' },
     ]);
+  });
+
+  it('sets a paragraph whose page states its role by that role alone, never by its words', () => {
+    const blocks: BookBlock[] = [
+      { kind: 'text', style: 'body', text: 'by the river', role: 'prose' },
+      { kind: 'text', style: 'body', text: 'Uwaga: wróg nadchodzi', role: 'prose' },
+      { kind: 'text', style: 'body', text: 'Płyniemy.', role: 'speech', speaker: 'Eryk' },
+      { kind: 'text', style: 'body', text: 'Cisza.', role: 'speech', speaker: '' },
+      { kind: 'text', style: 'body', text: 'Mapę zrobił Eryk', role: 'signature' },
+    ];
+    const page = pageSegments(blocks);
+    expect(page.segments).toEqual([
+      { kind: 'para', text: 'by the river', align: 'left', tone: null, link: null },
+      { kind: 'para', text: 'Uwaga: wróg nadchodzi', align: 'left', tone: null, link: null, space: 'tight' },
+      { kind: 'speech', speaker: 'Eryk', text: 'Płyniemy.', portrait: null, space: 'tight' },
+      { kind: 'speech', speaker: '', text: 'Cisza.', portrait: null, space: 'tight' },
+      { kind: 'signature', text: 'Mapę zrobił Eryk', space: 'tight' },
+    ]);
+    const context = { pictureUrl: (file: string) => file, iconBox: () => null, showOnMap: '', views: [] };
+    const markup = flowMarkup(page, context);
+    expect(markup).toContain('<b class="on-book__who">Eryk</b>Płyniemy.');
+    expect(markup).toContain('<p>Cisza.</p>');
   });
 
   it('sets a red title as a solemn heading after a section gap', () => {

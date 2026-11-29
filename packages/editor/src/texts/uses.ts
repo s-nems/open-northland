@@ -1,7 +1,9 @@
 import {
+  blockTexts,
   type GroupId,
   LINE_TARGETS,
   moduleTexts,
+  type PageBlock,
   type PageId,
   type RuleId,
   storedIn,
@@ -26,7 +28,15 @@ export type TextUse =
     }
   | { readonly kind: 'groupName'; readonly group: GroupId }
   | { readonly kind: 'module'; readonly path: readonly (string | number)[] }
-  | { readonly kind: 'page'; readonly page: PageId; readonly block: 'title' | 'body' };
+  /** A heading's or a paragraph's words by the block's kind, or a spoken line's speaker. */
+  | { readonly kind: 'page'; readonly page: PageId; readonly block: TextBlock['kind'] | 'speaker' };
+
+/** A block of an editor page that names a text: a heading or a paragraph of some kind. */
+export type TextBlock = Extract<PageBlock, { readonly text: TextId }>;
+
+export function isTextBlock(block: PageBlock | undefined): block is TextBlock {
+  return block !== undefined && block.kind !== 'picture' && block.kind !== 'voice' && block.kind !== 'blank';
+}
 
 /** Whether the game shows a text where `use` names it: a skipped rule plays as an empty rule, and the
  *  game reads a seat's short name nowhere. */
@@ -73,9 +83,9 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
   for (const page of briefing.pages) {
     if (!('layout' in page)) continue;
     for (const block of page.layout) {
-      if (block.kind === 'title' || block.kind === 'body') {
-        add(block.text, { kind: 'page', page: page.id, block: block.kind });
-      }
+      if (!isTextBlock(block)) continue;
+      for (const { field, id } of blockTexts(block))
+        add(id, { kind: 'page', page: page.id, block: field === 'speaker' ? 'speaker' : block.kind });
     }
   }
   return uses;

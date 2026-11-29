@@ -151,7 +151,7 @@ function useKind(use: TextUse): TextKind {
       return field === 'name' ? 'heroName' : field === 'detail' ? 'noticeDetail' : 'noticeTitle';
     }
     case 'page':
-      return use.block === 'title' ? 'pageTitle' : 'pageText';
+      return use.block === 'title' ? 'pageTitle' : use.block === 'speaker' ? 'characterName' : 'pageText';
   }
 }
 

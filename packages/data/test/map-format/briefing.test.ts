@@ -27,6 +27,17 @@ describe('briefing pages', () => {
     expect(BriefingDocument.safeParse({ header, pages: [], book: 'history' }).success).toBe(false);
   });
 
+  it('names a spoken line`s speaker as a text of its own, and sets neither it nor a signature apart', () => {
+    const accepts = (block: object) =>
+      BriefingDocument.safeParse({ header, pages: [{ id: 'pg1', label: 'Wstęp', layout: [block] }] }).success;
+    expect(accepts({ kind: 'speech', speaker: 't1', text: 't2' })).toBe(true);
+    expect(accepts({ kind: 'signature', text: 't2' })).toBe(true);
+    expect(accepts({ kind: 'speech', text: 't2' })).toBe(false);
+    expect(accepts({ kind: 'speech', speaker: 'Eryk', text: 't2' })).toBe(false);
+    expect(accepts({ kind: 'speech', speaker: 't1', text: 't2', align: 'center' })).toBe(false);
+    expect(accepts({ kind: 'signature', text: 't2', color: 'red' })).toBe(false);
+  });
+
   it('gives every voice at least one language, and every language of a converted page a clip', () => {
     const accepts = (page: object) => BriefingDocument.safeParse({ header, pages: [page] }).success;
     const converted = { id: 'pg2', label: 'Strona 2', converted: { pol: [] } };

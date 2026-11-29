@@ -42,6 +42,8 @@ export interface SheetEvents {
   active(): void;
   /** Write a cell's words; `left` says the caret left the cell, so an emptied paragraph may go. */
   write(key: string, side: SheetSide, value: string, left: boolean): void;
+  /** Write the speaker's name of a spoken line an editor page states. */
+  speaker(key: string, side: SheetSide, name: string): void;
   /** Row `key` holds `texts[0]` and a new paragraph follows it for each further text; the caret lands
    *  in the last at `caret`. */
   paragraphs(key: string, texts: readonly string[], caret: number): void;
@@ -91,8 +93,9 @@ export interface Sheet {
   restyle(key: string, mode: CellMode): void;
   /** The words row `key` would store held as `mode`. */
   valueAs(key: string, mode: CellMode): string;
-  /** Put the caret in row `key`, or the keyboard on its object; false without the row. */
-  focus(key: string, side?: SheetSide, at?: number | 'end'): boolean;
+  /** Put the caret in row `key`'s words or speaker, or the keyboard on its object; false without the
+   *  row. */
+  focus(key: string, side?: SheetSide, at?: number | 'end', part?: CellPart): boolean;
   focusSlot(key: string, language: Language | null, from: 'near' | 'afar'): boolean;
   focusRefusal(key: string, language: Language | null): void;
   /** Bring row `key` into view, the keyboard left where it is. */
@@ -300,6 +303,8 @@ export function createSheet(
     if (row.kind === 'text') {
       const lonely = bodies.length === 1 && bodies[0] === row;
       const baseText = row.base?.text ?? '';
+      const stated = (who: string | null | undefined) =>
+        row.stated === null ? null : { mode: row.stated, who: who ?? '' };
       each.base?.show({
         text: baseText,
         look: each.look,
@@ -310,19 +315,22 @@ export function createSheet(
         stale: null,
         face: faceOf(each.look, baseText),
         own: false,
+        stated: stated(row.speaker?.base),
       });
       const beside = row.beside;
+      const baseWho = row.speaker?.base ?? '';
       if (beside !== null)
         each.beside?.show({
           text: beside.text,
           look: each.look,
           placeholder: each.base?.words() ?? baseText,
-          whoPlaceholder: own.whoPlaceholder,
+          whoPlaceholder: baseWho === '' ? own.whoPlaceholder : baseWho,
           label: labelOf(each.look, beside.language),
           whoLabel: own.who,
           stale: beside.stale,
           face: faceOf(each.look, beside.text),
           own: true,
+          stated: stated(row.speaker?.beside),
         });
       if (each.base !== undefined) setHidden(each.base.element, row.base === null);
       if (each.beside !== undefined) setHidden(each.beside.element, beside === null);
@@ -405,7 +413,17 @@ export function createSheet(
     return at >= 0 && focusStop(list[at + by], side, by < 0 ? 'end' : 0);
   }
 
+  /** Write the speaker's name typed into row `key`'s cell, of a spoken line an editor page states. */
+  function commitWho(key: string, side: SheetSide): void {
+    const cell = cellOf(key, side);
+    const name = cell?.takeWho() ?? null;
+    if (cell === undefined || name === null) return;
+    cell.who.dispatchEvent(new Event('change', { bubbles: true }));
+    events.speaker(key, side, name);
+  }
+
   function commit(key: string, side: SheetSide, left: boolean): void {
+    commitWho(key, side);
     const cell = cellOf(key, side);
     if (cell === undefined || !cell.typed()) return;
     cell.settle();
@@ -622,8 +640,12 @@ export function createSheet(
     if (key === null || events.keeps(event.relatedTarget)) return;
     const next = keyIn(event.relatedTarget);
     const side = sideIn(event.target);
-    // Between a speaker's name and the words it speaks the cell is still being written.
-    if (next === key && sideIn(event.relatedTarget) === side) return;
+    // Between a speaker's name and the words it speaks the cell is still being written, but a name an
+    // editor page keeps as a text of its own is written as the caret leaves it.
+    if (next === key && sideIn(event.relatedTarget) === side) {
+      if (event.target === cellOf(key, side)?.who) commitWho(key, side);
+      return;
+    }
     const cell = cellOf(key, side);
     // A paragraph left without words goes, typed in or not.
     if (cell !== undefined && side === 'base' && !cell.typed() && cell.words().trim() === '')
@@ -804,11 +826,11 @@ export function createSheet(
       const cell = cellOf(key, 'base');
       return cell === undefined ? '' : cell.storedAs(cell.words(), mode);
     },
-    focus(key, side = 'base', at = 'end') {
+    focus(key, side = 'base', at = 'end', part = 'text') {
       const each = partsOf(key);
       if (each === undefined) return false;
       if (each.object !== undefined) each.object.element.focus();
-      else cellOf(key, side)?.focus(at);
+      else cellOf(key, side)?.focus(at, part);
       return true;
     },
     focusSlot(key, language, from) {

@@ -1,5 +1,12 @@
 import type { Language } from '@open-northland/data';
-import type { Page, PageId, RuleId, SubMapId, TextId } from '@open-northland/data/map-format';
+import {
+  blockTexts,
+  type Page,
+  type PageId,
+  type RuleId,
+  type SubMapId,
+  type TextId,
+} from '@open-northland/data/map-format';
 import type { MapContent, MapScopeModel } from '@open-northland/editor/model';
 import type { ScriptIndex } from '@open-northland/editor/rules';
 import { isMissing, type MapTexts } from '@open-northland/editor/texts';
@@ -36,12 +43,11 @@ export interface PageRow extends PagePlace {
   readonly missing: boolean;
 }
 
-/** The texts an editor page's headings and paragraphs show, top down; none for a converted page. */
+/** The texts an editor page's headings, paragraphs and speakers show, top down; none for a converted
+ *  page. */
 export function pageTextIds(page: Page): TextId[] {
   if (!('layout' in page)) return [];
-  return page.layout.flatMap((block) =>
-    block.kind === 'title' || block.kind === 'body' ? [block.text] : [],
-  );
+  return page.layout.flatMap((block) => blockTexts(block).map(({ id }) => id));
 }
 
 /** The rules of `index`'s script that show `page`, each once at its first line, in run order. */

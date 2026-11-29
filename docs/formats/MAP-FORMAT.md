@@ -881,6 +881,8 @@ type Page = { readonly id: PageId; readonly label: string } & (   // label 1..25
 type PageBlock =
   | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: 'justify' | 'center' | 'right';
       readonly color?: 'dark' | 'red' | 'white' | 'dimmed' }   // as a HypertextBlock paragraph's
+  | { readonly kind: 'signature'; readonly text: TextId }   // the author's signature
+  | { readonly kind: 'speech'; readonly speaker: TextId; readonly text: TextId }   // a line the speaker says
   | { readonly kind: 'picture'; readonly asset: AssetId }
   | { readonly kind: 'voice'; readonly assets: Partial<Record<Language, AssetId>> }   // one recording per language, in at least one
   | { readonly kind: 'blank'; readonly lines: number };   // 1..20
@@ -907,8 +909,17 @@ language's blocks whose `text`s are empty.
 
 A page's `label` is the name the author and the rules' `{page}` slot see; the player never sees
 it. A layout's blocks stand in book order, any number of each kind; the editor starts a page with a
-`title` and a `body`, and a `title` or `body` block it adds names a text of its own. Removing that
-block removes its text too while the text holds no words and nothing else names it.
+`title` and a `body`, and a text block it adds, or a `speech` block's `speaker` it sets, names a text
+of its own. Removing that block removes its texts too while a text holds no words and nothing else
+names it.
+
+The book reads a converted page's paragraphs from their words: a line framed in tildes or starting
+`by ` or `made by ` is the author's signature, a line `Name: words` a speaker's line under the name.
+A layout states that instead, and the book reads nothing from its words: every paragraph of a `body`
+is prose, whatever it starts with, a `signature` the signature and a `speech` the speaker's line,
+under the `speaker` text, or under no name while that holds no words. On a converted page the editor
+keeps the words' form: it writes a signature between `~~ ` and ` ~~`, a speaker's line as
+`Name: words`, and a paragraph it makes prose again without them.
 
 ## Assets
 
@@ -1035,7 +1046,8 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    a walker can stand on into the sim's road network before the first tick; any other node stays in
    the document and is not laid.
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
-   rendered for the reader's language into `HypertextBlock`s (`lowerPage`), each voice block into a
+   rendered for the reader's language into `HypertextBlock`s (`lowerPage`), each paragraph with the
+   role its block states (`prose`, `signature`, `speech` with the speaker's name), each voice block into a
    callback whose clip is numbered on from the largest clip any converted page names, page by page in
    document order and in block order within a page (`editorPageClips`), so the map's one table of
    recordings by language and clip serves every page.

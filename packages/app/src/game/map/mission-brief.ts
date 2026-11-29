@@ -1,5 +1,6 @@
-import { type HypertextBlock, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
+import { type MapTextLanguage, textReadingOrder } from '@open-northland/data';
 import {
+  type BookBlock,
   type BriefingDocument,
   lowerPage,
   type MetaDocument,
@@ -38,7 +39,7 @@ export interface MissionPage {
   /** The headline over fallback text; empty over a briefing page, which carries its own. */
   readonly title: string;
   /** The briefing page; a map without one reads its menu description, a scene its summary. */
-  readonly blocks: readonly HypertextBlock[];
+  readonly blocks: readonly BookBlock[];
   /** The map text language the page is written in; null for text in the app's language. */
   readonly lang: string | null;
   /**

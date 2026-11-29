@@ -8,6 +8,7 @@ import {
   moveRowTo,
   removeRows,
   setGapBefore,
+  setTextLook,
   swapRows,
   type TextEdit,
   writeParagraphs,
@@ -139,6 +140,24 @@ describe('the sheet of an editor page', () => {
     expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'voice']);
     // The paragraph's words stay as an unused text of the map.
     expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
+  });
+
+  it('goes on from a spoken line in prose, and takes its unnamed speaker`s text along when it goes', () => {
+    const { model, run } = opened();
+    run(setTextLook(model, at(0), [2], { style: 'speech' }));
+    const layout = () => {
+      const page = pageOf(model, 'pg1');
+      return page !== undefined && 'layout' in page ? page.layout : [];
+    };
+    const spoken = layout()[2];
+    const speaker = spoken?.kind === 'speech' ? spoken.speaker : 't0';
+    run(writeParagraphs(model, at(2), ['Eryk przybił', 'do brzegu.']));
+    expect(layout()[2]).toEqual({ kind: 'speech', speaker, text: 't11' });
+    expect(layout()[4]).toMatchObject({ kind: 'body' });
+    expect(Object.keys(layout()[4] ?? {})).toEqual(['kind', 'text']);
+    run(removeRows(model, at(2), [2]));
+    expect(model.main.strings.texts[speaker]).toBeUndefined();
+    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił' });
   });
 });
 

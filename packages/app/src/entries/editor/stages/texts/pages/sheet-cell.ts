@@ -5,7 +5,8 @@ import { type Caret, caretOf, placeCaret } from './caret.js';
 import { type RowLook, readSheet } from './sheet-reading.js';
 
 /** How a cell holds its words: as typed, as a speaker's name over the words spoken, or as the words
- *  of the author's signature, which the page stores between tildes. */
+ *  of the author's signature. An editor page stores the words as typed and the speaker's name as a
+ *  text of its own; a converted page stores a signature between tildes and the name before the words. */
 export type CellMode = 'plain' | 'speech' | 'signature';
 
 /** A part of a cell the caret stands in. */
@@ -29,6 +30,9 @@ export interface SheetCellView {
   readonly face: string | null;
   /** The cell reads its own words to find a speaker or a signature, as a translation does. */
   readonly own: boolean;
+  /** How an editor page states the row, and the speaker's name it holds there; null on a converted
+   *  page, whose words tell the book how it sets them. */
+  readonly stated: { readonly mode: CellMode; readonly who: string } | null;
 }
 
 export interface SheetCell {
@@ -51,6 +55,9 @@ export interface SheetCell {
   words(): string;
   /** Whether the cell holds typing the map does not. */
   typed(): boolean;
+  /** The speaker's name typed since the map's, of a spoken line an editor page states, taken as the
+   *  map's; null where none was typed. */
+  takeWho(): string | null;
   /** Take the words it holds as the map's. */
   settle(): void;
   /** Put the map's words back. */
@@ -114,8 +121,8 @@ function ownLook(text: string): RowLook {
 
 /**
  * One paragraph of a sheet, typed straight into: a field set in the book's own classes, over it the
- * speaker's name for a spoken line. A signature shows without its tildes and a spoken line without its
- * „Name:”; {@link SheetCell.value} puts both back.
+ * speaker's name for a spoken line. On a converted page a signature shows without its tildes and a
+ * spoken line without its „Name:”; {@link SheetCell.value} puts both back.
  */
 export function createSheetCell(): SheetCell {
   const root = element('div', 'editor-sheet__cell');
@@ -131,6 +138,8 @@ export function createSheetCell(): SheetCell {
   setHidden(stale, true);
 
   let mode: CellMode = 'plain';
+  /** The page states the mode, so the words are stored as typed. */
+  let stated = false;
   /** The author set the mode, and the words the map held when the cell last showed. */
   let forced = false;
   let shownText = '';
@@ -172,10 +181,11 @@ export function createSheetCell(): SheetCell {
     setHidden(flourish, look.kind !== 'title');
   };
 
-  /** `words` in the field as the page stores them: a signature between its tildes, a spoken line
-   *  after its speaker. */
+  /** `words` in the field as the page stores them: on a converted page a signature between its
+   *  tildes, a spoken line after its speaker. */
   const storedAs = (words: string, as: CellMode = mode): string => {
     const text = words.trim();
+    if (stated) return text;
     if (as === 'signature') return ownLook(text).kind === 'signature' ? text : signatureLine(text);
     const name = textOf(who).trim();
     return as === 'speech' && name !== '' && text !== '' ? spokenLine(name, text) : text;
@@ -187,15 +197,18 @@ export function createSheetCell(): SheetCell {
     who,
     show(view) {
       const read = view.own ? ownLook(view.text) : view.look;
-      const next = modeOf(view.look);
+      stated = view.stated !== null;
+      const next = view.stated?.mode ?? modeOf(view.look);
       const parts =
-        next === 'speech'
-          ? read.kind === 'speech' && read.speaker !== null
-            ? { who: read.speaker, text: read.text }
-            : { who: '', text: view.text }
-          : next === 'signature' && read.kind === 'signature'
-            ? { who: '', text: read.text }
-            : { who: '', text: view.text };
+        view.stated !== null
+          ? { who: view.stated.mode === 'speech' ? view.stated.who : '', text: view.text }
+          : next === 'speech'
+            ? read.kind === 'speech' && read.speaker !== null
+              ? { who: read.speaker, text: read.text }
+              : { who: '', text: view.text }
+            : next === 'signature' && read.kind === 'signature'
+              ? { who: '', text: read.text }
+              : { who: '', text: view.text };
       const focused = root.contains(document.activeElement);
       const holds = focused && typed();
       stored = parts;
@@ -204,7 +217,7 @@ export function createSheetCell(): SheetCell {
       // it and the map's words stay: an undo shows what the map holds.
       if (view.text !== shownText) forced = false;
       shownText = view.text;
-      if (next !== 'plain' || !(focused && forced)) mode = next;
+      if (stated || next !== 'plain' || !(focused && forced)) mode = next;
       if (!holds) fill();
       dress(view.look);
       field.dataset.placeholder = view.placeholder;
@@ -232,6 +245,12 @@ export function createSheetCell(): SheetCell {
     storedAs,
     words: fieldText,
     typed,
+    takeWho() {
+      const name = textOf(who);
+      if (!stated || mode !== 'speech' || name === stored.who) return null;
+      stored = { ...stored, who: name };
+      return name.trim();
+    },
     settle() {
       stored = { who: textOf(who), text: fieldText() };
     },

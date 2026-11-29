@@ -60,6 +60,10 @@ const PageBlock = z.discriminatedUnion('kind', [
     align: HypertextAlign.optional(),
     color: HypertextColor.optional(),
   }),
+  /** The author's signature, and a line a speaker says, the speaker's name a text of its own: the book
+   *  sets both its own way, so neither takes an alignment or a colour. */
+  z.strictObject({ kind: z.literal('signature'), text: TextId }),
+  z.strictObject({ kind: z.literal('speech'), speaker: TextId, text: TextId }),
   z.strictObject({ kind: z.literal('picture'), asset: AssetId }),
   /** One recording per language, in at least one. */
   z.strictObject({
@@ -69,6 +73,32 @@ const PageBlock = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('blank'), lines: z.number().int().min(1).max(MAX_BLANK_LINES) }),
 ]);
 export type PageBlock = z.infer<typeof PageBlock>;
+
+/** A text a block of an editor page names, and the field of the block that names it. */
+export interface BlockText {
+  readonly field: 'speaker' | 'text';
+  readonly id: TextId;
+}
+
+/** The texts block `block` of an editor page names, top down as the book shows them: a spoken line's
+ *  speaker before its words. */
+export function blockTexts(block: PageBlock): readonly BlockText[] {
+  switch (block.kind) {
+    case 'title':
+    case 'body':
+    case 'signature':
+      return [{ field: 'text', id: block.text }];
+    case 'speech':
+      return [
+        { field: 'speaker', id: block.speaker },
+        { field: 'text', id: block.text },
+      ];
+    case 'picture':
+    case 'voice':
+    case 'blank':
+      return [];
+  }
+}
 
 /** The first repeat of a label gets this number, the next one more. */
 const FIRST_REPEAT = 2;

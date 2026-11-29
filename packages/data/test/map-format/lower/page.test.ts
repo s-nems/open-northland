@@ -47,7 +47,7 @@ describe('an editor page in the mission book', () => {
     expect(english.blocks).toEqual([
       { kind: 'text', style: 'title', text: 'Introduction' },
       { kind: 'picture', file: `${PICTURE}.png`, width: 320, height: 200 },
-      { kind: 'text', style: 'body', text: 'Eryk przybił do brzegu.' },
+      { kind: 'text', style: 'body', text: 'Eryk przybił do brzegu.', role: 'prose' },
       { kind: 'callback', args: [2000, 7, 0] },
     ]);
     const voice = english.blocks.at(-1);
@@ -61,11 +61,11 @@ describe('an editor page in the mission book', () => {
     const texts = strings({ t1: {}, t2: { pol: '\nPierwszy\nwiersz\n\nDrugi\n \n\nTrzeci\n\n' } });
     const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map() }, 'pol');
     expect(page.blocks).toEqual([
-      { kind: 'text', style: 'body', text: 'Pierwszy\nwiersz' },
+      { kind: 'text', style: 'body', text: 'Pierwszy\nwiersz', role: 'prose' },
       { kind: 'blank', lines: 1 },
-      { kind: 'text', style: 'body', text: 'Drugi' },
+      { kind: 'text', style: 'body', text: 'Drugi', role: 'prose' },
       { kind: 'blank', lines: 2 },
-      { kind: 'text', style: 'body', text: 'Trzeci' },
+      { kind: 'text', style: 'body', text: 'Trzeci', role: 'prose' },
     ]);
     // No text at all reads in the reader's language.
     expect(lowerPage(PAGE, { strings: strings({}), assets: [], clips: new Map() }, 'ger').lang).toBe('ger');
@@ -84,12 +84,43 @@ describe('an editor page in the mission book', () => {
       ],
     };
     expect(lowerPage(page, { strings: texts, assets: [], clips: new Map() }, 'pol').blocks).toEqual([
-      { kind: 'text', style: 'body', text: 'Pierwszy', align: 'center', color: 'dimmed' },
+      { kind: 'text', style: 'body', text: 'Pierwszy', align: 'center', color: 'dimmed', role: 'prose' },
       { kind: 'blank', lines: 1 },
-      { kind: 'text', style: 'body', text: 'Drugi', align: 'center', color: 'dimmed' },
+      { kind: 'text', style: 'body', text: 'Drugi', align: 'center', color: 'dimmed', role: 'prose' },
       { kind: 'text', style: 'title', text: 'Wstęp', color: 'red' },
       { kind: 'blank', lines: 3 },
       { kind: 'text', style: 'title', text: 'Koniec', align: 'right' },
+    ]);
+  });
+
+  it('tells the book which paragraph is prose, the signature and a spoken line, whatever its words say', () => {
+    const texts = strings({
+      t1: { pol: 'by the river' },
+      t2: { pol: 'Uwaga: wróg nadchodzi' },
+      t3: { pol: ' Stworzone przez Eryka ' },
+      t4: { eng: 'Eric' },
+      t5: { pol: 'Płyniemy.' },
+      t6: {},
+    });
+    const page: LayoutPage = {
+      id: 'pg3',
+      label: 'Wstęp',
+      layout: [
+        { kind: 'body', text: 't1' },
+        { kind: 'body', text: 't2' },
+        { kind: 'speech', speaker: 't4', text: 't5' },
+        { kind: 'speech', speaker: 't6', text: 't5' },
+        { kind: 'speech', speaker: 't4', text: 't6' },
+        { kind: 'signature', text: 't3' },
+      ],
+    };
+    const lowered = lowerPage(page, { strings: texts, assets: [], clips: new Map() }, 'pol');
+    expect(lowered.blocks).toEqual([
+      { kind: 'text', style: 'body', text: 'by the river', role: 'prose' },
+      { kind: 'text', style: 'body', text: 'Uwaga: wróg nadchodzi', role: 'prose' },
+      { kind: 'text', style: 'body', text: 'Płyniemy.', role: 'speech', speaker: 'Eric' },
+      { kind: 'text', style: 'body', text: 'Płyniemy.', role: 'speech', speaker: '' },
+      { kind: 'text', style: 'body', text: 'Stworzone przez Eryka', role: 'signature' },
     ]);
   });
 

@@ -160,6 +160,26 @@ describe('the blocks of an editor page', () => {
     expect(layoutOf(model)[2]).toEqual({ kind: 'title', text: 't11', align: 'center', color: 'red' });
   });
 
+  it('makes a paragraph a spoken line or a signature, the speaker a new empty text that goes with the line', () => {
+    const { model, stored, history } = opened();
+    commitTextEdit(model, history, made(setTextLook(model, at(0), [2], { align: 'center', color: 'red' })));
+    commitTextEdit(model, history, made(setTextLook(model, at(0), [2], { style: 'speech' })));
+    const spoken = layoutOf(model)[2];
+    const speaker = spoken?.kind === 'speech' ? spoken.speaker : 't0';
+    expect(spoken).toEqual({ kind: 'speech', speaker, text: 't11' });
+    expect(model.main.strings.texts[speaker]).toEqual({});
+    expect(valid(model, stored)).toBe(true);
+    // The book sets a spoken line its own way, so an alignment does not reach it.
+    const aligned = made(setTextLook(model, at(0), [2], { align: 'right' }));
+    expect(aligned.swaps.every((swap) => swap.document !== 'briefing' || swap.next === swap.base)).toBe(true);
+    commitTextEdit(model, history, made(setTextLook(model, at(0), [2], { style: 'signature' })));
+    expect(layoutOf(model)[2]).toEqual({ kind: 'signature', text: 't11' });
+    expect(model.main.strings.texts[speaker]).toBeUndefined();
+    expect(valid(model, stored)).toBe(true);
+    history.undo();
+    expect([layoutOf(model)[2], model.main.strings.texts[speaker]]).toEqual([spoken, {}]);
+  });
+
   it('holds the empty lines before a row to the format`s count', () => {
     const { model, history } = opened();
     commitTextEdit(model, history, made(setGapBefore(model, at(2), MAX_BLANK_LINES + 1)));

@@ -1,10 +1,10 @@
 import type {
-  HypertextBlock,
   HypertextCallback,
   HypertextParagraph,
   HypertextPicture,
   HypertextUserIcon,
 } from '@open-northland/data';
+import type { BookBlock, BookParagraph } from '@open-northland/data/map-format';
 
 /** The author's empty lines before a text segment: none sets it on the very next line, two or more
  *  open a section; one is the book's plain paragraph gap (no mark). */
@@ -36,7 +36,8 @@ export type BookSegment = (
     }
   | {
       readonly kind: 'speech';
-      /** From a "Name: text" line; null for a quote the picture before it introduces. */
+      /** From a "Name: text" line, or the name an editor page states, empty for none; null for a
+       *  quote the picture before it introduces. */
       readonly speaker: string | null;
       readonly text: string;
       /** The picture right before a quote, drawn beside it as the speaker's portrait. */
@@ -105,7 +106,7 @@ function alignOf(p: HypertextParagraph, centredPage: boolean): 'left' | 'center'
 }
 
 /** True when more than half of the page's unlinked prose is centred. */
-export function centresProse(blocks: readonly HypertextBlock[]): boolean {
+export function centresProse(blocks: readonly BookBlock[]): boolean {
   let prose = 0;
   let centred = 0;
   for (const b of blocks) {
@@ -116,7 +117,7 @@ export function centresProse(blocks: readonly HypertextBlock[]): boolean {
   return centred * 2 > prose;
 }
 
-export function pageSegments(blocks: readonly HypertextBlock[]): BookPage {
+export function pageSegments(blocks: readonly BookBlock[]): BookPage {
   const segments: BookSegment[] = [];
   const callbacks: BookCallback[] = [];
   const from: number[] = [];
@@ -180,9 +181,10 @@ function spaceOf(blanks: number | null): SegmentSpace | undefined {
 
 const TONES: Readonly<Record<string, SegmentTone>> = { red: 'red', dimmed: 'dimmed' };
 
-/** Read one paragraph into `segments`; a title line after the page's title is a heading. */
+/** Read one paragraph into `segments`; a title line after the page's title is a heading. A paragraph
+ *  whose page states its role is set by it, any other read from its words. */
 function textSegment(
-  p: HypertextParagraph,
+  p: BookParagraph,
   segments: BookSegment[],
   centredPage: boolean,
   space: SegmentSpace | undefined,
@@ -195,11 +197,20 @@ function textSegment(
     segments.push({ kind: 'heading', text, ...tone, ...spaced });
     return;
   }
-  if (p.link === undefined && SIGNATURE.test(text)) {
+  if (p.role === 'signature' || p.role === 'speech') {
+    const stated: BookSegment =
+      p.role === 'signature'
+        ? { kind: 'signature', text }
+        : { kind: 'speech', speaker: p.speaker, text, portrait: null };
+    segments.push({ ...stated, ...spaced });
+    return;
+  }
+  const guessed = p.role === undefined && p.link === undefined;
+  if (guessed && SIGNATURE.test(text)) {
     segments.push({ kind: 'signature', text: text.replace(SIGNATURE_TILDES, ''), ...spaced });
     return;
   }
-  const spoken = p.link === undefined ? SPEAKER.exec(text) : null;
+  const spoken = guessed ? SPEAKER.exec(text) : null;
   if (spoken?.[1] !== undefined && spoken[2] !== undefined) {
     segments.push({ kind: 'speech', speaker: spoken[1], text: spoken[2].trim(), portrait: null, ...spaced });
     return;

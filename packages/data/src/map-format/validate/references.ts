@@ -1,5 +1,5 @@
 import { type AssetKind, assetKindOf, type PictureType } from '../assets.js';
-import { convertedPictureAsset } from '../briefing.js';
+import { blockTexts, convertedPictureAsset } from '../briefing.js';
 import { computerReferences } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../lines.js';
@@ -125,9 +125,10 @@ export function referenceRefusals(
     for (const [pageAt, page] of briefing.pages.entries()) {
       if (!('layout' in page)) continue;
       for (const [blockAt, block] of page.layout.entries()) {
-        if ((block.kind === 'title' || block.kind === 'body') && !ids.texts.has(block.text)) {
-          const path = ['pages', pageAt, 'layout', blockAt, 'text'];
-          refusals.push(refusal('references.dangling', pages, path, { id: block.text }));
+        for (const { field, id } of blockTexts(block)) {
+          if (ids.texts.has(id)) continue;
+          const path = ['pages', pageAt, 'layout', blockAt, field];
+          refusals.push(refusal('references.dangling', pages, path, { id }));
         }
       }
     }

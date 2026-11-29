@@ -54,10 +54,25 @@ export interface PageSources {
   readonly clips: ReadonlyMap<PageId, readonly number[]>;
 }
 
+/**
+ * What an editor page states a paragraph is, so the book reads nothing from its words: prose, the
+ * author's signature, or a speaker's line under the speaker's name, empty for one the author left
+ * unnamed. A converted page states nothing, and the book reads its paragraphs from their words.
+ */
+export type ParagraphRole =
+  | { readonly role: 'prose' }
+  | { readonly role: 'signature' }
+  | { readonly role: 'speech'; readonly speaker: string };
+
+/** A paragraph as the mission book reads it: a converted page's without a role, an editor page's with
+ *  the one its block states. */
+export type BookParagraph = HypertextParagraph & (ParagraphRole | { readonly role?: undefined });
+export type BookBlock = Exclude<HypertextBlock, HypertextParagraph> | BookParagraph;
+
 /** A briefing page as the mission book reads it, and the language its text is shown in; null for a
  *  text written in the reader's own language. */
 export interface PageText {
-  readonly blocks: readonly HypertextBlock[];
+  readonly blocks: readonly BookBlock[];
   readonly lang: Language | null;
 }
 
@@ -105,19 +120,19 @@ function paragraphSet({ align, color }: ParagraphSet): ParagraphSet {
 
 /** Adds to `blocks` a body text's first {@link MAX_PAGE_PARAGRAPHS} paragraphs, each after the empty
  *  lines before it. */
-function addBody(blocks: HypertextBlock[], text: string, set: ParagraphSet): void {
+function addBody(blocks: BookBlock[], text: string, set: ParagraphSet): void {
   for (const paragraph of pageParagraphs(text).slice(0, MAX_PAGE_PARAGRAPHS)) {
     if (paragraph.blanks > 0) blocks.push({ kind: 'blank', lines: paragraph.blanks });
-    blocks.push({ kind: 'text', style: 'body', text: paragraph.text, ...set });
+    blocks.push({ kind: 'text', style: 'body', text: paragraph.text, ...set, role: 'prose' });
   }
 }
 
 /**
- * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): each title and body
- * reads along the reader's text order with its alignment and colour, each body paragraph a paragraph of
- * the book, a picture by the asset that holds it, and each voice block a callback speaking its clip of
- * `sources.clips`. The page reads in the language its first body is shown in, else its first title,
- * else the reader's.
+ * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): each text reads
+ * along the reader's text order, a title and each paragraph of a body with its alignment and colour,
+ * a signature and a spoken line as one paragraph each, the book told which; a picture by the asset
+ * that holds it, and each voice block a callback speaking its clip of `sources.clips`. The page reads
+ * in the language its first paragraph is shown in, else its first title, else the reader's.
  */
 export function lowerPage(
   page: LayoutPage,
@@ -134,7 +149,7 @@ export function lowerPage(
     }
     return null;
   };
-  const blocks: HypertextBlock[] = [];
+  const blocks: BookBlock[] = [];
   let titleLang: Language | null = null;
   let bodyLang: Language | null = null;
   let voice = 0;
@@ -152,6 +167,18 @@ export function lowerPage(
         if (found === null) break;
         bodyLang ??= found.lang;
         addBody(blocks, found.text, paragraphSet(block));
+        break;
+      }
+      case 'signature':
+      case 'speech': {
+        const found = read(block.text);
+        if (found === null) break;
+        bodyLang ??= found.lang;
+        const role: ParagraphRole =
+          block.kind === 'signature'
+            ? { role: 'signature' }
+            : { role: 'speech', speaker: read(block.speaker)?.text.trim() ?? '' };
+        blocks.push({ kind: 'text', style: 'body', text: found.text.trim(), ...role });
         break;
       }
       case 'picture': {

@@ -242,6 +242,7 @@ describe('references stage', () => {
         { kind: 'title', text: 't1' },
         { kind: 'picture', asset: voice.id },
         { kind: 'voice', assets: { pol: image.id, eng: voice.id } },
+        { kind: 'speech', speaker: 't2', text: 't1' },
       ],
     };
     const converted = {
@@ -258,6 +259,8 @@ describe('references stage', () => {
       'references.dangling @ briefing pages.1.converted.pol.0.file',
       'references.wrongKind @ briefing pages.1.voices.pol.3',
       'references.dangling @ briefing pages.0.layout.0.text',
+      'references.dangling @ briefing pages.0.layout.3.speaker',
+      'references.dangling @ briefing pages.0.layout.3.text',
     ]);
   });
 

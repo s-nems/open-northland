@@ -123,6 +123,11 @@ const tool = (name: string) => {
   return found;
 };
 const styleSelect = () => document.querySelector('.editor-sheet__style') as HTMLSelectElement;
+/** The speaker's name field the open page's sheet shows, on the base sheet or the second one. */
+const who = (side: 'base' | 'beside' = 'base') =>
+  document.querySelector<HTMLElement>(
+    `.editor-sheet__cell[data-side="${side}"]:not([hidden]) .editor-sheet__who:not([hidden])`,
+  );
 const optionOf = (value: string) =>
   [...styleSelect().options].find((option) => option.value === value) as HTMLOptionElement;
 const pick = (select: HTMLSelectElement, value: string) => {
@@ -535,30 +540,74 @@ describe('the sheet of a page', () => {
     expect(blockOf(model, 2)).toEqual({ kind: 'body', text: 't11' });
   });
 
-  it('sets a paragraph as the author`s signature, stored between tildes and typed without them', async () => {
+  it('states a paragraph as the author`s signature or a spoken line, its words as typed and the speaker a text of its own', async () => {
     const { model } = await open();
     caret(fields()[1] as HTMLElement, 0);
     pick(styleSelect(), 'signature');
-    expect(model.main.strings.texts.t11).toEqual({ pol: '~~ Eryk przybił do brzegu. ~~' });
+    expect(blockOf(model, 2)).toEqual({ kind: 'signature', text: 't11' });
     expect([lines()[2]?.dataset.look, fields()[1]?.textContent]).toEqual([
       'signature',
       'Eryk przybił do brzegu.',
     ]);
-    change(fields()[1] as HTMLElement, 'Stworzone przez Eryka');
-    expect(model.main.strings.texts.t11).toEqual({ pol: '~~ Stworzone przez Eryka ~~' });
     expect(styleSelect().value).toBe('signature');
+    pick(styleSelect(), 'speech');
+    const block = blockOf(model, 2);
+    const speaker = block?.kind === 'speech' ? block.speaker : 't0';
+    expect(block).toEqual({ kind: 'speech', speaker, text: 't11' });
+    expect(document.activeElement).toBe(who());
+    change(who() as HTMLElement, 'Eryk');
+    expect(model.main.strings.texts[speaker]).toEqual({ pol: 'Eryk' });
+    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
+    expect(lines()[2]?.dataset.look).toBe('speech');
+    // The speaker's name translates on the second sheet, the base name its placeholder.
+    expect(who('beside')?.dataset.placeholder).toBe('Eryk');
+    change(who('beside') as HTMLElement, 'Eric');
+    expect(model.main.strings.texts[speaker]).toEqual({ pol: 'Eryk', eng: 'Eric' });
+    caret(fields()[1] as HTMLElement, 0);
     pick(styleSelect(), 'text');
-    expect(model.main.strings.texts.t11).toEqual({ pol: 'Stworzone przez Eryka' });
+    expect(blockOf(model, 2)).toEqual({ kind: 'body', text: 't11' });
+    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
   });
 
-  it('shows a line the book reads as spoken with its speaker over the words, and writes both back as one line', async () => {
+  it('keeps a paragraph of an editor page prose whatever it starts with', async () => {
     const { model } = await open();
-    change(fields()[1] as HTMLElement, 'Eryk: Płyniemy na północ.');
-    expect(lines()[2]?.dataset.look).toBe('speech');
-    const who = document.querySelector<HTMLElement>('.editor-sheet__who:not([hidden])');
-    expect([who?.textContent, fields()[1]?.textContent]).toEqual(['Eryk', 'Płyniemy na północ.']);
+    for (const words of ['Uwaga: wróg nadchodzi', 'by the river', '~~ Koniec ~~']) {
+      change(fields()[1] as HTMLElement, words);
+      expect([model.main.strings.texts.t11, lines()[2]?.dataset.look, who()]).toEqual([
+        { pol: words },
+        'para',
+        null,
+      ]);
+    }
+  });
+
+  it('shows a converted page`s signature and spoken line as the book reads their words, and writes a style into them', async () => {
+    const { model } = await open();
+    setConverted(model, {
+      pol: [
+        { kind: 'text', style: 'title', text: 'Wyprawa' },
+        { kind: 'text', style: 'body', text: 'Eryk: Płyniemy na północ.' },
+        { kind: 'text', style: 'body', text: '~~ Stworzone przez Eryka ~~' },
+      ],
+    });
+    click(row('Stara strona'));
+    const converted = () => {
+      const page = model.main.briefing.pages.find((each) => each.id === 'pg2');
+      return page !== undefined && 'converted' in page ? (page.converted.pol ?? []) : [];
+    };
+    expect(lines().map((line) => line.dataset.look)).toEqual(['title', 'speech', 'signature']);
+    expect([who()?.textContent, fields()[1]?.textContent, fields()[2]?.textContent]).toEqual([
+      'Eryk',
+      'Płyniemy na północ.',
+      'Stworzone przez Eryka',
+    ]);
     change(fields()[1] as HTMLElement, 'Zostajemy.');
-    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk: Zostajemy.' });
+    expect(converted()[1]).toMatchObject({ text: 'Eryk: Zostajemy.' });
+    caret(fields()[1] as HTMLElement, 0);
+    pick(styleSelect(), 'signature');
+    expect(converted()[1]).toMatchObject({ text: '~~ Zostajemy. ~~' });
+    pick(styleSelect(), 'text');
+    expect(converted()[1]).toMatchObject({ text: 'Zostajemy.' });
   });
 
   it('takes translations alone on the second sheet: no split, no style, the base words greyed where one lacks', async () => {

@@ -8,6 +8,8 @@ import {
 } from '@open-northland/data';
 import {
   type AssetId,
+  type BlockText,
+  blockTexts,
   convertedPictureFile,
   type Page,
   type PageBlock,
@@ -17,11 +19,11 @@ import {
   type TextId,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';
-import type { CatalogueText, MapContent } from '../model/index.js';
+import { type CatalogueText, freeId, type MapContent } from '../model/index.js';
 import { type TextEdit, type TextStep, textStep } from './edit.js';
 import { type ConvertedPage, withPage } from './pages.js';
 import { BRIEFING_PARTS, recordsSwap } from './records.js';
-import { textUses } from './uses.js';
+import { isTextBlock, type TextBlock, textUses } from './uses.js';
 
 /** A converted page's blocks in one language. */
 type Blocks = readonly HypertextBlock[];
@@ -38,7 +40,9 @@ export interface BlockAt {
   readonly lead: Language;
 }
 
-export type BlockStyle = 'title' | 'body';
+/** What a heading or a paragraph is: an editor page states each, a converted page's paragraph is a
+ *  `title` or a `body`. */
+export type BlockStyle = TextBlock['kind'];
 
 /** Whether two lists of blocks hold blocks of the same kinds in the same order. */
 function sameKinds(a: Blocks | undefined, b: Blocks): boolean {
@@ -187,17 +191,22 @@ function removedAt<Item>(list: readonly Item[], at: number): Item[] | null {
   return [...list.slice(0, at), ...list.slice(at + 1)];
 }
 
-/** The text the heading or paragraph at `where` of an editor page names, where nothing else of its
- *  scope names it: no other block of any page, rule, seat, group or module. Null for another block
- *  and for a text named elsewhere too. */
-export function textNamedOnlyByBlock(map: MapContent, where: BlockAt): TextId | null {
+/** The text the block at `where` of an editor page names in `field`, its words or a spoken line's
+ *  speaker, where nothing else of its scope names it: no other block or field of any page, rule, seat,
+ *  group or module. Null for a block without that field and for a text named elsewhere too. */
+export function textNamedOnlyByBlock(
+  map: MapContent,
+  where: BlockAt,
+  field: BlockText['field'] = 'text',
+): TextId | null {
   const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
   const page = pageAt(map, where);
   if (scope === undefined || page === undefined || !('layout' in page)) return null;
   const block = page.layout[where.at];
-  if (block === undefined || (block.kind !== 'title' && block.kind !== 'body')) return null;
-  // The uses list each block that names a text once, so a single use is this block's.
-  return textUses(scope).get(block.text)?.length === 1 ? block.text : null;
+  const named = block === undefined ? undefined : blockTexts(block).find((each) => each.field === field);
+  if (named === undefined) return null;
+  // The uses list each field that names a text once, so a single use is this one's.
+  return textUses(scope).get(named.id)?.length === 1 ? named.id : null;
 }
 
 /** A heading's or a paragraph's settings that an absent field leaves at the book's default. */
@@ -228,9 +237,13 @@ export interface TextLook {
 
 /**
  * The map with `look` set on each heading or paragraph among the blocks `rows` of the page at `where`,
- * as one step named after the first part `look` holds; other blocks stay. A converted page's language
+ * as one step named after the first part `look` holds; other blocks stay. A signature and a spoken
+ * line take no alignment or colour: the book sets them its own way. An editor page's block made a
+ * spoken line names a new text for its speaker, empty; one that stops being one drops its speaker's
+ * text where nothing else names it and it holds no words. A converted page's paragraph takes a
+ * signature's or a spoken line's style as a `body`, its words telling the book the rest; its language
  * other than `lead` keeps a paragraph without words that would stand as a heading before its first
- * title, so it keeps its title.
+ * title, so it keeps its title. Null once the text ids ran out.
  */
 export function setTextLook(
   map: MapContent,
@@ -250,23 +263,58 @@ export function setTextLook(
     const next = list.map(change);
     return next.every((item, at) => item === list[at]) ? list : next;
   };
-  return relaid(map, { ...where, at: 0 }, step, {
-    layout: (layout) =>
-      each(layout, (block, at) => {
-        if (!rows.includes(at) || (block.kind !== 'title' && block.kind !== 'body')) return block;
-        return set(style === undefined || block.kind === style ? block : { ...block, kind: style });
-      }),
+  const texts = (where.subMap === null ? map.main : map.subMaps.get(where.subMap))?.strings.texts ?? {};
+  const taken = Object.keys(texts);
+  const records = new Map<TextId, RecordChange>();
+  /** `block`, the block at `at`, as a block of kind `kind`; null once the text ids ran out. */
+  const restyled = (block: TextBlock, at: number, kind: BlockStyle): TextBlock | null => {
+    if (block.kind === kind) return block;
+    const speaker = textNamedOnlyByBlock(map, { ...where, at }, 'speaker');
+    if (speaker !== null && Object.keys(texts[speaker] ?? {}).length === 0)
+      records.set(speaker, { before: texts[speaker], after: undefined });
+    switch (kind) {
+      case 'title':
+      case 'body':
+        return block.kind === 'title' || block.kind === 'body'
+          ? { ...block, kind }
+          : { kind, text: block.text };
+      case 'signature':
+        return { kind, text: block.text };
+      case 'speech': {
+        const named = freeId('t', taken);
+        if (named === null) return null;
+        taken.push(named);
+        records.set(named, { before: undefined, after: {} });
+        return { kind, speaker: named, text: block.text };
+      }
+    }
+  };
+  const paragraphStyle = style === 'signature' || style === 'speech' ? 'body' : style;
+  const relay: Relay = {
+    layout: (layout) => {
+      let ranOut = false;
+      const next = each(layout, (block, at) => {
+        if (!rows.includes(at) || !isTextBlock(block)) return block;
+        const made = restyled(block, at, style ?? block.kind);
+        if (made === null) ranOut = true;
+        if (made === null || (made.kind !== 'title' && made.kind !== 'body')) return made ?? block;
+        return set(made);
+      });
+      return ranOut ? null : next;
+    },
     converted: (blocks, language) =>
       each(blocks, (block, at) => {
         if (!rows.includes(at) || block.kind !== 'text') return block;
         const untitles =
-          style === 'title' &&
+          paragraphStyle === 'title' &&
           language !== where.lead &&
           block.text.trim() === '' &&
           precedesFirstTitle(blocks, at);
-        return set(style === undefined || block.style === style || untitles ? block : { ...block, style });
+        const kept = paragraphStyle === undefined || block.style === paragraphStyle || untitles;
+        return set(kept ? block : { ...block, style: paragraphStyle });
       }),
-  });
+  };
+  return relaid(map, { ...where, at: 0 }, step, relay, records);
 }
 
 /**

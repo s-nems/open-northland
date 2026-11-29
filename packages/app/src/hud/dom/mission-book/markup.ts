@@ -133,7 +133,8 @@ function paragraph(s: Extract<BookSegment, { kind: 'para' }>, first: boolean): s
 function speech(s: Extract<BookSegment, { kind: 'speech' }>, ctx: FlowContext): string {
   const url = s.portrait === null ? null : ctx.pictureUrl(s.portrait.file);
   const face = url === null ? '' : `<img class="on-book__face" src="${escapeHtml(url)}" alt="">`;
-  const who = s.speaker === null ? '' : `<b class="on-book__who">${escapeHtml(s.speaker)}</b>`;
+  const who =
+    s.speaker === null || s.speaker === '' ? '' : `<b class="on-book__who">${escapeHtml(s.speaker)}</b>`;
   const classes = ['on-book__speech'];
   if (url !== null) classes.push('on-book__speech--face');
   if (s.text.length <= SHORT_SPEECH) classes.push('on-book__speech--keep');

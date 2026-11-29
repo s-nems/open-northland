@@ -621,6 +621,9 @@ const mainStrings = {
     t24: { pol: 'Nowe topory.' },
     t25: { pol: 'Ingrid' },
     t30: { pol: 'Zatoka Szronu', eng: 'Frost Bay' },
+    t32: { pol: 'Ingrid' },
+    t33: { pol: 'Płyniemy o świcie.', eng: 'We sail at dawn.' },
+    t34: { pol: 'by Autor' },
   },
 };
 
@@ -634,6 +637,8 @@ const mainBriefing = {
         { kind: 'title', text: 't30' },
         { kind: 'picture', asset: PNG },
         { kind: 'body', text: 't31', align: 'justify', color: 'red' },
+        { kind: 'speech', speaker: 't32', text: 't33' },
+        { kind: 'signature', text: 't34' },
         { kind: 'voice', assets: { pol: OGG } },
         { kind: 'blank', lines: 2 },
       ],

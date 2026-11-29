@@ -1,10 +1,11 @@
 import { type HypertextBlock, LANGUAGES, type Language } from '@open-northland/data';
-import { MAX_BLANK_LINES, type PageBlock, type TextId } from '@open-northland/data/map-format';
+import { blockTexts, MAX_BLANK_LINES, type PageBlock, type TextId } from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';
 import { freeId, type MapContent } from '../model/index.js';
 import { type BlockAt, pageAt, relaid, textNamedOnlyByBlock } from './blocks.js';
 import type { TextEdit, TextStep } from './edit.js';
 import { withWords } from './records.js';
+import { isTextBlock } from './uses.js';
 
 /** What joins two paragraphs' words where one takes the other in. */
 const JOINER = ' ';
@@ -25,9 +26,6 @@ export type SheetPiece =
 /** A page whose sheet an edit lays out, read in `lead`. */
 export type SheetAt = Omit<BlockAt, 'at'>;
 
-type TextBlock = Extract<PageBlock, { readonly text: TextId }>;
-const isText = (block: PageBlock | undefined): block is TextBlock =>
-  block?.kind === 'title' || block?.kind === 'body';
 const blankOf = (lines: number) =>
   ({ kind: 'blank', lines: Math.min(MAX_BLANK_LINES, Math.max(1, Math.round(lines))) }) as const;
 
@@ -38,7 +36,7 @@ function joined(own: string, other: string): string {
 
 /**
  * The map with the page at `where` laid out as `pieces`, as one step `step`: a block no piece keeps
- * goes, an editor page's text with it where nothing else names it and no words are left in it. A
+ * goes, an editor page's texts with it where nothing else names one and no words are left in it. A
  * converted page's languages laid out like its lead follow, a new paragraph empty in them. Null
  * without the page, for a piece that names no block, and once the text ids ran out.
  */
@@ -74,19 +72,25 @@ export function reshapePage(
         if (id === null) return null;
         taken.push(id);
         const like = piece.like === undefined ? undefined : blocks[piece.like];
-        const { kind: _, text: __, ...set } = isText(like) ? like : { kind: 'body', text: id };
+        // A paragraph after a signature or a spoken line is prose, as the book sets them their own way.
+        const { align, color } = like?.kind === 'title' || like?.kind === 'body' ? like : {};
         records.set(id, { before: undefined, after: withWords({}, lead, piece.paragraph) });
-        next.push({ kind: 'body', text: id, ...set });
+        next.push({
+          kind: 'body',
+          text: id,
+          ...(align === undefined ? {} : { align }),
+          ...(color === undefined ? {} : { color }),
+        });
         continue;
       }
       const block = blocks[piece.keep];
       if (block === undefined) return null;
       kept.add(piece.keep);
       next.push(block);
-      if (!isText(block)) continue;
+      if (!isTextBlock(block)) continue;
       const taking = piece.absorbs === undefined ? undefined : blocks[piece.absorbs];
       let words = wordsOf(block.text);
-      if (isText(taking)) {
+      if (isTextBlock(taking)) {
         const other = wordsOf(taking.text);
         for (const language of LANGUAGES)
           words = withWords(words, language, joined(words[language] ?? '', other[language] ?? ''));
@@ -97,10 +101,13 @@ export function reshapePage(
       write(block.text, words);
     }
     for (const [at, block] of blocks.entries()) {
-      if (kept.has(at) || !isText(block) || records.has(block.text)) continue;
-      const alone = textNamedOnlyByBlock(map, { ...where, at }) !== null;
-      if (alone && Object.keys(wordsOf(block.text)).length === 0)
-        records.set(block.text, { before: texts[block.text], after: undefined });
+      if (kept.has(at)) continue;
+      for (const { field, id } of blockTexts(block)) {
+        if (records.has(id)) continue;
+        const alone = textNamedOnlyByBlock(map, { ...where, at }, field) !== null;
+        if (alone && Object.keys(wordsOf(id)).length === 0)
+          records.set(id, { before: texts[id], after: undefined });
+      }
     }
     return next;
   };
@@ -148,7 +155,8 @@ function kindsAt(map: MapContent, where: SheetAt): readonly string[] | null {
   return blocks.map((block) => block.kind);
 }
 
-const isWords = (kind: string | undefined): boolean => kind === 'title' || kind === 'body' || kind === 'text';
+const WORDS: ReadonlySet<string | undefined> = new Set(['title', 'body', 'signature', 'speech', 'text']);
+const isWords = (kind: string | undefined): boolean => WORDS.has(kind);
 const keeps = (from: number, to: number): SheetPiece[] =>
   Array.from({ length: Math.max(0, to - from) }, (_, at) => ({ keep: from + at }));
 
