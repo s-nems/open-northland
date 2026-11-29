@@ -81,6 +81,9 @@ export interface PeopleLinks {
   marks(unit: OwnedUnit | null): void;
   /** Whether a link's pick waits for a click on the map, which no selection then takes. */
   picking(): boolean;
+  /** Arm the map for a pick of a person for `purpose`, as a link's pick does: `take` gets the person
+   *  clicked; a click on no person is said beside control `key`. */
+  pickPerson(purpose: string, key: string, notes: LinkNotes, take: (person: Person) => void): void;
 }
 
 export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
@@ -274,17 +277,27 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     notes: LinkNotes,
     link: (picked: Unit) => { readonly person: UnitId; readonly building: UnitId; readonly step: OwnedUnit },
   ): void {
-    const take = (at: Tile, press: MapPress | null): void => {
-      picking = false;
-      const picked = pickedUnit(pick.kind, at.col, at.row, press);
-      if (picked === null) {
-        notes.tell(key, pick.kind === 'person' ? own.noPerson : own.noBuilding);
-        return;
-      }
+    armPick(pick, key, notes, (picked) => {
       const { person, building, step } = link(picked);
       const change = linkTo(scope.script, person, building, rules);
       if ('refused' in change) notes.tell(key, refusalText(change.refused));
       else if (change.script !== scope.script) deps.commit(change.script, 'link', step);
+    });
+  }
+
+  /** Arm the map for a pick of a unit of `kind`, which `took` gets; a click on none says why beside
+   *  control `key`. */
+  function armPick(
+    pick: { readonly purpose: string; readonly kind: 'person' | 'building' },
+    key: string,
+    notes: LinkNotes,
+    took: (picked: Unit) => void,
+  ): void {
+    const take = (at: Tile, press: MapPress | null): void => {
+      picking = false;
+      const picked = pickedUnit(pick.kind, at.col, at.row, press);
+      if (picked === null) notes.tell(key, pick.kind === 'person' ? own.noPerson : own.noBuilding);
+      else took(picked);
     };
     picking = true;
     map.arm({
@@ -325,6 +338,11 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
 
   return {
     picking: () => picking,
+    pickPerson(purpose, key, notes, take) {
+      armPick({ purpose, kind: 'person' }, key, notes, (picked) => {
+        if (picked.kind === 'person') take(picked);
+      });
+    },
     section(unit, notes) {
       if (unit.kind === 'building') return buildingSection(unit, notes);
       if (unit.kind === 'person') return personSection(unit, notes);

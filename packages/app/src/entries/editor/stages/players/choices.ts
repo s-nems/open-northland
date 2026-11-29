@@ -7,7 +7,13 @@ import {
   type FootprintCell,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
-import type { BodyTakes, CrewRules, EquipmentHolds, LinkRules } from '@open-northland/editor/objects';
+import type {
+  BodyTakes,
+  CrewRules,
+  EquipmentHolds,
+  FamilyRules,
+  LinkRules,
+} from '@open-northland/editor/objects';
 import {
   type BanKind,
   type BuildingGround,
@@ -78,6 +84,8 @@ export interface PlayerChoices {
   readonly houseWater: HouseWaterOf;
   /** What a building and a person are to a person's home and workplace link. */
   readonly linkRules: LinkRules;
+  /** What a person is to a marriage and a child. */
+  readonly familyRules: FamilyRules;
   /** What a person may be, by name: a life stage, a trade or a soldier class. */
   readonly people: readonly NamedSlug[];
   /** The heroes a person of people `tribe` may be, by name: those it draws with the hero's own figure. */
@@ -354,6 +362,7 @@ export function playerChoices(
       const type = houseType(house, level);
       return type === undefined ? undefined : buildings.get(type.typeId);
     }),
+    familyRules: familyRulesOf(content),
     // The trades a ban names, which leave out heroes, animals and vehicles, and the stages a start holds.
     people: named(
       'job',
@@ -480,6 +489,23 @@ function linkRulesOf(
       if (job === undefined) return { home: false, work: false };
       const grown = !systems.isNonWorkingAge(job.typeId) && !systems.isHeroJob(content, job.typeId);
       return { home: grown, work: grown && !systems.isFemaleJobId(slug) };
+    },
+  };
+}
+
+/** The family lines' reading of `content`, as the game's start weds and parents its people: by the sex
+ *  and age of a trade, and whether it is a soldier's, a hero's or the scout's, who never wed. */
+function familyRulesOf(content: ContentSet): FamilyRules {
+  const jobs = new Map(content.jobs.map((job) => [job.id, job.typeId]));
+  return {
+    person(slug) {
+      const job = jobs.get(slug);
+      if (job === undefined) return undefined;
+      return {
+        female: systems.isFemaleJobId(slug),
+        grown: !systems.isNonWorkingAge(job),
+        fighter: systems.isOnMission(content, job),
+      };
     },
   };
 }

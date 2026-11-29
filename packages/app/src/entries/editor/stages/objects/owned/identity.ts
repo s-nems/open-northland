@@ -51,6 +51,17 @@ export interface IdentityDeps {
   readonly openText: (text: TextId) => void;
 }
 
+/** How the editor calls unit `id` of `scope`: a person by his name in `language` where he has one,
+ *  else as `names` calls what it is. */
+export function unitCalled(scope: MapScopeModel, names: OwnedNames, language: Language, id: UnitId): string {
+  const unit = scope.script.units.find((each) => each.id === id);
+  if (unit === undefined || unit.kind === 'animal') return id;
+  const name = personName(scope.script, id);
+  const text =
+    name?.kind === 'named' ? localizedMapText(scope.strings.texts[name.text], language) : undefined;
+  return text ?? names.unitName(unit);
+}
+
 /**
  * „Tożsamość” of a placed person: „Imię”, the name the game shows at him, written in the map's required
  * language with Enter or as the field is left, Esc putting back what the map holds; × or an emptied field
@@ -69,15 +80,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     else deps.commitSwaps(edit.swaps, 'name', unit);
   };
 
-  /** How the editor calls person `id`: his name in the required language, else his trade. */
-  const called = (id: UnitId): string => {
-    const unit = scope.script.units.find((each) => each.id === id);
-    if (unit === undefined || unit.kind === 'animal') return id;
-    const name = personName(scope.script, id);
-    const text =
-      name?.kind === 'named' ? localizedMapText(scope.strings.texts[name.text], required()) : undefined;
-    return text ?? deps.names.unitName(unit);
-  };
+  const called = (id: UnitId): string => unitCalled(scope, deps.names, required(), id);
 
   function nameRow(person: Person): HTMLElement | null {
     const name = personName(scope.script, person.id);

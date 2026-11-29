@@ -201,6 +201,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     commitSwaps,
     languages: () => texts.languages(),
     openText: deps.openText,
+    select: deps.select,
     links: deps.links,
     clothing: deps.clothing,
     openGroup: deps.openGroup,

@@ -67,6 +67,13 @@ export const CHOICES: PlayerChoices = {
     building: (house) => (house === HQ ? { kind: 'work', posts: new Map([['carrier', 3]]) } : undefined),
     person: (job) => ({ home: job === 'carrier' || job === 'woman', work: job === 'carrier' }),
   },
+  familyRules: {
+    person: (job) => ({
+      female: job === 'woman',
+      grown: job !== 'child_male',
+      fighter: job === 'soldier_unarmed',
+    }),
+  },
   people: [{ slug: 'woman', name: 'Kobieta' }],
   heroesOf: () => [],
   lifeStages: [],

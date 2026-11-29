@@ -38,6 +38,21 @@ export {
   eraseObjects,
   eraserMarks,
 } from './erase.js';
+export {
+  addChild,
+  dropIgnoredFamily,
+  type FamilyChange,
+  type FamilyIndex,
+  type FamilyRefusal,
+  type FamilyRole,
+  type FamilyRules,
+  familyIndex,
+  type IgnoredLine,
+  lineUnits,
+  marry,
+  removeChild,
+  unmarry,
+} from './family.js';
 export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
 export { type BuildingAt, type FreeNodes, freeNodes, type NodeTaker } from './free.js';
 export {
