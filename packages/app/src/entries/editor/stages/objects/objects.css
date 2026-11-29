@@ -866,17 +866,21 @@
   font-size: 13px;
 }
 
-/* A section's switches in groups (inspector/parts.ts switchGroups): a quiet heading, then the switches
-   close under it; one the map has on reads brighter than its neighbours. */
+/* A section's switches in groups (inspector/parts.ts switchGroups): a quiet heading over the row, then
+   the switches close under it in as many columns as the panel fits, read across then down; one the map
+   has on reads brighter than its neighbours. Every group shares the column width, so the columns line
+   up from group to group, and a name longer than its column wraps instead of being cut. */
 .on-hud .editor-inspector__group {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  --editor-switch-column: 200px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--editor-switch-column)), 1fr));
+  gap: 3px 16px;
 }
 .on-hud .editor-inspector__group + .editor-inspector__group {
   margin-top: 4px;
 }
 .on-hud .editor-inspector__group-title {
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--muted);
   font: 700 11px var(--font-caps);
