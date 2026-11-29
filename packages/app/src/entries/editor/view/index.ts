@@ -477,6 +477,7 @@ function mountMapView(
       const position = cursorPosition({ x, y });
       return position === null || position === 'offMap' ? null : position;
     },
+    worldAt: (x, y) => worldAt({ x, y }),
     cellAt(x, y) {
       if (root.claims(x, y)) return null;
       const at = worldAt({ x, y });

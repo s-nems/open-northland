@@ -31,12 +31,13 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { joinedRange, type NodeRange } from '../../../layers/range.js';
+import type { WorldBox } from '../../../marks/hexagon.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import type { ToolHint } from '../../../shell/mouse-line.js';
 import { createSelectInput, type SelectPointer } from '../../../shell/select-input.js';
 import { leftOutText } from '../../../units/left-out.js';
 import { askAboutGroups } from '../group-question.js';
-import type { ObjectsMap } from '../map.js';
+import type { ObjectsMap, WorldPoint } from '../map.js';
 import type { ObjectClipboard } from './clipboard.js';
 import { holdsThing, joined, type Thing, thingAt, thingSet, thingsIn, toggled } from './hit.js';
 import { type ShiftRows, shiftRows } from './shift-rows.js';
@@ -51,6 +52,14 @@ const PASTE_KEYS = 'Ctrl + V';
  *  crossing the map plans nothing and a spot that refuses says why before the click. */
 const REST_BEFORE_PLAN_MS = 150;
 /** The node lanes of a landscape object: its kind, level and owner. */
+/** A box of the whole world, which every node's place lies in. */
+const EVERYWHERE: WorldBox = {
+  minX: Number.NEGATIVE_INFINITY,
+  maxX: Number.POSITIVE_INFINITY,
+  minY: Number.NEGATIVE_INFINITY,
+  maxY: Number.POSITIVE_INFINITY,
+};
+
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel', 'objectOwner']);
 
 export interface SelectToolDeps {
@@ -135,6 +144,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   let carried: ShiftRows | null = null;
   /** Whether the press of the drag held Shift: its rectangle adds to the selection. */
   let adding = false;
+  /** The world point the press of the drag landed on, its rectangle's first corner. */
+  let pressedAt: WorldPoint | null = null;
   let hovered: Tile | null = null;
   /** The refusal of the last drop and the node it was refused on; it goes when the pointer moves on. */
   let refused: { readonly at: Tile; readonly text: string } | null = null;
@@ -458,6 +469,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     active,
     pointer(at, press): SelectPointer {
       adding = press.shift;
+      pressedAt = map.worldAt(press.clientX, press.clientY);
       if (mode === 'paste') return 'drop';
       const thing = press.shift ? null : thingAt(scope, map, at, press);
       grabbed = thing !== null && holdsThing(selection, thing) ? at : null;
@@ -471,20 +483,20 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       restOn(node);
       draw();
     },
-    dragged(from, to, done) {
-      map.marks.rectangle(
-        done
-          ? null
-          : {
-              x0: Math.min(from.col, to.col),
-              x1: Math.max(from.col, to.col),
-              y0: Math.min(from.row, to.row),
-              y1: Math.max(from.row, to.row),
-            },
-      );
+    dragged(_from, _to, done, pointer) {
+      if (pressedAt === null) return;
+      // The rectangle runs from the press to the pointer on the screen, whatever the ground's lift there.
+      const at = map.worldAt(pointer.clientX, pointer.clientY);
+      const box = {
+        minX: Math.min(pressedAt.x, at.x),
+        maxX: Math.max(pressedAt.x, at.x),
+        minY: Math.min(pressedAt.y, at.y),
+        maxY: Math.max(pressedAt.y, at.y),
+      };
+      map.marks.rectangle(done ? null : box);
       if (!done) return;
       const held = adding ? selection : NO_OBJECTS;
-      const taken = thingsIn(scope, deps.kinds, from, to, deps.filter(), held);
+      const taken = thingsIn(scope, deps.kinds, box, map.lift, deps.filter(), held);
       if ('count' in taken) {
         deps.toast(tooManyText(taken.count));
         return;
@@ -606,8 +618,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     },
     deselect: () => setSelection(NO_OBJECTS),
     selectAll() {
-      const last = { col: nodeWidth() - 1, row: scope.terrain.height * HALF_CELLS_PER_CELL - 1 };
-      const taken = thingsIn(scope, deps.kinds, { col: 0, row: 0 }, last, deps.filter(), NO_OBJECTS);
+      const taken = thingsIn(scope, deps.kinds, EVERYWHERE, map.lift, deps.filter(), NO_OBJECTS);
       if ('count' in taken) deps.toast(tooManyText(taken.count));
       else setSelection(taken);
     },

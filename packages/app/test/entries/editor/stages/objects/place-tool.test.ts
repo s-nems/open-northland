@@ -110,6 +110,8 @@ async function toolOver(
       prepareTribe: () => {},
       canvas: document.createElement('canvas'),
       nodeAt: (x, y) => ({ col: x, row: y }),
+      worldAt: (x, y) => ({ x, y }),
+      lift: { maxLift: 0, liftAtNode: () => 0 },
       setMouse(mouse) {
         seen.hints.push(mouse?.left ?? null);
         seen.keys = mouse?.keys.map((key) => key.does) ?? [];

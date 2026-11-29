@@ -236,6 +236,8 @@ export interface EditorShellDeps {
   readonly prepareTribe: (tribe: number) => void;
   /** The node under a client point of the map, or null off the map or over the interface. */
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
+  /** The world point under a client point, past the map's edge and over the interface too. */
+  readonly worldAt: (clientX: number, clientY: number) => { readonly x: number; readonly y: number };
   /** The cell whose ground is drawn under a client point of the map, or null off it or over the
    *  interface. */
   readonly cellAt: (clientX: number, clientY: number) => GridCell | null;
@@ -654,6 +656,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       showPlace,
       scale: () => root.currentScale(),
       nodeAt: deps.nodeAt,
+      worldAt: deps.worldAt,
+      lift: deps.elevation,
       arm: (pick) => armed.arm(pick),
       release: () => armed.release(),
       setMouse(mouse) {

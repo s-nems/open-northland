@@ -8,7 +8,8 @@ import {
 } from '@open-northland/render';
 import { type BitmapText, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
-import { type NodeGrid, type NodeRange, visibleNodes } from '../../layers/range.js';
+import { type NodeGrid, visibleNodes } from '../../layers/range.js';
+import type { WorldBox } from '../../marks/hexagon.js';
 import { FISH_TINT } from './amounts.js';
 import { strokeCross } from './ghost.js';
 import { NODE_RING, type RingOf } from './ring-sizes.js';
@@ -87,7 +88,7 @@ export interface ObjectMarks {
   /** Ring what „Zaznacz” selected, on `nodes`, indexes into the node lanes; none with null. */
   selected(nodes: ReadonlySet<number> | null): void;
   /** Outline the rectangle of the nodes of `box` a drag of „Zaznacz” covers; none with null. */
-  rectangle(box: NodeRange | null): void;
+  rectangle(box: WorldBox | null): void;
   /** Mark `shoals`, each on its diamond with its fish, while the shoal is chosen; none with null. */
   shoals(list: readonly FishShoal[] | null): void;
   /** Show the ghosts of what a stroke of „Rozsiej” has sown so far; none with null. */
@@ -125,7 +126,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
   let marked: ReadonlySet<number> | null = null;
   let ringed: Node | null = null;
   let chosen: ReadonlySet<number> | null = null;
-  let box: NodeRange | null = null;
+  let box: WorldBox | null = null;
   let view: Viewport | null = null;
   let scale = 1;
   const xOf = (hx: number, hy: number): number => halfCellToScreenX(hx, hy);
@@ -232,19 +233,17 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
     });
     selection.fill({ color: SELECTED_LIGHT });
   };
-  /** The rectangle through the flat places of the box's corner nodes. */
   const drawRectangle = (): void => {
     dragged.clear();
     if (box === null) return;
-    const left = Math.min(halfCellToScreenX(box.x0, box.y0), halfCellToScreenX(box.x0, box.y0 + 1));
-    const right = Math.max(halfCellToScreenX(box.x1, box.y1), halfCellToScreenX(box.x1, box.y1 + 1));
-    const top = halfCellToScreenY(box.y0);
-    const bottom = halfCellToScreenY(box.y1);
+    const { minX, minY } = box;
+    const width = box.maxX - minX;
+    const height = box.maxY - minY;
     dragged
-      .rect(left, top, right - left, bottom - top)
+      .rect(minX, minY, width, height)
       .fill({ color: SELECTED_LIGHT, alpha: RECTANGLE_ALPHA })
       .stroke({ color: FOUND_INK, width: FOUND_INK_WIDTH_PX / scale })
-      .rect(left, top, right - left, bottom - top)
+      .rect(minX, minY, width, height)
       .stroke({ color: SELECTED_LIGHT, width: FOUND_WIDTH_PX / scale });
   };
   const drawLinks = (): void => {

@@ -159,6 +159,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   let mode: RegionMode = 'select';
   let selection: CellBox | null = null;
   let dragging: CellBox | null = null;
+  /** The node the drag's cells reach to while it lasts. */
+  let draggedTo: Tile | null = null;
   let moving: (ClipboardEntry & { readonly from: CellBox }) | null = null;
   let hovered: Tile | null = null;
   /** The refusal of the last drop and where it was refused; it goes when the ghost moves. */
@@ -577,6 +579,9 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       if (mode !== 'select') draw();
     },
     dragged(from, to, done) {
+      // The drag is told every move of the pointer; its cells change only with its node.
+      if (!done && dragging !== null && draggedTo?.col === to.col && draggedTo.row === to.row) return;
+      draggedTo = done ? null : to;
       const cells = cellsBetween({ hx: from.col, hy: from.row }, { hx: to.col, hy: to.row }, terrain());
       deps.quiet();
       if (done) {

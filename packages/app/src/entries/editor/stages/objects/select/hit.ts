@@ -12,7 +12,9 @@ import {
   shownUnits,
   unitCategory,
 } from '@open-northland/editor/objects';
+import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import type { Tile } from '../../../../../view/picking.js';
+import type { WorldBox } from '../../../marks/hexagon.js';
 import type { ObjectsMap } from '../map.js';
 import { ownedOn } from '../owned/hit.js';
 
@@ -100,28 +102,40 @@ export function thingAt(
   return (terrain.lanes.objectType[node] ?? NO_OBJECT) === NO_OBJECT ? null : { kind: 'landscape', node };
 }
 
+/** World px between neighbouring nodes of a row, and between node rows. */
+const NODE_STEP = { x: halfCellToScreenX(1, 0), y: halfCellToScreenY(1) } as const;
+
 /**
- * The things of `filter` whose node lies in the box of nodes between `from` and `to` and that `held`
- * lacks, as a rectangle of „Zaznacz” takes them: landscape objects by the category their kind has in
- * `kinds` (one the content lacks under „Inne”), the shoals, animals and the buildings, people, vehicles
- * and signposts the view holds. Where they and `held` come to more than {@link MOST_SELECTED}, how many
- * they come to. Its cost is the nodes of the box, the shoals and a pass over the units; past the most a
- * selection holds it only counts.
+ * The things of `filter` whose node the ground shows inside the world box `box`, lifted by `lift` as the
+ * view draws them, and that `held` lacks, as a rectangle of „Zaznacz” takes them: landscape objects by
+ * the category their kind has in `kinds` (one the content lacks under „Inne”), the shoals, animals and
+ * the buildings, people, vehicles and signposts the view holds. Where they and `held` come to more than
+ * {@link MOST_SELECTED}, how many they come to. Its cost is the nodes of the box and of the rows below
+ * it the highest lift can raise into it, the shoals and a pass over the units; past the most a selection
+ * holds it only counts.
  */
 export function thingsIn(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
-  from: Tile,
-  to: Tile,
+  box: WorldBox,
+  lift: ObjectsMap['lift'],
   filter: CategoryFilter,
   held: ObjectSet,
 ): ObjectSet | { readonly count: number } {
   const { terrain, script } = scope;
   const takes = (category: ObjectCategory): boolean => filter === 'all' || filter === category;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const [x0, x1] = [Math.min(from.col, to.col), Math.max(from.col, to.col)];
-  const [y0, y1] = [Math.min(from.row, to.row), Math.max(from.row, to.row)];
-  const inside = (hx: number, hy: number): boolean => hx >= x0 && hx <= x1 && hy >= y0 && hy <= y1;
+  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
+  // The ground lifts a node up the screen, never down, and an odd row stands half a node further right.
+  const x0 = Math.max(0, Math.floor(box.minX / NODE_STEP.x) - 1);
+  const x1 = Math.min(nodeWidth - 1, Math.ceil(box.maxX / NODE_STEP.x));
+  const y0 = Math.max(0, Math.floor(box.minY / NODE_STEP.y));
+  const y1 = Math.min(nodeHeight - 1, Math.ceil((box.maxY + lift.maxLift) / NODE_STEP.y));
+  const inside = (hx: number, hy: number): boolean => {
+    const x = halfCellToScreenX(hx, hy);
+    const y = halfCellToScreenY(hy) - lift.liftAtNode(hx, hy);
+    return x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
+  };
   const { objectType } = terrain.lanes;
   const categories = terrain.names.objects.map((name) => kinds.get(name)?.category ?? 'other');
   let count = setSize(held);
@@ -135,7 +149,7 @@ export function thingsIn(
     for (let hx = x0; hx <= x1; hx++) {
       const node = hy * nodeWidth + hx;
       const type = objectType[node] ?? NO_OBJECT;
-      if (type !== NO_OBJECT && takes(categories[type] ?? 'other') && !held.nodes.has(node))
+      if (type !== NO_OBJECT && takes(categories[type] ?? 'other') && !held.nodes.has(node) && inside(hx, hy))
         take(nodes, node);
     }
   }

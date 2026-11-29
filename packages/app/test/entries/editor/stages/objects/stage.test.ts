@@ -6,6 +6,7 @@ import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
+import { halfCellToScreen } from '@open-northland/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
@@ -227,6 +228,8 @@ async function openedStage(
     map: {
       canvas,
       nodeAt: (x, y) => ({ col: x, row: y }),
+      worldAt: (x, y) => halfCellToScreen(x, y),
+      lift: { maxLift: 0, liftAtNode: () => 0 },
       arm: (pick) => {
         seen.pick = pick;
         seen.released = false;

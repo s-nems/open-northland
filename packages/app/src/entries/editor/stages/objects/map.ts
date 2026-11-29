@@ -1,4 +1,5 @@
 import type { UnitId } from '@open-northland/data/map-format';
+import type { ElevationField } from '@open-northland/render';
 import type { Tile } from '../../../../view/picking.js';
 import type { OutlineCentre, OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
@@ -11,6 +12,12 @@ import type { StartWorld } from '../players/start-ground.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectMarks } from './marks.js';
 
+/** A point in world px, before the camera. */
+export interface WorldPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** The map as the Obiekty stage's tools use it. */
 export interface ObjectsMap {
   /** Arm the map for `pick`, ending any pick armed before. */
@@ -20,6 +27,10 @@ export interface ObjectsMap {
   readonly canvas: HTMLCanvasElement;
   /** The node under a client point of the map, or null off the map or over the interface. */
   nodeAt(clientX: number, clientY: number): Tile | null;
+  /** The world point under a client point, past the map's edge and over the interface too. */
+  worldAt(clientX: number, clientY: number): WorldPoint;
+  /** The ground's lift, which raises a node and what stands on it up the screen. */
+  readonly lift: Pick<ElevationField, 'maxLift' | 'liftAtNode'>;
   /** What the tool does with the mouse and the keys now, or null once it is put down. */
   setMouse(mouse: ToolMouse | null): void;
   /** The tool armed by its name, which the status bar shows with the way back to the pointer; null for

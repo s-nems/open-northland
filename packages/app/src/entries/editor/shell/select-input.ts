@@ -11,10 +11,14 @@ const ESCAPE_KEY = 'Escape';
  *  take hold of what is selected, which a drag moves and a click without one selects. */
 export type SelectPointer = 'select' | 'drop' | 'grab';
 
-/** A press on the map: where on the page it landed, and whether Shift was held. */
-export interface SelectPress {
+/** A point on the page. */
+export interface ClientPoint {
   readonly clientX: number;
   readonly clientY: number;
+}
+
+/** A press on the map: where on the page it landed, and whether Shift was held. */
+export interface SelectPress extends ClientPoint {
   readonly shift: boolean;
 }
 
@@ -28,8 +32,9 @@ export interface SelectInputDeps {
   readonly pointer: (at: Tile, press: SelectPress) => SelectPointer;
   /** The node under the pointer, which the ghost follows; null off the map. */
   readonly hovered: (node: Tile | null) => void;
-  /** A drag of a selection holds the nodes from `from` to `to`, or ended with them (`done`). */
-  readonly dragged: (from: Tile, to: Tile, done: boolean) => void;
+  /** A drag of a selection holds the nodes from `from` to `to`, or ended with them (`done`), its pointer
+   *  now at `pointer`. Once the drag has left its node it is told every move of the pointer. */
+  readonly dragged: (from: Tile, to: Tile, done: boolean, pointer: ClientPoint) => void;
   /** A press of `select` or `grab` without a drag: a click on `node`. */
   readonly clicked: (node: Tile, press: SelectPress) => void;
   /** A `drop` press, or a `grab` that dragged, lands on `node`. */
@@ -64,6 +69,7 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
     readonly press: SelectPress;
     readonly from: Tile;
     to: Tile;
+    point: ClientPoint;
     moved: boolean;
   } | null = null;
 
@@ -76,7 +82,7 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
     drag = null;
     if (!keep) return;
     if (ending.does === 'drop' || (ending.does === 'grab' && ending.moved)) dropAt = ending.to;
-    else if (ending.moved) deps.dragged(ending.from, ending.to, true);
+    else if (ending.moved) deps.dragged(ending.from, ending.to, true, ending.point);
     else deps.clicked(ending.from, ending.press);
   };
   /** A press that ended without its release: a drag keeps its rectangle, a drop lands nowhere. */
@@ -95,6 +101,7 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
         press,
         from: at,
         to: at,
+        point: press,
         moved: false,
       };
       canvas.setPointerCapture(event.pointerId);
@@ -118,12 +125,15 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
       if ((event.buttons & LEFT_HELD) === 0) return end(true);
       // Another button with the left moves the view: the rectangle waits where it stands.
       if (event.buttons !== LEFT_HELD) return;
-      // Past the map's edge the rectangle keeps the last node on it.
-      const at = deps.nodeAt(event.clientX, event.clientY);
-      if (at === null || (at.col === drag.to.col && at.row === drag.to.row)) return;
-      drag.to = at;
-      drag.moved = true;
-      if (drag.does === 'select') deps.dragged(drag.from, at, false);
+      // Past the map's edge the drag keeps the last node on it.
+      const at = deps.nodeAt(event.clientX, event.clientY) ?? drag.to;
+      const point = { clientX: event.clientX, clientY: event.clientY };
+      if (at.col !== drag.to.col || at.row !== drag.to.row) {
+        drag.to = at;
+        drag.moved = true;
+      } else if (!drag.moved || drag.does !== 'select') return;
+      drag.point = point;
+      if (drag.does === 'select') deps.dragged(drag.from, at, false, point);
       else deps.hovered(at);
     },
     { signal },
