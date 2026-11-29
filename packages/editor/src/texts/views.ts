@@ -29,18 +29,20 @@ const sameView = (a: PageView, b: PageView): boolean =>
 /**
  * The map with view `shows` in the view at `where`, or with a new view of it before the block at
  * `where` for `adds`. A converted page holds a view as the original pages do, a centred row of one user
- * icon, a person's by his group's number. Null without the page or such a view, and on a converted page
- * for a group that is no people group of its scope.
+ * icon, a person's by his group's number. `'severalViews'` where another language laid out alike holds
+ * a row of several views in its place, which the editor does not change. Null without the page or such
+ * a view, and on a converted page for a group that is no people group of its scope.
  */
 export function setBlockView(
   map: MapContent,
   where: BlockAt,
   shows: PageView,
   adds: boolean,
-): TextEdit | null {
+): TextEdit | 'severalViews' | null {
   const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
   const icon = scope === undefined ? null : viewIcon(shows, scope.script.groups);
   const made: PageBlock = { kind: 'view', shows };
+  let several = false;
   const relay: Relay = adds
     ? {
         layout: (layout) => inserted<PageBlock>(layout, where.at, made),
@@ -58,11 +60,12 @@ export function setBlockView(
         converted: (blocks) => {
           const held = blocks[where.at];
           const was = soleIcon(held);
+          several ||= held?.kind === 'icons' && was === null;
           if (icon === null || was === null || held?.kind !== 'icons') return null;
           return changedAt(blocks, where.at, () => (sameIcon(was, icon) ? held : { ...held, icons: [icon] }));
         },
       };
-  return relaid(map, where, 'pageView', relay);
+  return relaid(map, where, 'pageView', relay) ?? (several ? 'severalViews' : null);
 }
 
 /** What deleting a people group takes off the briefing of its scope: how many views go, and the edit. */

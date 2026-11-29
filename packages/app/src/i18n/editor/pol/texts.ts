@@ -225,6 +225,7 @@ export const texts = {
         banner: 'Kliknij miejsce, wokół którego księga pokaże mapę',
         mouse: 'wybiera środek widoku mapy',
         otherScope: 'Ta strona należy do innej mapy. Przełącz na nią mapę u góry, żeby wskazać miejsce.',
+        severalViews: 'W innym języku ten widok stoi w rzędzie kilku widoków, więc edytor go nie zmienia.',
       },
       voiceNone: 'brak nagrania w tym języku',
       play: 'Odtwórz nagranie',

@@ -244,6 +244,7 @@ describe('references stage', () => {
         { kind: 'voice', assets: { pol: image.id, eng: voice.id } },
         { kind: 'speech', speaker: 't2', text: 't1' },
         { kind: 'view', shows: { kind: 'human', group: 'g99' } },
+        { kind: 'view', shows: { kind: 'figure', group: 'g5' } },
       ],
     };
     const converted = {
@@ -253,7 +254,10 @@ describe('references stage', () => {
       voices: { pol: { 3: image.id } },
     };
     const listed = meta({ assets: [image.row, voice.row], picture: voice.id });
-    expect(refusalsOf(draft({ meta: listed, assets, briefing: briefing([page, converted]) }))).toEqual([
+    // A view shows a person, so its group is a people group.
+    const groups = script({ groups: [{ id: 'g5', kind: 'buildings', number: 5 }] });
+    const map = draft({ meta: listed, assets, script: groups, briefing: briefing([page, converted]) });
+    expect(refusalsOf(map)).toEqual([
       'references.wrongKind @ meta picture',
       'references.wrongKind @ briefing pages.0.layout.1.asset',
       'references.wrongKind @ briefing pages.0.layout.2.assets.pol',
@@ -263,6 +267,7 @@ describe('references stage', () => {
       'references.dangling @ briefing pages.0.layout.3.speaker',
       'references.dangling @ briefing pages.0.layout.3.text',
       'references.dangling @ briefing pages.0.layout.4.shows.group',
+      'references.wrongKind @ briefing pages.0.layout.5.shows.group',
     ]);
   });
 

@@ -498,7 +498,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const where = target?.kind === 'view' ? blockAt(target.at) : null;
     if (target?.kind !== 'view' || where === null) return;
     const edit = setBlockView(model, where, shows, target.adds);
-    if (edit === null) return;
+    if (edit === 'severalViews') deps.toast(words.texts.pages.sheet.view.severalViews);
+    if (edit === null || edit === 'severalViews') return;
     // The waiting row goes before the step draws the page.
     if (target.adds) pending = null;
     commit(edit);

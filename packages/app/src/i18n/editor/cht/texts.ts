@@ -209,6 +209,8 @@ export const texts = {
         banner: 'Click the spot the book shows the map around',
         mouse: 'picks the middle of the map view',
         otherScope: 'This page belongs to another map. Switch to that map at the top to pick a spot.',
+        severalViews:
+          'In another language this view stands in a row of several views, so the editor does not change it.',
       },
       voiceNone: '這種語言沒有錄音',
       play: '播放錄音',

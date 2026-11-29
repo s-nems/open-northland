@@ -913,7 +913,9 @@ block's `style`, `align`, `color`, a `blank` block's `lines`, a `picture` and th
 page in and in each other language whose blocks are of the same kinds in the same order; a language
 laid out otherwise keeps its blocks. A block it adds is a `text` with an empty `text`, a `blank`, a
 `picture` or a centred `icons` row of one icon, as an editor page's `view` lowers; it adds no
-`callback`. A `view` names a group of kind `people`, which the scope's script holds.
+`callback`. A `view` names a group of kind `people`, which the scope's script holds. Unlike a unit's,
+its node may lie off the map, as a converted page's may: nothing refuses it, and a resize moves it on
+with the map.
 The book passes over a `text` with an empty `text`, except that a page's first `title` is its title
 even then, and a later `title` only a sub-heading. So in each language other than the author's, a
 heading the editor adds, or an empty `body` it makes a heading, before that language's first `title`

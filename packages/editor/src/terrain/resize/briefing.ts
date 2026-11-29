@@ -12,10 +12,12 @@ type Page = BriefingDocument['pages'][number];
 type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
 type Blocks = NonNullable<ConvertedPage['converted'][keyof ConvertedPage['converted']]>;
 type Layout = Extract<Page, { readonly layout: unknown }>['layout'];
+type Counts = { cut: number; strays: number; cutMapViews: number; strayMapViews: number };
+const none = (): Counts => ({ cut: 0, strays: 0, cutMapViews: 0, strayMapViews: 0 });
 
 /** A briefing moved with its map, and what it counts of the pages' moves of the view and their map
  *  views onto a node: those the frame cuts off, which go, and those the old map did not hold, which
- *  move on with it. */
+ *  move on with it. A converted page's view counts once however many languages hold it. */
 export interface MovedBriefing {
   readonly briefing: BriefingDocument;
   readonly cut: number;
@@ -38,14 +40,16 @@ export function movedBriefing(
   frame: ResizeFrame,
   shift: NodeShift,
 ): MovedBriefing {
-  const counts = { cut: 0, strays: 0, cutMapViews: 0, strayMapViews: 0 };
+  const counts = none();
+  /** What the blocks read now count: a layout's, or one language's of a converted page. */
+  let tally = counts;
   /** Node `(hx, hy)` moved, or null where the frame cuts it off; counts it under `kind`. */
   const moved = (hx: number, hy: number, kind: 'move' | 'map') => {
     const at = shift(hx, hy);
     const stray = !mapHoldsNode(from, hx, hy);
     const cut = !stray && !mapHoldsNode(frame, at.hx, at.hy);
-    if (stray) counts[kind === 'move' ? 'strays' : 'strayMapViews']++;
-    if (cut) counts[kind === 'move' ? 'cut' : 'cutMapViews']++;
+    if (stray) tally[kind === 'move' ? 'strays' : 'strayMapViews']++;
+    if (cut) tally[kind === 'move' ? 'cut' : 'cutMapViews']++;
     return cut ? null : at;
   };
   const movedIcon = (icon: HypertextUserIcon): HypertextUserIcon | null => {
@@ -100,13 +104,19 @@ export function movedBriefing(
     }
     const converted: ConvertedPage['converted'] = { ...page.converted };
     let movedAny = false;
+    // Each language holds the page's views again: the page counts the most one language holds.
+    const most = none();
     for (const language of Object.keys(page.converted) as (keyof ConvertedPage['converted'])[]) {
       const blocks = page.converted[language];
+      tally = none();
       const next = blocks === undefined ? null : movedBlocks(blocks);
+      for (const key of Object.keys(most) as (keyof Counts)[]) most[key] = Math.max(most[key], tally[key]);
       if (next === null) continue;
       converted[language] = next;
       movedAny = true;
     }
+    tally = counts;
+    for (const key of Object.keys(most) as (keyof Counts)[]) counts[key] += most[key];
     if (!movedAny) return page;
     changed = true;
     return { ...page, converted };

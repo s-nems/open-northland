@@ -15,9 +15,10 @@ const ICON_AT_NODE = (hx: number, hy: number): [number, number, number, number] 
 const FIGURE: [number, number, number, number] = [0, 7, 0, 0];
 
 /** A page laid out in the editor with a map view round a node near the north-west corner and one of a
- *  person, and a converted page in two languages whose moves of the view look at a node near the
- *  north-west corner, one near the south-east corner, one off the map past its east, a group of humans,
- *  with a spoken clip and an English map view round a node near the south-east corner beside a figure. */
+ *  person, a converted page in two languages whose moves of the view look at a node near the north-west
+ *  corner, one near the south-east corner, one off the map past its east, a group of humans, with a
+ *  spoken clip and an English map view round a node near the south-east corner beside a figure, and an
+ *  editor page whose one view shows a person. */
 function briefing(): BriefingDocument {
   const { header } = openedFixture().map.main.briefing;
   const text = (value: string) => ({ kind: 'text', style: 'body', text: value }) as const;
@@ -54,6 +55,11 @@ function briefing(): BriefingDocument {
           ],
         },
       },
+      {
+        id: 'pg3',
+        label: 'Strona 3',
+        layout: [{ kind: 'view', shows: { kind: 'figure', group: 'g1' } }],
+      },
     ],
   });
 }
@@ -77,6 +83,8 @@ describe('moved briefing', () => {
       const [dx, dy] = [frame.west * HALF_CELLS_PER_CELL, frame.north * HALF_CELLS_PER_CELL];
       expect(movedApart(before, moved.briefing, dx, dy), anchor).toBeNull();
       expect([moved.cut, moved.strays, moved.cutMapViews, moved.strayMapViews], anchor).toEqual([0, 1, 0, 0]);
+      // A page that shows no node stays the very page.
+      expect(moved.briefing.pages[2], anchor).toBe(before.pages[2]);
     }
   });
 
@@ -84,7 +92,8 @@ describe('moved briefing', () => {
     // Keeps nodes 40..159 across and 20..139 down.
     const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'se' });
     const { briefing: moved, ...counts } = movedBriefing(briefing(), SIZE, frame, nodeShift(frame));
-    expect(counts).toEqual({ cut: 2, strays: 1, cutMapViews: 1, strayMapViews: 0 });
+    // The move onto the cut corner that both languages hold counts once.
+    expect(counts).toEqual({ cut: 1, strays: 1, cutMapViews: 1, strayMapViews: 0 });
     const made = moved.pages[0];
     expect(made !== undefined && 'layout' in made ? made.layout : null).toEqual([
       { kind: 'title', text: 't1' },
