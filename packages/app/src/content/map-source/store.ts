@@ -8,7 +8,7 @@ import {
 } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';
-import { mapFileContentType, storedMapFetch } from './files.js';
+import { storedMapFetch } from './files.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstallableMap,
@@ -24,6 +24,7 @@ import {
   retainedEntries,
   storedRevision,
 } from './installed.js';
+import { shownMapPicture } from './picture.js';
 import { browserInstalledMapStorage, desktopInstalledMapStorage } from './storage.js';
 
 export { browserInstalledMapStorage, desktopInstalledMapStorage } from './storage.js';
@@ -125,7 +126,8 @@ export interface InstalledMapStore {
   ): Promise<void>;
   /** A fetch that serves the map's `/maps/` paths. */
   fetchFor(record: InstalledMapRecord): ContentFetch;
-  /** Where the map's authored picture shows from, or null when it has none. */
+  /** Where the picture the map's row names shows from: the author's, or an editor map's terrain
+   *  preview; null without one, or for a file `shownMapPicture` refuses. */
   pictureUrl(record: InstalledMapRecord): Promise<string | null>;
 }
 
@@ -457,20 +459,23 @@ export function createInstalledMapStore(
     pictureUrl(record) {
       const id = record.index.picture;
       // The listing names the picture by its id alone; its file says whether it is a PNG or a WebP.
-      const picture = record.suffixes.find((suffix) => {
+      const picture = record.suffixes.flatMap((suffix) => {
         const asset = assetOfSuffix(suffix);
-        return asset !== null && asset.id === id && isPictureType(asset.type);
-      });
+        return asset !== null && asset.id === id && isPictureType(asset.type)
+          ? [{ suffix, type: asset.type }]
+          : [];
+      })[0];
       if (id === undefined || picture === undefined) return Promise.resolve(null);
+      const { type } = picture;
       const key = `${record.mapId}:${record.revision}`;
       let url = pictures.get(key);
       if (url === undefined) {
         url = storage
-          .readFile(record.mapId, picture)
+          .readFile(record.mapId, picture.suffix)
           .then((bytes) =>
-            bytes === null
+            bytes === null || !shownMapPicture(type, bytes)
               ? null
-              : URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mapFileContentType(picture) })),
+              : URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type })),
           );
         pictures.set(key, url);
       }

@@ -8,6 +8,7 @@ import type {
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { CatalogueText, EditedDocument, MapModel } from '@open-northland/editor/model';
+import type { RgbaImage } from '@open-northland/formats/image';
 import type { ZipExport } from '../map-file/refusal.js';
 import { changesOf, type PostedChange, postedMap } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
@@ -46,6 +47,9 @@ export interface MapSaverDeps {
   /** The intended marks a save keeps of the map's: a mark whose warning no longer fires is dropped
    *  (MAP-FORMAT.md "Meta document"). Without it every mark stays. */
   readonly keptMarks?: (intended: MetaDocument['intended']) => MetaDocument['intended'];
+  /** The main map's terrain as the game's lists show a map without a picture of its own, baked as
+   *  the view shows it; null where no view of the main map shows it. Without it no save stores one. */
+  readonly preview?: () => Promise<RgbaImage | null>;
 }
 
 /** What the top bar's save state shows. */
@@ -140,6 +144,16 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       ? model.meta.assets.flatMap(({ id }) => (model.assetFiles.get(id) === undefined ? [] : [id]))
       : [],
   );
+  /** The change count the stored terrain preview was baked at; null while the store holds none this
+   *  saver wrote, so the next save bakes one. */
+  let previewAt: number | null = null;
+  /** Whether a save of the map as it stands needs a preview baked: the map has no picture of its own,
+   *  and the store holds none of the main map's terrain as it now stands, which a copy never does. */
+  const previewDue = (copy: boolean): boolean =>
+    model.meta.picture === undefined &&
+    (copy ||
+      previewAt === null ||
+      model.edited(previewAt).some(({ subMap, document }) => subMap === null && document === 'terrain'));
   let failure: SaveFailure | null = null;
   /** The newest save of each kind not yet ended, which may answer the next one asked for. */
   const newest: Record<SaveKind, AskedSave | null> = { plain: null, restore: null, copy: null };
@@ -220,13 +234,18 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     );
     return opened;
   };
-  /** Posts the request `made` makes of its id; `own` is the store revision a plain save writes. */
-  const post = (made: (id: number) => SaveRequest, own: string | null): Promise<SaveResponse> => {
+  /** Posts the request `made` makes of its id, its `transfer` buffers moved; `own` is the store
+   *  revision a plain save writes. */
+  const post = (
+    made: (id: number) => SaveRequest,
+    own: string | null,
+    transfer: Transferable[] = [],
+  ): Promise<SaveResponse> => {
     const id = nextId++;
     return new Promise((resolve) => {
       pending.set(id, { settle: resolve, own });
       try {
-        connected().post(made(id));
+        connected().post(made(id), transfer);
       } catch (error) {
         pending.delete(id);
         const message = error instanceof Error ? error.message : String(error);
@@ -235,7 +254,11 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     });
   };
   const ask = (order: Omit<Extract<SaveRequest, { kind: 'save' }>, 'kind' | 'id'>): Promise<SaveResponse> =>
-    post((id) => ({ kind: 'save', id, ...order }), order.copy === undefined ? order.revision : null);
+    post(
+      (id) => ({ kind: 'save', id, ...order }),
+      order.copy === undefined ? order.revision : null,
+      order.preview === undefined ? [] : [order.preview.rgba.buffer],
+    );
   /** The files of the listed assets the library is not known to hold; every listed one for a copy. */
   const assetsToSend = (all: boolean): Map<AssetId, MapAssetFile> => {
     const files = new Map<AssetId, MapAssetFile>();
@@ -254,6 +277,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   ): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
     const posted = changes();
+    // Baked after the changes are read: a stroke ended since shows in the picture a little early.
+    const preview =
+      deps.preview !== undefined && previewDue(copy !== undefined) ? await deps.preview() : null;
     const response = await ask({
       revision: deps.revision(),
       changes: posted,
@@ -261,6 +287,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       stamp,
       ...(copy === undefined ? {} : { copy }),
       ...(restore ? { restore: true } : {}),
+      ...(preview === null ? {} : { preview }),
     });
     if (response.kind !== 'saved') {
       failure =
@@ -277,6 +304,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       wasUnsaved = unsaved();
       storedRevision = response.revision;
       storedAssets = new Set(response.assets);
+      if (!response.preview) previewAt = null;
+      else if (preview !== null) previewAt = at;
       if (response.wrote || savedAt === null) savedAt = stamp.at;
       failure = null;
     }

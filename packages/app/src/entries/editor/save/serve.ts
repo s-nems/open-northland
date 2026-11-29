@@ -4,6 +4,7 @@ import {
   assetSuffix,
   isMapFileSuffix,
   type LoweringRows,
+  type MapAssetFile,
   type MapContentNames,
   type MapFileSuffix,
   MetaDocument,
@@ -11,6 +12,7 @@ import {
 import { assetUses } from '@open-northland/editor/assets';
 import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
 import type { DocumentRef, MapContent } from '@open-northland/editor/model';
+import type { RgbaImage } from '@open-northland/formats/image';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { mapFilePath } from '../../../content/map-source/files.js';
 import {
@@ -22,6 +24,7 @@ import {
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import { changed, editedRefs } from './changes.js';
+import { storedPreview } from './preview.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 import { editorRecord, savedFiles } from './record.js';
 
@@ -35,6 +38,9 @@ export interface SaveServerDeps {
   /** The platform's map store, on desktop over the port the page handed over. */
   readonly open: (desktop: MessagePort | null) => SaveStore;
   readonly now: () => number;
+  /** The file a save stores of the terrain preview the page baked; null keeps the stored one. Without
+   *  it a save stores none. */
+  readonly encodePreview?: (image: RgbaImage) => Promise<MapAssetFile | null>;
 }
 
 /** What the worker's global scope and a test's stand-in share. */
@@ -154,9 +160,10 @@ async function exported(
 
 async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): Promise<SaveResponse> {
   for (const change of order.changes) session.map = changed(session.map, change);
+  const preview = order.preview === undefined ? null : ((await deps.encodePreview?.(order.preview)) ?? null);
   if (order.copy !== undefined) {
     const copy = copyAsEditorMap(session.map, order.copy);
-    const written = await write(session, copy, [], null, order, deps);
+    const written = await write(session, copy, [], null, order, preview, deps);
     if (written === null) throw new Error('a new map wrote no document');
     return savedAs(order.id, true, written);
   }
@@ -168,7 +175,7 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
   const edited = editedRefs(order.changes);
   let written: Stored | null;
   try {
-    written = await write(session, session.map, edited, session.stored, order, deps);
+    written = await write(session, session.map, edited, session.stored, order, preview, deps);
   } catch (error) {
     const known = session.stored === null ? null : metaRevision(session.stored.saved);
     if (!(error instanceof InstalledMapChangedError) || known === null) throw error;
@@ -176,7 +183,7 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
     // written again with the documents it had, as a move into the bin and back writes it. Only in
     // that last case the same save goes on over it.
     session.stored = await readStored(session, known, restore);
-    written = await write(session, session.map, edited, session.stored, order, deps);
+    written = await write(session, session.map, edited, session.stored, order, preview, deps);
   }
   if (written !== null) session.stored = written;
   const stored = written ?? session.stored;
@@ -188,7 +195,15 @@ function savedAs(id: number, wrote: boolean, stored: Stored): SaveResponse {
   const assets = [...stored.saved.assets].flatMap((suffix) => assetOfSuffix(suffix)?.id ?? []);
   const revision = metaRevision(stored.saved);
   if (revision === null) throw new Error('The stored map has no meta document');
-  return { kind: 'saved', id, wrote, mapId: stored.record.mapId, revision, assets };
+  return {
+    kind: 'saved',
+    id,
+    wrote,
+    mapId: stored.record.mapId,
+    revision,
+    assets,
+    preview: stored.saved.preview !== undefined,
+  };
 }
 
 /** The revision the stored meta document names; null without one. */
@@ -211,34 +226,49 @@ async function readStored(session: Session, expected: number, restore: boolean):
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const texts = new Map<MapFileSuffix, string>();
   const sizes = new Map<MapFileSuffix, number>();
-  const assets = new Set<MapFileSuffix>();
   for (const suffix of record.suffixes) {
     const response = await fetchFile(mapFilePath(mapId, suffix));
     if (!response.ok) throw new Error(`The stored map lacks its file ${suffix}`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     sizes.set(suffix, bytes.byteLength);
     if (assetOfSuffix(suffix) === null) texts.set(suffix, decoder.decode(bytes));
-    else assets.add(suffix);
   }
-  const saved: SavedMap = { stored: storedMapOf(texts), assets, fingerprint: record.fingerprint };
+  const stored = storedMapOf(texts);
+  const { meta } = stored.documents;
+  const preview = storedPreview(
+    record,
+    meta === undefined ? [] : MetaDocument.parse(JSON.parse(meta)).assets,
+  );
+  const assets = new Set(
+    record.suffixes.filter((suffix) => assetOfSuffix(suffix) !== null && suffix !== preview?.suffix),
+  );
+  const saved: SavedMap = {
+    stored,
+    assets,
+    fingerprint: record.fingerprint,
+    ...(preview === null ? {} : { preview: preview.suffix }),
+  };
   if (!session.own.has(record.revision) && metaRevision(saved) !== expected)
     throw new InstalledMapChangedError();
   return { record, saved, sizes };
 }
 
-/** Writes one save of `map` over `last` through the store; null when the store already holds it. */
+/** Writes one save of `map` over `last` through the store, with `preview` in place of the stored
+ *  terrain preview unless null; null when the store already holds it. */
 async function write(
   session: Session,
   map: MapContent,
   edited: readonly DocumentRef[],
   last: Stored | null,
   order: SaveOrder,
+  preview: MapAssetFile | null,
   deps: SaveServerDeps,
 ): Promise<Stored | null> {
   const save = saveMap(map, edited, last?.saved ?? null, {
     stamp: order.stamp,
     assetFile: (id: AssetId) => order.assets.get(id),
     content: session.content,
+    ...(preview === null ? {} : { preview }),
   });
   if (save === null) return null;
   const files = savedFiles(save);

@@ -1,3 +1,4 @@
+import type { RgbaImage } from '@open-northland/formats/image';
 import {
   type CellBox,
   cellColourResolver,
@@ -30,6 +31,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
 import { minimapSizeGlyph } from './glyphs.js';
+import { createPreviewBake } from './preview-bake.js';
 
 /** The minimap's longer side at each size, design px, each at most this share of the view's width and
  *  of its height, so the map keeps its room in a 1366 x 768 window. Editor design values. */
@@ -101,6 +103,8 @@ export interface EditorMinimap {
   showStarts(starts: readonly MinimapStart[]): void;
   /** The ground or its colours changed in `box`: bake the picture again from the terrain as it stands. */
   redraw(box: CellBox): void;
+  /** The terrain as the game's lists show a map without a picture of its own, as it stands. */
+  preview(): Promise<RgbaImage>;
   dispose(): void;
 }
 
@@ -145,6 +149,9 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const viewContext = viewCanvas.getContext('2d');
   const colourOfCell = cellColourResolver(deps.cellColours, flatTileColour);
   let baker: MinimapPatchBaker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
+  const previewBake = createPreviewBake(terrain.width, terrain.height, () =>
+    minimapBakeScene(terrain, colourOfCell),
+  );
   /** Whether the bakes run on this thread, after the worker failed. */
   let inline = false;
   let size: EditorMinimapSize = deps.size;
@@ -248,8 +255,11 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   /** A whole picture in place of the ground, or the rows of one over it. */
   const paint = (picture: MinimapGroundPicture, pxW: number, pxH: number): void => {
     const { rows } = picture;
-    if (rows === undefined) ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
-    else if (ground !== null) {
+    if (rows === undefined) {
+      ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
+      // The map's preview is warmed once the minimap shows, off the thread, ahead of the first save.
+      previewBake.warm();
+    } else if (ground !== null) {
       for (const band of pictureBands({ rgba: picture.rgba, rows }, pxW)) {
         ground.data.set(band.rgba, band.start * pxW * RGBA);
       }
@@ -339,18 +349,19 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     },
     redraw(box) {
       if (disposed) return;
-      baker.patch(
-        box,
-        minimapBakeScene(terrainOfBox(terrain, box), (cell, typeId) =>
-          colourOfCell(cellOfBox(terrain, box, cell), typeId),
-        ),
+      const part = minimapBakeScene(terrainOfBox(terrain, box), (cell, typeId) =>
+        colourOfCell(cellOfBox(terrain, box, cell), typeId),
       );
+      baker.patch(box, part);
+      previewBake.patch(box, part);
       if (layout !== null) bake();
     },
+    preview: () => previewBake.picture(),
     dispose() {
       disposed = true;
       observer.disconnect();
       baker.dispose();
+      previewBake.dispose();
       root.remove();
       sizeButton.remove();
       shownButton.remove();

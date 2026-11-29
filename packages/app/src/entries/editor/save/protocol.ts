@@ -1,6 +1,7 @@
 import type { AssetId, LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/data/map-format';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
+import type { RgbaImage } from '@open-northland/formats/image';
 import type { MissingFile } from '../map-file/refusal.js';
 import type { PostedChange } from './changes.js';
 
@@ -58,6 +59,9 @@ export type SaveRequest =
       readonly copy?: CopyStamp;
       /** Set to write over the stored map in the bin, which takes it out of the bin. */
       readonly restore?: true;
+      /** The main map's terrain as the game's lists show it, its pixels transferred; absent to keep
+       *  the stored one. */
+      readonly preview?: RgbaImage;
     }
   | {
       readonly kind: 'export';
@@ -81,6 +85,8 @@ export type SaveResponse =
       readonly revision: number;
       /** The assets the store holds of it. */
       readonly assets: readonly AssetId[];
+      /** Whether the store holds a terrain preview of it. */
+      readonly preview: boolean;
     }
   | { readonly kind: 'refused'; readonly id: number; readonly failure: SaveFailure }
   /** The map as one zip, its buffer transferred. */

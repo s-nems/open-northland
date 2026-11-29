@@ -1,3 +1,10 @@
+import {
+  ASSET_MAX_BYTES,
+  MAX_PICTURE_SIDE,
+  type PictureType,
+  pictureSides,
+} from '@open-northland/data/map-format';
+
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHUNK_OVERHEAD = 12;
 const CHUNK_TYPE_OFFSET = 4;
@@ -29,4 +36,15 @@ export function wholeMapPicture(bytes: Uint8Array): boolean {
     offset = end;
   }
   return false;
+}
+
+/** Whether a stored file of picture `type` is one a menu may show: its container is of that type
+ *  (`pictureSides` reads none of another), under the format's caps on a picture's bytes and sides, a
+ *  PNG whole. A picture the meta document lists is bounded by its listing; this bounds the one an
+ *  editor map's row names unlisted, its terrain preview, before a browser decodes it. */
+export function shownMapPicture(type: PictureType, bytes: Uint8Array): boolean {
+  if (bytes.byteLength > ASSET_MAX_BYTES[type]) return false;
+  const sides = pictureSides(type, bytes);
+  if (sides === null || Math.max(sides.width, sides.height) > MAX_PICTURE_SIDE) return false;
+  return type !== 'image/png' || wholeMapPicture(bytes);
 }

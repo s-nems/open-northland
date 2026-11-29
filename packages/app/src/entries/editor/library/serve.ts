@@ -1,9 +1,23 @@
-import type { LoweringRows, MapContentNames, MapFileSuffix } from '@open-northland/data/map-format';
+import type {
+  Asset,
+  LoweringRows,
+  MapAssetFile,
+  MapContentNames,
+  MapFileSuffix,
+} from '@open-northland/data/map-format';
 import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import { mapZip } from '@open-northland/map-import/map-zip';
-import { inBin, MapStorageFullError } from '../../../content/map-source/installed.js';
+import { mapFilePath } from '../../../content/map-source/files.js';
+import {
+  type InstalledMapRecord,
+  inBin,
+  MapStorageFullError,
+} from '../../../content/map-source/installed.js';
+import { shownMapPicture } from '../../../content/map-source/picture.js';
+import type { ContentFetch } from '../../../content/url.js';
 import { loadMapDocuments, type MapLoad } from '../save/documents.js';
+import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
 import { ImportRefused, importConvertedMap, importMapZip, storedMapZip } from './map-file.js';
@@ -127,10 +141,12 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
   const loaded = await loadMapDocuments(order.mapId, session.names, store.fetchFor(record));
   if (loaded.map === null) throw new CopyRefused({ kind: 'unreadable' });
   const model = openMapModel(copyAsEditorMap(loaded.map, order.copy), loaded.assets);
+  const preview = await previewOf(record, loaded.map.meta.assets, store.fetchFor(record));
   const save = saveMap(model, [], null, {
     stamp: order.copy.made,
     assetFile: (id) => loaded.assets.get(id),
     content: session.content,
+    ...(preview === null ? {} : { preview }),
   });
   if (save === null) throw new Error('a new map wrote no document');
   const files = savedFiles(save);
@@ -149,6 +165,21 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
       : error;
   }
   return copied.mapId;
+}
+
+/** The stored terrain preview of `record`'s map, which a copy of the same terrain keeps; null without
+ *  one or for a file no menu may show. */
+async function previewOf(
+  record: InstalledMapRecord,
+  listed: readonly Asset[],
+  fetchFile: ContentFetch,
+): Promise<MapAssetFile | null> {
+  const preview = storedPreview(record, listed);
+  if (preview === null) return null;
+  const response = await fetchFile(mapFilePath(record.mapId, preview.suffix));
+  if (!response.ok) return null;
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return shownMapPicture(preview.type, bytes) ? { type: preview.type, bytes } : null;
 }
 
 function failureOf(error: unknown): CopyFailure {

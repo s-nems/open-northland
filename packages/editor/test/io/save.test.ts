@@ -176,4 +176,29 @@ describe('saving a map', () => {
     const last: SavedMap = first.saved;
     expect(saveMap(model, model.edited(since), last, DEPS)).toBeNull();
   });
+  it("keeps a terrain preview the meta document does not list, named as the map's picture until the author gives one", () => {
+    const { model, first } = storedFixture();
+    const bytes = new Uint8Array([...PNG, 4]);
+    const suffix = `.asset-${assetIdOf(bytes)}.png` as MapFileSuffix;
+    const preview = { type: 'image/png' as const, bytes };
+    const baked = saved(saveMap(model, [], first.saved, { ...DEPS, preview }));
+    expect([...baked.assets]).toEqual([[suffix, bytes]]);
+    expect(baked.documents.size).toBe(0);
+    expect(baked.suffixes).toContain(suffix);
+    expect(baked.saved).toMatchObject({ preview: suffix, assets: new Set() });
+    expect(baked.index.picture).toBe(assetIdOf(bytes));
+    // The same preview again, or none brought, writes nothing.
+    expect(saveMap(model, [], baked.saved, { ...DEPS, preview })).toBeNull();
+    expect(saveMap(model, [], baked.saved, DEPS)).toBeNull();
+
+    const own = pictureOf(model);
+    const since = model.generation;
+    model.setMeta({ ...model.meta, assets: [own], picture: own.id }, ['texts']);
+    const pictured = saved(
+      saveMap(model, model.edited(since), baked.saved, { ...DEPS, assetFile: model.assetFiles.get, preview }),
+    );
+    expect(pictured.suffixes).not.toContain(suffix);
+    expect(pictured.saved.preview).toBeUndefined();
+    expect(pictured.index.picture).toBe(own.id);
+  });
 });

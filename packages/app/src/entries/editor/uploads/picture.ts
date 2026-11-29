@@ -6,14 +6,14 @@ const PNG = 'image/png';
 const WEBP = 'image/webp';
 /** The quality a picture is written at as lossy WebP, from 0 to 1: an editor design value for
  *  photographs, which writes a 1024 px photograph in a fifteenth of its PNG. */
-const PHOTOGRAPH_WEBP_QUALITY = 0.8;
+export const PHOTOGRAPH_WEBP_QUALITY = 0.8;
 /** At the highest quality Chromium writes lossless WebP, which keeps small pixel art exact; another
  *  engine may write its largest lossy file, which the fit weighs as lossy. */
 const LOSSLESS_WEBP_QUALITY = 1;
 
 /** The bytes of a canvas written as `type`, with the type the browser actually wrote: one that
  *  cannot write a type writes PNG instead, as Safari does for WebP. */
-async function written(canvas: OffscreenCanvas, type: string, quality?: number) {
+export async function canvasFile(canvas: OffscreenCanvas, type: string, quality?: number) {
   const blob = await canvas.convertToBlob(quality === undefined ? { type } : { type, quality });
   return { type: blob.type, bytes: new Uint8Array(await blob.arrayBuffer()) };
 }
@@ -25,7 +25,7 @@ async function webpOf(
   sides: PictureSides,
   quality: number,
 ): Promise<PictureEncoding[]> {
-  const { type, bytes } = await written(canvas, WEBP, quality);
+  const { type, bytes } = await canvasFile(canvas, WEBP, quality);
   const read = type === WEBP ? webpPicture(bytes) : null;
   if (read === null || read.width !== sides.width || read.height !== sides.height) return [];
   return [{ type: WEBP, bytes, lossy: !read.lossless }];
@@ -69,7 +69,7 @@ export async function browserPicture(bytes: Uint8Array<ArrayBuffer>): Promise<De
       if (context === null) throw new Error('upload: no 2d context to write a picture');
       context.imageSmoothingQuality = 'high';
       context.drawImage(bitmap, 0, 0, sides.width, sides.height);
-      const png = { type: PNG, bytes: (await written(canvas, PNG)).bytes, lossy: false } as const;
+      const png = { type: PNG, bytes: (await canvasFile(canvas, PNG)).bytes, lossy: false } as const;
       if (!webp) return [png];
       const photograph = await webpOf(canvas, sides, PHOTOGRAPH_WEBP_QUALITY);
       const best = await webpOf(canvas, sides, LOSSLESS_WEBP_QUALITY);

@@ -20,6 +20,7 @@ import {
   TINY_FINGERPRINT,
   TINY_MAP,
 } from '../../support/catalog-maps.js';
+import { PNG } from '../../support/map-envelope.js';
 
 const IR = 9;
 const shipped: MapsIndexEntry[] = [
@@ -33,6 +34,21 @@ const shipped: MapsIndexEntry[] = [
   { id: 'cn-clash', fingerprint: TINY_FINGERPRINT, minimap: false },
 ];
 const page: typeof fetch = async () => new Response(null, { status: 404 });
+const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+/** A little-endian u32 under 256. */
+const small32 = (value: number) => [value, 0, 0, 0];
+const VP8L_SIGNATURE = 0x2f;
+/** A 1 x 1 lossless WebP (RFC 9649): the RIFF form of 20 bytes, then a `VP8L` chunk of 8 bytes, its
+ *  signature, the sides minus one and three bytes of data. */
+const WEBP = new Uint8Array([
+  ...ascii('RIFF'),
+  ...small32(20),
+  ...ascii('WEBPVP8L'),
+  ...small32(8),
+  VP8L_SIGNATURE,
+  ...small32(0),
+  ...[0, 0, 0],
+]);
 
 function record(
   mapId: string,
@@ -114,13 +130,14 @@ async function storeWith(records: readonly InstalledMapRecord[]): Promise<Instal
 }
 
 describe('the map source layer', () => {
-  it("shows an installed map's own picture whether the store holds it as PNG or WebP", async () => {
+  it("shows an installed map's own picture whether the store holds it as PNG or WebP, and no broken one", async () => {
     const { storage } = memoryInstalledStorage();
     const store = createInstalledMapStore(storage, { budget: null });
     const json = new TextEncoder().encode(JSON.stringify(TINY_MAP));
-    for (const [mapId, extension] of [
-      ['cn-png', '.png'],
-      ['cn-webp', '.webp'],
+    for (const [mapId, extension, bytes] of [
+      ['cn-png', '.png', PNG],
+      ['cn-webp', '.webp', WEBP],
+      ['cn-broken', '.png', new Uint8Array([1])],
     ] as const) {
       const picture = `.asset-${MENU_PICTURE}${extension}` as const;
       const item = {
@@ -129,7 +146,7 @@ describe('the map source layer', () => {
       };
       const files = new Map([
         ['.json', json],
-        [picture, new Uint8Array([1])],
+        [picture, bytes],
       ] as const);
       await store.install(mapId, [{ record: { ...item, suffixes: [...item.suffixes] }, files }]);
     }
@@ -142,9 +159,11 @@ describe('the map source layer', () => {
       source.entry.id,
       source.pictureUrl?.startsWith('blob:'),
     ]);
+    // A file that is not the picture its name says shows none.
     expect(shown).toEqual([
       ['cn-png', true],
       ['cn-webp', true],
+      ['cn-broken', undefined],
     ]);
   });
 

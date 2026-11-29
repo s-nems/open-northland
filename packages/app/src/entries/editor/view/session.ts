@@ -12,6 +12,7 @@ import {
   mapChecks,
 } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
+import type { RgbaImage } from '@open-northland/formats/image';
 import { holdEditorPlace } from '../../../update/watcher.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
@@ -36,6 +37,9 @@ export interface SessionView {
   idle(): Promise<void>;
   drawn(): Promise<void>;
   unitsAt(hx: number, hy: number): UnitsDrawnAt;
+  /** The main map's terrain as the game's lists show a map without a picture of its own, once what
+   *  the view was told is drawn; null for a view of a sub-map. */
+  preview(): Promise<RgbaImage | null>;
 }
 
 /**
@@ -114,6 +118,7 @@ export function openEditorSession(
     history,
     copyTitle: copyTitleOf,
     keptMarks: (intended) => (problems === null ? intended : [...problems.keptMarks(intended)]),
+    preview: async () => (await view?.preview()) ?? null,
   });
   // A copy or a new map takes its own address once the library holds it, so a reload opens it.
   let addressed = stored;

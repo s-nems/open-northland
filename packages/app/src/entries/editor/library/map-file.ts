@@ -27,6 +27,7 @@ import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
 import { loadMapDocuments } from '../save/documents.js';
+import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
 import type { ImportedMap, ImportFailure, LibraryRequest } from './protocol.js';
@@ -39,9 +40,10 @@ export class ImportRefused extends Error {
 }
 
 /**
- * The zip of `record`'s map, every file its record lists as the store serves it; or, for a map that
- * lists a picture or recording its store lacks, that file, named by where the map uses it as its
- * documents read against `names`: the import refuses a map without it.
+ * The zip of `record`'s map, every file its record lists as the store serves it but the terrain
+ * preview, no file of the map format, which the editor bakes again at a save; or, for a map that lists
+ * a picture or recording its store lacks, that file, named by where the map uses it as its documents
+ * read against `names`: the import refuses a map without it.
  */
 export async function storedMapZip(
   store: InstalledMapStore,
@@ -58,6 +60,8 @@ export async function storedMapZip(
   const meta = files.get(MAP_DOCUMENT_SUFFIXES.meta);
   if (meta === undefined) throw new Error('The stored map has no meta document');
   const { assets } = MetaDocument.parse(JSON.parse(new TextDecoder().decode(meta)));
+  const preview = storedPreview(record, assets);
+  if (preview !== null) files.delete(preview.suffix);
   const lacking = assets.find((asset) => !record.suffixes.some((suffix) => suffix === assetSuffix(asset)));
   if (lacking === undefined) return mapZip(record.mapId, files);
   const loaded = await loadMapDocuments(record.mapId, names, fetchFile);

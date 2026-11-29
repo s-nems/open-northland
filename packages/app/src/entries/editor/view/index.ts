@@ -556,6 +556,11 @@ function mountMapView(
       entities: unitEntitiesAt(world.shown().snapshot, hx, hy),
       held: units.heldAt(hx, hy),
     }),
+    preview: async () => {
+      if (subMap !== null) return null;
+      await bridge.drawn();
+      return shell.preview();
+    },
   });
   // The view as it stood when a terrain was put in place, before the step's own moves of the camera,
   // and the step an undo was taking back then (null for another step), which tells a failed build

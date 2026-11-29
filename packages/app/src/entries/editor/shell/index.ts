@@ -13,6 +13,7 @@ import {
 import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, NO_TINT, roughnessExceptionAt } from '@open-northland/editor/terrain';
+import type { RgbaImage } from '@open-northland/formats/image';
 import type {
   Camera,
   CellBox,
@@ -325,6 +326,8 @@ export interface EditorShell {
   play(): void;
   /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
   showFix(): void;
+  /** The shown terrain as the game's lists show a map without a picture of its own. */
+  preview(): Promise<RgbaImage>;
   dispose(): void;
 }
 
@@ -1708,6 +1711,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       if (layers.groundSettled(box)) viewBar.heightsMoved();
       minimap.redraw(box);
     },
+    preview: () => minimap.preview(),
     worldStale: () => status.setWorldStale(true),
     worldShown() {
       status.setWorldStale(false);

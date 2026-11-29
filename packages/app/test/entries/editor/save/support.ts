@@ -22,7 +22,12 @@ import {
   type MapSaverDeps,
   type SaveLink,
 } from '../../../../src/entries/editor/save/saver.js';
-import { type SavePort, type SaveStore, serveSaves } from '../../../../src/entries/editor/save/serve.js';
+import {
+  type SavePort,
+  type SaveServerDeps,
+  type SaveStore,
+  serveSaves,
+} from '../../../../src/entries/editor/save/serve.js';
 
 export const COPY_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 export const MADE = { release: '0.9.1', at: '2026-11-25T16:00:00Z' };
@@ -78,6 +83,7 @@ export const storeRevision = (): string => `00000000-0000-4000-8000-${String(++r
  *  once it hangs or died it takes no request, and once muted its answers never arrive. */
 export function directLink(
   open: () => SaveStore,
+  encodePreview?: SaveServerDeps['encodePreview'],
 ): SaveLink & { hang(): void; mute(): void; die(reason: string): void } {
   let receive: (response: SaveResponse) => void = () => undefined;
   let failed: (error: Error) => void = () => undefined;
@@ -90,7 +96,7 @@ export function directLink(
       }),
     onmessage: null,
   };
-  serveSaves(port, { open, now: () => ++clock });
+  serveSaves(port, { open, now: () => ++clock, ...(encodePreview === undefined ? {} : { encodePreview }) });
   return {
     post(request, transfer = []) {
       if (!dead) port.onmessage?.({ data: structuredClone(request, { transfer }) });
@@ -123,7 +129,8 @@ export function saverOf(
     history,
     copyTitle = async () => null,
     keptMarks,
-  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks'>> & {
+    preview,
+  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks' | 'preview'>> & {
     readonly history?: History;
   } = {},
 ): MapSaver {
@@ -139,6 +146,7 @@ export function saverOf(
     copyTitle,
     ...(history === undefined ? {} : { history }),
     ...(keptMarks === undefined ? {} : { keptMarks }),
+    ...(preview === undefined ? {} : { preview }),
   });
 }
 
