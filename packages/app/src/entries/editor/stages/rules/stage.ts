@@ -413,6 +413,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     index,
     goods: deps.choices.tributeGoods,
     clothing: deps.clothing,
+    frame: deps.frame,
     commit,
     commitText,
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),

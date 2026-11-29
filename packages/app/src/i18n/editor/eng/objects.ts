@@ -620,6 +620,7 @@ export const objects = {
     map: 'Clothing from the map',
     mapTip: "Clothing the map puts together from several of the game's. It stays until you choose another.",
     other: 'Clothing {number}',
+    ofPeople: '{name}, {people}',
     families: { team: 'Player colours', characters: 'Characters', other: 'Other clothing' },
     tips: {
       team: 'Colours: {name}. The game dresses them in these colours, whoever owns them.',

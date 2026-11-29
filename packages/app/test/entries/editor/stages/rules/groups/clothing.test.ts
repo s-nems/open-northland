@@ -24,6 +24,7 @@ async function opened(palettes?: readonly string[]) {
   };
   const edits: ScriptEdit[] = [];
   const clothing = createGroupClothing({
+    frame: () => document.body,
     words: words.objects.clothing,
     clothing: stubClothing([BJARNI]),
     script: () => script,
@@ -38,25 +39,39 @@ async function opened(palettes?: readonly string[]) {
     if (found === undefined) throw new Error('the fixture holds group g1');
     return found;
   };
+  document.body.append(clothing.element);
   clothing.show(group());
-  const chips = () => [...clothing.element.querySelectorAll<HTMLButtonElement>('[role=radio]')];
+  const pick = (): HTMLButtonElement => {
+    const found = clothing.element.querySelector<HTMLButtonElement>('.editor-clothingpick');
+    if (found === null) throw new Error('the section holds its pick');
+    return found;
+  };
+  /** The choice's tiles, the choice opened first. */
+  const chips = () => {
+    if (clothing.popover() === null) pick().click();
+    return [...clothing.element.querySelectorAll<HTMLButtonElement>('[role=radio]')];
+  };
   const pressed = () =>
     chips()
       .find((chip) => chip.getAttribute('aria-checked') === 'true')
       ?.getAttribute('aria-label');
-  return { words, clothing, group, chips, pressed, edits };
+  return { words, clothing, group, pick, chips, pressed, edits };
 }
 
 describe("a people group's clothing", () => {
   it('presses the look the game picks for a group that wears none, and dresses it in a chosen look', async () => {
-    const { words, clothing, group, chips, pressed, edits } = await opened();
+    const { words, clothing, group, pick, chips, pressed, edits } = await opened();
+    // The stub names the game's own look 'game'.
+    expect(pick().getAttribute('aria-label')).toBe(`${words.objects.clothing.title}: game`);
     expect(pressed()).toBe(words.objects.clothing.game);
     chips()
       .find((chip) => chip.getAttribute('aria-label') === 'Bjarni')
       ?.click();
+    expect(clothing.popover()).toBeNull();
     expect(edits).toHaveLength(1);
     expect(group()).toMatchObject({ palettes: ['hero_bjarni'] });
     clothing.show(group());
+    expect(pick().getAttribute('aria-label')).toContain('Bjarni');
     expect(pressed()).toBe('Bjarni');
   });
 

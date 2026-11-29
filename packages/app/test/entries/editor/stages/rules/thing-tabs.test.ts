@@ -49,6 +49,7 @@ async function thingTabs() {
     index,
     goods: [],
     clothing: stubClothing(),
+    frame: () => document.body,
     commit: (edit) => commitScriptEdit(model, history, edit),
     commitText: () => {},
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),

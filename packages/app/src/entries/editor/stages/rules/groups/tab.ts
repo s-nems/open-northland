@@ -55,6 +55,8 @@ export interface GroupsTabDeps {
   readonly marks: RuleMarks;
   /** The looks a people group may wear. */
   readonly clothing: Clothing;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
   /** The tab shows `group` with its placed `members`, chosen `anew` when another one than before; null
    *  for none. */
   readonly shown: (group: Group | null, members: readonly Unit[], anew: boolean) => void;
@@ -139,6 +141,14 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     const detail = element('div', 'editor-thing-detail');
     const intro = noteCard(own.intro.title, own.intro.text);
     const picks = { words: slots, map: deps.map, marks: deps.marks };
+    const clothing = createGroupClothing({
+      frame: deps.frame,
+      words: words.objects.clothing,
+      clothing: deps.clothing,
+      script,
+      members: membersOf,
+      commit: deps.commit,
+    });
     const form = createGroupForm({
       words: words.rules,
       shell: words.shell,
@@ -158,13 +168,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       picks,
       members: membersOf,
       name: nameOf,
-      clothing: createGroupClothing({
-        words: words.objects.clothing,
-        clothing: deps.clothing,
-        script,
-        members: membersOf,
-        commit: deps.commit,
-      }),
+      clothing,
     });
     detail.append(intro, form.element);
 
@@ -251,6 +255,8 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       },
       documents: () => [scope.strings, scope.briefing],
       shown: (group, anew) => deps.shown(group, group === null ? NO_MEMBERS : membersOf(group), anew),
+      // Esc closes the clothing's choice before anything else of the tab.
+      dialog: () => clothing.popover(),
     };
   });
 }

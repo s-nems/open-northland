@@ -622,6 +622,7 @@ export const objects = {
     map: 'Strój z mapy',
     mapTip: 'Strój złożony w mapie z kilku strojów gry. Zostaje, dopóki nie wybierzesz innego.',
     other: 'Strój {number}',
+    ofPeople: '{name}, {people}',
     families: { team: 'Barwy gracza', characters: 'Postacie', other: 'Inne stroje' },
     tips: {
       team: 'Barwy: {name}. Gra ubiera ich w te barwy, czyjekolwiek są.',

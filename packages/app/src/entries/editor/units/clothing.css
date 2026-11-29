@@ -1,58 +1,104 @@
-/* The looks a people group may wear: a caption per family, its chips of pictures in a wrapping row. */
+/* The choice of looks: a row per family, its caption before its tiles, ten to a row, so ten team colours
+   take one and the choice stays short enough to open above or below its pick. */
+.on-hud .editor-clothingpick__panel {
+  padding: 8px 10px 10px;
+  overflow-y: auto;
+}
 .on-hud .editor-clothing {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 84px auto;
+  align-items: center;
+  gap: 6px 8px;
 }
 .on-hud .editor-clothing__caption {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
 }
-.on-hud .editor-clothing__chips {
-  display: flex;
-  flex-wrap: wrap;
+.on-hud .editor-clothing__tiles {
+  display: grid;
+  grid-template-columns: repeat(10, 64px);
   gap: 4px;
 }
-.on-hud.editor .editor-clothing__chip {
-  position: relative;
+/* A tile: the figure large, under it its name or its team colour with the seats that wear it. */
+.on-hud.editor .editor-clothing__tile {
   display: grid;
-  place-items: center;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 2px;
+  grid-template-rows: 52px auto;
+  justify-items: center;
+  gap: 2px;
+  width: 64px;
+  min-height: 64px;
+  padding: 3px 2px;
 }
-/* A look's picture, on its chip and beside its name. */
-.on-hud.editor :is(.editor-clothing__chip, .editor-clothing__worn) img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-}
-.on-hud.editor .editor-clothing__chip[aria-checked="true"] {
+.on-hud.editor .editor-clothing__tile[aria-checked="true"] {
   outline: 2px solid var(--bronze-hi);
   outline-offset: 1px;
   background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
 }
-/* A look worn: its picture and its name on one line. */
+/* The game's own look and the map's mix take two columns, their words being longer. */
+.on-hud.editor .editor-clothing__tile--wide {
+  grid-column: span 2;
+  width: auto;
+}
+.on-hud .editor-clothing__name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.on-hud .editor-clothing__swatch {
+  width: 100%;
+  min-height: 14px;
+  border: 1px solid #000a;
+  border-radius: 2px;
+  font: 700 11px / 12px var(--font-body);
+  text-align: center;
+}
+/* The pick: the look worn on a field-like button, the chevron saying it opens the choice. */
+.on-hud .editor-clothingpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-height: var(--editor-min-target);
+  padding: 2px 10px 2px 2px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#1b2823, #22322c);
+  color: var(--text-hi);
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .editor-clothingpick:hover {
+  border-color: var(--bronze);
+}
+.on-hud .editor-clothingpick::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px;
+  border: solid var(--bronze);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.on-hud .editor-clothingpick[aria-expanded="true"]::after {
+  margin-block: 3px 0;
+  rotate: 225deg;
+}
+/* A look worn, beside its name. */
 .on-hud .editor-clothing__worn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--text-hi);
 }
-/* The game's own look and the map's own mix say their name beside the picture. */
-.on-hud.editor .editor-clothing__chip--named {
-  grid-auto-flow: column;
-  gap: 6px;
-  padding: 2px 10px 2px 2px;
-}
-/* A team look's colour in the chip's corner, as the colour reads small on the figure. */
-.on-hud .editor-clothing__swatch {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 10px;
-  height: 10px;
-  border: 1px solid #000a;
-  border-radius: 50%;
+.on-hud.editor :is(.editor-clothing__tile, .editor-clothingpick, .editor-clothing__worn) img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
 }

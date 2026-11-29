@@ -64,6 +64,48 @@ type ServedLayer = PictureLayer & { readonly palette?: string };
 /** A picture's layers, or how to find them once the sheets they may come from are known. */
 type PictureLayers = readonly ServedLayer[] | (() => Promise<readonly ServedLayer[] | null>);
 
+/** The one canvas a crisp picture's figure is drawn on at its own size before it is cut, reused so no
+ *  canvas piles up per picture. */
+let cropScratch: CanvasRenderingContext2D | null = null;
+/** An alpha this low or lower is no pixel of the figure. */
+const CLEAR_ALPHA = 0;
+const CHANNELS = 4;
+const ALPHA = 3;
+
+/** The figure `draw` lays at its own size within `box`, as the part of the scratch canvas it covers;
+ *  null where it covers none or no canvas can be read. */
+function croppedFigure(
+  box: { readonly width: number; readonly height: number },
+  draw: (ctx: CanvasRenderingContext2D) => void,
+): {
+  readonly canvas: HTMLCanvasElement;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+} | null {
+  cropScratch ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const ctx = cropScratch;
+  if (ctx === null || box.width <= 0 || box.height <= 0) return null;
+  ctx.canvas.width = box.width;
+  ctx.canvas.height = box.height;
+  ctx.imageSmoothingEnabled = false;
+  draw(ctx);
+  const { data } = ctx.getImageData(0, 0, box.width, box.height);
+  let [left, top, right, bottom] = [box.width, box.height, -1, -1];
+  for (let y = 0; y < box.height; y++) {
+    for (let x = 0; x < box.width; x++) {
+      if ((data[(y * box.width + x) * CHANNELS + ALPHA] ?? 0) <= CLEAR_ALPHA) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  if (right < left) return null;
+  return { canvas: ctx.canvas, x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+}
+
 /** Stills composed from the served sheets, kept as small images: a page is coloured once for its first
  *  picture and closed soon after the last, so an open tab holds pictures, not pages. */
 function createServedPictures() {
@@ -77,6 +119,7 @@ function createServedPictures() {
     layersOf: PictureLayers,
     size: number,
     maxScale: number | undefined,
+    crisp: boolean,
   ): Promise<StaticPicture | null> => {
     const layers = typeof layersOf === 'function' ? await layersOf() : layersOf;
     if (layers === null) return null;
@@ -100,11 +143,7 @@ function createServedPictures() {
     try {
       const distinct = new Map(layers.map((layer) => [sheetKey(layer), layer]));
       const sheets = new Map(await Promise.all([...distinct.values()].map(sheetOf)));
-      const fit = thumbFit(placed, size, maxScale);
-      const scale = fit.dw / placed.width;
-      return pictures.picture(key, size, size, (ctx) => {
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
+      const drawAt = (ctx: CanvasRenderingContext2D, dx: number, dy: number, scale: number): void => {
         for (const { layer, rect, left, top } of placed.frames) {
           const sheet = sheets.get(sheetKey(layer));
           if (sheet === undefined || sheet === null) continue;
@@ -114,12 +153,32 @@ function createServedPictures() {
             rect.y,
             rect.width,
             rect.height,
-            fit.dx + left * scale,
-            fit.dy + top * scale,
+            dx + left * scale,
+            dy + top * scale,
             rect.width * scale,
             rect.height * scale,
           );
         }
+      };
+      const cut = crisp ? croppedFigure(placed, (ctx) => drawAt(ctx, 0, 0, 1)) : null;
+      // A crisp picture is cut to the pixels it covers and grows to fill the box, pixel for pixel without
+      // smoothing; one larger than the box is drawn smooth.
+      const grown = cut === null ? 0 : Math.min(size / cut.width, size / cut.height);
+      if (cut !== null && grown >= 1) {
+        const width = Math.round(cut.width * grown);
+        const height = Math.round(cut.height * grown);
+        const dx = Math.floor((size - width) / 2);
+        const dy = Math.floor((size - height) / 2);
+        return pictures.picture(key, size, size, (ctx) => {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(cut.canvas, cut.x, cut.y, cut.width, cut.height, dx, dy, width, height);
+        });
+      }
+      const fit = thumbFit(placed, size, maxScale);
+      return pictures.picture(key, size, size, (ctx) => {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        drawAt(ctx, fit.dx, fit.dy, fit.dw / placed.width);
       });
     } finally {
       for (const page of held) pages.release(page);
@@ -132,13 +191,14 @@ function createServedPictures() {
     layers: PictureLayers,
     boxPx: number,
     maxScale?: number,
+    crisp = false,
   ): void => {
     const size = boxPx * THUMB_BACKING_SCALE;
     const drawnKey = `${key}:${size}`;
     latest.set(image, drawnKey);
     let pending = drawing.get(drawnKey);
     if (pending === undefined) {
-      pending = compose(drawnKey, layers, size, maxScale);
+      pending = compose(drawnKey, layers, size, maxScale, crisp);
       drawing.set(drawnKey, pending);
     }
     pending
@@ -190,7 +250,8 @@ export interface PersonLook {
 /** Stills of the units a seat owns besides its buildings, from the served sheets as the map draws them. */
 export interface UnitPictures {
   /** A person of job `jobType` standing as people `tribe` draws it, facing the reader, its palette
-   *  composed as the map composes it in a neutral team colour, or in `look`'s. */
+   *  composed as the map composes it in a neutral team colour; dressed in `look`, in its colours and as
+   *  large as the box takes, by whole pixels. */
   person(image: HTMLImageElement, jobType: number, tribe: number, boxPx: number, look?: PersonLook): boolean;
   /** A vehicle of `vehicleType` standing as people `tribe` draws it, else as another people does. */
   vehicle(image: HTMLImageElement, vehicleType: number, tribe: number, boxPx: number): boolean;
@@ -219,7 +280,10 @@ export function createUnitPictures(ir: ContentIr): UnitPictures {
       const layers = async () =>
         (await filmStill(worn, book))?.map((layer) => ({ ...layer, x: 0, y: 0 })) ?? null;
       const dressed = look === undefined ? '' : `:${look.player ?? ''}:${look.recipes.join('+')}`;
-      paint(image, `person:${jobType}:${tribe}${dressed}`, layers, boxPx, THUMB_BACKING_SCALE);
+      // A dressed person fills his box, so the colours of his clothing read; a plain one keeps the game's
+      // scale.
+      if (look === undefined) paint(image, `person:${jobType}:${tribe}`, layers, boxPx, THUMB_BACKING_SCALE);
+      else paint(image, `person:${jobType}:${tribe}${dressed}`, layers, boxPx, undefined, true);
       return true;
     },
     vehicle(image, vehicleType, tribe, boxPx) {

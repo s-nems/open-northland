@@ -7,6 +7,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../shell/grid.js';
+import { createPopover, type Popover } from '../shell/popover.js';
 import { seatChipOf } from '../shell/seat-ink.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
 import './clothing.css';
@@ -93,13 +94,30 @@ export function createClothing(
   const characterName = (tribe: string, job: string): string | undefined =>
     choices.heroesOf(tribe).find((hero) => hero.slug === job)?.name ??
     choices.monsters.find((monster) => monster.tribe === tribe && monster.job === job)?.name;
-  const characters = new Map<string, ClothingLook>();
+  const found = new Map<string, { readonly name: string; readonly tribe: string }>();
   for (const look of content.jobGraphics) {
     const [recipe, ...more] = look.randomPalettes;
-    if (recipe === undefined || more.length > 0 || !recipes.has(recipe) || characters.has(recipe)) continue;
-    const name = characterName(tribeSlugs.get(look.tribe) ?? '', jobSlugs.get(look.job) ?? '');
-    if (name !== undefined) characters.set(recipe, { family: 'characters', recipes: [recipe], name });
+    if (recipe === undefined || more.length > 0 || !recipes.has(recipe) || found.has(recipe)) continue;
+    const tribe = tribeSlugs.get(look.tribe) ?? '';
+    const name = characterName(tribe, jobSlugs.get(look.job) ?? '');
+    if (name !== undefined) found.set(recipe, { name, tribe });
   }
+  // Two peoples may give one trade's name to two looks: each then says whose people it is.
+  const named = new Map<string, number>();
+  for (const { name } of found.values()) named.set(name, (named.get(name) ?? 0) + 1);
+  const characters = new Map<string, ClothingLook>(
+    [...found].map(([recipe, { name, tribe }]) => [
+      recipe,
+      {
+        family: 'characters',
+        recipes: [recipe],
+        name:
+          (named.get(name) ?? 0) > 1
+            ? formatMessage(words.ofPeople, { name, people: choices.name('tribe', tribe) ?? tribe })
+            : name,
+      },
+    ]),
+  );
   const others = OTHER_LOOKS.filter((recipe) => recipes.has(recipe) && !characters.has(recipe)).map(
     (recipe, at) => ({
       family: 'other' as const,
@@ -139,122 +157,174 @@ export function createClothing(
   };
 }
 
-/** The side of a look's picture on its chip, in design px. An editor design value. */
-const CHIP_ART_PX = 40;
+/** The side of a look's picture on its tile and on the pick, in design px. An editor design value. */
+const TILE_ART_PX = 52;
 
-/** One chip of the looks: what it lays and its words, written beside its picture where `named`. */
-interface Chip {
+/** One tile of the looks: what it lays, its words, the name it shows under its picture, if any, and a
+ *  team look's colour with the seats that wear it. */
+interface Tile {
   readonly recipes: readonly string[];
   readonly label: string;
   readonly tip: string;
-  readonly named?: boolean;
+  readonly caption?: string;
   readonly colour?: ColourName | undefined;
+  readonly seats?: readonly number[];
+  /** Laid over two columns, for its longer words. */
+  readonly wide?: boolean;
 }
 
-/** The chips of the looks, one radio group the arrows walk. */
-export interface ClothingChips {
-  readonly element: HTMLElement;
-  /** Show the looks on `figure`, `worn` pressed; a mix no chip offers shows as a chip of its own. */
-  show(figure: ClothingFigure, worn: readonly string[]): void;
+/** Whether `recipes` lay exactly `worn`. */
+const wears = (recipes: readonly string[], worn: readonly string[]): boolean =>
+  recipes.length === worn.length && recipes.every((name, at) => name === worn[at]);
+
+/** A picture of `figure` dressed in `worn`; null where the content draws no such person. */
+function lookImage(
+  clothing: Clothing,
+  figure: ClothingFigure,
+  worn: readonly string[],
+): HTMLImageElement | null {
+  const image = element('img', '');
+  image.alt = '';
+  return clothing.paint(image, figure, worn, TILE_ART_PX) ? image : null;
+}
+
+/** A people group's clothing as a pick that opens the whole choice. */
+export interface ClothingPick {
+  /** The button that shows the look worn and opens the choice. */
+  readonly element: HTMLButtonElement;
+  /** Show `worn` on `figure`; the team looks mark the seats of `script` that wear their colour. */
+  show(figure: ClothingFigure, worn: readonly string[], script: ScriptDocument): void;
+  /** The choice's popover while it is open. */
+  popover(): Popover | null;
+  dispose(): void;
 }
 
 /**
- * The looks as chips of pictures under their families' captions: „Jak wybierze gra” first, then the team
- * colours, the characters and the other looks, each a picture of `figure` dressed in it with its name in
- * the tooltip, and a chip „Strój z mapy” for a mix of the map's own while it wears one. A pick calls
- * `pick` with the recipes; the controls take the keys `key.<index>`.
+ * A button with the look worn, drawn large, and its name, that opens the choice in a popover: „Jak
+ * wybierze gra” and a tile „Strój z mapy” for a mix of the map's own while it wears one, then the team
+ * colours, each with its colour and the number of the seat that wears it, the characters by name and
+ * the other looks; every tile a picture of `figure` dressed in it. A pick closes the choice, hands the
+ * keyboard back to the button and calls `pick` with the recipes; the tiles take the keys `key.<index>`.
  */
-export function createClothingChips(
+export function createClothingPick(
+  frame: () => HTMLElement,
   clothing: Clothing,
   words: EditorMessages['objects']['clothing'],
   key: string,
   pick: (recipes: readonly string[]) => void,
-): ClothingChips {
-  const root = element('div', 'editor-clothing');
-  root.setAttribute('role', 'radiogroup');
-  root.setAttribute('aria-label', words.title);
+): ClothingPick {
+  const root = button('editor-clothingpick');
+  root.setAttribute(KEY_ATTRIBUTE, key);
+  const choice = element('div', 'editor-clothing');
+  choice.setAttribute('role', 'radiogroup');
+  choice.setAttribute('aria-label', words.title);
   let lines: HTMLButtonElement[][] = [];
-  const roving = rovingGrid(root, (): GridLines => lines);
-  const chipOf = (chip: Chip, figure: ClothingFigure, worn: readonly string[], at: number) => {
-    const control = button('on-button editor-clothing__chip');
+  const roving = rovingGrid(choice, (): GridLines => lines);
+  let popover: Popover | null = null;
+  const tileOf = (tile: Tile, figure: ClothingFigure, worn: readonly string[], at: number) => {
+    const control = button(
+      `on-button editor-clothing__tile${tile.wide === true ? ' editor-clothing__tile--wide' : ''}`,
+    );
     control.setAttribute('role', 'radio');
-    control.setAttribute('aria-label', chip.label);
+    control.setAttribute('aria-label', tile.label);
     control.setAttribute(KEY_ATTRIBUTE, `${key}.${at}`);
-    const checked = chip.recipes.length === worn.length && chip.recipes.every((name, i) => name === worn[i]);
-    control.setAttribute('aria-checked', String(checked));
-    setTip(control, chip.tip);
-    const image = element('img', '');
-    image.alt = '';
-    const drawn = clothing.paint(image, figure, chip.recipes, CHIP_ART_PX);
-    if (drawn) control.append(image);
-    if (chip.colour !== undefined) {
+    control.setAttribute('aria-checked', String(wears(tile.recipes, worn)));
+    setTip(control, tile.tip);
+    const image = lookImage(clothing, figure, tile.recipes);
+    if (image !== null) control.append(image);
+    if (tile.colour !== undefined) {
       const swatch = element('span', 'editor-clothing__swatch');
-      swatch.style.background = seatChipOf(chip.colour).fill;
+      const { fill, ink } = seatChipOf(tile.colour);
+      swatch.style.background = fill;
+      swatch.style.color = ink;
+      write(swatch, (tile.seats ?? []).join(' '));
       control.append(swatch);
+    } else if (tile.caption !== undefined || image === null) {
+      const name = element('span', 'editor-clothing__name');
+      write(name, tile.caption ?? tile.label);
+      control.append(name);
     }
-    if (!drawn || chip.named === true) {
-      const label = element('span', '');
-      write(label, chip.label);
-      control.append(label);
-      control.classList.add('editor-clothing__chip--named');
-    }
-    control.addEventListener('click', () => pick(chip.recipes));
+    control.addEventListener('click', () => {
+      popover?.close();
+      pick(tile.recipes);
+    });
     return control;
   };
+  const open = (): void => {
+    popover ??= createPopover(frame(), root, 'editor-clothingpick__panel', words.title);
+    if (popover.body.firstChild !== choice) popover.body.append(choice);
+    popover.toggle();
+    if (popover.open) choice.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+  };
+  root.addEventListener('click', open);
   return {
     element: root,
-    show(figure, worn) {
-      const families: { readonly caption: string; readonly chips: readonly Chip[] }[] = [
+    show(figure, worn, script) {
+      const name = clothing.nameOf(worn);
+      const image = lookImage(clothing, figure, worn);
+      const label = element('span', 'editor-clothingpick__name');
+      write(label, name);
+      setChildren(root, image === null ? [label] : [image, label]);
+      const named = `${words.title}: ${name}`;
+      root.setAttribute('aria-label', named);
+      setTip(root, named);
+      const seatsIn = (colour: ColourName | undefined): number[] =>
+        script.seats.flatMap((row) => (row.colour === colour && row.type !== 'none' ? [row.seat] : []));
+      const families: { readonly caption: string; readonly tiles: readonly Tile[] }[] = [
         {
           caption: words.gameFamily,
-          chips: [
-            { recipes: [], label: words.game, tip: words.gameTip, named: true },
+          tiles: [
+            { recipes: [], label: words.game, tip: words.gameTip, caption: words.game, wide: true },
             ...(worn.length > 0 && clothing.lookOf(worn) === null
-              ? [{ recipes: worn, label: words.map, tip: words.mapTip, named: true }]
+              ? [{ recipes: worn, label: words.map, tip: words.mapTip, caption: words.map, wide: true }]
               : []),
           ],
         },
         ...CLOTHING_FAMILIES.map((family) => ({
           caption: words.families[family],
-          chips: clothing.looks
+          tiles: clothing.looks
             .filter((look) => look.family === family)
             .map((look) => ({
               recipes: look.recipes,
               label: look.name,
               tip: formatMessage(words.tips[family], { name: look.name }),
+              // Another look has no name in the game: its number stays in the tooltip.
+              ...(family === 'characters' ? { caption: look.name } : {}),
               colour: look.colour,
+              seats: seatsIn(look.colour),
             })),
         })),
       ];
       let at = 0;
       lines = [];
       const blocks = families
-        .filter((family) => family.chips.length > 0)
+        .filter((family) => family.tiles.length > 0)
         .map((family) => {
           const caption = element('p', 'editor-clothing__caption');
           write(caption, family.caption);
-          const row = element('div', 'editor-clothing__chips');
-          const controls = family.chips.map((chip) => chipOf(chip, figure, worn, at++));
+          const row = element('div', 'editor-clothing__tiles');
+          const controls = family.tiles.map((tile) => tileOf(tile, figure, worn, at++));
           lines.push(controls);
           row.append(...controls);
           return [caption, row];
         });
-      setChildren(root, blocks.flat());
+      setChildren(choice, blocks.flat());
       roving.rest();
     },
+    popover: () => (popover?.open === true ? popover : null),
+    dispose: () => popover?.dispose(),
   };
 }
 
-/** A look as one picture: `figure` dressed in `worn`, its name beside it. */
+/** A look worn, drawn large: `figure` dressed in `worn`, its name beside it. */
 export function clothingPicture(
   clothing: Clothing,
   figure: ClothingFigure,
   worn: readonly string[],
 ): HTMLElement {
   const line = element('span', 'editor-clothing__worn');
-  const image = element('img', '');
-  image.alt = '';
-  if (clothing.paint(image, figure, worn, CHIP_ART_PX)) line.append(image);
+  const image = lookImage(clothing, figure, worn);
+  if (image !== null) line.append(image);
   const name = element('span', '');
   write(name, clothing.nameOf(worn));
   line.append(name);

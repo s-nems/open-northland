@@ -30,6 +30,8 @@ export interface ThingTabsDeps {
   readonly goods: readonly TributeGoodChoice[];
   /** The looks a people group may wear. */
   readonly clothing: Clothing;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
   readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
@@ -124,6 +126,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
     ...shared,
     commitPage: deps.commitPage,
     clothing: deps.clothing,
+    frame: deps.frame,
     reveal: () => deps.reveal('groups'),
     map,
     marks,
