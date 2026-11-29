@@ -102,3 +102,47 @@
     inset 0 0 0 2px var(--editor-colour-ink, #14110c),
     0 0 6px #efd28f88;
 }
+
+/* A colour pick: the chosen colour on a field-like button, the chevron saying it opens a choice. */
+.on-hud .editor-colourpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-height: var(--editor-min-target);
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#1b2823, #22322c);
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .editor-colourpick:hover {
+  border-color: var(--bronze);
+}
+.on-hud .editor-colourpick__chip {
+  width: 44px;
+  height: 22px;
+  border: 1px solid #000a;
+  border-radius: 2px;
+  background: var(--editor-colour-fill, #999);
+  box-shadow: inset 0 0 0 1px #fff3;
+}
+.on-hud .editor-colourpick::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px;
+  border: solid var(--bronze);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.on-hud .editor-colourpick[aria-expanded="true"]::after {
+  margin-block: 3px 0;
+  rotate: 225deg;
+}
+.on-hud .editor-popover.editor-colourpick__panel {
+  padding: 10px;
+}
+.on-hud .editor-colourpick__panel .editor-colours {
+  grid-template-columns: repeat(var(--editor-colour-columns), var(--editor-min-target));
+}

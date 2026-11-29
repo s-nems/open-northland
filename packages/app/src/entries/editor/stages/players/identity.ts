@@ -19,7 +19,7 @@ import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
-import { createColourPalette } from '../../controls/colour-palette.js';
+import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
 import { type SeatColour, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
@@ -40,6 +40,9 @@ export interface Identity {
   reopen(seat: Seat): void;
   /** What „Otwórz gracza” gives `seat` back. */
   reopensAs(seat: Seat): ReopenedType;
+  /** The colour palette's popover while it is open. */
+  popover(): { close(): void } | null;
+  dispose(): void;
 }
 
 /** A line naming the lobby's own words for the seat: „AI mapy”, „Komputer”, „Brak”, „Bezczynny”. */
@@ -85,7 +88,11 @@ function formLine(name: string, control: HTMLElement, ...said: HTMLElement[]): H
  * back what the map holds. Under the control stands what the lobby shows for it, under the tribe which
  * map bans moved with it. `events.plan` runs once „AI mapy” is chosen, the control that takes a plan.
  */
-export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): void }): Identity {
+export function createIdentity(
+  ctx: PlayersContext,
+  frame: () => HTMLElement,
+  events: { plan(seat: Seat): void },
+): Identity {
   const own = ctx.words.players;
   const lobby = messages().mainMenu.lobby;
   const root = element('section', 'editor-players__identity');
@@ -118,7 +125,7 @@ export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): 
     name.select();
   });
 
-  const colour = createColourPalette<SeatColour>('', (picked) => {
+  const colour = createColourPick<SeatColour>(frame, own.identity.colour, (picked) => {
     const script = ctx.scope.script;
     if (shown !== null)
       ctx.commit(scriptEdit(playerStep('colour', { seat: shown }), script, setColour(script, shown, picked)));
@@ -231,6 +238,8 @@ export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): 
   return {
     element: root,
     reopensAs,
+    popover: () => colour.popover(),
+    dispose: () => colour.dispose(),
     reopen(seat) {
       const view = ctx.read();
       const change = reopenSeat(view.script, view.kind, seat, reopensAs(seat));
@@ -265,7 +274,6 @@ export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): 
       name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
 
       const colourNames = messages().animation.playerColors;
-      colour.element.setAttribute('aria-label', formatMessage(own.row.colourLabel, { seat }));
       colour.show(
         PLAYER_COLOR_NAMES.map((id, at) => {
           const wearer = view.script.seats.find((other) => other.seat !== seat && other.colour === id);
@@ -282,6 +290,7 @@ export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): 
           };
         }),
         entry.colour,
+        formatMessage(own.row.colourLabel, { seat }),
         rowKey(seat, 'colour'),
       );
 

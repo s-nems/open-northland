@@ -1,6 +1,7 @@
 import { button, element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../shell/keys.js';
+import { createPopover, type Popover } from '../shell/popover.js';
 import './controls.css';
 
 /** One colour the palette offers. */
@@ -17,8 +18,10 @@ export interface PaletteColour<Id extends string> {
 
 export interface ColourPalette<Id extends string> {
   readonly element: HTMLElement;
-  /** Show `colours` in their order with `chosen` lit; the chosen swatch carries `key`. */
-  show(colours: readonly PaletteColour<Id>[], chosen: Id, key: string): void;
+  /** Show `colours` in their order with `chosen` lit. */
+  show(colours: readonly PaletteColour<Id>[], chosen: Id): void;
+  /** Hand the keyboard to the chosen swatch. */
+  focus(): void;
 }
 
 /**
@@ -70,7 +73,7 @@ export function createColourPalette<Id extends string>(
 
   return {
     element: root,
-    show(colours, chosen, key) {
+    show(colours, chosen) {
       ids = colours.map((colour) => colour.id);
       const shown = colours.map((colour, at) => {
         const swatch = swatchAt(at);
@@ -82,8 +85,6 @@ export function createColourPalette<Id extends string>(
         setTip(swatch, colour.name);
         setAttribute(swatch, 'aria-pressed', String(lit));
         setAttribute(swatch, 'data-taken', String(colour.mark !== undefined));
-        if (lit) swatch.setAttribute(KEY_ATTRIBUTE, key);
-        else swatch.removeAttribute(KEY_ATTRIBUTE);
         return swatch;
       });
       // The keyboard enters at the chosen swatch, or stays on the one it holds.
@@ -93,5 +94,69 @@ export function createColourPalette<Id extends string>(
       if (shown.length !== root.childElementCount || shown.some((swatch, at) => root.children[at] !== swatch))
         root.replaceChildren(...shown);
     },
+    focus() {
+      root.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    },
+  };
+}
+
+/** The key that opens a colour pick's palette beside Enter and Space. */
+const OPEN_KEY = 'ArrowDown';
+/** The swatches a row of a colour pick's palette holds: the game's 24 colours in three rows. An editor
+ *  design value. */
+const PICK_COLUMNS = 8;
+
+export interface ColourPick<Id extends string> {
+  /** The button that wears the chosen colour and opens the palette. */
+  readonly element: HTMLButtonElement;
+  /** Show `chosen` on the button, named `label`, and `colours` in the palette; the button carries `key`. */
+  show(colours: readonly PaletteColour<Id>[], chosen: Id, label: string, key: string): void;
+  /** The palette's popover while it is open. */
+  popover(): Popover | null;
+  dispose(): void;
+}
+
+/**
+ * A button in the chosen colour that opens the colour palette in a popover under it: picking a colour
+ * closes it and hands the keyboard back to the button, as Esc and a click elsewhere do without a change.
+ */
+export function createColourPick<Id extends string>(
+  frame: () => HTMLElement,
+  title: string,
+  pick: (id: Id) => void,
+): ColourPick<Id> {
+  const root = button('editor-colourpick');
+  root.append(element('span', 'editor-colourpick__chip'));
+  let popover: Popover | null = null;
+  const palette = createColourPalette<Id>(title, (id) => {
+    popover?.close();
+    pick(id);
+  });
+  setStyleVar(palette.element, '--editor-colour-columns', String(PICK_COLUMNS));
+  const open = (): void => {
+    popover ??= createPopover(frame(), root, 'editor-colourpick__panel', title);
+    if (popover.body.firstChild !== palette.element) popover.body.append(palette.element);
+    popover.toggle();
+    if (popover.open) palette.focus();
+  };
+  root.addEventListener('click', open);
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== OPEN_KEY || popover?.open === true) return;
+    event.preventDefault();
+    open();
+  });
+  return {
+    element: root,
+    show(colours, chosen, label, key) {
+      const shown = colours.find((colour) => colour.id === chosen);
+      setStyleVar(root, '--editor-colour-fill', shown?.fill ?? '');
+      const named = `${label}: ${shown?.name ?? chosen}`;
+      root.setAttribute('aria-label', named);
+      setTip(root, named);
+      root.setAttribute(KEY_ATTRIBUTE, key);
+      palette.show(colours, chosen);
+    },
+    popover: () => (popover?.open === true ? popover : null),
+    dispose: () => popover?.dispose(),
   };
 }

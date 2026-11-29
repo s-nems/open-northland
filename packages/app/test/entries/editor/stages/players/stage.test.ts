@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { mapLobbySlots } from '@open-northland/data';
+import { mapLobbySlots, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { lowerScript } from '@open-northland/data/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { seatRow } from '../../../../../../editor/test/fixtures/players.js';
@@ -191,6 +191,36 @@ describe('the Players stage', () => {
     stage.travelled(step.name);
     expect(control('roster.map')?.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(control('room.oreYield'));
+  });
+
+  it('the colour opens a palette of every game colour: a pick swaps with its wearer, Esc keeps the colour', async () => {
+    const { stage } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+    selectSeat(1);
+    const button = () => control('seat.1.colour') as HTMLButtonElement;
+    const swatch = (name: string) =>
+      [
+        ...document.querySelectorAll<HTMLButtonElement>('.editor-colourpick__panel .editor-colours__swatch'),
+      ].find((each) => each.getAttribute('aria-label')?.startsWith(name));
+    click(button());
+    expect(document.querySelectorAll('.editor-colourpick__panel .editor-colours__swatch')).toHaveLength(
+      PLAYER_COLOR_NAMES.length,
+    );
+    expect(swatch('Niebieski')?.textContent).toBe('0');
+    click(swatch('Lawendowy') as Element);
+    await drawn();
+    expect([stage.openPopover(), document.activeElement]).toEqual([undefined, button()]);
+    expect(button().getAttribute('aria-label')).toBe('Kolor gracza 1: Lawendowy');
+    click(button());
+    expect(stage.openPopover()).toBeDefined();
+    // The shell closes the open popover on Esc, and the side's own Esc leaves it to the shell.
+    expect(
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      ),
+    ).toBe(true);
+    stage.openPopover()?.close();
+    expect([stage.openPopover(), document.activeElement]).toEqual([undefined, button()]);
+    expect(button().getAttribute('aria-label')).toBe('Kolor gracza 1: Lawendowy');
   });
 
   it('a converted map with sixteen seats and a tribe the game lacks draws, that tribe named as stored and open to a civilization', async () => {

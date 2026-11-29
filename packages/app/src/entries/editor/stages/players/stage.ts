@@ -288,6 +288,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     ctx,
     placing,
     scale: deps.scale,
+    frame: deps.frame,
     plan: planView,
     remove(seat) {
       if (placing.armed() === seat) deps.map.cancel();
@@ -321,7 +322,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
           event.target instanceof HTMLButtonElement &&
           event.target.closest(ARROW_KEEPERS) === null;
     // A popover, an open list of choices and an armed map take Esc before the list of players does.
-    if (!back || planView.popover() !== null || popoverOpenIn(side)) return;
+    if (!back || planView.popover() !== null || detail.popover() !== null || popoverOpenIn(side)) return;
     if (root.closest(ARMED_FRAME) !== null) return;
     event.preventDefault();
     roster.focus(selected);
@@ -520,11 +521,12 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       if (comparing) compareView.refresh();
     },
     left: () => comparison.release(),
-    openPopover: () => planView.popover() ?? undefined,
+    openPopover: () => planView.popover() ?? detail.popover() ?? undefined,
     dispose() {
       unlisten();
       comparison.release();
       planView.dispose();
+      detail.dispose();
     },
   };
   return stage;

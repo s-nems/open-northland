@@ -62,6 +62,8 @@ export interface SeatDetailDeps {
   readonly ctx: PlayersContext;
   readonly placing: StartPlacing;
   readonly scale: () => number;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
   readonly plan: DetailPlan;
   /** Delete the player, asking first where it holds anything. */
   readonly remove: (seat: Seat) => void;
@@ -80,6 +82,9 @@ export interface SeatDetail {
   reveal(key: string): boolean;
   /** Hand the keyboard to the open tab's first control. */
   focusIn(): void;
+  /** The popover open in the detail, which takes the keys. */
+  popover(): { close(): void } | null;
+  dispose(): void;
 }
 
 /**
@@ -126,7 +131,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     if (place !== null) scrolled.set(place, body.scrollTop);
   });
 
-  const identity = createIdentity(ctx, {
+  const identity = createIdentity(ctx, deps.frame, {
     plan(seat) {
       tab = 'computer';
       ctx.openPlan(seat);
@@ -311,6 +316,8 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
       tab = next;
     },
     reveal,
+    popover: () => identity.popover(),
+    dispose: () => identity.dispose(),
     focusIn() {
       const first = [
         ...panes[tab].querySelectorAll<HTMLElement>('input:not([disabled]), button:not([disabled])'),
