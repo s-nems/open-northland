@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data';
 import type { PersonBodyField, ScriptDocument } from '@open-northland/data/map-format';
 import { type SharedField, setBody, sharedBody } from '@open-northland/editor/objects';
-import { button, element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';

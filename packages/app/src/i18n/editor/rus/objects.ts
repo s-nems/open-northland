@@ -729,6 +729,18 @@ export const objects = {
     level: 'Уровень',
     basics: 'Basics',
     traits: 'Traits',
+    experience: {
+      title: 'Experience',
+      fight: 'Fighting',
+      fightNote: 'Points of fight experience at the start. At {full} he is a veteran.',
+      general: '{job}: general',
+      track: '{job}: {goods}',
+      joint: ', ',
+      add: 'Add experience…',
+      workNote:
+        'The number is how many times he did the work. It counts towards learning trades as work in the game does.',
+      hero: 'The map gives this hero experience, but the game gives a hero none.',
+    },
     behaviours: {
       title: 'Behaviour',
       mixed: '{name} (mixed)',
@@ -828,7 +840,6 @@ export const objects = {
       'Карта сохранила это у юнита, и ни одно поле здесь этого не меняет. Юнит забирает это с собой при переносе.',
     kept: {
       crew: 'место в экипаже',
-      experience: 'опыт',
       behaviour: 'поведение',
     },
     links: {
@@ -920,6 +931,7 @@ export const objects = {
       remove: 'удаление: {kind}',
       link: 'дом или работа: {kind}',
       addWorker: 'новый работник: {kind}',
+      experience: 'experience: {kind}',
       cargo: 'cargo: {kind}',
       gathers: 'gathered good: {kind}',
       equipment: 'снаряжение: {kind}',

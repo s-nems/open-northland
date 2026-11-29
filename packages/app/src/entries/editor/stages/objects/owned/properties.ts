@@ -24,6 +24,7 @@ import { basicsSection } from './basics.js';
 import { behaviourRows, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
 import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
+import { experienceSection } from './experience.js';
 import type { OwnedNames } from './names.js';
 import type { PeopleLinks } from './people-links.js';
 import type { OwnedPlacing } from './placing.js';
@@ -32,7 +33,7 @@ import { cargoSection, offersSection, stockSection } from './storage.js';
 type Unit = ScriptDocument['units'][number];
 
 /** What a unit carries from the map that no field edits, in the order the line names it. */
-const KEPT_FIELDS = ['crew', 'experience', 'behaviour'] as const;
+const KEPT_FIELDS = ['crew', 'behaviour'] as const;
 type KeptField = (typeof KEPT_FIELDS)[number];
 
 /** The edits of a unit's properties, each an undo step of its own name. */
@@ -47,6 +48,7 @@ export type UnitStep =
   | 'link'
   | 'addWorker'
   | 'equipment'
+  | 'experience'
   | 'hitpoints'
   | 'scale'
   | 'behaviour';
@@ -92,7 +94,6 @@ export interface OwnedProperties {
 export function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
     crew: unit.kind === 'person' && unit.crews !== undefined,
-    experience: unit.kind === 'person' && (unit.experience?.length ?? 0) > 0,
     // „Zachowanie” edits the bits it offers; the others stay the map's.
     behaviour: unit.kind === 'person' && ((unit.behaviour ?? 0) & ~OFFERED_BEHAVIOUR) !== 0,
   };
@@ -102,7 +103,7 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
 /**
  * The inspector of one building, person, vehicle or signpost: the header with its picture, name, kind
  * and owner, then its sections in the order an author thinks of them: „Podstawy”, a person's „Cechy”,
- * „Zachowanie” and „Wyposażenie”, a person's „Dom i praca” or a building's people, a building's „Zapasy w budynku” and
+ * „Doświadczenie”, „Zachowanie” and „Wyposażenie”, a person's „Dom i praca” or a building's people, a building's „Zapasy w budynku” and
  * „Oferty handlowe”, a vehicle's „Ładunek”, and „Skrypty”; and the line „Z mapy: …” naming what the unit keeps that no field
  * edits. Each edit is one undo step; a refused one says why beside its control.
  */
@@ -176,6 +177,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   const sections: readonly Section<OwnedUnit>[] = [
     basicsSection(deps, notes),
     traits,
+    experienceSection(deps, notes),
     behaviour,
     equipment,
     (unit) => deps.peopleLinks.section(unit, notes),

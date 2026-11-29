@@ -703,6 +703,18 @@ export const objects = {
     level: '等级',
     basics: 'Basics',
     traits: 'Traits',
+    experience: {
+      title: 'Experience',
+      fight: 'Fighting',
+      fightNote: 'Points of fight experience at the start. At {full} he is a veteran.',
+      general: '{job}: general',
+      track: '{job}: {goods}',
+      joint: ', ',
+      add: 'Add experience…',
+      workNote:
+        'The number is how many times he did the work. It counts towards learning trades as work in the game does.',
+      hero: 'The map gives this hero experience, but the game gives a hero none.',
+    },
     behaviours: {
       title: 'Behaviour',
       mixed: '{name} (mixed)',
@@ -801,7 +813,6 @@ export const objects = {
     fromMapTip: '地图把这些保存在单位上，这里没有字段可以修改它们。单位移动时会带着它们。',
     kept: {
       crew: '乘员位置',
-      experience: '经验',
       behaviour: '行为',
     },
     links: {
@@ -892,6 +903,7 @@ export const objects = {
       remove: '移除：{kind}',
       link: '住所或工作：{kind}',
       addWorker: '新工人：{kind}',
+      experience: 'experience: {kind}',
       cargo: 'cargo: {kind}',
       gathers: 'gathered good: {kind}',
       equipment: '装备：{kind}',

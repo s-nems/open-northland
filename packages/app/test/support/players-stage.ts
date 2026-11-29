@@ -75,6 +75,8 @@ export const CHOICES: PlayerChoices = {
   body: { takes: () => true, pool: () => HUMAN_POOL },
   gatherGoods: (job) => (job === 'collector' ? [{ slug: 'wood', name: 'Drewno' }] : []),
   cargo: () => undefined,
+  experienceTracks: [{ slug: 'collector_wood', job: 'collector', jobName: 'Zbieracz', goods: ['Drewno'] }],
+  isHero: () => false,
   goods: [{ slug: 'wood', name: 'Drewno' }],
   equipment: {
     held: () => [],

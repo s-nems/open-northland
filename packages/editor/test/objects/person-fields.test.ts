@@ -5,6 +5,7 @@ import { setJob } from '../../src/objects/owned.js';
 import {
   setBehaviourBit,
   setBody,
+  setExperience,
   setGathers,
   sharedBit,
   sharedBody,
@@ -87,5 +88,29 @@ describe('person fields', () => {
     expect(people(held)).toEqual([{ ...collector, gathers: 'wood' }]);
     expect(setGathers(held, 'u1' as UnitId, 'wood')).toBe(held);
     expect(people(setGathers(held, 'u1' as UnitId, undefined))).toEqual([collector]);
+  });
+
+  it('sets a track of starting experience, folds a track written twice, and drops an emptied list', () => {
+    const FIGHT = 72;
+    const veteran: Person = {
+      ...SOLDIER,
+      experience: [
+        { track: FIGHT, amount: 3 },
+        { track: 'collector_wood', amount: 5 },
+        { track: FIGHT, amount: 4 },
+      ],
+    };
+    const script = scriptOf([veteran]);
+    const id = 'u1' as UnitId;
+    const trained = setExperience(script, id, FIGHT, 50);
+    expect(people(trained)[0]?.experience).toEqual([
+      { track: FIGHT, amount: 50 },
+      { track: 'collector_wood', amount: 5 },
+    ]);
+    expect(setExperience(trained, id, FIGHT, 50)).toBe(trained);
+    const added = setExperience(trained, id, 'collector_stone', 7);
+    expect(people(added)[0]?.experience?.at(-1)).toEqual({ track: 'collector_stone', amount: 7 });
+    const none = setExperience(setExperience(trained, id, FIGHT, 0), id, 'collector_wood', 0);
+    expect(people(none)).toEqual([SOLDIER]);
   });
 });

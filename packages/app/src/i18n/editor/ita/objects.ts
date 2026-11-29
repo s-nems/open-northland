@@ -737,6 +737,18 @@ export const objects = {
     level: 'Livello',
     basics: 'Basics',
     traits: 'Traits',
+    experience: {
+      title: 'Experience',
+      fight: 'Fighting',
+      fightNote: 'Points of fight experience at the start. At {full} he is a veteran.',
+      general: '{job}: general',
+      track: '{job}: {goods}',
+      joint: ', ',
+      add: 'Add experience…',
+      workNote:
+        'The number is how many times he did the work. It counts towards learning trades as work in the game does.',
+      hero: 'The map gives this hero experience, but the game gives a hero none.',
+    },
     behaviours: {
       title: 'Behaviour',
       mixed: '{name} (mixed)',
@@ -836,7 +848,6 @@ export const objects = {
       "La mappa lo ha salvato con l'unità e nessun campo qui lo cambia. L'unità lo porta con sé quando si sposta.",
     kept: {
       crew: 'posto in un equipaggio',
-      experience: 'esperienza',
       behaviour: 'comportamento',
     },
     links: {
@@ -928,6 +939,7 @@ export const objects = {
       remove: 'rimozione: {kind}',
       link: 'casa o lavoro: {kind}',
       addWorker: 'nuovo lavoratore: {kind}',
+      experience: 'experience: {kind}',
       cargo: 'cargo: {kind}',
       gathers: 'gathered good: {kind}',
       equipment: 'equipaggiamento: {kind}',

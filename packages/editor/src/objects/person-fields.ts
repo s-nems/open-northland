@@ -113,3 +113,36 @@ export function setGathers(script: ScriptDocument, id: UnitId, good: string | un
     return good === undefined ? rest : { ...rest, gathers: good };
   });
 }
+
+/** A track of a person's starting experience: a `jobExperience` slug, or a fight track's number. */
+export type ExperienceTrack = NonNullable<Person['experience']>[number]['track'];
+
+/** `script` with person `id` starting with `amount` on `track`, the track's row left out for 0 and the
+ *  list once it holds none; the very script where that changes nothing. A track the map names in
+ *  several rows keeps one. */
+export function setExperience(
+  script: ScriptDocument,
+  id: UnitId,
+  track: ExperienceTrack,
+  amount: number,
+): ScriptDocument {
+  return editPeople(script, new Set([id]), (person) => {
+    const rows = person.experience ?? [];
+    const held = rows.filter((row) => row.track === track);
+    if (held.length <= 1 && (held[0]?.amount ?? 0) === amount) return person;
+    const at = rows.findIndex((row) => row.track === track);
+    const others = rows.filter((row) => row.track !== track);
+    const next =
+      amount === 0
+        ? others
+        : at === -1
+          ? [...rows, { track, amount }]
+          : [
+              ...rows.slice(0, at).filter((row) => row.track !== track),
+              { track, amount },
+              ...rows.slice(at + 1).filter((row) => row.track !== track),
+            ];
+    const { experience: _, ...rest } = person;
+    return next.length === 0 ? rest : { ...rest, experience: next };
+  });
+}

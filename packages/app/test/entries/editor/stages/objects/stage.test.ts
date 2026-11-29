@@ -800,6 +800,7 @@ describe('the Objects stage', () => {
                   seat: 'wild' as const,
                   attachedTo: ['u9' as const],
                   experience: [{ track: 72, amount: 3 }],
+                  behaviour: MISSION_BEHAVIOUR.IMPORTED,
                 }
               : unit,
           ),
@@ -819,7 +820,11 @@ describe('the Objects stage', () => {
     ).toEqual(['carrier (nie ma w grze)', 'człowiek', '20 dzikie']);
     expect(seen.selected.at(-1)).toEqual([NODE_WIDTH + 1]);
     expect(props()?.textContent).toContain('W żadnej grupie.');
-    expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe('Z mapy: doświadczenie');
+    // The map's fight experience stands in „Walka”, and its behaviour bit no switch offers stays the map's.
+    expect(props()?.querySelector<HTMLInputElement>('[data-key="unit.experience.fight.count"]')?.value).toBe(
+      '3',
+    );
+    expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe('Z mapy: zachowanie');
     const chips = () => [...(props()?.querySelectorAll<HTMLButtonElement>('.editor-objects__owner') ?? [])];
     expect(chips().map((chip) => [chip.textContent, chip.getAttribute('aria-checked')])).toEqual([
       ['20 dzikie', 'true'],

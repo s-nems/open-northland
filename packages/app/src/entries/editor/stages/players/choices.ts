@@ -96,6 +96,11 @@ export interface PlayerChoices {
   /** What vehicle type `vehicle` carries: the goods it takes, and how many units in all. Undefined for a
    *  type that carries nothing or that the content lacks. */
   cargo(vehicle: string): { readonly room: number; readonly goods: ReadonlySet<string> } | undefined;
+  /** The tracks of work experience a placed person may start with: each by the trade it belongs to and
+   *  by what it is experience in, the goods it counts or nothing for the trade's general one. */
+  readonly experienceTracks: readonly ExperienceTrackChoice[];
+  /** Whether trade `job` is a hero's, whom the game gives no experience from the map. */
+  isHero(job: string): boolean;
   /** Every good, by name. */
   readonly goods: readonly NamedSlug[];
   readonly equipment: EquipmentChoices;
@@ -103,6 +108,15 @@ export interface PlayerChoices {
   name(kind: NamedKind, slug: string): string | undefined;
   /** An attitude as the game names it. */
   readonly stance: SentenceNames['stance'];
+}
+
+/** A track of work experience: its slug, its trade's slug and name, and the names of the goods whose
+ *  making it counts, none for the trade's general track. */
+export interface ExperienceTrackChoice {
+  readonly slug: string;
+  readonly job: string;
+  readonly jobName: string;
+  readonly goods: readonly string[];
 }
 
 /** A monster as a map places it: a person of the monster's people in its one trade. */
@@ -370,6 +384,16 @@ export function playerChoices(
       const goods = new Set(content.goods.flatMap((good) => (carried.has(good.typeId) ? [good.id] : [])));
       return room === 0 || goods.size === 0 ? undefined : { room, goods };
     },
+    experienceTracks: content.jobExperience.flatMap((track) => {
+      const job = jobRows.get(track.jobType);
+      if (job === undefined) return [];
+      const goods = track.goodTypes.flatMap((typeId) => {
+        const good = content.goods.find((row) => row.typeId === typeId);
+        return good === undefined ? [] : [names.content('good', good.id)];
+      });
+      return [{ slug: track.id, job: job.id, jobName: names.content('job', job.id), goods }];
+    }),
+    isHero: (job) => systems.isHeroJobRow({ id: job }),
     goods: named('good', content.goods),
     equipment: equipmentChoices(content, named('good', content.goods)),
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),

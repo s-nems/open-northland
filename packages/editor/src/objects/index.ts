@@ -99,9 +99,11 @@ export {
 } from './owned.js';
 export {
   type BodyTakes,
+  type ExperienceTrack,
   type SharedField,
   setBehaviourBit,
   setBody,
+  setExperience,
   setGathers,
   sharedBit,
   sharedBody,

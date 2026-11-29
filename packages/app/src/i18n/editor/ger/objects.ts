@@ -734,6 +734,18 @@ export const objects = {
     level: 'Stufe',
     basics: 'Basics',
     traits: 'Traits',
+    experience: {
+      title: 'Experience',
+      fight: 'Fighting',
+      fightNote: 'Points of fight experience at the start. At {full} he is a veteran.',
+      general: '{job}: general',
+      track: '{job}: {goods}',
+      joint: ', ',
+      add: 'Add experience…',
+      workNote:
+        'The number is how many times he did the work. It counts towards learning trades as work in the game does.',
+      hero: 'The map gives this hero experience, but the game gives a hero none.',
+    },
     behaviours: {
       title: 'Behaviour',
       mixed: '{name} (mixed)',
@@ -834,7 +846,6 @@ export const objects = {
       'Die Karte hat das bei der Einheit gespeichert, und kein Eingabefeld hier ändert es. Die Einheit nimmt es beim Verschieben mit.',
     kept: {
       crew: 'Platz in einer Besatzung',
-      experience: 'Erfahrung',
       behaviour: 'Verhalten',
     },
     links: {
@@ -926,6 +937,7 @@ export const objects = {
       remove: 'Entfernen: {kind}',
       link: 'Zuhause oder Arbeit: {kind}',
       addWorker: 'Neuer Arbeiter: {kind}',
+      experience: 'experience: {kind}',
       cargo: 'cargo: {kind}',
       gathers: 'gathered good: {kind}',
       equipment: 'Ausrüstung: {kind}',

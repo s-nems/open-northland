@@ -721,6 +721,17 @@ export const objects = {
     level: 'Poziom',
     basics: 'Podstawy',
     traits: 'Cechy',
+    experience: {
+      title: 'Doświadczenie',
+      fight: 'Walka',
+      fightNote: 'Punkty doświadczenia w walce na start. Przy {full} jest weteranem.',
+      general: '{job}: ogólne',
+      track: '{job}: {goods}',
+      joint: ', ',
+      add: 'Dodaj doświadczenie…',
+      workNote: 'Liczba to tyle razy wykonanej pracy. Liczy się do nauki zawodów tak samo jak praca w grze.',
+      hero: 'Mapa zapisała bohaterowi doświadczenie, ale gra go bohaterom nie nadaje.',
+    },
     behaviours: {
       title: 'Zachowanie',
       mixed: '{name} (różne)',
@@ -820,7 +831,6 @@ export const objects = {
       'Mapa zapisała to przy jednostce, a żadne pole tu tego nie zmienia. Jednostka zabiera to przy przeniesieniu.',
     kept: {
       crew: 'miejsce w załodze',
-      experience: 'doświadczenie',
       behaviour: 'zachowanie',
     },
     links: {
@@ -911,6 +921,7 @@ export const objects = {
       remove: 'usunięcie: {kind}',
       link: 'dom lub praca: {kind}',
       addWorker: 'nowy pracownik: {kind}',
+      experience: 'doświadczenie: {kind}',
       cargo: 'ładunek: {kind}',
       gathers: 'zbierany towar: {kind}',
       equipment: 'wyposażenie: {kind}',
