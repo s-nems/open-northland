@@ -47,7 +47,12 @@ describe('copies of units', () => {
   });
 
   it('take ids past every id taken, outside their groups, with the ties between them taken over', () => {
-    const pasted = pastedUnits([HOME, WOMAN, MAN].map(at), FAMILIES, ['u1', 'u2', 'u3', 'u4', 'u5', 'u9']);
+    const pasted = pastedUnits(
+      [HOME, WOMAN, MAN].map(at),
+      FAMILIES,
+      ['u1', 'u2', 'u3', 'u4', 'u5', 'u9'],
+      new Set(['u4']),
+    );
     if (pasted === null) throw new Error('no ids');
     expect(pasted.units.map((unit) => [unit.id, unit.hy])).toEqual([
       ['u10', 6],
@@ -58,7 +63,8 @@ describe('copies of units', () => {
     // The woman keeps her home among the copies and loses the workplace and the cart left behind.
     expect(pasted.units[1]).toMatchObject({ attachedTo: ['u10'] });
     expect(pasted.units[1]).not.toHaveProperty('crews');
-    expect(pasted.left).toEqual({ homes: 1, crews: 1, groups: 1 });
+    // The man the game names by his group keeps the name on the original.
+    expect(pasted.left).toEqual({ homes: 1, crews: 1, groups: 1, names: 1 });
     expect(pasted.families).toEqual([
       { kind: 'marry', woman: 'u11', man: 'u12' },
       { kind: 'childOf', child: 'u12', woman: 'u11' },

@@ -16,6 +16,7 @@ import {
 import { shownUnits } from './census.js';
 import type { LandscapeKind } from './landscape.js';
 import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { namedPeople } from './person-name.js';
 
 type Unit = ScriptDocument['units'][number];
 type Family = ScriptDocument['families'][number];
@@ -150,6 +151,8 @@ export interface CopiedObjects {
   readonly units: readonly Copied<Unit>[];
   readonly families: readonly Family[];
   readonly outsideFamilies: number;
+  /** The copied people the game names, whom a pasted copy leaves without the name. */
+  readonly named: ReadonlySet<UnitId>;
   /** The shifts the copy's things reach from the anchor, least and most, which a paste keeps on the map. */
   readonly reach: {
     readonly minU: number;
@@ -233,6 +236,7 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
     units: units.map(shift),
     families,
     outsideFamilies,
+    named: new Set([...namedPeople(script)].filter((id) => copiedUnits.has(id))),
     reach: { minU: box.minU - u, maxU: box.maxU - u, minV: box.minV - v, maxV: box.maxV - v },
   };
 }

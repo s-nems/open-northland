@@ -138,6 +138,7 @@ export {
   sharedBody,
 } from './person-fields.js';
 export {
+  namedPeople,
   nameShares,
   ownName,
   type PersonName,

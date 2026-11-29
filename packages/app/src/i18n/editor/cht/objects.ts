@@ -1182,6 +1182,11 @@ export const objects = {
       groups: '群組（{count}）',
     },
     leftJoint: '、',
+    namesLeft: {
+      one: '{count} pasted person does not have the name of the original: the name stays with it.',
+      few: '{count} pasted people do not have the names of the originals: the names stay with them.',
+      many: '{count} pasted people do not have the names of the originals: the names stay with them.',
+    },
     seatless: '所屬玩家不在這張地圖上、因而未貼上的單位：{count} 個。',
     unowned: '所屬玩家不在這張地圖上、因而沒有擁有者的城牆和城門：{count} 個。',
     jumped: '「{thing}」屬於「物件」階段。',

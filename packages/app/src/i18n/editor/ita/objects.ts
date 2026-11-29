@@ -1227,6 +1227,11 @@ export const objects = {
       groups: 'gruppi ({count})',
     },
     leftJoint: ', ',
+    namesLeft: {
+      one: '{count} pasted person does not have the name of the original: the name stays with it.',
+      few: '{count} pasted people do not have the names of the originals: the names stay with them.',
+      many: '{count} pasted people do not have the names of the originals: the names stay with them.',
+    },
     seatless: 'Unità non incollate di giocatori che questa mappa non ha: {count}.',
     unowned: 'Mura e porte senza proprietario, perché questa mappa non ha il loro giocatore: {count}.',
     jumped: '«{thing}» appartiene alla fase Oggetti.',

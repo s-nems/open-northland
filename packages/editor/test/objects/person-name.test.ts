@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { commitDocumentEdit, createHistory, type History } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import {
+  namedPeople,
   type PersonNameEdit,
   personName,
   removePersonName,
@@ -71,6 +72,8 @@ describe('a placed person’s name', () => {
     expect(personName(model.main.script, 'u1')).toEqual({ kind: 'unnamed', group: 'g1' });
     expect(personName(model.main.script, 'u2')).toEqual({ kind: 'second', group: 'g1', first: 'u1' });
     expect(setPersonName(model, null, 'u2', 'Olaf').swaps).toEqual([]);
+    commit(model, createHistory(), setPersonName(model, null, 'u1', 'Olaf'));
+    expect([...namedPeople(model.main.script)]).toEqual(['u1']);
   });
 
   it('keeps a text another group shares and a group the rules name when the name goes', () => {

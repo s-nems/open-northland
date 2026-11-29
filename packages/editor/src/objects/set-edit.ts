@@ -156,6 +156,7 @@ function pastePlacements(script: ScriptDocument, copied: CopiedObjects, at: Latt
     seated.units.map(({ unit, shift }) => ({ unit, at: land(shift) })),
     seated.families,
     script.units.map((unit) => unit.id),
+    copied.named,
   );
   if (pasted === null) return null;
   return {

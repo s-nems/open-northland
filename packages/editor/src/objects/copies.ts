@@ -7,14 +7,15 @@ type Person = Extract<Unit, { kind: 'person' }>;
 type Family = ScriptDocument['families'][number];
 
 /** What the pasted copies of units leave out, all of which rules or other units name: homes and
- *  workplaces, crews and family links to units not copied with them, and their groups; and what belonged
- *  to a seat the map no longer has: its units, not pasted, and the owner of its walls and gates, which
- *  stand without one. */
+ *  workplaces, crews and family links to units not copied with them, and their groups, with them the names
+ *  of the people the game names by their group; and what belonged to a seat the map no longer has: its
+ *  units, not pasted, and the owner of its walls and gates, which stand without one. */
 export interface LeftOut {
   readonly homes: number;
   readonly crews: number;
   readonly families: number;
   readonly groups: number;
+  readonly names: number;
   readonly seatless: number;
   readonly unowned: number;
 }
@@ -24,6 +25,7 @@ export const NOTHING_LEFT_OUT: LeftOut = {
   crews: 0,
   families: 0,
   groups: 0,
+  names: 0,
   seatless: 0,
   unowned: 0,
 };
@@ -101,19 +103,20 @@ function relinked(
 
 /**
  * Copies of `copied`, each on its node, under ids past every id of `taken`, so no copy takes the id of a
- * unit the map holds or a paste puts out of the way: each outside every group, its homes, workplaces and
- * crew taken over to the copies of the units they name and the others left out; and `families`, links
- * between copied units, as links between their copies. What a field of the format stores and no link
- * names stays. Null once the ids run out.
+ * unit the map holds or a paste puts out of the way: each outside every group, a person of `named` without
+ * the name his group gave him, its homes, workplaces and crew taken over to the copies of the units they
+ * name and the others left out; and `families`, links between copied units, as links between their
+ * copies. What a field of the format stores and no link names stays. Null once the ids run out.
  */
 export function pastedUnits(
   copied: readonly { readonly unit: Unit; readonly at: LatticeNode }[],
   families: readonly Family[],
   taken: readonly string[],
+  named: ReadonlySet<string> = new Set(),
 ): {
   readonly units: Unit[];
   readonly families: Family[];
-  readonly left: Pick<LeftOut, 'homes' | 'crews' | 'groups'>;
+  readonly left: Pick<LeftOut, 'homes' | 'crews' | 'groups' | 'names'>;
 } | null {
   const copies = new Map<string, UnitId>();
   let last: UnitId | null = null;
@@ -122,9 +125,10 @@ export function pastedUnits(
     if (last === null) return null;
     copies.set(unit.id, last);
   }
-  let [homes, crews, groups] = [0, 0, 0];
+  let [homes, crews, groups, names] = [0, 0, 0, 0];
   const units = copied.map(({ at, unit }) => {
     if (unit.kind !== 'signpost' && unit.group !== undefined) groups++;
+    if (named.has(unit.id)) names++;
     const placed = { ...ungrouped(unit), id: copies.get(unit.id) ?? unit.id, hx: at.hx, hy: at.hy };
     if (placed.kind !== 'person') return placed;
     const linked = relinked(placed, copies);
@@ -141,6 +145,6 @@ export function pastedUnits(
           ? { kind: 'marry', woman: copyOf(link.woman), man: copyOf(link.man) }
           : { kind: 'childOf', child: copyOf(link.child), woman: copyOf(link.woman) },
     ),
-    left: { homes, crews, groups },
+    left: { homes, crews, groups, names },
   };
 }

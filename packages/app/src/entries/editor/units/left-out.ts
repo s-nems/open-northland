@@ -5,12 +5,12 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
 /** The words that say what pasted copies of units left out, in a stage's own terms. */
 export type LeftOutWords = Pick<
   EditorMessages['terrain']['region'],
-  'left' | 'leftParts' | 'leftJoint' | 'seatless' | 'unowned'
+  'left' | 'leftParts' | 'leftJoint' | 'namesLeft' | 'seatless' | 'unowned'
 >;
 
 /** What pasted copies of units left out, as sentences: the links to units not copied with them and the
- *  groups, by kind, then what belonged to a seat the map no longer has; empty where they left out
- *  nothing. */
+ *  groups, by kind, the names the originals keep, then what belonged to a seat the map no longer has;
+ *  empty where they left out nothing. */
 export function leftOutText(
   words: LeftOutWords,
   left: LeftOut,
@@ -29,6 +29,9 @@ export function leftOutText(
             list: parts.join(words.leftJoint),
           }),
         ]),
+    ...(left.names === 0
+      ? []
+      : [formatMessage(pluralForm(left.names, words.namesLeft, bcp47Tag()), { count: left.names })]),
     ...(left.seatless === 0 ? [] : [formatMessage(words.seatless, { count: left.seatless })]),
     ...(left.unowned === 0 ? [] : [formatMessage(words.unowned, { count: left.unowned })]),
   ]);

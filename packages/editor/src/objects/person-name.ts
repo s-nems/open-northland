@@ -58,6 +58,23 @@ export function personName(script: ScriptDocument, id: UnitId): PersonName | nul
     : { kind: 'named', group: row.id, text: row.name };
 }
 
+/** The people of `script` the game names: of each people group number with a name row, the first placed
+ *  person carrying it. Its cost is a pass over the groups and the units. */
+export function namedPeople(script: ScriptDocument): ReadonlySet<UnitId> {
+  const named = new Set<number>();
+  for (const group of script.groups)
+    if (group.kind === 'people' && group.name !== undefined) named.add(group.number);
+  const numbers = new Map(script.groups.map((group) => [group.id, group.number]));
+  const people = new Set<UnitId>();
+  for (const unit of script.units) {
+    const number = unit.kind === 'person' && unit.group !== undefined ? numbers.get(unit.group) : undefined;
+    if (number === undefined || !named.has(number)) continue;
+    named.delete(number);
+    people.add(unit.id);
+  }
+  return people;
+}
+
 /** A name's edit: the documents it swaps, none where nothing changes, and the group it made for the
  *  name, null for none; refused, the documents as they were, when the map has no text or group id left,
  *  or its groups list is full. */

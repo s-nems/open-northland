@@ -407,6 +407,11 @@ export const terrain = {
       families: '家庭關係（{count}）',
       groups: '群組（{count}）',
     },
+    namesLeft: {
+      one: '{count} pasted person does not have the name of the original: the name stays with it.',
+      few: '{count} pasted people do not have the names of the originals: the names stay with them.',
+      many: '{count} pasted people do not have the names of the originals: the names stay with them.',
+    },
     seatless: '未貼上的單位，其玩家不在這張地圖上：{count}。',
     unowned: '因玩家不在這張地圖上而沒有擁有者的城牆和城門：{count} 處。',
     leftJoint: '、',

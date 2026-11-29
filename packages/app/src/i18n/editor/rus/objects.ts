@@ -1215,6 +1215,11 @@ export const objects = {
       groups: 'группы ({count})',
     },
     leftJoint: ', ',
+    namesLeft: {
+      one: '{count} pasted person does not have the name of the original: the name stays with it.',
+      few: '{count} pasted people do not have the names of the originals: the names stay with them.',
+      many: '{count} pasted people do not have the names of the originals: the names stay with them.',
+    },
     seatless: 'Не вставлены юниты игроков, которых на этой карте нет: {count}.',
     unowned: 'Стены и ворота без владельца, потому что их игрока на этой карте нет: {count}.',
     jumped: '«{thing}» относится к этапу «Объекты».',

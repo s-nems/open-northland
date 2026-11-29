@@ -97,7 +97,15 @@ describe('paste region', () => {
     });
     expect(units.find((unit) => unit.id === 'u16')).not.toHaveProperty('group');
     expect(model.main.script.families).toEqual([{ kind: 'marry', woman: 'u15', man: 'u13' }]);
-    expect(edit.left).toEqual({ homes: 0, crews: 0, families: 1, groups: 1, seatless: 0, unowned: 0 });
+    expect(edit.left).toEqual({
+      homes: 0,
+      crews: 0,
+      families: 1,
+      groups: 1,
+      names: 0,
+      seatless: 0,
+      unowned: 0,
+    });
     // Both family links go with the wife, the sheep's group empties, seat 1's start moves.
     expect(edit.lost.units.map((unit) => unit.id)).toEqual(['u3', 'u4', 'u5', 'u6', 'u8', 'u9', 'u11']);
     expect(edit.lost).toMatchObject({ links: 2, groups: 1 });
