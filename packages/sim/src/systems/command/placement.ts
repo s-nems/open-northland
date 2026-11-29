@@ -8,7 +8,6 @@ import {
 } from '@open-northland/data';
 import {
   Building,
-  Damaged,
   DefenceMode,
   Health,
   JobAssignment,
@@ -38,6 +37,7 @@ import { destroyFieldsUnderBuilding } from '../economy/fields.js';
 import { evictLooseGoodsFromFootprint } from '../economy/goods-evict.js';
 import { destroyInertDecorInReserved } from '../economy/inert-decor.js';
 import { releaseEmployment } from '../economy/jobs/index.js';
+import { markShortPool } from '../economy/repair.js';
 import { destroySaplingsInReserved } from '../economy/tree-growth.js';
 import { clearUpgradeGround } from '../economy/upgrade-ground.js';
 import { evictWorkFlagsFromFootprint } from '../economy/work-flag.js';
@@ -271,12 +271,11 @@ export function assembleBuilding(
       if (g.amount > 0) amounts.set(g.good, (amounts.get(g.good) ?? 0) + g.amount);
     }
     // A placed-built building arrives at full life so it can be besieged, or at the condition a map
-    // gives it, standing damaged for builders to mend as after a blow that no one struck; a type with no
-    // extracted `hitpoints` carries no Health and cannot be attacked.
+    // gives it, on the builders' list with no blow behind it; a type with no extracted `hitpoints`
+    // carries no Health and cannot be attacked.
     if (hitpoints !== undefined) {
-      const start = conditionHitpoints(hitpoints, spec.conditionPct);
-      world.add(e, Health, { hitpoints: start, max: hitpoints });
-      if (start < hitpoints) world.add(e, Damaged, { lastHitTick: null });
+      world.add(e, Health, { hitpoints: conditionHitpoints(hitpoints, spec.conditionPct), max: hitpoints });
+      markShortPool(world, ctx, e);
     }
   }
   world.add(e, Stockpile, { amounts });

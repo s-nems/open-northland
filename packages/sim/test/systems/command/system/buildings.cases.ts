@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   Building,
+  Damaged,
+  Health,
   JobAssignment,
   Owner,
   Position,
   Settler,
   Stockpile,
+  Vehicle,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { cellAnchorNode, ONE } from '../../../../src/index.js';
+import { cellAnchorNode, ONE, Simulation } from '../../../../src/index.js';
+import { testContent } from '../../../fixtures/content.js';
 
 import {
   CARPENTER,
@@ -26,6 +30,34 @@ import {
 
 /** The fixture HQ's capacity for every good it stores. */
 const HQ_SLOT_CAPACITY = 150;
+
+/** A hit point pool the fixture HQ takes for the condition cases, and a cart yard standing as a cart. */
+const HQ_POOL = 10000;
+const CART_YARD = 77;
+const HANDCART = 1;
+
+/** The fixture with a pool and a bill on the HQ, so a site of it stays one, and a cart yard that stands
+ *  as its handcart once finished. */
+function pooled(): Simulation {
+  const content = testContent();
+  const buildings = content.buildings.map((building) =>
+    building.typeId === HEADQUARTERS
+      ? { ...building, hitpoints: HQ_POOL, construction: [{ goodType: WOOD, amount: 5 }] }
+      : building,
+  );
+  const hq = buildings.find((building) => building.typeId === HEADQUARTERS);
+  if (hq === undefined) throw new Error('the fixture has no headquarters');
+  const yard: typeof hq = {
+    ...hq,
+    typeId: CART_YARD,
+    id: 'handcart_yard',
+    kind: 'vehicle',
+    vehicleType: HANDCART,
+    workers: [],
+    stock: [],
+  };
+  return new Simulation({ seed: 1, content: { ...content, buildings: [...buildings, yard] } });
+}
 
 describe('CommandSystem - buildings and demolition', () => {
   it('placeBuilding creates a built building with an empty stockpile and emits buildingPlaced', () => {
@@ -91,6 +123,37 @@ describe('CommandSystem - buildings and demolition', () => {
     });
     sim.step();
     expect(sim.world.get(nthEntity(sim, 0), Stockpile).amounts.size).toBe(0);
+  });
+
+  it("placeBuilding starts a map's finished house at its condition's share of the pool, on the mend list", () => {
+    const sim = pooled();
+    const at = { x: 3, y: 4, tribe: VIKING, owner: 0 };
+    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HEADQUARTERS, ...at, conditionPct: 30 });
+    sim.step();
+    const house = nthEntity(sim, 0);
+    expect(sim.world.get(house, Health)).toEqual({ hitpoints: 3000, max: HQ_POOL });
+    expect(sim.world.get(house, Damaged)).toEqual({ lastHitTick: null });
+  });
+
+  it('placeBuilding ignores a condition on a site under construction and on a vehicle house', () => {
+    const sim = pooled();
+    const at = { y: 4, tribe: VIKING, owner: 0, conditionPct: 30 };
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      buildingType: HEADQUARTERS,
+      x: 3,
+      ...at,
+      underConstruction: true,
+    });
+    sim.enqueueSetup({ kind: 'placeBuilding', buildingType: CART_YARD, x: 20, ...at });
+    sim.step();
+    const site = nthEntity(sim, 0);
+    expect(sim.world.get(site, Health)).toEqual({ hitpoints: 1, max: HQ_POOL });
+    expect(sim.world.has(site, Damaged)).toBe(false);
+    const cart = nthEntity(sim, 1);
+    expect(sim.world.get(cart, Vehicle).vehicleType).toBe(HANDCART);
+    expect(sim.world.has(cart, Building)).toBe(false);
+    expect(sim.world.get(cart, Health).hitpoints).toBe(sim.world.get(cart, Health).max);
   });
 
   it('placeBuilding with a valid owner stamps an Owner on the building', () => {
