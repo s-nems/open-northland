@@ -654,6 +654,21 @@ describe('the Odprawy tab', () => {
     expect(book()?.textContent).not.toContain('Ta mapa nie ma odprawy.');
   });
 
+  it('puts the keyboard on the block a press on the book`s page shows', async () => {
+    const { model } = await open();
+    const segment = (at: number) =>
+      document.querySelector(`.editor-pages__book [data-segment="${at}"]`) as Element;
+    // Each page reads its picture first, which the session holds no bytes of, and its paragraph next.
+    click(segment(1));
+    expect(document.activeElement).toBe(fields()[2]);
+    setConverted(model);
+    click(row('Stara strona'));
+    // The book reads English, put beside: the keyboard goes to the English paragraph.
+    click(segment(1));
+    expect(document.activeElement).toBe(fields()[3]);
+    expect(fields()[3]?.value).toBe('We sail north.');
+  });
+
   it('is where a page`s missing text of „Tylko brakujące” leads, the keyboard on its field', async () => {
     await openTextsStage(documents());
     click(tabNamed('Teksty reguł'));

@@ -68,6 +68,7 @@ const CHAPTERS: readonly (number | null)[] = [null];
  * „Tak wygląda w księdze misji”: the page in the game's own mission book,
  * shrunk to fit its box and never past its own size, in the required language or the second one. The
  * book turns its pages as in a match; its tabs and close medallion belong to a match and do not show.
+ * A press on one of the page's paragraphs or pictures hands its segment to `select`.
  * A wheel over it scrolls the tab, which in a match turns a page. Its pictures come from the session's
  * files, and a voiced page's narration row plays its recording on the editor's player.
  */
@@ -75,6 +76,7 @@ export function createPageBook(
   words: PagesWords,
   pick: (language: Language) => void,
   files: PageBookFiles,
+  select: (segment: number) => void,
 ): PageBook {
   const root = element('aside', 'editor-pages__preview');
   const head = element('div', 'editor-pages__previewhead');
@@ -89,6 +91,13 @@ export function createPageBook(
   const host = element('div', 'editor-pages__book');
   // The column scrolls under the wheel; the book's own wheel turns would hold it.
   host.addEventListener('wheel', (event) => event.stopPropagation(), { capture: true });
+  // A press on a paragraph or a picture of the page asks for the block it shows.
+  host.addEventListener('click', (event) => {
+    const shown =
+      event.target instanceof Element ? event.target.closest<HTMLElement>('[data-segment]') : null;
+    const segment = Number(shown?.dataset.segment);
+    if (shown !== null && Number.isInteger(segment)) select(segment);
+  });
   const gaps = element('div', 'editor-pages__previewnotes');
   const notes = element('div', 'editor-pages__previewnotes');
   root.append(head, gaps, host, notes);

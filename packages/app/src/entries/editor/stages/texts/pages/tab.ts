@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import { isLanguage, type Language } from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
@@ -58,7 +58,7 @@ import {
   slotPlace,
 } from './block-rows.js';
 import { createPageBook, type PageBookView } from './book.js';
-import { bookBlock, pageBookView, type TypedText } from './book-view.js';
+import { bookBlock, pageBookView, segmentBlock, type TypedText } from './book-view.js';
 import { type PageChange, pageChange, seenPages } from './changes.js';
 import { openPageDeleteDialog } from './delete-dialog.js';
 import { createPageEditor, type PageEditorView } from './editor.js';
@@ -205,6 +205,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   /** The block the keyboard was last in, which the preview button keeps in view. */
   let lastBlock: string | null = null;
   let typed: TypedText | null = null;
+  /** The page the book shows, as last drawn. */
+  let shownBook: PageBookView | null = null;
   let typingTimer: ReturnType<typeof setTimeout> | null = null;
   /** The pages the list's search found when its words last changed; null while it reads nothing. */
   let found: ReadonlySet<string> | null = null;
@@ -267,6 +269,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       show();
     },
     { media: deps.files.media, pictureUrl },
+    focusSegment,
   );
   // The book stays in view beside a long form only as far as the form goes, never over the rules.
   const sides = element('div', 'editor-pages__sides');
@@ -513,6 +516,19 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     return key !== null && editor.blocks.focusText(key, language);
   }
 
+  /** Puts the keyboard on the block of the open page the book's segment `segment` shows. */
+  function focusSegment(segment: number): void {
+    const row = current();
+    const read = shownBook?.page;
+    if (row === undefined || read === undefined) return;
+    const shown = previewLanguage ?? required();
+    const at = segmentBlock(row.page, read, segment, sourcesOf(row), shown);
+    if (at === null) return;
+    const lang = read.lang !== null && isLanguage(read.lang) ? read.lang : shown;
+    if (row.made || lang === blocks?.lead) focusBlock(at, row.made ? null : lang);
+    else focusCell(lang, at);
+  }
+
   /** Turns the book to the spread that shows `target`'s block in the language it reads. */
   function turnBookTo(target: BlockTarget): void {
     const row = current();
@@ -662,7 +678,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       previewLanguage = beside ?? main;
     }
     if (previewLanguage !== main && previewLanguage !== beside) previewLanguage = main;
-    return pageBookView(row, {
+    shownBook = pageBookView(row, {
       model,
       words: words.texts,
       names,
@@ -672,6 +688,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       languages: { main, beside, shown: previewLanguage ?? main },
       typed: typed?.page === row.key ? typed : null,
     });
+    return shownBook;
   }
 
   function listRows(listed: readonly PageRow[]): PageListRow[] {

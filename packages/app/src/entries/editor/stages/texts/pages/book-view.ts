@@ -9,7 +9,7 @@ import {
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import { type MissionPage, pageText } from '../../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../../game/map/strings.js';
-import { centresProse } from '../../../../../hud/dom/mission-book/page-segments.js';
+import { centresProse, pageSegments } from '../../../../../hud/dom/mission-book/page-segments.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { FileMedia } from '../files/media.js';
@@ -166,4 +166,34 @@ export function bookBlock(
   }
   if (target.kind === 'converted') return target.cells[shown] ?? null;
   return lead === shown ? target.at : null;
+}
+
+/** The first of `blocks`, a page as the book reads it, that the book sets as segment `segment`; null
+ *  for a segment none sets. */
+function renderedBlockOf(blocks: readonly HypertextBlock[], segment: number): number | null {
+  const at = blocks.findIndex(
+    (_, end) => pageSegments(blocks.slice(0, end + 1)).segments.length - 1 === segment,
+  );
+  return at < 0 ? null : at;
+}
+
+/**
+ * The block of `page` that the book's segment `segment` shows, `read` the page as the book reads it:
+ * an editor page's place among its blocks, the first whose blocks render past it, or a converted
+ * page's place among its blocks in the language the book reads. Null for a segment no block sets.
+ */
+export function segmentBlock(
+  page: Page,
+  read: MissionPage,
+  segment: number,
+  sources: PageSources,
+  shown: Language,
+): number | null {
+  const rendered = renderedBlockOf(read.blocks, segment);
+  if (rendered === null || !('layout' in page)) return rendered;
+  const at = page.layout.findIndex(
+    (_, end) =>
+      lowerPage({ ...page, layout: page.layout.slice(0, end + 1) }, sources, shown).blocks.length > rendered,
+  );
+  return at < 0 ? null : at;
 }
