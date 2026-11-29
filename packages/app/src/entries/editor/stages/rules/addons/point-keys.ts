@@ -40,17 +40,3 @@ export function afterLandingDeleted(keys: ReadonlySet<string>, target: number, r
   }
   return next;
 }
-
-/** `keys` after row `row` of `table` was deleted, where a key names a row as `<table>.<row>.<rest>`: its
- *  keys go, and each later row's move up one. */
-export function afterRowDeleted(keys: ReadonlySet<string>, table: string, row: number): Set<string> {
-  const prefix = `${table}.`;
-  const next = new Set<string>();
-  for (const key of keys) {
-    const [at, ...rest] = key.startsWith(prefix) ? key.slice(prefix.length).split('.') : [];
-    const index = Number(at);
-    if (at === undefined || !Number.isInteger(index) || index < row) next.add(key);
-    else if (index > row) next.add([table, index - 1, ...rest].join('.'));
-  }
-  return next;
-}

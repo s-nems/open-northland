@@ -291,7 +291,7 @@ export const addons = {
     sections: { seats: 'Wer sie bekommt', steps: 'Lieferungen' },
     sectionNotes: {
       seats:
-        'Die Soldaten dieser Spieler bekommen jede Lieferung, auch die, die später hinzukommen; aufgestellte Helden behalten ihre Ausrüstung.',
+        'Die Soldaten dieser Spieler bekommen jede Lieferung, auch die, die später hinzukommen; ein Soldat mit dem Heldenleuchten behält seine Ausrüstung.',
       steps:
         'Ist eine Lieferung fällig, bekommt jeder Soldat ihre Zuteilungen und eine bessere Waffe für die alte; Lieferungen kommen in der Reihenfolge der Zeit.',
     },

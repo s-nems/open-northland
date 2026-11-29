@@ -292,7 +292,7 @@ export const addons = {
     sections: { seats: 'Chi le riceve', steps: 'Forniture' },
     sectionNotes: {
       seats:
-        'I soldati di questi giocatori ricevono ogni fornitura, anche quelli che arrivano dopo; gli eroi piazzati tengono il proprio equipaggiamento.',
+        'I soldati di questi giocatori ricevono ogni fornitura, anche quelli che arrivano dopo; un soldato con il bagliore dell’eroe tiene il proprio equipaggiamento.',
       steps:
         "Quando arriva il momento di una fornitura, ogni soldato riceve le sue assegnazioni e un'arma migliore al posto della vecchia; le forniture seguono l'ordine del tempo.",
     },

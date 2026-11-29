@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// The bounds below are ours: they cap what a map may give one unit of its own, the placed person of a
-// map document and a module's hero alike.
+// The bounds below are ours: they cap what a map may give one unit of its own.
 
 /** The least and the most hit points of a unit's own pool. */
 export const PLACED_HITPOINTS_MIN = 1;

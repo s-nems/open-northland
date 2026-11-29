@@ -9,7 +9,7 @@ import { type ContentChoice, repeatedNames } from './choices.js';
 import { type Control, field } from './fields.js';
 import type { FormContext } from './form.js';
 
-// The lists of an add-on form: the seats it names, and the goods a grant or a hero holds.
+// The lists of an add-on form: the seats it names, and the goods a grant holds.
 
 /**
  * The map's seats as buttons pressed for the seats `read` lists, and after them a listed seat the map
