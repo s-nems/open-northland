@@ -3,8 +3,8 @@ import { button, element, setAttribute, setChildren, setTip, write } from '../..
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 
-/** Tiles to a line. */
-const TILES_PER_LINE = 3;
+/** The fewest tiles to a line, which the narrowest panel shows; a wider one fits more (objects.css). */
+const LEAST_TILES_PER_LINE = 3;
 
 /** Tiles under a heading; a null heading shows none. */
 export interface TileGroup<Entry> {
@@ -38,7 +38,8 @@ export interface CatalogueTiles<Entry> {
 }
 
 /**
- * The catalogue's tiles, a thumbnail and a label each, three to a line under their headings, one tab
+ * The catalogue's tiles, a thumbnail and a label each, as many to a line as the panel's width fits
+ * under their headings, one tab
  * stop with Home and End on the first and the last tile and Page Up and Page Down a view of lines at a
  * time. A tile is made once and kept for the session, and its picture is drawn the first time it
  * scrolls into view; an entry without one shows a star.
@@ -57,8 +58,22 @@ export function createCatalogueTiles<Entry>(
   const tiles = new Map<Entry, HTMLButtonElement>();
   const entryOf = new Map<Element, Entry>();
   const headings = new Map<string, HTMLElement>();
+  /** The tiles shown, heading by heading. */
+  let groupsShown: HTMLButtonElement[][] = [];
+  /** Tiles to a line now: the tracks the layout gave a group's grid, which grow with the panel. */
+  const tilesPerLine = (): number => {
+    const grid = groupsShown[0]?.[0]?.parentElement;
+    const tracks = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+    return Math.max(LEAST_TILES_PER_LINE, tracks);
+  };
   /** The tiles shown, line by line under their headings. */
-  let lines: HTMLButtonElement[][] = [];
+  const linesNow = (): HTMLButtonElement[][] => {
+    const perLine = tilesPerLine();
+    const lines: HTMLButtonElement[][] = [];
+    for (const shown of groupsShown)
+      for (let at = 0; at < shown.length; at += perLine) lines.push(shown.slice(at, at + perLine));
+    return lines;
+  };
   const lifetime = new AbortController();
   /** Whether tiles lie past the list's lower edge, which a shade along that edge says. */
   const markMore = (): void => {
@@ -106,8 +121,8 @@ export function createCatalogueTiles<Entry>(
     headings.set(text, heading);
     return heading;
   };
-  const roving = rovingGrid(list, (): GridLines => lines);
-  const flat = (): HTMLButtonElement[] => lines.flat();
+  const roving = rovingGrid(list, (): GridLines => linesNow());
+  const flat = (): HTMLButtonElement[] => groupsShown.flat();
   /** Lines a view of the list holds, for Page Up and Page Down. */
   const linesInView = (): number => {
     const tile = flat()[0];
@@ -120,7 +135,7 @@ export function createCatalogueTiles<Entry>(
       const shown = flat();
       const at = shown.indexOf(event.target as HTMLButtonElement);
       if (at < 0 || event.ctrlKey || event.metaKey) return;
-      const page = linesInView() * TILES_PER_LINE;
+      const page = linesInView() * tilesPerLine();
       const to =
         event.key === 'Home'
           ? 0
@@ -147,14 +162,13 @@ export function createCatalogueTiles<Entry>(
       // Before the tiles move into their new lines, which takes the keyboard from a moved tile.
       const focused = document.activeElement;
       const nodes: HTMLElement[] = [];
-      lines = [];
+      groupsShown = [];
       for (const { heading, entries } of groups) {
         if (entries.length === 0) continue;
         if (heading !== null) nodes.push(headingOf(heading));
         const grid = element('div', 'editor-objects__tiles');
         const shown = entries.map(tileOf);
-        for (let at = 0; at < shown.length; at += TILES_PER_LINE)
-          lines.push(shown.slice(at, at + TILES_PER_LINE));
+        groupsShown.push(shown);
         setChildren(grid, shown);
         nodes.push(grid);
       }
@@ -164,8 +178,8 @@ export function createCatalogueTiles<Entry>(
       for (const [entry, tile] of tiles) setAttribute(tile, 'aria-selected', String(entry === chosen));
       root.dataset.armed = String(armed);
       write(none, empty);
-      none.hidden = lines.length > 0;
-      list.hidden = lines.length === 0;
+      none.hidden = groupsShown.length > 0;
+      list.hidden = groupsShown.length === 0;
       roving.rest();
       // Once the options under the list took their height for what is shown now.
       window.setTimeout(markMore, 0);

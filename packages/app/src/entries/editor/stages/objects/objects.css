@@ -251,9 +251,15 @@
   letter-spacing: 0.08em;
 }
 .on-hud .editor-objects__tiles {
+  /* A tile's wished width: a wider panel fits more to a line, the narrowest still three. */
+  --editor-objects-tile-wish: 124px;
+  --editor-objects-tile-gap: 4px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(var(--editor-objects-tile-wish), (100% - 2 * var(--editor-objects-tile-gap)) / 3), 1fr)
+    );
+  gap: var(--editor-objects-tile-gap);
   padding: 4px;
 }
 .on-hud .editor-objects__tile {
