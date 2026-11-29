@@ -541,7 +541,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     }
     leaveWorld(`?${search}`);
   };
-  // A local match started from the editor leads back to it; no shared one ever does.
+  // A local match started from the editor leads back to it; no shared one ever does. It records like
+  // any local match, and the way back writes the recording as the way to the menu does.
   const editorReturn = sharedClock ? null : editorReturnOf(params);
   const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
   const replay: ReplayOffer | undefined =
@@ -1661,7 +1662,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(replay !== undefined ? { restart: replay } : {}),
       ...(editorReturn === null
         ? {}
-        : { returnToEditor: () => leaveWorld(targetSearch(editorReturnEntry(editorReturn))) }),
+        : {
+            returnToEditor: () => {
+              if (exit.claim()) leaveWorld(targetSearch(editorReturnEntry(editorReturn)));
+            },
+          }),
       saveLoad: {
         ...saveLoad,
         forcePause: () => pauseHolds.hold(PAUSE_HOLDER_MENU),
