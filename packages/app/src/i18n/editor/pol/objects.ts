@@ -805,7 +805,10 @@ export const objects = {
       droppedBody: 'Własne punkty życia i rozmiar wróciły do zwykłych, bo nowy zawód ich nie bierze.',
       droppedLinks: 'Odpięto dom albo pracę, których gra już by nie wzięła.',
       droppedFamily: 'Usunięto więzi rodzinne, których gra już by nie wzięła.',
-      droppedCargo: 'Zdjęto ładunek, którego ten wehikuł nie wozi: {goods}.',
+      droppedCargo: 'Zdjęto ładunek, którego ten wehikuł nie wozi albo nie zmieści: {goods}.',
+      goodCount: '{good} ({count})',
+      droppedCrew: 'Z załogi zeszli ci, których nowy rodzaj nie posadzi: {people}.',
+      droppedCrewPlace: 'Zszedł z załogi wehikułu, który nie bierze jego nowego zawodu.',
     },
     kinds: {
       building: 'budynek',

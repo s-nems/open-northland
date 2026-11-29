@@ -110,3 +110,37 @@ export function setCrewInside(script: ScriptDocument, id: UnitId, inside: boolea
       : { ...person, crews: { ...person.crews, inside } },
   );
 }
+
+/** Whether the game seats each person of `script` on the crew his map names, by his id; one of no crew is
+ *  left out. Its cost is a pass over the units. */
+function seatedCrews(script: ScriptDocument, rules: CrewRules): ReadonlyMap<UnitId, boolean> {
+  const vehicles = new Map<UnitId, Unit>();
+  for (const unit of script.units) if (unit.kind === 'vehicle') vehicles.set(unit.id, unit);
+  const seated = new Map<UnitId, number>();
+  const seats = new Map<UnitId, boolean>();
+  for (const unit of script.units) {
+    if (unit.kind !== 'person' || unit.crews === undefined) continue;
+    const { vehicle } = unit.crews;
+    const held = seated.get(vehicle) ?? 0;
+    const taken = refusalOf(unit, vehicles.get(vehicle), held, rules) === null;
+    if (taken) seated.set(vehicle, held + 1);
+    seats.set(unit.id, taken);
+  }
+  return seats;
+}
+
+/**
+ * `next`, an edit of `before`, without the crew places the game seated in `before` and leaves out in
+ * `next`, and the people who lost them, in placement order: a vehicle's new type that seats fewer or none,
+ * or takes no such trade, or a person's new trade his vehicle does not take.
+ */
+export function withoutLostCrews(
+  before: ScriptDocument,
+  next: ScriptDocument,
+  rules: CrewRules,
+): { readonly script: ScriptDocument; readonly lost: readonly UnitId[] } {
+  const was = seatedCrews(before, rules);
+  const now = seatedCrews(next, rules);
+  const lost = [...now].flatMap(([id, taken]) => (!taken && was.get(id) === true ? [id] : []));
+  return { script: lost.reduce(leaveCrew, next), lost };
+}

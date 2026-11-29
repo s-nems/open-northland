@@ -19,6 +19,7 @@ export {
   leaveCrew,
   seatInCrew,
   setCrewInside,
+  withoutLostCrews,
 } from './crew.js';
 export {
   type EquipmentHolds,
@@ -198,6 +199,7 @@ export {
   type StandWhy,
 } from './set-edit.js';
 export {
+  type CargoRoom,
   type PeopleChange,
   type PeopleRules,
   setPeople,

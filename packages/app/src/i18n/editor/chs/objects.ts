@@ -791,7 +791,10 @@ export const objects = {
         'His own hit points and size went back to the usual ones, since the new trade does not take them.',
       droppedLinks: 'The home or work the game would no longer take was unlinked.',
       droppedFamily: 'The family ties the game would no longer take were removed.',
-      droppedCargo: 'The cargo this vehicle does not carry was taken off: {goods}.',
+      droppedCargo: 'The cargo this vehicle does not carry or has no room for was taken off: {goods}.',
+      goodCount: '{good} ({count})',
+      droppedCrew: 'Those the new type will not seat left the crew: {people}.',
+      droppedCrewPlace: 'He left the crew of a vehicle that does not take his new trade.',
     },
     kinds: {
       building: '建筑',

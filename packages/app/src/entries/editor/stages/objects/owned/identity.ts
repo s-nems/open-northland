@@ -18,6 +18,7 @@ import {
   removePersonName,
   setPeople,
   setPersonName,
+  withoutLostCrews,
   withVehicleType,
 } from '@open-northland/editor/objects';
 import { localizedMapText } from '../../../../../game/map/strings.js';
@@ -245,6 +246,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
       change.body ? own.droppedBody : '',
       change.links.length > 0 ? own.droppedLinks : '',
       change.family > 0 ? own.droppedFamily : '',
+      change.crew ? own.droppedCrewPlace : '',
     ]);
   }
 
@@ -279,6 +281,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
           trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
           links: choices.linkRules,
           family: choices.familyRules,
+          crew: choices.crewRules,
         });
         if (change.script === scope.script) return;
         deps.commit(change.script, 'people', person);
@@ -303,7 +306,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
       active: vehicle.vehicle,
       onPick(type) {
         if (type === vehicle.vehicle) return;
-        const { unit, dropped } = withVehicleType(vehicle, type, choices.cargo(type)?.goods);
+        const { unit, dropped } = withVehicleType(vehicle, type, choices.cargo(type));
         const trial = deps.placing.restand(unit);
         if ('refusal' in trial) {
           notes.tell(
@@ -312,11 +315,18 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
           );
           return;
         }
-        deps.commit(trial.script, 'kind', unit, trial.placed);
-        if (dropped.length > 0) {
-          const goods = dropped.map((good) => contentName(deps.words, choices, 'good', good));
-          notes.tell(KEYS.vehicle, formatMessage(own.droppedCargo, { goods: goods.join(own.joint) }));
-        }
+        const crews = withoutLostCrews(scope.script, trial.script, choices.crewRules);
+        deps.commit(crews.script, 'kind', unit, trial.placed);
+        const goods = dropped.map(({ good, count }) =>
+          formatMessage(own.goodCount, { good: contentName(deps.words, choices, 'good', good), count }),
+        );
+        const said = joinSentences(deps.words.shell, [
+          goods.length === 0 ? '' : formatMessage(own.droppedCargo, { goods: goods.join(own.joint) }),
+          crews.lost.length === 0
+            ? ''
+            : formatMessage(own.droppedCrew, { people: crews.lost.map(called).join(own.joint) }),
+        ]);
+        if (said !== '') notes.tell(KEYS.vehicle, said);
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.vehicle);
