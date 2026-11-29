@@ -111,7 +111,8 @@ describe('„Cel do wykonania”', () => {
   it('waits off the start for another rule, out of the list until shown, and switches the next goal on', () => {
     const { model } = openWithScript(withNextGoal());
     const values: Objective = { ...GOODS, active: false, reward: null, after: { next: 'r2', page: null } };
-    const [rule] = swapped(model, objective(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
+    const { script, strings } = swapped(model, objective(model, null, values, NAMES));
+    const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       active: false,
       visible: false,
@@ -120,8 +121,8 @@ describe('„Cel do wykonania”', () => {
         { op: 'SetVisible', rule: 'r2', flag: true },
       ],
     });
-    expect(rule?.goalText).toBeDefined();
-    // Without a text the objective stays out of the mission objectives.
+    expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: GOODS.text });
+    // Without a text the objective stays out of the mission book.
     const hidden = objective(model, null, { ...values, text: ' ', active: true }, NAMES);
     const [quiet] = swapped(model, hidden).script.folders.at(-1)?.rules ?? [];
     expect([quiet?.visible, quiet?.goalText]).toEqual([false, undefined]);

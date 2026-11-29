@@ -9,7 +9,7 @@ import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 const NAMES = { folder: 'Skrzynia', rule: 'Skrzynia otwarta', page: 'Skrzynia', place: 'Skrzynia' };
 const CHEST: ChestReward = {
   at: { hx: 2, hy: 2 },
-  lays: 'chest wooden',
+  chest: { name: 'chest wooden', stands: false, full: false },
   player: 0,
   reward: {
     kind: 'vehicle',
@@ -54,17 +54,28 @@ describe('„Skrzynia z własną nagrodą”', () => {
     expect(model.main.terrain.lanes.objectType[node]).toBe(NO_OBJECT);
   });
 
-  it('lays nothing beside a chest that stands, and refuses a node another object took', () => {
+  it('empties a chest that stands and hands out something, leaves an empty one, and refuses another object', () => {
     const { model } = openWithScript(rulesScript());
-    const written = chestReward(
-      model,
-      null,
-      { ...CHEST, lays: null, reward: { kind: 'goods', good: 'gold', amount: 50 } },
-      NAMES,
-    );
-    expect(written.objects).toBeUndefined();
-    const laid = chestReward(model, null, CHEST, NAMES);
-    commitRecipe(model, createHistory(), laid);
-    expect(() => commitRecipe(model, createHistory(), chestReward(model, null, CHEST, NAMES))).toThrow();
+    const standing = { name: 'chest wooden', stands: true, full: false };
+    const goods = { kind: 'goods', good: 'gold', amount: 50 } as const;
+    const kept = chestReward(model, null, { ...CHEST, chest: standing, reward: goods }, NAMES);
+    expect(kept.objects).toBeUndefined();
+    commitRecipe(model, createHistory(), chestReward(model, null, CHEST, NAMES));
+    const { terrain } = model.main;
+    const node = 2 * terrain.width * 2 + 2;
+    // The author gives the standing chest contents of its own; the recipe takes them out in its step.
+    const fullLevel = EMPTY_CHEST + 1;
+    const edit = model.editTerrain(null);
+    edit.set('objectLevel', node, fullLevel);
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    const history = createHistory();
+    const full = { ...standing, full: true };
+    commitRecipe(model, history, chestReward(model, null, { ...CHEST, chest: full, reward: goods }, NAMES));
+    expect(terrain.lanes.objectLevel[node]).toBe(EMPTY_CHEST);
+    history.undo();
+    expect(terrain.lanes.objectLevel[node]).toBe(fullLevel);
+    // A node another object holds takes no chest.
+    const other = { ...CHEST, chest: { name: 'tree', stands: false, full: false } };
+    expect(() => commitRecipe(model, createHistory(), chestReward(model, null, other, NAMES))).toThrow();
   });
 });

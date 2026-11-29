@@ -48,13 +48,23 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
     ];
     const rules = triggers.map((trigger) => {
       const written = followUp(model, null, { trigger, after: { ...NO_OUTCOME, page } }, NAMES);
-      return swapped(model, written).script.folders.at(-1)?.rules[0];
+      const { script, strings, briefing } = swapped(model, written);
+      const rule = script.folders.at(-1)?.rules[0];
+      // The rule shows the new page, which holds the typed title and text in the map's language.
+      const made = briefing.pages.at(-1);
+      expect(rule?.actions).toEqual([{ op: 'PlayCutscene', page: made?.id, replay: false }]);
+      const layout = made !== undefined && 'layout' in made ? made.layout : [];
+      const words = (kind: string) =>
+        layout.flatMap((block) =>
+          block.kind === kind && 'text' in block ? [strings.texts[block.text]] : [],
+        );
+      expect([words('title'), words('body')]).toEqual([[{ pol: page.title }], [{ pol: page.body }]]);
+      return rule;
     });
     expect(rules.map((rule) => rule?.conditions)).toEqual([
       [{ op: 'HumansDied', people: 'g1' }],
       [{ op: 'TimeGone', seconds: 900 }],
     ]);
-    expect(rules.every((rule) => rule?.actions.length === 1)).toBe(true);
     expect(() => followUp(model, null, { trigger: { kind: 'start' }, after: NO_OUTCOME }, NAMES)).toThrow(
       RangeError,
     );

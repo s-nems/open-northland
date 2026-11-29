@@ -48,7 +48,7 @@ export function checkPrice(price: readonly PriceGood[]): void {
 /**
  * The lines that open the tribute of `offer` with its whole price in one go, so it is never paid empty,
  * and switch on rule `paid`, which waits for the payment and gives the reward; an offer that opens again
- * asks the same price anew after the reward and repeats. Null once the map ran out of room.
+ * asks the same price anew after the reward and switches `paid` on again. Null once the map ran out of room.
  */
 export function tributeOffer(
   writer: RecipeWriter,
@@ -61,16 +61,17 @@ export function tributeOffer(
   const text = writer.text(offer.text);
   const reward = rewardLines(writer, offer.buyer, offer.reward);
   if (tribute === null || text === null || reward === null) return null;
-  const opened = openingLines(tribute, text, offer);
+  const opened: ResultLine[] = [...openingLines(tribute, text, offer), { op: 'ActivateMission', rule: paid }];
   return {
-    opened: [...opened, { op: 'ActivateMission', rule: paid }],
+    opened,
+    // An offer that opens again switches its own rule on as its last line, as the opening rule does:
+    // „Powtarzaj” would hold the reward back by the editor's pause after each payment.
     rule: {
       id: paid,
       label: names.paid,
       active: false,
       conditions: [{ op: 'PayTribute', tribute }],
       actions: offer.repeat ? [...reward, ...opened] : reward,
-      ...(offer.repeat ? { repeat: true } : {}),
     },
   };
 }

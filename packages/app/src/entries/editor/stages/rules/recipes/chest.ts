@@ -3,7 +3,7 @@ import type { Seat } from '@open-northland/data/map-format';
 import { NO_OBJECT } from '@open-northland/editor/model';
 import { groundKindAt } from '@open-northland/editor/objects';
 import { CHEST_WATCH_RANGE, chestReward, type PlaceChoice } from '@open-northland/editor/rules';
-import { hexDistanceBetween } from '@open-northland/sim';
+import { hexDistanceBetween, systems } from '@open-northland/sim';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -60,6 +60,13 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
   const chestAt = (hx: number, hy: number): boolean => {
     const name = objectAt(hx, hy);
     return name !== null && chests().has(name);
+  };
+  /** Whether the chest at `(hx, hy)` hands out something of its own: its contents type is one the game's
+   *  chest table names a reward for. */
+  const full = (hx: number, hy: number): boolean => {
+    const node = nodeOf(hx, hy);
+    const level = node === null ? undefined : terrain().lanes.objectLevel[node];
+    return level !== undefined && systems.CHEST_CONTENTS.has(level);
   };
   /** The chest nearest `at` within {@link CHEST_FIND_REACH} hexes; null where none stands. */
   const nearestChest = (at: Node): Node | null => {
@@ -150,12 +157,8 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
       for (const control of [seat, reward, after]) control.show();
       const { at: node } = draft;
       const stands = node !== null && chestAt(node.hx, node.hy);
-      write(
-        where,
-        node === null
-          ? said.none
-          : formatMessage(stands ? said.stands : said.lays, { x: node.hx, y: node.hy }),
-      );
+      const words = stands && full(node.hx, node.hy) ? said.empties : stands ? said.stands : said.lays;
+      write(where, node === null ? said.none : formatMessage(words, { x: node.hx, y: node.hy }));
       const why = refusal();
       write(refused, why ?? '');
       setHidden(refused, why === null);
@@ -175,13 +178,15 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
       const outcome = after.outcome();
       if (node === null || seatOf === null || outcome === null)
         throw new Error('rules: the chest recipe misses a field');
-      const lays = chestAt(node.hx, node.hy) ? null : (ctx.choices.chests[0] ?? null);
+      const stands = chestAt(node.hx, node.hy);
+      const name = stands ? objectAt(node.hx, node.hy) : (ctx.choices.chests[0] ?? null);
+      if (name === null) throw new Error('rules: the content has no chest');
       return chestReward(
         ctx.model,
         ctx.scope.subMap,
         {
           at: node,
-          lays,
+          chest: { name, stands, full: stands && full(node.hx, node.hy) },
           player: seatOf,
           reward: reward.reward(tribeOf(ctx, seatOf)),
           after: { next: outcome.next, page: outcome.page },

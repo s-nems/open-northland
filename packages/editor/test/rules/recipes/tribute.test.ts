@@ -53,10 +53,11 @@ describe('„Trybut: zapłać i dostań”', () => {
     const { model } = openWithScript(rulesScript());
     const { script } = swapped(model, tributeReward(model, null, { ...SHOP, repeat: true }, NAMES));
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
-    expect(paid?.repeat).toBe(true);
-    expect(paid?.actions.slice(1)).toEqual(opening?.actions.slice(0, -1));
-    // The editor paces a repeating rule without a time with its pause.
-    expect(paid?.conditions.at(-1)).toMatchObject({ op: 'TimeGone' });
+    // The paid rule opens the tribute anew and switches itself on, with no pause before the next reward.
+    expect(paid?.repeat).toBeUndefined();
+    expect(paid?.conditions).toEqual([{ op: 'PayTribute', tribute: script.tributes.at(-1)?.id }]);
+    expect(paid?.actions.slice(1)).toEqual(opening?.actions);
+    expect(paid?.actions.at(-1)).toEqual({ op: 'ActivateMission', rule: paid?.id });
   });
 
   it('refuses a price without goods, with more than a tribute asks or with a good twice', () => {

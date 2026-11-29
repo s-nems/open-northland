@@ -31,7 +31,7 @@ export function outcomeLines(
   const { reveal } = outcome;
   const area = reveal === null ? undefined : revealedArea(writer, reveal.area);
   const next = outcome.next === null ? undefined : writer.rule(outcome.next, nextObjective);
-  const page = outcome.page === null ? undefined : writer.page(outcome.page, pageLabel);
+  const page = pageLines(writer, outcome.page, pageLabel);
   if (area === null || next === null || page === null) return null;
   return [
     ...(reveal === null || area === undefined
@@ -43,8 +43,20 @@ export function outcomeLines(
           { op: 'ActivateMission', rule: next } as const,
           { op: 'SetVisible', rule: next, flag: true } as const,
         ]),
-    ...(page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false } as const]),
+    ...page,
   ];
+}
+
+/** The line that shows `page`, a new one under `label`, without opening the mission book on it; none
+ *  for no page, null once the map ran out of room or lost it. */
+export function pageLines(
+  writer: RecipeWriter,
+  page: PageChoice | null,
+  label: string,
+): readonly ResultLine[] | null {
+  if (page === null) return [];
+  const id = writer.page(page, label);
+  return id === null ? null : [{ op: 'PlayCutscene', page: id, replay: false }];
 }
 
 /** The one rule of a recipe, on at the start: once `conditions` hold it runs `actions`, then

@@ -81,9 +81,9 @@ export type GroupChoice =
  *  title and text in the map's language. */
 export type PageChoice = { readonly held: PageId } | { readonly title: string; readonly body: string };
 
-/** A rule a recipe writes: every condition must hold, or none where `require` says so; `goal` gives it that text in the mission
- *  objectives, which show it from the start where it is on then and once a rule shows it otherwise, and
- *  `repeat` switches it on again after it fired, as „Powtarzaj” writes it. */
+/** A rule a recipe writes: every condition must hold, or none where `require` says so; `goal` gives it
+ *  that text in the mission book, which shows it from the start where it is on then and once a rule
+ *  shows it otherwise, and `repeat` switches it on again after it fired, as „Powtarzaj” writes it. */
 export interface RecipeRule {
   readonly id: RuleId;
   readonly label: string;
@@ -125,8 +125,8 @@ export interface RecipeWriter {
  *  rule to write (`empty`). */
 export type RecipeRefusal = ThingRefusal | 'gone' | 'unfit' | 'empty';
 
-/** A landscape object a recipe lays on the shown map with its rules: its node, its `[GfxLandscape]` name
- *  and its level. */
+/** A landscape object a recipe lays on the shown map with its rules, or whose level it sets where that
+ *  object stands: its node, its `[GfxLandscape]` name and its level. */
 export interface LaidObject {
   readonly hx: number;
   readonly hy: number;
@@ -135,7 +135,7 @@ export interface LaidObject {
 }
 
 /** One recipe written: the edit of the script, the texts and the briefing it makes as one undo step,
- *  its folder and rules, and the objects it lays on free nodes of the shown map in the same step; or
+ *  its folder and rules, and the objects it lays or sets on the shown map in the same step; or
  *  refused, naming why, every document as it was. */
 export interface RecipeEdit {
   readonly edit: DocumentEdit;

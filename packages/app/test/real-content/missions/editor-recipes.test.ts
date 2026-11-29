@@ -8,7 +8,9 @@ import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   attackWaves,
   attitudeChange,
+  chestReward,
   commitEndingEdit,
+  commitRecipe,
   defeatOnDeath,
   followUp,
   LANDING_REACH,
@@ -47,6 +49,7 @@ import {
   kill,
   missionTable,
   nodeOf,
+  order,
   payTribute,
   personsOf,
   placeFinished,
@@ -130,6 +133,9 @@ const FAR = { hx: 84, hy: 84 } as const;
 /** Objects a passage removes one by one, and hexes from the arrival point the reinforcements stand. */
 const PASSAGE_OBJECTS = 2;
 const ARRIVAL_HEXES = 6;
+/** The wooden chest's graphic, and the hexes from a person of seat 0 the chest recipe first tries. */
+const CHEST_GRAPHIC = 'chest wooden';
+const CHEST_DISTANCE = 3;
 
 /** Map `mapId` opened as a copy with `edit` made on it, saved and loaded back as the game loads it, and
  *  the world the game builds of it for seat 0, its rules on. */
@@ -869,7 +875,74 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    '„Skrzynia z własną nagrodą”: the rule waits while the chest it laid stays closed, and opening it gives only the rule’s reward',
+    async () => {
+      const soldier = await soldierJob();
+      let near = { hx: 0, hy: 0 };
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const opener = unitOf(model, HUMAN);
+        near = freeNodeNear(model, opener);
+        const edit = chestReward(
+          model,
+          null,
+          {
+            at: near,
+            chest: { name: CHEST_GRAPHIC, stands: false, full: false },
+            player: HUMAN,
+            reward: {
+              kind: 'units',
+              tribe: opener.tribe,
+              job: soldier,
+              amount: REWARD_MEN,
+              point: { place: { kind: 'point', ...near }, label: 'Skrzynia' },
+            },
+            after: { next: null, page: null },
+          },
+          { folder: 'Skrzynia', rule: 'Skrzynia otwarta', page: 'Skrzynia', place: 'Skrzynia' },
+        );
+        commitRecipe(model, history, edit);
+      });
+      const log = createLog();
+      run(sim, log, SLACK_SECONDS * SECOND);
+      expect(fired(sim, 0), 'the chest is still closed').toBe(false);
+      const chest = [...sim.world.query(components.Chest, components.Position)].find((entity) => {
+        const at = nodeOf(sim, entity);
+        return at.hx === near.hx && at.hy === near.hy;
+      });
+      if (chest === undefined) throw new Error('the recipe laid no chest');
+      // Everyone of seat 0 is sent; the first grown one to arrive opens it, as a player's click would.
+      const people = personsOf(sim, HUMAN);
+      for (const entity of people) order(sim, HUMAN, { kind: 'openChest', entity, chest });
+      runUntil(sim, log, 0, 1, SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(eventsOfKind(log, 'chestOpened')).toHaveLength(1);
+      // The chest's own contents give nothing: the seat gains the rule's men and nobody else.
+      expect(personsOf(sim, HUMAN).length).toBe(people.length + REWARD_MEN);
+      expect(personsOf(sim, HUMAN, soldier).length).toBeGreaterThanOrEqual(REWARD_MEN);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
 });
+
+/** A node of the main map a few hexes east of `unit` that holds no object and no unit. */
+function freeNodeNear(
+  model: MapModel,
+  unit: { readonly hx: number; readonly hy: number },
+): { hx: number; hy: number } {
+  const { width, lanes } = model.main.terrain;
+  const across = width * HALF_CELLS_PER_CELL;
+  const taken = new Set(model.main.script.units.map((each) => `${each.hx},${each.hy}`));
+  for (let hexes = CHEST_DISTANCE; hexes < CHEST_DISTANCE + AREA_RANGE; hexes++) {
+    const hx = unit.hx + 2 * hexes;
+    const hy = unit.hy;
+    if (lanes.objectType[hy * across + hx] === NO_OBJECT && !taken.has(`${hx},${hy}`)) return { hx, hy };
+  }
+  throw new Error('no free node near the unit');
+}
 
 /** The nodes of the main map that hold a landscape object, in reading order. */
 function objectNodes(model: MapModel): { hx: number; hy: number }[] {

@@ -4,18 +4,24 @@ import { nodeIndex, onLattice } from '../../objects/nodes.js';
 import type { RecipeEdit } from './writer.js';
 
 /**
- * Puts recipe `edit` in place as one undo step: the objects it lays on the shown map, then its
- * documents. A node off the map or one another object took since the recipe was planned throws before
- * anything is written: the form asks for a free node.
+ * Puts recipe `edit` in place as one undo step: the objects it lays on the shown map, or the level it
+ * gives one of them standing there already, then its documents. A node off the map, or holding another
+ * object since the recipe was planned, throws before anything is written: the form asks for a free node
+ * or that object.
  */
 export function commitRecipe(model: MapModel, history: History, edit: RecipeEdit): void {
   if (edit.refused !== null) throw new Error(`rules: a refused recipe (${edit.refused}) is not committed`);
   const { subMap, step, stage } = edit.edit;
   const objects = edit.objects ?? [];
   const { terrain } = scopeOf(model, subMap);
-  for (const { hx, hy } of objects)
-    if (!onLattice(terrain, hx, hy) || terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] !== NO_OBJECT)
-      throw new Error(`rules: node ${hx}, ${hy} takes no object`);
+  /** Whether node `(hx, hy)` is free, or holds an object of `name`. */
+  const takes = ({ hx, hy, name }: (typeof objects)[number]): boolean => {
+    if (!onLattice(terrain, hx, hy)) return false;
+    const type = terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] ?? NO_OBJECT;
+    return type === NO_OBJECT || terrain.names.objects[type] === name;
+  };
+  for (const object of objects)
+    if (!takes(object)) throw new Error(`rules: node ${object.hx}, ${object.hy} takes no ${object.name}`);
   history.begin(step);
   try {
     if (objects.length > 0) {

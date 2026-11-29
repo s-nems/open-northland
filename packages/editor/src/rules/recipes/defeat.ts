@@ -1,5 +1,6 @@
 import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
+import { NO_OUTCOME, oneRule, pageLines } from './outcome.js';
 import { type GroupChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What „Porażka po śmierci postaci” asks. */
@@ -31,18 +32,14 @@ export function defeatOnDeath(
 ): RecipeEdit {
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const group = writer.group(values.hero, 'people');
-    const page = values.page === null ? undefined : writer.page(values.page, names.page);
-    const [id] = writer.ruleIds(1) ?? [];
-    if (group === null || page === null || id === undefined) return [];
-    const shown: ResultLine[] = page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false }];
-    return [
-      {
-        id,
-        label: names.rule,
-        active: true,
-        conditions: [{ op: 'HumansDied', people: group }],
-        actions: [...shown, { op: 'MissionFailed', player: values.loser }, { op: 'DisableAll' }],
-      },
-    ];
+    const page = pageLines(writer, values.page, names.page);
+    const lost: ResultLine[] = [{ op: 'MissionFailed', player: values.loser }, { op: 'DisableAll' }];
+    return oneRule(
+      writer,
+      names,
+      group === null ? null : [{ op: 'HumansDied', people: group }],
+      page === null ? null : [...page, ...lost],
+      NO_OUTCOME,
+    );
   });
 }

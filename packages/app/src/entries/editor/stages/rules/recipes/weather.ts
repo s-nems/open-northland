@@ -8,7 +8,7 @@ import {
   slotPick,
   weatherChange,
 } from '@open-northland/editor/rules';
-import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
 import {
@@ -150,13 +150,24 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
     max: time.kind === 'time' ? time.max : LEAST_SECONDS,
     clock: true,
   });
-  const back = noteLine(said.back);
+  const back = element('p', 'editor-note');
+  const lightNote = noteLine(said.lightNote);
+  // Other rules that tint the ground and this light write over each other.
+  const elsewhere = element('p', 'editor-fieldnote');
+  write(elsewhere, said.tintElsewhere);
+  /** Whether a rule of the map tints the ground. */
+  const tintedElsewhere = (): boolean =>
+    ctx.scope.script.folders.some((folder) =>
+      folder.rules.some((rule) =>
+        rule.actions.some((line) => line.op === 'SetVertexColor' || line.op === 'SetVertexColorOnLand'),
+      ),
+    );
   const weather = element('div', 'editor-addon__grid');
   weather.append(sky.element, density.element, where.element, square.element, light.element);
   const length = element('div', 'editor-addon__grid');
   length.append(lasts.element, seconds.element);
   const root = element('div', 'editor-recipe__fields');
-  root.append(weather, noteLine(said.lightNote), trigger.element, length, back);
+  root.append(weather, lightNote, elsewhere, trigger.element, length, back);
   const falls = (): boolean => draft.sky === 'rain' || draft.sky === 'snow';
   const changesSky = (): boolean => draft.sky !== KEEP;
   /** The weather the draft sets; null to keep it. */
@@ -176,8 +187,13 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
       const local = changesSky() && !draft.whole;
       setHidden(square.element, !local);
       if (local) square.show();
+      const lights = draft.light !== KEEP;
+      setHidden(lightNote, !lights);
+      setHidden(elsewhere, !lights || !tintedElsewhere());
       setHidden(seconds.element, !draft.lasts);
-      setHidden(back, !draft.lasts);
+      // The return clears what the change set: the weather, the light or both.
+      write(back, changesSky() ? (lights ? said.backBoth : said.backSky) : said.backLight);
+      setHidden(back, !draft.lasts || (!changesSky() && !lights));
       if (draft.lasts) seconds.show();
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),

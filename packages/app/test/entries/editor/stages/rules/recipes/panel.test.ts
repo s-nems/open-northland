@@ -164,7 +164,7 @@ describe('„Gotowe reguły”', () => {
     type('recipe.opening.objective', 'Przetrwaj zimę');
     // The objective the mission objectives will show stands under the rule's sentence.
     expect(preview()).toEqual([
-      'Odprawa na startNa początku gry: pokaż odprawę „Odprawa na start” (księga misji będzie się na niej otwierać). Raz.W celach misji: „Przetrwaj zimę”',
+      'Odprawa na startNa początku gry: pokaż odprawę „Odprawa na start” (księga misji będzie się na niej otwierać). Raz.W księdze misji: „Przetrwaj zimę”',
     ]);
     click(buttonNamed('Utwórz reguły'));
     const folder = model.main.script.folders.at(-1);
@@ -229,14 +229,14 @@ describe('„Gotowe reguły”', () => {
     const { model } = await openRulesStage(rulesScript(), CHOICES);
     click(card('objective'));
     // No good is a sensible default, and an objective without a text has to do something.
-    expect(missing()).toBe('Brakuje: towar, obszar, tekst w celach misji albo co się stanie.');
+    expect(missing()).toBe('Brakuje: towar, obszar, tekst w księdze misji albo co się stanie.');
     type('recipe.objective.text', 'Miej 60 mieszkańców');
     pickChoice('recipe.objective.ask', 'Miej mieszkańców', panel());
     pickChoice('recipe.reward.kind', 'Towary do magazynów', panel());
     pickChoice('recipe.reward.good', 'Złoto', panel());
     expect(missing()).toBe('');
     expect(preview()).toEqual([
-      'CelGdy gracz 0 (niebieski) ma co najmniej 50 mieszkańców: włóż do magazynów gracza 0 (niebieski): 20 × gold. Raz.W celach misji: „Miej 60 mieszkańców”',
+      'CelGdy gracz 0 (niebieski) ma co najmniej 50 mieszkańców: włóż do magazynów gracza 0 (niebieski): 20 × gold. Raz.W księdze misji: „Miej 60 mieszkańców”',
     ]);
     click(buttonNamed('Utwórz reguły'));
     expect(rulesOf(model).at(-1)).toMatchObject({
@@ -522,7 +522,7 @@ describe('„Gotowe reguły”', () => {
     click(card('objective'));
     pickChoice('recipe.objective.ask', 'Dotrzyj do obszaru', panel());
     pickChoice('recipe.objective.asked.area', 'Wioska', panel());
-    expect(missing()).toBe('Brakuje: tekst w celach misji albo co się stanie.');
+    expect(missing()).toBe('Brakuje: tekst w księdze misji albo co się stanie.');
     click(panel().querySelector('[data-key="recipe.objective.next"]') as Element);
     expect(missing()).toBe('Brakuje: następny cel.');
     // Only a rule off at the start with a text in the mission objectives is offered.

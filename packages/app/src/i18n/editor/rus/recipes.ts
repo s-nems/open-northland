@@ -6,7 +6,7 @@ export const recipes = {
   listLabel: 'Готовые правила на выбор',
   back: 'Другие готовые правила',
   preview: 'Будут созданы такие правила',
-  previewGoal: 'В целях миссии: «{text}»',
+  previewGoal: 'In the mission book: "{text}"',
   once: 'The form writes ordinary rules into the new folder {folder}, once. It cannot be opened on them again later: you then change the rules themselves.',
   create: 'Создать правила',
   missing: 'Не хватает: {parts}.',
@@ -86,7 +86,8 @@ export const recipes = {
     tribute: 'A player pays a tribute and gets a reward for it, peace or an alliance among them.',
     meeting: 'Once two players meet: a briefing, a revealed area and perhaps a tribute.',
     attitude: 'Two players change their attitude toward each other.',
-    village: 'A player takes over another player, part of what they have, or their ships.',
+    village:
+      'A player takes over another player whole, what they have in an area, a group of people or their ships.',
     weather: 'Rain, snow or another light over the map, for good or for a while.',
     passage: 'Objects vanish from the map or turn into others and open a way.',
     subMap: 'Someone enters a sub-map and comes back by its exit.',
@@ -135,8 +136,8 @@ export const recipes = {
     revealTo: 'Кому',
     next: 'Включить следующую цель',
     rule: 'Какое правило',
-    nextNote: 'Это правило включится и появится в целях миссии.',
-    noGoal: 'у него нет текста в целях миссии: игрок ничего не увидит',
+    nextNote: 'That rule is switched on and shown in the mission book.',
+    noGoal: 'it has no text in the mission book: the player would see nothing',
     onAtStart: 'оно включено в начале: уже ждёт своих условий',
     parts: {
       reveal: 'область для открытия',
@@ -160,7 +161,7 @@ export const recipes = {
   },
   opening: {
     page: 'Страница брифинга',
-    objective: 'Главная цель в целях миссии ({language}), можно оставить пустой',
+    objective: 'Main objective in the mission book ({language}), may stay empty',
     objectiveTip: 'Она видна в целях миссии, пока игрок не победит.',
     atStart: 'Also at the start',
     first: 'Switch on the first objective',
@@ -172,7 +173,7 @@ export const recipes = {
   },
   objective: {
     player: 'Чья это цель',
-    text: 'Text in the mission objectives ({language}), empty for an objective the book does not list',
+    text: 'Text in the mission book ({language}), empty for an objective the book does not list',
     start: 'From when it counts',
     starts: {
       start: 'from the start',
@@ -203,7 +204,7 @@ export const recipes = {
       area: 'область',
       good: 'товар',
       house: 'здание',
-      something: 'a text in the mission objectives or what happens',
+      something: 'a text in the mission book or what happens',
     },
   },
   victory: {
@@ -556,7 +557,7 @@ export const recipes = {
     light: 'Light over the map',
     lights: {
       keep: 'as it is',
-      normal: 'normal',
+      normal: 'normal, without a tint',
       sunlight: 'sunlight',
       overcast: 'overcast',
       sunset: 'sunset',
@@ -564,12 +565,18 @@ export const recipes = {
       night: 'night',
     },
     lightNote:
-      'The light is a colour of the vertex palette laid over the whole map, as the game’s maps lay it for these moods.',
+      'The light is a colour of the vertex palette laid over the whole map, as the game’s maps lay it for these moods. It replaces the tint the map has painted on its ground.',
     lasts: 'For how long',
     forGood: 'for good',
     forATime: 'for a time',
     seconds: 'For',
-    back: 'Then a second rule clears the weather and turns the light normal.',
+    backSky: 'Then a second rule stops the rain or snow.',
+    backLight:
+      'Then a second rule turns the light normal, without a tint: a tint the map has painted on its ground does not come back.',
+    backBoth:
+      'Then a second rule stops the rain or snow and turns the light normal, without a tint: a tint the map has painted on its ground does not come back.',
+    tintElsewhere:
+      'Other rules of this map change the ground’s tint too. This light replaces theirs, and they replace it later.',
     rule: 'Weather',
     backRule: 'Weather back',
     wholeMapPlace: 'Whole map',
@@ -586,6 +593,9 @@ export const recipes = {
     exit: 'Exit in the sub-map',
     player: 'Whose people leave',
     none: 'This map has no sub-map yet. You add one in the list “{list}”.',
+    exitBusy: '{name} (their people stand here)',
+    exitTaken:
+      'People or vehicles of {player} already stand in the exit: right after entering, the game sends them back. Choose an area further from them.',
     noExit: 'The sub-map has no area yet. Switch the editor to it and add one in the Places tab.',
     lands:
       'The return is a rule in a new folder of the sub-map. The map it returns to stands as it was left.',
@@ -610,6 +620,8 @@ export const recipes = {
     noChest: 'The game’s content has no chest.',
     notLand: 'A chest stands only on land.',
     taken: 'Another object stands there.',
+    empties:
+      'The chest at {x}, {y}. It holds contents of its own: the recipe empties it, so it gives only this reward.',
     opened: 'The rule fires once no closed chest is left beside the place, so once it is opened.',
     player: 'Who gets it',
     place: 'Chest',

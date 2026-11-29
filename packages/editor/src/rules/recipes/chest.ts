@@ -5,18 +5,19 @@ import { type Outcome, outcomeLines } from './outcome.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type RecipeEdit, writeRecipe } from './writer.js';
 
-/** The contents type of a chest the recipe lays: 21 of the 28 chests the shipped maps' chest rules watch
- *  hold it, and the game's chest table gives nothing for it, so the chest hands out only the rule's
- *  reward. */
+/** The contents type of a chest the recipe lays or empties: 21 of the 35 chests standing in the areas the
+ *  shipped maps' chest rules watch hold it, and the game's chest table gives nothing for it, so the chest
+ *  hands out only the rule's reward. */
 export const EMPTY_CHEST = 13;
 
 /** What „Skrzynia z własną nagrodą” asks. */
 export interface ChestReward {
   /** The node of the chest. */
   readonly at: { readonly hx: number; readonly hy: number };
-  /** The `[GfxLandscape]` name of the chest the recipe lays at the node, empty; null where a chest
-   *  stands there already. */
-  readonly lays: string | null;
+  /** The chest: the `[GfxLandscape]` name of the one standing at the node, or of the one the recipe lays
+   *  there, and whether its own contents hand out something, which the recipe takes out so the chest pays
+   *  only the rule's reward. A chest the recipe lays is empty. */
+  readonly chest: { readonly name: string; readonly stands: boolean; readonly full: boolean };
   /** The seat that gets the reward. */
   readonly player: Seat;
   /** What the seat gets; men or a vehicle appear at a point the recipe makes at the chest. */
@@ -37,7 +38,8 @@ export interface ChestNames {
  * „Skrzynia z własną nagrodą”: one rule, on at start, that holds once no closed chest lies within
  * {@link CHEST_WATCH_RANGE} of the chest, the corpus's 34 rules of `ChestNearPos` read with „żaden z
  * warunków”: once the chest is opened the seat gets the reward, the next objective is switched on and the
- * page shows. Where no chest stands there, the recipe lays an empty one in the same step.
+ * page shows. Where no chest stands there the recipe lays an empty one, and it empties a chest standing
+ * there whose contents hand out something, both in the same step.
  */
 export function chestReward(
   map: MapContent,
@@ -66,6 +68,7 @@ export function chestReward(
       },
     ];
   });
-  if (written.refused !== null || values.lays === null) return written;
-  return { ...written, objects: [{ hx, hy, name: values.lays, level: EMPTY_CHEST }] };
+  const { chest } = values;
+  if (written.refused !== null || (chest.stands && !chest.full)) return written;
+  return { ...written, objects: [{ hx, hy, name: chest.name, level: EMPTY_CHEST }] };
 }

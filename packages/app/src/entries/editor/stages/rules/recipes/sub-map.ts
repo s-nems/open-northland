@@ -1,5 +1,6 @@
-import type { AreaId, Seat, SubMapId } from '@open-northland/data/map-format';
+import type { AreaId, Place, Seat, SubMapId } from '@open-northland/data/map-format';
 import { type PlaceChoice, subMapTrip } from '@open-northland/editor/rules';
+import { hexDistanceBetween } from '@open-northland/sim';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
@@ -49,6 +50,21 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
     const held = exits().find((place) => place.id === draft.exit);
     return held === undefined || held.kind !== 'area' ? null : held.id;
   };
+  /** Whether a person or vehicle of `seat` placed in the sub-map stands in its area `area`: the return
+   *  rule, on as the sub-map loads, would send the seat straight back. */
+  const crowded = (area: Place, seat: Seat | null): boolean => {
+    const id = target();
+    const units = id === null ? [] : (ctx.model.subMaps.get(id)?.script.units ?? []);
+    return (
+      area.kind === 'area' &&
+      units.some(
+        (unit) =>
+          (unit.kind === 'person' || unit.kind === 'vehicle') &&
+          unit.seat === seat &&
+          hexDistanceBetween(unit.hx, unit.hy, area.hx, area.hy) <= area.range,
+      )
+    );
+  };
   const who = (): ReacherDraft => {
     const seat = humanSeat(ctx.scope);
     return draft.who ?? (seat === null ? null : { seat });
@@ -96,7 +112,13 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
     said.exit,
     () => [
       { id: '', label: own.field.choose, disabled: true },
-      ...exits().map((place) => ({ id: place.id, label: place.label ?? placeWhere(place, values) })),
+      ...exits().map((place) => {
+        const name = place.label ?? placeWhere(place, values);
+        return {
+          id: place.id,
+          label: crowded(place, player()) ? formatMessage(said.exitBusy, { name }) : name,
+        };
+      }),
     ],
     () => exit() ?? '',
     (id) => {
@@ -112,10 +134,11 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
   write(noExit, said.noExit);
   const lands = element('p', 'editor-note');
   write(lands, said.lands);
+  const busy = element('p', 'editor-fieldnote');
   const grid = element('div', 'editor-addon__grid');
   grid.append(reacher.element, entrance.element, subMap.element, exitField.element, leaver.element);
   const root = element('div', 'editor-recipe__fields');
-  root.append(none, grid, noExit, lands);
+  root.append(none, grid, busy, noExit, lands);
   return {
     players: true,
     element: root,
@@ -124,6 +147,11 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
       write(none, formatMessage(said.none, { list: ctx.words.subMaps.list.heading }));
       setHidden(none, targets().length > 0);
       setHidden(noExit, target() === null || exits().length > 0);
+      const area = exits().find((place) => place.id === exit());
+      const seat = player();
+      const back = area !== undefined && seat !== null && crowded(area, seat);
+      write(busy, back ? formatMessage(said.exitTaken, { player: ctx.reading.names.seatText(seat) }) : '');
+      setHidden(busy, !back);
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {

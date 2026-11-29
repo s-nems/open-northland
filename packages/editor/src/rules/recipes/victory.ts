@@ -1,6 +1,6 @@
 import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
-import { NO_OUTCOME, oneRule } from './outcome.js';
+import { NO_OUTCOME, oneRule, pageLines } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
@@ -32,13 +32,8 @@ export function victory(
 ): RecipeEdit {
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
-    const page = values.page === null ? undefined : writer.page(values.page, names.page);
-    if (page === null) return [];
-    const won: ResultLine[] = [
-      ...(page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false } as const]),
-      { op: 'MissionWon', player: values.winner },
-      { op: 'DisableAll' },
-    ];
-    return oneRule(writer, names, conditions, won, NO_OUTCOME);
+    const page = pageLines(writer, values.page, names.page);
+    const won: ResultLine[] = [{ op: 'MissionWon', player: values.winner }, { op: 'DisableAll' }];
+    return oneRule(writer, names, conditions, page === null ? null : [...page, ...won], NO_OUTCOME);
   });
 }

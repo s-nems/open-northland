@@ -26,6 +26,7 @@ describe('„Wejście do mapy podrzędnej”', () => {
       exit: 'a1',
     } as const;
     const written = subMapTrip(model, null, values, NAMES);
+    const before = { main: model.main.script, sub: model.subMaps.get(SUB_MAP)?.script };
     const history = createHistory();
     commitRecipe(model, history, written);
     expect(model.main.script.folders.at(-1)?.rules[0]).toMatchObject({
@@ -42,8 +43,9 @@ describe('„Wejście do mapy podrzędnej”', () => {
     });
     // Both maps' rules are one step.
     history.undo();
-    expect(model.subMaps.get(SUB_MAP)?.script.folders.at(-1)?.rules[0]?.label).not.toBe('Powrót');
-    expect(model.main.script.folders.at(-1)?.label).not.toBe('Mapa podrzędna');
+    expect({ main: model.main.script, sub: model.subMaps.get(SUB_MAP)?.script }).toEqual(before);
+    expect(model.main.script).toBe(before.main);
+    expect(model.subMaps.get(SUB_MAP)?.script).toBe(before.sub);
   });
 
   it('refuses an exit the sub-map no longer holds and a sub-map that starts itself', () => {

@@ -1,5 +1,6 @@
 import type { ResultLine, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
+import { NO_OUTCOME, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type PlaceChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
@@ -81,12 +82,11 @@ export function openPath(
     }
     const { sound } = values;
     const heard = sound === null ? undefined : writer.place(sound.point);
-    const page = values.page === null ? undefined : writer.page(values.page, names.page);
-    const [id] = writer.ruleIds(1) ?? [];
-    if (conditions === null || heard === null || page === null || id === undefined) return [];
     const played: ResultLine[] =
-      sound === null || heard === undefined ? [] : [{ op: 'PlaySound', sound: sound.sound, point: heard }];
-    const shown: ResultLine[] = page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false }];
-    return [{ id, label: names.rule, active: true, conditions, actions: [...removed, ...played, ...shown] }];
+      sound === null || heard === undefined || heard === null
+        ? []
+        : [{ op: 'PlaySound', sound: sound.sound, point: heard }];
+    const actions = heard === null ? null : [...removed, ...played];
+    return oneRule(writer, names, conditions, actions, { ...NO_OUTCOME, page: values.page });
   });
 }

@@ -8,7 +8,7 @@ export const recipes = {
   listLabel: 'Gotowe reguły do wyboru',
   back: 'Inne gotowe reguły',
   preview: 'Powstaną takie reguły',
-  previewGoal: 'W celach misji: „{text}”',
+  previewGoal: 'W księdze misji: „{text}”',
   once: 'Formularz raz napisze zwykłe reguły do nowego folderu {folder}. Potem nie da się go już na nich otworzyć: zmieniasz wtedy same reguły.',
   create: 'Utwórz reguły',
   missing: 'Brakuje: {parts}.',
@@ -88,7 +88,7 @@ export const recipes = {
     tribute: 'Gracz płaci trybut i dostaje za niego nagrodę, także pokój albo sojusz.',
     meeting: 'Gdy dwaj gracze się spotkają: odprawa, odkryty obszar, a może trybut.',
     attitude: 'Dwaj gracze zmieniają stosunek wobec siebie.',
-    village: 'Gracz przejmuje innego gracza, część tego, co ma, albo jego statki.',
+    village: 'Gracz przejmuje innego gracza w całości, to, co ma w obszarze, grupę ludzi albo statki.',
     weather: 'Deszcz, śnieg albo inne światło nad mapą, na stałe albo na chwilę.',
     passage: 'Obiekty znikają z mapy albo zamieniają się w inne i otwierają drogę.',
     subMap: 'Ktoś wchodzi do mapy podrzędnej i wraca jej wyjściem.',
@@ -137,8 +137,8 @@ export const recipes = {
     revealTo: 'Komu',
     next: 'Włącz następny cel',
     rule: 'Która reguła',
-    nextNote: 'Ta reguła się włączy i pokaże w celach misji.',
-    noGoal: 'nie ma tekstu w celach misji: gracz nic by nie zobaczył',
+    nextNote: 'Ta reguła się włączy i pokaże w księdze misji.',
+    noGoal: 'nie ma tekstu w księdze misji: gracz nic by nie zobaczył',
     onAtStart: 'jest włączona na starcie: już czeka na swoje warunki',
     parts: {
       reveal: 'obszar do odkrycia',
@@ -162,8 +162,8 @@ export const recipes = {
   },
   opening: {
     page: 'Strona odprawy',
-    objective: 'Główny cel w celach misji ({language}), można zostawić pusty',
-    objectiveTip: 'Widać go w celach misji, dopóki gracz nie wygra.',
+    objective: 'Główny cel w księdze misji ({language}), można zostawić pusty',
+    objectiveTip: 'Widać go w księdze misji, dopóki gracz nie wygra.',
     atStart: 'Na start także',
     first: 'Włącz pierwszy cel',
     rule: 'Odprawa na start',
@@ -172,7 +172,7 @@ export const recipes = {
   },
   objective: {
     player: 'Czyj to cel',
-    text: 'Tekst w celach misji ({language}), pusty: cel, którego księga nie pokazuje',
+    text: 'Tekst w księdze misji ({language}), pusty: cel, którego księga nie pokazuje',
     start: 'Od kiedy się liczy',
     starts: { start: 'od początku gry', later: 'gdy włączy go inna reguła' },
     ask: 'Co trzeba zrobić',
@@ -200,7 +200,7 @@ export const recipes = {
       area: 'obszar',
       good: 'towar',
       house: 'budynek',
-      something: 'tekst w celach misji albo co się stanie',
+      something: 'tekst w księdze misji albo co się stanie',
     },
   },
   victory: {
@@ -492,19 +492,26 @@ export const recipes = {
     light: 'Światło nad mapą',
     lights: {
       keep: 'bez zmian',
-      normal: 'zwykłe',
+      normal: 'zwykłe, bez barwy',
       sunlight: 'słońce',
       overcast: 'pochmurno',
       sunset: 'zachód słońca',
       evening: 'wieczór',
       night: 'noc',
     },
-    lightNote: 'Światło to barwa z palety kładziona na całą mapę, taka, jaką dla tych pór kładą mapy gry.',
+    lightNote:
+      'Światło to barwa z palety kładziona na całą mapę, taka, jaką dla tych pór kładą mapy gry. Zastępuje barwę ziemi, którą mapa ma namalowaną.',
     lasts: 'Na jak długo',
     forGood: 'na stałe',
     forATime: 'na pewien czas',
     seconds: 'Na',
-    back: 'Potem druga reguła wyłączy opady i przywróci zwykłe światło.',
+    backSky: 'Potem druga reguła wyłączy opady.',
+    backLight:
+      'Potem druga reguła przywróci zwykłe światło, bez barwy: nie wróci barwa ziemi, którą mapa miała namalowaną.',
+    backBoth:
+      'Potem druga reguła wyłączy opady i przywróci zwykłe światło, bez barwy: nie wróci barwa ziemi, którą mapa miała namalowaną.',
+    tintElsewhere:
+      'Inne reguły tej mapy też zmieniają barwę ziemi. To światło zastąpi ich barwę, a one później zastąpią to światło.',
     rule: 'Pogoda',
     backRule: 'Pogoda wraca',
     wholeMapPlace: 'Cała mapa',
@@ -518,6 +525,9 @@ export const recipes = {
     exit: 'Wyjście w mapie podrzędnej',
     player: 'Czyi ludzie wychodzą',
     none: 'Ta mapa nie ma jeszcze map podrzędnych. Dodasz je na liście „{list}”.',
+    exitBusy: '{name} (stoją tu jego ludzie)',
+    exitTaken:
+      'W obszarze wyjścia stoją już ludzie albo wehikuły gracza {player}: zaraz po wejściu gra odeśle go z powrotem. Wybierz obszar dalej od nich.',
     noExit:
       'Mapa podrzędna nie ma jeszcze żadnego obszaru. Przełącz na nią edytor i dodaj go w zakładce Miejsca.',
     lands:
@@ -543,6 +553,8 @@ export const recipes = {
     noChest: 'Zawartość gry nie ma skrzyni.',
     notLand: 'Skrzynia stoi tylko na lądzie.',
     taken: 'Tu stoi inny obiekt.',
+    empties:
+      'Skrzynia w {x}, {y}. Ma własną zawartość: gotowe reguły ją opróżnią, żeby dawała tylko tę nagrodę.',
     opened:
       'Reguła zadziała, gdy przy tym miejscu nie zostanie żadna zamknięta skrzynia, czyli gdy ktoś ją otworzy.',
     player: 'Kto ją dostaje',
