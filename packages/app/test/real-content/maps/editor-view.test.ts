@@ -30,7 +30,6 @@ import {
   unitsNear,
 } from '@open-northland/editor/objects';
 import {
-  addBuilding,
   addOffer,
   addSeats,
   commitPlayersEdit,
@@ -832,11 +831,10 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         );
         expectLoaded(tribe, script);
         if (tribe !== FIRST_TRIBE) continue;
-        // Every other edit of a start, each loaded as the game loads it: a move, another kit, a copy
-        // over the two other starts and an added building.
-        const [moving, kitted, adding] = free;
-        if (moving === undefined || kitted === undefined || adding === undefined)
-          throw new Error('three seats');
+        // Every other edit of a start, each loaded as the game loads it: a move, another kit and a copy
+        // over the two other starts. A building added to a start is Obiekty's placement, loaded above.
+        const [moving, kitted] = free;
+        if (moving === undefined || kitted === undefined) throw new Error('three seats');
         const groundOf = (now: ScriptDocument, seat: number) => {
           const world = build({ terrain: null, ...lowered(now) });
           const start = startOf(now, seat, choices.isHeadquarters, world.hexes.width, world.hexes.height);
@@ -882,23 +880,6 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         if ('refused' in copied) throw new Error(`the copy was refused: ${copied.refused}`);
         script = copied.script;
         expectLoaded(`${tribe} copied`, script);
-        // The first building of the tribe's list that is not a headquarters.
-        const house = choices
-          .buildingsOf(tribe)
-          .map(({ slug }) => choices.houseOfType(slug, tribe))
-          .find((record) => record !== undefined && !choices.isHeadquarters(record.house, record.level));
-        if (house === undefined) throw new Error(`${tribe} raises a building besides its headquarters`);
-        script = edited(
-          addBuilding(
-            script,
-            adding,
-            house.house,
-            house.level,
-            groundOf(script, adding),
-            choices.isHeadquarters,
-          ),
-        );
-        expectLoaded(`${tribe} building`, script);
       }
 
       /** Every unit of the edited seats stands, as its kind, on its node in a full load of `script`. */

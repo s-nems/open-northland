@@ -857,6 +857,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openUnfilled() {
       showUnfilled('players', () => players.returned());
     },
+    openUnit(id) {
+      openStage('objects');
+      objects.showThing({ kind: 'unit', id });
+      trailBack('players', words.objects.select.jumpTrail, () => players.returned());
+    },
     centreOn(hx, hy) {
       const at = marks.worldOf(hx, hy);
       camera.centreOn(at.x, at.y);

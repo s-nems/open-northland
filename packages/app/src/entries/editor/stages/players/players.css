@@ -441,6 +441,21 @@
   color: var(--muted);
   letter-spacing: 0;
 }
+/* What a start holds, read only: a title column and its things on one wrapping line each. */
+.on-hud .editor-players__holds {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0 0 6px;
+}
+.on-hud .editor-players__holds dt {
+  color: var(--bronze-hi);
+  font-weight: 700;
+}
+.on-hud .editor-players__holds dd {
+  margin: 0;
+  min-width: 0;
+}
 .on-hud .editor-players__items {
   display: grid;
   gap: 4px;

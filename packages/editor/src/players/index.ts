@@ -170,7 +170,6 @@ export {
   setPaperHouse,
 } from './start.js';
 export {
-  addBuilding,
   type HouseOf,
   headquartersOf,
   kitOf,
@@ -178,7 +177,6 @@ export {
   placeStart,
   type Start,
   setKit,
-  setPeople,
   setStock,
   startOf,
 } from './start-units.js';

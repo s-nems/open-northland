@@ -9,7 +9,6 @@ import {
   moveStart,
   placeStart,
   setKit,
-  setPeople,
   setStock,
   startOf,
 } from '../../src/players/start-units.js';
@@ -154,15 +153,9 @@ describe('a unit no start holds', () => {
   });
 });
 
-describe("a start's people and stock", () => {
-  it("come and go by count among the start's own, and a stock row leaves at 0; then the start reads changed by hand", () => {
+describe("a start's stock", () => {
+  it('sets a good by count, and a row leaves at 0', () => {
     const script = done(placeStart(scriptOf([]), 0, 'modest', houses, ANCHOR, ground));
-    const more = done(setPeople(script, 0, 'builder', 2, ground, isHeadquarters));
-    expect(more.units.filter((unit) => unit.kind === 'person' && unit.job === 'builder')).toHaveLength(2);
-    const changed = startIn(more);
-    expect(changed === null ? 'none' : kitOf(changed)).toBeNull();
-    const fewer = done(setPeople(more, 0, 'woman', 1, ground, isHeadquarters));
-    expect(fewer.units.filter((unit) => unit.kind === 'person' && unit.job === 'woman')).toHaveLength(1);
     const id = script.units[0]?.id ?? 'u0';
     const stocked = setStock(setStock(script, id, 'wood', 0), id, 'iron', 5);
     const stock = stocked.units[0];

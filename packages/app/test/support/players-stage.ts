@@ -1,4 +1,4 @@
-import type { DecodedTerrain, LoweringRows } from '@open-northland/data/map-format';
+import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/data/map-format';
 import { MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
@@ -110,6 +110,8 @@ export interface Opened {
   readonly toasts: { readonly text: string; readonly action: string | undefined }[];
   /** How many times the stage opened Reguły on the rules to fill in. */
   readonly unfilledOpened: { count: number };
+  /** The units the stage selected in Obiekty, in order. */
+  readonly unitsOpened: UnitId[];
   /** The map's picks the stage armed, the last one armed now while `armed` holds. */
   readonly picks: MapPick[];
   readonly armed: { current: BannerPick | null };
@@ -146,6 +148,7 @@ export async function openPlayersStage(
   const history = createHistory();
   const toasts: { text: string; action: string | undefined }[] = [];
   const unfilledOpened = { count: 0 };
+  const unitsOpened: UnitId[] = [];
   const picks: MapPick[] = [];
   const armed: { current: BannerPick | null } = { current: null };
   const ghosts: (StartGhost | null)[] = [];
@@ -190,6 +193,7 @@ export async function openPlayersStage(
     openUnfilled: () => {
       unfilledOpened.count += 1;
     },
+    openUnit: (id) => unitsOpened.push(id),
     openEnding: () => {},
     openRule: () => {},
     centreOn: (hx, hy) => centred.push({ hx, hy }),
@@ -215,6 +219,7 @@ export async function openPlayersStage(
     stage,
     toasts,
     unfilledOpened,
+    unitsOpened,
     picks,
     armed,
     ghosts,

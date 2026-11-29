@@ -20,24 +20,25 @@ import { nodePlace, showOnMapButton } from '../../shell/show-on-map.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine, startCounts } from './start-asks.js';
-import { createStartLists, LIST_KEYS, PLACE_KEY } from './start-lists.js';
+import { OBJECTS_KEY, STOCK_ADD_KEY, startHolds } from './start-holds.js';
 import { type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
 /** The keys of the start's controls, which an undo of their steps hands the keyboard to. */
 export const START_KEYS = {
-  place: PLACE_KEY,
+  place: 'start.place',
   show: 'start.show',
   kit: 'start.kit',
-  ...LIST_KEYS,
+  objects: OBJECTS_KEY,
+  stock: STOCK_ADD_KEY,
   copy: 'start.copy',
 } as const;
 /** The key of the link to the first rule that counts the player's units without a group. */
 const COUNTERS_KEY = 'start.counters.rule';
 
-/** The start part of a player's detail: where it starts, its kit, people, buildings and stock, and the
- *  copy of all of it to the other players. */
+/** The start part of a player's detail: where it starts, its kit, what it holds, and the copy of all of
+ *  it to the other players. */
 export interface StartBlock {
   readonly element: HTMLElement;
   /** „Skopiuj innym graczom”, which stands last on the tab, after the papers. */
@@ -47,8 +48,9 @@ export interface StartBlock {
 
 /**
  * The start of the selected player: its position with the button that shows it on the map and „Postaw
- * start” or „Przestaw”, then „Zestaw”, „Ludzie”, „Budynki” and „Zapasy”, each edit one undo step that the
- * map draws as it lands. A closed player's start stays editable as data, but is placed and moved only once it is open.
+ * start” or „Przestaw”, then „Zestaw”, what the start holds and its „Zapasy”; each edit one undo
+ * step that the map draws as it lands. A closed player's start stays editable as data, but is placed and
+ * moved only once it is open.
  */
 export function createStartBlock(
   ctx: PlayersContext,
@@ -63,7 +65,6 @@ export function createStartBlock(
 
   const ground = (seat: Seat) => placing.ground(seat);
   const isHeadquarters = ctx.choices.isHeadquarters;
-  const lists = createStartLists(ctx, placing, scale, () => root);
 
   function draw(view: PlayersView, entry: SeatEntry): void {
     const { seat } = entry;
@@ -188,7 +189,7 @@ export function createStartBlock(
     );
     if (start !== undefined) nodes.push(...countersLine(ctx, view, seat, COUNTERS_KEY));
 
-    nodes.push(...lists.draw(view, entry));
+    nodes.push(...startHolds(ctx, view, entry));
     root.replaceChildren(...nodes);
 
     // „Skopiuj start innym graczom”.

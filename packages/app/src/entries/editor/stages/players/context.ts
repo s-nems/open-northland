@@ -1,4 +1,4 @@
-import type { Group, RuleId, Seat } from '@open-northland/data/map-format';
+import type { Group, RuleId, Seat, UnitId } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
@@ -63,6 +63,8 @@ export interface PlayersContext {
   openRule(rule: RuleId): void;
   /** Open Reguły on the rules with a field left empty, leaving the way back here. */
   openUnfilled(): void;
+  /** Select unit `id` in Obiekty and bring it into view, leaving the way back here. */
+  openUnit(id: UnitId): void;
   /** Select `seat` with its detail on the computer's plan. */
   openPlan(seat: Seat): void;
   /** Open „Porównanie startów” in place of the stage's columns. */

@@ -585,20 +585,18 @@ describe('the Players stage', () => {
   });
 
   it('the arrows step a count and walk the kits, never the map', async () => {
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
-      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
-    ];
+    const stock = [{ good: 'wood', count: 10 }];
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock }];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     selectSeat(0);
     openDetailTab(DETAIL_TAB.start);
     const key = (target: Element | null, name: string) =>
       target?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
-    const count = control('start.people.woman.count') as HTMLInputElement;
+    const count = control('start.stock.wood.count') as HTMLInputElement;
     count.focus();
     expect(key(count, 'ArrowUp')).toBe(false);
     await drawn();
-    expect(model.main.script.units.filter((unit) => unit.kind === 'person')).toHaveLength(2);
+    expect(model.main.script.units[0]).toMatchObject({ stock: [{ good: 'wood', count: 15 }] });
     const modest = control('start.kit.modest') as HTMLElement;
     modest.focus();
     expect(key(modest, 'ArrowRight')).toBe(false);
@@ -694,12 +692,33 @@ describe('the Players stage', () => {
     );
   });
 
-  it('the headquarters removal tells the stock that goes and the rules that count the start, linked beside the kit', async () => {
-    const stock = [
-      { good: 'wood', count: 100 },
-      { good: 'stone', count: 26 },
+  it('shows what the start holds read only, with no add control, and its link selects the headquarters in Obiekty', async () => {
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
     ];
-    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock }];
+    const { unitsOpened } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
+    selectSeat(0);
+    openDetailTab(DETAIL_TAB.start);
+    const holds = document.querySelector('.editor-players__holds');
+    expect([...(holds?.children ?? [])].map((node) => node.textContent)).toEqual([
+      'Ludzie 2',
+      'Kobieta ×2',
+      'Budynki 1',
+      'Kwatera główna ×1',
+    ]);
+    for (const gone of ['start.people.add', 'start.buildings.add', 'start.people.woman.count'])
+      expect(control(gone)).toBeNull();
+    expect(document.querySelector('.editor-players__start .editor-players__remove')).toBeNull();
+    // The stock stays editable here.
+    expect(control('start.stock.add')).not.toBeNull();
+    click(control('start.objects') as Element);
+    expect(unitsOpened).toEqual(['u1']);
+  });
+
+  it('the rules that count the start are linked beside the kit', async () => {
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
     const counting = { op: 'BuildHouses', player: 0, houseType: 'house', amount: 3, buildings: 'untagged' };
     const rule = {
       id: 'r1',
@@ -709,22 +728,15 @@ describe('the Players stage', () => {
       conditions: [counting],
       actions: [],
     };
-    const { model } = await openPlayersStage(
+    await openPlayersStage(
       { seats: [seatRow(0, 'blue')], units, folders: [{ id: 'f1', rules: [rule] }] },
       'skirmish',
     );
     click(control('seat.0.number') as Element);
     await drawn();
-    const counters =
-      '1 reguła liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co ona liczy.';
-    expect(control('start.counters.rule')?.closest('p')?.textContent).toContain(counters);
-    click(control('start.buildings.0.remove') as Element);
-    const asked = document.querySelector('.editor-dialog');
-    expect(asked?.textContent).toContain('126 towarów z magazynu kwatery znika.');
-    expect(asked?.textContent).toContain(counters);
-    click(asked?.querySelector('.on-button--primary') as Element);
-    await drawn();
-    expect(model.main.script.units).toHaveLength(0);
+    expect(control('start.counters.rule')?.closest('p')?.textContent).toContain(
+      '1 reguła liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co ona liczy.',
+    );
   });
 
   it("„Przestaw” moves a start's units together by its headquarters' offset as one step, which an undo shows", async () => {
@@ -758,24 +770,17 @@ describe('the Players stage', () => {
     expect(revealed.at(-1)).toEqual({ hx: 40, hy: 40 });
   });
 
-  it('people and stock step by count, a typed count past the top takes the top and says so, and a kit replaces them', async () => {
-    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
+  it('the stock steps by count, a typed count past the top takes the top and says so, and a kit replaces it', async () => {
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+    ];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     selectSeat(0);
     openDetailTab(DETAIL_TAB.start);
     expect(document.querySelector('.editor-players__start .editor-note')?.textContent).toBe(
       'Zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.',
-    );
-    pick('start.people.add', 'Kobieta');
-    await drawn();
-    const count = control('start.people.woman.count') as HTMLInputElement;
-    count.value = '150';
-    count.dispatchEvent(new Event('change'));
-    await drawn();
-    const women = () => model.main.script.units.filter((unit) => unit.kind === 'person').length;
-    expect(women()).toBe(99);
-    expect(control('start.people.woman.count')?.closest('.editor-stepper__holder')?.textContent).toContain(
-      'Najwyżej 99.',
     );
     pick('start.stock.add', 'Drewno');
     await drawn();
@@ -787,15 +792,24 @@ describe('the Players stage', () => {
     expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: 10 }] });
     // The keyboard stays on the stepper it pressed.
     expect(document.activeElement).toBe(control('start.stock.wood.more'));
+    const count = control('start.stock.wood.count') as HTMLInputElement;
+    count.value = '1500';
+    count.dispatchEvent(new Event('change'));
+    await drawn();
+    expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: 999 }] });
+    expect(control('start.stock.wood.count')?.closest('.editor-stepper__holder')?.textContent).toContain(
+      'Najwyżej 999.',
+    );
+    const women = () => model.main.script.units.filter((unit) => unit.kind === 'person').length;
     const modest = control('start.kit.modest') as HTMLElement;
     modest.focus();
     click(modest);
     await drawn();
     // A start changed by hand is replaced only once the author says so, told what goes.
     const asked = document.querySelector('.editor-dialog');
-    expect(asked?.textContent).toContain('Start ma 99 osób.');
-    expect(asked?.textContent).toContain('10 towarów z magazynu kwatery zastąpią zapasy zestawu.');
-    expect(women()).toBe(99);
+    expect(asked?.textContent).toContain('Start ma 2 osoby.');
+    expect(asked?.textContent).toContain('999 towarów z magazynu kwatery zastąpią zapasy zestawu.');
+    expect(women()).toBe(2);
     click(asked?.querySelector('.on-button--primary') as Element);
     await drawn();
     expect(document.activeElement).toBe(control('start.kit.modest'));

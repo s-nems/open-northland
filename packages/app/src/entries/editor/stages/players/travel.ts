@@ -64,9 +64,7 @@ const DETAIL_STEPS: Readonly<Partial<Record<PlayerStep, string>>> = {
   start: START_KEYS.place,
   moveStart: START_KEYS.place,
   kit: START_KEYS.kit,
-  people: START_KEYS.people,
   stock: START_KEYS.stock,
-  buildings: START_KEYS.buildings,
   copyStart: START_KEYS.copy,
   offer: ADD_OFFER_KEY,
 };

@@ -4,7 +4,6 @@ import { nodesWithin, placeShapes, type StartGround, type StartNode, shiftedNode
 import type { HeadquartersTest } from './starts.js';
 import {
   groupOf,
-  type NewUnit,
   namedUnits,
   placementRefusal,
   replaceUnits,
@@ -12,7 +11,6 @@ import {
   shapeOf,
   standingOf,
   type WantedUnit,
-  withoutUnits,
   withPushed,
 } from './units.js';
 
@@ -240,51 +238,6 @@ export function setStock(script: ScriptDocument, id: string, good: string, count
       ? [...rows, { good, count }]
       : rows.map((row) => (row === held ? { good, count } : row)).filter((row) => row.count > 0);
   return withStock(script, id, next);
-}
-
-/**
- * `script` with `count` people of trade `job` in `seat`'s start: the last of them go, or new ones of the
- * seat's tribe stand on the free ground nearest its headquarters. Null for a seat without a start.
- */
-export function setPeople(
-  script: ScriptDocument,
-  seat: Seat,
-  job: string,
-  count: number,
-  ground: StartGround,
-  isHeadquarters: HeadquartersTest,
-): StartChange | null {
-  const start = startOf(script, seat, isHeadquarters, ground.width, ground.height);
-  const tribe = tribeOf(script, seat);
-  if (start === null || tribe === undefined) return null;
-  const held = start.units.filter((unit) => unit.kind === 'person' && unit.job === job);
-  if (count <= held.length) {
-    return { script: withoutUnits(script, new Set(held.slice(count).map((unit) => unit.id))), placed: [] };
-  }
-  const person: NewUnit = { kind: 'person', seat, tribe, job };
-  const added = Array.from({ length: count - held.length }, () => ({ unit: person, at: start.headquarters }));
-  return replaceUnits(script, new Set(), added, ground, { start: idsOf(start) });
-}
-
-/** `script` with a building of record `house` at `level` in `seat`'s start, on the free ground nearest
- *  its headquarters. Null for a seat without a start. */
-export function addBuilding(
-  script: ScriptDocument,
-  seat: Seat,
-  house: string,
-  level: number,
-  ground: StartGround,
-  isHeadquarters: HeadquartersTest,
-): StartChange | null {
-  const start = startOf(script, seat, isHeadquarters, ground.width, ground.height);
-  if (start === null) return null;
-  return replaceUnits(
-    script,
-    new Set(),
-    [{ unit: { kind: 'building', seat, house, level }, at: start.headquarters }],
-    ground,
-    { start: idsOf(start) },
-  );
 }
 
 /**

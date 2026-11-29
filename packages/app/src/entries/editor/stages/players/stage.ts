@@ -1,4 +1,4 @@
-import type { RuleId, Seat } from '@open-northland/data/map-format';
+import type { RuleId, Seat, UnitId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -80,6 +80,8 @@ export interface PlayersStageDeps {
   readonly openRule: (rule: RuleId) => void;
   /** Open Reguły on the rules with a field left empty, leaving the way back here. */
   readonly openUnfilled: () => void;
+  /** Select unit `id` in Obiekty and bring it into view, leaving the way back here. */
+  readonly openUnit: (id: UnitId) => void;
   /** Centre the map on node `(hx, hy)`. */
   readonly centreOn: (hx: number, hy: number) => void;
   /** How far the map's start surroundings reach, in hexes: the comparison shows its radius on them. */
@@ -193,6 +195,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     openUnfilled() {
       leave();
       deps.openUnfilled();
+    },
+    openUnit(id) {
+      leave();
+      deps.openUnit(id);
     },
     openPlan: (seat) => openPlan(seat),
     openCompare: () => openCompare(),
