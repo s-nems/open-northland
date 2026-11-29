@@ -30,6 +30,7 @@ import {
 import { positionRow } from '../inspector/position-row.js';
 import { familyOf } from '../names.js';
 import { createPlaceOptions, type OwnerChoice } from '../options.js';
+import { animalBehaviourSection } from './animal-behaviour.js';
 import { createChestRules } from './chest-rules.js';
 import type { Thing } from './hit.js';
 import type { RuleLinks } from './rule-links.js';
@@ -81,7 +82,7 @@ export interface ObjectProperties {
  * name and kind, and „Podstawy”: for a landscape object „Rodzaj”, the kinds of its family, the owner of a
  * wall or a gate and its level under its own word as „Postaw” offers them, a shoal's fish, and „Pozycja
  * (hexy)”, whose typed node moves it as the map lets it; then a chest's „Po otwarciu” and an animal's
- * „Skrypty”. Each edit is one undo step; a refused one says why beside its control.
+ * „Zachowanie” and „Skrypty”. Each edit is one undo step; a refused one says why beside its control.
  */
 export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProperties {
   const { model, scope, words } = deps;
@@ -91,6 +92,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
   const frame = createInspectorFrame();
   root.append(frame.element);
   const byName = new Map(deps.landscape.map((entry) => [entry.kind.name, entry]));
+  const animalBehaviour = animalBehaviourSection({ words, model, scope, history: deps.history });
   const chestRules = createChestRules({ words, model, scope, history: deps.history, links: deps.links });
   /** What the last edit of a control said beside it, until the next edit. */
   const notices = new Map<string, string>();
@@ -233,7 +235,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
           ...(owner === undefined ? {} : { owner }),
           paint: (image) => deps.pictures.animal(image, unit.species),
         }),
-        [basics([position(thing, unit)]), deps.links.of(unit)],
+        [basics([position(thing, unit)]), animalBehaviour([unit]), deps.links.of(unit)],
       );
     }
     const at = nodeOf(thing.node);

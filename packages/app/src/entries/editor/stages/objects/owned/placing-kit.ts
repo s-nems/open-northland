@@ -3,7 +3,8 @@ import { equipmentOfJob, equipmentWith, heldAt, type NewPerson } from '@open-nor
 import { element, setChildren, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
 import type { CatalogueEntry, OwnedEntry } from '../catalogue.js';
-import { type BodyBlockDeps, type BodyHolder, bodyBlock, IGNORES_ORDERS } from './body.js';
+import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
+import { type BodyBlockDeps, type BodyHolder, bodyBlock } from './body.js';
 import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';
 
 /** What „Postaw” gives each person it places of his own: his goods, hit points and size, and the
@@ -76,18 +77,27 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
       tribes: [entry.tribe],
       placing: true,
       held: (field) => ({ kind: 'same', value: kit?.[field] }),
-      ignoresOrders: { kind: 'same', value: ((kit?.behaviour ?? 0) & IGNORES_ORDERS) !== 0 },
       set: (field, value) =>
         change(entry, field === 'hitpoints' ? { hitpoints: value } : { scalePct: value }),
-      setIgnoresOrders: (on) => change(entry, { behaviour: on ? IGNORES_ORDERS : undefined }),
     };
   };
+  /** „Nie słucha rozkazów”, the one behaviour a kind is placed with; the others are a placed person's. */
+  const behaviourOf = (entry: OwnedEntry): HTMLElement[] =>
+    behaviourRows(
+      deps.words,
+      {
+        held: (bit) => ({ kind: 'same', value: ((chosen.get(entry)?.behaviour ?? 0) & bit) !== 0 }),
+        set: (bit, on) => change(entry, { behaviour: on ? bit : undefined }),
+      },
+      IGNORES_ORDERS,
+    );
   function draw(): void {
     const nodes =
       shown === null
         ? []
         : [
             ...bodyBlock(deps, bodyOf(shown)),
+            ...behaviourOf(shown),
             ...(armed(shown) ? equipmentBlock(deps, equipmentOf(shown)) : []),
           ];
     const key = focusedKey(root);

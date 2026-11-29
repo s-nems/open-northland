@@ -1,3 +1,4 @@
+export { setAnimalFlag, sharedAnimalFlag } from './animal-fields.js';
 export {
   type CensusKind,
   createObjectCounts,

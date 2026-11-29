@@ -729,6 +729,80 @@ export const objects = {
     level: 'Уровень',
     basics: 'Basics',
     traits: 'Traits',
+    behaviours: {
+      title: 'Behaviour',
+      mixed: '{name} (mixed)',
+      items: {
+        ignoresOrders: {
+          label: 'Ignores orders',
+          tip: 'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
+        },
+        doesNotWork: {
+          label: 'Does not work',
+          tip: 'He takes up no work of his trade, seeks no company and stands where you leave him. He still eats, sleeps, prays and obeys orders.',
+        },
+        needsFrozen: {
+          label: 'Has no needs',
+          tip: 'His needs stand still: he never gets hungry or tired.',
+        },
+        invulnerable: {
+          label: 'Cannot be wounded',
+          tip: 'No blow takes any of his hit points.',
+        },
+        passive: {
+          label: 'Never attacks first',
+          tip: 'He picks no target of his own and never flees.',
+        },
+        quietBlow: {
+          label: 'A blow raises no alarm',
+          tip: 'When hit he defends himself, but nobody of his side comes to help.',
+        },
+        hiddenFromAnimals: {
+          label: 'Wild animals pass him by',
+          tip: 'A wild animal looking for a victim skips him.',
+        },
+        jobLocked: {
+          label: 'Keeps his trade',
+          tip: 'The player cannot change his trade or send him to learn one. A soldier still changes class with his weapon.',
+        },
+        noJobExperience: {
+          label: 'Gains no experience',
+          tip: 'His work earns him no experience.',
+        },
+        ageless: {
+          label: 'Does not grow up',
+          tip: 'A baby or a child stays at its age.',
+        },
+        walksAnywhere: {
+          label: 'Walks anywhere',
+          tip: 'He walks beyond the reach of signposts, as soldiers and scouts do.',
+        },
+        walksSlowly: {
+          label: 'Walks slowly',
+          tip: 'He walks at half the usual pace.',
+        },
+        walksFast: {
+          label: 'Walks fast',
+          tip: 'He walks faster than his trade allows.',
+        },
+        shoesLast: {
+          label: 'Shoes do not wear out',
+          tip: 'Walking does not wear his shoes.',
+        },
+        ghost: {
+          label: 'Ghost',
+          tip: 'The game draws him half transparent, and he leaves no bones when he dies.',
+        },
+        glows: {
+          label: 'Glows like a hero',
+          tip: 'The game draws him with a glow in his owner’s colour, as it draws a hero. The gear steps of the map’s rules pass him over.',
+        },
+        noMessages: {
+          label: 'No notices',
+          tip: 'The player gets no notices about him.',
+        },
+      },
+    },
     job: 'Профессия',
     noPeople: 'Человек без народа',
     noPeopleNote:
@@ -814,10 +888,6 @@ export const objects = {
       scaleTip:
         'How large he stands on the map, in percent of the usual size. It changes only his look. Empty: {full}.',
       scaleRange: 'From {least} to {most} percent.',
-      orders: 'Ignores orders',
-      ordersTip:
-        'The player cannot give him orders, and the computer tasks of the map’s rules never take him as a soldier.',
-      behaviour: 'Behaviour',
       mixed: 'mixed',
       reset: 'Default',
       resetTip: 'Back to what his people has, for each of the selected.',
@@ -847,7 +917,7 @@ export const objects = {
       equipment: 'снаряжение: {kind}',
       hitpoints: 'hit points: {kind}',
       scale: 'size: {kind}',
-      orders: 'orders: {kind}',
+      behaviour: 'behaviour: {kind}',
     },
   },
   select: {
@@ -873,6 +943,27 @@ export const objects = {
       many: 'and {count} more kinds',
     },
     selected: 'What is selected',
+    animalFlags: {
+      title: 'Behaviour',
+      items: {
+        fixedPlace: {
+          label: 'Keeps to its place',
+          tip: 'The place it lives around never moves.',
+        },
+        staysClose: {
+          label: 'Stays close',
+          tip: 'It stays within 5 map points of its place, whatever its species.',
+        },
+        neverBreeds: {
+          label: 'Does not breed',
+          tip: 'It never has young.',
+        },
+        takesNoDamage: {
+          label: 'Cannot be wounded',
+          tip: 'A blow takes none of its hit points. Everything else about the blow still happens.',
+        },
+      },
+    },
     ownerAll: 'Владелец всех',
     crewSet:
       'В выделении есть экипаж машины. Игра сажает в машину только людей её владельца: после смены владельца человек другого игрока покинет экипаж.',
@@ -975,6 +1066,7 @@ export const objects = {
     equipment: 'снаряжение людей ({count})',
     hitpoints: 'hit points of people ({count})',
     scale: 'size of people ({count})',
-    orders: 'orders of people ({count})',
+    behaviour: 'behaviour of people ({count})',
+    animalBehaviour: 'behaviour of animals ({count})',
   },
 } as const satisfies EditorMessages['objects'];

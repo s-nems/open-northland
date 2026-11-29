@@ -13,7 +13,8 @@ import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
-import { bodyBlock, IGNORES_ORDERS, peopleBody } from './body.js';
+import { behaviourRows, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';
+import { bodyBlock, peopleBody } from './body.js';
 import { equipmentBlock, type Person, peopleHolder, takesGoods } from './equipment.js';
 import { ownedOn } from './hit.js';
 import { type OwnedNames, ownedNames } from './names.js';
@@ -192,7 +193,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     peopleSections(people) {
       if (people.length === 0) return [];
       const own = deps.words.objects.properties;
-      const commitPeople = (next: ScriptDocument, step: 'equipment' | 'hitpoints' | 'scale' | 'orders') =>
+      const commitPeople = (next: ScriptDocument, step: 'equipment' | 'hitpoints' | 'scale' | 'behaviour') =>
         commitDocumentEdit(model, deps.history, {
           stage: 'objects',
           subMap: scope.subMap,
@@ -213,6 +214,19 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           rows: bodyBlock(
             equipment,
             peopleBody(people, choices, () => scope.script, commitPeople),
+          ),
+        },
+        {
+          id: 'behaviour',
+          title: own.behaviours.title,
+          count: people.length,
+          rows: behaviourRows(
+            deps.words,
+            peopleBehaviour(
+              people,
+              () => scope.script,
+              (next) => commitPeople(next, 'behaviour'),
+            ),
           ),
         },
         ...(holder === null

@@ -654,7 +654,9 @@ describe('the Objects stage', () => {
     );
     type(kit(), 'unit.hitpoints', '9999');
     type(kit(), 'unit.scale', '200');
-    kit()?.querySelector<HTMLButtonElement>('[data-key="unit.orders"]')?.click();
+    kit()?.querySelector<HTMLButtonElement>('[data-key="unit.behaviour.ignoresOrders"]')?.click();
+    // „Postaw” offers that one behaviour; the others are a placed person's.
+    expect(kit()?.querySelectorAll('[data-key^="unit.behaviour."]')).toHaveLength(1);
     const [first, second] = ARMED_AT;
     if (first === undefined || second === undefined) throw new Error('no node');
     pick.picked(first, 1, { alt: false, clientX: 0, clientY: 0 });
@@ -689,6 +691,13 @@ describe('the Objects stage', () => {
       undefined,
       undefined,
     ]);
+    // A behaviour's switch sets its bit on both and keeps the bits they hold.
+    block()?.querySelector<HTMLButtonElement>('[data-key="unit.behaviour.ghost"]')?.click();
+    expect([personAt(first), personAt(second)].map((person) => person?.behaviour)).toEqual([
+      MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GHOST,
+      MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GHOST,
+    ]);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.behaviour', params: { count: 2 } });
     stage.dispose();
   });
 

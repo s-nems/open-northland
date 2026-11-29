@@ -24,6 +24,7 @@ import {
 } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options.js';
 import type { Person } from '../owned/equipment.js';
+import { animalBehaviourSection } from './animal-behaviour.js';
 import type { RuleLinks } from './rule-links.js';
 
 /** The key of the chips of „Właściciel wszystkich”, which the keyboard finds again once they are drawn
@@ -64,7 +65,7 @@ export interface SelectionSummary {
  * The inspector of several objects: the header with their count and the owner all of them share; „Co
  * zaznaczono”, the count per kind, the most numerous first; „Podstawy” with „Właściciel wszystkich” when
  * every one of them can have an owner, which gives them all one in one undo step and says before that a
- * crew leaves a vehicle of another owner; „Cechy” and „Wyposażenie” of the people among them; and the
+ * crew leaves a vehicle of another owner; „Cechy”, „Zachowanie” and „Wyposażenie” of the people among them, „Zachowanie” of the animals; and the
  * groups they are in under „Skrypty”.
  */
 export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSummary {
@@ -76,6 +77,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
   const frame = createInspectorFrame();
   root.append(frame.element);
   const ownerChips = createOwnerChips(words.objects, own.ownerAll, OWNER_KEY);
+  const animalBehaviour = animalBehaviourSection({ words, model, scope, history: deps.history });
 
   /** Each kind's name and how many of it the set holds, the most first. */
   const kindCounts = (set: ObjectSet): [string, number][] => {
@@ -202,7 +204,13 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
           badge: formatNumber(count),
         }),
         inspectorSections(
-          [kindsSection(kinds), ownerSection(set), ...deps.people(people), deps.links.groupsOf(units)],
+          [
+            kindsSection(kinds),
+            ownerSection(set),
+            ...deps.people(people),
+            animalBehaviour(units.filter((unit) => unit.kind === 'animal')),
+            deps.links.groupsOf(units),
+          ],
           deps.folds,
         ),
       );

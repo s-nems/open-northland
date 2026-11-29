@@ -1,0 +1,99 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
+import { type SharedField, setBehaviourBit, sharedBit } from '@open-northland/editor/objects';
+import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import type { Person } from './equipment.js';
+
+type BehaviourWords = EditorMessages['objects']['properties']['behaviours'];
+type BehaviourId = keyof BehaviourWords['items'];
+
+/**
+ * The behaviours an author may give a placed person, in the order the section lists them, each with the
+ * bit of the person's mask that the game reads for it. A bit of the mask that is not listed stays as the
+ * map wrote it: the marker a script's import sets, the stance a monster spawns in, and the bits the game
+ * reads nowhere.
+ */
+export const PERSON_BEHAVIOURS: readonly { readonly id: BehaviourId; readonly bit: number }[] = [
+  { id: 'ignoresOrders', bit: MISSION_BEHAVIOUR.NOT_CONTROLLABLE },
+  { id: 'doesNotWork', bit: MISSION_BEHAVIOUR.DOES_NOT_WORK },
+  { id: 'needsFrozen', bit: MISSION_BEHAVIOUR.NEEDS_FROZEN },
+  { id: 'invulnerable', bit: MISSION_BEHAVIOUR.INVULNERABLE },
+  { id: 'passive', bit: MISSION_BEHAVIOUR.PASSIVE },
+  { id: 'quietBlow', bit: MISSION_BEHAVIOUR.BLOW_RAISES_NO_ALARM },
+  { id: 'hiddenFromAnimals', bit: MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS },
+  { id: 'jobLocked', bit: MISSION_BEHAVIOUR.JOB_LOCKED },
+  { id: 'noJobExperience', bit: MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE },
+  { id: 'ageless', bit: MISSION_BEHAVIOUR.AGELESS },
+  { id: 'walksAnywhere', bit: MISSION_BEHAVIOUR.UNLIMITED_WALK_RANGE },
+  { id: 'walksSlowly', bit: MISSION_BEHAVIOUR.WALKS_SLOWLY },
+  { id: 'walksFast', bit: MISSION_BEHAVIOUR.WALKS_FAST },
+  { id: 'shoesLast', bit: MISSION_BEHAVIOUR.SHOES_DO_NOT_WEAR },
+  { id: 'ghost', bit: MISSION_BEHAVIOUR.GHOST },
+  { id: 'glows', bit: MISSION_BEHAVIOUR.GLOWS },
+  { id: 'noMessages', bit: MISSION_BEHAVIOUR.NO_MESSAGES },
+];
+
+/** The behaviour bit „Nie słucha rozkazów” sets: beyond the player's orders and every scripted task. */
+export const IGNORES_ORDERS = MISSION_BEHAVIOUR.NOT_CONTROLLABLE;
+/** Every bit {@link PERSON_BEHAVIOURS} offers, as one mask. */
+export const OFFERED_BEHAVIOUR = PERSON_BEHAVIOURS.reduce((mask, { bit }) => mask | bit, 0);
+
+/** The key of the switches, which the keyboard finds again once they are drawn anew. */
+const KEY = 'unit.behaviour';
+
+/** Whose behaviours the switches set: one placed person, the kind „Postaw” places, or the people of a
+ *  selection. */
+export interface BehaviourHolder {
+  /** Whether they carry `bit`, or that they differ. */
+  held(bit: number): SharedField<boolean>;
+  /** Set or clear `bit` on each of them. */
+  set(bit: number, on: boolean): void;
+}
+
+/** A switch a line with its name beside it; „(różne)” after the name where the holders differ. */
+export function behaviourSwitch(
+  words: { readonly label: string; readonly tip: string },
+  mixed: string,
+  key: string,
+  held: SharedField<boolean>,
+  set: (on: boolean) => void,
+): HTMLElement {
+  const row = element('label', 'editor-objects__all');
+  const caption = element('span', 'editor-objects__switch-name');
+  write(caption, held.kind === 'mixed' ? formatMessage(mixed, { name: words.label }) : words.label);
+  const control = createSwitch(words.label, words.tip, set);
+  control.update(held.kind === 'same' && held.value, true);
+  control.element.setAttribute(KEY_ATTRIBUTE, key);
+  row.append(control.element, caption);
+  return row;
+}
+
+/** The rows of „Zachowanie”: a switch per behaviour of `offered` the game honours, each saying in its
+ *  tooltip what it does in the game. */
+export function behaviourRows(
+  words: EditorMessages,
+  holder: BehaviourHolder,
+  offered: number = OFFERED_BEHAVIOUR,
+): HTMLElement[] {
+  const own = words.objects.properties.behaviours;
+  return PERSON_BEHAVIOURS.filter(({ bit }) => (offered & bit) !== 0).map(({ id, bit }) =>
+    behaviourSwitch(own.items[id], own.mixed, `${KEY}.${id}`, holder.held(bit), (on) => holder.set(bit, on)),
+  );
+}
+
+/** Whose behaviours the switches set: `people` of `script`, each edit put in place by `commit`. */
+export function peopleBehaviour(
+  people: readonly Person[],
+  script: () => ScriptDocument,
+  commit: (next: ScriptDocument) => void,
+): BehaviourHolder {
+  const ids = new Set(people.map((person) => person.id));
+  return {
+    held: (bit) => sharedBit(people, bit),
+    set: (bit, on) => commit(setBehaviourBit(script(), ids, bit, on)),
+  };
+}

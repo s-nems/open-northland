@@ -721,6 +721,80 @@ export const objects = {
     level: 'Poziom',
     basics: 'Podstawy',
     traits: 'Cechy',
+    behaviours: {
+      title: 'Zachowanie',
+      mixed: '{name} (różne)',
+      items: {
+        ignoresOrders: {
+          label: 'Nie słucha rozkazów',
+          tip: 'Gracz nie wyda mu rozkazu, a zadania komputera z reguł mapy nie wezmą go na żołnierza.',
+        },
+        doesNotWork: {
+          label: 'Nie pracuje',
+          tip: 'Nie podejmuje pracy w swoim zawodzie, nie szuka towarzystwa i stoi tam, gdzie go zostawisz. Nadal je, śpi, modli się i słucha rozkazów.',
+        },
+        needsFrozen: {
+          label: 'Nie ma potrzeb',
+          tip: 'Jego potrzeby stoją w miejscu: nie zgłodnieje i się nie zmęczy.',
+        },
+        invulnerable: {
+          label: 'Nie da się go zranić',
+          tip: 'Żaden cios nie odbiera mu punktów życia.',
+        },
+        passive: {
+          label: 'Nie atakuje sam',
+          tip: 'Sam nie wybiera celu i nigdy nie ucieka.',
+        },
+        quietBlow: {
+          label: 'Cios nie wszczyna alarmu',
+          tip: 'Uderzony broni się sam, ale nikt z jego strony nie rusza mu na pomoc.',
+        },
+        hiddenFromAnimals: {
+          label: 'Dzikie zwierzęta go omijają',
+          tip: 'Dzikie zwierzę, które szuka ofiary, go pomija.',
+        },
+        jobLocked: {
+          label: 'Nie zmienia zawodu',
+          tip: 'Gracz nie zmieni mu zawodu ani nie wyśle go na naukę. Żołnierz nadal zmienia klasę razem z bronią.',
+        },
+        noJobExperience: {
+          label: 'Nie zdobywa doświadczenia',
+          tip: 'Praca nie daje mu doświadczenia.',
+        },
+        ageless: {
+          label: 'Nie dorasta',
+          tip: 'Niemowlę albo dziecko zostaje w swoim wieku.',
+        },
+        walksAnywhere: {
+          label: 'Chodzi wszędzie',
+          tip: 'Chodzi poza zasięg drogowskazów, jak żołnierz i zwiadowca.',
+        },
+        walksSlowly: {
+          label: 'Chodzi wolno',
+          tip: 'Chodzi w połowie zwykłego tempa.',
+        },
+        walksFast: {
+          label: 'Chodzi szybko',
+          tip: 'Chodzi szybciej, niż pozwala jego zawód.',
+        },
+        shoesLast: {
+          label: 'Buty się nie zużywają',
+          tip: 'Chodzenie nie niszczy jego butów.',
+        },
+        ghost: {
+          label: 'Duch',
+          tip: 'Gra rysuje go półprzezroczyście, a po śmierci nie zostają po nim kości.',
+        },
+        glows: {
+          label: 'Świeci jak bohater',
+          tip: 'Gra rysuje go z poświatą w kolorze właściciela, jak bohatera. Kroki uzbrajania z reguł mapy go pomijają.',
+        },
+        noMessages: {
+          label: 'Bez powiadomień',
+          tip: 'Gracz nie dostaje o nim żadnych powiadomień.',
+        },
+      },
+    },
     job: 'Zawód',
     noPeople: 'Człowiek bez ludu',
     noPeopleNote:
@@ -805,9 +879,6 @@ export const objects = {
       scaleTip:
         'Jak duży stoi na mapie, w procentach zwykłej wielkości. Zmienia tylko wygląd. Puste pole: {full}.',
       scaleRange: 'Od {least} do {most} procent.',
-      orders: 'Nie słucha rozkazów',
-      ordersTip: 'Gracz nie wyda mu rozkazu, a zadania komputera z reguł mapy nie wezmą go na żołnierza.',
-      behaviour: 'Zachowanie',
       mixed: 'różne',
       reset: 'Domyślne',
       resetTip: 'Wraca do tego, co ma jego lud, u każdego z zaznaczonych.',
@@ -837,7 +908,7 @@ export const objects = {
       equipment: 'wyposażenie: {kind}',
       hitpoints: 'punkty życia: {kind}',
       scale: 'rozmiar: {kind}',
-      orders: 'rozkazy: {kind}',
+      behaviour: 'zachowanie: {kind}',
     },
   },
   select: {
@@ -863,6 +934,27 @@ export const objects = {
       many: 'i jeszcze {count} rodzajów',
     },
     selected: 'Co zaznaczono',
+    animalFlags: {
+      title: 'Zachowanie',
+      items: {
+        fixedPlace: {
+          label: 'Trzyma się swojego miejsca',
+          tip: 'Miejsce, wokół którego żyje, nigdy się nie przesuwa.',
+        },
+        staysClose: {
+          label: 'Nie odchodzi daleko',
+          tip: 'Zostaje w promieniu 5 pól od swojego miejsca, jakikolwiek jest jego gatunek.',
+        },
+        neverBreeds: {
+          label: 'Nie rozmnaża się',
+          tip: 'Nigdy nie ma młodych.',
+        },
+        takesNoDamage: {
+          label: 'Nie da się go zranić',
+          tip: 'Cios nie odbiera mu punktów życia. Reszta skutków ciosu zostaje.',
+        },
+      },
+    },
     ownerAll: 'Właściciel wszystkich',
     crewSet:
       'W zaznaczeniu jest załoga wehikułu. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
@@ -969,6 +1061,7 @@ export const objects = {
     equipment: 'wyposażenie ludzi ({count})',
     hitpoints: 'punkty życia ludzi ({count})',
     scale: 'rozmiar ludzi ({count})',
-    orders: 'rozkazy ludzi ({count})',
+    behaviour: 'zachowanie ludzi ({count})',
+    animalBehaviour: 'zachowanie zwierząt ({count})',
   },
 } as const satisfies EditorMessages['objects'];
