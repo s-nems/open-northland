@@ -11,6 +11,7 @@ import {
   NARROW_VIEW_PX,
   PANEL_DEFAULT_PX,
   PANEL_KEY_STEP_PX,
+  panelMinimum,
 } from './layout.js';
 
 const WIDER_KEY = 'ArrowRight';
@@ -94,20 +95,26 @@ export function createShellFrame(
   stretch.addEventListener('click', () => setStretched(!stretched));
   showStretch();
 
-  /** The width the author set; the frame shows it clamped to the room there is. */
+  /** The width the author set; the frame shows it clamped to the room there is and the stage's least. */
   let chosen = widthStore.read();
   /** The width the map's arming set aside, put back once it is not armed. */
   let beforeArmed: number | null = null;
+  let stage: StageId | undefined;
   const frameWidth = (): number => frame.offsetWidth;
+  const least = (): number => panelMinimum(stage, frame.dataset.armed === 'narrow');
   // A frame not laid out yet has no room to clamp to.
-  const shown = (): number => (frameWidth() === 0 ? chosen : clampPanelWidth(chosen, frameWidth()));
+  const shown = (): number =>
+    frameWidth() === 0 ? Math.max(chosen, least()) : clampPanelWidth(chosen, frameWidth(), least());
   const applyWidth = (): void => setStyleVar(frame, '--editor-panel-width', `${shown()}px`);
-  const choose = (width: number): void => {
-    chosen = clampPanelWidth(width, frameWidth());
+  const keep = (width: number): void => {
+    chosen = width;
     beforeArmed = null;
     widthStore.store(chosen);
     applyWidth();
   };
+  const choose = (width: number): void => keep(clampPanelWidth(width, frameWidth(), least()));
+  // The default stays the default on every stage, however wide this one shows it.
+  const reset = (): void => keep(PANEL_DEFAULT_PX);
   applyWidth();
 
   // The view's box moves with the panel, the window and the interface scale alike.
@@ -142,14 +149,14 @@ export function createShellFrame(
     // Client px over the frame's design px.
     choose(((event.clientX - box.left) * frame.offsetWidth) / box.width);
   });
-  splitter.addEventListener('dblclick', () => choose(PANEL_DEFAULT_PX));
+  splitter.addEventListener('dblclick', reset);
   // An edge the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(splitter);
   splitter.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;
     const step = event.key === WIDER_KEY ? 1 : event.key === NARROWER_KEY ? -1 : 0;
     if (step !== 0) choose(shown() + step * PANEL_KEY_STEP_PX);
-    else if (event.key === RESET_KEY) choose(PANEL_DEFAULT_PX);
+    else if (event.key === RESET_KEY) reset();
     else return;
     event.preventDefault();
   });
@@ -158,30 +165,31 @@ export function createShellFrame(
     element: frame,
     view,
     setStage(next, stretches) {
+      stage = next;
       setAttribute(frame, 'data-stage', next);
       // Between stages that stretch, the panel stays as it is.
       stretchable = stretches;
       if (!stretches) stretched = false;
       showStretch();
+      applyWidth();
     },
     setArmed(armed, keepPanel = false) {
+      // Arming and disarming change the stage's least width too: a rule list stepping aside frees its column.
       if (!armed) {
         delete frame.dataset.armed;
         // A pick from a list beside the map leaves the panel as the pick opened it.
-        if (beforeArmed !== null && !keepPanel) {
-          chosen = beforeArmed;
-          applyWidth();
-        }
+        if (beforeArmed !== null && !keepPanel) chosen = beforeArmed;
         beforeArmed = null;
-        return;
+      } else {
+        // The map a pick needs shows again, at the width the author set.
+        setStretched(false);
+        frame.dataset.armed = frameWidth() < ARMED_LIST_ASIDE_PX ? 'narrow' : 'wide';
+        const most = frameWidth() * (1 - ARMED_VIEW_SHARE);
+        if (beforeArmed === null && shown() > most) {
+          beforeArmed = chosen;
+          chosen = most;
+        }
       }
-      // The map a pick needs shows again, at the width the author set.
-      setStretched(false);
-      frame.dataset.armed = frameWidth() < ARMED_LIST_ASIDE_PX ? 'narrow' : 'wide';
-      const most = frameWidth() * (1 - ARMED_VIEW_SHARE);
-      if (beforeArmed !== null || shown() <= most) return;
-      beforeArmed = chosen;
-      chosen = most;
       applyWidth();
     },
     dragging: () => dragging,

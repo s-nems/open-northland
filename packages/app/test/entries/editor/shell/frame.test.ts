@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createShellFrame } from '../../../../src/entries/editor/shell/frame.js';
-import { PANEL_DEFAULT_PX, PANEL_KEY_STEP_PX } from '../../../../src/entries/editor/shell/layout.js';
+import {
+  PANEL_DEFAULT_PX,
+  PANEL_KEY_STEP_PX,
+  panelMinimum,
+} from '../../../../src/entries/editor/shell/layout.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
 
@@ -62,8 +66,33 @@ describe('the shell frame', () => {
     splitter.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: FRAME_PX }));
     expect(Number.parseFloat(width())).toBeLessThan(FRAME_PX);
 
+    shell.setStage('terrain', false);
     splitter.dispatchEvent(new MouseEvent('dblclick'));
     expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
+  });
+
+  it('holds the Reguły columns side by side on that stage, keeping the width set for the others', async () => {
+    const { shell, splitter, kept, width } = await frame();
+    const rules = panelMinimum('rules', false);
+    shell.setStage('rules', true);
+    expect(width()).toBe(`${rules}px`);
+
+    // A drag under the stage's least width stops there; the default stays the default.
+    splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
+    splitter.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: PANEL_DEFAULT_PX }));
+    expect(kept.at(-1)).toBe(rules);
+    splitter.dispatchEvent(new MouseEvent('dblclick'));
+    expect(kept.at(-1)).toBe(PANEL_DEFAULT_PX);
+    expect(width()).toBe(`${rules}px`);
+    shell.setStage('terrain', false);
+    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
+
+    // While the rule list steps aside for an armed map, its column frees the panel's least width.
+    shell.setStage('rules', true);
+    shell.setArmed(true);
+    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
+    shell.setArmed(false);
+    expect(width()).toBe(`${rules}px`);
   });
 
   it('moves the edge with the arrows only under keyboard focus', async () => {
@@ -97,7 +126,7 @@ describe('the shell frame', () => {
   });
 
   it('stretches the panel over the map on a stage that allows it, keeping the width the author dragged', async () => {
-    const dragged = 700;
+    const dragged = 900;
     const { shell, splitter, stretch, kept, width, words } = await frame(dragged);
     const stretched = (): boolean => shell.element.dataset.stretched !== undefined;
     shell.setStage('terrain', false);
@@ -134,6 +163,6 @@ describe('the shell frame', () => {
     shell.setArmed(true);
     expect(shell.element.dataset.stretched).toBeUndefined();
     shell.setArmed(false);
-    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
+    expect(width()).toBe(`${panelMinimum('rules', false)}px`);
   });
 });

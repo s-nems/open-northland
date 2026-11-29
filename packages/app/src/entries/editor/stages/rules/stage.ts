@@ -35,12 +35,13 @@ import {
   switchedOnByOthers as switchedOnBy,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, setStyleVar, write } from '../../../../hud/dom/parts/dom.js';
 import { foldPhrase } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
+import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/layout.js';
 import { noteCard } from '../../shell/panels.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -226,6 +227,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
 
   // ---------- the left column: tabs, tools, count line, list ----------
   const root = element('div', 'editor-rules');
+  // The columns' least widths, which the panel's least width on this stage holds side by side.
+  setStyleVar(root, '--editor-rules-list-min', `${RULES_LIST_MIN_PX}px`);
+  setStyleVar(root, '--editor-rules-opened-min', `${RULES_OPENED_MIN_PX}px`);
   const left = element('div', 'editor-rules__left');
   /** The points of the add-on form that shows, which the map draws while the Dodatki tab is open. */
   let addonPoints: readonly FormPoint[] = [];

@@ -1,8 +1,9 @@
 /* The Reguły stage: the list column on the left, what is opened on the right. Sizes are design px of
-   the HUD plane and editor design values; a line's height comes from list.ts. */
+   the HUD plane and editor design values; a line's height comes from list.ts, the columns' least widths
+   from shell/layout.ts, which keeps the panel wide enough for both. */
 .on-hud .editor-rules {
   display: grid;
-  grid-template-columns: minmax(380px, 40%) minmax(0, 1fr);
+  grid-template-columns: minmax(var(--editor-rules-list-min), 40%) minmax(var(--editor-rules-opened-min), 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -19,17 +20,6 @@
   overflow-y: auto;
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
-}
-/* A panel too narrow for the two columns stacks the list over what is opened. */
-@container editor-panel (max-width: 759px) {
-  .on-hud .editor-rules {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .on-hud .editor-rules__left {
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
-  }
 }
 .on-hud .editor-rules__panel {
   display: flex;
