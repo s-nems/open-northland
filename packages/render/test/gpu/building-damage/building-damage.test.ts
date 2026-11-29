@@ -7,7 +7,13 @@ import { DamageEffectTextures } from '../../../src/gpu/building-damage/effect-te
 import { DamageEffects } from '../../../src/gpu/building-damage/effects.js';
 import { DamagePaintCache } from '../../../src/gpu/building-damage/paint-cache.js';
 import { groundContacts } from '../../../src/gpu/building-damage/rubble.js';
-import { analyseSurface, damageLevel, scarSurface } from '../../../src/gpu/building-damage/surface.js';
+import {
+  analyseSurface,
+  damageLevel,
+  healthAtDamageLevel,
+  MAX_DAMAGE_LEVEL,
+  scarSurface,
+} from '../../../src/gpu/building-damage/surface.js';
 import * as drawable from '../../../src/gpu/textures/drawable-resource.js';
 import { WrittenPageSource } from '../../../src/gpu/textures/written-page-source.js';
 
@@ -91,6 +97,11 @@ describe('structural damage surfaces', () => {
     expect(analyseSurface(original, W, H, 13)).not.toEqual(sites);
     expect([1, 0.9, 0.75, 0.6, 0.45, 0.3, 0.2].map(damageLevel)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(damageLevel(Number.NaN)).toBe(0);
+  });
+
+  it('reads the health share back from a damage level, which the editor states the fire thresholds by', () => {
+    for (const level of [0, 0.5, 2.2, 3.4, 3.6, 5.9, MAX_DAMAGE_LEVEL])
+      expect(damageLevel(healthAtDamageLevel(level))).toBeCloseTo(level, 9);
   });
 
   it('gradually reveals wounds across health anchors, including the first chips and exposed backing', () => {

@@ -15,6 +15,15 @@ export function damageLevel(hp: number): number {
   return MAX_DAMAGE_LEVEL;
 }
 
+/** The health share at which {@link damageLevel} reaches `level`: its inverse, 1 at no damage. */
+export function healthAtDamageLevel(level: number): number {
+  if (level <= 0) return 1;
+  const at = Math.min(Math.floor(level), HEALTH_ANCHORS.length - 2);
+  const upper = HEALTH_ANCHORS[at] ?? 1;
+  const lower = HEALTH_ANCHORS[at + 1] ?? 0;
+  return upper - Math.min(1, level - at) * (upper - lower);
+}
+
 export function noise(seed: number, salt: number): number {
   let n = Math.imul(seed ^ Math.imul(salt, 374761393), 668265263);
   n = Math.imul(n ^ (n >>> 13), 1274126177);

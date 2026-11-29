@@ -6,7 +6,7 @@ import type { WindSway } from '../../data/weather/climate.js';
 import { worldBatched } from '../world-batch/batcher.js';
 import { type DamageEffectTextures, FIRE_FRAMES, FIRE_VARIANTS } from './effect-textures.js';
 import { DamageRubble, type GroundContact } from './rubble.js';
-import { damageLevel, noise } from './surface.js';
+import { damageLevel, healthAtDamageLevel, noise } from './surface.js';
 
 export interface DamageOrigin {
   readonly x: number;
@@ -34,7 +34,22 @@ export interface DamageEffectStyle {
  *  lag another's. Tuned by eye. */
 const HOUSE_FLAME_ONSET = 3.4;
 const HOUSE_FLAME_JITTER = 0.2;
+/** The damage level a body's first plume of smoke starts at. Tuned by eye. */
+const SMOKE_ONSET = 2.2;
 const PERCENT = 100;
+
+/** The whole percent of its health below which a house smokes, and below which its first flame lights,
+ *  from the house whose flame lights first to the one whose flame lights last. */
+export function houseFireHealthPct(): {
+  readonly smoke: number;
+  readonly flame: { readonly least: number; readonly most: number };
+} {
+  const pct = (level: number) => Math.round(healthAtDamageLevel(level) * PERCENT);
+  return {
+    smoke: pct(SMOKE_ONSET),
+    flame: { least: pct(HOUSE_FLAME_ONSET + HOUSE_FLAME_JITTER), most: pct(HOUSE_FLAME_ONSET) },
+  };
+}
 
 export const BUILDING_DAMAGE_STYLE: DamageEffectStyle = {
   rubble: true,
@@ -161,7 +176,7 @@ export class DamageEffects {
       const e = Math.floor(i / style.puffs),
         p = i % style.puffs;
       const origin = origins[e];
-      const plume = clamp01((level - 2.2 - e * 0.85) / 0.8);
+      const plume = clamp01((level - SMOKE_ONSET - e * 0.85) / 0.8);
       puff.visible = plume > 0 && e < count && p < perPlume && origin !== undefined;
       if (!puff.visible || origin === undefined) continue;
       const pose = smokePuff(

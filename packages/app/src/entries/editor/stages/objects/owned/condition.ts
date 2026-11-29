@@ -1,6 +1,7 @@
 import { PLACED_CONDITION_FULL_PCT, PLACED_CONDITION_MIN_PCT } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { setBuildingCondition, sharedBuildingCondition } from '@open-northland/editor/objects';
+import { houseFireHealthPct } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -36,9 +37,14 @@ export function buildingConditionRow(
   if (held === null) return null;
   const { options, properties } = deps.words.objects;
   const ids = new Set(buildings.map((building) => building.id));
+  const fire = houseFireHealthPct();
   const field = createOptionalNumberField(
     caption,
-    options.buildingConditionTip,
+    formatMessage(options.buildingConditionTip, {
+      smoke: fire.smoke,
+      flameLeast: fire.flame.least,
+      flameMost: fire.flame.most,
+    }),
     RANGE,
     formatMessage(options.conditionRefused, RANGE),
     (pct) => {

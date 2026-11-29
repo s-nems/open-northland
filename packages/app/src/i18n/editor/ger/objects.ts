@@ -718,10 +718,10 @@ export const objects = {
     shoalFishRefused: 'Ein Schwarm hat {least} bis {most} Fische.',
     condition: 'Health (%)',
     conditionTip:
-      "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
+      "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged. The owner's builders mend them; nobody mends an ownerless one.",
     conditionRefused: 'From {least} to {most} percent.',
     buildingConditionTip:
-      "The building's health when the game starts, in percent, as the game's panel shows it. A badly damaged one smokes and from about half its health burns; its owner's builders mend it.",
+      "The building's health when the game starts, in percent, as the game's panel shows it. Below {smoke}% it smokes, and below {flameLeast} to {flameMost}% (it varies by building) it burns. Its owner's builders mend it.",
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:

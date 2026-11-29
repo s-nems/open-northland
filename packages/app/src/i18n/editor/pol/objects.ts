@@ -707,10 +707,10 @@ export const objects = {
     shoalFishRefused: 'Ławica ma od {least} do {most} ryb.',
     condition: 'Zdrowie (%)',
     conditionTip:
-      'Ile zdrowia ma na starcie gry, w procentach, jak w panelu gry. Słupek z mniejszym zdrowiem stoi głębiej w ziemi, a brama wygląda na uszkodzoną; jedno i drugie pada od mniejszej liczby ciosów.',
+      'Ile zdrowia ma na starcie gry, w procentach, jak w panelu gry. Słupek z mniejszym zdrowiem stoi głębiej w ziemi, a brama wygląda na uszkodzoną. Budowniczowie właściciela je naprawią; niczyich nikt nie naprawia.',
     conditionRefused: 'Od {least} do {most} procent.',
     buildingConditionTip:
-      'Ile zdrowia ma budynek na starcie gry, w procentach, jak w panelu gry. Mocno uszkodzony dymi, a od mniej więcej połowy zdrowia płonie; budowniczowie właściciela go naprawią.',
+      'Ile zdrowia ma budynek na starcie gry, w procentach, jak w panelu gry. Poniżej {smoke}% dymi, a poniżej {flameLeast} do {flameMost}% (zależnie od budynku) płonie. Budowniczowie właściciela go naprawią.',
     wildAnimal: 'dzikie',
     wildAnimalTip: 'Dzikie: nie należy do żadnego gracza.',
     ownedLivestock:

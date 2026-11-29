@@ -203,6 +203,7 @@ export {
 } from './data/terrain/index.js';
 export type { DetailMode } from './data/view-detail.js';
 export { buildWeatherField, type WeatherField } from './data/weather/field.js';
+export { houseFireHealthPct } from './gpu/building-damage/effects.js';
 export {
   AnimationGallery,
   clipDirs,
