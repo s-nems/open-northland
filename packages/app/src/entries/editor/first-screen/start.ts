@@ -1,3 +1,4 @@
+import { type PictureColour, pictureLegend } from '@open-northland/editor/terrain';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { buildGroundPatternIndex } from '../../../content/map/terrain.js';
 import { loadMapSources } from '../../../content/map-source/index.js';
@@ -42,11 +43,13 @@ function keyboardBack(): () => void {
 /** The dialogs of `deps`, each reading what it shows once, when it first opens. */
 export function createStartDialogs(deps: StartDialogsDeps): StartDialogs {
   let swatches: Promise<ReadonlyMap<string, GroundSwatch>> | null = null;
+  let pictureSwatches: Promise<ReadonlyMap<string, GroundSwatch>> | null = null;
+  let legend: readonly PictureColour[] | null = null;
   let rows: Promise<readonly GameMapRow[] | null> | null = null;
-  const offered = (): Promise<ReadonlyMap<string, GroundSwatch>> => {
+  /** The swatches of the grounds `grounds` names. */
+  const swatchesOf = (grounds: readonly string[]): Promise<ReadonlyMap<string, GroundSwatch>> => {
     const rules = groundRulesOf(deps.ir);
     const patterns = buildGroundPatternIndex(deps.ir);
-    const grounds: readonly string[] = NEW_MAP_GROUNDS;
     return loadGroundSwatches(
       { ...rules, materials: rules.materials.filter((material) => grounds.includes(material.name)) },
       { groundFor: (name) => patterns.get(name) },
@@ -59,8 +62,20 @@ export function createStartDialogs(deps: StartDialogsDeps): StartDialogs {
     );
   const start: StartDialogs = {
     newMap(create) {
-      swatches ??= offered();
-      openNewMapDialog({ words: deps.words, scale: deps.scale(), swatches, create, closed: keyboardBack() });
+      swatches ??= swatchesOf(NEW_MAP_GROUNDS);
+      legend ??= pictureLegend(groundRulesOf(deps.ir));
+      const shown = legend;
+      openNewMapDialog({
+        words: deps.words,
+        scale: deps.scale(),
+        swatches,
+        picture: {
+          legend: shown,
+          swatches: () => (pictureSwatches ??= swatchesOf(shown.map((row) => row.material))),
+        },
+        create,
+        closed: keyboardBack(),
+      });
     },
     gameMaps(open) {
       openGameMapsDialog({

@@ -118,7 +118,9 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   `?editor&new=<kind>&width=&height=&ground=&name=` (named in `view/editor-address.ts`, read in
   `entries/editor/address.ts`), each part read as a forged link
   may carry it, as a map no store holds until its first save, which takes `?editor=<id>`; its pictures
-  are drawn at run time from the content's own ground texture and a shipped map's minimap.
+  are drawn at run time from the content's own ground texture and a shipped map's minimap. A map from
+  the author's own picture (`first-screen/picture/`) takes `&picture=<token>` in place of the sides:
+  the page holds the picture's ground, which a reload loses, and the address then refuses the map.
 - The editor's interface keeps these rules in every stage:
   - Esc undoes the innermost thing only (`shell/keys.ts`): a control that answers it itself keeps
     it, as a search field emptying, a stroke taken back, a text field or a dialog; else the open

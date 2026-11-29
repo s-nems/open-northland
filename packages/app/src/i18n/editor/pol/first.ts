@@ -39,6 +39,45 @@ export const first = {
     name: 'Nazwa mapy',
     cancel: 'Anuluj',
     create: 'Utwórz mapę',
+    terrain: 'Teren na start',
+    terrains: {
+      plain: { name: 'Jedno podłoże', note: 'Rozmiar i podłoże wybierasz poniżej.' },
+      picture: {
+        name: 'Własny obraz',
+        note: 'Plan z programu graficznego: piksel to jedno pole.',
+      },
+    },
+    picture: {
+      choose: 'Wybierz obraz…',
+      chooseTip: 'Obraz PCX albo PNG z dysku; możesz go też upuścić na podgląd',
+      drop: 'Upuść tu obraz PCX albo PNG',
+      none: 'Nie wybrano obrazu',
+      hint: 'Maluj kolorami z legendy. Obraz ma tyle pikseli, ile mapa pól: od {least} do {most} na bok.',
+      reading: 'Wczytuję obraz…',
+      picture: 'Obraz',
+      map: 'Mapa',
+      size: 'Mapa {width} x {height} pól',
+      template: 'Pobierz wzór',
+      templateTip:
+        'Obraz PCX {side} x {side} pikseli: sama łąka i paleta z kolorami legendy, do malowania w programie graficznym',
+      templateFile: 'wzor-mapy.pcx',
+      legend: 'Legenda: kolor i podłoże',
+      colourTip: '{ground}: kolor {hex}, w palecie wzoru numer {index}',
+      strange:
+        '{share} obrazu ma kolory spoza legendy. Te pola dostaną podłoże „{ground}”; na podglądzie mapy są różowe.',
+      strangeTip: 'Kolor spoza legendy: {hex}',
+      refusals: {
+        fileSize: 'Ten plik ma {size} MB, a obraz mapy może mieć najwyżej {most} MB.',
+        format: 'To nie jest obraz PCX ani PNG.',
+        pcxColours:
+          'Ten PCX nie ma 256 kolorów z paletą. Zapisz go jako obraz 8-bitowy (256 kolorów) albo jako PNG.',
+        pcxLayout: 'Tego PCX nie da się odczytać. Zapisz go ponownie albo jako PNG.',
+        broken: 'Nie da się odczytać tego obrazu: plik jest uszkodzony albo niepełny.',
+        side: 'Obraz ma {width} x {height} pikseli, a mapa ma od {least} do {most} pól na bok: jeden piksel to jedno pole.',
+        noLegendColour:
+          'Żaden piksel tego obrazu nie ma koloru z legendy. Maluj kolorami z legendy albo z palety wzoru.',
+      },
+    },
   },
   gameMaps: {
     title: 'Otwórz kopię mapy z gry',
@@ -61,5 +100,7 @@ export const first = {
     title: 'Nie da się utworzyć takiej nowej mapy.',
     kind: 'Adres nie podaje rodzaju mapy, który edytor zna.',
     ground: 'Adres podaje podłoże, od którego nowa mapa nie może się zaczynać.',
+    picture:
+      'Obraz, z którego miała powstać ta mapa, nie jest już wczytany, na przykład po odświeżeniu strony. Wróć do pierwszego ekranu i wybierz go jeszcze raz.',
   },
 } as const;

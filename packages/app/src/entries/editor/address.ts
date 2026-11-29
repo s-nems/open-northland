@@ -10,6 +10,7 @@ import {
   NEW_MAP_PARAMS,
 } from '../../view/editor-address.js';
 import { readSide } from './controls/side.js';
+import { heldPicturePlan, holdPicturePlan } from './first-screen/picture/handoff.js';
 import { DEFAULT_GROUND, DEFAULT_SIDE, type NewMapRequest, typedName } from './first-screen/request.js';
 
 /** The stage a map opens on when its address names none the editor has. */
@@ -78,13 +79,18 @@ export function openingSearch(mapId: string, play: boolean, carried: URLSearchPa
 
 const KINDS: readonly MapKind[] = ['skirmish', 'scenario'];
 
-/** The editor's address for the new map `request` asks for, with the page's carried settings `carried`. */
+/** The editor's address for the new map `request` asks for, with the page's carried settings `carried`;
+ *  the ground of a picture stays in the page (`holdPicturePlan`), which the address names by its token. */
 export function newMapSearch(request: NewMapRequest, carried: URLSearchParams): string {
   const search = new URLSearchParams(carried);
   search.set(EDITOR_PARAM, '');
   search.set(NEW_MAP_PARAMS.kind, request.kind);
-  search.set(NEW_MAP_PARAMS.width, String(request.size.width));
-  search.set(NEW_MAP_PARAMS.height, String(request.size.height));
+  if (request.picture === undefined) {
+    search.set(NEW_MAP_PARAMS.width, String(request.size.width));
+    search.set(NEW_MAP_PARAMS.height, String(request.size.height));
+  } else {
+    search.set(NEW_MAP_PARAMS.picture, holdPicturePlan(request.picture));
+  }
   search.set(NEW_MAP_PARAMS.ground, request.ground);
   if (request.name !== '') search.set(NEW_MAP_PARAMS.name, request.name);
   return `?${search}`;
@@ -99,18 +105,19 @@ export function savedAddress(href: string, mapId: string): URL {
   return url;
 }
 
-/** Why an address names no new map the editor makes: a kind it lacks, a side it refuses, or a ground
- *  none of the offered. */
+/** Why an address names no new map the editor makes: a kind it lacks, a side it refuses, a ground
+ *  none of the offered, or a picture the page no longer holds. */
 export type NewMapRefusal =
   | { readonly refused: 'kind' }
   | { readonly refused: 'side'; readonly why: SideRefusal }
-  | { readonly refused: 'ground' };
+  | { readonly refused: 'ground' }
+  | { readonly refused: 'picture' };
 
 /**
  * The new map `params` asks for, or null where they ask for none. Every part is read as a link may
  * carry anything: the kind is one of the two, each side a whole number the editor takes, the ground one
- * of `grounds`; a missing side or ground takes the default, and the name is cleaned as its field
- * takes it.
+ * of `grounds`, a picture's token one the page holds the plan of, whose size it takes; a missing side
+ * or ground takes the default, and the name is cleaned as its field takes it.
  */
 export function readNewMapRequest(
   params: URLSearchParams,
@@ -120,13 +127,19 @@ export function readNewMapRequest(
   if (kind === null) return null;
   const known = KINDS.find((each) => each === kind);
   if (known === undefined) return { refused: 'kind' };
+  const ground = params.get(NEW_MAP_PARAMS.ground) ?? DEFAULT_GROUND;
+  if (!grounds.includes(ground)) return { refused: 'ground' };
+  const name = typedName(params.get(NEW_MAP_PARAMS.name) ?? '');
+  const token = params.get(NEW_MAP_PARAMS.picture);
+  if (token !== null) {
+    const picture = heldPicturePlan(token);
+    if (picture === null) return { refused: 'picture' };
+    return { kind: known, size: picture.size, ground, name, picture };
+  }
   const read = (param: string) => readSide(params.get(param) ?? String(DEFAULT_SIDE));
   const width = read(NEW_MAP_PARAMS.width);
   const height = read(NEW_MAP_PARAMS.height);
   if ('refused' in width) return { refused: 'side', why: width.refused };
   if ('refused' in height) return { refused: 'side', why: height.refused };
-  const ground = params.get(NEW_MAP_PARAMS.ground) ?? DEFAULT_GROUND;
-  if (!grounds.includes(ground)) return { refused: 'ground' };
-  const name = typedName(params.get(NEW_MAP_PARAMS.name) ?? '');
   return { kind: known, size: { width: width.side, height: height.side }, ground, name };
 }

@@ -1,16 +1,19 @@
 import { clipText } from '@open-northland/data/map-format';
 import type { CellSize } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
+import type { GroundPlan } from '@open-northland/editor/terrain';
 import { typedMapName } from '../shell/map-text.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 
 /** What „Nowa mapa” makes: the kind, the size in cells, the one ground and the name, empty for the
- *  default one. */
+ *  default one; or the ground of the author's own picture in place of the one ground, its size the
+ *  picture's. */
 export interface NewMapRequest {
   readonly kind: MapKind;
   readonly size: CellSize;
   readonly ground: string;
   readonly name: string;
+  readonly picture?: GroundPlan;
 }
 
 /** The side of the size most shipped skirmishes have: 15 of their 45 maps are 250 x 250, measured over

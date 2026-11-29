@@ -1,0 +1,139 @@
+/* „Własny obraz” in „Nowa mapa”. Sizes are design px. */
+.on-hud .editor-first__plain > .editor-first__label:first-child {
+  margin-top: 10px;
+}
+.on-hud .editor-first__plain[hidden],
+.on-hud .editor-picture[hidden],
+.on-hud .editor-picture [hidden] {
+  display: none;
+}
+.on-hud .editor-picture__top {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  margin-top: 10px;
+}
+/* The previews take a picture dropped on them; a dragged file over the panel outlines them. */
+.on-hud .editor-picture__previews {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: 236px;
+  min-height: 126px;
+  padding: 6px;
+  border: 1px dashed var(--bronze-lo);
+  border-radius: 3px;
+  background: #0f1512;
+}
+.on-hud .editor-picture__previews[data-over="true"] {
+  border-color: var(--bronze-hi);
+  background: #1b241f;
+}
+.on-hud .editor-picture__empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.on-hud .editor-picture__frame {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .editor-picture__canvas {
+  width: 104px;
+  height: 104px;
+  border: 1px solid #0009;
+  background: var(--deep);
+}
+.on-hud .editor-picture__canvas > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.on-hud .editor-picture__about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.on-hud .editor-picture__file {
+  overflow: hidden;
+  color: var(--text-hi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Why the picture lays no map, or what of it the legend does not know, as a form's refusal reads. */
+.on-hud .editor-picture__problem {
+  margin: 0;
+  padding: 4px 8px;
+  border-left: 3px solid var(--warning);
+  background: #0003;
+  color: var(--text-hi);
+  font-size: 13px;
+  line-height: 1.35;
+}
+/* The commonest colours outside the legend, after the sentence that names their share. */
+.on-hud .editor-picture__strangers {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+.on-hud .editor-picture__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+.on-hud .editor-picture__legend {
+  display: grid;
+  grid-template-rows: repeat(var(--editor-picture-rows), auto);
+  grid-template-columns: repeat(var(--editor-picture-columns), minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-picture__row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+}
+.on-hud .editor-picture__row--absent {
+  opacity: 0.45;
+}
+.on-hud .editor-picture__chip {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #000a;
+  border-radius: 2px;
+  background: var(--editor-picture-colour);
+}
+.on-hud .editor-picture__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-picture__share {
+  flex: none;
+  color: var(--bronze-hi);
+  font-variant-numeric: tabular-nums;
+}

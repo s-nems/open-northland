@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PICTURE_LEGEND } from '@open-northland/editor/terrain';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openNewMapDialog } from '../../../../src/entries/editor/first-screen/new-map-dialog.js';
+import { templatePcx } from '../../../../src/entries/editor/first-screen/picture/draw.js';
 import type { NewMapRequest } from '../../../../src/entries/editor/first-screen/request.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
@@ -19,6 +21,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.body.replaceChildren();
+  vi.restoreAllMocks();
 });
 
 const tile = (choice: string): HTMLButtonElement => {
@@ -42,6 +45,7 @@ function open(): NewMapRequest[] {
     words,
     scale: 1,
     swatches: Promise.resolve(new Map()),
+    picture: { legend: PICTURE_LEGEND, swatches: () => Promise.resolve(new Map()) },
     create: (request) => created.push(request),
     closed: () => undefined,
   });
@@ -93,5 +97,38 @@ describe('„Nowa mapa”', () => {
     expect(created).toEqual([
       { kind: 'skirmish', size: { width: 1000, height: 64 }, ground: 'meadow green', name: '' },
     ]);
+  });
+
+  it('takes a picture in place of the size and the ground, names the map after its file and creates it', async () => {
+    // jsdom draws nothing: the previews stay blank canvases.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const created = open();
+    tile('picture').click();
+    const plain = document.querySelector<HTMLElement>('.editor-first__plain');
+    expect(plain?.hidden).toBe(true);
+    expect(primary().getAttribute('aria-disabled')).toBe('true');
+    const input = document.querySelector<HTMLInputElement>('.editor-picture input[type="file"]');
+    if (input === null) throw new Error('no file chooser');
+    const choose = (file: File): void => {
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+    };
+    const problem = () => document.querySelector<HTMLElement>('.editor-picture__problem');
+    choose(new File([Uint8Array.from([0xff, 0xd8, 0xff])], 'photo.jpg'));
+    await vi.waitFor(() => expect(problem()?.hidden).toBe(false));
+    expect(problem()?.textContent).toBe('To nie jest obraz PCX ani PNG.');
+    expect(primary().getAttribute('aria-disabled')).toBe('true');
+    choose(new File([templatePcx(PICTURE_LEGEND, 'sand 2x2', 64)], 'Wyspa.pcx'));
+    await vi.waitFor(() => expect(primary().getAttribute('aria-disabled')).toBeNull());
+    expect(problem()?.hidden).toBe(true);
+    expect(document.querySelector<HTMLInputElement>('.editor-first__nameinput')?.value).toBe('Wyspa');
+    primary().click();
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({
+      kind: 'skirmish',
+      size: { width: 64, height: 64 },
+      name: 'Wyspa',
+      picture: { size: { width: 64, height: 64 }, names: ['sand 2x2'] },
+    });
   });
 });

@@ -138,7 +138,28 @@ describe('the address of a new map', () => {
     const params = new URLSearchParams(search);
     expect([params.get('editor'), params.get('lang')]).toEqual(['', 'pl']);
     expect(readNewMapRequest(params, NEW_MAP_GROUNDS)).toEqual(request);
-    expect(Object.values(NEW_MAP_PARAMS).every((param) => param === 'name' || params.has(param))).toBe(true);
+    const optional: readonly string[] = [NEW_MAP_PARAMS.name, NEW_MAP_PARAMS.picture];
+    expect(
+      Object.values(NEW_MAP_PARAMS).every((param) => optional.includes(param) || params.has(param)),
+    ).toBe(true);
+  });
+
+  it('names a picture’s ground by a token the page holds, and refuses one it no longer holds', () => {
+    const picture = { size: { width: 61, height: 70 }, names: ['sand 2x2'], cells: new Uint8Array(61 * 70) };
+    const request = {
+      kind: 'skirmish',
+      size: picture.size,
+      ground: DEFAULT_GROUND,
+      name: 'Wyspa',
+      picture,
+    } as const;
+    const params = new URLSearchParams(newMapSearch(request, new URLSearchParams()));
+    expect([params.has(NEW_MAP_PARAMS.width), params.has(NEW_MAP_PARAMS.picture)]).toEqual([false, true]);
+    expect(readNewMapRequest(params, NEW_MAP_GROUNDS)).toEqual(request);
+    expect(read('new=skirmish&picture=forged')).toEqual({ refused: 'picture' });
+    // A later picture takes the page's one place: the earlier address is refused, not read as the later.
+    newMapSearch(request, new URLSearchParams());
+    expect(readNewMapRequest(params, NEW_MAP_GROUNDS)).toEqual({ refused: 'picture' });
   });
 
   it('asks for no new map without `new`, and takes the defaults for a missing side or ground', () => {

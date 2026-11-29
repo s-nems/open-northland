@@ -1,5 +1,6 @@
 import { type CellSize, MAP_SIDE } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
+import { groundPlanOf, type PictureColour } from '@open-northland/editor/terrain';
 import {
   button,
   element,
@@ -19,6 +20,7 @@ import { createNote } from '../shell/note.js';
 import { groundName } from '../stages/terrain/options.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
+import { createPicturePanel, type ReadPicture } from './picture/panel.js';
 import {
   DEFAULT_GROUND,
   DEFAULT_KIND,
@@ -30,9 +32,12 @@ import {
   typedName,
 } from './request.js';
 
-/** Design px, an editor design value. */
-const DIALOG_WIDTH = 620;
+/** Design px, an editor design value: room for the legend of „Własny obraz” in four columns. */
+const DIALOG_WIDTH = 880;
 const KINDS: readonly MapKind[] = ['skirmish', 'scenario'];
+/** Where a new map's terrain comes from: one ground of a size, or the author's own picture. */
+const TERRAINS = ['plain', 'picture'] as const;
+type TerrainChoice = (typeof TERRAINS)[number];
 const CUSTOM = 'custom';
 type SizeChoice = SizePreset | typeof CUSTOM;
 const SIZE_CHOICES: readonly SizeChoice[] = [...SIZE_PRESETS.map((preset) => preset.id), CUSTOM];
@@ -43,6 +48,12 @@ export interface NewMapDialogDeps {
   readonly scale: number;
   /** Each ground's swatch, once the pages give it. */
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** What „Własny obraz” reads a picture by: the legend of the content's grounds, and the swatches of
+   *  its grounds, asked for once the author first picks it. */
+  readonly picture: {
+    readonly legend: readonly PictureColour[];
+    readonly swatches: () => Promise<ReadonlyMap<string, GroundSwatch>>;
+  };
   /** The new map the author asked for; the dialog has closed. */
   readonly create: (request: NewMapRequest) => void;
   readonly closed: () => void;
@@ -113,6 +124,8 @@ export interface MapFieldValues {
 export interface MapFields {
   /** The size row, the author's own sides, the ground row and the name, in order. */
   readonly rows: readonly HTMLElement[];
+  /** The rows of `rows` before the name: what the size and the ground take. */
+  readonly sizeAndGround: readonly HTMLElement[];
   /** What the rows hold, null while a side is refused. */
   read(): MapFieldValues | null;
   /** The name field, the keyboard's first stop. */
@@ -252,22 +265,21 @@ export function createMapFields(
     changed();
   }
   showSides();
-  return {
-    rows: [label(own.size), sizes.row, custom, label(own.ground), grounds.row, nameField],
-    read,
-    name: nameInput,
-  };
+  const sizeAndGround = [label(own.size), sizes.row, custom, label(own.ground), grounds.row];
+  return { rows: [...sizeAndGround, nameField], sizeAndGround, read, name: nameInput };
 }
 
 /**
- * „Nowa mapa”: the kind with its sentence, then the size, the
- * ground and the name of {@link createMapFields}. A refused side holds „Utwórz mapę”; Enter outside a
- * choice creates the map.
+ * „Nowa mapa”: the kind with its sentence, where the terrain comes from, then the size, the ground and
+ * the name of {@link createMapFields}, or „Własny obraz” in place of the size and the ground, whose
+ * picture names the map after its file while the author kept the default name. A refused side or no
+ * picture read holds „Utwórz mapę”; Enter outside a choice creates the map.
  */
 export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   const { words } = deps;
   const own = words.first.newMap;
   let kind: MapKind = DEFAULT_KIND;
+  let terrain: TerrainChoice = 'plain';
 
   const dialog = openEditorDialog({
     title: own.title,
@@ -305,20 +317,90 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     },
   );
   kinds.row.classList.add('editor-first__tiles--kind');
-  const naming = { caption: own.name, name: words.shell.blankMap };
-  const fields = createMapFields(words, deps.swatches, naming, () =>
-    setDisabled(dialog.primary, requested() === null),
+  const terrainLabel = element('h3', 'editor-first__label');
+  write(terrainLabel, own.terrain);
+  const terrains = choiceRow(
+    own.terrain,
+    TERRAINS,
+    (each, tile) => {
+      const terrainName = element('b', '');
+      write(terrainName, own.terrains[each].name);
+      const note = element('small', '');
+      write(note, own.terrains[each].note);
+      tile.append(terrainName, note);
+    },
+    () => terrain,
+    (each) => {
+      terrain = each;
+      showTerrain();
+    },
   );
-  dialog.body.append(label, kinds.row, ...fields.rows);
-  setDisabled(dialog.primary, requested() === null);
+  terrains.row.classList.add('editor-first__tiles--kind');
+  const naming = { caption: own.name, name: words.shell.blankMap };
+  /** Whether the rows ask for a map: no side is refused, or a picture is read. */
+  const ready = (): boolean => (terrain === 'plain' ? fields.read() !== null : picture.read() !== null);
+  const settle = (): void => setDisabled(dialog.primary, !ready());
+  const fields = createMapFields(words, deps.swatches, naming, settle);
+  const plain = element('div', 'editor-first__plain');
+  plain.append(...fields.sizeAndGround);
+  /** The name the last picture gave the map, which the next picture may replace. */
+  let pictureName: string | null = null;
+  const picture = createPicturePanel({
+    words,
+    legend: deps.picture.legend,
+    swatches: deps.picture.swatches,
+    changed: (read) => {
+      nameAfter(read);
+      settle();
+    },
+  });
+  dialog.body.append(
+    label,
+    kinds.row,
+    terrainLabel,
+    terrains.row,
+    plain,
+    picture.element,
+    ...fields.rows.slice(-1),
+  );
+  showTerrain();
   fields.name.focus();
   fields.name.select();
 
-  /** The map the rows ask for, null while a side is refused. */
+  function showTerrain(): void {
+    setHidden(plain, terrain !== 'plain');
+    setHidden(picture.element, terrain !== 'picture');
+    if (terrain === 'picture') picture.shown();
+    settle();
+  }
+
+  /** A picture names the map after its file while the name is the default one or a picture's. */
+  function nameAfter(read: ReadPicture | null): void {
+    if (read === null) return;
+    const typed = fields.name.value;
+    if (typed !== words.shell.blankMap && typed !== pictureName) return;
+    pictureName = typedName(read.name);
+    if (pictureName === '') return;
+    fields.name.value = pictureName;
+  }
+
+  /** The map the rows ask for, null while a side is refused or no picture is read. */
   function requested(): NewMapRequest | null {
-    const read = fields.read();
-    if (read === null) return null;
-    return { kind, ...read, name: read.name === words.shell.blankMap ? '' : read.name };
+    const name = typedName(fields.name.value);
+    const named = name === words.shell.blankMap ? '' : name;
+    if (terrain === 'plain') {
+      const read = fields.read();
+      return read === null ? null : { kind, ...read, name: named };
+    }
+    const plan = picture.read()?.plan;
+    if (plan === undefined) return null;
+    return {
+      kind,
+      size: plan.size,
+      ground: DEFAULT_GROUND,
+      name: named,
+      picture: groundPlanOf(plan, DEFAULT_GROUND),
+    };
   }
 
   return dialog;

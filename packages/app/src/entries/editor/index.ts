@@ -50,6 +50,8 @@ function refusalText(refusal: NewMapRefusal, words: EditorMessages): string {
       return words.first.refused.kind;
     case 'ground':
       return words.first.refused.ground;
+    case 'picture':
+      return words.first.refused.picture;
     case 'side':
       return sideRefusalText(refusal.why, words.terrain.resize);
   }

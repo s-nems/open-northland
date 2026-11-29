@@ -3,7 +3,7 @@ import type { MapContentNames, MetaDocument } from '@open-northland/data/map-for
 import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
 import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
-import { blankMap, type GroundRules } from '@open-northland/editor/terrain';
+import { blankMap, type GroundPlan, type GroundRules, plannedMap } from '@open-northland/editor/terrain';
 import { DATA_PACK, GAME_VERSION } from '../../../build-version.js';
 import { findMapSource, mapFetch } from '../../../content/map-source/index.js';
 import { loadMapDocuments, type MapLoad } from './documents.js';
@@ -70,17 +70,19 @@ export async function openMapForEditing(
   return { model: openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets), stored: false, copyOf };
 }
 
-/** A new map's kind, size in cells, one material and title. */
+/** A new map's kind, size in cells, one material and title, or the ground of a picture in place of
+ *  the one material. */
 export interface BlankMapRequest {
   readonly kind: MapKind;
   readonly size: CellSize;
   readonly ground: string;
   readonly title: MetaDocument['title'];
+  readonly picture?: GroundPlan;
 }
 
 /** The blank map `request` asks for, its texts in `language`, as a new map no store holds until its
- *  first save; null in a build that can stamp no map. Throws a RangeError for a size or a ground
- *  `blankMap` refuses. */
+ *  first save; null in a build that can stamp no map. Throws a RangeError for a size, a ground or a
+ *  picture's plan `plannedMap` refuses. */
 export function openBlankMap(
   request: BlankMapRequest,
   rules: GroundRules,
@@ -89,7 +91,9 @@ export function openBlankMap(
 ): OpenedMap | null {
   const stamp = newMap();
   if (stamp === null) return null;
-  const { kind, size, ground, title } = request;
-  const map = blankMap(size, ground, rules, { stamp: { ...stamp, title }, language, kind });
+  const { kind, size, ground, title, picture } = request;
+  const maker = { stamp: { ...stamp, title }, language, kind };
+  const map =
+    picture === undefined ? blankMap(size, ground, rules, maker) : plannedMap(picture, rules, maker);
   return { model: openMapModel(map), stored: false, copyOf: 'new' };
 }
