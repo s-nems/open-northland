@@ -283,6 +283,25 @@ describe('the opened rule', () => {
     expect(details()[0]).toContain('successfullif 0');
   });
 
+  it('shows how many conditions must hold beside a lone condition none of which must hold', async () => {
+    const script = rulesScript();
+    const [start] = script.folders;
+    const waiting = start?.rules.map((rule) =>
+      rule.id === 'r2' ? { ...rule, require: 'none' as const } : rule,
+    );
+    await openRulesStage({
+      ...script,
+      folders: script.folders.map((folder) =>
+        folder === start && waiting !== undefined ? { ...folder, rules: waiting } : folder,
+      ),
+    });
+    const require = () => document.querySelector<HTMLElement>('.editor-rule__require');
+    click(ruleRow(1));
+    expect(require()?.hidden).toBe(true);
+    click(ruleRow(2));
+    expect(require()?.hidden).toBe(false);
+  });
+
   it('unfolds a long sentence on request', async () => {
     const { words } = await openRulesStage();
     click(ruleRow(1));

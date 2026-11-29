@@ -268,7 +268,8 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
             ? opened.atStartAndOnSwitch
             : opened.onSwitch;
     write(conditionText, lead);
-    setHidden(require.root, lines.length < REQUIRE_FROM);
+    // One condition reads „Gdy:” alone, unless none of the conditions must hold.
+    setHidden(require.root, lines.length < REQUIRE_FROM && rule.require !== 'none');
     require.setEntries(requireChoices(originals));
     require.setActive(rule.require);
     conditionList.update(lines);
