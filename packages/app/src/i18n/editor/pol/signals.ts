@@ -7,6 +7,16 @@ export const signals = {
   signals: 'Sygnały',
   noTributes: 'Mapa nie ma jeszcze trybutów.',
   noSignals: 'Mapa nie ma jeszcze sygnałów.',
+  addMenu: {
+    tribute: {
+      name: 'Trybut',
+      hint: 'Opłata w towarach, którą gracz płaci w oknie dyplomacji.',
+    },
+    signal: {
+      name: 'Sygnał',
+      hint: 'Znak dla komputera gracza, na który czeka jego plan.',
+    },
+  },
   asks: '{amount} × {good}',
   asksMore: { one: 'i {count} inny', few: 'i {count} inne', many: 'i {count} innych' },
   introTitle: 'Trybuty i sygnały',

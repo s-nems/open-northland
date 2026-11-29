@@ -4,6 +4,8 @@ export const things = {
   search: 'Szukaj',
   searchLabel: 'Szukaj na liście',
   searchTip: 'Szuka w nazwach i w tym, co wiersz mówi pod nazwą: położeniu, liczbie na mapie, numerze.',
+  add: 'Dodaj',
+  addTip: 'Wybierz, co dodać',
   noMatch: 'Nic nie pasuje do wyszukiwania.',
   noRules: 'bez reguł',
   nameEmpty: 'Nazwa nie może być pusta.',

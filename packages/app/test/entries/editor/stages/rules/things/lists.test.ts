@@ -8,13 +8,13 @@ import { stubRulesLayout, VIEW_HEIGHT } from '../../../../../support/rules-stage
 type Kind = 'point' | 'area';
 const section = (title: string) => ({
   title,
-  add: `Dodaj ${title}`,
-  addTip: `Dodaj ${title}`,
+  add: { icon: '', name: title, hint: `Nowy ${title}.` },
   none: 'Brak.',
 });
 const WORDS = {
   label: 'Miejsca',
   search: { placeholder: 'Szukaj', label: 'Szukaj na liście', tip: 'Szukaj' },
+  add: { add: 'Dodaj', tip: 'Wybierz, co dodać' },
   noMatch: 'Nic nie pasuje.',
   shownOf: '{shown} z {count}',
 };
@@ -28,13 +28,15 @@ function lists(points: number, areas = 0) {
   const chosen: string[] = [];
   /** What the areas' detail line says, which a test changes while the list keeps its things. */
   const said = { area: 'obszar' };
+  const added: Kind[] = [];
   const made = createThingLists<Kind>({
+    frame: () => document.body,
     kinds: ['point', 'area'],
     sections: { point: section('punkt'), area: section('obszar') },
     words: WORDS,
     row: (kind, id) => ({ name: id, detail: kind === 'point' ? `x ${id.slice(1)}` : said.area, state: '' }),
     choose: (id) => chosen.push(id),
-    add: () => {},
+    add: (kind) => added.push(kind),
   });
   document.body.append(made.element);
   const ids = { point: Array.from({ length: points }, (_, n) => `p${n + 1}`), area: [] as string[] };
@@ -53,7 +55,7 @@ function lists(points: number, areas = 0) {
     search.value = text;
     search.dispatchEvent(new Event('input'));
   };
-  return { made, ids, refusals, show, chosen, scroller, drawn, headings, type, said };
+  return { made, ids, refusals, show, chosen, added, scroller, drawn, headings, type, said };
 }
 
 beforeEach(stubRulesLayout);
@@ -135,15 +137,27 @@ describe('the list of a tab of things', () => {
     expect((document.activeElement as HTMLElement).dataset.id).toBe('p4');
   });
 
-  it('refuses „Dodaj” with its reason as the tooltip', () => {
-    const { made, refusals, show } = lists(2);
+  it('opens one „Dodaj” beside the search into a menu of the kinds, a refused one saying why', () => {
+    const { made, refusals, show, added } = lists(2);
     refusals.area = 'Lista jest pełna.';
     show('p1');
-    const [point, area] = made.element.querySelectorAll<HTMLElement>('.editor-things__tools .on-button');
-    expect([
-      point?.getAttribute('aria-disabled'),
-      area?.getAttribute('aria-disabled'),
-      area?.dataset.tip,
-    ]).toEqual([null, 'true', 'Lista jest pełna.']);
+    const add = made.element.querySelector<HTMLButtonElement>('.editor-things__add') as HTMLButtonElement;
+    add.click();
+    const entries = [...document.querySelectorAll<HTMLButtonElement>('.editor-things__kind')];
+    expect(entries.map((entry) => [entry.textContent, entry.getAttribute('aria-disabled')])).toEqual([
+      ['punktNowy punkt.', 'false'],
+      ['obszarLista jest pełna.', 'true'],
+    ]);
+    expect(document.activeElement).toBe(entries[0]);
+    focusArrivesBy('keyboard');
+    entries[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(entries[1]);
+    // A refused kind still goes to its caller, who says why beside „Dodaj”.
+    entries[1]?.click();
+    expect([added, add.getAttribute('aria-expanded'), document.activeElement]).toEqual([
+      ['area'],
+      'false',
+      add,
+    ]);
   });
 });

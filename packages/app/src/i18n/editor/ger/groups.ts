@@ -23,11 +23,23 @@ export const groups = {
     },
     animals: { title: 'Tiere', none: 'Die Karte hat noch keine Tiergruppen.' },
   },
-  addTips: {
-    people: 'Gruppe von Leuten hinzufügen',
-    buildings: 'Gebäudegruppe hinzufügen',
-    vehicles: 'Fahrzeuggruppe hinzufügen',
-    animals: 'Tiergruppe hinzufügen',
+  addMenu: {
+    people: {
+      name: 'Group of people',
+      hint: 'Rules send them on, count them or check that they live.',
+    },
+    buildings: {
+      name: 'Group of buildings',
+      hint: 'Rules count them, add goods to them or check that they stand.',
+    },
+    vehicles: {
+      name: 'Group of vehicles',
+      hint: 'Rules send them on or check that they are there.',
+    },
+    animals: {
+      name: 'Group of animals',
+      hint: 'Rules count them or check that they live.',
+    },
   },
   name: 'Name der Gruppe',
   unnamed: 'Gruppe ohne Namen',

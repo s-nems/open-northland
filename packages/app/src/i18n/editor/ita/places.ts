@@ -19,6 +19,20 @@ export const places = {
     square:
       'Fai clic sulla mappa al centro del quadrato e trascina per impostare il mezzo lato, poi gli dai un nome.',
   },
+  addMenu: {
+    point: {
+      name: 'Point',
+      hint: 'One node: a rule places, sends or turns the view there.',
+    },
+    area: {
+      name: 'Area',
+      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+    },
+    square: {
+      name: 'Square',
+      hint: 'A square round a centre: a rule changes the weather in it.',
+    },
+  },
   unnamed: { point: 'Punto senza nome', area: 'Area senza nome', square: 'Quadrato senza nome' },
   usedIn: { one: 'nella regola {rule}', more: 'nella regola {rule} e in altre' },
   names: { point: 'Nome del punto', area: "Nome dell'area", square: 'Nome del quadrato' },

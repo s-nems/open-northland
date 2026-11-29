@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { watchFieldTyping } from '../../../../../../src/entries/editor/shell/keys.js';
 import {
+  addEntry,
+  addThing,
   buttonNamed,
   click,
   key,
@@ -113,7 +115,7 @@ describe('the Miejsca tab', () => {
 
   it('adds an area picked on the map with the range dragged, named in a dialog, as one undo step', async () => {
     const { model, history, map, stage } = await openTab();
-    click(buttonNamed('Dodaj obszar'));
+    addThing('Obszar');
     expect(map.armed()?.purpose).toBe('Wskaż na mapie nowy obszar');
     map.click(3, 2, 4);
     expect(dialogInput()?.value).toBe('Obszar 3');
@@ -335,12 +337,12 @@ describe('the Miejsca tab', () => {
     expect(keyed('place.size').value).toBe(String(2 ** 31 - 1));
     click(row('__proto__'));
     expect(nameField().value).toBe('__proto__');
-    // The numbers ran out: „Dodaj punkt” says so up front and arms nothing.
-    const add = buttonNamed('Dodaj punkt');
-    expect([add.getAttribute('aria-disabled'), add.dataset.tip]).toEqual([
-      'true',
-      'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
-    ]);
+    // The numbers ran out: the point in „Dodaj” says so up front and arms nothing.
+    const add = addEntry('Punkt');
+    expect([
+      add.getAttribute('aria-disabled'),
+      add.querySelector('.editor-things__kind-hint')?.textContent,
+    ]).toEqual(['true', 'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.']);
     click(add);
     expect([map.armed(), toasts]).toEqual([null, []]);
     expect(
@@ -386,7 +388,7 @@ describe('the Miejsca tab', () => {
 
   it('adds a point by keyboard: Enter on the banner names one at the middle of the view', async () => {
     const { model, map } = await openTab();
-    click(buttonNamed('Dodaj punkt'));
+    addThing('Punkt');
     expect(map.armed()?.keepsView).toBe(true);
     map.armed()?.enter?.({ col: 3, row: 2 });
     const numbers = [

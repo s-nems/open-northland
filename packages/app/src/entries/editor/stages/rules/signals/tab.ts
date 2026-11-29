@@ -26,6 +26,7 @@ import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { Note } from '../../../shell/note.js';
 import { noteCard } from '../../../shell/panels.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
+import { THING_GLYPH } from '../kind-glyphs.js';
 import type { RuleReading } from '../reading.js';
 import type { PlanUse, ThingLine } from '../things/lines.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
@@ -61,6 +62,8 @@ export interface SignalsTabDeps {
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
   /** Show this tab, before the keyboard goes into it. */
   readonly reveal: () => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
@@ -105,8 +108,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       unnamed: slots.tributeUnnamed,
       section: {
         title: own.tributes,
-        add: slots.addTribute,
-        addTip: slots.addTribute,
+        add: { ...own.addMenu.tribute, icon: THING_GLYPH.tribute },
         none: own.noTributes,
       },
     },
@@ -116,8 +118,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       unnamed: slots.signalUnnamed,
       section: {
         title: own.signals,
-        add: slots.addSignal,
-        addTip: slots.addSignal,
+        add: { ...own.addMenu.signal, icon: THING_GLYPH.signal },
         none: own.noSignals,
       },
     },

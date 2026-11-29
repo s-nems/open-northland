@@ -29,3 +29,25 @@ export const KIND_GLYPH: Readonly<Record<RuleCategory, string>> = {
   /* A speech bubble. */
   messages: glyph('<path d="M3.5 4.5h17v11.5H11l-5 4.5V16H3.5Z"/>'),
 };
+
+/** The glyph of each kind of thing a tab of things adds, in the same stroke style. */
+export const THING_GLYPH = {
+  point: KIND_GLYPH.places,
+  /* A circle round its centre. */
+  area: glyph('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.5"/>'),
+  /* A square round its centre. */
+  square: glyph('<rect x="4" y="4" width="16" height="16"/><circle cx="12" cy="12" r="1.5"/>'),
+  people: KIND_GLYPH.people,
+  buildings: KIND_GLYPH.buildings,
+  vehicles: KIND_GLYPH.vehicles,
+  /* A paw. */
+  animals: glyph(
+    '<circle cx="6" cy="10.5" r="1.8"/><circle cx="9.8" cy="6.5" r="1.8"/><circle cx="14.2" cy="6.5" r="1.8"/><circle cx="18" cy="10.5" r="1.8"/><path d="M12 12.5c-2.8 0-5 3.4-5 5.6 0 1.6 1.4 2.3 2.9 1.9l2.1-.6 2.1.6c1.5.4 2.9-.3 2.9-1.9 0-2.2-2.2-5.6-5-5.6Z"/>',
+  ),
+  /* A crate of goods. */
+  tribute: KIND_GLYPH.goods,
+  /* A mast sending its waves. */
+  signal: glyph(
+    '<path d="M12 11v10M9 21h6M8.5 7.5a5 5 0 0 0 0 7M15.5 7.5a5 5 0 0 1 0 7M5.5 4.5a9 9 0 0 0 0 13M18.5 4.5a9 9 0 0 1 0 13"/><circle cx="12" cy="11" r="1.5"/>',
+  ),
+} as const;

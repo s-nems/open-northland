@@ -17,6 +17,20 @@ export const places = {
     area: 'Kliknij na mapie środek obszaru i przeciągnij, żeby ustawić zasięg, potem go nazwiesz.',
     square: 'Kliknij na mapie środek kwadratu i przeciągnij, żeby ustawić pół boku, potem go nazwiesz.',
   },
+  addMenu: {
+    point: {
+      name: 'Punkt',
+      hint: 'Jeden węzeł: reguła coś w nim stawia, wysyła tam ludzi albo przesuwa tam widok.',
+    },
+    area: {
+      name: 'Obszar',
+      hint: 'Koło wokół środka: reguła sprawdza, kto w nim stoi, albo je odkrywa.',
+    },
+    square: {
+      name: 'Kwadrat',
+      hint: 'Kwadrat wokół środka: reguła zmienia w nim pogodę.',
+    },
+  },
   unnamed: { point: 'Punkt bez nazwy', area: 'Obszar bez nazwy', square: 'Kwadrat bez nazwy' },
   usedIn: { one: 'w regule {rule}', more: 'w regule {rule} i innych' },
   names: { point: 'Nazwa punktu', area: 'Nazwa obszaru', square: 'Nazwa kwadratu' },

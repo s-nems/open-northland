@@ -1,12 +1,9 @@
-import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,
   element,
   setAttribute,
-  setDisabled,
   setHidden,
   setStyleVar,
-  setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
 import { foldPhrase, phraseAt } from '../../../../../hud/dom/parts/name-search.js';
@@ -14,8 +11,10 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { createNote, type Note } from '../../../shell/note.js';
+import type { Popover } from '../../../shell/popover.js';
 import { createSearchField, type SearchFieldWords } from '../../../shell/search-field.js';
 import { itemsInView, type ListLayout, layOut } from '../layout.js';
+import { type AddMenuKind, type AddMenuWords, createAddMenu } from './add-menu.js';
 
 /** Design px of a row (a name over a line of detail), of a kind's heading and of the line a kind
  *  without things shows. Editor design values. */
@@ -24,12 +23,11 @@ const LINE_PX = { row: 48, heading: 34, none: 40 } as const;
  *  draw. */
 const DRAWN_MARGIN_PX = 160;
 
-/** The words of one kind of a tab: its heading, its add button with the button's tooltip and
- *  accessible name, and the line it shows while the map has none. */
+/** The words of one kind of a tab: its heading, its entry in the add menu and the line it shows while
+ *  the map has none. */
 export interface ThingSection {
   readonly title: string;
-  readonly add: string;
-  readonly addTip: string;
+  readonly add: AddMenuKind;
   readonly none: string;
 }
 
@@ -38,6 +36,7 @@ export interface ThingListWords {
   /** The list's accessible name. */
   readonly label: string;
   readonly search: SearchFieldWords;
+  readonly add: AddMenuWords;
   readonly noMatch: string;
   /** A heading's count while the search hides some: `{shown}` of `{count}`. */
   readonly shownOf: string;
@@ -51,6 +50,8 @@ export interface ThingRowView {
 }
 
 export interface ThingListsDeps<Kind extends string> {
+  /** The editor's frame, which the add menu keeps inside. */
+  readonly frame: () => HTMLElement;
   readonly kinds: readonly Kind[];
   readonly sections: Readonly<Record<Kind, ThingSection>>;
   readonly words: ThingListWords;
@@ -58,11 +59,11 @@ export interface ThingListsDeps<Kind extends string> {
    *  phrase. */
   readonly row: (kind: Kind, id: string) => ThingRowView;
   readonly choose: (id: string) => void;
-  /** „Dodaj” of `kind`; `note` says beside it why nothing was made. */
+  /** „Dodaj” of `kind`; `note` says beside the add button why nothing was made. */
   readonly add: (kind: Kind, note: Note) => void;
 }
 
-/** The things of one kind the list shows, and why its „Dodaj” makes nothing now, or null. */
+/** The things of one kind the list shows, and why adding one makes nothing now, or null. */
 export interface ShownKind {
   readonly ids: readonly string[];
   readonly refusal: string | null;
@@ -77,8 +78,10 @@ export interface ThingLists<Kind extends string> {
   reveal(id: string): void;
   /** Put the keyboard on row `id`, scrolled into view; whether the list shows it. */
   focusRow(id: string): boolean;
-  /** Put the keyboard on „Dodaj” of `kind`; `gently` leaves it where the author took it meanwhile. */
-  focusAdd(kind: Kind, gently?: boolean): void;
+  /** Put the keyboard on „Dodaj”; `gently` leaves it where the author took it meanwhile. */
+  focusAdd(gently?: boolean): void;
+  /** The add menu while it is open. */
+  popover(): Popover | null;
   dispose(): void;
 }
 
@@ -92,7 +95,7 @@ type Line<Kind extends string> =
 /**
  * The list of a tab of the Reguły stage: one scrolling list of
  * every kind under its heading, a search over the names and the details over it, and beside the search
- * an add button per kind with the note a refused press says. Only the lines in view and a margin are in
+ * „Dodaj” with its menu of the kinds and the note a refused kind says. Only the lines in view and a margin are in
  * the document, laid out at fixed heights, so tens of thousands of rows draw as fast as a few. The list
  * is one tab stop: once the keyboard put the focus there, the arrows, Home, End and the page keys walk
  * its rows and choose them.
@@ -104,24 +107,21 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
   setStyleVar(root, '--editor-things-heading', `${LINE_PX.heading}px`);
   setStyleVar(root, '--editor-things-none', `${LINE_PX.none}px`);
   const tools = element('div', 'editor-things__tools');
-  const notes = element('div', 'editor-things__notes');
   const { element: field, input: search } = createSearchField(words.search, 'editor-things__search', () =>
     showLines(),
   );
-  tools.append(field);
-  const adds = new Map<Kind, HTMLButtonElement>();
-  for (const kind of deps.kinds) {
-    const said = deps.sections[kind];
-    const add = button('on-button', GLYPH.plus);
-    add.append(said.add);
-    add.setAttribute('aria-label', said.addTip);
-    const note = createNote();
-    note.clearsOnLeaving(add);
-    add.addEventListener('click', () => deps.add(kind, note));
-    tools.append(add);
-    notes.append(note.element);
-    adds.set(kind, add);
-  }
+  const note = createNote();
+  const add = createAddMenu(
+    deps.frame,
+    words.add,
+    deps.kinds,
+    (kind) => deps.sections[kind].add,
+    (kind) => deps.add(kind, note),
+  );
+  note.clearsOnLeaving(add.element);
+  tools.append(field, add.element);
+  const notes = element('div', 'editor-things__notes');
+  notes.append(note.element);
   const scroller = element('div', 'editor-things__scroll');
   const lines = element('ul', 'editor-things__rows');
   lines.setAttribute('aria-label', words.label);
@@ -326,13 +326,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       texts = new WeakMap();
       const kinds = new Map(deps.kinds.map((kind) => [kind, shown(kind)]));
       chosen = now;
-      for (const [kind, { refusal }] of kinds) {
-        const add = adds.get(kind);
-        if (add === undefined) continue;
-        // A refused „Dodaj” says why in its tooltip, and in the note a press says.
-        setDisabled(add, refusal !== null);
-        setTip(add, refusal ?? deps.sections[kind].addTip);
-      }
+      add.show((kind) => kinds.get(kind)?.refusal ?? null);
       shownKinds = kinds;
       if (was === null || deps.kinds.some((kind) => was.get(kind)?.ids !== kinds.get(kind)?.ids)) showLines();
       else draw(true);
@@ -344,13 +338,15 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       draw(true);
     },
     focusRow,
-    focusAdd(kind, gently = false) {
-      const add = adds.get(kind);
-      if (add === undefined) return;
-      if (gently) focusBack(add);
-      else add.focus();
+    focusAdd(gently = false) {
+      if (gently) focusBack(add.element);
+      else add.element.focus();
     },
-    dispose: () => resize.disconnect(),
+    popover: () => add.popover(),
+    dispose() {
+      resize.disconnect();
+      add.dispose();
+    },
   };
 }
 

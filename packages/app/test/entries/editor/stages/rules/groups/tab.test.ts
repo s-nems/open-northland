@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import {
+  addThing,
   click,
   key,
   openRulesStage,
@@ -68,9 +69,6 @@ const dialogButton = (name: string) => {
   if (found === undefined) throw new Error(`no dialog button ${name}`);
   return found;
 };
-/** „Dodaj” of the `at`-th list of the tab. */
-const addButton = (at: number) =>
-  document.querySelectorAll('.editor-things:not([hidden]) .editor-things__tools .on-button')[at] as Element;
 const groupOf = (script: ScriptDocument, unit: string) => {
   const found = script.units.find((each) => each.id === unit);
   return found !== undefined && 'group' in found ? found.group : undefined;
@@ -106,7 +104,7 @@ describe('the Grupy tab', () => {
 
   it('adds a group at once under a free name, its name selected, as one undo step', async () => {
     const { model, history, stage } = await openTab();
-    click(addButton(2));
+    addThing('Grupa wehikułów');
     expect(model.main.script.groups.at(-1)).toEqual({
       id: 'g5',
       kind: 'vehicles',
@@ -247,7 +245,7 @@ describe('the Grupy tab', () => {
     search.dispatchEvent(new Event('input'));
     click(visibleRows()[0] as Element);
     expect(form().querySelector('.editor-group__members')?.textContent).toBe('Na mapie: 20000 osób.');
-    click(addButton(0));
+    addThing('Grupa ludzi');
     expect(toasts).toEqual([]);
     expect(
       document.querySelector('.editor-things:not([hidden]) .editor-fieldnote:not([hidden])')?.textContent,

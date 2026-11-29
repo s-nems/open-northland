@@ -17,6 +17,20 @@ export const places = {
     area: 'Щёлкните на карте центр области и потяните, чтобы задать радиус, затем назовите её.',
     square: 'Щёлкните на карте центр квадрата и потяните, чтобы задать половину стороны, затем назовите его.',
   },
+  addMenu: {
+    point: {
+      name: 'Point',
+      hint: 'One node: a rule places, sends or turns the view there.',
+    },
+    area: {
+      name: 'Area',
+      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+    },
+    square: {
+      name: 'Square',
+      hint: 'A square round a centre: a rule changes the weather in it.',
+    },
+  },
   unnamed: { point: 'Точка без названия', area: 'Область без названия', square: 'Квадрат без названия' },
   usedIn: { one: 'в правиле {rule}', more: 'в правиле {rule} и других' },
   names: { point: 'Название точки', area: 'Название области', square: 'Название квадрата' },

@@ -4,6 +4,8 @@ export const things = {
   searchLabel: 'Search the list',
   searchTip:
     'Looks in the names and in what a row says under its name: where it lies, how many the map holds, its number.',
+  add: 'Add',
+  addTip: 'Choose what to add',
   noMatch: 'Nothing matches the search.',
   noRules: 'no rules',
   nameEmpty: 'The name cannot be empty.',

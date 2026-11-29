@@ -5,6 +5,8 @@ export const things = {
   searchLabel: 'Найти в списке',
   searchTip:
     'Ищет в названиях и в том, что строка говорит под названием: где это, сколько их на карте, его номер.',
+  add: 'Add',
+  addTip: 'Choose what to add',
   noMatch: 'Ничего не подходит под поиск.',
   noRules: 'без правил',
   nameEmpty: 'Название не может быть пустым.',

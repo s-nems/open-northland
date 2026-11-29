@@ -281,6 +281,23 @@ export function buttonNamed(name: string): HTMLButtonElement {
   if (found === undefined) throw new Error(`no button ${name}`);
   return found;
 }
+/** Open „Dodaj” of the tab of things shown and give its menu's entry named `name`. */
+export function addEntry(name: string): HTMLButtonElement {
+  const add = document.querySelector('.editor-things:not([hidden]) .editor-things__add');
+  if (add === null) throw new Error('no add button');
+  click(add);
+  const found = [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      '.editor-things__addmenu:not([hidden]) .editor-things__kind',
+    ),
+  ].find((each) => each.querySelector('.editor-things__kind-name')?.textContent === name);
+  if (found === undefined) throw new Error(`no entry ${name}`);
+  return found;
+}
+/** Add a thing of the kind named `name` through „Dodaj” of the tab of things shown. */
+export function addThing(name: string): void {
+  click(addEntry(name));
+}
 /** Picks the choice of the dropdown keyed `key` inside `root` whose label starts with `label`. */
 export function pickChoice(key: string, label: string, root: ParentNode = document): void {
   const option = [...root.querySelectorAll(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`)].find(

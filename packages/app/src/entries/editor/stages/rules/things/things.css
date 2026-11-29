@@ -14,12 +14,11 @@
 .on-hud .editor-things__tools {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
   gap: 4px;
   padding: 6px 12px 4px;
 }
-/* The search's least width, an editor design value: its placeholder whole, the add buttons beside it
-   where they fit. */
+/* The search takes the row beside „Dodaj”; its least width, an editor design value, keeps its
+   placeholder whole. */
 .on-hud .editor-things__search {
   flex: 1 1 150px;
   min-width: 150px;
@@ -29,6 +28,80 @@
 .on-hud.editor .editor-things__tools .on-button {
   padding: 4px 6px;
   white-space: nowrap;
+}
+/* „Dodaj” beside the search, its chevron saying it opens the menu of the kinds. */
+.on-hud.editor .editor-things__add {
+  flex: none;
+  gap: 4px;
+}
+.on-hud .editor-things__add::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.on-hud .editor-things__add[aria-expanded="true"]::after {
+  margin-block: 3px 0;
+  rotate: 225deg;
+}
+/* The menu: a row per kind, its glyph beside its name over the line of what it is for. */
+.on-hud .editor-popover.editor-things__addmenu {
+  width: 400px;
+  padding: 6px;
+}
+.on-hud .editor-things__menu {
+  display: grid;
+  gap: 2px;
+}
+.on-hud .editor-things__kind {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: 500 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.on-hud .editor-things__kind:hover,
+.on-hud .editor-things__kind:focus-visible {
+  border-color: var(--bronze);
+  background: #0006;
+}
+.on-hud .editor-things__kind-glyph {
+  grid-row: span 2;
+  display: grid;
+  color: var(--bronze-hi);
+}
+.on-hud .editor-things__kind-glyph .on-glyph {
+  width: 22px;
+  height: 22px;
+}
+.on-hud .editor-things__kind-name {
+  font-weight: 700;
+}
+.on-hud .editor-things__kind-hint {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+/* A kind the map refuses now: its line says why, and a press says it beside „Dodaj”. */
+.on-hud
+  .editor-things__kind[aria-disabled="true"]
+  :is(.editor-things__kind-glyph, .editor-things__kind-name) {
+  opacity: 0.5;
+}
+.on-hud .editor-things__kind[aria-disabled="true"] .editor-things__kind-hint {
+  color: var(--warning);
 }
 .on-hud .editor-things__notes {
   flex: none;

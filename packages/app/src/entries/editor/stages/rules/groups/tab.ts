@@ -14,6 +14,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { noteCard } from '../../../shell/panels.js';
 import type { Clothing } from '../../../units/clothing.js';
+import { THING_GLYPH } from '../kind-glyphs.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { byNumber } from '../slots/entries.js';
@@ -123,8 +124,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   };
   const section = (kind: GroupKind): ThingSection => ({
     ...own.sections[kind],
-    add: own.sections[kind].title,
-    addTip: own.addTips[kind],
+    add: { ...own.addMenu[kind], icon: THING_GLYPH[kind] },
   });
 
   /** The scripts the member edits of this tab made, whose undo and redo this tab answers; a member edit

@@ -8,6 +8,16 @@ export const signals = {
   signals: 'Segnali',
   noTributes: 'La mappa non ha ancora tributi.',
   noSignals: 'La mappa non ha ancora segnali.',
+  addMenu: {
+    tribute: {
+      name: 'Tribute',
+      hint: 'A payment in goods a player makes in the diplomacy window.',
+    },
+    signal: {
+      name: 'Signal',
+      hint: 'A sign to a computer player, which its plan waits for.',
+    },
+  },
   asks: '{amount} × {good}',
   asksMore: { one: 'e {count} altro', few: 'e altri {count}', many: 'e altri {count}' },
   introTitle: 'Tributi e segnali',

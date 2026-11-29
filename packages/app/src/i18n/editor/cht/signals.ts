@@ -7,6 +7,16 @@ export const signals = {
   signals: '訊號',
   noTributes: '地圖還沒有貢品。',
   noSignals: '地圖還沒有訊號。',
+  addMenu: {
+    tribute: {
+      name: 'Tribute',
+      hint: 'A payment in goods a player makes in the diplomacy window.',
+    },
+    signal: {
+      name: 'Signal',
+      hint: 'A sign to a computer player, which its plan waits for.',
+    },
+  },
   asks: '{amount} × {good}',
   asksMore: { one: '及另外 {count} 種', few: '及另外 {count} 種', many: '及另外 {count} 種' },
   introTitle: '貢品與訊號',

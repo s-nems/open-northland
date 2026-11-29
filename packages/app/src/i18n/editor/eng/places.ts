@@ -17,6 +17,20 @@ export const places = {
     area: 'Click the area’s centre on the map and drag to set its range, then name it.',
     square: 'Click the square’s centre on the map and drag to set its half side, then name it.',
   },
+  addMenu: {
+    point: {
+      name: 'Point',
+      hint: 'One node: a rule places, sends or turns the view there.',
+    },
+    area: {
+      name: 'Area',
+      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+    },
+    square: {
+      name: 'Square',
+      hint: 'A square round a centre: a rule changes the weather in it.',
+    },
+  },
   unnamed: { point: 'Unnamed point', area: 'Unnamed area', square: 'Unnamed square' },
   usedIn: { one: 'in rule {rule}', more: 'in rule {rule} and others' },
   names: { point: 'Point name', area: 'Area name', square: 'Square name' },

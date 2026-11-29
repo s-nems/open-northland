@@ -13,11 +13,23 @@ export const groups = {
     vehicles: { title: '载具', none: '地图上还没有载具群组。' },
     animals: { title: '动物', none: '地图上还没有动物群组。' },
   },
-  addTips: {
-    people: '添加人员群组',
-    buildings: '添加建筑群组',
-    vehicles: '添加载具群组',
-    animals: '添加动物群组',
+  addMenu: {
+    people: {
+      name: 'Group of people',
+      hint: 'Rules send them on, count them or check that they live.',
+    },
+    buildings: {
+      name: 'Group of buildings',
+      hint: 'Rules count them, add goods to them or check that they stand.',
+    },
+    vehicles: {
+      name: 'Group of vehicles',
+      hint: 'Rules send them on or check that they are there.',
+    },
+    animals: {
+      name: 'Group of animals',
+      hint: 'Rules count them or check that they live.',
+    },
   },
   name: '群组名称',
   unnamed: '未命名的群组',

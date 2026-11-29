@@ -152,6 +152,8 @@ export interface ThingTabDeps {
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
   /** Show this tab, before the keyboard goes into it. */
   readonly reveal: () => void;
 }
@@ -257,11 +259,13 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
 
   const { things } = words.rules;
   const lists = createThingLists<Kind>({
+    frame: deps.frame,
     kinds: spec.kinds,
     sections: spec.sections,
     words: {
       label: spec.label,
       search: { placeholder: things.search, label: things.searchLabel, tip: things.searchTip },
+      add: { add: things.add, tip: things.addTip },
       noMatch: things.noMatch,
       shownOf: words.rules.list.folderShown,
     },
@@ -285,7 +289,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
           const made = thingOf(id);
           if (made !== undefined) spec.detail.focusName(made);
         },
-        () => lists.focusAdd(kind, true),
+        () => lists.focusAdd(true),
       ),
   });
 
@@ -301,7 +305,6 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
   function askToDelete(id: ScriptThing): void {
     const thing = thingOf(id);
     if (thing === undefined) return;
-    const kind = spec.kindOf(thing);
     const said = spec.deleting(thing);
     const seats = computerUsers(index, id);
     const notes =
@@ -323,7 +326,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       else spec.commitDeletion(thing, edit);
       draw();
       deps.toast(said.deleted);
-      if (next === null || !lists.focusRow(next)) lists.focusAdd(kind);
+      if (next === null || !lists.focusRow(next)) lists.focusAdd();
     };
     if (lines.length === 0 && notes.length === 0) {
       run();
@@ -417,10 +420,9 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
         if (!here) return false;
         // The thing that went leaves the one beside it in its list chosen, as a deletion does.
         const { gone } = change;
-        const kind = gone === undefined ? spec.kinds[0] : spec.kindOf(gone);
-        if (gone !== undefined && kind !== undefined) chosen = besideIn(before, kind, gone.id);
+        if (gone !== undefined) chosen = besideIn(before, spec.kindOf(gone), gone.id);
         draw();
-        if ((chosen === null || !lists.focusRow(chosen)) && kind !== undefined) lists.focusAdd(kind);
+        if (chosen === null || !lists.focusRow(chosen)) lists.focusAdd();
         return true;
       }
       const thing = chosen === null ? undefined : thingOf(chosen);
@@ -433,7 +435,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       if (!spec.detail.focusRule(touched)) spec.detail.focusOpened(thing);
       return true;
     },
-    dialog: () => dialog ?? spec.dialog?.() ?? null,
+    dialog: () => dialog ?? spec.dialog?.() ?? lists.popover(),
     dispose() {
       (dialog ?? spec.dialog?.() ?? null)?.close();
       lists.dispose();

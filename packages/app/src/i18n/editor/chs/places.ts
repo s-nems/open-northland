@@ -17,6 +17,20 @@ export const places = {
     area: '在地图上点击区域的中心并拖动以设置范围，然后为它命名。',
     square: '在地图上点击方形区域的中心并拖动以设置半边长，然后为它命名。',
   },
+  addMenu: {
+    point: {
+      name: 'Point',
+      hint: 'One node: a rule places, sends or turns the view there.',
+    },
+    area: {
+      name: 'Area',
+      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+    },
+    square: {
+      name: 'Square',
+      hint: 'A square round a centre: a rule changes the weather in it.',
+    },
+  },
   unnamed: { point: '未命名的点', area: '未命名的区域', square: '未命名的方形区域' },
   usedIn: { one: '用于规则 {rule}', more: '用于规则 {rule} 等' },
   names: { point: '点的名称', area: '区域的名称', square: '方形区域的名称' },

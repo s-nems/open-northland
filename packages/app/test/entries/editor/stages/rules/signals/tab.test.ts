@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { SHOWN_LINES } from '../../../../../../src/entries/editor/stages/rules/things/uses.js';
 import {
+  addEntry,
+  addThing,
   buttonNamed,
   click,
   key,
@@ -136,7 +138,7 @@ describe('the Trybuty i sygnały tab', () => {
 
   it('adds a tribute under the next free name, its name selected, as one undo step', async () => {
     const { model, history, stage } = await openTab();
-    click(buttonNamed('Dodaj trybut'));
+    addThing('Trybut');
     expect(model.main.script.tributes.at(-1)).toEqual({ id: 'tr3', slot: 2, label: 'Trybut 3' });
     expect(document.activeElement).toBe(nameField());
     expect(history.nextUndo?.name.key).toBe('rules.steps.newTribute');
@@ -255,7 +257,7 @@ describe('the Trybuty i sygnały tab', () => {
     text.value = 'Myto za most';
     text.dispatchEvent(new Event('input'));
     click(deleteButton());
-    click(buttonNamed('Dodaj trybut'));
+    addThing('Trybut');
     expect(nameField().value).toBe('Trybut 2');
     expect(keyed<HTMLInputElement>('opening.text').value).toBe('');
     history.undo();
@@ -348,12 +350,7 @@ describe('the Trybuty i sygnały tab', () => {
     expect((document.activeElement as HTMLElement).dataset.focus).toMatch(/^conditions:0:/);
 
     showTab('Trybuty i sygnały');
-    const add = [
-      ...document.querySelectorAll<HTMLButtonElement>(
-        '.editor-things:not([hidden]) .editor-things__tools .on-button',
-      ),
-    ].at(-1);
-    click(add as Element);
+    addThing('Sygnał');
     expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
       'nada go skutek „nadaj sygnał”',
     );
@@ -440,7 +437,7 @@ describe('the Trybuty i sygnały tab', () => {
     click(deleteButton());
     expect(document.querySelector('dialog')).toBeNull();
     expect(model.main.script.tributes).toEqual([]);
-    expect(document.activeElement?.textContent).toBe('Dodaj trybut');
+    expect(document.activeElement?.textContent).toBe('Dodaj');
     history.undo();
     history.undo();
     expect(model.main.script.tributes.map((each) => each.id)).toEqual(['tr1', 'tr2']);
@@ -477,7 +474,7 @@ describe('the Trybuty i sygnały tab', () => {
   it('proposes a free name in the tab and in a slot alike', async () => {
     const script = tributes();
     const { model } = await openTab({ ...script, tributes: [{ id: 'tr1', slot: 0, label: 'Trybut 2' }] });
-    click(buttonNamed('Dodaj trybut'));
+    addThing('Trybut');
     expect(model.main.script.tributes.at(-1)?.label).toBe('Trybut 3');
     showTab('Reguły');
     click(ruleRow(5));
@@ -516,9 +513,10 @@ describe('the Trybuty i sygnały tab', () => {
       tributes: [{ id: 'tr999999999', slot: 4, label: 'Ostatni' }],
     });
     expect(rows()[0]).toEqual(['Ostatni', 'nr 4', 'bez reguł']);
-    // Free slots leave „Dodaj” open: only the press finds no id, and says so.
-    expect(buttonNamed('Dodaj trybut').getAttribute('aria-disabled')).toBeNull();
-    click(buttonNamed('Dodaj trybut'));
+    // Free slots leave the tribute open in „Dodaj”: only the press finds no id, and says so.
+    const add = addEntry('Trybut');
+    expect(add.getAttribute('aria-disabled')).toBe('false');
+    click(add);
     expect(model.main.script.tributes).toHaveLength(1);
     expect(toasts.at(-1)).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });

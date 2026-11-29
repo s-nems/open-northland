@@ -13,11 +13,23 @@ export const groups = {
     vehicles: { title: 'Wehikuły', none: 'Mapa nie ma jeszcze grup wehikułów.' },
     animals: { title: 'Zwierzęta', none: 'Mapa nie ma jeszcze grup zwierząt.' },
   },
-  addTips: {
-    people: 'Dodaj grupę ludzi',
-    buildings: 'Dodaj grupę budynków',
-    vehicles: 'Dodaj grupę wehikułów',
-    animals: 'Dodaj grupę zwierząt',
+  addMenu: {
+    people: {
+      name: 'Grupa ludzi',
+      hint: 'Reguły wysyłają ich dalej, liczą albo sprawdzają, czy żyją.',
+    },
+    buildings: {
+      name: 'Grupa budynków',
+      hint: 'Reguły je liczą, dokładają im towarów albo sprawdzają, czy stoją.',
+    },
+    vehicles: {
+      name: 'Grupa wehikułów',
+      hint: 'Reguły wysyłają je dalej albo sprawdzają, czy są.',
+    },
+    animals: {
+      name: 'Grupa zwierząt',
+      hint: 'Reguły je liczą albo sprawdzają, czy żyją.',
+    },
   },
   name: 'Nazwa grupy',
   unnamed: 'Grupa bez nazwy',

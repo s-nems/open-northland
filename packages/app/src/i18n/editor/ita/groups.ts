@@ -26,11 +26,23 @@ export const groups = {
       none: 'La mappa non ha ancora gruppi di animali.',
     },
   },
-  addTips: {
-    people: 'Aggiungi un gruppo di persone',
-    buildings: 'Aggiungi un gruppo di edifici',
-    vehicles: 'Aggiungi un gruppo di veicoli',
-    animals: 'Aggiungi un gruppo di animali',
+  addMenu: {
+    people: {
+      name: 'Group of people',
+      hint: 'Rules send them on, count them or check that they live.',
+    },
+    buildings: {
+      name: 'Group of buildings',
+      hint: 'Rules count them, add goods to them or check that they stand.',
+    },
+    vehicles: {
+      name: 'Group of vehicles',
+      hint: 'Rules send them on or check that they are there.',
+    },
+    animals: {
+      name: 'Group of animals',
+      hint: 'Rules count them or check that they live.',
+    },
   },
   name: 'Nome del gruppo',
   unnamed: 'Gruppo senza nome',

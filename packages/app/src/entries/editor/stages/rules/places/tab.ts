@@ -14,6 +14,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import { noteCard } from '../../../shell/panels.js';
+import { THING_GLYPH } from '../kind-glyphs.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { placeWhere } from '../slots/entries.js';
@@ -36,6 +37,8 @@ export interface PlacesTabDeps {
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
   /** Show this tab, before the keyboard goes into it. */
   readonly reveal: () => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
@@ -75,8 +78,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
     place.label === undefined ? whereOf(place) : formatMessage(values.quoted, { text: place.label });
   const section = (kind: PlaceKind): ThingSection => ({
     ...own.sections[kind],
-    add: slots.adds[kind],
-    addTip: slots.picks[kind],
+    add: { ...own.addMenu[kind], icon: THING_GLYPH[kind] },
   });
   /** The first rule that names a place without a name, and whether others do; its kind when none does. */
   const usedIn = (place: Place): string => {

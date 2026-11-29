@@ -7,6 +7,16 @@ export const signals = {
   signals: 'Сигналы',
   noTributes: 'На карте ещё нет дани.',
   noSignals: 'На карте ещё нет сигналов.',
+  addMenu: {
+    tribute: {
+      name: 'Tribute',
+      hint: 'A payment in goods a player makes in the diplomacy window.',
+    },
+    signal: {
+      name: 'Signal',
+      hint: 'A sign to a computer player, which its plan waits for.',
+    },
+  },
   asks: '{amount} × {good}',
   asksMore: { one: 'и ещё {count}', few: 'и ещё {count}', many: 'и ещё {count}' },
   introTitle: 'Дань и сигналы',
