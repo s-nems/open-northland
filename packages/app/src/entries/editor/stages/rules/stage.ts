@@ -43,6 +43,7 @@ import { nodeBounds } from '../../../../view/picking.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/layout.js';
 import { noteCard } from '../../shell/panels.js';
+import { nodePlace } from '../../shell/show-on-map.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';
@@ -390,6 +391,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     subMaps: deps.subMaps,
     map: {
       pick: (label, write, back) => pickFormPoint(map, words.rules.slots, label, write, back),
+      showPoint: (point) => map.showPlace(nodePlace(point.x, point.y)),
       show(points) {
         addonPoints = points;
         if (tab === 'addons') marks.showTab(tabMarks());

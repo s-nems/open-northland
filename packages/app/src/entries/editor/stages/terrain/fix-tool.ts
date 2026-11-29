@@ -15,6 +15,7 @@ import {
 } from '@open-northland/editor/terrain';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { nodePlace, type ShowPlace } from '../../shell/show-on-map.js';
 import type { CellOutlineView } from './cell-outline.js';
 import type { CellPictures } from './cell-picture.js';
 import { createFixPanel, sameVariant } from './fix-panel.js';
@@ -46,6 +47,8 @@ export interface FixMap {
   active(): boolean;
   /** Outline the cell under the pointer and the chosen one; null outlines none. */
   outline(view: CellOutlineView | null): void;
+  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
+  readonly showPlace: ShowPlace;
 }
 
 export interface FixToolDeps {
@@ -145,6 +148,7 @@ export function createFixTool(deps: FixToolDeps): FixTool {
       shading.stamp(value);
     },
     shaded: endShade,
+    show: (hx, hy) => deps.map.showPlace(nodePlace(hx, hy)),
     restore() {
       const at = chosen;
       if (at === null || fix === null) return;

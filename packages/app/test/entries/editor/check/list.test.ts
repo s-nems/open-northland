@@ -36,6 +36,8 @@ function row(section: ProblemSection, stage: StageId, name: string, findings = [
 const IDLE: Omit<ProblemListEvents, 'sentence'> = {
   mark: () => {},
   fix: () => {},
+  placed: () => false,
+  show: () => {},
   setIntended: () => {},
   step: () => {},
 };
@@ -131,6 +133,16 @@ describe('the problem list', () => {
     expect(buttonNamed('test.fix9')?.closest('[hidden]')).toBeNull();
     expect(buttonNamed('test.fix9')?.getAttribute('aria-current')).toBe('true');
     expect(buttonNamed('Cofnij oznaczenie (wszystkie)')).toBeDefined();
+  });
+
+  it('offers „Pokaż na mapie” on a row with a place, before its fix, which stays the main button', async () => {
+    const shown: number[] = [];
+    await listOf([row('warning', 'terrain', 'lonely', [finding(3, null)])], {
+      placed: () => true,
+      show: (index) => shown.push(index),
+    });
+    document.querySelector<HTMLButtonElement>('.editor-check__row .editor-show-on-map')?.click();
+    expect(shown).toEqual([0]);
   });
 
   it('gives a finding that leads nowhere no main button, and still „Tak ma być”', async () => {

@@ -18,6 +18,7 @@ import { createSwitch, type Switch } from '../../../../../hud/dom/parts/switch.j
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createShowOnMap } from '../../../shell/show-on-map.js';
 import { countedLabel, noteLine, type PlayersContext, switchRow } from '../context.js';
 
 /** The two switches over the whole computer, each stored as the flag that turns its part off. */
@@ -51,6 +52,7 @@ export const SWITCH_CONTROL_KEYS = {
   people: 'plan.people',
   cap: 'plan.cap',
   post: 'plan.post',
+  showPost: 'plan.post.show',
 } as const;
 /** The post's choices besides the map's areas: none, and one the author has not filled. */
 const NO_POST = 'none';
@@ -75,6 +77,8 @@ export interface SwitchesDeps {
   readonly pickPost: (back: () => void) => void;
   /** Where a place lies, as a sentence names one without a name. */
   readonly where: (place: Place) => string;
+  /** Move the view to `place`, as „Pokaż na mapie” does. */
+  readonly showPlace: (place: Place) => void;
 }
 
 /** The plan's form of switches and numbers. */
@@ -139,8 +143,10 @@ export function createSwitches(deps: SwitchesDeps): Switches {
   pick.setAttribute('aria-label', own.postPick);
   setTip(pick, own.postPick);
   pick.addEventListener('click', () => deps.pickPost(() => postChoice.button.focus()));
+  const showPost = createShowOnMap(ctx.words.shell);
+  showPost.element.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS.showPost);
   const postTools = element('span', 'editor-players__tools');
-  postTools.append(postField, pick);
+  postTools.append(postField, showPost.element, pick);
   post.append(postLabel, postTools);
 
   const signalsNote = noteLine('');
@@ -247,6 +253,11 @@ export function createSwitches(deps: SwitchesDeps): Switches {
         ),
       ]);
       postChoice.setActive(held === undefined ? NO_POST : held === null ? EMPTY_POST : held);
+      const posted = areas.find((area) => area.id === held);
+      showPost.set(
+        posted === undefined ? null : () => deps.showPlace(posted),
+        posted === undefined ? undefined : (posted.label ?? deps.where(posted)),
+      );
       postChoice.root.dataset.empty = String(held === null);
 
       const rules = script.folders

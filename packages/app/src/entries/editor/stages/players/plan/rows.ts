@@ -246,6 +246,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       marks,
       leads: leadsOf(row, plan),
       seat: (field) => seatOf(row, field),
+      stored: (field) => Reflect.get(row, field),
     };
   });
 }
@@ -285,6 +286,7 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
             ],
       leads: leadsOf(task, plan),
       seat: (field) => seatOf(task, field),
+      stored: (field) => Reflect.get(task, field),
     };
   });
 }

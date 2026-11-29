@@ -52,6 +52,8 @@ export interface FormMap {
   /** Arm the map for the point `label` names; `write` takes the node clicked, and `back` gives the
    *  keyboard back once the pick ended. */
   pick(label: string, write: (point: ModuleNode) => void, back: () => void): void;
+  /** Move the view to `point`, as „Pokaż na mapie” does. */
+  showPoint(point: ModuleNode): void;
 }
 
 /** An edit a form commits: of a module, of a module and the map's texts, refused once a new text found
@@ -266,7 +268,12 @@ export function createAddonForm<Value, Refusal extends string>(
       collecting.push(control);
       return control;
     },
-    pick: (label) => ({ label: form.pickPoint, run: (put, back) => deps.map.pick(label, put, back) }),
+    pick: (label) => ({
+      label: form.pickPoint,
+      run: (put, back) => deps.map.pick(label, put, back),
+      show: (point) => deps.map.showPoint(point),
+      shell: deps.shell,
+    }),
     unset: (key) => unset.has(key),
     markUnset(keys) {
       for (const key of keys) unset.add(key);

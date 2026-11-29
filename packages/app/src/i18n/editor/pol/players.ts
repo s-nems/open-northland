@@ -435,7 +435,6 @@ export const players = {
       'Znikają {count} powiązania z nią: dom, praca, załoga albo rodzina.',
       'Znika {count} powiązań z nią: dom, praca, załoga albo rodzina.',
     ),
-    show: 'Pokaż start na mapie',
     copyTitle: 'Kopia startu',
   },
   plan: planWords,

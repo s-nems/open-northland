@@ -50,6 +50,8 @@ export interface OpenedTexts {
   readonly opened: readonly { readonly rule: string; readonly from: RuleOpening }[];
   /** Each rule of another scope the stage asked the editor to show. */
   readonly openedElsewhere: readonly { readonly subMap: string | null; readonly rule: string }[];
+  /** Every „Pokaż na mapie” of a page: the map the page belongs to and the nodes it shows. */
+  readonly shownNodes: readonly { readonly subMap: string | null; readonly nodes: readonly unknown[] }[];
   /** Each group or add-on the stage asked the Rules stage to open. */
   readonly openedThings: readonly RulesThing[];
   /** Each player the stage asked the Players stage to open. */
@@ -127,6 +129,7 @@ export async function openTextsStage(
   const opened: { rule: string; from: RuleOpening }[] = [];
   const openedThings: RulesThing[] = [];
   const openedElsewhere: { subMap: string | null; rule: string }[] = [];
+  const shownNodes: { subMap: string | null; nodes: readonly unknown[] }[] = [];
   const openedPlayers: number[] = [];
   const toasts: string[] = [];
   const stage = createTextsStage({
@@ -138,6 +141,7 @@ export async function openTextsStage(
     scale: () => 1,
     openRule: (rule, from) => opened.push({ rule, from }),
     openRuleIn: (subMap, rule) => openedElsewhere.push({ subMap, rule }),
+    showNodes: (subMap, nodes) => shownNodes.push({ subMap, nodes }),
     openInRules: (thing) => openedThings.push(thing),
     openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
@@ -146,7 +150,18 @@ export async function openTextsStage(
     sounds,
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, opened, openedElsewhere, openedThings, openedPlayers, toasts };
+  return {
+    words,
+    model,
+    history,
+    stage,
+    opened,
+    openedElsewhere,
+    shownNodes,
+    openedThings,
+    openedPlayers,
+    toasts,
+  };
 }
 
 export const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));

@@ -123,6 +123,7 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
         { keys: plus(CTRL, ACTUAL_SIZE_KEY), does: does.actualSize },
         { keys: letter(FRAME_LETTER), does: does.fit },
         { keys: inputs.minimap, does: does.minimap },
+        { keys: inputs.showIcon, does: does.showPlace },
         { keys: letter(FLAT_VIEW_LETTER), does: does.flat },
         { keys: ctrl(GRID_LETTER), does: does.grid },
       ],

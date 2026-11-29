@@ -7,6 +7,7 @@ import type { NodeRange } from '../../src/entries/editor/layers/range.js';
 import type { MapMarks, PlaceMark } from '../../src/entries/editor/marks/layer.js';
 import type { BannerPick } from '../../src/entries/editor/shell/armed.js';
 import type { GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
+import type { MapPlace } from '../../src/entries/editor/shell/show-on-map.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../src/entries/editor/stages/rules/content-names.js';
 import type { RulesMap } from '../../src/entries/editor/stages/rules/map-marks.js';
@@ -88,6 +89,8 @@ export interface FakeMap extends RulesMap {
   readonly revealed: () => readonly (readonly [number, number])[];
   /** Every box of nodes the stage asked the view to fit, in order. */
   readonly fitted: () => readonly NodeRange[];
+  /** Every place „Pokaż na mapie” moved the view to, in order. */
+  readonly placesShown: () => readonly MapPlace[];
   /** Make the view show every node, or none. */
   showAll(on: boolean): void;
   /** How many times a view the stage kept was brought back. */
@@ -103,6 +106,7 @@ export function fakeMap(): FakeMap {
   let previewed: PlaceMark | null = null;
   const revealed: (readonly [number, number])[] = [];
   const fitted: NodeRange[] = [];
+  const placesShown: MapPlace[] = [];
   /** The fake view shows nothing until a test says it shows everything. */
   let showsAll = false;
   /** How many times a kept view was brought back. */
@@ -122,6 +126,10 @@ export function fakeMap(): FakeMap {
       fitted.push(box);
     },
     shows: () => showsAll,
+    showPlace: (place) => {
+      placesShown.push(place);
+    },
+    placesShown: () => placesShown,
     keepView: () => () => {
       viewsBack += 1;
     },

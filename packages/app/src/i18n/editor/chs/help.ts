@@ -18,6 +18,7 @@ export const help = {
     drag: '拖动',
     click: '点击',
     catalogue: '在目录中点击',
+    showIcon: 'Click the crosshair beside a place',
   },
   scoped: '{does}（{scope}）',
   does: {
@@ -28,6 +29,7 @@ export const help = {
     actualSize: '比例 100%',
     fit: '显示整个选区，没有选区时显示整张地图',
     minimap: '视图移到该处',
+    showPlace: 'moves the view there and marks the place for a moment',
     flat: '平面地面视图',
     grid: '打开、关闭网格',
     use: '使用工具',

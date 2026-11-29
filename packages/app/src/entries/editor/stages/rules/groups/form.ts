@@ -11,6 +11,7 @@ import {
 import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
+import { createShowOnMap, placeAround } from '../../../shell/show-on-map.js';
 import type { RuleReading } from '../reading.js';
 import { type MapPickDeps, pickMembers } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
@@ -80,6 +81,9 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   const lead = element('p', 'editor-note editor-thing__lead');
   const twins = element('p', 'editor-thing__warning');
   const count = element('p', 'editor-group__members');
+  const countText = element('span', '');
+  const show = createShowOnMap(deps.shell);
+  count.append(countText, show.element);
   const pick = button('on-button on-button--primary');
   const clear = button('on-button');
   write(clear, own.emptyGroup);
@@ -149,9 +153,12 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       write(lead, own.leads[group.kind]);
       write(pick, words.slots.pickMembers[group.kind]);
       write(pickNote, own.pickNote[group.kind]);
-      const placed = deps.members(group).length;
+      const members = deps.members(group);
+      const placed = members.length;
+      const around = placeAround(members);
+      show.set(around === null ? null : () => deps.picks.map.showPlace(around), deps.name(group));
       write(
-        count,
+        countText,
         placed === 0
           ? // Only a group some rule names is filled by the rules.
             joinSentences(deps.shell, [

@@ -236,6 +236,17 @@ describe('the Miejsca tab', () => {
     expect(model.main.script.places[3]).toMatchObject({ hx: 1, hy: 1, half: 3 });
   });
 
+  it('„Pokaż na mapie” beside the position frames the area and leaves the form, the pick and the history', async () => {
+    const { history, map } = await openTab();
+    click(row('Wioska'));
+    const step = history.nextUndo;
+    const show = form().querySelector<HTMLButtonElement>('.editor-show-on-map') as HTMLButtonElement;
+    expect(show.getAttribute('aria-label')).toBe('Pokaż na mapie: Wioska');
+    click(show);
+    expect(map.placesShown()).toEqual([{ kind: 'nodes', box: { x0: 0, x1: 5, y0: 0, y1: 3 } }]);
+    expect([history.nextUndo, map.armed(), nameField().value]).toEqual([step, null, 'Wioska']);
+  });
+
   it('asks before deleting a place rules use and leaves their fields empty in one step', async () => {
     const { model, history, toasts } = await openTab();
     click(row('Wioska'));

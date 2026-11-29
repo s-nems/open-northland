@@ -15,6 +15,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { MOVE_ARROWS, SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { rovingGrid } from '../../../shell/grid.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
+import { showOnMapButton } from '../../../shell/show-on-map.js';
 import { GAP } from '../reading.js';
 import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-view.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';
@@ -77,6 +78,13 @@ export interface LineDeps {
   readonly handle?: {
     readonly label: string;
     drop(line: LineView, to: number): void;
+  };
+  /** The button beside a filled slot that names a place, or a group with members on the map, which
+   *  moves the view there; a list without it shows none. */
+  readonly showOnMap?: {
+    readonly words: EditorMessages['shell'];
+    /** What shows slot `field` of `line` on the map; null where it names nothing there. */
+    at(line: LineView, field: string): (() => void) | null;
   };
 }
 
@@ -159,14 +167,24 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
           setStyleVar(slot, '--editor-seat', chip.fill);
         }
         slot.addEventListener('click', () => actions.slot(view, part.field, slot, within, within !== null));
-        const { follow } = deps;
-        if (follow === undefined || part.text === null || !view.leads.includes(part.field)) return slot;
-        const go = control('editor-slot-go', `lead:${part.field}`, GLYPH.arrow);
-        go.setAttribute('aria-label', follow.label);
-        setTip(go, follow.label);
-        go.addEventListener('click', () => follow.run(view, part.field, go));
+        const beside: HTMLElement[] = [];
+        const { follow, showOnMap } = deps;
+        if (follow !== undefined && part.text !== null && view.leads.includes(part.field)) {
+          const go = control('editor-slot-go', `lead:${part.field}`, GLYPH.arrow);
+          go.setAttribute('aria-label', follow.label);
+          setTip(go, follow.label);
+          go.addEventListener('click', () => follow.run(view, part.field, go));
+          beside.push(go);
+        }
+        const show = part.text === null ? null : (showOnMap?.at(view, part.field) ?? null);
+        if (showOnMap !== undefined && show !== null && part.text !== null) {
+          const shown = showOnMapButton(showOnMap.words, show, part.text);
+          shown.dataset.focus = key(`show:${part.field}`);
+          beside.push(shown);
+        }
+        if (beside.length === 0) return slot;
         const pair = document.createDocumentFragment();
-        pair.append(slot, go);
+        pair.append(slot, ...beside);
         return pair;
       },
       hidden(part) {
@@ -313,6 +331,8 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
   });
   const { list, index, sentence, names, note, pause, shortcut, flips, unshown, leads, toggles } = view;
   const marks = view.marks.map(({ go, ...shown }) => [shown, go !== undefined]);
+  // A group's first member placed or its last removed brings or takes the button beside its slot.
+  const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
   return JSON.stringify([
     list,
     index,
@@ -328,6 +348,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     toggles,
     marks,
     seats,
+    shows,
   ]);
 }
 

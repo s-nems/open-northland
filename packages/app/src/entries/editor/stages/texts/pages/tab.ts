@@ -113,6 +113,11 @@ export interface PagesTabDeps {
   readonly files: PageFiles;
   /** Show the map's file `id` in „Pliki”, the keyboard on its row. */
   readonly openFile: (id: AssetId) => void;
+  /** Move the view to `nodes` of the main map or sub-map `subMap`, showing that map first. */
+  readonly showNodes: (
+    subMap: SubMapId | null,
+    nodes: readonly { readonly hx: number; readonly hy: number }[],
+  ) => void;
 }
 
 export interface PagesTab {
@@ -462,6 +467,13 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       },
       toggle: (id) => deps.files.media.toggle(id),
       openFile: (id) => deps.openFile(id),
+      showOnMap: {
+        words: words.shell,
+        show(nodes) {
+          const row = current();
+          if (row !== undefined) deps.showNodes(row.subMap, nodes);
+        },
+      },
       openRule(from) {
         const [first] = current()?.uses ?? [];
         if (first !== undefined) openUse(first.rule, from);

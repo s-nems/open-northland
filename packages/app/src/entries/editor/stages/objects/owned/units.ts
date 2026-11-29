@@ -134,6 +134,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     links: deps.links,
     peopleLinks,
     move: deps.move,
+    showPlace: map.showPlace,
   });
   const equipment = { words: deps.words, choices, goodIcons: deps.goodIcons };
   return {

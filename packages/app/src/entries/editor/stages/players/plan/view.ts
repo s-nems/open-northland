@@ -48,7 +48,7 @@ import { nodeBounds } from '../../../../../view/picking.js';
 import { createNote } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../../rules/addons/choices.js';
-import type { GuardedMap, RuleMarks } from '../../rules/map-marks.js';
+import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../rules/map-marks.js';
 import {
   createLineList,
   type LineActions,
@@ -383,6 +383,10 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         if (slot !== undefined) links.condition(slot, line, field);
       },
     },
+    showOnMap: {
+      words: words.shell,
+      at: (line: LineView, field: string) => deps.marks.shower(line.stored(field)),
+    },
   };
   const conditionList = createLineList(lineDeps);
   const taskList = createLineList(lineDeps);
@@ -588,6 +592,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     plan,
     commit: (next, at) => commit(next, at),
     where: placeName,
+    showPlace: (place) => deps.map.showPlace(mapPlaceOf(place, nodeBounds(ctx.scope.terrain))),
     pickPost: (backTo) =>
       slots.pickPlace(
         'area',

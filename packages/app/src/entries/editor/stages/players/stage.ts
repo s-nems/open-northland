@@ -18,6 +18,7 @@ import { focusBack } from '../../shell/armed.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { keyboardFocusWithin } from '../../shell/keys.js';
 import { PLAYERS_DETAIL_MIN_PX, PLAYERS_LIST_MIN_PX } from '../../shell/layout.js';
+import type { ShowPlace } from '../../shell/show-on-map.js';
 import type { ToastActions } from '../../shell/toast.js';
 import type { ContentChoices } from '../rules/addons/choices.js';
 import type { ContentNames } from '../rules/content-names.js';
@@ -80,6 +81,8 @@ export interface PlayersStageDeps {
   readonly openUnfilled: () => void;
   /** Centre the map on node `(hx, hy)`. */
   readonly centreOn: (hx: number, hy: number) => void;
+  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
+  readonly showPlace: ShowPlace;
   /** Bring node `(hx, hy)` into the view unless it shows already. */
   readonly reveal: (hx: number, hy: number) => void;
   /** Undo the last step, as Ctrl + Z does. */
@@ -177,7 +180,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     told: (at) => notices.get(at) ?? '',
     undo: deps.undo,
     toast: deps.toast,
-    centreOn: deps.centreOn,
+    showPlace: deps.showPlace,
     map: deps.map,
     goodIcons: deps.goodIcons,
     openRule(rule) {

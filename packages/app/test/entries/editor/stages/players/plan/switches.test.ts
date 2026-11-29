@@ -87,4 +87,22 @@ describe("the plan's switches", () => {
     expect(model.main.script.computer[0]?.disabledModules).toEqual(['military']);
     expect(control('plan.post')?.textContent).toBe('w środku osady');
   });
+
+  it('„Pokaż na mapie” beside the post frames its area and makes no step', async () => {
+    const area = { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 1, label: 'Obóz' };
+    const posted = {
+      ...PLANNED,
+      places: [area],
+      computer: [{ ...PLANNED.computer[0], defaultPosition: 'a1' }],
+    };
+    const { history, planMap } = await openPlayersStage(posted, 'scenario');
+    selectSeat(1);
+    openDetailTab(DETAIL_TAB.computer);
+    const show = control('plan.post.show') as HTMLButtonElement;
+    expect(show.getAttribute('aria-label')).toBe('Pokaż na mapie: Obóz');
+    const step = history.nextUndo;
+    click(show);
+    expect(planMap.placesShown()).toMatchObject([{ kind: 'nodes', box: { x0: 1, x1: 3 } }]);
+    expect(history.nextUndo).toBe(step);
+  });
 });

@@ -4,6 +4,7 @@ import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote } from '../../../shell/note.js';
+import { createShowOnMap, placeAround } from '../../../shell/show-on-map.js';
 import { field, selectControl } from '../addons/fields.js';
 import { unitAt } from '../slots/map-picks.js';
 import type { FormControl, RecipeContext } from './fields.js';
@@ -120,8 +121,9 @@ export function heroField(
       cancelled: back,
     });
   });
+  const shown = createShowOnMap(ctx.words.shell);
   const line = element('span', 'editor-recipe__place');
-  line.append(select.element, pick);
+  line.append(select.element, shown.element, pick);
   const moves = element('p', 'editor-note');
   const root = element('div', 'editor-recipe__fields');
   root.append(field(options.label, line, null, createNote()).element, moves);
@@ -132,6 +134,15 @@ export function heroField(
       select.show(null, true);
       const held = options.read();
       const unit = held !== null && 'unit' in held ? unitOf(held.unit) : undefined;
+      const chosen = choice();
+      const members =
+        chosen === null
+          ? []
+          : 'held' in chosen
+            ? (groupMembers(script().units).get(chosen.held) ?? [])
+            : chosen.members.flatMap((id) => unitOf(id) ?? []);
+      const around = placeAround(members);
+      shown.set(around === null ? null : () => ctx.map.showPlace(around));
       const from =
         unit !== undefined && 'group' in unit
           ? script().groups.find((each) => each.id === unit.group)

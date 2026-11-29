@@ -60,6 +60,8 @@ export interface LineView {
   readonly leads: readonly string[];
   /** The seat a slot of the line names, by its field; undefined for any other slot. */
   seat(field: string): number | undefined;
+  /** What the line stores in field `field`: the id of the place or group a slot names, among others. */
+  stored(field: string): unknown;
 }
 
 /** An option of a line: an icon, joined by its short name while the option is on; the tip says what
@@ -220,6 +222,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       marks: [],
       leads: line.op === 'raw' ? [] : pagesOf(line, GOAL_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'conditions', field),
+      stored: (field) => (line.op === 'raw' ? undefined : storedIn(line, field)),
     };
   });
 }
@@ -249,6 +252,7 @@ export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
       marks: [],
       leads: line.op === 'raw' ? [] : pagesOf(line, RESULT_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'actions', field),
+      stored: (field) => (line.op === 'raw' ? undefined : storedIn(line, field)),
     };
   });
 }

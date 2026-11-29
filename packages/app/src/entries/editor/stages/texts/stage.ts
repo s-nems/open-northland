@@ -97,6 +97,11 @@ export interface TextsStageDeps {
   readonly openRule: (rule: RuleId, from: RuleOpening) => void;
   /** Show the main map or sub-map `subMap` in place of the one shown, open on its rule `rule`. */
   readonly openRuleIn: (subMap: SubMapId | null, rule: RuleId) => void;
+  /** Move the view to `nodes` of the main map or sub-map `subMap`, showing that map first. */
+  readonly showNodes: (
+    subMap: SubMapId | null,
+    nodes: readonly { readonly hx: number; readonly hy: number }[],
+  ) => void;
   /** Open the Rules stage on a people group or an add-on of the main map, leaving the trail `trail`
    *  back here. */
   readonly openInRules: (thing: RulesThing, trail: string) => void;
@@ -375,6 +380,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       render();
       files.reveal(id);
     },
+    showNodes: deps.showNodes,
   });
   panels.pages.append(pages.element);
 

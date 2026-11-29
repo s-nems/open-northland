@@ -18,6 +18,7 @@ export const help = {
     drag: 'Trascina',
     click: 'clic',
     catalogue: 'Clic nel catalogo',
+    showIcon: 'Click the crosshair beside a place',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -28,6 +29,7 @@ export const help = {
     actualSize: 'scala 100%',
     fit: 'inquadra la selezione, altrimenti tutta la mappa',
     minimap: 'sposta lì la vista',
+    showPlace: 'moves the view there and marks the place for a moment',
     flat: 'vista piatta del suolo',
     grid: 'griglia sì, no',
     use: 'usa lo strumento',

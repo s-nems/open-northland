@@ -23,7 +23,12 @@ import {
   textKeyIntent,
   WIDEST_GAP,
 } from './sheet-keys.js';
-import { createSheetObject, mirrorObject, type SheetObjectPart } from './sheet-object.js';
+import {
+  createSheetObject,
+  mirrorObject,
+  type SheetObjectPart,
+  type SheetShowOnMap,
+} from './sheet-object.js';
 import { type ReadRow, type RowLook, readSheet } from './sheet-reading.js';
 import type { SheetRow, SheetView } from './sheet-rows.js';
 
@@ -62,6 +67,7 @@ export interface SheetEvents {
   dismiss(key: string, language: Language | null): void;
   toggle(id: AssetId): void;
   openFile(id: AssetId): void;
+  readonly showOnMap: SheetShowOnMap;
   openRule(from: HTMLElement): void;
   /** Esc with nothing typed: the keyboard goes on to another control. */
   leave(): void;
@@ -225,6 +231,7 @@ export function createSheet(
       dismiss: (language) => events.dismiss(key(), language),
       toggle: events.toggle,
       openFile: events.openFile,
+      showOnMap: events.showOnMap,
       openRule: events.openRule,
     });
     const made: Parts = { row, look: NONE, line, under, object, mirror: null };

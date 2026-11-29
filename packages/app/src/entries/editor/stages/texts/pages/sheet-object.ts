@@ -5,6 +5,7 @@ import { button, element, setAttribute, setHidden, setTip, write } from '../../.
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
+import { createShowOnMap } from '../../../shell/show-on-map.js';
 import { createFileSlot, type FileSlot } from '../files/slot.js';
 import type { FileWordsContext } from '../files/words.js';
 import type { RowLook } from './sheet-reading.js';
@@ -20,6 +21,8 @@ export interface SheetObjectEvents {
   /** Plays a recording from its start, or holds or resumes the one that plays. */
   toggle(id: AssetId): void;
   openFile(id: AssetId): void;
+  /** „Pokaż na mapie” of a chip, which moves the view to the nodes of the page's map it shows. */
+  readonly showOnMap: SheetShowOnMap;
   /** Open the first rule that shows the page, where the author sets what the game does beside it. */
   openRule(from: HTMLElement): void;
 }
@@ -128,6 +131,12 @@ export function mirrorObject(
   return root;
 }
 
+/** „Pokaż na mapie” of a chip: its words, and the move of the view to the chip's nodes. */
+export interface SheetShowOnMap {
+  readonly words: EditorMessages['shell'];
+  show(nodes: readonly { readonly hx: number; readonly hy: number }[]): void;
+}
+
 /**
  * A thing of the sheet the author does not type: a picture as the book sets it, a recording as a small
  * player, or a block of a converted page as a quiet chip. It takes the keyboard as one thing; while it
@@ -160,7 +169,8 @@ export function createSheetObject(
   const slots = element('div', 'editor-sheet__slots');
   const hint = element('p', 'editor-sheet__hint');
   write(hint, sheet.objectHint);
-  panel.append(explain, slots, inFiles, toRule, hint);
+  const showChip = createShowOnMap(events.showOnMap.words);
+  panel.append(explain, slots, showChip.element, inFiles, toRule, hint);
   root.append(face, waits, voice.element, chip, panel);
   // A press inside the panel is the panel's: the sheet's keys and drags leave it alone.
   panel.addEventListener('keydown', (event) => event.stopPropagation());
@@ -212,6 +222,8 @@ export function createSheetObject(
       setHidden(chip, object.kind !== 'chip');
       setHidden(explain, object.kind !== 'chip');
       setHidden(inFiles, object.kind !== 'chip' || object.file === null);
+      const nodes = object.kind === 'chip' ? object.nodes : [];
+      showChip.set(nodes.length === 0 ? null : () => events.showOnMap.show(nodes));
       setHidden(toRule, object.kind !== 'chip' || object.mark !== 'move' || !view.ruled);
       setHidden(slots, object.kind === 'chip');
       switch (object.kind) {

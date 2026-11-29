@@ -13,6 +13,7 @@ import { createNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 import { createNote } from '../../../shell/note.js';
+import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/show-on-map.js';
 import { createOffersBlock } from '../../../units/offers.js';
 import { stockList } from '../../../units/stock.js';
 import type { PlayerChoices } from '../../players/choices.js';
@@ -77,6 +78,7 @@ export interface OwnedPropertiesDeps {
   /** Move `unit` to node `to` as a drag of it does, asking first where a rule's group holds it; why not
    *  in words, or null once it moved or a question asks first. */
   readonly move: (unit: OwnedUnit, to: LatticeNode) => string | null;
+  readonly showPlace: ShowPlace;
 }
 
 /** The properties of the selected unit. */
@@ -276,7 +278,8 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     const x = axis(KEYS.x, own.x, width - 1, unit.hx, (hx) => ({ hx, hy: unit.hy }));
     const y = axis(KEYS.y, own.y, height - 1, unit.hy, (hy) => ({ hx: unit.hx, hy }));
     const pair = element('span', 'editor-objects__position');
-    pair.append(x.input, y.input);
+    const show = showOnMapButton(deps.words.shell, () => deps.showPlace(nodePlace(unit.hx, unit.hy)));
+    pair.append(x.input, y.input, show);
     return field(own.position, pair, x.note, y.note, said(KEYS.x));
   }
 

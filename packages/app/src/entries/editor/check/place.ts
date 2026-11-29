@@ -3,12 +3,7 @@ import type { Finding } from '@open-northland/editor/check';
 import { type ElevationField, projectTile } from '@open-northland/render/data';
 import type { CellGrid } from '../layers/cells.js';
 import { nodeCentre } from '../layers/grid.js';
-
-/** A point of the drawn map in projected pre-camera px, lifted by the ground under it. */
-export interface MapPoint {
-  readonly x: number;
-  readonly y: number;
-}
+import type { MapPoint } from '../shell/place-marker.js';
 
 /**
  * Where a finding stands on the map the view draws, the main map or sub-map `shown`: its cell's lifted

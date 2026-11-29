@@ -18,6 +18,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import type { MapPress } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { nodePlace, showOnMapButton } from '../../../shell/show-on-map.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { contentName } from '../../players/view.js';
 import type { ObjectsMap } from '../map.js';
@@ -57,7 +58,7 @@ export interface PeopleLinksDeps {
   readonly choices: PlayerChoices;
   readonly names: OwnedNames;
   readonly placing: OwnedPlacing;
-  readonly map: Pick<ObjectsMap, 'arm' | 'unitAt' | 'buildingOn' | 'marks'>;
+  readonly map: Pick<ObjectsMap, 'arm' | 'unitAt' | 'buildingOn' | 'marks' | 'showPlace'>;
   readonly commit: LinkCommit;
 }
 
@@ -114,7 +115,8 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     return standing?.kind === kind ? standing : null;
   };
 
-  /** A row naming `unit`, which marks it on the map while hovered or focused, with its remove button. */
+  /** A row naming `unit`, which marks it on the map while hovered or focused, with the button that shows it
+   *  and its remove button. */
   function linkedRow(unit: Unit, label: string, key: string, remove: () => void): HTMLElement {
     const row = element('div', 'editor-objects__link');
     const name = element('span', 'editor-objects__link-name');
@@ -131,7 +133,8 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
       ['focusout', null],
     ] as const)
       row.addEventListener(on, () => showLines(marked));
-    row.append(name, drop);
+    const show = showOnMapButton(deps.words.shell, () => map.showPlace(nodePlace(unit.hx, unit.hy)), label);
+    row.append(name, show, drop);
     return row;
   }
 

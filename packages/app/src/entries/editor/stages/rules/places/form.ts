@@ -15,9 +15,10 @@ import type { NodeGrid } from '../../../layers/range.js';
 import { focusBack } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
+import { createShowOnMap } from '../../../shell/show-on-map.js';
 import { field, HOME_ATTRIBUTE, numberControl } from '../addons/fields.js';
 import { rangedLabel, typedTexts } from '../addons/parts.js';
-import type { GuardedMap, RuleMarks } from '../map-marks.js';
+import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
@@ -31,6 +32,7 @@ const WHOLE = /^\s*-?\d+\s*$/;
 
 export interface PlaceFormDeps {
   readonly words: EditorMessages['rules'];
+  readonly shell: EditorMessages['shell'];
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly script: () => ScriptDocument;
@@ -161,6 +163,9 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const repick = button('on-button');
   write(repick, own.repick);
   repick.addEventListener('click', repickOnMap);
+  const show = createShowOnMap(deps.shell);
+  const spotTools = element('div', 'editor-place__tools');
+  spotTools.append(show.element, repick);
 
   /** The place as the fields hold it now, a field that holds no number the place's own; the size as the
    *  field keeps it. */
@@ -226,7 +231,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     home: () => root,
   });
 
-  root.append(head.element, lead, offMap, grid, hint, repick, uses.element);
+  root.append(head.element, lead, offMap, grid, hint, spotTools, uses.element);
 
   const focusSpot = (spot: Spot): void => {
     const input = root.querySelector<HTMLInputElement>(`[${KEY_ATTRIBUTE}="place.${spot}"]`);
@@ -250,6 +255,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       });
       write(lead, own.leads[kind]);
       setHidden(offMap, onMap(place, nodes));
+      show.set(() => deps.map.showPlace(mapPlaceOf(place, nodes)), deps.label(place));
       x.control.show(place, true);
       y.control.show(place, true);
       if (kind !== 'point') {

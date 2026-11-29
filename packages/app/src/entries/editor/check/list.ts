@@ -12,6 +12,7 @@ import {
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { BLOCKING_SIGN, type MarkState, paintMark } from '../shell/marks.js';
+import { showOnMapButton } from '../shell/show-on-map.js';
 
 /** The most links an unfolded row shows; the walk steps through the rest. An editor design value. */
 const SHOWN_LINKS = 100;
@@ -31,7 +32,7 @@ interface IndexedRow {
 }
 
 /** A control of a row, named so the keyboard finds it again after the list is drawn anew. */
-type RowControl = 'first' | 'main' | 'intended' | 'fold' | `link${number}`;
+type RowControl = 'first' | 'main' | 'show' | 'intended' | 'fold' | `link${number}`;
 
 export interface ProblemListEvents {
   /** A row's sentence. */
@@ -40,6 +41,10 @@ export interface ProblemListEvents {
   readonly mark: (index: number) => void;
   /** A row's fix button, or a folded row's link to one of its findings. */
   readonly fix: (index: number, finding: number) => void;
+  /** Whether a row of one finding has a place on the map the view draws. */
+  readonly placed: (row: ProblemRow) => boolean;
+  /** „Pokaż na mapie” of a row: the view moves to its place, the walk stays where it was. */
+  readonly show: (index: number) => void;
   readonly setIntended: (index: number, intended: boolean) => void;
   readonly step: (direction: 1 | -1) => void;
 }
@@ -199,6 +204,15 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
       main.addEventListener('click', () => events.fix(index, 0));
       actions.append(main);
     }
+    // Before the fix, which stays the row's first control for the keyboard.
+    if (!folded && events.placed(row))
+      actions.prepend(
+        control(
+          row,
+          'show',
+          showOnMapButton(words.shell, () => events.show(index)),
+        ),
+      );
     if (row.section === 'warning' || row.section === 'intended') {
       const marking = row.section === 'warning';
       const toggle = control(row, 'intended', button('on-button'));

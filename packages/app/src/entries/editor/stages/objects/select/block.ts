@@ -137,6 +137,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     chestReward: content.chestReward,
     links,
     move: (thing, to) => tool.moveTo(thing, to),
+    showPlace: deps.map.showPlace,
   });
   const summary = createSelectionSummary({
     words: deps.words,

@@ -18,6 +18,7 @@ export const help = {
     drag: 'Przeciągnięcie',
     click: 'klik',
     catalogue: 'Klik w katalogu',
+    showIcon: 'Klik w celownik przy miejscu',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -28,6 +29,7 @@ export const help = {
     actualSize: 'skala 100%',
     fit: 'pokazuje całe zaznaczenie, a bez niego całą mapę',
     minimap: 'przenosi tam widok',
+    showPlace: 'przenosi tam widok i na chwilę zaznacza miejsce',
     flat: 'płaski widok podłoży',
     grid: 'włącza, wyłącza siatkę',
     use: 'używa narzędzia',

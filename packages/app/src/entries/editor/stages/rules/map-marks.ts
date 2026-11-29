@@ -14,6 +14,7 @@ import type { NodeGrid, NodeRange } from '../../layers/range.js';
 import { areaRuns, runsBox, squareRuns } from '../../marks/coverage.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
 import type { BannerPick, MapPick } from '../../shell/armed.js';
+import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../../shell/show-on-map.js';
 import type { FormPoint } from './addons/form.js';
 import type { MapNames } from './names.js';
 import { usedThings } from './opened/links.js';
@@ -33,6 +34,8 @@ export interface RulesMap {
   shows(box: NodeRange): boolean;
   /** Hold the view as it stands; what it gives brings that view back. */
   keepView(): () => void;
+  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
+  showPlace: ShowPlace;
   /** Arm the map for `pick`, ending any pick armed before. */
   arm(pick: MapPick): void;
   /** The node of the landscape object drawn under the pointer at `(clientX, clientY)`; null for none. */
@@ -88,6 +91,7 @@ export function guardPicks(
     fit: (box) => map.fit(box),
     shows: (box) => map.shows(box),
     keepView: () => map.keepView(),
+    showPlace: (place) => map.showPlace(place),
     ownerColour: (player) => map.ownerColour(player),
     objectAt: (clientX, clientY) => map.objectAt(clientX, clientY),
     arm(pick) {
@@ -146,17 +150,37 @@ function nodeBox(hx: number, hy: number, nodes: NodeGrid): NodeRange {
   return { x0: x, x1: x, y0: y, y1: y };
 }
 
+/** A place's size and spot, as a mark draws it. */
+type Spot = Pick<PlaceMark, 'kind' | 'hx' | 'hy' | 'size'>;
+
+/** The nodes an area or a square of `spot` covers on the map; null for a point, or for one wholly off
+ *  the map. */
+function coveredBox(spot: Spot, nodes: NodeGrid): NodeRange | null {
+  const centre = { hx: spot.hx, hy: spot.hy };
+  if (spot.kind === 'area') return runsBox(areaRuns(centre, spot.size, nodes));
+  if (spot.kind === 'square') return runsBox(squareRuns(centre, spot.size, nodes));
+  return null;
+}
+
+const spotOf = (place: Place): Spot => ({
+  kind: place.kind,
+  hx: place.hx,
+  hy: place.hy,
+  size: placeSize(place),
+});
+
 /** The nodes `place` covers on the map, or the nearest node of the map for one off it. */
 export function placeBox(place: Place, nodes: NodeGrid): NodeRange {
-  const centre = { hx: place.hx, hy: place.hy };
-  const covered =
-    place.kind === 'area'
-      ? runsBox(areaRuns(centre, place.range, nodes))
-      : place.kind === 'square'
-        ? runsBox(squareRuns(centre, place.half, nodes))
-        : null;
-  return covered ?? nodeBox(place.hx, place.hy, nodes);
+  return coveredBox(spotOf(place), nodes) ?? nodeBox(place.hx, place.hy, nodes);
 }
+
+/** A place's mark as the view shows it: a point's node, or the nodes an area or a square covers. */
+export function markPlace(spot: Spot, nodes: NodeGrid): MapPlace {
+  const covered = coveredBox(spot, nodes);
+  return covered === null ? nodePlace(spot.hx, spot.hy) : { kind: 'nodes', box: covered };
+}
+
+export const mapPlaceOf = (place: Place, nodes: NodeGrid): MapPlace => markPlace(spotOf(place), nodes);
 
 /** The unit kinds a dot marks round; the others are squares. */
 const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'animal']);
@@ -204,6 +228,9 @@ export interface RuleMarks {
   peek(id: string | null): void;
   /** Bring place `id`, or group `id`'s first placed member, into view where the view does not show it. */
   bring(id: string): void;
+  /** What shows `id` on the map as „Pokaż na mapie” does: a place framed, or the placed members of a
+   *  group; null for any other value and for a group with none placed. */
+  shower(id: unknown): (() => void) | null;
   /** Show `marks` in place of the rule's, or with null the rule's again. */
   showTab(marks: TabMarks | null): void;
 }
@@ -373,6 +400,15 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     showTab(marks) {
       tab = marks;
       draw();
+    },
+    shower(id) {
+      if (typeof id !== 'string') return null;
+      const place = deps.names.place(id);
+      if (place !== undefined) return () => deps.map.showPlace(mapPlaceOf(place, deps.nodes));
+      const group = deps.names.group(id);
+      const members = group === undefined ? undefined : membersOf(deps.script().units).get(group.id);
+      const shown = members === undefined ? null : placeAround(members);
+      return shown === null ? null : () => deps.map.showPlace(shown);
     },
   };
 }

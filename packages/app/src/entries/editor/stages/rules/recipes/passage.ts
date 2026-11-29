@@ -13,6 +13,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { nodePlace, showOnMapButton } from '../../../shell/show-on-map.js';
 import { noteLine } from '../listing.js';
 import {
   choiceField,
@@ -288,7 +289,8 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
           ctx.changed();
           pick.focus();
         });
-        item.append(label, remove);
+        const show = showOnMapButton(ctx.words.shell, () => ctx.map.showPlace(nodePlace(at.hx, at.hy)), name);
+        item.append(label, show, remove);
         return item;
       }),
     );

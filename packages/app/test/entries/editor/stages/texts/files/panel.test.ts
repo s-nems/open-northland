@@ -58,6 +58,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     frame: () => document.body,
     scale: () => 1,
     openRule: () => {},
+    showNodes: () => {},
     openRuleIn: () => {},
     openInRules: () => {},
     openPlayer: () => {},

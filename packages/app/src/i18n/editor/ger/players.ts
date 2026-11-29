@@ -419,7 +419,6 @@ export const players = {
       '{count} Verbindung zu ihm fällt weg: ein Zuhause, ein Arbeitsplatz, eine Besatzung oder eine Familie.',
       '{count} Verbindungen zu ihm fallen weg: Zuhause, Arbeitsplätze, Besatzungen oder Familien.',
     ),
-    show: 'Show the start on the map',
     copyTitle: 'Copy of the start',
   },
   plan: planWords,

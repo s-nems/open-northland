@@ -16,6 +16,7 @@ import { compareLabels, formatMessage } from '../../../../../i18n/index.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
+import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/show-on-map.js';
 import type { LandscapeEntry, ShoalEntry } from '../catalogue.js';
 import type { ChestRewardName } from '../chest-choices.js';
 import { familyOf } from '../names.js';
@@ -48,6 +49,7 @@ export interface ObjectPropertiesDeps {
   readonly links: RuleLinks;
   /** Move the thing on node `from` to node `to`; why not in words, or null once it moved. */
   readonly move: (thing: Thing, to: LatticeNode) => string | null;
+  readonly showPlace: ShowPlace;
 }
 
 /** The properties of one landscape object, shoal or animal. */
@@ -213,7 +215,8 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     const x = axis(KEYS.x, props.x, terrain.width * HALF_CELLS_PER_CELL - 1, at.hx, (hx) => ({ ...at, hx }));
     const y = axis(KEYS.y, props.y, terrain.height * HALF_CELLS_PER_CELL - 1, at.hy, (hy) => ({ ...at, hy }));
     const pair = element('span', 'editor-objects__position');
-    pair.append(x.input, y.input);
+    const show = showOnMapButton(words.shell, () => deps.showPlace(nodePlace(at.hx, at.hy)));
+    pair.append(x.input, y.input, show);
     return field(props.position, pair, x.note, y.note, said(KEYS.x));
   };
 

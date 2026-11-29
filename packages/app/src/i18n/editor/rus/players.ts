@@ -440,7 +440,6 @@ export const players = {
       'Пропадут {count} связи с ним: дом, работа, экипаж или семья.',
       'Пропадут {count} связей с ним: дом, работа, экипаж или семья.',
     ),
-    show: 'Show the start on the map',
     copyTitle: 'Copy of the start',
   },
   plan: planWords,

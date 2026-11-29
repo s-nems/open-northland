@@ -23,6 +23,8 @@ export const shell = {
   listJoiner: ', ',
   sentenceJoint: ' ',
   armedCancel: 'Annulla',
+  showOnMap: 'Show on the map',
+  showOnMapNamed: 'Show on the map: {name}',
   position: 'Posizione: {x}, {y} (esagoni)',
   positionOffMap: 'Posizione: fuori dalla mappa',
   positionNone: 'Posizione: - (esagoni)',

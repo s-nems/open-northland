@@ -85,10 +85,14 @@ describe('the Mechaniki tab', () => {
     const form = shownForm();
     expect(form.querySelector('.editor-addon__locked')?.textContent).toBe(words.siege.frozen);
     // A pick's options stand in its list, which a disabled pick does not open.
+    // „Pokaż na mapie” only looks, so it stays.
     const enabled = [
-      ...form.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button:not([role="option"])'),
+      ...form.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+        'input, button:not([role="option"]):not(.editor-show-on-map)',
+      ),
     ].filter((node) => !node.disabled && !isDisabled(node) && node.closest('[hidden]') === null);
     expect(enabled.map((node) => node.getAttribute('data-key') ?? node.className)).toEqual([]);
+    expect(form.querySelectorAll('.editor-show-on-map:not([hidden])').length).toBeGreaterThan(0);
     click(switchOf());
     type('guardBase', '75');
     type('launches.0.atSeconds', '10:00');

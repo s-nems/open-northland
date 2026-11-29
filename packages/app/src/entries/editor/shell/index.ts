@@ -120,9 +120,11 @@ import { createEditorMinimap } from './minimap.js';
 import type { ToolMouse } from './mouse-line.js';
 import { readPanelWidth, storePanelWidth } from './panel-width.js';
 import { createStagePanels } from './panels.js';
+import { createPlaceMarker } from './place-marker.js';
 import { createPopover, type Popover } from './popover.js';
 import type { CursorPosition } from './position.js';
 import { createSaveState } from './save-state.js';
+import { createPlaceShower, type MapPlace, placeAround } from './show-on-map.js';
 import { createStageTabs } from './stage-tabs.js';
 import { createStatusBar } from './status-bar.js';
 import { createToasts } from './toast.js';
@@ -172,6 +174,8 @@ export interface ShellNotice {
 export type ShellLanding =
   | { readonly kind: 'rule'; readonly rule: RuleId }
   | { readonly kind: 'fix'; readonly finding: Finding }
+  /** „Pokaż na mapie” of a place on the map shown anew. */
+  | { readonly kind: 'place'; readonly place: MapPlace }
   | { readonly kind: 'menu' | 'settings' };
 
 export interface EditorShellDeps {
@@ -342,6 +346,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   const seats = editorSeats(deps.model);
   const sentence = (row: ProblemRow): string => rowSentence(words, row, seats);
+  // The ring at a place the view moved to, from „Pokaż na mapie” or a step of Sprawdzenie.
+  const placeMarker = createPlaceMarker(camera);
+  const showPlace = createPlaceShower({
+    giveMap: () => frame.giveMap(),
+    worldBox: (box) => worldBoxOf(box),
+    camera,
+    ring: (at) => placeMarker.show(at),
+  });
   const check = createCheckStage({
     words,
     problems: deps.problems,
@@ -350,6 +362,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     cells,
     elevation: deps.elevation,
     camera,
+    ring: (at) => placeMarker.show(at),
     trail,
     toast: (text) => toasts.show(text),
     clearOfToast: (target) => toasts.keepClear(target),
@@ -374,6 +387,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const held = camera.camera();
       return () => camera.jumpTo(held);
     },
+    showPlace,
     shows(box) {
       const shown = worldBoxOf(box);
       const view = camera.uncoveredView();
@@ -485,6 +499,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       reveal(box) {
         if (!meetsView(box)) fitNodes(box);
       },
+      showPlace,
       cellAt: deps.cellAt,
       cells: (view) => cellOutline.show(view),
       region: (view) => regionOverlay.show(view),
@@ -622,6 +637,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const at = marks.worldOf(hx, hy);
         camera.centreOn(at.x, at.y);
       },
+      showPlace,
       scale: () => root.currentScale(),
       nodeAt: deps.nodeAt,
       arm: (pick) => armed.arm(pick),
@@ -678,6 +694,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       trailBack('texts', from.trail, () => texts.returned());
     },
     openRuleIn: (subMap, rule) => showScope(subMap, null, { kind: 'rule', rule }),
+    showNodes(subMap, nodes) {
+      const place = placeAround(nodes);
+      if (place === null) return;
+      if (subMap === deps.scope.subMap) showPlace(place);
+      else showScope(subMap, null, { kind: 'place', place });
+    },
     openInRules(thing, label) {
       openStage('rules');
       if (thing.kind === 'group') rules.openGroup(thing.group);
@@ -828,6 +850,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const at = marks.worldOf(hx, hy);
       camera.centreOn(at.x, at.y);
     },
+    showPlace,
     reveal: (hx, hy) => revealNode(hx, hy),
     undo: () => travel('undo'),
     scale: () => root.currentScale(),
@@ -1001,7 +1024,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   );
   plane.append(frame.element);
   // Under the view's own controls, over the map.
-  frame.view.prepend(check.marker);
+  frame.view.prepend(placeMarker.element);
   const armed = createArmedMap({
     words: shell,
     view: frame.view,
@@ -1319,6 +1342,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         if (at !== null) camera.centreOn(at.x, at.y);
         return;
       }
+      case 'place':
+        showPlace(landing.place);
+        return;
       case 'menu':
         menu.open();
         return;
@@ -1636,7 +1662,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       menu.dispose();
       scopeSwitch.dispose();
       subMapList.dispose();
-      check.dispose();
+      placeMarker.dispose();
       stopProblems();
       terrain.dispose();
       stopMarkedLanes();

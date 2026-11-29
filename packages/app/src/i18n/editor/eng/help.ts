@@ -16,6 +16,7 @@ export const help = {
     drag: 'Drag',
     click: 'click',
     catalogue: 'Click in the catalogue',
+    showIcon: 'Click the crosshair beside a place',
   },
   /** A row's scope after what it does: the stages it works on. */
   scoped: '{does} ({scope})',
@@ -27,6 +28,7 @@ export const help = {
     actualSize: 'scale 100%',
     fit: 'frames the selection, else the whole map',
     minimap: 'moves the view there',
+    showPlace: 'moves the view there and marks the place for a moment',
     flat: 'flat ground view',
     grid: 'grid on, off',
     use: 'uses the tool',

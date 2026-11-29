@@ -13,6 +13,7 @@ import { type EditorMessages, joinSentences } from '../../../../i18n/editor/inde
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createSlider } from '../../controls/slider.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
+import { createShowOnMap } from '../../shell/show-on-map.js';
 import { coveredCorners } from './cell-corners.js';
 import { type CellPictures, PICTURE_PX } from './cell-picture.js';
 
@@ -36,6 +37,8 @@ export interface FixPanelEvents {
   /** The author let go of „Cień zbocza”, or a run of its keys ended. */
   readonly shaded: () => void;
   readonly restore: () => void;
+  /** „Pokaż na mapie” of the chosen cell at node `(hx, hy)`. */
+  readonly show: (hx: number, hy: number) => void;
 }
 
 export interface FixPanel {
@@ -64,7 +67,10 @@ export function createFixPanel(
   events: FixPanelEvents,
 ): FixPanel {
   const root = element('div', 'editor-terrain__section editor-fix');
-  const state = element('p', 'editor-note');
+  const stateLine = element('p', 'editor-note editor-fix__state');
+  const state = element('span', '');
+  const showCell = createShowOnMap(shell);
+  stateLine.append(state, showCell.element);
   state.setAttribute('aria-live', 'polite');
   const label = element('h4', 'editor-terrain__label');
   write(label, words.variants);
@@ -87,7 +93,7 @@ export function createFixPanel(
   restore.addEventListener('click', () => events.restore());
   const note = element('p', 'editor-note');
   write(note, words.note);
-  root.append(state, label, grid, none, shade.element, restore, note);
+  root.append(stateLine, label, grid, none, shade.element, restore, note);
 
   const tileOf = (choice: TransitionVariant | null, text: string): Tile => {
     const tile = button('editor-fix__variant');
@@ -163,6 +169,7 @@ export function createFixPanel(
     show(at, fix, look, redraw) {
       if (at === null || fix === null || look === null) {
         write(state, words.idle);
+        showCell.set(null);
         for (const node of [label, grid, none, shade.element, restore]) setHidden(node, true);
         return;
       }
@@ -185,6 +192,7 @@ export function createFixPanel(
       }
       const [hx, hy] = cellNode(at.column, at.row);
       const parts = [formatMessage(words.chosen, { x: hx, y: hy })];
+      showCell.set(() => events.show(hx, hy));
       if (fix.automatic) parts.push(words.automatic);
       else if (fix.picked) parts.push(words.picked);
       else if (!fix.shadeSet) parts.push(words.imported);

@@ -11,6 +11,7 @@ import type { StartGhost, StartMark } from '../../marks/starts.js';
 import type { MapPick } from '../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { shownMapText } from '../../shell/map-text.js';
+import type { ShowPlace } from '../../shell/show-on-map.js';
 import type { ToastActions } from '../../shell/toast.js';
 import type { HexNames } from '../../view/hex-names.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
@@ -56,8 +57,8 @@ export interface PlayersContext {
   /** Undo the last step, as Ctrl + Z does. */
   undo(): void;
   toast(text: string, actions?: ToastActions): void;
-  /** Centre the map on node `(hx, hy)`. */
-  centreOn(hx: number, hy: number): void;
+  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
+  showPlace: ShowPlace;
   /** Open rule `rule` in Reguły, leaving the way back here. */
   openRule(rule: RuleId): void;
   /** Open Reguły on the rules with a field left empty, leaving the way back here. */

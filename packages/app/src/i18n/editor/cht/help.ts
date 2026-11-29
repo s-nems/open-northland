@@ -18,6 +18,7 @@ export const help = {
     drag: '拖曳',
     click: '點擊',
     catalogue: '在目錄中點擊',
+    showIcon: 'Click the crosshair beside a place',
   },
   scoped: '{does}（{scope}）',
   does: {
@@ -28,6 +29,7 @@ export const help = {
     actualSize: '比例 100%',
     fit: '顯示整個選區，沒有選區時顯示整張地圖',
     minimap: '視圖移到該處',
+    showPlace: 'moves the view there and marks the place for a moment',
     flat: '平面地面視圖',
     grid: '開啟、關閉格線',
     use: '使用工具',

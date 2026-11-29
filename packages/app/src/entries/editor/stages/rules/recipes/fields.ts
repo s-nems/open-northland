@@ -28,10 +28,11 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote, type Note } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
+import { createShowOnMap } from '../../../shell/show-on-map.js';
 import type { ContentChoice, ContentChoices } from '../addons/choices.js';
 import { type Control, field, numberControl, selectControl, switchControl } from '../addons/fields.js';
 import { typedTexts } from '../addons/parts.js';
-import type { GuardedMap } from '../map-marks.js';
+import { type GuardedMap, markPlace } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { type ChoiceEntry, choiceList } from '../slots/choice-list.js';
 import { placeWhere } from '../slots/entries.js';
@@ -522,11 +523,22 @@ export function placeField<Kind extends PlaceKind>(
       () => pick.focus({ preventScroll: true }),
     );
   });
+  const shown = createShowOnMap(ctx.words.shell);
   const line = element('span', 'editor-recipe__place');
-  line.append(select.element, pick);
+  line.append(select.element, shown.element, pick);
   const note = createNote();
   const holder = field(options.label, line, null, note).element;
-  return { element: holder, show: () => select.show(null, true) };
+  return {
+    element: holder,
+    show() {
+      select.show(null, true);
+      const mark = placeMark(ctx, liveChoice(ctx, options.read()), options.label);
+      shown.set(
+        mark === null ? null : () => ctx.map.showPlace(markPlace(mark, ctx.picks.nodes)),
+        mark?.label,
+      );
+    },
+  };
 }
 
 /** What a page field holds: a page the map has, a new page, or none where the field allows none. */

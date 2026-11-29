@@ -1150,3 +1150,86 @@
   background: linear-gradient(135deg, #c8a060, #6f8fb0);
   transform: rotate(45deg) scale(0.75);
 }
+
+/* The ring at a place the view moved to: over the map and its objects, under the view's own controls.
+   It pulses twice and fades; place-marker.ts sets how long. 56 px across, an editor design value. The layer
+   covers the view, so it outranks the view's rule that its children take the pointer. */
+.on-hud .editor-view > .editor-place-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.on-hud .editor-place-mark {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 3px solid #fff6de;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--deep),
+    inset 0 0 0 2px var(--deep);
+  opacity: 0;
+  animation: editor-place-pulse var(--editor-place-mark-ms) ease-out;
+}
+@keyframes editor-place-pulse {
+  0% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  30% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.75);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .on-hud .editor-place-mark {
+    animation-name: editor-place-fade;
+  }
+}
+@keyframes editor-place-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* „Pokaż na mapie” beside a place's coordinates or name: a quiet icon that lights on hover and focus. */
+.on-hud .editor-show-on-map {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  vertical-align: middle;
+}
+.on-hud .editor-show-on-map:hover {
+  border-color: var(--wood-lo);
+  color: var(--text-hi);
+}
+.on-hud .editor-show-on-map[hidden] {
+  display: none;
+}
+.on-hud .editor-show-on-map .on-glyph {
+  width: 16px;
+  height: 16px;
+}

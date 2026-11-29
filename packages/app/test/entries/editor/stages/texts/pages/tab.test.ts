@@ -625,12 +625,16 @@ describe('the sheet of a page', () => {
   });
 
   it('opens a converted page in the same sheet, its blocks the author cannot type as chips that say what they do', async () => {
-    const { model, history, stage } = await open();
+    const { model, history, stage, shownNodes } = await open();
     setConverted(model);
     click(row('Stara strona'));
     expect(lines().map((line) => line.dataset.look)).toEqual(['title', 'picture', 'para', 'picture', 'chip']);
     const chip = document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="chip"]');
     expect(chip?.getAttribute('aria-label')).toBe('Widok mapy wokół hexu x 4, y 4');
+    // „Pokaż na mapie” of the chip shows its node of the page's map, and makes no step.
+    const step = history.nextUndo;
+    click(chip?.querySelector('.editor-show-on-map') as Element);
+    expect([shownNodes, history.nextUndo]).toEqual([[{ subMap: null, nodes: [{ hx: 4, hy: 4 }] }], step]);
     expect(chip?.querySelector('.editor-sheet__explain')?.textContent).toContain('wstaw obraz przyciskiem');
     change(fields()[1] as HTMLElement, 'Płyniemy na północ.');
     const converted = () => {

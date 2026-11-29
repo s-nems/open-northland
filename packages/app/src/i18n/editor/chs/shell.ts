@@ -22,6 +22,8 @@ export const shell = {
   listJoiner: '、',
   sentenceJoint: '',
   armedCancel: '取消',
+  showOnMap: 'Show on the map',
+  showOnMapNamed: 'Show on the map: {name}',
   position: '位置：{x}, {y}（格）',
   positionOffMap: '位置：地图外',
   positionNone: '位置：-（格）',

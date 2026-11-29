@@ -23,6 +23,8 @@ export const shell = {
   listJoiner: ', ',
   sentenceJoint: ' ',
   armedCancel: 'Anuluj',
+  showOnMap: 'Pokaż na mapie',
+  showOnMapNamed: 'Pokaż na mapie: {name}',
   position: 'Pozycja: {x}, {y} (hexy)',
   positionOffMap: 'Pozycja: poza mapą',
   positionNone: 'Pozycja: - (hexy)',

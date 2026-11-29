@@ -48,6 +48,18 @@ afterEach(() => {
 });
 
 describe('the Rules stage', () => {
+  it('offers „Pokaż na mapie” beside a slot that names a place, and showing it makes no step', async () => {
+    const { history, map } = await open();
+    click(row(2));
+    const show = document.querySelector<HTMLButtonElement>('[data-focus="conditions:0:show:area"]');
+    expect(show?.getAttribute('aria-label')).toBe('Pokaż na mapie: „Wioska”');
+    const step = history.nextUndo;
+    click(show as Element);
+    // „Wioska” lies past the fixture's small map, so the view goes to its centre.
+    expect(map.placesShown()).toEqual([{ kind: 'node', hx: 20, hy: 22 }]);
+    expect(history.nextUndo).toBe(step);
+  });
+
   it('lists the folders in run order with their rules, numbered from 1, and the tags of each', async () => {
     const { words } = await open();
     const headings = [...document.querySelectorAll('.editor-rules__line--folder .editor-rules__folder-name')];

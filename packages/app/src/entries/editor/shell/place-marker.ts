@@ -1,13 +1,18 @@
 import { element, setStyleVar } from '../../../hud/dom/parts/dom.js';
 import type { CameraController } from '../../../view/camera/index.js';
-import type { MapPoint } from './place.js';
 
-/** How long the ring at a problem's place pulses and fades, in ms. An editor design value. */
+/** How long the ring at a shown place pulses and fades, in ms. An editor design value. */
 const PULSE_MS = 1600;
 const PERCENT = 100;
 
+/** A point of the drawn map in world px, before the camera. */
+export interface MapPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /**
- * A ring over the map that shows where a problem stands: it pulses, fades and leaves. It follows the
+ * A ring over the map that shows where the view was moved to: it pulses, fades and leaves. It follows the
  * view while it shows and costs nothing afterwards.
  */
 export interface PlaceMarker {

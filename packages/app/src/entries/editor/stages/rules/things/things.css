@@ -200,10 +200,13 @@
   margin-top: 10px;
 }
 .on-hud .editor-group__members {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 10px 0 0;
   color: var(--text-hi);
 }
-.on-hud .editor-group__tools {
+.on-hud :is(.editor-group__tools, .editor-place__tools) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

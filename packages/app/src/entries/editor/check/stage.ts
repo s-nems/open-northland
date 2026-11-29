@@ -6,9 +6,9 @@ import { type EditorMessages, editorEach } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
 import type { CellGrid } from '../layers/cells.js';
+import type { MapPoint } from '../shell/place-marker.js';
 import type { Trail, TrailEntry } from '../shell/trail.js';
 import { createProblemList, type ListState } from './list.js';
-import { createPlaceMarker } from './marker.js';
 import { placeOf } from './place.js';
 import type { MapProblems } from './problems.js';
 import { followMark, type ListMark, markStop, stepFrom, type WalkStop, walked, whereIs } from './walk.js';
@@ -24,7 +24,9 @@ export interface CheckStageDeps {
   /** The map's cells, whose index a cell subject counts row by row. */
   readonly cells: CellGrid;
   readonly elevation: ElevationField;
-  readonly camera: Pick<CameraController, 'centreOn' | 'uncoveredView'>;
+  readonly camera: Pick<CameraController, 'centreOn'>;
+  /** Ring a place the view moved to. */
+  readonly ring: (at: MapPoint) => void;
   readonly trail: Trail;
   readonly toast: (text: string) => void;
   /** Moves `target` clear of the toast showing now, where it covers the target. */
@@ -47,8 +49,6 @@ export interface CheckStageDeps {
 export interface CheckStage {
   /** The stage's panel content: the stepper and the list. */
   readonly element: HTMLElement;
-  /** The layer over the map view the place's ring draws on. */
-  readonly marker: HTMLElement;
   /** The rows the list shows, which the tabs and the status bar count. */
   rows(): readonly ProblemRow[];
   /** Read the rows again and draw the list and the walk's trail. */
@@ -60,7 +60,6 @@ export interface CheckStage {
   /** Once the check read the map as it stands, open Sprawdzenie with its first row that blocks play
    *  marked and the keyboard on the row's fix. */
   markFirstBlocking(): Promise<void>;
-  dispose(): void;
 }
 
 export function createCheckStage(deps: CheckStageDeps): CheckStage {
@@ -70,7 +69,6 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   /** The trail entry of the walk, and the sentence of the problem it stands on. */
   let walkTrail: TrailEntry | null = null;
   let about = '';
-  const marker = createPlaceMarker(deps.camera);
   const stopAt = (index: number, finding: number): WalkStop | null => {
     const row = rows[index];
     return row === undefined ? null : { row, finding };
@@ -85,6 +83,8 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
       const stop = stopAt(index, finding);
       if (stop !== null) openFix(stop, false);
     },
+    placed: (row) => row.findings.length === 1 && placeOfFinding(row.findings[0]) !== null,
+    show: (index) => centre(rows[index]?.findings[0]),
     setIntended(index, intended) {
       const row = rows[index];
       if (row === undefined) return;
@@ -135,12 +135,16 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   };
   const draw = (): void => list.show(rows, listState());
 
+  /** Where `finding` stands on the map the view draws; null for none there. */
+  function placeOfFinding(finding: Finding | undefined): MapPoint | null {
+    return finding === undefined ? null : placeOf(finding, deps.shown, deps.cells, deps.elevation);
+  }
   /** Move the view to the finding's place and ring it; whether it has one. */
   const centre = (finding: Finding | undefined): boolean => {
-    const at = finding === undefined ? null : placeOf(finding, deps.shown, deps.cells, deps.elevation);
+    const at = placeOfFinding(finding);
     if (at === null) return false;
     deps.camera.centreOn(at.x, at.y);
-    marker.show(at);
+    deps.ring(at);
     return true;
   };
 
@@ -202,7 +206,6 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
 
   return {
     element: list.element,
-    marker: marker.element,
     rows: () => rows,
     refresh() {
       rows = deps.problems.rows();
@@ -230,6 +233,5 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
       markAt({ row: first, finding: 0 });
       list.focusCurrent();
     },
-    dispose: marker.dispose,
   };
 }

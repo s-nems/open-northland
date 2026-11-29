@@ -4,6 +4,7 @@ import type { OutlineCentre, OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
 import type { ToolMouse } from '../../shell/mouse-line.js';
+import type { ShowPlace } from '../../shell/show-on-map.js';
 import type { HexNames } from '../../view/hex-names.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
 import type { StartWorld } from '../players/start-ground.js';
@@ -58,6 +59,8 @@ export interface ObjectsMap {
   >;
   /** Centre the view on node `(hx, hy)`. */
   centreOn(hx: number, hy: number): void;
+  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
+  readonly showPlace: ShowPlace;
   /** The interface scale of the editor's plane, which a dialog takes. */
   scale(): number;
   /** An owner's colour on the map. */

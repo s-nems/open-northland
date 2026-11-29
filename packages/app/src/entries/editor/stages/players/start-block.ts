@@ -10,13 +10,13 @@ import {
   setKit,
   startEdit,
 } from '@open-northland/editor/players';
-import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
+import { nodePlace, showOnMapButton } from '../../shell/show-on-map.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine, startCounts } from './start-asks.js';
@@ -100,12 +100,9 @@ export function createStartBlock(
     });
     const tools = element('span', 'editor-players__tools');
     if (start !== undefined) {
-      const show = button('editor-players__tool', GLYPH.center);
-      show.setAttribute(KEY_ATTRIBUTE, START_KEYS.show);
-      show.setAttribute('aria-label', own.show);
-      setTip(show, own.show);
       const { hx, hy } = start.headquarters;
-      show.addEventListener('click', () => ctx.centreOn(hx, hy));
+      const show = showOnMapButton(ctx.words.shell, () => ctx.showPlace(nodePlace(hx, hy)));
+      show.setAttribute(KEY_ATTRIBUTE, START_KEYS.show);
       tools.append(show);
     }
     tools.append(place);

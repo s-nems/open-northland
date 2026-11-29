@@ -18,6 +18,7 @@ export const help = {
     drag: 'Ziehen',
     click: 'Klick',
     catalogue: 'Klick im Katalog',
+    showIcon: 'Click the crosshair beside a place',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -28,6 +29,7 @@ export const help = {
     actualSize: 'Maßstab 100 %',
     fit: 'zeigt die ganze Auswahl, ohne Auswahl die ganze Karte',
     minimap: 'springt dorthin',
+    showPlace: 'moves the view there and marks the place for a moment',
     flat: 'flache Bodenansicht',
     grid: 'Raster ein, aus',
     use: 'benutzt das Werkzeug',

@@ -414,7 +414,6 @@ export const players = {
       '{count} link to it goes: a home, a workplace, a crew or a family.',
       '{count} links to it go: homes, workplaces, crews or families.',
     ),
-    show: 'Show the start on the map',
     copyTitle: 'Copy of the start',
   },
   plan: planWords,

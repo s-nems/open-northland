@@ -5,6 +5,7 @@ import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { createSlider } from '../../controls/slider.js';
+import { showOnMapButton } from '../../shell/show-on-map.js';
 import { walkStripWithArrows } from '../../shell/strip-keys.js';
 
 const DELETE_KEY = 'Delete';
@@ -38,6 +39,8 @@ export interface WeatherPanelEvents {
   /** „Natężenie” moved; `done` once the author let it go. */
   readonly density: (value: number, done: boolean) => void;
   readonly select: (index: number) => void;
+  /** „Pokaż na mapie” of area `index`, which leaves the selection as it is. */
+  readonly show: (index: number) => void;
   readonly remove: (index: number) => void;
   /** A row the keyboard held left the list: the keyboard goes where the stage says. */
   readonly leave: () => void;
@@ -56,6 +59,7 @@ export interface WeatherPanel {
  */
 export function createWeatherPanel(
   words: EditorMessages['terrain'],
+  shell: EditorMessages['shell'],
   events: WeatherPanelEvents,
 ): WeatherPanel {
   const own = words.weather;
@@ -119,7 +123,11 @@ export function createWeatherPanel(
         remove.setAttribute('aria-label', label);
         setTip(remove, label);
         remove.addEventListener('click', () => events.remove(index));
-        row.append(pick, remove);
+        row.append(
+          pick,
+          showOnMapButton(shell, () => events.show(index), text),
+          remove,
+        );
         return row;
       });
       if (rows.length === 0) {

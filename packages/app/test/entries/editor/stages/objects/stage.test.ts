@@ -11,6 +11,7 @@ import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../../editor/t
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import type { MapPlace } from '../../../../../src/entries/editor/shell/show-on-map.js';
 import {
   createObjectClipboard,
   type ObjectClipboard,
@@ -134,6 +135,7 @@ async function openedStage(
     opened: [] as string[],
     shoals: [] as (number | null)[],
     centred: [] as { hx: number; hy: number }[],
+    placesShown: [] as MapPlace[],
     sowing: [] as (number | null)[],
     sown: [] as number[],
     links: [] as (number | null)[],
@@ -253,6 +255,7 @@ async function openedStage(
         links: (view) => seen.links.push(view === null ? null : view.lines.length),
       },
       centreOn: (hx, hy) => seen.centred.push({ hx, hy }),
+      showPlace: (place) => seen.placesShown.push(place),
       scale: () => 1,
     },
     toast: (text) => seen.toasts.push(text),
@@ -1852,7 +1855,15 @@ describe('a building’s workers and a person’s home and work', () => {
     expect(seen.links.at(-1)).toBe(1);
     const row = props()?.querySelector('.editor-objects__link');
     expect(row?.textContent).toContain('carrier (nie ma w grze)');
-    row?.querySelector<HTMLButtonElement>('button')?.click();
+    // „Pokaż na mapie” beside the worker moves the view to him and makes no step.
+    const worker = model.main.script.units.find((unit) => unit.id === 'u1');
+    const step = history.nextUndo;
+    row?.querySelector<HTMLButtonElement>('.editor-show-on-map')?.click();
+    expect([seen.placesShown.at(-1), history.nextUndo]).toEqual([
+      { kind: 'node', hx: worker?.hx, hy: worker?.hy },
+      step,
+    ]);
+    row?.querySelector<HTMLButtonElement>('.editor-objects__link-remove')?.click();
     expect(model.main.script.units.find((unit) => unit.id === 'u1')).not.toHaveProperty('attachedTo');
     // The carrier on (4, 2) is player 1's: the game would not post him at player 0's headquarters.
     buttonNamed(props(), 'Przypisz…')?.click();

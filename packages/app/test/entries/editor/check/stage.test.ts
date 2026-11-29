@@ -19,7 +19,6 @@ const MAP_WIDTH = 10;
 /** Every cell lifted alike, so a centred place shows the lift. */
 const LIFT = 16;
 const LIFTED: ElevationField = { maxLift: LIFT, liftAt: () => LIFT, liftAtNode: () => LIFT };
-const VIEW = { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
 
 const cell = (at: number): ProblemSubject => ({ subMap: null, thing: { kind: 'cell', cell: at } });
 const seat = (at: number): ProblemSubject => ({ subMap: null, thing: { kind: 'seat', seat: at } });
@@ -115,7 +114,8 @@ async function shellAround(problems: TestProblems, opening: StageId, field?: HTM
     shown: null,
     cells: { width: MAP_WIDTH, height: MAP_WIDTH, liftAt: () => LIFT },
     elevation: LIFTED,
-    camera: { centreOn: (x, y) => (centre = { x, y }), uncoveredView: () => VIEW },
+    camera: { centreOn: (x, y) => (centre = { x, y }) },
+    ring: () => {},
     trail,
     toast: (text) => toasts.push(text),
     clearOfToast: (target) => cleared.push(target),
@@ -127,7 +127,7 @@ async function shellAround(problems: TestProblems, opening: StageId, field?: HTM
     },
     showProblems: () => check.refresh(),
   });
-  document.body.append(check.element, check.marker, trail.element, ...(field === undefined ? [] : [field]));
+  document.body.append(check.element, trail.element, ...(field === undefined ? [] : [field]));
   check.refresh();
   const buttonIn = (root: Element, name: string): HTMLButtonElement | undefined =>
     [...root.querySelectorAll('button')].find((node) => node.textContent === name);

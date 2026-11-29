@@ -29,6 +29,7 @@ import type { NodeRange } from '../../../../../src/entries/editor/layers/range.j
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import { LARGER_BARE_KEY, SMALLER_BARE_KEY } from '../../../../../src/entries/editor/shell/keys.js';
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
+import type { MapPlace } from '../../../../../src/entries/editor/shell/show-on-map.js';
 import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
 import {
   copiedEntry,
@@ -76,6 +77,7 @@ async function stage(tool: ToolId = 'ground') {
     pick: MapPick | null;
     revealed: NodeRange[];
     said: string[];
+    placesShown: MapPlace[];
     cells: CellOutlineView | null;
     region: RegionOverlayView | null;
     tool: string | null;
@@ -87,6 +89,7 @@ async function stage(tool: ToolId = 'ground') {
     pick: null,
     revealed: [],
     said: [],
+    placesShown: [],
     cells: null,
     region: null,
     tool: null,
@@ -108,6 +111,7 @@ async function stage(tool: ToolId = 'ground') {
     },
     map: {
       canvas,
+      showPlace: (place) => seen.placesShown.push(place),
       nodeAt: (x, y) => ({ col: x, row: y }),
       spaceGrabs: () => false,
       armed: () => seen.pick !== null,
@@ -574,7 +578,7 @@ describe('the Terrain stage', () => {
   });
 
   it('draws a weather area with a drag, changes the selected one and removes it, each a step', async () => {
-    const { view, model, history, key, atNode, stepName, terrain } = await stage();
+    const { view, model, history, key, atNode, stepName, terrain, seen } = await stage();
     key(TOOL_LETTERS.weather);
     const before = Array.from(terrain.lanes.elevation);
     atNode('pointerdown', 2, 2);
@@ -607,6 +611,10 @@ describe('the Terrain stage', () => {
     atNode('pointerdown', 12, 4);
     atNode('pointerup', 12, 4);
     const rows = [...view.element.querySelectorAll<HTMLElement>('.editor-weather__area')];
+    expect(rows.map((row) => row.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    // „Pokaż na mapie” of the second area frames it and leaves the first selected.
+    view.element.querySelectorAll<HTMLElement>('.editor-weather .editor-show-on-map')[1]?.click();
+    expect(seen.placesShown).toEqual([{ kind: 'nodes', box: { x0: 5, x1: 7, y0: 5, y1: 9 } }]);
     expect(rows.map((row) => row.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
     view.element.querySelector<HTMLElement>('.editor-weather [data-remove]')?.click();
     expect(model.main.script.start.weather).toHaveLength(1);

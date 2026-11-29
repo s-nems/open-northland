@@ -114,6 +114,8 @@ export type SheetObject =
       readonly explain: string;
       /** The map's file it plays, which its link opens in „Pliki”. */
       readonly file: AssetId | null;
+      /** The nodes of the page's map it shows or moves the view to. */
+      readonly nodes: readonly { readonly hx: number; readonly hy: number }[];
     };
 
 interface RowHead {
@@ -390,16 +392,25 @@ function chipOf(
   mark: ConvertedMark,
 ): Extract<SheetObject, { kind: 'chip' }> {
   const { marks } = deps.words.pages;
-  const chip = (label: string, file: AssetId | null = null) => ({
+  const chip = (
+    label: string,
+    file: AssetId | null = null,
+    nodes: readonly { readonly hx: number; readonly hy: number }[] = [],
+  ) => ({
     kind: 'chip' as const,
     mark: mark.kind,
     label,
     explain: marks.explain[mark.kind],
     file,
+    nodes,
   });
   switch (mark.kind) {
     case 'view': {
       // Each view by what it shows; one of a kind the book draws nothing for reads plainly.
+      const nodes = mark.icons.flatMap((icon) => {
+        const subject = userIconSubject(icon);
+        return subject?.kind === 'node' ? [{ hx: subject.hx, hy: subject.hy }] : [];
+      });
       const shown = mark.icons.map((icon) => {
         const subject = userIconSubject(icon);
         if (subject === null) return marks.view;
@@ -408,7 +419,7 @@ function chipOf(
           id: subject.id,
         });
       });
-      return chip(shown.join(marks.viewsJoiner));
+      return chip(shown.join(marks.viewsJoiner), null, nodes);
     }
     case 'voice': {
       const asset = page.voices?.[mark.language]?.[String(mark.clip)];
@@ -419,11 +430,11 @@ function chipOf(
     }
     case 'move': {
       const { target } = mark;
-      return chip(
-        target.kind === 'node'
-          ? formatMessage(marks.moveNode, { x: target.hx, y: target.hy })
-          : formatMessage(marks.moveGroup[target.group], { id: target.id }),
-      );
+      return target.kind === 'node'
+        ? chip(formatMessage(marks.moveNode, { x: target.hx, y: target.hy }), null, [
+            { hx: target.hx, hy: target.hy },
+          ])
+        : chip(formatMessage(marks.moveGroup[target.group], { id: target.id }));
     }
     case 'other':
       return chip(marks.other);

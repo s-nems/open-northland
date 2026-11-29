@@ -366,7 +366,6 @@ export const players = {
     copyAskReplace: '替换起点',
     copiedGiven: counted('{count} 位玩家得到了人口、建筑和储备。'),
     askLinks: counted('与它的 {count} 个关联会消失：住所、工作、乘员或家庭。'),
-    show: 'Show the start on the map',
     copyTitle: 'Copy of the start',
   },
   plan: planWords,

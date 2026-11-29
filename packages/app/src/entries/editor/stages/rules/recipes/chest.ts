@@ -10,7 +10,9 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createShowOnMap } from '../../../shell/show-on-map.js';
 import { noteLine } from '../listing.js';
+import { markPlace } from '../map-marks.js';
 import { humanSeat, type RecipeContext, seated, seatField } from './fields.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
@@ -115,7 +117,19 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
       cancelled: () => pick.focus({ preventScroll: true }),
     });
   });
-  const where = element('p', 'editor-note');
+  /** The area around the chest its rule watches. */
+  const watchedArea = (node: { readonly hx: number; readonly hy: number }): PlaceMark => ({
+    kind: 'area',
+    hx: node.hx,
+    hy: node.hy,
+    size: CHEST_WATCH_RANGE,
+    label: said.place,
+    lit: true,
+  });
+  const where = element('span', '');
+  const showChest = createShowOnMap(ctx.words.shell);
+  const whereLine = element('p', 'editor-note editor-recipe__where');
+  whereLine.append(where, showChest.element);
   const refused = element('p', 'editor-fieldnote');
   const seat = seatField(ctx, 'recipe.chest.player', said.player, player, (next) => {
     draft.player = next;
@@ -141,7 +155,7 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
   const root = element('div', 'editor-recipe__fields');
   root.append(
     pick,
-    where,
+    whereLine,
     refused,
     noteLine(said.opened),
     seat.element,
@@ -159,6 +173,10 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
       const stands = node !== null && chestAt(node.hx, node.hy);
       const words = stands && full(node.hx, node.hy) ? said.empties : stands ? said.stands : said.lays;
       write(where, node === null ? said.none : formatMessage(words, { x: node.hx, y: node.hy }));
+      // The area the chest's rule watches, as the map draws it.
+      showChest.set(
+        node === null ? null : () => ctx.map.showPlace(markPlace(watchedArea(node), ctx.picks.nodes)),
+      );
       const why = refusal();
       write(refused, why ?? '');
       setHidden(refused, why === null);
@@ -196,10 +214,7 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
     },
     places(): readonly PlaceMark[] {
       const { at: node } = draft;
-      if (node === null) return [];
-      return [
-        { kind: 'area', hx: node.hx, hy: node.hy, size: CHEST_WATCH_RANGE, label: said.place, lit: true },
-      ];
+      return node === null ? [] : [watchedArea(node)];
     },
     reset() {
       draft = blank();

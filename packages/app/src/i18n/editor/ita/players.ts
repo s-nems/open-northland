@@ -418,7 +418,6 @@ export const players = {
       'Sparisce {count} legame con esso: casa, lavoro, equipaggio o famiglia.',
       'Spariscono {count} legami con esso: case, lavori, equipaggi o famiglie.',
     ),
-    show: 'Show the start on the map',
     copyTitle: 'Copy of the start',
   },
   plan: planWords,

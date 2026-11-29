@@ -544,3 +544,8 @@
   background: #0003;
   color: var(--text-hi);
 }
+.on-hud .editor-fix__state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

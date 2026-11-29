@@ -12,10 +12,12 @@ import {
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText, readClock } from '../../../shell/clock.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { Note } from '../../../shell/note.js';
+import { createShowOnMap } from '../../../shell/show-on-map.js';
 
 /**
  * A control of an add-on form: it shows a value of the module, and writes the author's change as one
@@ -188,6 +190,9 @@ export interface PointOptions<Value> {
 export interface PointPick {
   readonly label: string;
   readonly run: (write: (point: ModuleNode) => void, back: () => void) => void;
+  /** „Pokaż na mapie” of the point, which a form the author cannot change offers too. */
+  readonly show: (point: ModuleNode) => void;
+  readonly shell: EditorMessages['shell'];
 }
 
 /** The tag of a value the form filled in that the author has not set yet, and its tooltip. */
@@ -247,12 +252,15 @@ export function pointControl<Value>(options: PointOptions<Value>): Control<Value
   pick.addEventListener('click', () => {
     if (!pick.disabled) options.pick.run(put, () => pick.focus({ preventScroll: true }));
   });
-  root.append(pick, mark);
+  const shown = createShowOnMap(options.pick.shell);
+  root.append(shown.element, pick, mark);
   const tip = formatMessage(options.tip, { x: options.last.x, y: options.last.y });
   return {
     element: root,
     show(value, enabled) {
-      held = options.read(value);
+      const point = options.read(value);
+      held = point;
+      shown.set(point === undefined ? null : () => options.pick.show(point), options.label);
       x.show(value, enabled);
       y.show(value, enabled);
       setTip(x.input, tip);

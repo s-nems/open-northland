@@ -22,6 +22,8 @@ export const shell = {
   listJoiner: ', ',
   sentenceJoint: ' ',
   armedCancel: 'Отмена',
+  showOnMap: 'Show on the map',
+  showOnMapNamed: 'Show on the map: {name}',
   position: 'Позиция: {x}, {y} (гексы)',
   positionOffMap: 'Позиция: за пределами карты',
   positionNone: 'Позиция: - (гексы)',

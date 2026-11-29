@@ -18,6 +18,7 @@ export const help = {
     drag: 'Перетаскивание',
     click: 'щелчок',
     catalogue: 'Щелчок в каталоге',
+    showIcon: 'Click the crosshair beside a place',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -28,6 +29,7 @@ export const help = {
     actualSize: 'масштаб 100%',
     fit: 'показывает всё выделение, а без него всю карту',
     minimap: 'переносит туда вид',
+    showPlace: 'moves the view there and marks the place for a moment',
     flat: 'плоский вид почвы',
     grid: 'сетка вкл., выкл.',
     use: 'применяет инструмент',

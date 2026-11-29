@@ -732,13 +732,16 @@ describe('the Players stage', () => {
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
       { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, tribe: 'viking', job: 'woman' },
     ];
-    const { model, history, armed, stage, revealed } = await openPlayersStage(
+    const { model, history, armed, stage, revealed, placesShown } = await openPlayersStage(
       { seats: [seatRow(0, 'blue')], units },
       'scenario',
     );
     click(control('seat.0.number') as Element);
     await drawn();
     expect(shown('start.place')).toBe('Przestaw');
+    // „Pokaż na mapie” beside the position only moves the view.
+    click(control('start.show') as Element);
+    expect([placesShown, history.nextUndo]).toEqual([[{ kind: 'node', hx: 40, hy: 40 }], null]);
     click(control('start.place') as Element);
     armed.current?.picked({ col: 60, row: 42 }, 0, PRESS);
     await drawn();

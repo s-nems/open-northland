@@ -52,6 +52,8 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly openSlot: (target: SlotTarget) => void;
   /** Open the briefing page a slot names, as its popover's first entry does. */
   readonly followSlot: (target: SlotTarget) => void;
+  /** What shows the place or group a slot stores on the map; null for anything else. */
+  readonly shower: (stored: unknown) => (() => void) | null;
 }
 
 export interface RuleEditor {
@@ -195,6 +197,10 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
         const target = targetOf(line, field, from, null, false, keys);
         if (target !== undefined) deps.followSlot(target);
       },
+    },
+    showOnMap: {
+      words: words.shell,
+      at: (line: LineView, field: string) => deps.shower(line.stored(field)),
     },
   };
   const addButton = (list: LineList, text: string): HTMLButtonElement => {

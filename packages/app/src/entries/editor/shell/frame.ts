@@ -33,6 +33,9 @@ export interface ShellFrame {
    *  rule list stepping aside in a narrow frame; disarmed, the panel goes back to its width, or stays as
    *  the pick left it with `keepPanel`. */
   setArmed(armed: boolean, keepPanel?: boolean): void;
+  /** The map shows a place now: a stretched panel gives it back, as arming does, and the camera hears of
+   *  the view's new edges at once. */
+  giveMap(): void;
   /** Whether the author drags the panel's edge now. */
   dragging(): boolean;
   dispose(): void;
@@ -118,7 +121,7 @@ export function createShellFrame(
   applyWidth();
 
   // The view's box moves with the panel, the window and the interface scale alike.
-  const observer = new ResizeObserver(() => {
+  const reportView = (): void => {
     applyWidth();
     const at = view.getBoundingClientRect();
     if (at.width === 0 || at.height === 0) return;
@@ -131,7 +134,8 @@ export function createShellFrame(
       bottom: canvasAt.bottom - at.bottom,
       left: at.left - canvasAt.left,
     });
-  });
+  };
+  const observer = new ResizeObserver(reportView);
   observer.observe(view);
   observer.observe(frame);
 
@@ -191,6 +195,11 @@ export function createShellFrame(
         }
       }
       applyWidth();
+    },
+    giveMap() {
+      if (!stretched) return;
+      setStretched(false);
+      reportView();
     },
     dragging: () => dragging,
     dispose() {

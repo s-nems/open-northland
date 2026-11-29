@@ -110,6 +110,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
     const intro = noteCard(own.intro.title, own.intro.text);
     const form = createPlaceForm({
       words: words.rules,
+      shell: words.shell,
       reading,
       index,
       script,

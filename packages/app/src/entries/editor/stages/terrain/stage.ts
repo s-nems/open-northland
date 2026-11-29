@@ -36,6 +36,7 @@ import { focusBack, type MapPick } from '../../shell/armed.js';
 import { brushStepOf, LARGER_KEY, letterOf, SMALLER_KEY } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
+import type { ShowPlace } from '../../shell/show-on-map.js';
 import { walkStripWithArrows } from '../../shell/strip-keys.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
@@ -107,6 +108,8 @@ export interface TerrainMap {
   materialAt(node: Tile): string | null;
   /** Bring the nodes of `box` into view when none of them shows. */
   reveal(box: NodeRange): void;
+  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
+  readonly showPlace: ShowPlace;
   /** The cell whose ground is drawn under a client point, or null off the map or over the interface. */
   cellAt(clientX: number, clientY: number): Cell | null;
   /** Outline the cells „Popraw pole” works on; null outlines none. */
@@ -370,6 +373,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   const weather = createWeatherTool({
     words,
+    shell: deps.words.shell,
     model,
     scope,
     history,
@@ -379,6 +383,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       spaceGrabs: () => map.spaceGrabs(),
       zoom: () => map.zoom(),
       reveal: (box) => map.reveal(box),
+      showPlace: map.showPlace,
       show: (view) => map.weather(view),
     },
     draws: () => open && options.tool === 'weather' && !map.armed() && !deps.busy(),
@@ -399,6 +404,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       cellAt: (x, y) => map.cellAt(x, y),
       active: () => open && options.tool === 'fix' && !map.armed() && !deps.busy(),
       outline: (view) => map.cells(view),
+      showPlace: map.showPlace,
     },
     say: (text) => say(text),
     quiet,

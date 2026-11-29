@@ -180,6 +180,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     pick: (id, list) => openRulePicker(id, list, ''),
     openSlot: (target) => slots.open(target),
     followSlot: (target) => slots.follow(target),
+    shower: (stored) => deps.marks.shower(stored),
     outOfPlay: deps.outOfPlay,
     openText: deps.openText,
     openThing: deps.openThing,

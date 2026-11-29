@@ -13,6 +13,7 @@ import type { WeatherKind } from '@open-northland/render/data';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { joinedRange, NODE_STEP_X, type NodeRange } from '../../layers/range.js';
+import type { ShowPlace } from '../../shell/show-on-map.js';
 import { createWeatherInput } from './weather-input.js';
 import type { NodeRect, WeatherOutlineView } from './weather-outline.js';
 import { createWeatherPanel, weatherAreaLabel } from './weather-panel.js';
@@ -30,12 +31,15 @@ export interface WeatherMap {
   zoom(): number;
   /** Bring the nodes of `box` into view when none of them shows. */
   reveal(box: NodeRange): void;
+  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
+  readonly showPlace: ShowPlace;
   /** Draw the map's areas and a drag's frame; null draws none. */
   show(view: WeatherOutlineView | null): void;
 }
 
 export interface WeatherToolDeps {
   readonly words: EditorMessages['terrain'];
+  readonly shell: EditorMessages['shell'];
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
@@ -107,7 +111,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
   };
 
   // The controls edit the selected area, and with none the next one.
-  const panel = createWeatherPanel(deps.words, {
+  const panel = createWeatherPanel(deps.words, deps.shell, {
     kind(kind) {
       if (selectedArea() === undefined) next = { ...next, kind };
       else changeSelected({ weather: kind });
@@ -119,6 +123,10 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
       if (selectedArea() === undefined || done) draw();
     },
     select: (index) => select(index, true),
+    show(index) {
+      const area = areas()[index];
+      if (area !== undefined) map.showPlace({ kind: 'nodes', box: rangeOf(rectOf(area)) });
+    },
     remove(index) {
       commit((script) => withoutWeatherArea(script, index), 'weatherRemoved');
     },

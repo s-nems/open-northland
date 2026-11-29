@@ -9,12 +9,13 @@ import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { playersScript } from '../../../editor/test/fixtures/players.js';
 import type { StartGhost } from '../../src/entries/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../src/entries/editor/shell/armed.js';
+import type { MapPlace } from '../../src/entries/editor/shell/show-on-map.js';
 import type { ToastAction } from '../../src/entries/editor/shell/toast.js';
 import type { PlayerChoices } from '../../src/entries/editor/stages/players/choices.js';
 import type { PlayersMap } from '../../src/entries/editor/stages/players/context.js';
 import { createPlayersStage, type PlayersStage } from '../../src/entries/editor/stages/players/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
-import { fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.js';
+import { type FakeMap, fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.js';
 
 // The Gracze stage over a fixture map in jsdom: its words, model and history, and what it asked of the
 // map and the toasts.
@@ -116,6 +117,9 @@ export interface Opened {
   /** The nodes the stage brought into view, and those it centred the map on. */
   readonly revealed: { readonly hx: number; readonly hy: number }[];
   readonly centred: { readonly hx: number; readonly hy: number }[];
+  /** Every place „Pokaż na mapie” moved the view to, in order, and the map of the computer plan. */
+  readonly placesShown: MapPlace[];
+  readonly planMap: FakeMap;
   /** The trails the stage left, each with its way back. */
   readonly trails: { readonly label: string; readonly back: { readonly label: string; run(): void } }[];
 }
@@ -145,6 +149,8 @@ export async function openPlayersStage(
   const ghosts: (StartGhost | null)[] = [];
   const revealed: { hx: number; hy: number }[] = [];
   const centred: { hx: number; hy: number }[] = [];
+  const placesShown: MapPlace[] = [];
+  const planMap = fakeMap();
   const trails: Opened['trails'][number][] = [];
   const onMap: PlayersMap = {
     arm(pick) {
@@ -184,6 +190,7 @@ export async function openPlayersStage(
     openEnding: () => {},
     openRule: () => {},
     centreOn: (hx, hy) => centred.push({ hx, hy }),
+    showPlace: (place) => placesShown.push(place),
     reveal: (hx, hy) => revealed.push({ hx, hy }),
     undo: () => history.undo(),
     map: onMap,
@@ -191,7 +198,7 @@ export async function openPlayersStage(
     goodIcons: () => {},
     ruleContent: STORED_NAMES,
     ruleChoices: NO_CHOICES,
-    planMap: fakeMap(),
+    planMap,
     objectMeasure: options.objectMeasure ?? (() => undefined),
     frame: () => document.body,
     trail: (label, back) => trails.push({ label, back }),
@@ -209,6 +216,8 @@ export async function openPlayersStage(
     ghosts,
     revealed,
     centred,
+    placesShown,
+    planMap,
     trails,
   };
 }
