@@ -13,12 +13,10 @@
     .editor-texts__empty,
     .editor-texts__hint,
     .editor-texts__enough,
-    .editor-texts__fold,
     .editor-texts__cellbox,
     .editor-texts__actions .on-button,
     .editor-texts__link,
     .editor-texts__place,
-    .editor-texts__moreheading,
     .editor-texts__pair,
     .editor-texts__pairfield,
     .editor-texts__stale,
@@ -166,6 +164,15 @@
 .on-hud .editor-texts__form {
   max-width: 900px;
 }
+/* A panel too narrow for the card beside the form stands the card under it. */
+.on-hud .editor-texts__panel:has(> .editor-texts__map) {
+  container-type: inline-size;
+}
+@container (width < 760px) {
+  .on-hud .editor-texts__map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .on-hud .editor-texts__kind {
   width: 260px;
   margin: 0 0 6px;
@@ -260,16 +267,17 @@
   color: #c9c2ae;
   font-style: italic;
 }
+/* Author and music side by side, one row under the picture. */
+.on-hud .editor-texts__more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 420px));
+  align-items: start;
+  gap: 0 12px;
+}
 .on-hud .editor-texts__form .editor-texts__enough {
   margin: 14px 0 4px;
   color: #cfe0b8;
   font-weight: 700;
-}
-.on-hud .editor-texts__fold summary {
-  min-height: var(--editor-min-target);
-  padding: 6px 0;
-  color: var(--bronze-hi);
-  cursor: pointer;
 }
 .on-hud .editor-texts__card {
   display: grid;

@@ -626,10 +626,4 @@ describe('the „Mapa” tab', () => {
     click(buttonNamed('Zmień na: Potyczka'));
     expect(stage.openPopover()).toBeUndefined();
   });
-
-  it('folds author and music away on a skirmish', async () => {
-    await open('skirmish');
-    click(tabNamed('Mapa'));
-    expect(field('na przykład').closest('details')).not.toBeNull();
-  });
 });

@@ -80,8 +80,9 @@ export interface MapTabSounds {
  * with the kind's sentence from „Nowa mapa”; the map's name and description with their
  * translations, its picture, author and music, and beside them the card „Tak zobaczy ją gracz”. A
  * field commits when it is left; a field that holds the keyboard keeps what the author typed while the
- * rest follows the map. A skirmish shows only name, description and picture and folds the rest. The
- * chosen music piece plays from its button, and stops once another piece is chosen.
+ * rest follows the map. Author and music share one row under the picture; a skirmish says above them
+ * that it needs nothing more. The chosen music piece plays from its button, and stops once another
+ * piece is chosen.
  */
 export function createMapTab(
   words: EditorMessages['texts'],
@@ -209,12 +210,6 @@ export function createMapTab(
   more.append(authorField, musicField);
   const enough = note(map.enough);
   enough.classList.add('editor-texts__enough');
-  const fold = element('details', 'editor-texts__fold');
-  const foldTitle = element('summary', '');
-  write(foldTitle, map.authorMusic);
-  fold.append(foldTitle);
-  const moreHeading = heading(map.authorMusic);
-  moreHeading.classList.add('editor-texts__moreheading');
 
   form.append(
     heading(map.kind),
@@ -228,8 +223,8 @@ export function createMapTab(
     pictureSlot,
     note(map.pictureNote),
     enough,
-    fold,
-    moreHeading,
+    heading(map.authorMusic),
+    more,
   );
 
   const card = element('div', 'editor-texts__card');
@@ -287,13 +282,7 @@ export function createMapTab(
               silent: map.musicNoSegment,
             },
       );
-      // A skirmish needs nothing more than name, description and picture: the rest folds away.
-      const skirmish = view.kind === 'skirmish';
-      setHidden(enough, !skirmish);
-      setHidden(fold, !skirmish);
-      setHidden(moreHeading, skirmish);
-      if (skirmish && more.parentElement !== fold) fold.append(more);
-      else if (!skirmish && more.parentElement !== form) moreHeading.after(more);
+      setHidden(enough, view.kind !== 'skirmish');
       write(cardLine, shownMapText(view.card.line));
       const { picture } = view.card;
       setHidden(cardPicture, picture === null);
