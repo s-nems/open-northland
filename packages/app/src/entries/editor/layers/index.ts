@@ -152,6 +152,8 @@ export interface ViewLayers {
   set(layer: ViewLayerId, on: boolean): void;
   /** Whether „Okolice startów” numbers the starts: not where the Gracze stage marks them itself. */
   numberStarts(on: boolean): void;
+  /** How far „Okolice startów” reaches round a start, in hexes. */
+  startsReach(hexes: number): void;
   /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
@@ -305,6 +307,11 @@ export function createViewLayers({
       return heights.range;
     },
     numberStarts: (on) => surroundings.numbered(on),
+    startsReach(hexes) {
+      if (!surroundings.reach(hexes)) return;
+      drawn.delete('starts');
+      if (last !== null) redraw(last.view, last.scale);
+    },
     set(layer, next) {
       if (next) on.add(layer);
       else on.delete(layer);

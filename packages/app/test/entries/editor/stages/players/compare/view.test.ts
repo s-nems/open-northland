@@ -2,7 +2,7 @@
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
-import type { ObjectMeasure } from '@open-northland/editor/players';
+import { type ObjectMeasure, START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import { openGround, uniformGround } from '../../../../../../../editor/test/support/ground.js';
@@ -125,8 +125,8 @@ describe('„Porównanie startów”', () => {
     expect(cell(1, PEOPLE)?.textContent).toBe('1');
   });
 
-  it('measures the neighbourhood within the radius the author steps to, and says it above the table', async () => {
-    const { model } = await openPlayersStage(FIELDS, 'skirmish', {
+  it('measures the neighbourhood within the radius the author steps to, says it above the table and draws it on the map until it closes', async () => {
+    const { model, reaches } = await openPlayersStage(FIELDS, 'skirmish', {
       terrain: MEADOW,
       objectMeasure: deposits,
     });
@@ -138,6 +138,9 @@ describe('„Porównanie startów”', () => {
     click(control('compare.radius.more') as Element);
     expect(document.querySelector('.editor-compare__head .editor-note')?.textContent).toContain('35 hexach');
     expect(cell(0, DEPOSITS)?.textContent).toBe('20Glina 20');
+    expect(reaches.at(-1)).toBe(35);
+    click(control('compare.back') as Element);
+    expect(reaches.at(-1)).toBe(START_SURROUNDINGS_HEXES);
   });
 
   it('compares each good of the deposits apart: a start without iron round it reads so, its sum unmarked', async () => {

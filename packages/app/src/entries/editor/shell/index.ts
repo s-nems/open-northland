@@ -9,6 +9,7 @@ import {
   STAGES,
   type StageId,
 } from '@open-northland/editor/model';
+import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
 import type {
@@ -860,6 +861,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const at = marks.worldOf(hx, hy);
       camera.centreOn(at.x, at.y);
     },
+    startsReach: (hexes) => layers.startsReach(hexes),
     showPlace,
     reveal: (hx, hy) => revealNode(hx, hy),
     undo: () => travel('undo'),
@@ -1296,6 +1298,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let groundBeforePlayers: ViewLayerId | undefined;
   const enterPlayers = (entering: boolean): void => {
     layers.numberStarts(!entering);
+    if (!entering) layers.startsReach(START_SURROUNDINGS_HEXES);
     viewBar.setStageRows(entering ? START_RINGS : []);
     if (entering) {
       const washes = [STARTS_LAYER, GROUND_WASH_PARTNER[STARTS_LAYER]];

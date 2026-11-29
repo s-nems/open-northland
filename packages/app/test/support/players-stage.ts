@@ -117,6 +117,8 @@ export interface Opened {
   /** The nodes the stage brought into view, and those it centred the map on. */
   readonly revealed: { readonly hx: number; readonly hy: number }[];
   readonly centred: { readonly hx: number; readonly hy: number }[];
+  /** Every reach, in hexes, the stage gave the map's start surroundings, in order. */
+  readonly reaches: number[];
   /** Every place „Pokaż na mapie” moved the view to, in order, and the map of the computer plan. */
   readonly placesShown: MapPlace[];
   readonly planMap: FakeMap;
@@ -149,6 +151,7 @@ export async function openPlayersStage(
   const ghosts: (StartGhost | null)[] = [];
   const revealed: { hx: number; hy: number }[] = [];
   const centred: { hx: number; hy: number }[] = [];
+  const reaches: number[] = [];
   const placesShown: MapPlace[] = [];
   const planMap = fakeMap();
   const trails: Opened['trails'][number][] = [];
@@ -190,6 +193,7 @@ export async function openPlayersStage(
     openEnding: () => {},
     openRule: () => {},
     centreOn: (hx, hy) => centred.push({ hx, hy }),
+    startsReach: (hexes) => reaches.push(hexes),
     showPlace: (place) => placesShown.push(place),
     reveal: (hx, hy) => revealed.push({ hx, hy }),
     undo: () => history.undo(),
@@ -216,6 +220,7 @@ export async function openPlayersStage(
     ghosts,
     revealed,
     centred,
+    reaches,
     placesShown,
     planMap,
     trails,

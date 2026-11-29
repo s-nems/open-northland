@@ -6,6 +6,7 @@ import {
   commitSeatDeletion,
   KITS,
   type ObjectMeasure,
+  START_SURROUNDINGS_HEXES,
 } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
@@ -81,6 +82,8 @@ export interface PlayersStageDeps {
   readonly openUnfilled: () => void;
   /** Centre the map on node `(hx, hy)`. */
   readonly centreOn: (hx: number, hy: number) => void;
+  /** How far the map's start surroundings reach, in hexes: the comparison shows its radius on them. */
+  readonly startsReach: (hexes: number) => void;
   /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
   readonly showPlace: ShowPlace;
   /** Bring node `(hx, hy)` into the view unless it shows already. */
@@ -324,6 +327,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     ctx,
     comparison,
     selected: selectedSeat,
+    reach: deps.startsReach,
     select(seat, at) {
       selected = seat;
       showStarts(read());
@@ -352,6 +356,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     if (!comparing) return;
     comparison.release();
     comparing = false;
+    deps.startsReach(START_SURROUNDINGS_HEXES);
   }
 
   function openCompare(): void {

@@ -30,7 +30,7 @@ const BADGE_RADIUS_PX = 10;
 const HALF = 0.5;
 
 /**
- * „Okolice startów”: the ground {@link START_SURROUNDINGS_HEXES} round each start
+ * „Okolice startów”: the ground round each start, {@link START_SURROUNDINGS_HEXES} hexes unless told,
  * washed in its player's colour under the sprites, with a dashed line along its edge and the player's
  * number inside it over them. A closed player's start is not in the world, so it has none.
  */
@@ -41,6 +41,9 @@ export interface SurroundingsLayer {
   readonly marks: Container;
   /** Draw the starts whose ground reaches `within`, their lines only there, sized for zoom `scale`. */
   draw(starts: readonly WorldStart[], scale: number, within: WorldBox): void;
+  /** How far round a start its ground reaches, in hexes: the comparison of the starts widens or narrows
+   *  it; the next draw shows it. False when it reached that far already. */
+  reach(hexes: number): boolean;
   /** Whether the players' numbers show: the Gracze stage draws its own marks on them. */
   numbered(on: boolean): void;
   dispose(): void;
@@ -61,6 +64,7 @@ export function createSurroundingsLayer(world: NodeWorld, map: WorldBox): Surrou
   const badges = new Container();
   marks.addChild(lines, badges);
   const pool: Badge[] = [];
+  let reachHexes: number = START_SURROUNDINGS_HEXES;
 
   const badgeAt = (at: number): Badge => {
     const kept = pool[at];
@@ -85,7 +89,7 @@ export function createSurroundingsLayer(world: NodeWorld, map: WorldBox): Surrou
       lines.clear();
       let used = 0;
       for (const start of starts) {
-        const ring = hexagonCorners(world, start.hx, start.hy, START_SURROUNDINGS_HEXES);
+        const ring = hexagonCorners(world, start.hx, start.hy, reachHexes);
         const xs = ring.filter((_, index) => index % 2 === 0);
         const ys = ring.filter((_, index) => index % 2 === 1);
         const top = Math.min(...ys);
@@ -123,6 +127,11 @@ export function createSurroundingsLayer(world: NodeWorld, map: WorldBox): Surrou
         const spare = pool[at];
         if (spare !== undefined) spare.box.visible = false;
       }
+    },
+    reach(hexes) {
+      if (hexes === reachHexes) return false;
+      reachHexes = hexes;
+      return true;
     },
     numbered(on) {
       badges.visible = on;

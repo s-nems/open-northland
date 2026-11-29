@@ -78,6 +78,8 @@ export interface CompareViewDeps {
   readonly comparison: StartComparison;
   /** The player the roster holds selected, whose row is marked. */
   readonly selected: () => Seat | null;
+  /** The radius the comparison measures within, for the map to draw round each start. */
+  readonly reach: (hexes: number) => void;
   /** Select `seat` and show its start, on node `at`, on the map. */
   readonly select: (seat: Seat, at: StartNode) => void;
   /** „Postaw start” of a seat without one. */
@@ -310,6 +312,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     const kept = focusedKey(root);
     const view = ctx.read();
     drawRadius();
+    deps.reach(radius);
     const rows = deps.comparison.rows(ctx.map.world(), radius);
     const persons = new Set(
       view.script.seats
