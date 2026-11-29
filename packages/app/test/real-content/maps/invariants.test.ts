@@ -55,20 +55,19 @@ const CROSSINGS = [
  *  abutment's own build margin, shallow enough to stay on the near shore. */
 const BANK_SEARCH_ROWS = 16;
 
-let parsed: ReadonlyMap<string, TerrainMapFile> | null = null;
-
-/** Load every map once for the whole file. */
-function parsedMaps(): ReadonlyMap<string, TerrainMapFile> {
-  parsed ??= new Map(mapIds().map((id) => [id, servedTerrain(id)]));
-  return parsed;
+/** Every map, read as it is walked: the decoded corpus does not fit a test worker's heap at once. */
+function* parsedMaps(): Generator<readonly [string, TerrainMapFile]> {
+  for (const id of mapIds()) yield [id, servedTerrain(id)];
 }
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', () => {
   it(
     'ships at least one decoded map and every one passes the loader',
     () => {
-      // parsedMaps() throws on the first refused document, naming it via the Map construction.
-      expect(parsedMaps().size).toBeGreaterThan(0);
+      // parsedMaps() throws on the first refused document.
+      let read = 0;
+      for (const _ of parsedMaps()) read++;
+      expect(read).toBeGreaterThan(0);
     },
     MAP_PARSE_TIMEOUT_MS,
   );
@@ -160,7 +159,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       expect(chestRecords.map((g) => g.editName).sort()).toEqual(['chest magical', 'chest wooden']);
       let chests = 0;
       const unknown = new Set<number>();
-      for (const map of parsedMaps().values()) {
+      for (const [, map] of parsedMaps()) {
         for (const chest of mapChestSpawns(map.objects, ir)) {
           chests++;
           if (!systems.CHEST_CONTENTS.has(chest.contents)) unknown.add(chest.contents);
@@ -182,7 +181,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
   it(
     'carries a decoded fish table through terrain assembly into persistent sim entities',
     async () => {
-      const authored = [...parsedMaps().values()].find((map) => map.fishSwarms.length > 0);
+      let authored: TerrainMapFile | undefined;
+      for (const [, map] of parsedMaps()) {
+        if (map.fishSwarms.length === 0) continue;
+        authored = map;
+        break;
+      }
       if (authored === undefined) throw new Error('no decoded map carries a fish table');
       const { merge } = await loadContentUnderTest();
       const sim = newWorldSim(
@@ -252,8 +256,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       async () => {
         const { merge } = await loadContentUnderTest();
         const ir = rawIrUnderTest() as ContentIr;
-        const map = parsedMaps().get(crossing.map);
-        if (map === undefined) throw new Error(`no decoded ${crossing.map}`);
+        if (!mapIds().includes(crossing.map)) throw new Error(`no decoded ${crossing.map}`);
+        const map = servedTerrain(crossing.map);
         const { objects } = map;
         const typeIndex = objects.types.indexOf(crossing.object);
         expect(typeIndex, `${crossing.map} no longer places '${crossing.object}'`).toBeGreaterThanOrEqual(0);
