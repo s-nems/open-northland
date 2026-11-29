@@ -1,11 +1,13 @@
 import {
   type Family,
   MAX_LONG_LIST_ENTRIES,
+  ofNoPeople,
   type ScriptDocument,
   type UnitId,
 } from '@open-northland/data/map-format';
 
 type Unit = ScriptDocument['units'][number];
+type Person = Extract<Unit, { readonly kind: 'person' }>;
 
 /** What a person of a trade is to a family: a woman or a man, grown or a baby or a child, and whether
  *  he is a soldier, a hero or a scout, who never weds. */
@@ -22,12 +24,20 @@ export interface FamilyRules {
   person(job: string): FamilyRole | undefined;
 }
 
+/** Original behavior: a man of no people stands as an idle grown man, who weds as any civilian does. */
+const IDLE_MAN: FamilyRole = { female: false, grown: true, fighter: false };
+
+/** What `person` is to a family; undefined for one of a trade the content lacks. */
+export function familyRole(person: Person, rules: FamilyRules): FamilyRole | undefined {
+  return ofNoPeople(person.tribe, person.job) ? IDLE_MAN : rules.person(person.job);
+}
+
 /**
  * Why the game leaves a family line out, or why the editor refuses to write one: a unit it names is no
  * person or one of an unknown trade, the pair is one person, the wife is no woman or the husband no man,
  * a spouse is a baby or a child, or a soldier, a hero or a scout, a spouse is wed already; the child is
- * grown or has a mother already, the mother has no husband or the couple has a child already; or the map
- * holds as many family lines as the format takes.
+ * grown or has a mother already, the mother is no woman or has a child already, a man given a child has no
+ * wife; or the map holds as many family lines as the format takes.
  */
 export type FamilyRefusal =
   | 'notPerson'
@@ -40,8 +50,8 @@ export type FamilyRefusal =
   | 'married'
   | 'grown'
   | 'hasMother'
-  | 'unmarried'
   | 'hasChild'
+  | 'noWife'
   | 'full';
 
 /** A family line the game leaves out: its place in the list, the line and why. */
@@ -55,9 +65,9 @@ export interface IgnoredLine {
 export interface FamilyIndex {
   /** Whom person `id` is wed to; null for nobody. */
   spouse(id: UnitId): UnitId | null;
-  /** The child of the couple person `id` is wed in; null for none. */
+  /** The child of woman `id`, or of the wife of man `id`; null for none. */
   child(id: UnitId): UnitId | null;
-  /** The mother of child `id`; null for none. */
+  /** The mother of child `id`; null for none. Her husband is his father. */
   mother(id: UnitId): UnitId | null;
   /** The lines naming person `id` that the game leaves out, in the list's order. */
   ignored(id: UnitId): readonly IgnoredLine[];
@@ -68,16 +78,15 @@ export const lineUnits = (line: Family): readonly UnitId[] =>
   line.kind === 'marry' ? [line.woman, line.man] : [line.child, line.woman];
 
 /**
- * The family lines of `script` as the game binds them once every unit is placed, in the list's order: a
- * `marry` weds the grown woman it names to the grown man, neither a soldier, a hero nor a scout and
- * neither wed yet, whatever their owners and peoples; a `childOf` gives a baby or a child without a
- * mother to a wed woman whose couple has no child yet, and so to her husband too. A line repeating one
- * the game took changes nothing and is no ignored line. Original behavior: a couple raises one child at
- * a time. Approximation: an unwed mother only takes the child into her home, so the editor reads her
- * line as left out. Its cost is a pass over the units and the lines.
+ * The family lines of `script` as the game binds them once every unit is placed: a `marry`, in the list's
+ * order, weds the grown woman it names to the grown man, neither a soldier, a hero nor a scout and neither
+ * wed yet, whatever their owners and peoples; a `childOf` gives a baby or a child without a mother to a
+ * woman without a child, and her husband is his father whichever line comes first. A line repeating one
+ * the game took changes nothing and is no ignored line. Original behavior: a woman raises one child at a
+ * time. Its cost is a pass over the units and the lines.
  */
 export function familyIndex(script: ScriptDocument, rules: FamilyRules): FamilyIndex {
-  const people = new Map<UnitId, Extract<Unit, { kind: 'person' }>>();
+  const people = new Map<UnitId, Person>();
   for (const unit of script.units) if (unit.kind === 'person') people.set(unit.id, unit);
   const spouses = new Map<UnitId, UnitId>();
   const children = new Map<UnitId, UnitId>();
@@ -86,7 +95,7 @@ export function familyIndex(script: ScriptDocument, rules: FamilyRules): FamilyI
   const roleOf = (id: UnitId): FamilyRole | 'notPerson' | 'unknownJob' => {
     const person = people.get(id);
     if (person === undefined) return 'notPerson';
-    return rules.person(person.job) ?? 'unknownJob';
+    return familyRole(person, rules) ?? 'unknownJob';
   };
   const marryRefusal = (woman: UnitId, man: UnitId): FamilyRefusal | null => {
     if (woman === man) return 'self';
@@ -109,32 +118,31 @@ export function familyIndex(script: ScriptDocument, rules: FamilyRules): FamilyI
     if (young.grown) return 'grown';
     if (mothers.has(child)) return 'hasMother';
     if (!mother.female) return 'notWoman';
-    if (!spouses.has(woman)) return 'unmarried';
     return children.has(woman) ? 'hasChild' : null;
   };
-  for (const [at, line] of script.families.entries()) {
-    if (line.kind === 'marry') {
-      if (spouses.get(line.woman) === line.man) continue;
-      const refused = marryRefusal(line.woman, line.man);
-      if (refused === null) {
-        spouses.set(line.woman, line.man).set(line.man, line.woman);
-        continue;
-      }
-      for (const id of lineUnits(line)) ignored.set(id, [...(ignored.get(id) ?? []), { at, line, refused }]);
-      continue;
-    }
-    if (mothers.get(line.child) === line.woman) continue;
-    const refused = childRefusal(line.child, line.woman);
-    if (refused === null) {
-      mothers.set(line.child, line.woman);
-      children.set(line.woman, line.child);
-      continue;
-    }
+  const skip = (at: number, line: Family, refused: FamilyRefusal): void => {
     for (const id of lineUnits(line)) ignored.set(id, [...(ignored.get(id) ?? []), { at, line, refused }]);
+  };
+  // The marriages first: a child line reads no marriage, so where it stands among them changes nothing.
+  for (const [at, line] of script.families.entries()) {
+    if (line.kind !== 'marry' || spouses.get(line.woman) === line.man) continue;
+    const refused = marryRefusal(line.woman, line.man);
+    if (refused === null) spouses.set(line.woman, line.man).set(line.man, line.woman);
+    else skip(at, line, refused);
+  }
+  for (const [at, line] of script.families.entries()) {
+    if (line.kind !== 'childOf' || mothers.get(line.child) === line.woman) continue;
+    const refused = childRefusal(line.child, line.woman);
+    if (refused !== null) {
+      skip(at, line, refused);
+      continue;
+    }
+    mothers.set(line.child, line.woman);
+    children.set(line.woman, line.child);
   }
   return {
     spouse: (id) => spouses.get(id) ?? null,
-    // Only a wed woman holds a child, so a husband's is his wife's.
+    // Only a woman holds a child, so a husband's is his wife's.
     child: (id) => children.get(id) ?? children.get(spouses.get(id) ?? id) ?? null,
     mother: (id) => mothers.get(id) ?? null,
     ignored: (id) => ignored.get(id) ?? [],
@@ -174,8 +182,8 @@ export function unmarry(script: ScriptDocument, id: UnitId, rules: FamilyRules):
 
 /**
  * `script` with persons `a` and `b` wed, in place of the marriage `a` had, or why the game would not take
- * it. The line goes before the first that gives the woman a child, so the child is the couple's; else
- * last.
+ * it. Approximation: the simulation hands a woman's child to her husband only when their marriage comes
+ * first, so the line goes before the first that gives her a child; else last.
  */
 export function marry(script: ScriptDocument, a: UnitId, b: UnitId, rules: FamilyRules): FamilyChange {
   if (familyIndex(script, rules).spouse(a) === b) return { script };
@@ -183,7 +191,7 @@ export function marry(script: ScriptDocument, a: UnitId, b: UnitId, rules: Famil
   const index = familyIndex(base, rules);
   const roleOf = (id: UnitId): FamilyRole | undefined => {
     const unit = base.units.find((each) => each.id === id);
-    return unit?.kind === 'person' ? rules.person(unit.job) : undefined;
+    return unit?.kind === 'person' ? familyRole(unit, rules) : undefined;
   };
   const female = roleOf(a)?.female === true;
   const [woman, man] = female ? [a, b] : [b, a];
@@ -201,8 +209,8 @@ export function marry(script: ScriptDocument, a: UnitId, b: UnitId, rules: Famil
 }
 
 /**
- * `script` with `child` the child of `parent`'s couple: of the woman, or of the wife of a man, or why the
- * game would not take it. The line goes last, after the marriage it needs.
+ * `script` with `child` the child of woman `parent`, or of the wife of man `parent`, or why the game would
+ * not take it; a man without a wife has no child to give. The line goes last.
  */
 export function addChild(
   script: ScriptDocument,
@@ -212,9 +220,9 @@ export function addChild(
 ): FamilyChange {
   const index = familyIndex(script, rules);
   const unit = script.units.find((each) => each.id === parent);
-  const female = unit?.kind === 'person' && rules.person(unit.job)?.female === true;
+  const female = unit?.kind === 'person' && familyRole(unit, rules)?.female === true;
   const woman = female ? parent : index.spouse(parent);
-  if (woman === null) return { refused: 'unmarried' };
+  if (woman === null) return { refused: 'noWife' };
   const mother = index.mother(child);
   if (mother !== null && mother !== woman) return { refused: 'hasMother', by: mother };
   const held = index.child(woman);

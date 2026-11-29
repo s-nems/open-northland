@@ -6,6 +6,7 @@ import {
   type FamilyChange,
   type FamilyRefusal,
   familyIndex,
+  familyRole,
   type IgnoredLine,
   marry,
   type OwnedUnit,
@@ -63,12 +64,12 @@ function reasonOf(own: Words, refused: FamilyRefusal, kind: 'marry' | 'childOf')
 }
 
 /**
- * „Rodzina” of a placed person as the game binds the map's lines: a grown person's wife or husband and the
- * couple's child, a child's mother and father, each a link that selects that person, with the button
- * that shows him and × that takes the tie away; „Wybierz…” arms the map for a click on the person to tie,
- * and a pair the game would not take is refused in words beside its row. Lines of the map the game leaves
- * out are named with why, and „Usuń pominięte” takes them off. Original behavior: a soldier, a hero and a
- * scout never wed, and a couple raises one child at a time.
+ * „Rodzina” of a placed person as the game binds the map's lines: a grown person's wife or husband, a
+ * woman's child and her husband's through her, a child's mother and father, each a link that selects that
+ * person, with the button that shows him and × that takes the tie away; „Wybierz…” arms the map for a
+ * click on the person to tie, and a pair the game would not take is refused in words beside its row. Lines
+ * of the map the game leaves out are named with why, and „Usuń pominięte” takes them off. Original
+ * behavior: a soldier, a hero and a scout never wed, and a woman raises one child at a time.
  */
 export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
@@ -123,7 +124,7 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
     setTip(pick, own.pickTips[relation]);
     pick.setAttribute(KEY_ATTRIBUTE, KEYS[relation]);
     pick.addEventListener('click', () => {
-      const female = rules.person(person.job)?.female === true;
+      const female = familyRole(person, rules)?.female === true;
       const banner =
         relation === 'spouse' ? (female ? own.banners.husband : own.banners.wife) : own.banners[relation];
       deps.peopleLinks.pickPerson(
@@ -143,7 +144,7 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
     if (relation === 'spouse') apply(person, key, 'marry', marry(script, person.id, picked.id, rules));
     else if (relation === 'child')
       apply(person, key, 'childOf', addChild(script, person.id, picked.id, rules));
-    else if (rules.person(picked.job)?.female !== true)
+    else if (familyRole(picked, rules)?.female !== true)
       notes.tell(key, said('notWoman', 'childOf', undefined));
     else apply(person, key, 'childOf', addChild(script, picked.id, person.id, rules));
   }
@@ -193,33 +194,39 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
 
   return (unit) => {
     if (unit.kind !== 'person') return null;
-    const role = rules.person(unit.job);
+    const role = familyRole(unit, rules);
     const index = familyIndex(scope.script, rules);
     const ignored = ignoredRows(unit, index.ignored(unit.id));
-    // A soldier, a hero, a scout and a trade the game lacks have no family to show but lines it skips.
-    if (role === undefined || role.fighter)
-      return ignored.length === 0 ? null : { id: 'family', title: own.title, rows: ignored };
     const rows: HTMLElement[] = [];
-    if (role.grown) {
-      const spouse = index.spouse(unit.id);
+    const spouse = index.spouse(unit.id);
+    const child = index.child(unit.id);
+    const dropChild = (): ScriptDocument =>
+      child === null ? scope.script : removeChild(scope.script, child, rules);
+    // A soldier, a hero and a scout never wed; a woman of them may still raise a child.
+    if (role?.grown === true && !role.fighter)
       rows.push(
         relationRow(unit, 'spouse', role.female ? own.husband : own.wife, spouse, () =>
           unmarry(scope.script, unit.id, rules),
         ),
       );
-      const child = index.child(unit.id);
+    if (role?.grown === true && role.female)
+      rows.push(relationRow(unit, 'child', own.child, child, dropChild));
+    else if (role?.grown === true && !role.fighter)
       rows.push(
         relationRow(
           unit,
           'child',
           own.child,
           child,
-          () => (child === null ? scope.script : removeChild(scope.script, child, rules)),
+          dropChild,
           spouse !== null,
-          spouse === null ? own.childNeedsCouple : own.none,
+          spouse === null ? own.childNeedsWife : own.none,
         ),
       );
-    } else {
+    // A girl the map gives a child keeps it, as the game does; the editor offers her none.
+    else if (role?.female === true && child !== null)
+      rows.push(relationRow(unit, 'child', own.child, child, dropChild, false));
+    if (role?.grown === false) {
       const mother = index.mother(unit.id);
       rows.push(
         relationRow(unit, 'mother', own.mother, mother, () => removeChild(scope.script, unit.id, rules)),
@@ -231,6 +238,7 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
       line.classList.add('editor-inspector__line--fill');
       rows.push(inspectorRow(own.father, [line]));
     }
-    return { id: 'family', title: own.title, rows: [...rows, ...ignored] };
+    const all = [...rows, ...ignored];
+    return all.length === 0 ? null : { id: 'family', title: own.title, rows: all };
   };
 }

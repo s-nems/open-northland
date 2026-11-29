@@ -47,6 +47,7 @@ export {
   type FamilyRole,
   type FamilyRules,
   familyIndex,
+  familyRole,
   type IgnoredLine,
   ignoredLines,
   lineUnits,
