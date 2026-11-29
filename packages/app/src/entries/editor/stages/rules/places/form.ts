@@ -154,18 +154,25 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const x = numbers('hx', words.slots.fields.x);
   const y = numbers('hy', words.slots.fields.y);
   const size = numbers('size', own.sizes.area);
+  // While the place reaches the whole map, its size reads as „cała mapa”, not as a number to type.
+  const wholeValue = element('span', 'editor-place__whole-value');
+  write(wholeValue, own.wholeMapValue);
+  const wholeSize = field(own.sizes.area, wholeValue, null, createNote());
   const grid = element('div', 'editor-addon__grid editor-place__numbers');
-  grid.append(x.element, y.element, size.element);
+  grid.append(x.element, y.element, size.element, wholeSize.element);
   grid.addEventListener('focusout', (event) => {
     if (event.relatedTarget instanceof Node && grid.contains(event.relatedTarget)) return;
     deps.marks.preview(null);
     if (shown !== null) setHidden(offMap, onMap(shown, nodes));
   });
-  // „Cała mapa”: on, the place reaches the whole map from any centre on it; off, it takes a new place's
-  // size.
+  /** The size each place had before „Cała mapa” was switched on this session, which switching it off
+   *  gives back; a place that reached the whole map already takes a new place's size, short of the map. */
+  const before = new Map<Place['id'], number>();
   const whole = createSwitch(own.wholeMap, own.wholeMapTip, (on) => {
     if (shown === null || shown.kind === 'point') return;
-    writeSpot({ size: on ? wholeMapSize(shown.kind, nodes) : CLICKED_SIZE });
+    if (on) before.set(shown.id, placeSize(shown));
+    const reach = wholeMapSize(nodes);
+    writeSpot({ size: on ? reach : (before.get(shown.id) ?? Math.min(CLICKED_SIZE, reach - 1)) });
   });
   whole.element.setAttribute(KEY_ATTRIBUTE, 'place.whole');
   const wholeRow = element('label', 'editor-addon__switch editor-place__whole');
@@ -280,8 +287,11 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         size.control.input.setAttribute('aria-label', label);
         write(size.label, rangedLabel(form, label, bounds.size, false));
       }
-      setHidden(size.element, kind === 'point');
-      whole.update(coversMap(place, nodes), true);
+      const covers = coversMap(place, nodes);
+      setHidden(size.element, kind === 'point' || covers);
+      write(wholeSize.label, own.sizes[kind === 'point' ? 'area' : kind]);
+      setHidden(wholeSize.element, !covers);
+      whole.update(covers, true);
       setHidden(wholeRow, kind === 'point');
       setHidden(centreOnly, kind !== 'area' || placeSize(place) !== 0);
       uses.show(place.id, own.unused[kind]);
@@ -290,6 +300,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     focusChanged(was, place) {
       if (was === undefined || was.label !== place.label) head.focusName();
       else if (was.hx !== place.hx || was.hy !== place.hy) focusSpot('hx');
+      else if (coversMap(place, nodes) || coversMap(was, nodes)) whole.element.focus();
       else focusSpot('size');
     },
     focusRule: (rule) => uses.focusRule(rule),

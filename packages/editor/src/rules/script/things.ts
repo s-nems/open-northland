@@ -15,7 +15,6 @@ import {
   type Unit,
   type UnitId,
 } from '@open-northland/data/map-format';
-import { hexDistanceBetween } from '@open-northland/sim';
 import type { ModelPart } from '../../model/index.js';
 import { freeId } from '../../model/index.js';
 import type { ScriptThing } from './delete.js';
@@ -29,7 +28,10 @@ export type NewPlace = Unnamed<Place>;
 export type PlaceKind = Place['kind'];
 export type GroupKind = Group['kind'];
 
-const PLACE_PREFIX = { point: 'p', area: 'a', square: 'sq' } as const satisfies Record<PlaceKind, string>;
+export const PLACE_PREFIX = { point: 'p', area: 'a', square: 'sq' } as const satisfies Record<
+  PlaceKind,
+  string
+>;
 const PLACE_STEP = { point: 'newPoint', area: 'newArea', square: 'newSquare' } as const satisfies Record<
   PlaceKind,
   RuleStep
@@ -42,7 +44,7 @@ const MEMBER_KIND = {
   animals: 'animal',
 } as const satisfies Record<GroupKind, Unit['kind']>;
 /** Buildings and animals share the game's `objectId` numbers (MAP-FORMAT.md "Script document"). */
-const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
+export const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
   people: ['people'],
   vehicles: ['vehicles'],
   buildings: ['buildings', 'animals'],
@@ -120,7 +122,7 @@ function freeSlot(rows: readonly { readonly slot: number }[], slots: number): nu
 }
 
 /** The next free id of a place of `kind`, or null once its ids ran out. */
-function freePlaceId(script: ScriptDocument, kind: PlaceKind) {
+export function freePlaceId(script: ScriptDocument, kind: PlaceKind) {
   const taken = script.places.filter((each) => each.kind === kind).map((each) => each.id);
   return freeId(PLACE_PREFIX[kind], taken);
 }
@@ -137,7 +139,7 @@ export function groupRefusal(script: ScriptDocument): ThingRefusal | null {
   return freeGroupId(script) === null ? 'noFreeId' : null;
 }
 
-function freeGroupId(script: ScriptDocument) {
+export function freeGroupId(script: ScriptDocument) {
   return freeId(
     'g',
     script.groups.map((group) => group.id),
@@ -173,6 +175,17 @@ export function addGroup(
     script.groups.filter((group) => space.includes(group.kind)).map((group) => group.number),
     FIRST_GROUP_NUMBER,
   );
+  return addNumberedGroup(script, kind, number, label);
+}
+
+/** The script with a new empty group of `kind` under number `number`, named `label`, under the next free
+ *  id. */
+export function addNumberedGroup(
+  script: ScriptDocument,
+  kind: GroupKind,
+  number: number,
+  label: string | undefined,
+): NewThing<GroupId> {
   const id = freeGroupId(script);
   const row = (free: GroupId): Group => named({ id: free, kind, number }, label);
   const put = (groups: Group[]) => ({ ...script, groups });
@@ -199,6 +212,15 @@ export function hasFreeSlot(script: ScriptDocument, list: 'tributes' | 'signals'
 export function addTribute(script: ScriptDocument, label: string | undefined): NewThing<TributeId> {
   const slot = freeSlot(script.tributes, MISSION_TRIBUTE_SLOTS);
   if (slot === null) return { ...edit(script, script, 'newTribute'), id: null, refused: 'noFreeSlot' };
+  return addTributeAt(script, slot, label);
+}
+
+/** The script with a new tribute named `label` at slot `slot`, which no tribute takes yet. */
+export function addTributeAt(
+  script: ScriptDocument,
+  slot: number,
+  label: string | undefined,
+): NewThing<TributeId> {
   const id = freeId(
     'tr',
     script.tributes.map((tribute) => tribute.id),
@@ -212,6 +234,15 @@ export function addTribute(script: ScriptDocument, label: string | undefined): N
 export function addSignal(script: ScriptDocument, label: string | undefined): NewThing<SignalId> {
   const slot = freeSlot(script.signals, MAP_AI_CONDITION_SLOTS);
   if (slot === null) return { ...edit(script, script, 'newSignal'), id: null, refused: 'noFreeSlot' };
+  return addSignalAt(script, slot, label);
+}
+
+/** The script with a new signal named `label` at slot `slot`, which no signal takes yet. */
+export function addSignalAt(
+  script: ScriptDocument,
+  slot: number,
+  label: string | undefined,
+): NewThing<SignalId> {
   const id = freeId(
     'sg',
     script.signals.map((signal) => signal.id),
@@ -311,32 +342,18 @@ export interface Lattice {
   readonly height: number;
 }
 
-/** The size of an area or a square that reaches every node of `nodes` from wherever on it it lies. */
-export function wholeMapSize(kind: 'area' | 'square', nodes: Lattice): number {
-  const right = nodes.width - 1;
-  const bottom = nodes.height - 1;
-  if (kind === 'square') return Math.max(right, bottom);
-  return Math.max(hexDistanceBetween(0, 0, right, bottom), hexDistanceBetween(right, 0, 0, bottom));
+/**
+ * The size of an area or a square that reaches the whole map from anywhere on it, whatever reads it: the
+ * lattice's width and height in nodes together, the range past which the game reveals the whole map. A
+ * tint's disc and a computer plan's range reach less far than a rule's range of the same number.
+ */
+export function wholeMapSize(nodes: Lattice): number {
+  return nodes.width + nodes.height;
 }
 
-/** Whether area or square `place` reaches every node of `nodes` from where it lies; a point never. */
+/** Whether area or square `place` reaches the whole map ({@link wholeMapSize}); a point never. */
 export function coversMap(place: Place, nodes: Lattice): boolean {
-  const corners = [
-    [0, 0],
-    [nodes.width - 1, 0],
-    [0, nodes.height - 1],
-    [nodes.width - 1, nodes.height - 1],
-  ] as const;
-  switch (place.kind) {
-    case 'point':
-      return false;
-    case 'area':
-      return corners.every(([hx, hy]) => hexDistanceBetween(place.hx, place.hy, hx, hy) <= place.range);
-    case 'square':
-      return corners.every(
-        ([hx, hy]) => Math.abs(place.hx - hx) <= place.half && Math.abs(place.hy - hy) <= place.half,
-      );
-  }
+  return place.kind !== 'point' && placeSize(place) >= wholeMapSize(nodes);
 }
 
 /**

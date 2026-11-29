@@ -232,25 +232,30 @@ describe('the Miejsca tab', () => {
     const { model, history } = await openTab(wide);
     click(row('Wioska'));
     const whole = keyed('place.whole');
-    expect(whole.getAttribute('aria-checked')).toBe('true');
-    // Enter on the size and a move both leave the size as it was.
-    key(keyed('place.size'), { key: 'Enter' });
+    const sizeShown = () =>
+      !(keyed('place.size').closest<HTMLElement>('.editor-addon__field')?.hidden ?? true);
+    // A size past the map reads as the whole map, and a move leaves it as it was.
+    expect([whole.getAttribute('aria-checked'), sizeShown()]).toEqual(['true', false]);
+    expect(form().querySelector('.editor-place__whole-value')?.textContent).toBe('cała mapa');
     type(keyed('place.hx'), '3');
     expect(model.main.script.places[1]).toMatchObject({ hx: 3, range: 9001 });
+    // Off, a place that reached the map from the start takes a new place's size, short of the map.
     click(whole);
-    expect(model.main.script.places[1]).toMatchObject({ range: 10 });
+    expect(model.main.script.places[1]).toMatchObject({ range: 9 });
+    expect([whole.getAttribute('aria-checked'), sizeShown()]).toEqual(['false', true]);
     type(keyed('place.size'), '2');
-    expect(whole.getAttribute('aria-checked')).toBe('false');
     click(whole);
-    // The nodes of the fixture map lie within 7 hexes of any of them.
-    expect(model.main.script.places[1]).toMatchObject({ range: 7 });
+    // The fixture map's lattice is 6 by 4 nodes.
+    expect(model.main.script.places[1]).toMatchObject({ range: 10 });
     expect([history.nextUndo?.name.key, whole.getAttribute('aria-checked')]).toEqual([
       'rules.steps.areaRange',
       'true',
     ]);
+    click(whole);
+    expect(model.main.script.places[1]).toMatchObject({ range: 2 });
     type(keyed('place.size'), '0');
     expect(model.main.script.places[1]).toMatchObject({ range: 0 });
-    expect(form().textContent).toContain('Zasięg 0 to sam środkowy hex.');
+    expect(form().textContent).toContain('Zasięg 0 to w regule sam środkowy hex');
   });
 
   it('points a place out on the map again, a drag setting its size too, in one step', async () => {

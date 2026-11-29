@@ -196,6 +196,13 @@
 .on-hud .editor-thing__about {
   margin: 0;
 }
+.on-hud .editor-place__whole-value {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--editor-min-target);
+  color: var(--text-hi);
+  font-weight: 700;
+}
 .on-hud .editor-place__numbers {
   margin-top: 10px;
 }

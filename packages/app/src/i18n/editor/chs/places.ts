@@ -29,12 +29,14 @@ export const places = {
   },
   offMapWarning: '这个地点在地图之外，所以规则在其中找不到任何东西。请输入位置，或在地图上重新指定它。',
   sizes: { area: '范围', square: '半边长' },
-  sizeTip: 'From 0, the centre alone. A size past the edge of the map reaches all of it.',
+  sizeTip:
+    'From 0. A rule reaches the hexes no farther than the size; a computer plan’s condition and a tint reach a little less.',
   wholeMap: 'Whole map',
+  wholeMapValue: 'whole map',
   wholeMapTip:
-    'The place reaches every hex of the map wherever its centre lies. Switched off, it takes the size of a new place.',
+    'The place reaches every hex of the map wherever its centre lies. Switched off, it gets back the size it had.',
   centreOnly:
-    'A range of 0 holds the centre hex alone. Careful: "reveal area" reveals the whole map for such an area.',
+    'A range of 0 holds the centre hex alone in a rule, and nothing in a computer plan’s condition. Careful: "reveal area" reveals the whole map for such an area.',
   repick: '在地图上重新指定',
   repickBanners: {
     point: '在地图上指定点 {name} 的新位置',

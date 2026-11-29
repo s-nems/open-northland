@@ -462,7 +462,7 @@ type Place =
   | { readonly id: PointId; readonly kind: 'point'; readonly hx: number; readonly hy: number; readonly label?: string }
   | { readonly id: AreaId; readonly kind: 'area'; readonly hx: number; readonly hy: number; readonly range: number; readonly label?: string }
   | { readonly id: SquareId; readonly kind: 'square'; readonly hx: number; readonly hy: number; readonly half: number; readonly label?: string };
-// hx, hy: integers, inside the lattice or a warning; range, half: hexes 0..2147483647; 0 is the centre alone
+// hx, hy: integers, inside the lattice or a warning; range, half: hexes 0..2147483647; a rule reads 0 as the centre alone
 type Group = {
   readonly id: GroupId;
   readonly kind: 'people' | 'vehicles' | 'buildings' | 'animals';
