@@ -8,8 +8,8 @@ import type { Page } from 'playwright';
  * An author's whole way with a map of the game, in the editor's Polish words, which the browser's gate
  * run and the desktop shell's run take alike: the menu's „Edytor map”, „Kopia mapy z gry” of a small
  * map, a stroke of ground and a raised cell, the first save, the page loaded again and the map opened
- * from „Moje mapy”, „Zagraj” from Reguły into the lobby with the keyboard on its start, a running match
- * that shows the raised cell, keeps a reload and saves a game, the pause menu's way back to Reguły with
+ * from „Moje mapy”, „Zagraj” from Skrypty into the lobby with the keyboard on its start, a running match
+ * that shows the raised cell, keeps a reload and saves a game, the pause menu's way back to Skrypty with
  * the edits, no history and the notice that says so, the card's „Zagraj” asking the same question,
  * the map's file holding exactly its files and read back in as a new map with equal documents, and
  * once the map changed again, the menu's „Wczytaj grę” refusing the game saved before.
@@ -189,7 +189,7 @@ export async function editorJourney({ page, menu, files, stored, scratch }: Jour
   assert.equal(await page.evaluate(groundHash), stroked, 'the stored copy holds the stroke');
   assert.equal(await page.evaluate(heightAt, cell), RAISED_TO, 'the stored copy holds the height');
 
-  // „Zagraj” from Reguły saves the copy, explains the match and its way back, and opens the lobby.
+  // „Zagraj” from Skrypty saves the copy, explains the match and its way back, and opens the lobby.
   await page.locator('.editor-stages__tab').nth(STAGE_TAB).click();
   await page.locator('.editor-top__play').click();
   const asked = page.locator('dialog[open]');
@@ -254,7 +254,7 @@ export async function editorJourney({ page, menu, files, stored, scratch }: Jour
       mapId: back.mapId,
       address: back.address,
       stage: back.stage,
-      onStage: back.tab?.includes('Reguły') === true,
+      onStage: back.tab?.includes('Skrypty') === true,
       stored: back.stored,
       unsaved: back.unsaved,
       history: back.history,
