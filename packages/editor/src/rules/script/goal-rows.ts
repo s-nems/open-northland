@@ -14,7 +14,7 @@ export const endsMatch = (goal: MatchGoal): boolean => goal.kind === 'goods' || 
 export function endingRows(setting: EndingSetting): MatchGoal[] {
   switch (setting.choice) {
     case 'goods':
-      return [{ kind: 'goods', goods: [{ good: setting.good, amount: setting.amount }] }];
+      return [{ kind: 'goods', goods: setting.goods.map(({ good, amount }) => ({ good, amount })) }];
     case 'inhabitants':
     case 'soldiers':
       return [{ kind: 'inhabitants', count: setting.amount, soldiers: setting.choice === 'soldiers' }];
@@ -32,10 +32,8 @@ export function rowsSetting(rows: readonly MatchGoal[], choice: Ending): EndingS
   const [row, ...rest] = rows;
   if (row === undefined || rest.length > 0) return null;
   switch (choice) {
-    case 'goods': {
-      const [good, ...others] = row.kind === 'goods' ? row.goods : [];
-      return good === undefined || others.length > 0 ? null : { choice, ...good };
-    }
+    case 'goods':
+      return row.kind === 'goods' && row.goods.length > 0 ? { choice, goods: row.goods } : null;
     case 'inhabitants':
     case 'soldiers':
       return row.kind === 'inhabitants' && row.soldiers === (choice === 'soldiers')

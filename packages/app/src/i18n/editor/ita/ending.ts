@@ -18,8 +18,9 @@ export const ending = {
     otherHumans:
       'Vince solo {human}. Gli altri giocatori guidati da una persona contano come rivali: {others}.',
     goodsRow:
-      'Vince chi per primo raccoglie {amount} × {good}. È una riga della tabella degli obiettivi della mappa, non una regola.',
-    goodsRule: 'Vince {human} quando raccoglie {amount} × {good}.',
+      'Vince chi per primo raccoglie {goods}. È una riga della tabella degli obiettivi della mappa, non una regola.',
+    goodsRule: 'Vince {human} quando raccoglie {goods}.',
+    goodsItem: '{amount} × {good}',
     peopleRow:
       'Vince chi per primo ha {people}. È una riga della tabella degli obiettivi della mappa, non una regola.',
     peopleRule: 'Vince {human} quando ha {people}.',
@@ -46,7 +47,9 @@ export const ending = {
   soldiers: counted('{count} soldato', '{count} soldati'),
   fields: {
     amount: 'Quanti',
-    good: 'Di cosa',
+    goods: 'Goods, all of them at once',
+    addGood: 'Add a good…',
+    removeGood: 'Remove {name}',
     people: 'Chi',
     inhabitants: 'abitanti',
     soldiers: 'soldati',

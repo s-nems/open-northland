@@ -119,7 +119,7 @@ const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const ENDINGS: readonly EndingSetting[] = [
   { choice: 'eliminate' },
   { choice: 'ownRules' },
-  { choice: 'goods', good: 'wood', amount: 200 },
+  { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] },
   { choice: 'soldiers', amount: 40 },
   { choice: 'timeLimit', seconds: 3600, outcome: 'lost' },
 ];

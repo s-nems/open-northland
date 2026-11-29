@@ -1,3 +1,4 @@
+import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
 import {
   Amount,
   type Folder,
@@ -25,11 +26,18 @@ import { inserted, ruleIds, storedLabel } from './rules.js';
 /** A choice of „Jak kończy się gra” (MAP-FORMAT.md "Meta document"). */
 export type Ending = MetaDocument['ending']['choice'];
 
-/** A choice with the numbers it takes; `amount` counts from 1. */
+/** A good a goods ending counts, and how many of it; `amount` counts from 1. */
+export interface EndingGood {
+  readonly good: string;
+  readonly amount: number;
+}
+
+/** A choice with the numbers it takes; `amount` counts from 1. A goods ending is won once every good it
+ *  lists is gathered. */
 export type EndingSetting =
   | { readonly choice: 'eliminate' }
   | { readonly choice: 'ownRules' }
-  | { readonly choice: 'goods'; readonly good: string; readonly amount: number }
+  | { readonly choice: 'goods'; readonly goods: readonly EndingGood[] }
   | { readonly choice: 'inhabitants' | 'soldiers'; readonly amount: number }
   | { readonly choice: 'timeLimit'; readonly seconds: number; readonly outcome: 'won' | 'lost' };
 
@@ -128,7 +136,10 @@ function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingS
         wins,
       );
     case 'goods':
-      return rule([{ op: 'GoodsGlobal', player: human, good: setting.good, amount: setting.amount }], wins);
+      return rule(
+        setting.goods.map(({ good, amount }) => ({ op: 'GoodsGlobal', player: human, good, amount })),
+        wins,
+      );
     case 'inhabitants':
       return rule([{ op: 'Population', player: human, amount: setting.amount }], wins);
     case 'soldiers':
@@ -157,9 +168,14 @@ function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players
         ? { setting: { choice }, players: { human, rivals: seats, allies: [] } }
         : null;
     }
-    case 'goods':
-      if (first?.op !== 'GoodsGlobal' || first.good === null || first.amount === null) return null;
-      return alone({ choice, good: first.good, amount: first.amount });
+    case 'goods': {
+      const goods = rule.conditions.flatMap((line) =>
+        line.op === 'GoodsGlobal' && line.good !== null && line.amount !== null
+          ? [{ good: line.good, amount: line.amount }]
+          : [],
+      );
+      return goods.length > 0 && goods.length === rule.conditions.length ? alone({ choice, goods }) : null;
+    }
     case 'inhabitants':
       if (first?.op !== 'Population' || first.amount === null) return null;
       return alone({ choice, amount: first.amount });
@@ -258,8 +274,18 @@ export function readEnding(meta: MetaDocument, script: ScriptDocument): EndingRe
 
 /** Refuses a setting whose numbers or names no rule or goal table row could hold. */
 function checkedSetting(setting: EndingSetting): void {
-  if ('amount' in setting && !Amount.safeParse(setting.amount).success) {
-    throw new RangeError(`rules: an ending counts from 1, not ${setting.amount}`);
+  const amounts =
+    'amount' in setting
+      ? [setting.amount]
+      : 'goods' in setting
+        ? setting.goods.map((each) => each.amount)
+        : [];
+  for (const amount of amounts) {
+    if (!Amount.safeParse(amount).success)
+      throw new RangeError(`rules: an ending counts from 1, not ${amount}`);
+  }
+  if ('goods' in setting && (setting.goods.length === 0 || setting.goods.length > MAP_GOAL_GOODS_MAX)) {
+    throw new RangeError(`rules: a goods ending counts 1 to ${MAP_GOAL_GOODS_MAX} goods`);
   }
   if (!writesRule(setting)) return;
   const { conditions, actions } = endingRule('r1', setting, { human: 0, rivals: [], allies: [] });

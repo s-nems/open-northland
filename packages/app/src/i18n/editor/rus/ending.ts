@@ -16,9 +16,9 @@ export const ending = {
     rivals: 'Побеждает {human}, когда выбудут: {rivals}.',
     otherHumans:
       'Побеждает только {human}. Остальные игроки, которыми управляет человек, считаются соперниками: {others}.',
-    goodsRow:
-      'Побеждает тот, кто первым соберёт {amount} × {good}. Это строка таблицы целей карты, а не правило.',
-    goodsRule: 'Побеждает {human}, когда соберёт {amount} × {good}.',
+    goodsRow: 'Побеждает тот, кто первым соберёт {goods}. Это строка таблицы целей карты, а не правило.',
+    goodsRule: 'Побеждает {human}, когда соберёт {goods}.',
+    goodsItem: '{amount} × {good}',
     peopleRow: 'Побеждает тот, у кого первым будет {people}. Это строка таблицы целей карты, а не правило.',
     peopleRule: 'Побеждает {human}, когда у него будет {people}.',
     timeWon: 'Через {time} после начала игры {human} побеждает.',
@@ -44,7 +44,9 @@ export const ending = {
   soldiers: forms('{count} солдат', '{count} солдата', '{count} солдат'),
   fields: {
     amount: 'Сколько',
-    good: 'Чего',
+    goods: 'Goods, all of them at once',
+    addGood: 'Add a good…',
+    removeGood: 'Remove {name}',
     people: 'Кого',
     inhabitants: 'жителей',
     soldiers: 'солдат',

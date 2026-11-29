@@ -1,3 +1,4 @@
+import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
 import type { FolderId, MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
@@ -33,12 +34,15 @@ import { DELETE_DIALOG_WIDTH } from './delete-dialog.js';
 import { noteLine } from './listing.js';
 import type { MapNames } from './names.js';
 import { declaresVerdict } from './query.js';
+import { type AmountRow, amountRows } from './recipes/fields.js';
 
 /** Editor design values, which the map does not store until a choice
  *  writes them: a goods or people ending counts to 200, a time limit falls at 60:00. */
 const DEFAULT_AMOUNT = 200;
 const SECONDS_PER_MINUTE = 60;
 const DEFAULT_LIMIT_MINUTES = 60;
+/** A goods ending counts one good at least: with none the game would declare a winner at once. */
+const LEAST_GOODS = 1;
 /** A time limit falls after at least one second of play: at 0 it would end the match at once. */
 const LEAST_LIMIT_SECONDS = 1;
 const WARNING_SIGN = '!';
@@ -58,7 +62,8 @@ const OFFERED: Readonly<Record<MetaDocument['kind'], readonly EndingEntry[]>> = 
  *  them. */
 interface EndingDraft {
   amount: number;
-  good: string;
+  /** The goods a goods ending counts, all of which the winner gathers. */
+  goods: AmountRow[];
   people: 'inhabitants' | 'soldiers';
   seconds: number;
   outcome: 'won' | 'lost';
@@ -85,7 +90,7 @@ function settingOf(entry: EndingEntry, draft: EndingDraft): EndingSetting {
     case 'ownRules':
       return { choice: entry };
     case 'goods':
-      return { choice: 'goods', good: draft.good, amount: draft.amount };
+      return { choice: 'goods', goods: draft.goods.map(({ slug, amount }) => ({ good: slug, amount })) };
     case 'people':
       return { choice: draft.people, amount: draft.amount };
     case 'timeLimit':
@@ -97,8 +102,7 @@ function settingOf(entry: EndingEntry, draft: EndingDraft): EndingSetting {
 function heldIn(draft: EndingDraft, setting: EndingSetting | null): void {
   switch (setting?.choice) {
     case 'goods':
-      draft.good = setting.good;
-      draft.amount = setting.amount;
+      draft.goods = setting.goods.map(({ good, amount }) => ({ slug: good, amount }));
       return;
     case 'inhabitants':
     case 'soldiers':
@@ -167,7 +171,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   const seconds = { min: Math.max(LEAST_LIMIT_SECONDS, timeBounds.min), max: timeBounds.max };
   const draft: EndingDraft = {
     amount: DEFAULT_AMOUNT,
-    good: deps.goods[0]?.slug ?? '',
+    goods: deps.goods.slice(0, LEAST_GOODS).map((choice) => ({ slug: choice.slug, amount: DEFAULT_AMOUNT })),
     people: 'inhabitants',
     seconds: DEFAULT_LIMIT_MINUTES * SECONDS_PER_MINUTE,
     outcome: 'won',
@@ -259,16 +263,26 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       draft.amount = value;
     }),
   });
-  const good = selectControl<EndingReading>({
-    key: 'ending.good',
-    label: own.fields.good,
-    read: () => draft.good,
-    choices: () => deps.goods.map((choice) => ({ id: choice.slug, label: choice.name })),
-    write: rewrite<string>((id) => {
-      draft.good = id;
-    }),
-    unknown: (slug) => deps.names.content('good', slug),
-  });
+  // The goods all count at once, as the game reads a goal table row or the rule's conditions.
+  const goods = amountRows(
+    {
+      words,
+      changed: () => choose(settingOf(entryOf(readEnding(model.meta, model.main.script).choice), draft)),
+    },
+    {
+      key: 'ending.goods',
+      caption: own.fields.goods,
+      add: own.fields.addGood,
+      remove: own.fields.removeGood,
+      amount: own.fields.amount,
+      choices: () => deps.goods,
+      rows: () => draft.goods,
+      bounds: amounts,
+      fresh: DEFAULT_AMOUNT,
+      most: MAP_GOAL_GOODS_MAX,
+      least: LEAST_GOODS,
+    },
+  );
   const people = selectControl<EndingReading>({
     key: 'ending.people',
     label: own.fields.people,
@@ -312,7 +326,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   });
   const shown = {
     amount: fieldOf(own.fields.amount, amount),
-    good: fieldOf(own.fields.good, good),
+    goods: { element: goods.element, control: { element: goods.element, show: () => goods.show() } },
     people: fieldOf(own.fields.people, people),
     time: fieldOf(own.fields.time, time),
     outcome: fieldOf(own.fields.outcome, outcome),
@@ -476,7 +490,14 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     const seats = endingSeats(script);
     const human = seats === null ? '' : seat(seats.human);
     const entry = entryOf(reading.choice);
-    const goodName = deps.goods.find((choice) => choice.slug === draft.good)?.name ?? draft.good;
+    const goodsText = draft.goods
+      .map(({ slug, amount: count }) =>
+        formatMessage(own.detail.goodsItem, {
+          amount: count,
+          good: deps.goods.find((choice) => choice.slug === slug)?.name ?? deps.names.content('good', slug),
+        }),
+      )
+      .join(words.shell.listJoiner);
     // On a map with a lobby the game decides by its goal table, as it reads the rules.
     const lobby = script.lobby !== undefined;
     const lastStanding = endsByLastStanding(script);
@@ -491,8 +512,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
           }),
       goods: formatMessage(skirmish ? own.detail.goodsRow : own.detail.goodsRule, {
         human,
-        amount: draft.amount,
-        good: goodName,
+        goods: goodsText,
       }),
       people: formatMessage(skirmish ? own.detail.peopleRow : own.detail.peopleRule, {
         human,
@@ -513,8 +533,8 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     setHidden(openPlayers, !reading.waiting);
     setHidden(writeNow, !unwritten(reading));
     const visible: Record<keyof typeof shown, boolean> = {
-      amount: entry === 'goods' || entry === 'people',
-      good: entry === 'goods',
+      amount: entry === 'people',
+      goods: entry === 'goods',
       people: entry === 'people',
       time: entry === 'timeLimit',
       outcome: entry === 'timeLimit',

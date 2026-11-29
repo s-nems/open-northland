@@ -18,8 +18,9 @@ export const ending = {
     otherHumans:
       'Nur {human} gewinnt. Die übrigen von Menschen gesteuerten Spieler zählen als Gegner: {others}.',
     goodsRow:
-      'Wer zuerst {amount} × {good} sammelt, gewinnt. Das ist eine Zeile der Zieltabelle der Karte, keine Regel.',
-    goodsRule: '{human} gewinnt, sobald er {amount} × {good} gesammelt hat.',
+      'Wer zuerst {goods} sammelt, gewinnt. Das ist eine Zeile der Zieltabelle der Karte, keine Regel.',
+    goodsRule: '{human} gewinnt, sobald er {goods} gesammelt hat.',
+    goodsItem: '{amount} × {good}',
     peopleRow: 'Wer zuerst {people} hat, gewinnt. Das ist eine Zeile der Zieltabelle der Karte, keine Regel.',
     peopleRule: '{human} gewinnt, sobald er {people} hat.',
     timeWon: 'Nach {time} Spielzeit gewinnt {human}.',
@@ -46,7 +47,9 @@ export const ending = {
   soldiers: counted('{count} Soldaten', '{count} Soldaten'),
   fields: {
     amount: 'Wie viele',
-    good: 'Wovon',
+    goods: 'Goods, all of them at once',
+    addGood: 'Add a good…',
+    removeGood: 'Remove {name}',
     people: 'Wen',
     inhabitants: 'Einwohner',
     soldiers: 'Soldaten',

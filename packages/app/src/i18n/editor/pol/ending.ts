@@ -16,8 +16,9 @@ export const ending = {
     rivals: 'Wygrywa {human}, gdy odpadną: {rivals}.',
     otherHumans:
       'Wygrywa tylko {human}. Inni gracze sterowani przez człowieka liczą się jako rywale: {others}.',
-    goodsRow: 'Wygrywa, kto pierwszy zbierze {amount} × {good}. To wiersz tabeli celów mapy, bez reguł.',
-    goodsRule: 'Wygrywa {human}, gdy zbierze {amount} × {good}.',
+    goodsRow: 'Wygrywa, kto pierwszy zbierze {goods}. To wiersz tabeli celów mapy, bez reguł.',
+    goodsRule: 'Wygrywa {human}, gdy zbierze {goods}.',
+    goodsItem: '{amount} × {good}',
     peopleRow: 'Wygrywa, kto pierwszy będzie miał {people}. To wiersz tabeli celów mapy, bez reguł.',
     peopleRule: 'Wygrywa {human}, gdy będzie miał {people}.',
     timeWon: 'Po {time} gry {human} wygrywa.',
@@ -42,7 +43,9 @@ export const ending = {
   soldiers: forms('{count} żołnierza', '{count} żołnierzy', '{count} żołnierzy'),
   fields: {
     amount: 'Ile',
-    good: 'Czego',
+    goods: 'Towary, wszystkie naraz',
+    addGood: 'Dodaj towar…',
+    removeGood: 'Usuń: {name}',
     people: 'Kogo',
     inhabitants: 'mieszkańców',
     soldiers: 'żołnierzy',

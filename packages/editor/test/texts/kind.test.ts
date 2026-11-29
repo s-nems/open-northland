@@ -90,7 +90,7 @@ describe('changing the kind of a map', () => {
     // The goods row became the rule of the same choice, in a folder of its own.
     expect(change.meta.ending).toEqual({ choice: 'goods', folder: 'f2' });
     expect(readEnding(change.meta, change.script)).toMatchObject({
-      setting: { choice: 'goods', good: 'wood', amount: 300 },
+      setting: { choice: 'goods', goods: [{ good: 'wood', amount: 300 }] },
       written: 'current',
     });
     // The grid shows what the teams give: hostile between teams, the team friendly.
@@ -106,7 +106,12 @@ describe('changing the kind of a map', () => {
 
   it('turns a scenario into a skirmish: the room chooses, teams decide the stances, the rule a row', () => {
     const base = scenarioScript();
-    const goods = setEnding(scenario(), base, { choice: 'goods', good: 'wood', amount: 200 }, LABEL('goods'));
+    const goods = setEnding(
+      scenario(),
+      base,
+      { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] },
+      LABEL('goods'),
+    );
     const change = changeKind(goods.meta, goods.script, 'skirmish', LABEL);
     expect(change.meta.listing.types).toEqual(['userMultiplayer', 'userSinglePlayer']);
     expect(controls(change.script)).toEqual(['room', 'computer', 'computer']);

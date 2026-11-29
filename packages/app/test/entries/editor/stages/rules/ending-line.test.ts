@@ -244,10 +244,27 @@ describe('the ending line', () => {
     model.setMeta({ ...model.meta, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
     expect(choiceShown()).toBe('Ostatni na mapie');
     choose('Towary');
-    type('ending.amount', '50');
-    pickChoice('ending.good', 'Drewno', line());
-    expect(model.main.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 50 }] }]);
+    type('ending.goods.0', '50');
+    expect(model.main.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'gold', amount: 50 }] }]);
     expect(model.meta.ending).toEqual({ choice: 'goods' });
-    expect(detail()?.textContent).toContain('Wygrywa, kto pierwszy zbierze 50 × Drewno.');
+    // The one good left has no remove button: a row of no goods would end the match at once.
+    const removes = () => [
+      ...line().querySelectorAll<HTMLElement>('.editor-recipe__amount .editor-addon__remove'),
+    ];
+    expect(removes().map((each) => each.hidden)).toEqual([true]);
+    pickChoice('ending.goods.add', 'Drewno', line());
+    expect(model.main.script.goals).toEqual([
+      {
+        kind: 'goods',
+        goods: [
+          { good: 'gold', amount: 50 },
+          { good: 'wood', amount: 200 },
+        ],
+      },
+    ]);
+    expect(detail()?.textContent).toContain('Wygrywa, kto pierwszy zbierze 50 × Złoto, 200 × Drewno.');
+    const [first] = removes();
+    if (first !== undefined) click(first);
+    expect(model.main.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 200 }] }]);
   });
 });

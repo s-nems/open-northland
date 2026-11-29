@@ -648,11 +648,11 @@ export interface AmountRow {
 
 /**
  * Rows of a content choice and an amount each, as a wave's men or a price's goods: each row's amount,
- * a button that removes it, and a dropdown that adds a choice no row holds, while fewer than `most`
- * rows stand.
+ * a button that removes it while more than `least` rows stand, and a dropdown that adds a choice no row
+ * holds, while fewer than `most` rows stand.
  */
 export function amountRows(
-  ctx: RecipeContext,
+  ctx: Pick<RecipeContext, 'words' | 'changed'>,
   options: {
     readonly key: string;
     readonly caption: string;
@@ -666,6 +666,7 @@ export function amountRows(
     /** A new row's amount. */
     readonly fresh: number;
     readonly most: number;
+    readonly least?: number;
   },
 ): FormControl {
   const form = ctx.words.rules.addons.form;
@@ -713,6 +714,7 @@ export function amountRows(
         for (const amount of amounts) amount.show(null, true);
         return;
       }
+      const removable = rows().length > (options.least ?? 0);
       drawn = shape;
       amounts = [];
       list.replaceChildren(
@@ -740,6 +742,7 @@ export function amountRows(
           const remove = button('editor-addon__remove', GLYPH.close);
           remove.setAttribute('aria-label', label);
           setTip(remove, label);
+          setHidden(remove, !removable);
           remove.addEventListener('click', () => {
             rows().splice(at, 1);
             ctx.changed();

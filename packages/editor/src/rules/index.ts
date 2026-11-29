@@ -213,6 +213,7 @@ export {
   type EditedEnding,
   type Ending,
   type EndingEdit,
+  type EndingGood,
   type EndingReading,
   type EndingSeats,
   type EndingSetting,

@@ -15,9 +15,9 @@ export const ending = {
       'The last player or the last team on the map wins. The game sees to this itself, so the editor writes nothing.',
     rivals: '{human} wins once these are out: {rivals}.',
     otherHumans: 'Only {human} wins. The other players a person controls count as rivals: {others}.',
-    goodsRow:
-      'Whoever first gathers {amount} × {good} wins. It is a row of the map’s goal table, not a rule.',
-    goodsRule: '{human} wins on gathering {amount} × {good}.',
+    goodsRow: 'Whoever first gathers {goods} wins. It is a row of the map’s goal table, not a rule.',
+    goodsRule: '{human} wins on gathering {goods}.',
+    goodsItem: '{amount} × {good}',
     peopleRow: 'Whoever first has {people} wins. It is a row of the map’s goal table, not a rule.',
     peopleRule: '{human} wins on having {people}.',
     timeWon: 'After {time} of play {human} wins.',
@@ -42,7 +42,9 @@ export const ending = {
   soldiers: counted('{count} soldier', '{count} soldiers'),
   fields: {
     amount: 'How many',
-    good: 'Of what',
+    goods: 'Goods, all of them at once',
+    addGood: 'Add a good…',
+    removeGood: 'Remove {name}',
     people: 'Whom',
     inhabitants: 'inhabitants',
     soldiers: 'soldiers',

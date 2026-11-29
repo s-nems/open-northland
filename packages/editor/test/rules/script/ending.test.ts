@@ -58,10 +58,22 @@ describe('how the match ends', () => {
   });
 
   it('writes the human player winning on goods, people or soldiers, and losing at a deadline', () => {
-    const goods = setEnding(scenario(), rulesScript(), { choice: 'goods', good: 'wood', amount: 200 }, LABEL);
-    expect(ruleOf(goods.script, 'r6').conditions).toEqual([
-      { op: 'GoodsGlobal', player: 0, good: 'wood', amount: 200 },
-    ]);
+    const several = {
+      choice: 'goods',
+      goods: [
+        { good: 'wood', amount: 200 },
+        { good: 'stone', amount: 50 },
+      ],
+    } as const;
+    const goods = setEnding(scenario(), rulesScript(), several, LABEL);
+    expect(ruleOf(goods.script, 'r6')).toMatchObject({
+      require: 'all',
+      conditions: [
+        { op: 'GoodsGlobal', player: 0, good: 'wood', amount: 200 },
+        { op: 'GoodsGlobal', player: 0, good: 'stone', amount: 50 },
+      ],
+    });
+    expect(readEnding(goods.meta, goods.script)).toMatchObject({ written: 'current', setting: several });
     const soldiers = setEnding(scenario(), rulesScript(), { choice: 'soldiers', amount: 50 }, LABEL);
     expect(ruleOf(soldiers.script, 'r6').conditions).toEqual([
       { op: 'NumberOfSoldiers', player: 0, amount: 50 },
@@ -87,12 +99,13 @@ describe('how the match ends', () => {
     const goods = setEnding(
       shorter.meta,
       shorter.script,
-      { choice: 'goods', good: 'wood', amount: 9 },
+      { choice: 'goods', goods: [{ good: 'wood', amount: 9 }] },
       'Towary',
     );
     expect(folders(goods.script).at(-1)).toEqual(['f3', 'Towary', ['r6']]);
     expect(
-      setEnding(goods.meta, goods.script, { choice: 'goods', good: 'wood', amount: 9 }, 'Towary').script,
+      setEnding(goods.meta, goods.script, { choice: 'goods', goods: [{ good: 'wood', amount: 9 }] }, 'Towary')
+        .script,
     ).toBe(goods.script);
   });
 
@@ -195,7 +208,12 @@ describe('how the match ends', () => {
 
   it('writes a skirmish’s goods or people as one goal table row, where the last such row stood', () => {
     const table: ScriptDocument = { ...rulesScript(), goals: [{ kind: 'wonByMission' }] };
-    const goods = setEnding(skirmish(), table, { choice: 'goods', good: 'wood', amount: 200 }, LABEL);
+    const goods = setEnding(
+      skirmish(),
+      table,
+      { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] },
+      LABEL,
+    );
     expect(goods.script.goals).toEqual([
       { kind: 'wonByMission' },
       { kind: 'goods', goods: [{ good: 'wood', amount: 200 }] },
@@ -205,7 +223,7 @@ describe('how the match ends', () => {
     expect(goods.meta.ending).toEqual({ choice: 'goods' });
     expect(readEnding(goods.meta, goods.script)).toMatchObject({
       written: 'current',
-      setting: { amount: 200 },
+      setting: { goods: [{ amount: 200 }] },
     });
     const soldiers = setEnding(
       goods.meta,
@@ -230,21 +248,37 @@ describe('how the match ends', () => {
     expect(canonicalScript(soldiers.script)).toStrictEqual(soldiers.script);
   });
 
+  it('reads and writes a skirmish’s several goods as the one goal table row the shipped maps hold', () => {
+    const goods = [
+      { good: 'wood', amount: 200 },
+      { good: 'stone', amount: 100 },
+    ];
+    const script: ScriptDocument = { ...rulesScript(), goals: [{ kind: 'goods', goods }] };
+    const meta: MetaDocument = { ...skirmish(), ending: { choice: 'goods' } };
+    expect(readEnding(meta, script)).toMatchObject({
+      written: 'current',
+      setting: { choice: 'goods', goods },
+    });
+    const more = setEnding(
+      meta,
+      script,
+      { choice: 'goods', goods: [...goods, { good: 'gold', amount: 5 }] },
+      LABEL,
+    );
+    expect(more.script.goals).toEqual([{ kind: 'goods', goods: [...goods, { good: 'gold', amount: 5 }] }]);
+    expect(() => setEnding(meta, script, { choice: 'goods', goods: [] }, LABEL)).toThrow(RangeError);
+  });
+
   it('asks about goal table rows the choice does not write, keeping them or replacing them', () => {
     const several: ScriptDocument['goals'] = [
-      {
-        kind: 'goods',
-        goods: [
-          { good: 'wood', amount: 200 },
-          { good: 'stone', amount: 100 },
-        ],
-      },
+      { kind: 'goods', goods: [{ good: 'wood', amount: 200 }] },
+      { kind: 'goods', goods: [{ good: 'stone', amount: 100 }] },
       { kind: 'wonByMission' },
     ];
     const script: ScriptDocument = { ...rulesScript(), goals: several };
     const meta: MetaDocument = { ...skirmish(), ending: { choice: 'goods' } };
     expect(readEnding(meta, script)).toMatchObject({ written: 'edited', setting: null });
-    const wood: EndingSetting = { choice: 'goods', good: 'wood', amount: 9 };
+    const wood: EndingSetting = { choice: 'goods', goods: [{ good: 'wood', amount: 9 }] };
     expect(() => setEnding(meta, script, wood, LABEL)).toThrow('say whether');
     const kept = setEnding(meta, script, wood, LABEL, 'keep');
     expect(kept.script).toBe(script);
@@ -254,7 +288,7 @@ describe('how the match ends', () => {
       { kind: 'goods', goods: [{ good: 'wood', amount: 9 }] },
       { kind: 'wonByMission' },
     ]);
-    expect(replaced.removed).toEqual({ folder: null, rows: 1 });
+    expect(replaced.removed).toEqual({ folder: null, rows: 2 });
     const mixed: ScriptDocument = {
       ...rulesScript(),
       goals: [
@@ -286,7 +320,7 @@ describe('how the match ends', () => {
   });
 
   it('turns a skirmish’s goal table row into the rule of the same choice on a scenario', () => {
-    const goods: EndingSetting = { choice: 'goods', good: 'wood', amount: 200 };
+    const goods: EndingSetting = { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] };
     const table: ScriptDocument = { ...rulesScript(), goals: [{ kind: 'wonByMission' }] };
     const row = setEnding(skirmish(), table, goods, LABEL);
     const turned: MetaDocument = { ...row.meta, kind: 'scenario' };
