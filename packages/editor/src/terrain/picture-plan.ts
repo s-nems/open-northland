@@ -16,15 +16,17 @@ export interface PictureColour {
 
 /**
  * Every ground a map picture can stand for, in the legend's order. Original behavior: the original
- * editor read a PCX plan by palette index alone, from its map generation table: 0 deep water, 1 shallow
- * water, 2 beach, 3 mud, 4 meadow, 5 and 6 the darker meadows under forest, 7 swamp, 8 stony desert,
- * 10 rock, 13 snow, 14 void, 15 paving, 16 to 19 the brown deserts A to D, 20 the quiet beach, 21 ice
- * and 22 lava; its own legend picture names 13 and 21 the other way round, and the table decides. It
- * stretched the picture over the size typed in its dialog, raised each ground a few steps over a random
- * relief and left a pixel of another index on the ground the map started with (these three unconfirmed
- * against the running original). Here a pixel is a cell and the map starts flat; the colours, indexes
- * 24 to 31 and the ground of an unknown pixel are editor design values. A ground the content gains joins
- * here with an index of its own, so a picture drawn before keeps its meaning.
+ * editor's data file `edit/mapgeneration/patternprioritys.cif` gives each ground of a plan picture a
+ * palette index (key `PaletteIndex`): 0 deep water, 1 shallow water, 2 beach, 3 mud, 4 meadow, 5 and 6
+ * the darker meadows under forest, 7 swamp, 8 stony desert, 10 rock, 13 snow, 14 void, 15 paving, 16
+ * to 19 the brown deserts A to D, 20 the quiet beach, 21 ice and 22 lava; the legend picture shipped
+ * with it names 13 and 21 the other way round, and the data decides. That it read a PCX plan by
+ * palette index alone fits the example plans shipped with it but is unconfirmed against the running
+ * original, as are its stretching the picture over the size typed in its dialog, raising each ground a
+ * few steps over a random relief and leaving a pixel of another index on the ground the map started
+ * with. Here a pixel is a cell and the map starts flat; the colours, indexes 24 to 31 and the ground of
+ * an unknown pixel are editor design values. A ground the content gains joins here with an index of its
+ * own, so a picture drawn before keeps its meaning.
  */
 export const PICTURE_LEGEND: readonly PictureColour[] = [
   { index: 4, colour: 0x5bb544, material: 'meadow green' },
@@ -100,7 +102,7 @@ export interface PicturePlan {
   readonly cells: Uint8Array;
   /** How many cells hold each of `names`. */
   readonly counts: readonly number[];
-  /** How many cells hold a colour no legend row stands for. */
+  /** How many cells hold a colour no legend row stands for and no neighbour's ground took. */
   readonly unrecognised: number;
   /** The most common of those colours, most cells first, at most {@link SHOWN_STRANGE_COLOURS}. */
   readonly strangeColours: readonly StrangeColour[];
@@ -139,10 +141,10 @@ const rgbAt = (bytes: ArrayLike<number>, at: number): number =>
 function strangeCounter() {
   const counts = new Map<number | null, number>();
   return {
-    add(colour: number | null, cells = 1): void {
+    add(colour: number | null): void {
       const held = counts.get(colour);
-      if (held !== undefined) counts.set(colour, held + cells);
-      else if (counts.size < COUNTED_STRANGE_COLOURS) counts.set(colour, cells);
+      if (held !== undefined) counts.set(colour, held + 1);
+      else if (counts.size < COUNTED_STRANGE_COLOURS) counts.set(colour, 1);
     },
     commonest(): readonly StrangeColour[] {
       return [...counts]
@@ -153,13 +155,67 @@ function strangeCounter() {
   };
 }
 
+/** The eight cells round a cell of a picture, as column and row steps. */
+const AROUND: readonly (readonly [number, number])[] = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [-1, 0],
+  [1, 0],
+  [-1, 1],
+  [0, 1],
+  [1, 1],
+];
+
+/**
+ * Gives each cell of `slots` of no legend colour that `joins` lets join the slot most of its eight
+ * neighbours hold, the lower slot on a tie, so a pixel a paint program blended between two grounds
+ * joins one of them. Neighbours are read as they were before, so no ground spreads further than a
+ * pixel; a cell with no neighbour of a legend colour stays {@link UNRECOGNISED}.
+ */
+function joinNeighbours(
+  slots: Uint8Array,
+  width: number,
+  height: number,
+  joins: (cell: number) => boolean,
+): void {
+  const before = slots.slice();
+  const found = new Uint8Array(AROUND.length);
+  for (let cell = 0; cell < before.length; cell++) {
+    if (before[cell] !== UNRECOGNISED || !joins(cell)) continue;
+    const column = cell % width;
+    const row = (cell - column) / width;
+    let held = 0;
+    for (const [dx, dy] of AROUND) {
+      const x = column + dx;
+      const y = row + dy;
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      const slot = before[y * width + x] ?? UNRECOGNISED;
+      if (slot !== UNRECOGNISED) found[held++] = slot;
+    }
+    let best = UNRECOGNISED;
+    let most = 0;
+    for (let at = 0; at < held; at++) {
+      const slot = found[at] ?? UNRECOGNISED;
+      let count = 0;
+      for (let other = 0; other < held; other++) if (found[other] === slot) count++;
+      if (count > most || (count === most && slot < best)) {
+        best = slot;
+        most = count;
+      }
+    }
+    slots[cell] = best;
+  }
+}
+
 /**
  * The plan `pixels` lay by `legend`, one cell a pixel. A pixel stands for the material whose legend
  * colour it has. A palette picture none of whose pixels has a legend colour, such as one drawn for the
- * original editor or without a palette, is read by palette index instead, as the original editor read
- * every picture. A pixel neither names, or an RGBA pixel that is not opaque, is {@link UNRECOGNISED}. Refuses a side the editor refuses before reading a pixel, and a
- * picture with no pixel of the legend. Throws a RangeError for a legend of {@link UNRECOGNISED} rows or
- * more. It costs one pass over the pixels.
+ * original editor or without a palette, is read by palette index instead. An opaque pixel neither names
+ * takes the ground most of its neighbours have ({@link joinNeighbours}); one no neighbour of a legend
+ * colour touches, or an RGBA pixel that is not opaque, is {@link UNRECOGNISED}. Refuses a side the
+ * editor refuses before reading a pixel, and a picture with no pixel of the legend. Throws a RangeError
+ * for a legend of {@link UNRECOGNISED} rows or more. It costs a few passes over the pixels.
  */
 export function planPicture(
   pixels: PicturePixels,
@@ -173,7 +229,9 @@ export function planPicture(
   const byIndex = new Map(legend.map((row, slot) => [row.index, slot]));
   /** Each cell's legend slot, {@link UNRECOGNISED} for none; the legend holds fewer rows. */
   const slots = new Uint8Array(width * height);
-  const strange = strangeCounter();
+  /** The colour a cell shows, which the plan names for a cell of no legend colour. */
+  let colourAt: (cell: number) => number | null;
+  let opaque: (cell: number) => boolean;
   if (pixels.kind === 'indexed') {
     const { palette } = pixels;
     const used = new Uint32Array(PALETTE_ENTRIES);
@@ -188,20 +246,25 @@ export function planPicture(
     for (let index = 0; index < PALETTE_ENTRIES; index++) {
       const slot = byColours ? byColour.get(colourOf(index) ?? -1) : byIndex.get(index);
       slotOfIndex[index] = slot ?? UNRECOGNISED;
-      if (slot === undefined && (used[index] ?? 0) > 0) strange.add(colourOf(index), used[index]);
     }
     for (let cell = 0; cell < slots.length; cell++) {
       slots[cell] = slotOfIndex[pixels.pixels[cell] ?? 0] ?? UNRECOGNISED;
     }
+    colourAt = (cell) => colourOf(pixels.pixels[cell] ?? 0);
+    opaque = () => true;
   } else {
     const { rgba } = pixels;
+    opaque = (cell) => rgba[cell * CHANNELS + RGB] === OPAQUE;
     for (let cell = 0; cell < slots.length; cell++) {
-      const at = cell * CHANNELS;
-      const colour = rgbAt(rgba, at);
-      const slot = rgba[at + RGB] === OPAQUE ? byColour.get(colour) : undefined;
+      const slot = opaque(cell) ? byColour.get(rgbAt(rgba, cell * CHANNELS)) : undefined;
       slots[cell] = slot ?? UNRECOGNISED;
-      if (slot === undefined) strange.add(colour);
     }
+    colourAt = (cell) => rgbAt(rgba, cell * CHANNELS);
+  }
+  joinNeighbours(slots, width, height, opaque);
+  const strange = strangeCounter();
+  for (let cell = 0; cell < slots.length; cell++) {
+    if (slots[cell] === UNRECOGNISED) strange.add(colourAt(cell));
   }
   return planOfSlots({ width, height }, slots, legend, strange.commonest());
 }

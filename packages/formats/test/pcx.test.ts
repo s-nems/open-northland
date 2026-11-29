@@ -123,6 +123,20 @@ describe('decodePcx', () => {
     hv.setUint16(10, 1, true); // yMax -> height 2
     const decoded = decodePcx(bytesOf(...header, 5, 6, 7));
     expect(decoded.pixels).toEqual(bytesOf(5, 6, 7, 6));
+    expect(decoded.complete).toBe(false);
+    expect(decodePcx(bytesOf(...header, 5, 6, 7, 8)).complete).toBe(true);
+  });
+
+  it('reads rows as long as the caller asks, such as an odd width a writer did not pad', () => {
+    // width 3, height 2, rows of 3 bytes: an even-aligned read would take row 1's first pixel as pad.
+    const header = new Uint8Array(128);
+    const hv = new DataView(header.buffer);
+    hv.setUint16(8, 2, true); // xMax -> width 3
+    hv.setUint16(10, 1, true); // yMax -> height 2
+    const bytes = bytesOf(...header, 1, 2, 3, 4, 5, 6);
+    expect(decodePcx(bytes, Number.POSITIVE_INFINITY, 3).pixels).toEqual(bytesOf(1, 2, 3, 4, 5, 6));
+    expect(decodePcx(bytes).pixels).toEqual(bytesOf(1, 2, 3, 5, 6, 3));
+    expect(() => decodePcx(bytes, Number.POSITIVE_INFINITY, 2)).toThrow(/pcx: scanlines of 2 bytes/);
   });
 
   it('throws a pcx-prefixed error on a buffer too short for the header', () => {

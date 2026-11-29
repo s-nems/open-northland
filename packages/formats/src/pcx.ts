@@ -83,26 +83,38 @@ export interface PcxImage {
   readonly pixels: Uint8Array;
   /** 256 RGB triples (768 bytes), or `undefined` if the file had no 256-color trailer. */
   readonly palette: Uint8Array | undefined;
+  /** Whether the pixel data filled every row; a file that ends early leaves the rows after it holding
+   *  the last row's tail. */
+  readonly complete: boolean;
 }
 
 /**
- * Decodes a `.pcx` into indexed pixels and its embedded palette. Throws a `pcx:`-prefixed error on a
- * structurally invalid header, and a {@link DecodeLimitError} when the header declares more than
- * `maxPixels`, before allocating them. Truncated pixel data is tolerated, matching the original decoder.
+ * Decodes a `.pcx` into indexed pixels and its embedded palette. Each row is a scanline of `rowBytes`,
+ * the even-aligned width unless the caller reads the header's own; one shorter than the width throws.
+ * Throws a `pcx:`-prefixed error on a structurally invalid header, and a {@link DecodeLimitError} when
+ * the header declares more than `maxPixels`, before allocating them. Truncated pixel data is tolerated,
+ * matching the original decoder, and reported in `complete`.
  */
-export function decodePcx(bytes: Uint8Array, maxPixels = Number.POSITIVE_INFINITY): PcxImage {
+export function decodePcx(
+  bytes: Uint8Array,
+  maxPixels = Number.POSITIVE_INFINITY,
+  rowBytes?: number,
+): PcxImage {
   const { width, height } = pcxHeader(bytes);
   const view = viewOf(bytes);
   if (width * height > maxPixels) {
     throw new DecodeLimitError(`pcx: ${width}x${height} is more than ${maxPixels} pixels`);
   }
+  const alignedRowBytes = rowBytes ?? (width + 1) & ~1;
+  if (alignedRowBytes < width)
+    throw new Error(`pcx: scanlines of ${alignedRowBytes} bytes for ${width} pixels`);
 
-  const alignedRowBytes = (width + 1) & ~1;
   const pixels = new Uint8Array(width * height);
   // Reused across rows and intentionally not cleared: truncated data leaks the previous row's tail,
   // exactly as the original's shared row buffer does.
   const row = new Uint8Array(alignedRowBytes);
   let src = HEADER_BYTES;
+  let complete = true;
 
   for (let y = 0; y < height; y++) {
     let written = 0;
@@ -119,6 +131,7 @@ export function decodePcx(bytes: Uint8Array, maxPixels = Number.POSITIVE_INFINIT
         src += 2;
       }
     }
+    if (written < alignedRowBytes) complete = false;
     pixels.set(row.subarray(0, width), y * width);
   }
 
@@ -130,14 +143,14 @@ export function decodePcx(bytes: Uint8Array, maxPixels = Number.POSITIVE_INFINIT
     palette = bytes.slice(bytes.length - PALETTE_RGB_BYTES); // a copy, not a view into the input
   }
 
-  return { width, height, pixels, palette };
+  return { width, height, pixels, palette, complete };
 }
 
 /**
  * Expands indexed pixels to straight RGBA using the image's palette. Indices are bytes and a valid
  * palette has 256 entries, so an index is never out of range.
  */
-export function expandToRgba(image: PcxImage): RgbaImage {
+export function expandToRgba(image: Omit<PcxImage, 'complete'>): RgbaImage {
   const { width, height, pixels, palette } = image;
   if (palette === undefined) {
     throw new Error('pcx: cannot expand to RGBA - image has no palette');
