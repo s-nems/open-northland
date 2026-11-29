@@ -1,14 +1,17 @@
 import type { Place, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import {
   type Bounds,
+  coversMap,
+  PLACE_SIZE,
   type PlaceSpot,
   placeSize,
-  RANGE_MAX,
   type ScriptEdit,
   type ScriptIndex,
   setPlaceSpot,
+  wholeMapSize,
 } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
@@ -20,7 +23,7 @@ import { field, HOME_ATTRIBUTE, numberControl } from '../addons/fields.js';
 import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
-import { DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
+import { CLICKED_SIZE, DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
 import type { PlanUse, ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
@@ -103,7 +106,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const bounds: Readonly<Record<Spot, Bounds>> = {
     hx: { min: 0, max: nodes.width - 1 },
     hy: { min: 0, max: nodes.height - 1 },
-    size: { min: MIN_SIZE, max: RANGE_MAX },
+    size: PLACE_SIZE,
   };
   const numberOf = (place: Place, spot: Spot): number => (spot === 'size' ? placeSize(place) : place[spot]);
   const writeSpot = (change: Partial<Record<Spot, number>>): void => {
@@ -127,7 +130,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       label,
       read: (place) => numberOf(place, spot),
       bounds: () => bounds[spot],
-      tip: form.bounds,
+      tip: spot === 'size' ? own.sizeTip : form.bounds,
       note,
       texts: typedTexts(form, 'number'),
       write: (value) => writeSpot({ [spot]: value }),
@@ -158,6 +161,19 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     deps.marks.preview(null);
     if (shown !== null) setHidden(offMap, onMap(shown, nodes));
   });
+  // „Cała mapa”: on, the place reaches the whole map from any centre on it; off, it takes a new place's
+  // size.
+  const whole = createSwitch(own.wholeMap, own.wholeMapTip, (on) => {
+    if (shown === null || shown.kind === 'point') return;
+    writeSpot({ size: on ? wholeMapSize(shown.kind, nodes) : CLICKED_SIZE });
+  });
+  whole.element.setAttribute(KEY_ATTRIBUTE, 'place.whole');
+  const wholeRow = element('label', 'editor-addon__switch editor-place__whole');
+  const wholeText = element('span', '');
+  write(wholeText, own.wholeMap);
+  wholeRow.append(wholeText, whole.element);
+  const centreOnly = element('p', 'editor-note');
+  write(centreOnly, own.centreOnly);
   const hint = element('p', 'editor-note editor-addon__hint');
   write(hint, words.slots.fields.hint);
   const repick = button('on-button');
@@ -231,7 +247,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     home: () => root,
   });
 
-  root.append(head.element, lead, offMap, grid, hint, spotTools, uses.element);
+  root.append(head.element, lead, offMap, grid, wholeRow, centreOnly, hint, spotTools, uses.element);
 
   const focusSpot = (spot: Spot): void => {
     const input = root.querySelector<HTMLInputElement>(`[${KEY_ATTRIBUTE}="place.${spot}"]`);
@@ -265,6 +281,9 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         write(size.label, rangedLabel(form, label, bounds.size, false));
       }
       setHidden(size.element, kind === 'point');
+      whole.update(coversMap(place, nodes), true);
+      setHidden(wholeRow, kind === 'point');
+      setHidden(centreOnly, kind !== 'area' || placeSize(place) !== 0);
       uses.show(place.id, own.unused[kind]);
     },
     focusName: () => head.focusName(),

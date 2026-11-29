@@ -32,6 +32,12 @@ export const places = {
   offMapWarning:
     'This place lies off the map, so the rules find nothing in it. Type its position or point it out on the map again.',
   sizes: { area: 'Range', square: 'Half side' },
+  sizeTip: 'From 0, the centre alone. A size past the edge of the map reaches all of it.',
+  wholeMap: 'Whole map',
+  wholeMapTip:
+    'The place reaches every hex of the map wherever its centre lies. Switched off, it takes the size of a new place.',
+  centreOnly:
+    'A range of 0 holds the centre hex alone. Careful: "reveal area" reveals the whole map for such an area.',
   repick: 'Point out on the map again',
   repickBanners: {
     point: 'Point out the new place of point {name}',

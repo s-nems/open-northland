@@ -32,6 +32,12 @@ export const places = {
   offMapWarning:
     'Это место лежит за пределами карты, поэтому правила ничего в нём не найдут. Введите положение или укажите его на карте заново.',
   sizes: { area: 'Радиус', square: 'Половина стороны' },
+  sizeTip: 'From 0, the centre alone. A size past the edge of the map reaches all of it.',
+  wholeMap: 'Whole map',
+  wholeMapTip:
+    'The place reaches every hex of the map wherever its centre lies. Switched off, it takes the size of a new place.',
+  centreOnly:
+    'A range of 0 holds the centre hex alone. Careful: "reveal area" reveals the whole map for such an area.',
   repick: 'Указать на карте заново',
   repickBanners: {
     point: 'Укажите на карте новое место точки {name}',

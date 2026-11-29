@@ -29,6 +29,12 @@ export const places = {
   },
   offMapWarning: '這個地點在地圖之外，所以規則在其中找不到任何東西。請輸入位置，或在地圖上重新指定它。',
   sizes: { area: '範圍', square: '半邊長' },
+  sizeTip: 'From 0, the centre alone. A size past the edge of the map reaches all of it.',
+  wholeMap: 'Whole map',
+  wholeMapTip:
+    'The place reaches every hex of the map wherever its centre lies. Switched off, it takes the size of a new place.',
+  centreOnly:
+    'A range of 0 holds the centre hex alone. Careful: "reveal area" reveals the whole map for such an area.',
   repick: '在地圖上重新指定',
   repickBanners: {
     point: '在地圖上指定點 {name} 的新位置',

@@ -145,7 +145,8 @@ export function numberControl<Value>(
         if (text.trim() !== shown) note.say(texts.unread);
         return;
       }
-      const value = clamp(typed, bounds);
+      // A value the author left as it was stays, even one past the bounds the field offers.
+      const value = typed === held ? typed : clamp(typed, bounds);
       node.value = show(value);
       if (value !== held) options.write(value);
       options.settled?.();

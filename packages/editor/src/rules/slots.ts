@@ -22,7 +22,8 @@ import type { GroupKind, PlaceKind } from './script/things.js';
 import { goalRow, type RowView, resultRow } from './sentences/line.js';
 import type { SentenceNames } from './sentences/values.js';
 
-/** The ranges and half sides the editor offers, in hexes (MAP-FORMAT.md "Places"). An editor design value. */
+/** The ranges a line's own distance field offers, in hexes. An editor design value: a place's size
+ *  takes the game's whole range instead. */
 export const RANGE_MAX = 2047;
 /** The vertex colour table's entries a tint names. */
 const TINT = { min: 1, max: 255 } as const;

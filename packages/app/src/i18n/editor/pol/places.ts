@@ -32,6 +32,11 @@ export const places = {
   offMapWarning:
     'To miejsce leży poza mapą, więc reguły nic w nim nie znajdą. Wpisz położenie albo wskaż je na mapie od nowa.',
   sizes: { area: 'Zasięg', square: 'Pół boku' },
+  sizeTip: 'Od 0, czyli samego środka. Rozmiar sięgający za brzeg mapy obejmuje ją całą.',
+  wholeMap: 'Cała mapa',
+  wholeMapTip:
+    'Miejsce sięga każdego hexa mapy, gdziekolwiek leży jego środek. Wyłączone dostaje rozmiar nowego miejsca.',
+  centreOnly: 'Zasięg 0 to sam środkowy hex. Uwaga: „odkryj obszar” z takim obszarem odkrywa całą mapę.',
   repick: 'Wskaż na mapie od nowa',
   repickBanners: {
     point: 'Wskaż na mapie nowe miejsce punktu {name}',

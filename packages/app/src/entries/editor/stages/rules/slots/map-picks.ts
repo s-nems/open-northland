@@ -5,8 +5,8 @@ import {
   leaveGroup,
   type ModuleNode,
   type NewPlace,
+  PLACE_SIZE,
   type PlaceKind,
-  RANGE_MAX,
   type ScriptEdit,
 } from '@open-northland/editor/rules';
 import { hexDistanceBetween } from '@open-northland/sim';
@@ -20,7 +20,7 @@ import { openNameDialog } from './name-dialog.js';
 
 /** A plain click makes an area or a square of this many hexes; a drag sets its own. An editor design
  * value. */
-const CLICKED_SIZE = 10;
+export const CLICKED_SIZE = 10;
 /** A click puts into a group the nearest placement of its kind this many hexes away at most. An
  *  editor design value: a building's anchor lies under its middle, a little off its roof. */
 const MEMBER_REACH = 2;
@@ -153,7 +153,7 @@ function nameNewPlace(
     },
   });
   const fields = [field('x', words.fields.x, nodes.width - 1), field('y', words.fields.y, nodes.height - 1)];
-  if (kind !== 'point') fields.push(field('size', words.fields[kind], RANGE_MAX, MIN_SIZE));
+  if (kind !== 'point') fields.push(field('size', words.fields[kind], PLACE_SIZE.max, MIN_SIZE));
   show();
   let named = false;
   const dialog = openNameDialog({

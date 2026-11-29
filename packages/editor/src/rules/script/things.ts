@@ -3,6 +3,7 @@ import {
   type AreaId,
   type Group,
   type GroupId,
+  INT32_MAX,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type Place,
@@ -14,6 +15,7 @@ import {
   type Unit,
   type UnitId,
 } from '@open-northland/data/map-format';
+import { hexDistanceBetween } from '@open-northland/sim';
 import type { ModelPart } from '../../model/index.js';
 import { freeId } from '../../model/index.js';
 import type { ScriptThing } from './delete.js';
@@ -297,6 +299,44 @@ const SIZE_STEP = { area: 'areaRange', square: 'squareHalf' } as const satisfies
 /** The size place `place` reaches, 0 for a point. */
 export function placeSize(place: Place): number {
   return place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0;
+}
+
+/** An area's range or a square's half side as the game reads it, in hexes: 0 holds the centre alone,
+ *  and a size past the map's edge reaches the whole map. */
+export const PLACE_SIZE = { min: 0, max: INT32_MAX } as const;
+
+/** A map's half-cell lattice, `width` by `height` nodes. */
+export interface Lattice {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The size of an area or a square that reaches every node of `nodes` from wherever on it it lies. */
+export function wholeMapSize(kind: 'area' | 'square', nodes: Lattice): number {
+  const right = nodes.width - 1;
+  const bottom = nodes.height - 1;
+  if (kind === 'square') return Math.max(right, bottom);
+  return Math.max(hexDistanceBetween(0, 0, right, bottom), hexDistanceBetween(right, 0, 0, bottom));
+}
+
+/** Whether area or square `place` reaches every node of `nodes` from where it lies; a point never. */
+export function coversMap(place: Place, nodes: Lattice): boolean {
+  const corners = [
+    [0, 0],
+    [nodes.width - 1, 0],
+    [0, nodes.height - 1],
+    [nodes.width - 1, nodes.height - 1],
+  ] as const;
+  switch (place.kind) {
+    case 'point':
+      return false;
+    case 'area':
+      return corners.every(([hx, hy]) => hexDistanceBetween(place.hx, place.hy, hx, hy) <= place.range);
+    case 'square':
+      return corners.every(
+        ([hx, hy]) => Math.abs(place.hx - hx) <= place.half && Math.abs(place.hy - hy) <= place.half,
+      );
+  }
 }
 
 /**

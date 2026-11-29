@@ -290,6 +290,7 @@ export {
   addPlace,
   addSignal,
   addTribute,
+  coversMap,
   emptyGroup,
   type GroupKind,
   groupMembers,
@@ -298,11 +299,13 @@ export {
   holds,
   joinGroup,
   type LabelRefusal,
+  type Lattice,
   labelTaken,
   leaveGroup,
   type NewPlace,
   type NewThing,
   numberTwins,
+  PLACE_SIZE,
   type PlaceKind,
   type PlaceSpot,
   placeRefusal,
@@ -310,6 +313,7 @@ export {
   setPlaceSpot,
   setThingLabel,
   type ThingRefusal,
+  wholeMapSize,
 } from './script/things.js';
 export { addTributeOpening, type TributeOpening } from './script/tributes.js';
 export {

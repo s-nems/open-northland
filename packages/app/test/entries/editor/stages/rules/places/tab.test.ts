@@ -223,6 +223,36 @@ describe('the Miejsca tab', () => {
     expect([map.fitted().length > fits, map.fitted().at(-1)]).toEqual([true, { x0: 0, x1: 5, y0: 0, y1: 3 }]);
   });
 
+  it('keeps a size past the map the author did not touch, and switches an area to the whole map and back', async () => {
+    const script = placed();
+    const wide = ScriptSchema.parse({
+      ...script,
+      places: script.places.map((place) => (place.id === 'a1' ? { ...place, range: 9001 } : place)),
+    });
+    const { model, history } = await openTab(wide);
+    click(row('Wioska'));
+    const whole = keyed('place.whole');
+    expect(whole.getAttribute('aria-checked')).toBe('true');
+    // Enter on the size and a move both leave the size as it was.
+    key(keyed('place.size'), { key: 'Enter' });
+    type(keyed('place.hx'), '3');
+    expect(model.main.script.places[1]).toMatchObject({ hx: 3, range: 9001 });
+    click(whole);
+    expect(model.main.script.places[1]).toMatchObject({ range: 10 });
+    type(keyed('place.size'), '2');
+    expect(whole.getAttribute('aria-checked')).toBe('false');
+    click(whole);
+    // The nodes of the fixture map lie within 7 hexes of any of them.
+    expect(model.main.script.places[1]).toMatchObject({ range: 7 });
+    expect([history.nextUndo?.name.key, whole.getAttribute('aria-checked')]).toEqual([
+      'rules.steps.areaRange',
+      'true',
+    ]);
+    type(keyed('place.size'), '0');
+    expect(model.main.script.places[1]).toMatchObject({ range: 0 });
+    expect(form().textContent).toContain('Zasięg 0 to sam środkowy hex.');
+  });
+
   it('points a place out on the map again, a drag setting its size too, in one step', async () => {
     const { model, history, map } = await openTab();
     click(row(UNNAMED_SQUARE));

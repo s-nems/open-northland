@@ -34,6 +34,12 @@ export const places = {
   offMapWarning:
     'Dieser Ort liegt außerhalb der Karte, also finden die Regeln darin nichts. Gib die Position ein oder wähle ihn neu auf der Karte.',
   sizes: { area: 'Reichweite', square: 'Halbe Seite' },
+  sizeTip: 'From 0, the centre alone. A size past the edge of the map reaches all of it.',
+  wholeMap: 'Whole map',
+  wholeMapTip:
+    'The place reaches every hex of the map wherever its centre lies. Switched off, it takes the size of a new place.',
+  centreOnly:
+    'A range of 0 holds the centre hex alone. Careful: "reveal area" reveals the whole map for such an area.',
   repick: 'Neu auf der Karte wählen',
   repickBanners: {
     point: 'Wähle auf der Karte die neue Stelle des Punkts {name}',

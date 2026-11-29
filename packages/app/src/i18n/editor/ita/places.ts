@@ -34,6 +34,12 @@ export const places = {
   offMapWarning:
     'Questo luogo è fuori dalla mappa, quindi le regole non vi trovano nulla. Scrivi la posizione o indicalo di nuovo sulla mappa.',
   sizes: { area: 'Raggio', square: 'Mezzo lato' },
+  sizeTip: 'From 0, the centre alone. A size past the edge of the map reaches all of it.',
+  wholeMap: 'Whole map',
+  wholeMapTip:
+    'The place reaches every hex of the map wherever its centre lies. Switched off, it takes the size of a new place.',
+  centreOnly:
+    'A range of 0 holds the centre hex alone. Careful: "reveal area" reveals the whole map for such an area.',
   repick: 'Indica di nuovo sulla mappa',
   repickBanners: {
     point: 'Indica sulla mappa il nuovo posto del punto {name}',
