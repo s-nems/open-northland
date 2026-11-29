@@ -25,22 +25,22 @@ export function isBrushTool(tool: ToolId): tool is BrushToolId {
 
 export type ToolGroupId = 'painting' | 'region' | 'fixes' | 'relief' | 'weather';
 
-/** The grid's rows, each of whole groups, so no group wraps; the pointer, which paints nothing, closes
- *  the last row under no group's name. The grid is this many tools wide. */
+/** The grid's rows, each of whole groups, so no group wraps; the pointer, which paints nothing, opens
+ *  the first row under no group's name. The grid is this many tools wide. */
 export const TOOL_COLUMNS = 6;
 export const TOOL_ROWS: readonly (readonly {
   readonly group: ToolGroupId | null;
   readonly tools: readonly ToolId[];
 }[])[] = [
   [
+    { group: null, tools: ['pointer'] },
     { group: 'painting', tools: ['ground', 'water', 'tint', 'road'] },
     { group: 'region', tools: ['select'] },
-    { group: 'fixes', tools: ['fix'] },
   ],
   [
+    { group: 'fixes', tools: ['fix'] },
     { group: 'relief', tools: ['height', 'smooth', 'noise', 'level'] },
     { group: 'weather', tools: ['weather'] },
-    { group: null, tools: ['pointer'] },
   ],
 ];
 

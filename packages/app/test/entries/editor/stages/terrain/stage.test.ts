@@ -494,9 +494,9 @@ describe('the Terrain stage', () => {
       const focused = document.activeElement;
       return focused instanceof HTMLElement ? focused.dataset.tool : undefined;
     };
-    expect(walkedTo('Home')).toBe('ground');
+    expect(walkedTo('Home')).toBe('pointer');
     level?.focus();
-    expect(walkedTo('End')).toBe('pointer');
+    expect(walkedTo('End')).toBe('weather');
   });
 
   it('brings what an undone stroke changed into view', async () => {
