@@ -6,7 +6,9 @@
   --book-win: 348px;
   --sheet-pad: 34px;
   --sheet-gap: 16px;
+  /* Over the rules listed under it, which stick in place: an object's panel reaches over them. */
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
