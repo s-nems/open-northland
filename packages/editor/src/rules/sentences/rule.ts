@@ -1,5 +1,5 @@
 import { type GoalLine, holdsTime, type Rule } from '@open-northland/data/map-format';
-import { EQUIPMENT_FIELD, equipmentOf, isPeopleLine } from '../script/people.js';
+import { EQUIPMENT_FIELD, isPeopleLine, NO_OWN_GROUPS } from '../script/people.js';
 import { repeatTimes } from '../script/repeat.js';
 import { type ActionRow, actionRows } from '../script/shortcuts.js';
 import type { RuleSituation } from '../script/used-by.js';
@@ -76,7 +76,7 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   if (rule.actions.length === 0) return [{ kind: 'text', text: templates.empty }];
   const ending = endingOf(rule, context);
   const actions = joined(
-    actionRows(rule.actions).map((row) => [
+    actionRows(rule.actions, situation.ownGroups ?? NO_OWN_GROUPS).map((row) => [
       {
         kind: 'line',
         list: 'actions',
@@ -148,8 +148,13 @@ export function actionRowSentence(
 ): Sentence {
   const line = actions[index];
   if (line === undefined) throw new RangeError(`rules: no action ${index}`);
-  if (isPeopleLine(line))
-    return [...resultSentence(line, context), ...equipmentPart(equipmentOf(actions, index), context)];
+  if (isPeopleLine(line)) {
+    const goods = actions.slice(index + 1, index + count).flatMap((each) => {
+      const good = each.op === 'EquipHumans' ? each.good : null;
+      return good === null ? [] : [good];
+    });
+    return [...resultSentence(line, context), ...equipmentPart(goods, context)];
+  }
   return count === 1 || shortcut === null || line.op === 'raw' || switchShown
     ? resultSentence(line, context)
     : shortcutSentence(shortcut, line, context);

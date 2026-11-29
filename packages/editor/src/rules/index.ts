@@ -265,15 +265,19 @@ export {
   equipmentOffer,
   equipmentShared,
   equipPeople,
+  equippedWith,
   type GoodSlotOf,
   isPeopleLine,
+  NO_OWN_GROUPS,
   type Outfit,
-  outfitGoods,
   outfitOf,
   ownEquipmentGroup,
+  ownGroups,
   PEOPLE_COUNT,
   type PeopleLine,
   peopleCount,
+  peopleGroup,
+  placedGoods,
 } from './script/people.js';
 export { hasEmptyField, type Referent } from './script/references.js';
 export {

@@ -68,6 +68,7 @@ import {
   setLine,
   setShortcut,
 } from '../../../src/rules/script/lines.js';
+import { ownGroups } from '../../../src/rules/script/people.js';
 import type { Referent } from '../../../src/rules/script/references.js';
 import { addPause, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
 import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../src/rules/script/rules.js';
@@ -338,7 +339,7 @@ function randomEdit(
   const list = draw(2) === 0 ? 'conditions' : 'actions';
   const things = [...script.places, ...script.groups, ...script.tributes, ...script.signals];
   const switchOn = rule.actions.findIndex((line) => line.op === 'ActivateMission');
-  const rows = actionRows(rule.actions);
+  const rows = actionRows(rule.actions, ownGroups(script));
   const row = pick(rows);
   const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
   switch (draw(27)) {
@@ -379,10 +380,10 @@ function randomEdit(
           });
     case 8: {
       if (row === undefined) return undefined;
-      const rest = actionRows([
-        ...rule.actions.slice(0, row.index),
-        ...rule.actions.slice(row.index + row.count),
-      ]);
+      const rest = actionRows(
+        [...rule.actions.slice(0, row.index), ...rule.actions.slice(row.index + row.count)],
+        ownGroups(script),
+      );
       const to = pick([...rest.map((one) => one.index), rule.actions.length - row.count]) ?? 0;
       return moveAction(script, rule.id, row.index, to);
     }

@@ -111,10 +111,10 @@ export const slots = {
     group: 'Reinforcements {number}',
     newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',
     shared:
-      'Everyone in group {group} gets this equipment: people of other lines and people placed on the map too.',
+      'Group {group} also takes other people (from other lines, the map or a computer plan), or other lines equip it, so equipment would reach everyone in it. Give these people a group of their own to set their equipment.',
     separate: 'Own group',
     separateNote:
-      'These people move to a new group {name} with their equipment. Lines that name group {group} no longer reach them.',
+      'These people move to a new group {name}. Lines that name group {group} no longer reach them.',
     others: 'It also gives: {goods}.',
     dropOthers: 'Remove these goods',
     convertedMark: 'no equipment',

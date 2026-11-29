@@ -95,7 +95,7 @@ function bySeat<const Field extends string, const Form extends string>(field: Fi
 
 const count = (value: number): Figure => ({ kind: 'count', count: value });
 /** `SetHuman` gives one person; its count reads as `SetHumanX`'s. */
-const ONE_PERSON = 1;
+export const ONE_PERSON = 1;
 
 /** The tribe beside a seat, a group a line creates or counts into, and a behaviour mask hide at rest. */
 const UNTAGGED = 'untagged';

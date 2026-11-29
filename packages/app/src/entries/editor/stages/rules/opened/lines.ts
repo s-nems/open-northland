@@ -16,6 +16,7 @@ import {
   type EquipmentOffer,
   goalSentence,
   isPeopleLine,
+  NO_OWN_GROUPS,
   type PeopleLine,
   type RuleSituation,
   repeatTimes,
@@ -250,8 +251,13 @@ const withoutHidden = (sentence: Sentence, field: string): Sentence =>
  * line that gives people reads its equipment along. The equipment's chip shows where `equipment`
  * offers it, and a map that refuses it says so in a mark.
  */
-export function actionLines(rule: Rule, context: SentenceContext, equipment: EquipmentLines): LineView[] {
-  return actionRows(rule.actions).map((row) => {
+export function actionLines(
+  rule: Rule,
+  situation: RuleSituation,
+  context: SentenceContext,
+  equipment: EquipmentLines,
+): LineView[] {
+  return actionRows(rule.actions, situation.ownGroups ?? NO_OWN_GROUPS).map((row) => {
     const { index, count, shortcut } = row;
     const line = rule.actions[index];
     if (line === undefined) throw new RangeError(`rules: no action ${index} in ${rule.id}`);

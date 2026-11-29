@@ -1,5 +1,6 @@
 import type { GoalLine, ResultLine, Rule } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { NO_OWN_GROUPS } from '../../../src/rules/script/people.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { actionRowSentence, ruleSentence, timeReadings } from '../../../src/rules/sentences/rule.js';
 import { sentenceText } from '../../../src/rules/sentences/sentence.js';
@@ -71,7 +72,7 @@ describe('rule sentences', () => {
       { op: 'SetDiplomacy', player: 2, otherPlayer: 3, stance: 'friend' },
       { op: 'SetDiplomacy', player: 3, otherPlayer: 2, stance: 'friend' },
     ];
-    const [row] = actionRows(actions);
+    const [row] = actionRows(actions, NO_OWN_GROUPS);
     if (row === undefined) throw new Error('one row');
     expect(sentenceText(actionRowSentence(actions, row, context))).toMatch(/^bothWays /);
     expect(sentenceText(actionRowSentence(actions, row, context, true))).toMatch(/^SetDiplomacy /);

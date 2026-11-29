@@ -26,7 +26,7 @@ import {
   type Shortcut,
 } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { isPeopleLine } from './people.js';
+import { isPeopleLine, ownGroups } from './people.js';
 import {
   editorPause,
   isTime,
@@ -164,7 +164,7 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
         conditions: rule.conditions.map((line, at) => (at === index ? replaced.line : line)),
       };
     }
-    const { count, shortcut } = actionRowAt(rule.actions, index);
+    const { count, shortcut } = actionRowAt(rule.actions, index, ownGroups(script));
     const written =
       count === 1 || shortcut === null || replaced.line.op === 'raw'
         ? [replaced.line]
@@ -190,12 +190,12 @@ export function deleteLine(
   list: ListedLine['list'],
   index: number,
 ): PacedEdit {
-  return pacedEdit(script, id, DELETED[list], withoutLine(ruleOf(script, id), list, index));
+  return pacedEdit(script, id, DELETED[list], withoutLine(script, ruleOf(script, id), list, index));
 }
 
-function withoutLine(rule: Rule, list: ListedLine['list'], index: number): Paced {
+function withoutLine(script: ScriptDocument, rule: Rule, list: ListedLine['list'], index: number): Paced {
   if (list === 'actions') {
-    const { count } = actionRowAt(rule.actions, index);
+    const { count } = actionRowAt(rule.actions, index, ownGroups(script));
     const actions = [...rule.actions.slice(0, index), ...rule.actions.slice(index + count)];
     return { rule: { ...rule, actions }, pause: null };
   }
@@ -210,16 +210,18 @@ function withoutLine(rule: Rule, list: ListedLine['list'], index: number): Paced
 
 /**
  * The action row starting at line `from` of rule `id` moved to line `to`, counted without it. `to`
- * must start a row of the other actions or follow the last, so a shortcut's two lines, or a line that
- * gives people and its equipment, stay together.
+ * must start a row of the other actions, read with the script's own groups, or follow the last, so a
+ * shortcut's two lines, or a line that gives people and its equipment, stay together. An own group's
+ * equip lines already follow its line, so taking a row away joins no line to another's equipment.
  */
 export function moveAction(script: ScriptDocument, id: RuleId, from: number, to: number): ScriptEdit {
+  const own = ownGroups(script);
   const next = withRule(script, id, (rule) => {
-    const { count } = actionRowAt(rule.actions, from);
+    const { count } = actionRowAt(rule.actions, from, own);
     if (from === to) return rule;
     const moved = rule.actions.slice(from, from + count);
     const rest = [...rule.actions.slice(0, from), ...rule.actions.slice(from + count)];
-    if (to !== rest.length) actionRowAt(rest, to);
+    if (to !== rest.length) actionRowAt(rest, to, own);
     return { ...rule, actions: [...rest.slice(0, to), ...moved, ...rest.slice(to)] };
   });
   return ruleEdit(script, next, ruleStep('moveAction'));
@@ -296,7 +298,7 @@ const SHORTCUT_STEPS = {
  */
 export function setShortcut(script: ScriptDocument, id: RuleId, index: number, on: boolean): ScriptEdit {
   const rule = ruleOf(script, id);
-  const { count, shortcut } = actionRowAt(rule.actions, index);
+  const { count, shortcut } = actionRowAt(rule.actions, index, ownGroups(script));
   const first = rule.actions[index];
   if (shortcut === null || first === undefined || first.op === 'raw') {
     throw new Error(`rules: the action ${index} of ${id} starts no shortcut`);

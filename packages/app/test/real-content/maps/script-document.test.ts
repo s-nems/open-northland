@@ -20,6 +20,7 @@ import {
 import {
   actionRows,
   conditionNames,
+  ownGroups,
   type PlanNames,
   planConditionSentence,
   planTaskSentence,
@@ -265,9 +266,11 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 
   it('read adjacent lines of a shortcut as one action row', () => {
     const pairs: Tally = {};
-    for (const rule of maps.flatMap((map) => rulesOf(map.script))) {
-      for (const row of actionRows(rule.actions)) {
-        if (row.count === 2 && row.shortcut !== null) bump(pairs, row.shortcut);
+    for (const { script } of maps) {
+      for (const rule of rulesOf(script)) {
+        for (const row of actionRows(rule.actions, ownGroups(script))) {
+          if (row.count === 2 && row.shortcut !== null) bump(pairs, row.shortcut);
+        }
       }
     }
     expect(pairs).toEqual(SHORTCUT_PAIRS);

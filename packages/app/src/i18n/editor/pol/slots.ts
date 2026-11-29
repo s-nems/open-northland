@@ -111,10 +111,10 @@ export const slots = {
     group: 'Posiłki {number}',
     newGroup: 'Wyposażenie dostaje grupa, więc edytor dopisze tych ludzi do nowej grupy {name}.',
     shared:
-      'To wyposażenie dostaną wszyscy w grupie {group}: także ludzie z innych wierszy i postawieni na mapie.',
+      'Do grupy {group} trafiają też inni ludzie (z innych wierszy, z mapy albo z planu komputera) albo wyposażają ją inne wiersze, więc wyposażenie dostaliby wszyscy w niej. Daj tym ludziom osobną grupę, żeby ustawić im wyposażenie.',
     separate: 'Osobna grupa',
     separateNote:
-      'Ci ludzie przejdą z wyposażeniem do nowej grupy {name}. Wiersze, które wskazują grupę {group}, przestaną ich obejmować.',
+      'Ci ludzie przejdą do nowej grupy {name}. Wiersze, które wskazują grupę {group}, przestaną ich obejmować.',
     others: 'Daje też: {goods}.',
     dropOthers: 'Usuń te przedmioty',
     convertedMark: 'bez wyposażenia',

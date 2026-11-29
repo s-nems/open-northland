@@ -50,6 +50,7 @@ describe('the lines of the opened rule', () => {
           { op: 'AllowHouse', player: 2, tribe: 'viking', houseType: 'barracks' },
         ],
       }),
+      ONCE,
       context,
       UNEQUIPPED,
     );
@@ -104,6 +105,7 @@ describe('the lines of the opened rule', () => {
             { op: 'AllowHouse', player: 2, tribe: null, houseType: null },
           ],
         }),
+        ONCE,
         context,
         UNEQUIPPED,
       ),

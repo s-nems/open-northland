@@ -69,7 +69,7 @@ const spawn = (people: string): ResultLine =>
   }) as ResultLine;
 
 /** The fixture with the first rule giving one soldier of no group, then ten soldiers of group `g1`,
- *  in which person u1 stands on the map, given mead. */
+ *  in which person u1 stands on the map, and mead for that group. */
 function soldiers() {
   const script = rulesScript();
   const [start, end] = script.folders;
@@ -136,17 +136,21 @@ describe('the people a rule gives', () => {
     expect(model.main.script).toBe(before);
   });
 
-  it('says the goods reach everyone of a shared group, and gives the line a group of its own', async () => {
+  it("keeps a shared group's equip lines apart and offers the line a group of its own instead", async () => {
     const { model } = await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
     click(ruleRow(1));
-    expect(control('actions:4:slot:equipment')?.textContent).toBe('mead');
-    click(control('actions:4:slot:equipment') as HTMLButtonElement);
-    expect(menu()?.textContent).toContain('To wyposażenie dostaną wszyscy w grupie „Bjarni”');
+    // Person u1 stands in g1, so its mead is a line of its own and the part offers no goods.
+    expect(control('actions:4:slot:equipment')).toBeUndefined();
+    expect(control('actions:5:remove')).toBeDefined();
+    click(control('actions:4:chip:equipment') as HTMLButtonElement);
+    expect(menu()?.textContent).toContain('Do grupy „Bjarni” trafiają też inni ludzie');
+    expect(menu()?.querySelector('[data-key="unit.equipment.armor"]')).toBeNull();
     click(buttonNamed('Osobna grupa'));
-    const group = model.main.script.groups.at(-1)?.id;
+    const group = model.main.script.groups.at(-1);
+    expect(group?.label).toBe('Posiłki 1');
     expect(rulesOf(model)[0]?.actions.slice(4)).toEqual([
-      { ...spawn(group ?? ''), op: 'SetHumanX', amount: 10 },
-      { op: 'EquipHumans', people: group, good: 'mead' },
+      { ...spawn(group?.id ?? ''), op: 'SetHumanX', amount: 10 },
+      { op: 'EquipHumans', people: 'g1', good: 'mead' },
     ]);
   });
 

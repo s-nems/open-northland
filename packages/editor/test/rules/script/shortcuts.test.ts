@@ -8,6 +8,7 @@ import {
   setLine,
   setShortcut,
 } from '../../../src/rules/script/lines.js';
+import { NO_OWN_GROUPS } from '../../../src/rules/script/people.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { actionRowOf, actionRows } from '../../../src/rules/script/shortcuts.js';
 import { rulesScript } from '../../fixtures/rules.js';
@@ -25,7 +26,7 @@ const won: ResultLine = { op: 'MissionWon', player: 0 };
 
 /** The rows of `actions`, each as its first line's index, its line count and the shortcut it makes. */
 const rows = (actions: readonly ResultLine[]) =>
-  actionRows(actions).map(({ index, count, shortcut }) => [index, count, shortcut]);
+  actionRows(actions, NO_OWN_GROUPS).map(({ index, count, shortcut }) => [index, count, shortcut]);
 
 /** The fixture with rule `r4` running `actions`. */
 const withActions = (actions: ResultLine[]) =>
@@ -61,9 +62,14 @@ describe('shortcuts', () => {
 
   it('finds the row that holds a line, the first line of a shortcut for either of its lines', () => {
     const actions = [won, stance(0, 2), stance(2, 0), allow];
-    expect([0, 1, 2, 3].map((line) => actionRowOf(actions, line).index)).toEqual([0, 1, 1, 3]);
-    expect(actionRowOf(actions, 2)).toEqual({ index: 1, count: 2, shortcut: 'bothWays', equips: 0 });
-    expect(() => actionRowOf(actions, 4)).toThrow(RangeError);
+    expect([0, 1, 2, 3].map((line) => actionRowOf(actions, line, NO_OWN_GROUPS).index)).toEqual([0, 1, 1, 3]);
+    expect(actionRowOf(actions, 2, NO_OWN_GROUPS)).toEqual({
+      index: 1,
+      count: 2,
+      shortcut: 'bothWays',
+      equips: 0,
+    });
+    expect(() => actionRowOf(actions, 4, NO_OWN_GROUPS)).toThrow(RangeError);
   });
 
   it('reads a map ban lifted and its discovery given, for one seat, tribe and name, as one unlock row', () => {

@@ -6,6 +6,7 @@ import {
   filledSlot,
   firesAtStart,
   moveAction,
+  ownGroups,
   type PacedEdit,
   type RuleSituation,
   repeatsUnpaced,
@@ -158,7 +159,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     move(line, by) {
       const rule = current();
       if (rule === undefined) return;
-      const rows = actionRows(rule.actions);
+      const rows = actionRows(rule.actions, ownGroups(deps.script()));
       const k = rows.findIndex((row) => row.index === line.index);
       const before = rows[k - 1];
       const after = rows[k + 1];
@@ -335,7 +336,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   function draw(rule: Rule, run: number, fresh: boolean, originals: boolean, checks: readonly string[]) {
     const situation = index.situation(rule.id);
     const conditions = conditionLines(rule, situation, reading.context);
-    const actions = actionLines(rule, reading.context, deps.equipment);
+    const actions = actionLines(rule, situation, reading.context, deps.equipment);
     const folder = deps.script().folders.find((each) => each.rules.includes(rule));
     const place = { run, first: folder?.rules[0] === rule, last: folder?.rules.at(-1) === rule };
     root.dataset.originals = String(originals);

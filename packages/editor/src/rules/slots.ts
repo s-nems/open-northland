@@ -231,7 +231,8 @@ export function filledSlot<Slot extends SlotLine>(
   const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
   const tribe = follows ? names.seatTribe(seat) : undefined;
   const line = tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe };
-  // Only the line's own fields change, so it stays a line of its opcode in its list.
+  // Only fields of the line's own opcode change, or a count gives a line that gives people the other of
+  // the two opcodes: it stays a line of its list, which a slot line types over the list's whole table.
   return { ...slot, line } as Slot;
 }
 

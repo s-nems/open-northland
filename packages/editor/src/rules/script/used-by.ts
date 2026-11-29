@@ -1,5 +1,6 @@
 import {
   computerReferences,
+  type GroupId,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -7,6 +8,7 @@ import {
   storedIn,
 } from '@open-northland/data/map-format';
 import type { GoalOp, ResultOp } from '../catalogue.js';
+import { ownGroups } from './people.js';
 import { forEachTypedLine, type Referent, referentIn } from './references.js';
 
 /** Where a script names a referent: a field of a rule's line, a rule's goal text, or a place or group
@@ -30,6 +32,9 @@ export interface RuleSituation {
   /** An action of a rule the game plays, this one's own included, switches this one on: it can be
    *  on again after it fires or after the start, and each switch restarts its clock. */
   readonly switchedOnAgain: boolean;
+  /** The groups whose equip lines read as the equipment of the line that gives them people
+   *  (`ownGroups`); without them none does. */
+  readonly ownGroups?: ReadonlySet<GroupId>;
 }
 
 /** A rule and its run index: its place in run order from 0, the index the game's program gives it.
@@ -156,12 +161,13 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
     },
     situation(id) {
       catchUp();
+      const own = ownGroups(scope.script);
       for (const uses of users.get(id)?.values() ?? []) {
         if (uses.some((use) => use.where === 'line' && use.op === SWITCH_ON && !use.skipped)) {
-          return { switchedOnAgain: true };
+          return { switchedOnAgain: true, ownGroups: own };
         }
       }
-      return { switchedOnAgain: false };
+      return { switchedOnAgain: false, ownGroups: own };
     },
   };
 }
