@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
-import { HALF_CELLS_PER_CELL, MISSION_BEHAVIOUR } from '@open-northland/data';
-import { groundTable, MAX_LONG_LIST_ENTRIES, NO_PEOPLE_NAME } from '@open-northland/data/map-format';
+import { ANIMAL_FLAG, HALF_CELLS_PER_CELL, MISSION_BEHAVIOUR } from '@open-northland/data';
+import {
+  groundTable,
+  MAX_LONG_LIST_ENTRIES,
+  NO_PEOPLE_NAME,
+  type ScriptDocument,
+} from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
@@ -1985,6 +1990,185 @@ describe('a building’s workers and a person’s home and work', () => {
     pickAt(seen.pick, 3, 3);
     expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ attachedTo: ['u9'] });
     expect(seen.links.at(-1)).toBe(1);
+    stage.dispose();
+  });
+});
+
+describe('the inspector of the kinds a map rarely holds', () => {
+  const CART_AT = { col: 7, row: 7 };
+  const BEAR_AT = { col: 8, row: 5 };
+  /** The fixture's content with a cart of twenty units and one carrier's seat, a carrier who gathers wood,
+   *  the headquarters read as a wonder and the carrier's trade as a monster's where a test asks. */
+  const choicesWith = (extra: Partial<PlayerChoices> = {}): PlayerChoices => ({
+    ...CHOICES,
+    goods: [...CHOICES.goods, { slug: 'stone', name: 'Kamień' }],
+    gatherGoods: (job) => (job === 'carrier' ? [{ slug: 'wood', name: 'Drewno' }] : []),
+    cargo: (vehicle) => (vehicle === 'cart' ? { room: 20, goods: new Set(['wood', 'stone']) } : undefined),
+    crewRules: {
+      vehicle: (vehicle) =>
+        vehicle === 'cart' ? { seats: 1, admits: (job) => job === 'carrier', boarded: false } : undefined,
+    },
+    ...extra,
+  });
+  const modelWith = (units: readonly ScriptDocument['units'][number][]) => {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    model.setDocument(null, 'script', { ...script, units: [...script.units, ...units] }, ['units']);
+    return model;
+  };
+  const inspector = (stage: { readonly element: HTMLElement }) =>
+    [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__properties')].find(
+      (view) => !view.hidden,
+    ) ?? null;
+  const sections = (stage: { readonly element: HTMLElement }) =>
+    [...(inspector(stage)?.querySelectorAll<HTMLElement>('[data-section]') ?? [])].map(
+      (section) => section.dataset.section,
+    );
+  const person = (model: ReturnType<typeof modelWith>, id: string) =>
+    model.main.script.units.find(
+      (unit): unit is Extract<typeof unit, { kind: 'person' }> => unit.id === id && unit.kind === 'person',
+    );
+
+  it('shows a wonder without stock or offers and a monster without goods or a trade to pick', async () => {
+    const model = modelWith([{ id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, house: 'hq', level: 0 }]);
+    const choices = choicesWith({
+      wonders: [{ slug: 'headquarters', name: 'Piramida', tribe: 'viking' }],
+      monsters: [{ tribe: 'viking', job: 'carrier', name: 'Wężołak' }],
+    });
+    const { stage, canvas } = await openedStage(model, undefined, undefined, null, choices);
+    click(canvas, 3, 3);
+    // The fixture's headquarters keeps its workers' posts; a wonder's stock and offers are what leaves.
+    expect(sections(stage)).toEqual(['basics', 'people', 'scripts']);
+    click(canvas, 1, 1);
+    expect(inspector(stage)?.querySelector('.editor-objects__title')?.textContent).toBe('Wężołak');
+    expect(sections(stage)).not.toContain('equipment');
+    expect(inspector(stage)?.querySelector('[data-key="unit.job"]')).toBeNull();
+    stage.dispose();
+  });
+
+  it('holds a gatherer to one good as one undo step, and frees him again', async () => {
+    const model = modelWith([]);
+    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choicesWith());
+    click(canvas, 1, 1);
+    pickIn(inspector(stage), 'unit.gathers', 'Drewno');
+    expect(person(model, 'u1')?.gathers).toBe('wood');
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.gathers');
+    pickIn(inspector(stage), 'unit.gathers', 'wszystko');
+    expect(person(model, 'u1')).not.toHaveProperty('gathers');
+    stage.dispose();
+  });
+
+  it('counts a cart’s room in the order the game loads, and seats and unseats its crew', async () => {
+    const model = modelWith([
+      {
+        id: 'u8',
+        kind: 'vehicle',
+        hx: CART_AT.col,
+        hy: CART_AT.row,
+        seat: 0,
+        tribe: 'viking',
+        vehicle: 'cart',
+        stock: [
+          { good: 'wood', count: 15 },
+          { good: 'stone', count: 10 },
+          { good: 'iron', count: 1 },
+        ],
+      },
+    ]);
+    const { stage, history, seen, canvas } = await openedStage(
+      model,
+      undefined,
+      undefined,
+      null,
+      choicesWith(),
+    );
+    click(canvas, CART_AT.col, CART_AT.row);
+    const cargo = () => inspector(stage)?.querySelector<HTMLElement>('[data-section="cargo"]');
+    // The wood loads whole, five of the stone, and the cart does not carry iron.
+    expect(cargo()?.textContent).toContain('Gra załaduje 20 z 20');
+    expect(
+      [...(cargo()?.querySelectorAll('.editor-players__converted') ?? [])].map((note) => note.textContent),
+    ).toEqual([
+      'Zmieści się 5: reszty gra nie załaduje.',
+      'Ten wehikuł tego nie wozi: gra pominie ten towar.',
+    ]);
+    cargo()?.querySelector<HTMLButtonElement>('[data-key="unit.cargo.iron.remove"]')?.click();
+    expect(model.main.script.units.find((unit) => unit.id === 'u8')).toMatchObject({
+      stock: [
+        { good: 'wood', count: 15 },
+        { good: 'stone', count: 10 },
+      ],
+    });
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.cargo');
+
+    const crew = () => inspector(stage)?.querySelector<HTMLElement>('[data-section="crew"]');
+    const pickAt = (col: number, row: number): void => {
+      const { pick } = seen;
+      if (pick === null || pick.tool === true) throw new Error('no banner pick armed');
+      pick.picked({ col, row }, 0, { alt: false, clientX: col, clientY: row });
+    };
+    expect(crew()?.textContent).toContain('Nikt nie jest w załodze.');
+    crew()?.querySelector<HTMLButtonElement>('[data-key="unit.crew.add"]')?.click();
+    pickAt(1, 1);
+    expect(person(model, 'u1')?.crews).toEqual({ vehicle: 'u8', inside: false });
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.crew');
+    expect(crew()?.textContent).toContain('Zajęte miejsca: 1 z 1.');
+    // The carrier on (4, 2) is player 1's: the game seats only people of the cart's owner.
+    crew()?.querySelector<HTMLButtonElement>('[data-key="unit.crew.add"]')?.click();
+    pickAt(4, 2);
+    expect(person(model, 'u2')).not.toHaveProperty('crews');
+    expect(crew()?.textContent).toContain('Nie zmieniono: wehikuł należy do innego gracza.');
+    crew()?.querySelector<HTMLButtonElement>('[data-key="unit.crew.inside.0"]')?.click();
+    expect(person(model, 'u1')?.crews?.inside).toBe(true);
+    crew()?.querySelector<HTMLButtonElement>('[data-key="unit.crew.remove.0"]')?.click();
+    expect(person(model, 'u1')).not.toHaveProperty('crews');
+    stage.dispose();
+  });
+
+  it('sets an animal’s flag, and steps a person’s fight experience past a track the game keeps apart', async () => {
+    const CATAPULT_TRACK = 76;
+    const SPEAR_TRACK = 72;
+    const model = modelWith([
+      { id: 'u7', kind: 'animal', hx: BEAR_AT.col, hy: BEAR_AT.row, seat: 'wild', species: 'bears' },
+    ]);
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        units: script.units.map((unit) =>
+          unit.id === 'u1' && unit.kind === 'person'
+            ? {
+                ...unit,
+                experience: [
+                  { track: SPEAR_TRACK, amount: 20 },
+                  { track: CATAPULT_TRACK, amount: 500 },
+                ],
+              }
+            : unit,
+        ),
+      },
+      ['units'],
+    );
+    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choicesWith());
+    click(canvas, BEAR_AT.col, BEAR_AT.row);
+    inspector(stage)?.querySelector<HTMLButtonElement>('[data-key="animal.behaviour.neverBreeds"]')?.click();
+    expect(model.main.script.units.find((unit) => unit.id === 'u7')).toMatchObject({
+      behaviour: ANIMAL_FLAG.NEVER_BREEDS,
+    });
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.animalBehaviour', params: { count: 1 } });
+    click(canvas, 1, 1);
+    const field = (key: string) => inspector(stage)?.querySelector<HTMLInputElement>(`[data-key="${key}"]`);
+    expect([field('unit.experience.fight.count')?.value, field('unit.experience.76.count')?.value]).toEqual([
+      '20',
+      '500',
+    ]);
+    inspector(stage)?.querySelector<HTMLButtonElement>('[data-key="unit.experience.fight.more"]')?.click();
+    expect(person(model, 'u1')?.experience).toEqual([
+      { track: SPEAR_TRACK, amount: 30 },
+      { track: CATAPULT_TRACK, amount: 500 },
+    ]);
     stage.dispose();
   });
 });

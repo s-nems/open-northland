@@ -125,4 +125,32 @@ describe('playerChoices', () => {
     }
     expect(choices.stockSlots('martian house', 0)).toBeUndefined();
   });
+
+  it('offers a gatherer the goods his flag takes, a vehicle its hold and its seats, and tells a hero', () => {
+    const choices = playerChoices(sandboxContent(), names);
+    expect(choices.gatherGoods('collector').map((good) => good.slug)).toEqual(
+      expect.arrayContaining(['wood', 'stone', 'mud']),
+    );
+    expect(choices.gatherGoods('woman')).toEqual([]);
+    // A catapult carries nothing and seats its commander alone; a ship's crew starts aboard.
+    expect(choices.cargo('catapult')).toBeUndefined();
+    expect(choices.cargo('handcart')?.room).toBe(15);
+    expect(choices.cargo('handcart')?.goods.has('wood')).toBe(true);
+    const seats = (vehicle: string) => {
+      const type = choices.crewRules.vehicle(vehicle);
+      return type === undefined ? null : [type.seats, type.boarded, type.admits('carrier')];
+    };
+    expect([seats('catapult'), seats('ship_small'), seats('cart_no_ox')]).toEqual([
+      [1, false, false],
+      [20, true, true],
+      null,
+    ]);
+    expect(choices.experienceTracks[0]).toEqual({
+      slug: 'collector_general',
+      job: 'collector',
+      jobName: 'collector',
+      goods: [],
+    });
+    expect([choices.isHero('hero_unarmed'), choices.isHero('collector')]).toEqual([true, false]);
+  });
 });
