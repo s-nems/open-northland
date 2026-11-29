@@ -928,6 +928,13 @@ export class WorldRenderer {
     this.viewMarks.addChild(layer);
   }
 
+  /** Show or hide every layer given to {@link addViewOverlay} and {@link addViewMarks} at once, the world
+   *  under them drawn as ever. */
+  setViewAidsShown(shown: boolean): void {
+    this.viewOverlay.visible = shown;
+    this.viewMarks.visible = shown;
+  }
+
   updatePlacementOverlay(frame: PlacementOverlayFrame | null): void {
     this.placementOverlay.set(frame, this.elevation);
   }

@@ -194,7 +194,7 @@ describe('the problem list', () => {
     const fold = document.querySelector('.editor-check__fold');
     expect([fold?.querySelectorAll('button').length, fold?.lastElementChild?.textContent]).toEqual([
       100,
-      'I jeszcze 5: przejdź po nich klawiszem F8 albo przyciskiem „Następny”.',
+      'I jeszcze 5: przejdź po nich klawiszem F4 albo przyciskiem „Następny”.',
     ]);
   });
 

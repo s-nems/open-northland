@@ -1,5 +1,13 @@
 import type { StageId } from '@open-northland/editor/model';
-import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setHidden,
+  setStyleVar,
+  setTip,
+  write,
+} from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ViewInsets } from '../../../view/camera/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
@@ -14,6 +22,10 @@ import {
   panelMinimum,
 } from './layout.js';
 
+/** How long the clean view's way back shows before it fades out of a screenshot, in ms. An editor
+ *  design value. */
+export const CLEAN_HINT_MS = 2000;
+
 const WIDER_KEY = 'ArrowRight';
 const NARROWER_KEY = 'ArrowLeft';
 const RESET_KEY = 'Enter';
@@ -21,13 +33,15 @@ const RESET_KEY = 'Enter';
 /**
  * The editor's frame: a top bar, a status bar, and between them the stage's panel and the map view. The
  * panel's inner edge is a handle that sets its width for every stage; the map takes the rest. On a stage
- * that `stretches`, a button at the edge spreads the panel over the whole map and back.
+ * that `stretches`, a button at the edge spreads the panel over the whole map and back. A collapsed panel
+ * leaves the map the whole width and comes back as it was; the clean view hides every part but the map.
  */
 export interface ShellFrame {
   readonly element: HTMLElement;
   /** Where the map shows: nothing covers the canvas here. */
   readonly view: HTMLElement;
-  /** Opens `stage`; one that does not `stretch` gives a stretched panel its width back. */
+  /** Opens `stage`, by its tab or a link into it, a folded panel showing again; one that does not
+   *  `stretch` gives a stretched panel its width back. */
   setStage(stage: StageId, stretches: boolean): void;
   /** While the map is armed it takes at least half of the frame, a stretched panel giving it back and the
    *  rule list stepping aside in a narrow frame; disarmed, the panel goes back to its width, or stays as
@@ -36,6 +50,12 @@ export interface ShellFrame {
   /** The map shows a place now: a stretched panel gives it back, as arming does, and the camera hears of
    *  the view's new edges at once. */
   giveMap(): void;
+  /** Folds the panel away, the map taking its width, or shows it again at its width and stretch. */
+  setCollapsed(collapsed: boolean): void;
+  collapsed(): boolean;
+  /** Hides every part of the frame over the map, the map's own controls too, and shows `hint` a moment;
+   *  null brings them back. */
+  setClean(hint: string | null): void;
   /** Whether the author drags the panel's edge now. */
   dragging(): boolean;
   dispose(): void;
@@ -50,6 +70,8 @@ export interface ShellFrameParts {
 export interface ShellFrameEvents {
   /** The edges the frame's bars and panels cover, in screen px of the canvas, whenever they move. */
   readonly onView: (insets: ViewInsets) => void;
+  /** The panel folded away or showed again; `keyboardInside` while a control of it held the keyboard. */
+  readonly onFold?: (folded: boolean, keyboardInside: boolean) => void;
 }
 
 /** Where the panel's width is kept between editors: read once, written when the author sets it. */
@@ -74,17 +96,27 @@ export function createShellFrame(
   setTip(splitter, words.splitterTip);
   const stretch = button('editor-stretch');
   const view = element('main', 'editor-view');
+  const cleanHint = element('p', 'editor-clean-hint');
+  cleanHint.setAttribute('role', 'status');
+  setHidden(cleanHint, true);
+  setStyleVar(frame, '--editor-clean-hint-ms', `${CLEAN_HINT_MS}ms`);
+  view.append(cleanHint);
   frame.append(parts.top, parts.panel, splitter, stretch, view, parts.status);
 
   /** The open stage lets the panel stretch over the map, and it does now: the width the author set stays
-   *  `chosen` meanwhile. */
+   *  `chosen` meanwhile, and both stay while the panel is `folded`. */
   let stretchable = false;
   let stretched = false;
+  let folded = false;
   const showStretch = (): void => {
-    setHidden(stretch, !stretchable);
-    setHidden(splitter, stretched);
+    setHidden(stretch, !stretchable || folded);
+    setHidden(splitter, stretched || folded);
+    // Out of the keyboard's and the pointer's way, laid out still.
+    parts.panel.toggleAttribute('inert', folded);
     if (stretched) frame.dataset.stretched = '';
     else delete frame.dataset.stretched;
+    if (folded) frame.dataset.collapsed = '';
+    else delete frame.dataset.collapsed;
     stretch.innerHTML = stretched ? SHELL_GLYPH.restore : SHELL_GLYPH.stretch;
     const name = stretched ? words.panelRestore : words.panelStretch;
     setAttribute(stretch, 'aria-label', name);
@@ -165,10 +197,19 @@ export function createShellFrame(
     event.preventDefault();
   });
 
+  function fold(next: boolean): void {
+    if (folded === next) return;
+    const keyboardInside = parts.panel.contains(document.activeElement);
+    folded = next;
+    showStretch();
+    events.onFold?.(folded, keyboardInside);
+  }
+
   return {
     element: frame,
     view,
     setStage(next, stretches) {
+      fold(false);
       stage = next;
       setAttribute(frame, 'data-stage', next);
       // Between stages that stretch, the panel stays as it is.
@@ -200,6 +241,15 @@ export function createShellFrame(
       if (!stretched) return;
       setStretched(false);
       reportView();
+    },
+    setCollapsed: fold,
+    collapsed: () => folded,
+    setClean(hint) {
+      if (hint === null) delete frame.dataset.clean;
+      else frame.dataset.clean = '';
+      // Shown anew, the hint fades out again from the start.
+      write(cleanHint, hint ?? '');
+      setHidden(cleanHint, hint === null);
     },
     dragging: () => dragging,
     dispose() {

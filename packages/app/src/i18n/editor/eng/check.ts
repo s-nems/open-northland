@@ -3,8 +3,8 @@ export const check = {
   summary: 'Whether the game loads the map and what is worth fixing.',
   previous: 'Previous',
   next: 'Next',
-  previousTip: 'Previous problem (Shift + F8)',
-  nextTip: 'Next problem (F8)',
+  previousTip: 'Previous problem (Shift + F4)',
+  nextTip: 'Next problem (F4)',
   at: '{at} of {count}',
   listed: '{count} in the list',
   withEach: '{position} · {each}',
@@ -57,7 +57,7 @@ export const check = {
     unmarked: '"Intended" mark removed',
   },
   intendedFull: 'The map holds no more "Intended" marks. Remove one to mark another.',
-  moreLinks: 'And {count} more: walk through them with F8 or "Next".',
+  moreLinks: 'And {count} more: walk through them with F4 or "Next".',
   notRun:
     'The check of whether the game loads the map did not run. The list shows what the editor checked itself; it tries again after the next change.',
   omitted:

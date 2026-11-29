@@ -5,8 +5,8 @@ export const check = {
   summary: 'Czy gra wczyta mapę i co warto poprawić.',
   previous: 'Poprzedni',
   next: 'Następny',
-  previousTip: 'Poprzedni problem (Shift + F8)',
-  nextTip: 'Następny problem (F8)',
+  previousTip: 'Poprzedni problem (Shift + F4)',
+  nextTip: 'Następny problem (F4)',
   at: '{at} z {count}',
   listed: '{count} na liście',
   withEach: '{position} · {each}',
@@ -55,7 +55,7 @@ export const check = {
     unmarked: 'cofnięcie oznaczenia „Tak ma być”',
   },
   intendedFull: 'Mapa nie zmieści więcej oznaczeń „Tak ma być”. Cofnij któreś, żeby oznaczyć nowe.',
-  moreLinks: 'I jeszcze {count}: przejdź po nich klawiszem F8 albo przyciskiem „Następny”.',
+  moreLinks: 'I jeszcze {count}: przejdź po nich klawiszem F4 albo przyciskiem „Następny”.',
   notRun:
     'Sprawdzenie, czy gra wczyta mapę, nie ruszyło. Lista pokazuje to, co edytor sprawdził sam; spróbuje znowu po następnej zmianie.',
   omitted:

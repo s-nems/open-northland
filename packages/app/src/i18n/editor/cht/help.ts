@@ -19,6 +19,7 @@ export const help = {
     click: '點擊',
     catalogue: '在目錄中點擊',
     showIcon: 'Click the crosshair beside a place',
+    openTab: "Click on the open stage's tab",
   },
   scoped: '{does}（{scope}）',
   does: {
@@ -32,6 +33,9 @@ export const help = {
     showPlace: 'moves the view there and marks the place for a moment',
     flat: '平面地面視圖',
     grid: '開啟、關閉格線',
+    foldPanel: "folds the stage's panel away so the map takes the whole width; a second click shows it",
+    cleanView:
+      'clean view for a screenshot: hides the whole interface and the marks on the map; {key} or Esc comes back',
     use: '使用工具',
     putDown: '取消，放下工具；沒有工具時開啟選單',
     opposite: '與左鍵相反：降低，移除道路或物件（放置：僅限同一類別）；取消貼上、從地圖拾取和拖曳',

@@ -5,8 +5,8 @@ export const check = {
   summary: 'Se il gioco carica la mappa e che cosa conviene correggere.',
   previous: 'Precedente',
   next: 'Successivo',
-  previousTip: 'Problema precedente (Maiusc + F8)',
-  nextTip: 'Problema successivo (F8)',
+  previousTip: 'Problema precedente (Maiusc + F4)',
+  nextTip: 'Problema successivo (F4)',
   at: '{at} di {count}',
   listed: '{count} nella lista',
   withEach: '{position} · {each}',
@@ -59,7 +59,7 @@ export const check = {
     unmarked: 'tolto il segno «Va bene così»',
   },
   intendedFull: 'La mappa non contiene altri segni «Va bene così». Togline uno per segnarne un altro.',
-  moreLinks: 'E altri {count}: scorrili con F8 o con «Successivo».',
+  moreLinks: 'E altri {count}: scorrili con F4 o con «Successivo».',
   notRun:
     "Il controllo se il gioco carica la mappa non è partito. L'elenco mostra ciò che l'editor ha controllato da sé; riproverà dopo la prossima modifica.",
   omitted:

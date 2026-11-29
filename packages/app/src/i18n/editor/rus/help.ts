@@ -19,6 +19,7 @@ export const help = {
     click: 'щелчок',
     catalogue: 'Щелчок в каталоге',
     showIcon: 'Click the crosshair beside a place',
+    openTab: "Click on the open stage's tab",
   },
   scoped: '{does} ({scope})',
   does: {
@@ -32,6 +33,9 @@ export const help = {
     showPlace: 'moves the view there and marks the place for a moment',
     flat: 'плоский вид почвы',
     grid: 'сетка вкл., выкл.',
+    foldPanel: "folds the stage's panel away so the map takes the whole width; a second click shows it",
+    cleanView:
+      'clean view for a screenshot: hides the whole interface and the marks on the map; {key} or Esc comes back',
     use: 'применяет инструмент',
     putDown: 'отменяет, откладывает инструмент; без инструмента открывает меню',
     opposite:

@@ -1,4 +1,5 @@
 import { isFieldKey } from '../../../hud/hotkeys.js';
+import { HUD_TOGGLE_KEY, isFunctionKeyCode, matchesKeyboardBinding } from '../../../hud/keybindings.js';
 import { showsStored, typedOver } from './stored-text.js';
 
 /** What a key asks of the shell. */
@@ -12,6 +13,7 @@ export type ShellKey =
   | 'escape'
   | 'nextProblem'
   | 'previousProblem'
+  | 'cleanView'
   | 'frame'
   | 'grid'
   | 'search'
@@ -37,8 +39,10 @@ export const LAST_STAGE_DIGIT = 6;
 /** The shell's keys that reach it from anywhere. */
 export const HELP_KEY = 'F1';
 export const PLAY_KEY = 'F5';
-export const PROBLEM_KEY = 'F8';
+export const PROBLEM_KEY = 'F4';
 export const ESCAPE_KEY = 'Escape';
+/** The clean view takes the key that hides the game's interface: this one unless the player bound another. */
+export const CLEAN_VIEW_BINDING: string = HUD_TOGGLE_KEY;
 
 const LATIN_LETTER = /^[a-z]$/i;
 const LETTER_CODE_PREFIX = 'Key';
@@ -111,13 +115,19 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
  * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field the
  * letters are the field's, and so are undo and redo while the field holds typing it has not committed
- * (`typing`): its typing first, then the editor's steps. F1, F5, F8, Esc, Ctrl+S and Ctrl+F reach the
- * shell from anywhere; F5 with any modifier, since the browser's own would reload the page.
- * A held key that toggles or walks acts once.
+ * (`typing`): its typing first, then the editor's steps. F1, F4, F5, Esc, Ctrl+S, Ctrl+F and the clean
+ * view's key `clean` (a function key) reach the shell from anywhere; F5 with any modifier, since the
+ * browser's own would reload the page. A held key that toggles or walks acts once.
  */
-export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey | null {
+export function shellKeyOf(
+  event: KeyboardEvent,
+  typing: FieldTyping,
+  clean: string | null = CLEAN_VIEW_BINDING,
+): ShellKey | null {
   if (event.isComposing) return null;
   if (event.key === HELP_KEY) return event.repeat ? null : 'help';
+  if (matchesKeyboardBinding(event, clean) && (isFunctionKeyCode(event.code) || !isFieldKey(event)))
+    return event.repeat ? null : 'cleanView';
   if (event.key === PLAY_KEY) return 'play';
   if (event.key === ESCAPE_KEY) return 'escape';
   if (event.key === PROBLEM_KEY) {
@@ -171,14 +181,25 @@ export interface ShellKeyActions {
   readonly stage: (index: number) => void;
   /** Whether the editor is held still, as while a copy saves: then no key of the shell answers. */
   readonly held: () => boolean;
+  /** The key that hides and shows the editor's chrome for a clean view of the world. */
+  readonly cleanBinding: string | null;
+  /** Whether the clean view shows now: then its key and Esc bring the editor back, save still saves and
+   *  every other key of the shell waits. */
+  readonly clean: () => boolean;
+  readonly toggleClean: () => void;
 }
 
 /** Answer a keydown on the window as the shell's keys say. */
 export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, typing: FieldTyping): void {
-  const key = shellKeyOf(event, typing);
+  const key = shellKeyOf(event, typing, actions.cleanBinding);
   if (key === null) return;
   if (actions.held()) {
     event.preventDefault();
+    return;
+  }
+  if (actions.clean() && key !== 'save') {
+    event.preventDefault();
+    if (key === 'cleanView' || key === 'escape') actions.toggleClean();
     return;
   }
   const open = actions.openPopover();
@@ -203,7 +224,10 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
   else if (key === 'save') {
     if (!event.repeat) actions.save();
   } else if (open !== undefined) return;
-  else if (typeof key === 'object') {
+  else if (key === 'cleanView') {
+    // A dialog asking something keeps the editor round it.
+    if (!inDialog) actions.toggleClean();
+  } else if (typeof key === 'object') {
     // A dialog asking something keeps the stage it asks on.
     if (!inDialog) actions.stage(key.stage);
   } else if (key === 'play') {

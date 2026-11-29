@@ -17,6 +17,7 @@ export const help = {
     click: 'click',
     catalogue: 'Click in the catalogue',
     showIcon: 'Click the crosshair beside a place',
+    openTab: "Click on the open stage's tab",
   },
   /** A row's scope after what it does: the stages it works on. */
   scoped: '{does} ({scope})',
@@ -31,6 +32,9 @@ export const help = {
     showPlace: 'moves the view there and marks the place for a moment',
     flat: 'flat ground view',
     grid: 'grid on, off',
+    foldPanel: "folds the stage's panel away so the map takes the whole width; a second click shows it",
+    cleanView:
+      'clean view for a screenshot: hides the whole interface and the marks on the map; {key} or Esc comes back',
     use: 'uses the tool',
     putDown: 'cancels, puts the tool down; with no tool, opens the menu',
     opposite:

@@ -5,6 +5,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { MOVE_ARROWS } from '../shell/glyphs.js';
 import {
+  CLEAN_VIEW_BINDING,
   FIRST_STAGE_DIGIT,
   FLAT_VIEW_LETTER,
   FRAME_LETTER,
@@ -92,8 +93,8 @@ function objectKey(id: (typeof OBJECT_TOOLS)[number]['id']): string {
   return OBJECT_TOOLS.find((tool) => tool.id === id)?.key ?? '';
 }
 
-/** The shortcut table, its keys read from the code that binds them. */
-function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
+/** The shortcut table, its keys read from the code that binds them; `clean` names the clean view's. */
+function shortcutGroups(words: EditorMessages, clean: string): readonly ShortcutGroup[] {
   const { groups, inputs, does } = words.help;
   const mouse = words.shell.mouse;
   const zoom = {
@@ -126,6 +127,8 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
         { keys: inputs.showIcon, does: does.showPlace },
         { keys: letter(FLAT_VIEW_LETTER), does: does.flat },
         { keys: ctrl(GRID_LETTER), does: does.grid },
+        { keys: inputs.openTab, does: does.foldPanel },
+        { keys: clean, does: formatMessage(does.cleanView, { key: clean }) },
       ],
     },
     {
@@ -246,11 +249,12 @@ function groupTable({ title, rows }: ShortcutGroup): HTMLElement {
   return group;
 }
 
-/** Fill the help popover (F1): the shortcuts, then the few facts an author cannot see on the screen. */
-export function fillHelp(body: HTMLElement, words: EditorMessages): void {
+/** Fill the help popover (F1): the shortcuts, then the few facts an author cannot see on the screen.
+ *  `clean` is the clean view's key as the player bound it. */
+export function fillHelp(body: HTMLElement, words: EditorMessages, clean = CLEAN_VIEW_BINDING): void {
   const own = words.help;
   const shortcuts = element('div', 'editor-help__shortcuts');
-  shortcuts.append(...shortcutGroups(words).map(groupTable));
+  shortcuts.append(...shortcutGroups(words, clean).map(groupTable));
   const notes = element('ul', 'editor-help__notes');
   const tokens = {
     save: ctrl(SAVE_LETTER),

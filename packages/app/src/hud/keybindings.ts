@@ -134,6 +134,9 @@ const spectatorSeatDefaults = Object.fromEntries(
   SPECTATOR_SEAT_ACTIONS.map((action, index) => [action, `Digit${index + 1}`]),
 ) as Pick<KeyBindings, (typeof SPECTATOR_SEAT_ACTIONS)[number]>;
 
+/** The default key that hides the interface, the game's and the map editor's alike. */
+export const HUD_TOGGLE_KEY = 'F8';
+
 export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   panLeft: 'ArrowLeft',
   panRight: 'ArrowRight',
@@ -165,7 +168,7 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   diplomacyMap: 'KeyO',
   knowledge: 'F7',
   network: 'KeyN',
-  hudToggle: 'F8',
+  hudToggle: HUD_TOGGLE_KEY,
   revealToggle: 'Tab',
   jumpToStore: 'KeyH',
   actionRing: 'Space',

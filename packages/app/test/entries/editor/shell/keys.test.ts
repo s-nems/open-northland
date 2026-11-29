@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   brushStepOf,
+  CLEAN_VIEW_BINDING,
   FIRST_STAGE_DIGIT,
   type FieldTyping,
   FRAME_LETTER,
@@ -12,6 +13,7 @@ import {
   lineWalk,
   rowWalk,
   SEARCH_LETTER,
+  type ShellKey,
   type ShellKeyActions,
   shellKeyOf,
   watchFieldTyping,
@@ -97,13 +99,13 @@ describe('shellKeyOf', () => {
     expect(keyAt(field, undo, typing)).toBe('undo');
   });
 
-  it('walks the problems with F8 and Shift + F8 from anywhere, once a press', () => {
+  it('walks the problems with F4 and Shift + F4 from anywhere, once a press', () => {
     const field = document.body.appendChild(document.createElement('input'));
-    expect(keyAt(document.body, { key: 'F8', code: 'F8' })).toBe('nextProblem');
-    expect(keyAt(field, { shiftKey: true, key: 'F8', code: 'F8' })).toBe('previousProblem');
-    expect(keyAt(document.body, { key: 'F8', code: 'F8', repeat: true })).toBeNull();
-    expect(keyAt(document.body, { ctrlKey: true, key: 'F8', code: 'F8' })).toBeNull();
-    expect(keyAt(document.body, { altKey: true, key: 'F8', code: 'F8' })).toBeNull();
+    expect(keyAt(document.body, { key: 'F4', code: 'F4' })).toBe('nextProblem');
+    expect(keyAt(field, { shiftKey: true, key: 'F4', code: 'F4' })).toBe('previousProblem');
+    expect(keyAt(document.body, { key: 'F4', code: 'F4', repeat: true })).toBeNull();
+    expect(keyAt(document.body, { ctrlKey: true, key: 'F4', code: 'F4' })).toBeNull();
+    expect(keyAt(document.body, { altKey: true, key: 'F4', code: 'F4' })).toBeNull();
   });
 
   it('plays with F5 from anywhere, with any modifier, so the browser never reloads the map', () => {
@@ -114,9 +116,22 @@ describe('shellKeyOf', () => {
     expect(keyAt(document.body, { shiftKey: true, key: 'F5', code: 'F5', repeat: true })).toBe('play');
   });
 
+  it("hides the editor with the game's key for its interface from anywhere, once a press, or with the key the player bound", () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    const clean = { key: CLEAN_VIEW_BINDING, code: CLEAN_VIEW_BINDING };
+    expect(keyAt(document.body, clean)).toBe('cleanView');
+    expect(keyAt(field, clean)).toBe('cleanView');
+    expect(keyAt(document.body, { ...clean, repeat: true })).toBeNull();
+    expect(keyAt(document.body, { ...clean, ctrlKey: true })).toBeNull();
+    const rebound = (init: KeyboardEventInit): ShellKey | null =>
+      shellKeyOf(new KeyboardEvent('keydown', init), TYPING, 'F9');
+    expect(rebound({ key: 'F9', code: 'F9' })).toBe('cleanView');
+    expect(rebound(clean)).toBeNull();
+  });
+
   it('leaves every key to an input method composing text', () => {
     const field = document.body.appendChild(document.createElement('input'));
-    for (const key of ['F8', 'F1', 'Escape'])
+    for (const key of ['F4', 'F1', 'Escape'])
       expect(keyAt(field, { key, code: key, isComposing: true })).toBeNull();
   });
 
@@ -160,6 +175,7 @@ describe('handleShellKey', () => {
     const done: string[] = [];
     let open = popoverOpen;
     let armed = mapArmed;
+    let clean = false;
     const actions: ShellKeyActions = {
       openPopover: () => {
         if (!open) return undefined;
@@ -195,6 +211,12 @@ describe('handleShellKey', () => {
       },
       stage: (index) => done.push(`stage ${index}`),
       held: () => held,
+      cleanBinding: CLEAN_VIEW_BINDING,
+      clean: () => clean,
+      toggleClean() {
+        clean = !clean;
+        done.push(clean ? 'clean' : 'editor');
+      },
     };
     const press = (init: KeyboardEventInit, answered = false): boolean => {
       const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
@@ -217,13 +239,48 @@ describe('handleShellKey', () => {
     expect(done).toEqual([]);
   });
 
-  it('walks the problems with F8 and Shift + F8 and takes them from the page', () => {
+  it('walks the problems with F4 and Shift + F4 and takes them from the page', () => {
     const { done, press } = shell(false);
-    expect([press({ key: 'F8', code: 'F8' }), press({ shiftKey: true, key: 'F8', code: 'F8' })]).toEqual([
+    expect([press({ key: 'F4', code: 'F4' }), press({ shiftKey: true, key: 'F4', code: 'F4' })]).toEqual([
       true,
       true,
     ]);
     expect(done).toEqual(['next', 'previous']);
+  });
+
+  it('shows the clean view with its key, leaves it with the key or Esc, and lets no other key of the shell act meanwhile', () => {
+    const { done, press } = shell(false, true);
+    const clean = { key: CLEAN_VIEW_BINDING, code: CLEAN_VIEW_BINDING };
+    expect(press(clean)).toBe(true);
+    const others = [
+      { key: 'F1', code: 'F1' },
+      { key: 'F4', code: 'F4' },
+      { key: 'F5', code: 'F5' },
+      { key: '2', code: 'Digit2' },
+      { ctrlKey: true, key: 'z', code: 'KeyZ' },
+      { key: FRAME_LETTER, code: 'KeyF' },
+    ];
+    expect(others.map((key) => press(key))).toEqual(others.map(() => true));
+    // Esc leaves the clean view before it cancels the armed map, which waits as it was.
+    expect(press({ key: 'Escape', code: 'Escape' })).toBe(true);
+    press(clean);
+    press({ ctrlKey: true, key: 's', code: 'KeyS' });
+    press(clean);
+    expect(done).toEqual(['clean', 'editor', 'clean', 'save', 'editor']);
+  });
+
+  it('keeps the editor round an open popover or a dialog when the clean view is asked', () => {
+    const covered = shell(true);
+    covered.press({ key: CLEAN_VIEW_BINDING, code: CLEAN_VIEW_BINDING });
+    expect(covered.done).toEqual([]);
+    const { done, actions } = shell(false);
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    const inside = dialog.appendChild(document.createElement('button'));
+    inside.addEventListener('keydown', (event) => handleShellKey(event, actions, TYPING), { once: true });
+    inside.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, key: CLEAN_VIEW_BINDING, code: CLEAN_VIEW_BINDING }),
+    );
+    expect(done).toEqual([]);
   });
 
   it("saves once per press under an open popover too, and keeps the key from the browser's own save", () => {
@@ -235,10 +292,10 @@ describe('handleShellKey', () => {
 
   it('leaves the walk to an open popover, which Esc closes, while help still answers', () => {
     const { done, press } = shell(true);
-    press({ key: 'F8', code: 'F8' });
+    press({ key: 'F4', code: 'F4' });
     press({ key: 'F1', code: 'F1' });
     press({ key: 'Escape', code: 'Escape' });
-    press({ key: 'F8', code: 'F8' });
+    press({ key: 'F4', code: 'F4' });
     expect(done).toEqual(['help', 'close', 'next']);
   });
 

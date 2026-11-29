@@ -28,6 +28,7 @@ import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
 import { isTypingTarget } from '../../../hud/hotkeys.js';
+import { keyDisplayLabel } from '../../../hud/keybindings.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
@@ -106,18 +107,20 @@ import type { UnitPreview } from '../view/unit-preview.js';
 import { createWorldUnits } from '../view/world-units.js';
 import { createArmedMap } from './armed.js';
 import { watchBrushWheel } from './brush-wheel.js';
+import { createCleanView } from './clean-view.js';
 import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { watchHeldPointer } from './held-pointer.js';
 import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
-import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
+import { CLEAN_VIEW_BINDING, handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import { watchMapJumps } from './map-jump.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import type { ToolMouse } from './mouse-line.js';
+import { watchFoldedClick } from './panel-fold.js';
 import { readPanelWidth, storePanelWidth } from './panel-width.js';
 import { createStagePanels } from './panels.js';
 import { createPlaceMarker } from './place-marker.js';
@@ -323,11 +326,18 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const chip = createTooltip();
   const tips = attachTipLayer(plane, chip);
   const stageName = (stage: StageId): string => words[stage].name;
+  /** The key of the clean view, as the player bound the game's own key that hides its interface. */
+  const cleanBinding = readStoredSettings().keyBindings.hudToggle ?? CLEAN_VIEW_BINDING;
+  const cleanKey = keyDisplayLabel(cleanBinding);
 
   // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
 
-  const tabs = createStageTabs(words, (next) => openStage(next));
+  // The open stage's tab pressed again folds its panel away; pressed while folded, it shows the panel.
+  const tabs = createStageTabs(words, (next) => {
+    if (next === stage && !frame.collapsed()) frame.setCollapsed(true);
+    else openStage(next);
+  });
   const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
   // Closed, the trail hands the keyboard to the first control of the stage open now, else its tab. The
   // trail never shows on its origin, Sprawdzenie.
@@ -1019,6 +1029,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         camera.setViewInsets(insets);
         viewMoved = true;
       },
+      // Folded for the session, the stage's tool still on the map; the keyboard in the panel goes to the tab.
+      onFold(folded, keyboardInside) {
+        tabs.setFolded(folded);
+        if (folded && keyboardInside) tabs.focusSelected();
+      },
     },
     { read: readPanelWidth, store: storePanelWidth },
   );
@@ -1222,7 +1237,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     library.show();
   };
   const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
-  fillHelp(help.body, words);
+  fillHelp(help.body, words, cleanKey);
   const toggleHelp = (): void => toggle(help);
   // The game's settings as the editor takes them: at once where the view can, else as it is built anew,
   // which the settings page's closing asks for.
@@ -1458,7 +1473,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     play: () => play.start(),
     travel,
-    walk: (direction) => check.step(direction),
+    walk(direction) {
+      // A problem shows in its panel.
+      frame.setCollapsed(false);
+      check.step(direction);
+    },
     flatView: () => viewBar.toggle('flat'),
     grid: () => viewBar.toggle('grid'),
     frame: frameView,
@@ -1468,6 +1487,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       if (next !== undefined) openStage(next);
     },
     held: () => hold.held,
+    cleanBinding,
+    clean: () => cleanView.shown(),
+    toggleClean: () => cleanView.toggle(),
   };
   /** Whether a popover the browser shows is open, which closes itself on Esc. */
   function popoverShown(): boolean {
@@ -1515,6 +1537,33 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
             left.focus({ preventScroll: true });
         });
       },
+    },
+    lifetime.signal,
+  );
+  // The clean view lets go of the map as leaving the stage would, and takes it up again as it ends.
+  const cleanView = createCleanView(
+    {
+      canvas: deps.canvas,
+      showHint: (hint) => frame.setClean(hint),
+      hint: formatMessage(shell.cleanHint, { key: cleanKey }),
+      holdTools(held) {
+        terrain.shown(!held && stage === 'terrain');
+        if (stage !== 'objects') return;
+        if (held) objects.left();
+        else objects.opened();
+      },
+      showAids: (shown) => deps.renderer.setViewAidsShown(shown),
+    },
+    lifetime.signal,
+  );
+  // A click of the pointer on Obiekty that selects shows the folded panel with what it selected.
+  watchFoldedClick(
+    {
+      canvas: deps.canvas,
+      nodeAt: deps.nodeAt,
+      watching: () => stage === 'objects' && frame.collapsed() && !cleanView.shown(),
+      selected: () => objects.framed() !== null,
+      show: () => frame.setCollapsed(false),
     },
     lifetime.signal,
   );

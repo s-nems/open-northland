@@ -5,8 +5,8 @@ export const check = {
   summary: 'Ob das Spiel die Karte lädt und was sich zu verbessern lohnt.',
   previous: 'Vorheriges',
   next: 'Nächstes',
-  previousTip: 'Vorheriges Problem (Umschalt + F8)',
-  nextTip: 'Nächstes Problem (F8)',
+  previousTip: 'Vorheriges Problem (Umschalt + F4)',
+  nextTip: 'Nächstes Problem (F4)',
   at: '{at} von {count}',
   listed: '{count} in der Liste',
   withEach: '{position} · {each}',
@@ -66,7 +66,7 @@ export const check = {
   },
   intendedFull:
     'Die Karte fasst keine weiteren Vermerke „So gewollt“. Entferne einen, um einen neuen zu setzen.',
-  moreLinks: 'Und {count} weitere: Geh sie mit F8 oder „Nächstes“ durch.',
+  moreLinks: 'Und {count} weitere: Geh sie mit F4 oder „Nächstes“ durch.',
   notRun:
     'Die Prüfung, ob das Spiel die Karte lädt, ist nicht gelaufen. Die Liste zeigt, was der Editor selbst geprüft hat; nach der nächsten Änderung versucht er es erneut.',
   omitted:

@@ -191,6 +191,15 @@
 .on-hud .editor-stages .on-tab[aria-selected="true"] {
   border-color: #8d7549;
 }
+/* The open stage's tab while its panel is folded away: a dashed edge and a quiet arrow towards the map. */
+.on-hud .editor-stages .on-tab[aria-expanded="false"] {
+  border-style: dashed;
+}
+.on-hud .editor-stages .on-tab[aria-expanded="false"]::after {
+  content: "\203A";
+  color: var(--bronze-hi);
+  line-height: 1;
+}
 .on-hud .editor-top__map {
   display: flex;
   align-items: center;
@@ -480,6 +489,17 @@
 .on-hud .editor-frame[data-stretched] {
   grid-template-columns: minmax(0, 1fr) 0 0;
 }
+/* A folded panel keeps its width and its scroll out of sight, so it comes back as it was. */
+.on-hud .editor-frame[data-collapsed] {
+  grid-template-columns: 0 0 minmax(0, 1fr);
+}
+.on-hud .editor-frame[data-collapsed] > .editor-panel {
+  width: var(--editor-panel-width);
+  visibility: hidden;
+}
+.on-hud .editor-frame[data-collapsed][data-stretched] > .editor-panel {
+  width: 100cqi;
+}
 .on-hud .editor-stretch {
   grid-area: split;
   z-index: 3;
@@ -525,6 +545,39 @@
 }
 .on-hud .editor-view > * {
   pointer-events: auto;
+}
+/* The clean view: the map over the whole frame and nothing on it. The hidden parts keep their layout,
+   so each comes back as it was. */
+.on-hud .editor-frame[data-clean] > :not(.editor-view),
+.on-hud .editor-frame[data-clean] > .editor-view > :not(.editor-clean-hint) {
+  visibility: hidden;
+}
+.on-hud .editor-frame[data-clean] > .editor-view {
+  grid-area: 1 / 1 / -1 / -1;
+  box-shadow: none;
+}
+.on-hud .editor-clean-hint {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 3px;
+  background: #121c19cc;
+  color: var(--text-hi);
+  font-size: 13px;
+  pointer-events: none;
+  animation: editor-clean-hint var(--editor-clean-hint-ms) ease-in forwards;
+}
+@keyframes editor-clean-hint {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 /* The legend flush in the view's top right corner, under the top bar, a hairline on its open sides. */
 .on-hud .editor-legend {

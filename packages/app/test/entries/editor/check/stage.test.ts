@@ -288,7 +288,7 @@ describe('the Check stage', () => {
     expect(shell.trailText()).toBe('Sprawdzenie 2 z 2');
   });
 
-  it('keeps the trail in step with a fix made without F8', async () => {
+  it('keeps the trail in step with a fix made without F4', async () => {
     const problems = problemsOf(['A', 'B', 'C'].map((name) => row('warning', 'terrain', name)));
     const shell = await shellAround(problems, 'terrain');
     shell.check.step(1);

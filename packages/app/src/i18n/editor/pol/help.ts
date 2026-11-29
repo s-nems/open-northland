@@ -19,6 +19,7 @@ export const help = {
     click: 'klik',
     catalogue: 'Klik w katalogu',
     showIcon: 'Klik w celownik przy miejscu',
+    openTab: 'Klik w otwartą kartę etapu',
   },
   scoped: '{does} ({scope})',
   does: {
@@ -32,6 +33,8 @@ export const help = {
     showPlace: 'przenosi tam widok i na chwilę zaznacza miejsce',
     flat: 'płaski widok podłoży',
     grid: 'włącza, wyłącza siatkę',
+    foldPanel: 'chowa panel etapu, mapa zajmuje całą szerokość; drugi klik go pokazuje',
+    cleanView: 'czysty widok do zrzutu ekranu: chowa cały interfejs i pomoce na mapie; {key} lub Esc wraca',
     use: 'używa narzędzia',
     putDown: 'przerywa, odkłada narzędzie; bez narzędzia otwiera menu',
     opposite:

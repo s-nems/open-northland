@@ -19,12 +19,18 @@ const FRAME_PX = 1366;
 async function frame(stored = PANEL_DEFAULT_PX) {
   const words = await loadEditorMessages('eng');
   const kept: number[] = [];
+  const folds: string[] = [];
   const part = (): HTMLElement => document.createElement('div');
+  const panel = part();
   const shell = createShellFrame(
     words.shell,
-    { top: part(), panel: part(), status: part() },
+    { top: part(), panel, status: part() },
     document.createElement('canvas'),
-    { onView: () => {} },
+    {
+      onView: () => {},
+      onFold: (folded, keyboardInside) =>
+        folds.push(`${folded ? 'folded' : 'shown'}${keyboardInside ? ' from inside' : ''}`),
+    },
     { read: () => stored, store: (width) => kept.push(width) },
   );
   // jsdom lays nothing out: the frame stands 1366 px wide at the interface scale 1.
@@ -38,7 +44,7 @@ async function frame(stored = PANEL_DEFAULT_PX) {
   const width = (): string => shell.element.style.getPropertyValue('--editor-panel-width');
   const stretch = shell.element.querySelector<HTMLButtonElement>('.editor-stretch');
   if (stretch === null) throw new Error('the frame has no stretch button');
-  return { shell, splitter, stretch, kept, width, words: words.shell };
+  return { shell, splitter, stretch, panel, kept, folds, width, words: words.shell };
 }
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', NoResizes));
@@ -164,5 +170,55 @@ describe('the shell frame', () => {
     expect(shell.element.dataset.stretched).toBeUndefined();
     shell.setArmed(false);
     expect(width()).toBe(`${panelMinimum('rules', false)}px`);
+  });
+
+  it('folds the panel away and shows it again with the width and the stretch it had, as a link into its stage does too', async () => {
+    const dragged = 900;
+    const { shell, splitter, stretch, panel, kept, folds, width } = await frame(dragged);
+    const field = panel.appendChild(document.createElement('button'));
+    shell.setStage('terrain', false);
+    field.focus();
+    shell.setCollapsed(true);
+    expect(shell.collapsed()).toBe(true);
+    expect(shell.element.dataset.collapsed).toBe('');
+    expect(panel.hasAttribute('inert')).toBe(true);
+    expect([splitter.hidden, stretch.hidden]).toEqual([true, true]);
+    expect(width()).toBe(`${dragged}px`);
+    // The shell gives the keyboard to the tab; jsdom does not drop it from an inert panel itself.
+    field.blur();
+    shell.setCollapsed(false);
+    expect(panel.hasAttribute('inert')).toBe(false);
+    expect(splitter.hidden).toBe(false);
+
+    // Folding leaves a stretched panel stretched; the stage opened again shows it as it was.
+    shell.setStage('rules', true);
+    stretch.click();
+    shell.setCollapsed(true);
+    expect(stretch.hidden).toBe(true);
+    shell.setStage('rules', true);
+    expect(shell.collapsed()).toBe(false);
+    expect(shell.element.dataset.stretched).toBe('');
+    expect([splitter.hidden, stretch.hidden]).toEqual([true, false]);
+    stretch.click();
+    expect(width()).toBe(`${dragged}px`);
+    expect(kept).toEqual([]);
+    expect(folds).toEqual(['folded from inside', 'shown', 'folded', 'shown']);
+  });
+
+  it('hides everything but the map for the clean view and shows its way back, the layout kept', async () => {
+    const { shell, width } = await frame();
+    shell.setStage('terrain', false);
+    shell.setCollapsed(true);
+    const hint = shell.view.querySelector<HTMLElement>('.editor-clean-hint');
+    expect(hint?.hidden).toBe(true);
+    shell.setClean('F8 or Esc: back to the editor');
+    expect(shell.element.dataset.clean).toBe('');
+    expect(hint?.hidden).toBe(false);
+    expect(hint?.textContent).toBe('F8 or Esc: back to the editor');
+    shell.setClean(null);
+    expect(shell.element.dataset.clean).toBeUndefined();
+    expect(hint?.hidden).toBe(true);
+    expect(shell.collapsed()).toBe(true);
+    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
   });
 });

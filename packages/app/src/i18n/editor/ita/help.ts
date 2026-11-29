@@ -19,6 +19,7 @@ export const help = {
     click: 'clic',
     catalogue: 'Clic nel catalogo',
     showIcon: 'Click the crosshair beside a place',
+    openTab: "Click on the open stage's tab",
   },
   scoped: '{does} ({scope})',
   does: {
@@ -32,6 +33,9 @@ export const help = {
     showPlace: 'moves the view there and marks the place for a moment',
     flat: 'vista piatta del suolo',
     grid: 'griglia sì, no',
+    foldPanel: "folds the stage's panel away so the map takes the whole width; a second click shows it",
+    cleanView:
+      'clean view for a screenshot: hides the whole interface and the marks on the map; {key} or Esc comes back',
     use: 'usa lo strumento',
     putDown: 'annulla, posa lo strumento; senza strumento apre il menu',
     opposite:

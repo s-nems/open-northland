@@ -44,4 +44,17 @@ describe('the stage tabs', () => {
     for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) expect(pressOnFocus(key)).toBe(false);
     expect(picked).toEqual([]);
   });
+
+  it('say on the open tab whether its panel is folded, and offer the other state in its tooltip', async () => {
+    const words = await loadEditorMessages('eng');
+    const tabs = createStageTabs(words, () => {});
+    tabs.update('terrain', () => UNMARKED);
+    const [open, other] = tabs.element.querySelectorAll('button');
+    expect(open?.getAttribute('aria-expanded')).toBe('true');
+    expect(other?.hasAttribute('aria-expanded')).toBe(false);
+    expect(open?.getAttribute('aria-label')).toContain('Click again to fold the panel away');
+    tabs.setFolded(true);
+    expect(open?.getAttribute('aria-expanded')).toBe('false');
+    expect(open?.getAttribute('aria-label')).toContain('click to show it');
+  });
 });

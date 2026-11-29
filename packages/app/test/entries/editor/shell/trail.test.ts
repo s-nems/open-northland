@@ -46,7 +46,7 @@ describe('the trail', () => {
     const stepped: string[] = [];
     const walk = (at: number) =>
       trail.show(`Check ${at} of 5`, 'check', {
-        steps: [{ label: 'Next', tip: 'Next problem (F8)', run: () => stepped.push(`next from ${at}`) }],
+        steps: [{ label: 'Next', tip: 'Next problem (F4)', run: () => stepped.push(`next from ${at}`) }],
         back: { label: 'Back to the list', run: () => stepped.push('back') },
         about: `Problem ${at}`,
       });

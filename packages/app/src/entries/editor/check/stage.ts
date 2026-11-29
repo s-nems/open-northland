@@ -41,7 +41,7 @@ export interface CheckStageDeps {
 }
 
 /**
- * The Check stage: the map's problem list, walked with F8 and Shift + F8 over what
+ * The Check stage: the map's problem list, walked with F4 and Shift + F4 over what
  * is left to fix, finding by finding through a folded row. A row's fix opens its stage and moves the
  * view to its place, which a ring marks; the trail then counts the walk and leads back to the list.
  * Inside Check a step or a click on a row only marks it and moves the view.
