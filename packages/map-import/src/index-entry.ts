@@ -87,6 +87,8 @@ function listedMap(map: MapsIndexRowSource, fingerprint: string, script: MapScri
     ...(types.length > 0 ? { mapTypes: types.map((type) => LISTING_TYPE_CODES[type]) } : {}),
     ...(multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(mode === undefined ? {} : { mode }),
+    ...(meta.origin.kind === 'original' && meta.origin.game !== undefined ? { game: meta.origin.game } : {}),
+    ...(meta.author === undefined ? {} : { author: meta.author.name }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
   };
 }

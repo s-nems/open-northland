@@ -142,7 +142,9 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
       case 'mode': {
         const mode = model.meta.listing.mode;
         if (mode === undefined) return words.stateOff;
-        const map = deps.maps.find((each) => each.id === mode.of)?.title ?? mode.of;
+        if (mode.of === undefined) return words.ownRulesState;
+        const { of } = mode;
+        const map = deps.maps.find((each) => each.id === of)?.title ?? of;
         return formatMessage(words.modeState, { map });
       }
     }

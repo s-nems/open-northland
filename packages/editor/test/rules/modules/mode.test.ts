@@ -47,6 +47,19 @@ describe('mode of this map', () => {
     expect(setModeText(script, on, 'name', 'pol', 'Ragnarök').meta).toBe(on);
   });
 
+  it("keeps an imported base map's own rules as a mode of no map until the author picks one", () => {
+    const script = rulesScript();
+    const own = switchMode(script, meta(), { name: { pol: 'Bitwa' } }).meta;
+    expect(own.listing.mode).toEqual({ name: { pol: 'Bitwa' } });
+    expect(setModeText(script, own, 'name', 'pol', 'Wojna').meta.listing.mode).toEqual({
+      name: { pol: 'Wojna' },
+    });
+    expect(setModeOf(script, own, 'forteca').meta.listing.mode).toEqual({
+      of: 'forteca',
+      name: { pol: 'Bitwa' },
+    });
+  });
+
   it('refuses to be a mode of itself or of no map', () => {
     const script = rulesScript();
     const on = switchMode(script, meta(), { of: 'fjord', name: { pol: 'Ragnarök' } }).meta;

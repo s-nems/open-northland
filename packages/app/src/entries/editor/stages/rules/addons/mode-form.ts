@@ -19,7 +19,8 @@ import { grid, section } from './parts.js';
  * The „Tryb tej mapy” form (MAP-FORMAT.md `listing.mode`): the map this one is a mode
  * of, picked by title from the maps the game lists, and the mode's name and one line about it in the
  * map's language. It edits the meta document; the menu lists a mode with the map it is of. A map that
- * is no copy waits for the author to pick the map: picking it switches the mode on.
+ * is no copy waits for the author to pick the map: picking it switches the mode on. A base map whose
+ * import named its own rules among its modes shows that as its pick until the author picks a map.
  */
 export function createModeForm(deps: AddonFormDeps & { readonly maps: readonly MapChoice[] }): AddonForm {
   const words = deps.words.mode;
@@ -61,12 +62,16 @@ function modeSection(
   const root = section(words.sections.mode, words.sectionNotes.mode);
   const ofNote = createNote();
   const placeholder = { id: '', label: words.pick, disabled: true };
+  const ownRules = { id: '', label: words.ownRules, disabled: true };
   const choices = maps.map((map) => ({ id: map.id, label: map.title, detail: map.id }));
   const select = selectControl<Mode>({
     key: 'mode.of',
     label: words.fields.of,
-    read: (mode) => mode.of,
-    choices: (mode) => (mode.of === '' ? [placeholder, ...choices] : choices),
+    read: (mode) => mode.of ?? '',
+    choices: (mode) => {
+      if (mode.of === undefined) return [ownRules, ...choices];
+      return mode.of === '' ? [placeholder, ...choices] : choices;
+    },
     unknown: (name) => formatMessage(ctx.form.missingName, { name }),
     write: (id) => {
       const meta = ctx.meta();

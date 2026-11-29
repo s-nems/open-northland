@@ -13,6 +13,7 @@ export const addons = {
   heroesState: 'on · characters: {count}',
   dropsState: 'on · players: {count}',
   modeState: 'on · a mode of "{map}"',
+  ownRulesState: "on · this map's own rules",
   oreNote: 'The map\'s default "Ore deposits" are set in the Players stage, under "Room settings".',
   kinds: {
     siege: {
@@ -428,6 +429,7 @@ export const addons = {
   },
   mode: {
     pick: 'pick a map',
+    ownRules: "none: this map's own rules",
     waits: 'Pick the map this is a mode of first; picking it switches the add-on on.',
     needsMaps: 'The game has no other map this one could be a mode of.',
     sections: { mode: 'Mode' },

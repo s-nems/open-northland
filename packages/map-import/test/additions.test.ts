@@ -69,7 +69,7 @@ async function refusal(promise: Promise<unknown>): Promise<MapImportError> {
 }
 
 describe('a map folder with opennorthland.json', () => {
-  it('puts the modules into the script and the mode and room defaults into meta and the index', async () => {
+  it('puts the modules into the script and the mode, game, author and room defaults into meta and the index', async () => {
     const map = await convert(additions());
     const mode = {
       of: mapIdFromFolderName(BASE_FOLDER),
@@ -78,8 +78,22 @@ describe('a map folder with opennorthland.json', () => {
     };
 
     expect(loweredScript(map).modules).toEqual(MapModules.parse(MODULES));
-    expect(map.documents.meta.listing).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
-    expect(map.index).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
+    const { meta } = map.documents;
+    expect(meta.listing).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
+    expect([meta.origin, meta.author]).toMatchObject([{ kind: 'original', game: GAME }, { name: AUTHOR }]);
+    expect(map.index).toMatchObject({
+      mode,
+      game: GAME,
+      author: AUTHOR,
+      roomDefaults: { oreYield: ORE_YIELD },
+    });
+  });
+
+  it("keeps a mode without a base map as the name of the map's own rules", async () => {
+    const map = await convert(additions({ mode: { name: NAME_STRING } }));
+
+    expect(map.documents.meta.listing.mode).toEqual({ name: { pol: NAME } });
+    expect(map.index.mode).toEqual({ name: { pol: NAME } });
   });
 
   it('fails the map on a file it cannot take', async () => {

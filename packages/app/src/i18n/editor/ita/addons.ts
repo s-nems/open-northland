@@ -12,6 +12,7 @@ export const addons = {
   heroesState: 'attiva · personaggi: {count}',
   dropsState: 'attiva · giocatori: {count}',
   modeState: 'attiva · modalità di «{map}»',
+  ownRulesState: 'attiva · regole proprie di questa mappa',
   oreNote: 'I «Giacimenti» della mappa si impostano nella fase Giocatori, in «Impostazioni della stanza».',
   kinds: {
     siege: {
@@ -440,6 +441,7 @@ export const addons = {
   },
   mode: {
     pick: 'scegli una mappa',
+    ownRules: 'nessuna: le regole proprie di questa mappa',
     waits: "Scegli prima la mappa di cui questa è una modalità; la scelta attiva l'aggiunta.",
     needsMaps: "Il gioco non ha un'altra mappa di cui questa possa essere una modalità.",
     sections: { mode: 'Modalità' },

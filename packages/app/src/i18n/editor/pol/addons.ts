@@ -12,6 +12,7 @@ export const addons = {
   heroesState: 'włączone · postacie: {count}',
   dropsState: 'włączone · gracze: {count}',
   modeState: 'włączone · tryb mapy „{map}”',
+  ownRulesState: 'włączone · własne zasady tej mapy',
   oreNote: 'Domyślne „Złoża” mapy ustawiasz w etapie Gracze, w części „Ustawienia pokoju”.',
   kinds: {
     siege: {
@@ -428,6 +429,7 @@ export const addons = {
   },
   mode: {
     pick: 'wybierz mapę',
+    ownRules: 'żadnej: własne zasady tej mapy',
     waits: 'Najpierw wybierz mapę, której to tryb; wybór włączy dodatek.',
     needsMaps: 'Gra nie ma innej mapy, której ta mogłaby być trybem.',
     sections: { mode: 'Tryb' },

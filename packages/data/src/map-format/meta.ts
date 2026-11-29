@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LANGUAGES } from '../languages.js';
-import { MapRoomDefaults } from '../map-modules/additions.js';
+import { MapRoomDefaults, OriginalGame } from '../map-modules/additions.js';
 import { MAP_TYPE, MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
 import { boundedLists, cappedRecord, MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
@@ -32,10 +32,15 @@ const MusicType = z
 /** The meta document is map-wide, so its header names no sub-map. */
 const MetaHeader = documentHeader('meta').omit({ subMap: true });
 
-/** Where the map came from. `folder`, the source folder or archive path, belongs to a converted
- *  original only; `copyOf` names the map a copy was made from. */
+/** Where the map came from. `folder`, the source folder or archive path, and `game`, the original game
+ *  it ships with, belong to a converted original only; `copyOf` names the map a copy was made from. */
 const Origin = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('original'), folder: z.string().optional(), copyOf: MapId.optional() }),
+  z.strictObject({
+    kind: z.literal('original'),
+    folder: z.string().optional(),
+    game: OriginalGame.optional(),
+    copyOf: MapId.optional(),
+  }),
   z.strictObject({ kind: z.enum(['editor', 'generator']), copyOf: MapId.optional() }),
 ]);
 
@@ -68,8 +73,9 @@ const Listing = z.strictObject({
   music: MusicType.optional(),
   /** A converted campaign map's place in its campaign. */
   campaign: CampaignPair.optional(),
-  /** This map played by other rules: the map it is a mode of, the mode's name and one line about it. */
-  mode: z.strictObject({ of: MapId, name: Title, detail: Description.optional() }).optional(),
+  /** This map played by other rules: the map it is a mode of, the mode's name and one line about it.
+   *  Without `of` the map is the base of its modes, and the name and line are its own rules'. */
+  mode: z.strictObject({ of: MapId.optional(), name: Title, detail: Description.optional() }).optional(),
   roomDefaults: MapRoomDefaults.optional(),
 });
 

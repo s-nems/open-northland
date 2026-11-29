@@ -230,10 +230,15 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
     identity: { id: mapId, revision: 1 },
     title,
     ...(description === undefined ? {} : { description }),
+    ...(meta.author === undefined ? {} : { author: { name: meta.author } }),
     language,
     kind,
     ending: { choice: kind === 'skirmish' ? skirmishEnding(script) : 'ownRules' },
-    origin: { kind: 'original', folder: source.provenance.folder },
+    origin: {
+      kind: 'original',
+      folder: source.provenance.folder,
+      ...(meta.game === undefined ? {} : { game: meta.game }),
+    },
     listing: liftListing(meta, warn),
     ...(source.picture === undefined ? {} : { picture: source.picture }),
     subMaps: [],
@@ -300,11 +305,15 @@ function liftMode(
 ): MetaDocument['listing']['mode'] {
   const name = boundedText(mode.name, MAX_TITLE_CHARS, 'mode name', warn);
   const detail = boundedText(mode.detail, MAX_DESCRIPTION_CHARS, 'mode detail', warn);
-  if (!MapId.safeParse(mode.of).success || name === undefined) {
-    warn(`mode of ${mode.of} names no map or has no name; the map lists as no mode`);
+  if ((mode.of !== undefined && !MapId.safeParse(mode.of).success) || name === undefined) {
+    warn(`mode of ${mode.of ?? 'the map itself'} names no map or has no name; the map lists as no mode`);
     return undefined;
   }
-  return { of: mode.of, name, ...(detail === undefined ? {} : { detail }) };
+  return {
+    ...(mode.of === undefined ? {} : { of: mode.of }),
+    name,
+    ...(detail === undefined ? {} : { detail }),
+  };
 }
 
 /** `text` without its empty translations and those over `maxChars`, or undefined when none is left. */

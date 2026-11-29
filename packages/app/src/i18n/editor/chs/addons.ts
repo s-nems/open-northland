@@ -12,6 +12,7 @@ export const addons = {
   heroesState: '已开启 · 人物：{count}',
   dropsState: '已开启 · 玩家：{count}',
   modeState: '已开启 · “{map}”的模式',
+  ownRulesState: '已开启 · 这张地图自己的规则',
   oreNote: '地图默认的“矿藏”请在“玩家”阶段的“房间设置”中调整。',
   kinds: {
     siege: {
@@ -383,6 +384,7 @@ export const addons = {
   },
   mode: {
     pick: '选择地图',
+    ownRules: '无：这张地图自己的规则',
     waits: '请先选择本模式所属的地图；选择后即开启此附加功能。',
     needsMaps: '游戏中没有其他地图可让这张地图作为它的模式。',
     sections: { mode: '模式' },

@@ -66,7 +66,8 @@ export function blankMode(meta: MetaDocument, of: string = meta.origin.copyOf ??
 /** Switches the mode on with `mode`, which a form kept or {@link blankMode} made, or off for null; a
  *  mode that is on already stays as it is. */
 export function switchMode(script: ScriptDocument, meta: MetaDocument, mode: Mode | null): ModeEdit {
-  if (mode !== null) assertModeOf(meta, mode.of);
+  // A mode without a map names the map's own rules among its modes, as an imported base map may.
+  if (mode?.of !== undefined) assertModeOf(meta, mode.of);
   const on = meta.listing.mode !== undefined;
   const next = on === (mode !== null) ? meta : withMode(meta, mode);
   return modeEdit(script, meta, next, mode === null ? 'off' : 'on');

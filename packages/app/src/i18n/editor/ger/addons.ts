@@ -13,6 +13,7 @@ export const addons = {
   heroesState: 'an · Figuren: {count}',
   dropsState: 'an · Spieler: {count}',
   modeState: 'an · Modus von „{map}“',
+  ownRulesState: 'an · eigene Regeln dieser Karte',
   oreNote:
     'Die „Erzvorkommen“ der Karte stellst du im Arbeitsschritt Spieler ein, unter „Raumeinstellungen“.',
   kinds: {
@@ -437,6 +438,7 @@ export const addons = {
   },
   mode: {
     pick: 'Karte wählen',
+    ownRules: 'keine: die eigenen Regeln dieser Karte',
     waits: 'Wähle zuerst die Karte, deren Modus dies ist; die Wahl schaltet den Zusatz ein.',
     needsMaps: 'Das Spiel hat keine andere Karte, deren Modus diese sein könnte.',
     sections: { mode: 'Modus' },

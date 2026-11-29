@@ -784,13 +784,13 @@ interface MetaDocument {
   readonly kind: 'skirmish' | 'scenario';
   readonly ending: { readonly choice: Ending; readonly folder?: FolderId };   // "Jak kończy się gra"
   readonly checkedAgainst?: { readonly pack: string };   // 64 lowercase hex: SHA-256 of the data pack the names were checked against; absent exactly on a converted original
-  readonly origin: { readonly kind: 'original' | 'editor' | 'generator'; readonly folder?: string; readonly copyOf?: MapId };  // folder: originals only, the source folder or archive path, and a folder on another kind refuses the map; copyOf: any copy
+  readonly origin: { readonly kind: 'original' | 'editor' | 'generator'; readonly folder?: string; readonly game?: 'asgard' | 'northland' | 'wonder'; readonly copyOf?: MapId };  // folder and game: originals only, the source folder or archive path and the original game it ships with, and either on another kind refuses the map; copyOf: any copy
   readonly listing: {
     readonly types: readonly ('campaign' | 'singlePlayer' | 'demo' | 'multiplayer' | 'userSinglePlayer' | 'userMultiplayer')[];
     readonly multiplayerOnly?: true;
     readonly music?: number;                        // `DM_MUSIC_TYPE_*` 0..38
     readonly campaign?: { readonly campaign: number; readonly mission: number };   // converted campaign maps
-    readonly mode?: { readonly of: MapId; readonly name: MapText; readonly detail?: MapText };   // name as `title`, 1..256 characters; detail as `description`, 1..4096
+    readonly mode?: { readonly of?: MapId; readonly name: MapText; readonly detail?: MapText };   // name as `title`, 1..256 characters; detail as `description`, 1..4096; without `of` the map is the base of its modes and the texts name its own rules
     readonly roomDefaults?: { readonly oreYield?: 2 | 3 | 5 };
   };
   readonly picture?: AssetId;                       // the menu picture
@@ -843,7 +843,8 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   1) bounds them.
 - `listing.mode.of` names the map this one is a mode of. The picker lists the maps the game has, each
   by its title in the editor's language (registry fallback order) with its id in small type, and
-  stores the id.
+  stores the id. A mode without `of`, which the import of a base map that names its own rules writes,
+  shows as that map's own rules until the author picks a map.
 - `listing.roomDefaults` holds what a map may preset today, ore yield; the lobby's other settings have
   no map default.
 - Not stored, because the game derives it: player count, seats and teams, map size, the languages a
@@ -1210,6 +1211,7 @@ form everywhere; no reader finishes a conversion another one started.
 | `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus at 32 kbit/s, "Recording conversion"); a `converted` page with no language for each page a `PlayCutscene` names and the folder lacks |
 | AI ticks, codes, 100000, 100001, player 20 | kept ticks; slugs and names; `'always'`, `'never'`, `'any'` |
 | `meta.provenance`, `mapTypes`, `musicType`, `mode`, `roomDefaults`, `campaign` | `origin`, `listing` |
+| `opennorthland.json` `game`, `author` | `origin.game`, `author.name` |
 | none | `kind` from the lobby table (skirmish when present), `ending` inferred, `language` the first source language with texts |
 
 - **Names**: the importer writes canonical slugs through the same joins the world build uses, numeric
