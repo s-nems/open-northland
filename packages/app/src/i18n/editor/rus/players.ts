@@ -170,7 +170,7 @@ export const players = {
     nameLabel: 'Имя игрока {seat}',
     namePlaceholder: '{colour} (без имени)',
     colourLabel: 'Цвет игрока {seat}',
-    colourSwap: 'он у игрока {seat}: они поменяются',
+    colourWorn: forms('player {seats} wears it', 'players {seats} wear it', 'players {seats} wear it'),
     tribeLabel: 'Племя игрока {seat}',
     controlLabel: 'Управление игрока {seat}',
     teamLabel: 'Команда игрока {seat}',

@@ -166,7 +166,7 @@ export const players = {
     nameLabel: 'Nazwa gracza {seat}',
     namePlaceholder: '{colour} (bez nazwy)',
     colourLabel: 'Kolor gracza {seat}',
-    colourSwap: 'ma go gracz {seat}: zamienią się',
+    colourWorn: forms('ma go gracz {seats}', 'mają go gracze {seats}', 'mają go gracze {seats}'),
     tribeLabel: 'Plemię gracza {seat}',
     controlLabel: 'Sterowanie gracza {seat}',
     teamLabel: 'Drużyna gracza {seat}',

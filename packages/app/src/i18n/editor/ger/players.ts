@@ -156,7 +156,7 @@ export const players = {
     nameLabel: 'Name von Spieler {seat}',
     namePlaceholder: '{colour} (namenlos)',
     colourLabel: 'Farbe von Spieler {seat}',
-    colourSwap: 'Spieler {seat} hat sie: Die Farben werden getauscht',
+    colourWorn: counted('player {seats} wears it', 'players {seats} wear it'),
     tribeLabel: 'Stamm von Spieler {seat}',
     controlLabel: 'Steuerung von Spieler {seat}',
     teamLabel: 'Team von Spieler {seat}',

@@ -64,15 +64,12 @@ export function addSeats(script: ScriptDocument, kind: MapKind, count: number): 
   return next;
 }
 
-/** `script` with `seat` in `colour`; a seat that wore it takes the colour `seat` had, so the two swap. */
+/** `script` with `seat` in `colour`, the other seats untouched: several seats may wear one colour, as the
+ *  computer players of one faction on the shipped maps do. */
 export function setColour(script: ScriptDocument, seat: Seat, colour: SeatColour): ScriptDocument {
   const entry = seatEntry(script, seat);
   if (entry === undefined || entry.colour === colour) return script;
-  const wearer = script.seats.find((other) => other.seat !== seat && other.colour === colour);
-  const seats = script.seats.map((row) => {
-    if (row.seat === seat) return { ...row, colour };
-    return row === wearer ? { ...row, colour: entry.colour } : row;
-  });
+  const seats = script.seats.map((row) => (row.seat === seat ? { ...row, colour } : row));
   return { ...script, seats };
 }
 

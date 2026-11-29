@@ -240,8 +240,11 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('room.oreYield'));
   });
 
-  it('the colour opens a palette of every game colour: a pick swaps with its wearer, Esc keeps the colour', async () => {
-    const { stage } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+  it('the colour opens a palette of every game colour, each naming who wears it; Esc keeps the colour', async () => {
+    const { stage } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'black'), seatRow(3, 'black')] },
+      'skirmish',
+    );
     selectSeat(1);
     const button = () => control('seat.1.colour') as HTMLButtonElement;
     const swatch = (name: string) =>
@@ -253,6 +256,10 @@ describe('the Players stage', () => {
       PLAYER_COLOR_NAMES.length,
     );
     expect(swatch('Niebieski')?.textContent).toBe('0');
+    expect([swatch('Czarny')?.textContent, swatch('Czarny')?.getAttribute('aria-label')]).toEqual([
+      '2+',
+      'Czarny (mają go gracze 2, 3)',
+    ]);
     click(swatch('Lawendowy') as Element);
     await drawn();
     expect([stage.openPopover(), document.activeElement]).toEqual([undefined, button()]);

@@ -309,17 +309,21 @@ export function createIdentity(
       const colourNames = messages().animation.playerColors;
       colour.show(
         PLAYER_COLOR_NAMES.map((id, at) => {
-          const wearer = view.script.seats.find((other) => other.seat !== seat && other.colour === id);
+          const wearers = view.script.seats
+            .filter((other) => other.seat !== seat && other.colour === id)
+            .map((other) => other.seat);
           const named = colourNames[at] ?? id;
-          // A worn colour shows its wearer's number; picking it swaps the two colours.
+          const [first] = wearers;
+          if (first === undefined) return { id, ...seatChipOf(id), name: named };
+          // Information only: several players may share a colour. The swatch holds the lowest number.
+          const worn = formatMessage(pluralForm(wearers.length, own.row.colourWorn, bcp47Tag()), {
+            seats: wearers.join(', '),
+          });
           return {
             id,
             ...seatChipOf(id),
-            name:
-              wearer === undefined
-                ? named
-                : `${named} (${formatMessage(own.row.colourSwap, { seat: wearer.seat })})`,
-            ...(wearer === undefined ? {} : { mark: String(wearer.seat) }),
+            name: `${named} (${worn})`,
+            mark: wearers.length === 1 ? String(first) : `${first}+`,
           };
         }),
         entry.colour,

@@ -142,7 +142,11 @@ export const players = {
     nameLabel: '玩家 {seat} 的名称',
     namePlaceholder: '{colour}（无名称）',
     colourLabel: '玩家 {seat} 的颜色',
-    colourSwap: '玩家 {seat} 正在使用：两者将互换',
+    colourWorn: {
+      one: 'player {seats} wears it',
+      few: 'players {seats} wear it',
+      many: 'players {seats} wear it',
+    },
     tribeLabel: '玩家 {seat} 的民族',
     controlLabel: '玩家 {seat} 的控制方',
     teamLabel: '玩家 {seat} 的队伍',

@@ -61,9 +61,11 @@ describe('addSeats', () => {
 });
 
 describe('seat settings', () => {
-  it('a colour another player wears swaps the two', () => {
-    const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] });
-    expect(setColour(script, 0, 'red').seats.map((entry) => entry.colour)).toEqual(['red', 'blue']);
+  it('a colour other players wear is shared, and a seat changes there and back alone', () => {
+    const script = playersScript({ seats: [seatRow(0, 'black'), seatRow(1, 'black'), seatRow(2, 'red')] });
+    const away = setColour(script, 0, 'red');
+    expect(away.seats.map((entry) => entry.colour)).toEqual(['red', 'black', 'red']);
+    expect(setColour(away, 0, 'black').seats.map((entry) => entry.colour)).toEqual(['black', 'black', 'red']);
   });
 
   it('a seat takes a colour past the original ten', () => {

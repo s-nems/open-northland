@@ -12,7 +12,7 @@ export interface PaletteColour<Id extends string> {
   readonly ink: string;
   /** Its name, shown only as the swatch's tip and spoken label. */
   readonly name: string;
-  /** What else stands on the swatch: the number of the seat that wears it. */
+  /** What else stands on the swatch: the number of a seat that wears it. */
   readonly mark?: string;
 }
 
