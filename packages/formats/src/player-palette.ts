@@ -5,7 +5,8 @@
  * toned approximations of player 0's with no original equivalent.
  */
 
-import { MAP_PLAYER_COLORS } from '@open-northland/data';
+import type { MAP_PLAYER_COLORS } from '@open-northland/data';
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { assertPaletteBytes, PALETTE_RGB_BYTES } from './image.js';
 
 /** Length of a 16-colour `[GfxPalette16]` ramp; colour range `n` holds indices `16n..16n+15`. */
@@ -55,75 +56,40 @@ export interface PlayerColorDef {
 const PALE_YELLOW: PlayerTone = { hue: 55, shade: 0.45 };
 const LIGHT_GOLD: PlayerTone = { hue: 48, shade: 0.45 };
 
-/**
- * The 24 player colours, slot order = player id. Ids 0–9 follow the original's `TPlayerColorId` order
- * (`logicdefines.inc`) and read their `pcx` files from `Data/engine2d/bin/palettes/creatures/`.
- */
-export const PLAYER_COLORS: readonly PlayerColorDef[] = [
-  // The shipped files number the colours from 01.
-  ...MAP_PLAYER_COLORS.map((name, id): PlayerColorDef => {
-    const number = String(id + 1).padStart(PCX_NUMBER_DIGITS, '0');
-    return { id, name, source: { kind: 'pcx', file: `player${number}.pcx` } };
-  }),
+type ExtraPlayerColor = Exclude<(typeof PLAYER_COLOR_NAMES)[number], (typeof MAP_PLAYER_COLORS)[number]>;
+
+/** The tone of each colour past the original's ten. */
+const EXTRA_TONES: Readonly<Record<ExtraPlayerColor, SyntheticPlayerTone>> = {
   // Hue-rotated to fill the gaps between the shipped hues.
-  { id: 10, name: 'spring', source: { kind: 'synthetic', hue: 140 } },
-  { id: 11, name: 'teal', source: { kind: 'synthetic', hue: 168 } },
-  { id: 12, name: 'azure', source: { kind: 'synthetic', hue: 205, emblem: LIGHT_GOLD } },
-  { id: 13, name: 'indigo', source: { kind: 'synthetic', hue: 250, emblem: LIGHT_GOLD } },
-  { id: 14, name: 'magenta', source: { kind: 'synthetic', hue: 312, emblem: PALE_YELLOW } },
-  { id: 15, name: 'pink', source: { kind: 'synthetic', hue: 336, emblem: PALE_YELLOW } },
+  spring: { hue: 140 },
+  teal: { hue: 168 },
+  azure: { hue: 205, emblem: LIGHT_GOLD },
+  indigo: { hue: 250, emblem: LIGHT_GOLD },
+  magenta: { hue: 312, emblem: PALE_YELLOW },
+  pink: { hue: 336, emblem: PALE_YELLOW },
   // Darker and lighter tones, apart from the hues above by brightness as well.
-  {
-    id: 16,
-    name: 'maroon',
-    source: { kind: 'synthetic', hue: 350, shade: -0.5, emblem: { hue: 48, saturation: 0.7, shade: 0.55 } },
-  },
-  { id: 17, name: 'navy', source: { kind: 'synthetic', hue: 225, shade: -0.5, emblem: LIGHT_GOLD } },
-  {
-    id: 18,
-    name: 'khaki',
-    source: {
-      kind: 'synthetic',
-      hue: 55,
-      saturation: 0.45,
-      shade: 0.2,
-      emblem: { hue: 30, saturation: 0.9, shade: -0.5 },
-    },
-  },
-  {
-    id: 19,
-    name: 'brown',
-    source: {
-      kind: 'synthetic',
-      hue: 25,
-      saturation: 0.8,
-      shade: -0.5,
-      emblem: { hue: 45, saturation: 0.3, shade: 0.6 },
-    },
-  },
-  {
-    id: 20,
-    name: 'forest',
-    source: { kind: 'synthetic', hue: 125, saturation: 0.9, shade: -0.5, emblem: PALE_YELLOW },
-  },
-  {
-    id: 21,
-    name: 'plum',
-    source: { kind: 'synthetic', hue: 305, saturation: 0.55, shade: -0.35, emblem: LIGHT_GOLD },
-  },
-  { id: 22, name: 'white', source: { kind: 'synthetic', hue: 0, saturation: 0, shade: 0.6 } },
-  {
-    id: 23,
-    name: 'lavender',
-    source: {
-      kind: 'synthetic',
-      hue: 265,
-      saturation: 0.45,
-      shade: 0.35,
-      emblem: { hue: 275, shade: -0.45 },
-    },
-  },
-];
+  maroon: { hue: 350, shade: -0.5, emblem: { hue: 48, saturation: 0.7, shade: 0.55 } },
+  navy: { hue: 225, shade: -0.5, emblem: LIGHT_GOLD },
+  khaki: { hue: 55, saturation: 0.45, shade: 0.2, emblem: { hue: 30, saturation: 0.9, shade: -0.5 } },
+  brown: { hue: 25, saturation: 0.8, shade: -0.5, emblem: { hue: 45, saturation: 0.3, shade: 0.6 } },
+  forest: { hue: 125, saturation: 0.9, shade: -0.5, emblem: PALE_YELLOW },
+  plum: { hue: 305, saturation: 0.55, shade: -0.35, emblem: LIGHT_GOLD },
+  white: { hue: 0, saturation: 0, shade: 0.6 },
+  lavender: { hue: 265, saturation: 0.45, shade: 0.35, emblem: { hue: 275, shade: -0.45 } },
+};
+
+const isExtraColor = (name: string): name is ExtraPlayerColor => Object.hasOwn(EXTRA_TONES, name);
+
+/**
+ * The player colours of `PLAYER_COLOR_NAMES`, slot order = player id. Ids 0–9 follow the original's
+ * `TPlayerColorId` order (`logicdefines.inc`) and read their `pcx` files from
+ * `Data/engine2d/bin/palettes/creatures/`; the shipped files number the colours from 01.
+ */
+export const PLAYER_COLORS: readonly PlayerColorDef[] = PLAYER_COLOR_NAMES.map((name, id): PlayerColorDef => {
+  if (isExtraColor(name)) return { id, name, source: { kind: 'synthetic', ...EXTRA_TONES[name] } };
+  const number = String(id + 1).padStart(PCX_NUMBER_DIGITS, '0');
+  return { id, name, source: { kind: 'pcx', file: `player${number}.pcx` } };
+});
 
 /**
  * A detached 768-byte copy of a palette. Not `p.slice()`: a decoded `.pcx` palette is a Node `Buffer`,

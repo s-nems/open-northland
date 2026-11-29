@@ -1041,8 +1041,8 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    `tradeAgreements` rows.
 4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the colour its id 0..23
    (0..9 the original's codes), `name` and `shortName` a `MapText` from the strings document (none
-   for an empty record), a `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions, papers, match goals,
-   trades and computer seats turn slugs into the codes today's schema holds.
+   for an empty record), a `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions,
+   papers, match goals, trades and computer seats turn slugs into the codes today's schema holds.
    The lines a document keeps unparsed are read back after the typed rows of their section, by the
    reader the importer read the original's sections with (`packages/data/src/script-lines/`): a row
    that was decoded makes its row again, a computer seat's line joins its program, and a line no

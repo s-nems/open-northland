@@ -1,5 +1,4 @@
 import { PLAYER_COLOR_NAMES } from '@open-northland/data';
-import { PLAYER_COLORS } from '@open-northland/formats/player-palette';
 import { TEAM_HUMANS } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import {
@@ -22,8 +21,7 @@ import { en } from '../../src/i18n/en.js';
  */
 
 describe('player colours', () => {
-  it('mirror the pipeline colours, with a swatch, an English name and a team palette row each', () => {
-    expect(PLAYER_COLOR_NAMES).toEqual(PLAYER_COLORS.map((color) => color.name));
+  it('have a swatch, an English name and a team palette row each', () => {
     expect(PLAYER_SWATCH_COLORS).toHaveLength(PLAYER_COLOR_NAMES.length);
     expect(en.animation.playerColors).toHaveLength(PLAYER_COLOR_NAMES.length);
     expect(TEAM_HUMANS).toBeGreaterThanOrEqual(PLAYER_COLOR_NAMES.length);
