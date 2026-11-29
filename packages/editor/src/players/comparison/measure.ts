@@ -10,7 +10,7 @@ type Unit = ScriptDocument['units'][number];
  *  in hexes: the start's surroundings, which „Okolice startów” rings. An editor design value. */
 export const COMPARISON_RADIUS_HEXES = START_SURROUNDINGS_HEXES;
 /** The radii the author may measure with, in hexes, and the step between them. Editor design values. */
-export const COMPARISON_RADIUS_RANGE = { min: 10, max: 60, step: 5 } as const;
+export const COMPARISON_RADIUS_RANGE = { min: 10, max: 100, step: 5 } as const;
 
 /** The nodes of the half-cell lattice one cell covers. */
 const NODES_PER_CELL = HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL;
