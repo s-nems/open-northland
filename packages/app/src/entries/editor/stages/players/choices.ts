@@ -72,7 +72,8 @@ export interface PlayerChoices {
   /** The people a building of house record `house` at `level` is of; undefined for a record the content
    *  lacks. */
   houseTribe(house: string, level: number): string | undefined;
-  /** The house record `tribe` puts building `slug` up as, at the building's first level. */
+  /** The house record `tribe` puts building `slug` up as, at the building's first level; a wonder at its
+   *  last, the finished wonder, whose lower levels are its ruin and building stages. */
   houseOfType(slug: string, tribe: string): HouseRecord | undefined;
   /** The goods a building of house record `house` at `level` stores, each with what its slot holds as the
    *  game reads it before a lobby's storage rule multiplies a store's; undefined for a record the content
@@ -292,7 +293,9 @@ export function playerChoices(
     const levels = content.buildingBobs
       .filter((row) => row.typeId === building.typeId && row.tribeId === tribeId)
       .map((row) => row.level);
-    return levels.length === 0 ? undefined : recordOf(building.typeId, tribe, Math.min(...levels));
+    if (levels.length === 0) return undefined;
+    const wonder = building.kind === BUILDING_KIND.wonder;
+    return recordOf(building.typeId, tribe, wonder ? Math.max(...levels) : Math.min(...levels));
   };
   const houseType = (house: string, level: number) => types.get(recordKey(house, level));
   const goodSlugs = new Map(content.goods.map((good) => [good.typeId, good.id]));

@@ -866,6 +866,13 @@ export const objects = {
       many: 'W załodze jest {count} osób. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoby innego gracza opuszczą załogę.',
     },
     level: 'Poziom',
+    wonderStages: {
+      line: '{level}: {stage}',
+      first: 'ruina albo początek budowy',
+      building: 'w budowie',
+      finished: 'ukończony',
+      tip: 'Tak cud stoi na początku gry. Reguły mogą go podnieść albo obniżyć akcją „{rule}”, licząc poziomy tak samo od 1.',
+    },
     basics: 'Podstawy',
     traits: 'Cechy',
     crew: {

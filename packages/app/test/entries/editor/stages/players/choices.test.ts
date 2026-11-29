@@ -7,6 +7,8 @@ import { playerChoices } from '../../../../../src/entries/editor/stages/players/
 import { sandboxContent } from '../../../../../src/game/sandbox/content/index.js';
 
 /** Every record by its slug, but the two bakeries under one name, as two real records may be. */
+/** A wonder's building type, which no sandbox building takes. */
+const WONDER_TYPE = 47;
 const names = {
   content: (_: string, slug: string) => (slug.startsWith('work_bakery') ? 'Piekarnia' : slug),
   stance: (stance: string) => stance,
@@ -124,6 +126,32 @@ describe('playerChoices', () => {
       expect([...(choices.stockSlots('viking house', level) ?? [])]).toEqual(declared);
     }
     expect(choices.stockSlots('martian house', 0)).toBeUndefined();
+  });
+
+  it('puts a building up at its first level and a wonder finished, at its last', () => {
+    const base = sandboxContent();
+    const home = base.buildings.find((row) => row.id === 'home_level_00');
+    const tribe = base.tribes.find((row) => row.typeId === VIKING)?.id;
+    if (home === undefined || tribe === undefined) throw new Error('the sandbox lacks a home or the Vikings');
+    const wonder = { ...home, typeId: WONDER_TYPE, id: 'wonder_lighthouse', kind: 'wonder' as const };
+    const record = (typeId: number, editName: string, level: number) => ({
+      tribeId: VIKING,
+      typeId,
+      level,
+      bmd: 'data/engine2d/bin/bobs/ls_wonders.bmd',
+      paletteName: 'wonders',
+      editName,
+      bobId: level,
+    });
+    const buildingBobs = [0, 1, 2].flatMap((level) => [
+      record(home.typeId, 'viking house', level),
+      record(WONDER_TYPE, 'wonder lighthouse', level),
+    ]);
+    const choices = playerChoices({ ...base, buildings: [...base.buildings, wonder], buildingBobs }, names);
+    expect([choices.houseOfType(home.id, tribe), choices.houseOfType(wonder.id, tribe)]).toEqual([
+      { house: 'viking house', level: 0 },
+      { house: 'wonder lighthouse', level: 2 },
+    ]);
   });
 
   it('offers a gatherer the goods his flag takes, a vehicle its hold and its seats, and tells a hero', () => {

@@ -878,6 +878,13 @@ export const objects = {
       many: 'In der Besatzung sind {count} Personen. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: nach einem Besitzerwechsel verlassen Personen eines anderen Spielers die Besatzung.',
     },
     level: 'Stufe',
+    wonderStages: {
+      line: '{level}: {stage}',
+      first: 'ruin or start of building',
+      building: 'being built',
+      finished: 'finished',
+      tip: 'This is how the wonder stands when the game starts. Rules can raise or lower it with the action "{rule}", counting the levels from 1 the same way.',
+    },
     basics: 'Basics',
     traits: 'Traits',
     crew: {

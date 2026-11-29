@@ -848,6 +848,13 @@ export const objects = {
       many: '載具上有 {count} 名乘員。遊戲只讓載具擁有者的人乘坐載具：更換擁有者後，其他玩家的人會離開載具。',
     },
     level: '等級',
+    wonderStages: {
+      line: '{level}: {stage}',
+      first: 'ruin or start of building',
+      building: 'being built',
+      finished: 'finished',
+      tip: 'This is how the wonder stands when the game starts. Rules can raise or lower it with the action "{rule}", counting the levels from 1 the same way.',
+    },
     basics: 'Basics',
     traits: 'Traits',
     crew: {

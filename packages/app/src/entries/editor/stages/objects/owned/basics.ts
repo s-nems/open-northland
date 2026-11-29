@@ -34,6 +34,8 @@ const KEYS = {
   x: 'unit.x',
   y: 'unit.y',
 } as const;
+/** What a rule sentence quoted in a tip shows in place of its blanks. */
+const RULE_GAP = '…';
 /** The dropdown entry that frees a gatherer to take whatever his trade gathers; no good's slug is empty. */
 const ANY_GOOD = '';
 
@@ -103,15 +105,27 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return [note];
   }
 
+  /** A wonder's level by the stage it shows, counted from one as the rules count it: its ruin or the start
+   *  of its building, its building stages and the finished wonder. */
+  function wonderStage(levels: readonly number[], level: number): string {
+    const stages = own.wonderStages;
+    const at = levels.indexOf(level);
+    const stage = at === 0 ? stages.first : at === levels.length - 1 ? stages.finished : stages.building;
+    return formatMessage(stages.line, { level: level + 1, stage });
+  }
+
   function levelRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
     const levels = deps.houseLevels(unit.house);
     if (levels.length <= 1) return [];
+    const type = deps.choices.houseType(unit.house, unit.level);
+    // A wonder keeps its name at every level, which shows its ruin, its building stages or the wonder.
+    const wonder = type !== undefined && deps.choices.wonders.some(({ slug }) => slug === type.building);
     const pick = dropdownControl<string>({
       label: own.level,
       className: 'on-res-select',
       entries: levels.map((level) => ({
         id: String(level),
-        label: buildingName(deps, { house: unit.house, level }),
+        label: wonder ? wonderStage(levels, level) : buildingName(deps, { house: unit.house, level }),
       })),
       active: String(unit.level),
       onPick(id) {
@@ -122,6 +136,14 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.level);
+    // The rule that raises or lowers a wonder in the game, as „Skrypty” offers it.
+    if (wonder) {
+      const rule = formatMessage(deps.words.rules.vocabulary.results.SetHouseExtensionLevel, {
+        buildings: RULE_GAP,
+        level: RULE_GAP,
+      });
+      setTip(pick.button, formatMessage(own.wonderStages.tip, { rule }));
+    }
     return [inspectorRow(own.level, [pick.root, notes.said(KEYS.level)])];
   }
 

@@ -864,6 +864,13 @@ export const objects = {
       many: '{count} people are in the crew. The game seats in a vehicle only its owner’s people: after an owner change, people of another player leave the crew.',
     },
     level: 'Level',
+    wonderStages: {
+      line: '{level}: {stage}',
+      first: 'ruin or start of building',
+      building: 'being built',
+      finished: 'finished',
+      tip: 'This is how the wonder stands when the game starts. Rules can raise or lower it with the action "{rule}", counting the levels from 1 the same way.',
+    },
     basics: 'Basics',
     traits: 'Traits',
     crew: {
