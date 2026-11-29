@@ -631,7 +631,7 @@ const mainBriefing = {
       id: 'pg1',
       label: 'Powitanie',
       layout: [
-        { kind: 'title', text: 't30' },
+        { kind: 'title', text: 't30', color: 'red' },
         { kind: 'picture', asset: PNG },
         { kind: 'body', text: 't31', align: 'justify' },
         { kind: 'voice', assets: { pol: OGG } },

@@ -879,7 +879,8 @@ type Page = { readonly id: PageId; readonly label: string } & (   // label 1..25
   | { readonly converted: Partial<Record<Language, readonly HypertextBlock[]>>;   // a converted page, as rendered today
       readonly voices?: Partial<Record<Language, Readonly<Record<string, AssetId>>>> });  // clip number to recording; at least one language, each with a clip
 type PageBlock =
-  | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: 'justify' | 'center' | 'right' }
+  | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: 'justify' | 'center' | 'right';
+      readonly color?: 'dark' | 'red' | 'white' | 'dimmed' }   // as a HypertextBlock paragraph's
   | { readonly kind: 'picture'; readonly asset: AssetId }
   | { readonly kind: 'voice'; readonly assets: Partial<Record<Language, AssetId>> }   // one recording per language, in at least one
   | { readonly kind: 'blank'; readonly lines: number };   // 1..20
@@ -892,13 +893,17 @@ today's block type (`packages/data/src/schema/gui/hypertext.ts`). A key of `voic
 clip number in decimal without leading zeros. An empty `voices`, a language in it with no clip, or a
 voice block with no recording refuses the map. The importer labels a converted page with its first
 title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`. The editor writes the
-`text` of one `text` block of a converted page and nothing else of it, so the page renders as before
-but for those words; a `text` holds no empty line. It gives a page a language it lacks as a copy of
-another language's blocks whose `text`s are empty, which the book passes over.
+`text` of a converted page's `text` block in one language, which holds no empty line. It sets a
+block's `style`, `align`, `color`, a `blank` block's `lines` and a `picture`, and adds, moves and
+removes blocks, in the language the author reads the page in and in each other language whose blocks
+are of the same kinds in the same order; a language laid out otherwise keeps its blocks. A block it
+adds is a `text` with an empty `text`, a `blank` or a `picture`; it adds no `icons` or `callback`. It
+gives a page a language it lacks as a copy of another language's blocks whose `text`s are empty,
+which the book passes over.
 
 A page's `label` is the name the author and the rules' `{page}` slot see; the player never sees
-it. The editor writes one layout: `title`, then `picture` when set, then `body`, then `voice` when set,
-with no `blank` blocks; it reads any block order a later version or hand edit writes.
+it. A layout's blocks stand in book order, any number of each kind; the editor starts a page with a
+`title` and a `body`, and a `title` or `body` block it adds names a text of its own.
 
 ## Assets
 

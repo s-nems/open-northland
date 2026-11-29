@@ -71,6 +71,28 @@ describe('an editor page in the mission book', () => {
     expect(lowerPage(PAGE, { strings: strings({}), assets: [], clips: new Map() }, 'ger').lang).toBe('ger');
   });
 
+  it('sets each heading and paragraph in its own alignment and colour, in block order', () => {
+    const texts = strings({ t1: { pol: 'Wstęp' }, t2: { pol: 'Pierwszy\n\nDrugi' }, t3: { pol: 'Koniec' } });
+    const page: LayoutPage = {
+      id: 'pg3',
+      label: 'Wstęp',
+      layout: [
+        { kind: 'body', text: 't2', align: 'center', color: 'dimmed' },
+        { kind: 'title', text: 't1', color: 'red' },
+        { kind: 'blank', lines: 3 },
+        { kind: 'title', text: 't3', align: 'right' },
+      ],
+    };
+    expect(lowerPage(page, { strings: texts, assets: [], clips: new Map() }, 'pol').blocks).toEqual([
+      { kind: 'text', style: 'body', text: 'Pierwszy', align: 'center', color: 'dimmed' },
+      { kind: 'blank', lines: 1 },
+      { kind: 'text', style: 'body', text: 'Drugi', align: 'center', color: 'dimmed' },
+      { kind: 'text', style: 'title', text: 'Wstęp', color: 'red' },
+      { kind: 'blank', lines: 3 },
+      { kind: 'text', style: 'title', text: 'Koniec', align: 'right' },
+    ]);
+  });
+
   it('sets no more paragraphs than the book holds, however many the text has', () => {
     const texts = strings({ t1: {}, t2: { pol: 'akapit\n\n'.repeat(150_000) } });
     const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map() }, 'pol');

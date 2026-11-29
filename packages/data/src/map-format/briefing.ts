@@ -3,6 +3,7 @@ import {
   HypertextAlign,
   HypertextBlank,
   HypertextCallback,
+  HypertextColor,
   HypertextIconRow,
   HypertextParagraph,
   HypertextPicture,
@@ -52,7 +53,12 @@ const ConvertedBlock = z.discriminatedUnion('kind', [
 const ClipNumber = z.string().regex(/^(0|[1-9][0-9]*)$/);
 
 const PageBlock = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.enum(['title', 'body']), text: TextId, align: HypertextAlign.optional() }),
+  z.strictObject({
+    kind: z.enum(['title', 'body']),
+    text: TextId,
+    align: HypertextAlign.optional(),
+    color: HypertextColor.optional(),
+  }),
   z.strictObject({ kind: z.literal('picture'), asset: AssetId }),
   /** One recording per language, in at least one. */
   z.strictObject({

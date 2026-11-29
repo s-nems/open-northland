@@ -1,5 +1,5 @@
 import { type Language, textReadingOrder } from '../../languages.js';
-import type { HypertextAlign, HypertextBlock } from '../../schema/gui/hypertext.js';
+import type { HypertextBlock, HypertextParagraph } from '../../schema/gui/hypertext.js';
 import { callbackClip, voiceCallback } from '../../schema/maps/briefing.js';
 import { type Asset, isPictureAsset } from '../assets.js';
 import { MAX_LIST_ENTRIES } from '../bounded.js';
@@ -96,21 +96,28 @@ export function pageParagraphs(text: string): PageParagraph[] {
   return paragraphs;
 }
 
+/** A text block's alignment and colour as a paragraph of the book carries them. */
+type ParagraphSet = Pick<HypertextParagraph, 'align' | 'color'>;
+
+function paragraphSet({ align, color }: ParagraphSet): ParagraphSet {
+  return { ...(align === undefined ? {} : { align }), ...(color === undefined ? {} : { color }) };
+}
+
 /** Adds to `blocks` a body text's first {@link MAX_PAGE_PARAGRAPHS} paragraphs, each after the empty
  *  lines before it. */
-function addBody(blocks: HypertextBlock[], text: string, align: HypertextAlign | undefined): void {
-  const aligned = align === undefined ? {} : { align };
+function addBody(blocks: HypertextBlock[], text: string, set: ParagraphSet): void {
   for (const paragraph of pageParagraphs(text).slice(0, MAX_PAGE_PARAGRAPHS)) {
     if (paragraph.blanks > 0) blocks.push({ kind: 'blank', lines: paragraph.blanks });
-    blocks.push({ kind: 'text', style: 'body', text: paragraph.text, ...aligned });
+    blocks.push({ kind: 'text', style: 'body', text: paragraph.text, ...set });
   }
 }
 
 /**
- * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): its title and body read
- * along the reader's text order, each body paragraph a paragraph of the book, its picture by the asset
- * that holds it, and each voice block a callback speaking its clip of `sources.clips`. The page reads in
- * the language its body is shown in, else its title, else the reader's.
+ * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): each title and body
+ * reads along the reader's text order with its alignment and colour, each body paragraph a paragraph of
+ * the book, a picture by the asset that holds it, and each voice block a callback speaking its clip of
+ * `sources.clips`. The page reads in the language its first body is shown in, else its first title,
+ * else the reader's.
  */
 export function lowerPage(
   page: LayoutPage,
@@ -137,15 +144,14 @@ export function lowerPage(
         const found = read(block.text);
         if (found === null) break;
         titleLang ??= found.lang;
-        const aligned = block.align === undefined ? {} : { align: block.align };
-        blocks.push({ kind: 'text', style: 'title', text: found.text.trim(), ...aligned });
+        blocks.push({ kind: 'text', style: 'title', text: found.text.trim(), ...paragraphSet(block) });
         break;
       }
       case 'body': {
         const found = read(block.text);
         if (found === null) break;
         bodyLang ??= found.lang;
-        addBody(blocks, found.text, block.align);
+        addBody(blocks, found.text, paragraphSet(block));
         break;
       }
       case 'picture': {
