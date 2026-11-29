@@ -12,6 +12,9 @@ import { refusalText } from '../things/tab.js';
 import { createAttitudeForm } from './attitude.js';
 import { createDefeatForm } from './defeat.js';
 import type { RecipeContext } from './fields.js';
+import { createDefeatedForm, createKilledForm, createMessageForm } from './follow-ups.js';
+import { createJoinsForm } from './joins.js';
+import { createMeetingForm } from './meeting.js';
 import { createObjectiveForm } from './objective.js';
 import { createOpeningForm } from './opening.js';
 import { createPassageForm } from './passage.js';
@@ -19,6 +22,7 @@ import { recipePicture } from './pictures.js';
 import { createRecipePreview } from './preview.js';
 import { createReinforcementsForm } from './reinforcements.js';
 import { createTributeForm } from './tribute.js';
+import { createVictoryForm } from './victory.js';
 import { RECIPE_GROUPS, type RecipeGroup, type RecipeId, type RecipeView } from './view.js';
 import { createVillageForm } from './village.js';
 import { createWavesForm } from './waves.js';
@@ -31,10 +35,16 @@ const MIN_PLAYERS = 2;
 const FORMS: Readonly<Record<RecipeId, (ctx: RecipeContext) => RecipeView>> = {
   opening: createOpeningForm,
   objective: createObjectiveForm,
+  victory: createVictoryForm,
+  defeated: createDefeatedForm,
+  message: createMessageForm,
   defeat: createDefeatForm,
   reinforcements: createReinforcementsForm,
+  joins: createJoinsForm,
+  killed: createKilledForm,
   waves: createWavesForm,
   tribute: createTributeForm,
+  meeting: createMeetingForm,
   attitude: createAttitudeForm,
   village: createVillageForm,
   passage: createPassageForm,

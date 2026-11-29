@@ -53,10 +53,16 @@ export const recipes = {
   names: {
     opening: '开局简报',
     objective: 'Objective to meet',
+    victory: 'Win after a goal',
+    defeated: 'A player is defeated',
+    message: 'Message after a time',
     defeat: '人物死亡即失败',
     reinforcements: '援军',
+    joins: 'A character joins you',
+    killed: 'Kill a group',
     waves: '攻击波',
     tribute: 'Tribute: pay and get',
+    meeting: 'Meeting a tribe',
     attitude: '立场变化',
     village: '村庄加入',
     passage: '打开通道',
@@ -65,11 +71,17 @@ export const recipes = {
     opening: '玩家以一页简报开局，并在任务之书中看到主要目标。',
     objective:
       'The player is to reach a place, build, bring goods, pay, defeat or meet someone; then a reward, a briefing or the next objective.',
+    victory: 'Once a rule has fired or someone arrives somewhere, a player wins.',
+    defeated: 'Once a player is out of the game: a briefing, a revealed area or the next objective.',
+    message: 'A briefing page shows after a time of play.',
     defeat: '故事中的人物一旦死亡，玩家就失败。',
     reinforcements: 'A player gets troops during the match.',
+    joins: 'A character or a troop goes over to a player.',
+    killed: 'Once nobody of a group lives: a briefing or the next objective.',
     waves:
       'An enemy gets troops at set times or after each wave died, and sends them out or keeps them where they appear.',
     tribute: 'A player pays a tribute and gets a reward for it, peace or an alliance among them.',
+    meeting: 'Once two players meet: a briefing, a revealed area and perhaps a tribute.',
     attitude: 'Two players change their attitude toward each other.',
     village: 'A player takes over another player, part of what they have, or their ships.',
     passage: 'Objects vanish from the map or turn into others and open a way.',
@@ -188,6 +200,27 @@ export const recipes = {
       something: 'a text in the mission objectives or what happens',
     },
   },
+  victory: {
+    winner: 'Who wins',
+    page: 'Briefing before the win',
+    rule: 'Victory',
+    pageLabel: 'Victory',
+    lobbyLastStanding:
+      'Once this rule declares a win, the game no longer ends the room’s match by itself for the last player standing.',
+    parts: {
+      winner: 'who wins',
+    },
+  },
+  defeated: {
+    page: 'Briefing once the player is out',
+    rule: 'Player defeated',
+    pageLabel: 'Player defeated',
+  },
+  message: {
+    page: 'Which page',
+    rule: 'Message',
+    pageLabel: 'Message',
+  },
   defeat: {
     hero: '人物',
     banner: '人物死亡即失败：在地图上点击这个人',
@@ -201,6 +234,30 @@ export const recipes = {
       hero: '人物',
       loser: '谁失败',
       body: '简报正文',
+    },
+  },
+  joins: {
+    hero: 'Who joins',
+    banner: 'A character joins you: click the person on the map',
+    heroGroup: 'Joins',
+    player: '为谁探明',
+    page: 'Briefing once they joined',
+    rule: 'A character joins you',
+    pageLabel: 'A character joins you',
+    parts: {
+      hero: 'who joins',
+      player: '为谁探明',
+    },
+  },
+  killed: {
+    group: 'Which group',
+    banner: 'Kill a group: click a person on the map',
+    newGroup: 'To kill',
+    page: 'Briefing once nobody lives',
+    rule: 'Group killed',
+    pageLabel: 'Group killed',
+    parts: {
+      group: 'which group',
     },
   },
   waves: {
@@ -319,6 +376,18 @@ export const recipes = {
       seller: '为谁探明',
       text: '贡品说明',
       price: '价格',
+    },
+  },
+  meeting: {
+    player: '谁遇到',
+    other: 'Which tribe',
+    sameSeat: 'Who meets and the tribe are two different players.',
+    page: 'Briefing on meeting',
+    tribute: 'Open a tribute to the tribe',
+    rule: 'Meeting',
+    pageLabel: 'Meeting',
+    parts: {
+      met: '谁遇到谁',
     },
   },
   attitude: {

@@ -114,6 +114,8 @@ export {
 } from './modules/siege-rows.js';
 export { type AttitudeChange, type AttitudeNames, attitudeChange } from './recipes/attitude.js';
 export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
+export { type FollowUp, type FollowUpNames, followUp } from './recipes/follow-up.js';
+export { type Meeting, type MeetingNames, meeting } from './recipes/meeting.js';
 export {
   type Ask,
   type AskedTrigger,
@@ -146,6 +148,7 @@ export {
   tributeReward,
 } from './recipes/tribute.js';
 export { type Reacher, TRIGGER_KINDS, type Trigger } from './recipes/trigger.js';
+export { type Victory, type VictoryNames, victory } from './recipes/victory.js';
 export { type Taken, type Takeover, type TakeoverNames, takeOver } from './recipes/village.js';
 export {
   type AttackWaves,

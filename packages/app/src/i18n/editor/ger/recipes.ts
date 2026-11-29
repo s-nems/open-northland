@@ -54,10 +54,16 @@ export const recipes = {
   names: {
     opening: 'Einleitung zum Start',
     objective: 'Objective to meet',
+    victory: 'Win after a goal',
+    defeated: 'A player is defeated',
+    message: 'Message after a time',
     defeat: 'Niederlage beim Tod einer Figur',
     reinforcements: 'Verstärkung',
+    joins: 'A character joins you',
+    killed: 'Kill a group',
     waves: 'Angriffswellen',
     tribute: 'Tribute: pay and get',
+    meeting: 'Meeting a tribe',
     attitude: 'Wechsel des Verhältnisses',
     village: 'Ein Dorf schließt sich an',
     passage: 'Einen Durchgang öffnen',
@@ -66,11 +72,17 @@ export const recipes = {
     opening: 'Der Spieler beginnt mit einer Einleitung und sieht das Hauptziel im Missionsbuch.',
     objective:
       'The player is to reach a place, build, bring goods, pay, defeat or meet someone; then a reward, a briefing or the next objective.',
+    victory: 'Once a rule has fired or someone arrives somewhere, a player wins.',
+    defeated: 'Once a player is out of the game: a briefing, a revealed area or the next objective.',
+    message: 'A briefing page shows after a time of play.',
     defeat: 'Stirbt eine Figur der Geschichte, verliert der Spieler.',
     reinforcements: 'A player gets troops during the match.',
+    joins: 'A character or a troop goes over to a player.',
+    killed: 'Once nobody of a group lives: a briefing or the next objective.',
     waves:
       'An enemy gets troops at set times or after each wave died, and sends them out or keeps them where they appear.',
     tribute: 'A player pays a tribute and gets a reward for it, peace or an alliance among them.',
+    meeting: 'Once two players meet: a briefing, a revealed area and perhaps a tribute.',
     attitude: 'Two players change their attitude toward each other.',
     village: 'A player takes over another player, part of what they have, or their ships.',
     passage: 'Objects vanish from the map or turn into others and open a way.',
@@ -189,6 +201,27 @@ export const recipes = {
       something: 'a text in the mission objectives or what happens',
     },
   },
+  victory: {
+    winner: 'Who wins',
+    page: 'Briefing before the win',
+    rule: 'Victory',
+    pageLabel: 'Victory',
+    lobbyLastStanding:
+      'Once this rule declares a win, the game no longer ends the room’s match by itself for the last player standing.',
+    parts: {
+      winner: 'who wins',
+    },
+  },
+  defeated: {
+    page: 'Briefing once the player is out',
+    rule: 'Player defeated',
+    pageLabel: 'Player defeated',
+  },
+  message: {
+    page: 'Which page',
+    rule: 'Message',
+    pageLabel: 'Message',
+  },
   defeat: {
     hero: 'Figur',
     banner: 'Niederlage beim Tod einer Figur: Klicke auf der Karte eine Person an',
@@ -203,6 +236,30 @@ export const recipes = {
       hero: 'Figur',
       loser: 'wer verliert',
       body: 'Text der Einleitung',
+    },
+  },
+  joins: {
+    hero: 'Who joins',
+    banner: 'A character joins you: click the person on the map',
+    heroGroup: 'Joins',
+    player: 'Für wen',
+    page: 'Briefing once they joined',
+    rule: 'A character joins you',
+    pageLabel: 'A character joins you',
+    parts: {
+      hero: 'who joins',
+      player: 'für wen',
+    },
+  },
+  killed: {
+    group: 'Which group',
+    banner: 'Kill a group: click a person on the map',
+    newGroup: 'To kill',
+    page: 'Briefing once nobody lives',
+    rule: 'Group killed',
+    pageLabel: 'Group killed',
+    parts: {
+      group: 'which group',
     },
   },
   waves: {
@@ -322,6 +379,18 @@ export const recipes = {
       seller: 'für wen',
       text: 'Beschreibung des Tributs',
       price: 'Preis',
+    },
+  },
+  meeting: {
+    player: 'Wer trifft',
+    other: 'Which tribe',
+    sameSeat: 'Who meets and the tribe are two different players.',
+    page: 'Briefing on meeting',
+    tribute: 'Open a tribute to the tribe',
+    rule: 'Meeting',
+    pageLabel: 'Meeting',
+    parts: {
+      met: 'wer wen trifft',
     },
   },
   attitude: {

@@ -10,7 +10,9 @@ import {
   attitudeChange,
   commitEndingEdit,
   defeatOnDeath,
+  followUp,
   LANDING_REACH,
+  NO_OUTCOME,
   objective,
   openPath,
   reinforcements,
@@ -18,7 +20,7 @@ import {
   takeOver,
   tributeReward,
 } from '@open-northland/editor/rules';
-import { components, hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
+import { components, FOG_STATE, hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -38,6 +40,7 @@ import { mapSession } from '../../../src/game/match/session-url.js';
 import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
 import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
 import {
+  admin,
   createLog,
   eventsOfKind,
   fired,
@@ -498,6 +501,77 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       expect(sim.missionStatus()[0]).toMatchObject({ active: true, visible: true });
       runUntil(sim, log, 0, 1, TIMED_SECONDS + SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Wiadomość po czasie” with a reveal: after its time the area is revealed to the seat',
+    async () => {
+      const centre = FAR;
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const area = { place: { kind: 'area', ...centre, range: AREA_RANGE }, label: 'Obóz' } as const;
+        const edit = followUp(
+          model,
+          null,
+          {
+            trigger: { kind: 'time', seconds: TIMED_SECONDS },
+            after: { ...NO_OUTCOME, reveal: { player: HUMAN, area } },
+          },
+          { folder: 'Wiadomość po czasie', rule: 'Odkrycie', page: 'Odkrycie' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      admin(sim, { kind: 'setFogMode', mode: components.FOG_MODE.CLASSIC });
+      const cell = () =>
+        sim.fog?.stateAt(HUMAN, centre.hx / HALF_CELLS_PER_CELL, centre.hy / HALF_CELLS_PER_CELL);
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect(fired(sim, 0), missionTable(sim)).toBe(false);
+      expect(cell()).toBe(FOG_STATE.UNEXPLORED);
+      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(cell()).toBe(FOG_STATE.VISIBLE);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Gdy zadziała inna reguła”: a follow-up waits until the rule it names has fired, not from the start',
+    async () => {
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const first: Rule = {
+          id: 'r1',
+          label: 'Po pół minucie',
+          active: true,
+          visible: false,
+          require: 'all',
+          conditions: [{ op: 'TimeGone', seconds: TIMED_SECONDS }],
+          actions: [],
+        };
+        const { script } = model.main;
+        const folders = script.folders.map((folder) => ({ ...folder, rules: [first] }));
+        model.setDocument(null, 'script', { ...script, folders }, ['rules']);
+        const edit = followUp(
+          model,
+          null,
+          {
+            trigger: { kind: 'rule', rule: first.id },
+            after: { ...NO_OUTCOME, reveal: { player: HUMAN, area: 'wholeMap' } },
+          },
+          { folder: 'Gracz pokonany', rule: 'Odkrycie', page: 'Odkrycie' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect([fired(sim, 0), fired(sim, 1)], missionTable(sim)).toEqual([false, false]);
+      runUntil(sim, log, 1, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect([fired(sim, 0), fired(sim, 1)], missionTable(sim)).toEqual([true, true]);
       expect(problems(log)).toEqual([]);
     },
     TIMEOUT_MS,

@@ -125,10 +125,16 @@ describe('„Gotowe reguły”', () => {
     expect(cards.map((each) => each.querySelector('b')?.textContent)).toEqual([
       'Odprawa na start',
       'Cel do wykonania',
+      'Wygrana po celu',
+      'Gracz pokonany',
+      'Wiadomość po czasie',
       'Porażka po śmierci postaci',
       'Posiłki',
+      'Postać dołącza',
+      'Zabij grupę',
       'Fale ataków',
       'Trybut: zapłać i dostań',
+      'Spotkanie plemienia',
       'Zmiana stosunku',
       'Wioska się przyłącza',
       'Otwórz przejście',
@@ -305,6 +311,49 @@ describe('„Gotowe reguły”', () => {
       (node) => !node.hidden && node.textContent === 'Fala przynosi najwyżej 500 ludzi.',
     );
     expect(note).toBeDefined();
+  });
+
+  it('write a win once another rule fired, and read that rule as not chosen once it left', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('victory'));
+    expect(missing()).toBe('Brakuje: która reguła.');
+    // A rule the game reads as done from the start is listed with why and picks nothing.
+    const { script: before } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...before,
+        folders: before.folders.map((folder) => ({
+          ...folder,
+          rules: folder.rules.map((rule) =>
+            rule.id === 'r3' ? { ...rule, require: 'none' as const } : rule,
+          ),
+        })),
+      },
+      ['rules'],
+    );
+    const entries = openRules('recipe.victory.trigger.rule');
+    const done = entryNamed(entries, '#3');
+    expect([done.getAttribute('aria-disabled'), done.textContent]).toEqual([
+      'true',
+      '#3czeka na „żaden z warunków”: gra uzna ją za spełnioną od razu',
+    ]);
+    click(done);
+    expect(missing()).toBe('Brakuje: która reguła.');
+    click(entryNamed(entries, '#2'));
+    expect(missing()).toBe('');
+    expect(preview()).toEqual([
+      'WygranaGdy reguła #2 już zadziałała: gracz 0 (niebieski) wygrywa; potem wyłącz wszystkie reguły. Raz.',
+    ]);
+    const { script } = model.main;
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.filter((rule) => rule.id !== 'r2'),
+    }));
+    model.setDocument(null, 'script', { ...script, folders }, ['rules']);
+    expect(missing()).toBe('Brakuje: która reguła.');
+    expect(panel().querySelector('[data-key="recipe.victory.trigger.rule"]')?.textContent).toBe('wybierz');
   });
 
   it('write an attitude both ways, and say on a map with a room that friends left alone win', async () => {

@@ -53,10 +53,16 @@ export const recipes = {
   names: {
     opening: 'Briefing iniziale',
     objective: 'Objective to meet',
+    victory: 'Win after a goal',
+    defeated: 'A player is defeated',
+    message: 'Message after a time',
     defeat: 'Sconfitta alla morte di un personaggio',
     reinforcements: 'Rinforzi',
+    joins: 'A character joins you',
+    killed: 'Kill a group',
     waves: 'Ondate di attacco',
     tribute: 'Tribute: pay and get',
+    meeting: 'Meeting a tribe',
     attitude: 'Cambio di atteggiamento',
     village: 'Un villaggio si unisce a te',
     passage: 'Apri un passaggio',
@@ -65,11 +71,17 @@ export const recipes = {
     opening: "Il giocatore inizia con un briefing e vede l'obiettivo principale nel libro delle missioni.",
     objective:
       'The player is to reach a place, build, bring goods, pay, defeat or meet someone; then a reward, a briefing or the next objective.',
+    victory: 'Once a rule has fired or someone arrives somewhere, a player wins.',
+    defeated: 'Once a player is out of the game: a briefing, a revealed area or the next objective.',
+    message: 'A briefing page shows after a time of play.',
     defeat: 'Quando muore un personaggio della storia, il giocatore perde.',
     reinforcements: 'A player gets troops during the match.',
+    joins: 'A character or a troop goes over to a player.',
+    killed: 'Once nobody of a group lives: a briefing or the next objective.',
     waves:
       'An enemy gets troops at set times or after each wave died, and sends them out or keeps them where they appear.',
     tribute: 'A player pays a tribute and gets a reward for it, peace or an alliance among them.',
+    meeting: 'Once two players meet: a briefing, a revealed area and perhaps a tribute.',
     attitude: 'Two players change their attitude toward each other.',
     village: 'A player takes over another player, part of what they have, or their ships.',
     passage: 'Objects vanish from the map or turn into others and open a way.',
@@ -188,6 +200,27 @@ export const recipes = {
       something: 'a text in the mission objectives or what happens',
     },
   },
+  victory: {
+    winner: 'Who wins',
+    page: 'Briefing before the win',
+    rule: 'Victory',
+    pageLabel: 'Victory',
+    lobbyLastStanding:
+      'Once this rule declares a win, the game no longer ends the room’s match by itself for the last player standing.',
+    parts: {
+      winner: 'who wins',
+    },
+  },
+  defeated: {
+    page: 'Briefing once the player is out',
+    rule: 'Player defeated',
+    pageLabel: 'Player defeated',
+  },
+  message: {
+    page: 'Which page',
+    rule: 'Message',
+    pageLabel: 'Message',
+  },
   defeat: {
     hero: 'Personaggio',
     banner: 'Sconfitta alla morte di un personaggio: fai clic sulla persona sulla mappa',
@@ -202,6 +235,30 @@ export const recipes = {
       hero: 'personaggio',
       loser: 'chi perde',
       body: 'testo del briefing',
+    },
+  },
+  joins: {
+    hero: 'Who joins',
+    banner: 'A character joins you: click the person on the map',
+    heroGroup: 'Joins',
+    player: 'A chi',
+    page: 'Briefing once they joined',
+    rule: 'A character joins you',
+    pageLabel: 'A character joins you',
+    parts: {
+      hero: 'who joins',
+      player: 'a chi',
+    },
+  },
+  killed: {
+    group: 'Which group',
+    banner: 'Kill a group: click a person on the map',
+    newGroup: 'To kill',
+    page: 'Briefing once nobody lives',
+    rule: 'Group killed',
+    pageLabel: 'Group killed',
+    parts: {
+      group: 'which group',
     },
   },
   waves: {
@@ -322,6 +379,18 @@ export const recipes = {
       seller: 'a chi',
       text: 'descrizione del tributo',
       price: 'prezzo',
+    },
+  },
+  meeting: {
+    player: 'Chi incontra',
+    other: 'Which tribe',
+    sameSeat: 'Who meets and the tribe are two different players.',
+    page: 'Briefing on meeting',
+    tribute: 'Open a tribute to the tribe',
+    rule: 'Meeting',
+    pageLabel: 'Meeting',
+    parts: {
+      met: 'chi incontra chi',
     },
   },
   attitude: {
