@@ -1,5 +1,11 @@
 import type { Language } from '@open-northland/data';
-import { ofNoPeople, type ScriptDocument, type TextId, type UnitId } from '@open-northland/data/map-format';
+import {
+  type GroupId,
+  ofNoPeople,
+  type ScriptDocument,
+  type TextId,
+  type UnitId,
+} from '@open-northland/data/map-format';
 import type { DocumentSwap } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -99,7 +105,14 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
   const { scope } = deps;
   const required = (): Language => deps.model.meta.language;
 
+  /** The groups a name of this session made, by scope, which taking the name away takes with it; a group
+   *  the map had stays. */
+  const made = new Set<string>();
+  const madeKey = (group: string): string => `${scope.subMap ?? ''}\u0000${group}`;
+  const madeHere = (): ReadonlySet<GroupId> =>
+    new Set(scope.script.groups.flatMap((group) => (made.has(madeKey(group.id)) ? [group.id] : [])));
   const commit = (unit: OwnedUnit, edit: PersonNameEdit): void => {
+    if (edit.made !== null) made.add(madeKey(edit.made));
     if (edit.refused !== null)
       notes.tell(KEYS.name, edit.refused === 'listFull' ? own.groupsFull : deps.words.shell.noFreeId);
     else deps.commitSwaps(edit.swaps, 'name', unit);
@@ -126,7 +139,8 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     /** Set once × took the name: the field, taken off as the section is drawn anew, writes nothing. */
     let removed = false;
     field.addEventListener('change', () => {
-      if (!removed) commit(person, setPersonName(deps.model, scope.subMap, person.id, field.value));
+      if (!removed)
+        commit(person, setPersonName(deps.model, scope.subMap, person.id, field.value, madeHere()));
     });
     field.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || field.value === written) return;
@@ -145,7 +159,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
       drop.addEventListener('mousedown', (event) => event.preventDefault());
       drop.addEventListener('click', () => {
         removed = true;
-        commit(person, removePersonName(deps.model, scope.subMap, person.id));
+        commit(person, removePersonName(deps.model, scope.subMap, person.id, madeHere()));
       });
       parts.push(drop);
     }

@@ -29,7 +29,9 @@ describe('a placed person’s name', () => {
     const model = openMapModel(openedFixture().map);
     const [script, strings] = [model.main.script, model.main.strings];
     const history = createHistory();
-    commit(model, history, setPersonName(model, null, 'u1', '  Bjarni '));
+    const named = setPersonName(model, null, 'u1', '  Bjarni ');
+    commit(model, history, named);
+    const made = new Set(named.made === null ? [] : [named.made]);
     const name = personName(model.main.script, 'u1');
     if (name?.kind !== 'named') throw new Error('u1 is named');
     expect(model.main.strings.texts[name.text]).toEqual({ pol: 'Bjarni' });
@@ -37,12 +39,27 @@ describe('a placed person’s name', () => {
     // The other person keeps no name.
     expect(personName(model.main.script, 'u2')).toEqual({ kind: 'unnamed', group: null });
 
-    commit(model, history, setPersonName(model, null, 'u1', 'Bjarni Mocny'));
+    expect(named.made).toBe(name.group);
+    commit(model, history, setPersonName(model, null, 'u1', 'Bjarni Mocny', made));
     expect(model.main.strings.texts[name.text]).toEqual({ pol: 'Bjarni Mocny' });
 
-    commit(model, history, removePersonName(model, null, 'u1'));
+    commit(model, history, removePersonName(model, null, 'u1', made));
     expect(model.main.script).toEqual(script);
     expect(model.main.strings).toEqual(strings);
+  });
+
+  it('keeps a group the map had, the person alone in it, when his name goes', () => {
+    const model = modelWith((script) => ({
+      ...script,
+      groups: [{ id: 'g14', kind: 'people', number: 3 }],
+      units: script.units.map((unit) => (unit.id === 'u1' ? { ...unit, group: 'g14' } : unit)),
+    }));
+    const script = model.main.script;
+    const named = setPersonName(model, null, 'u1', 'Gringo');
+    expect(named.made).toBeNull();
+    commit(model, createHistory(), named);
+    commit(model, createHistory(), removePersonName(model, null, 'u1', new Set()));
+    expect(model.main.script).toEqual(script);
   });
 
   it('names only the first person carrying his group’s number, as the game does', () => {
