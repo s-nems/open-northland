@@ -34,6 +34,8 @@ const NAMES: Readonly<Record<string, string>> = {
 };
 /** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
 export const HQ = 'hq';
+/** A headquarters of the Franks, which a player of another tribe may hold as its start. */
+export const FRANK_HQ = 'frank hq';
 /** A vehicle's house of the fixture, which the game stands on the map as the vehicle. */
 export const CART_HOUSE = 'cart';
 /** The wood the fixture's headquarters holds, the one good it stores. */
@@ -44,10 +46,14 @@ export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   bansOf: () => ({ job: [], house: [], good: [] }),
   buildingsOf: () => [],
-  isHeadquarters: (house) => house === HQ,
+  isHeadquarters: (house) => house === HQ || house === FRANK_HQ,
   isVehicleHouse: (house) => house === CART_HOUSE,
   houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
-  houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
+  houseType: (house) =>
+    house === HQ || house === FRANK_HQ
+      ? { building: 'headquarters', typeId: 1, tribe: house === HQ ? 1 : 2 }
+      : undefined,
+  houseTribe: (house) => (house === HQ ? 'viking' : house === FRANK_HQ ? 'frank' : undefined),
   houseOfType: () => undefined,
   stockSlots: (house) => (house === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
   footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),

@@ -112,12 +112,11 @@ export const players = {
   add: 'Dodaj gracza',
   addFull: 'Mapa mieści najwyżej 16 graczy, numery od 0 do 15.',
   count: {
-    missing: forms(
-      'Bez startu (kwatery głównej): {count} gracz.',
-      'Bez startu (kwatery głównej): {count} graczy.',
-      'Bez startu (kwatery głównej): {count} graczy.',
+    withoutUnits: forms(
+      '{count} gracz bez żadnej jednostki blokuje grę.',
+      '{count} gracze bez żadnej jednostki blokują grę.',
+      '{count} graczy bez żadnej jednostki blokuje grę.',
     ),
-    unloadable: 'Gracz bez żadnej jednostki blokuje grę.',
     noPerson: 'Żaden gracz nie ma sterowania „{human}”: scenariusz potrzebuje jednego.',
   },
   skirmishTribe: 'W potyczce pokój może je zmienić.',
@@ -326,16 +325,25 @@ export const players = {
     },
   },
   start: {
-    position: 'Pozycja: {x}, {y}',
     nowhere: 'Bez miejsca na mapie.',
-    noUnit: 'Gracz bez jednostek: gra nie wczyta mapy. Postaw start.',
-    place: 'Postaw start',
+    noUnit: 'Gracz bez jednostek: gra nie wczyta mapy. Wybierz zestaw.',
+    headquartersAt: '{building}: {x}, {y}',
+    foreign: '{building} ({tribe})',
+    unitsAt: 'Start bez kwatery: {x}, {y}',
     move: 'Przestaw',
     armed: 'Kliknij na mapie…',
     closedTip: 'Najpierw otwórz gracza: zamkniętego nie widać na mapie',
     kit: 'Zestaw',
     kitLabel: 'Zestaw startowy',
     kits: {
+      none: {
+        name: 'Brak',
+        note: 'Gracz zaczyna z tym, co ma na mapie.',
+      },
+      bare: {
+        name: 'Sama kwatera',
+        note: 'Kwatera główna bez ludzi i zapasów.',
+      },
       modest: {
         name: 'Skromny',
         note: 'Kwatera główna i garstka ludzi.',
@@ -350,8 +358,6 @@ export const players = {
       },
     },
     kitChanged: 'Zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.',
-    kitFirst: 'Stanie na mapie razem ze startem.',
-    needsStart: 'Najpierw postaw start.',
     people: 'Ludzie',
     buildings: 'Budynki',
     stock: 'Zapasy',
@@ -374,11 +380,24 @@ export const players = {
       'Tylko papiery i zakazy mapy trafiły do {count} graczy bez kwatery głównej.',
     ),
     copiedSkipped: 'Pominięte budynki, których nie ma plemię innego gracza: {count}.',
-    noHeadquarters: forms(
-      'Ma {count} jednostkę, ale nie ma kwatery głównej, czyli startu.',
-      'Ma {count} jednostki, ale nie ma kwatery głównej, czyli startu.',
-      'Ma {count} jednostek, ale nie ma kwatery głównej, czyli startu.',
+    stockInBuildings: 'Zapasy leżą w budynkach: ustawisz je w Obiektach.',
+    copyNeedsHeadquarters: 'Kopia startu potrzebuje kwatery głównej.',
+    bareAskText:
+      'Start ma {buildings} poza kwaterą główną i {people}. Zostanie sama kwatera, bez nich i bez zapasów.',
+    bareAskTextPeople: 'Start ma {people}. Zostanie sama kwatera, bez nich i bez zapasów.',
+    noneAskTitle: 'Usunąć kwaterę główną?',
+    noneAskText: forms(
+      'Kwatera główna zniknie z mapy.',
+      '{count} kwatery główne znikną z mapy.',
+      '{count} kwater głównych zniknie z mapy.',
     ),
+    noneAskStock: forms(
+      'W magazynie znika {count} towar.',
+      'W magazynie znikają {count} towary.',
+      'W magazynie znika {count} towarów.',
+    ),
+    noneAskStays: 'Ludzie i inne budynki gracza zostają na mapie.',
+    noneAskRemove: 'Usuń kwaterę',
     askGroup: 'Grupa {group} zostanie pusta.',
     groupNumber: 'nr {number}',
     outside: forms(
@@ -420,6 +439,8 @@ export const players = {
     heldItem: '{name} ×{count}',
     toObjects: 'Edytuj w Obiektach',
     toObjectsNote: 'Ludzi i budynki stawia się i usuwa w Obiektach; przycisk zaznacza tam kwaterę główną.',
+    toObjectsNoteNone:
+      'Ludzi i budynki stawia się w Obiektach; kwatera główna postawiona tam, także innego ludu, będzie startem.',
   },
   plan: planWords,
   compare: compareWords,
@@ -441,6 +462,7 @@ export const players = {
     unban: 'zdjęcie zakazu mapy: gracz {seat}',
     start: 'start gracza {seat}',
     moveStart: 'przestawienie startu gracza {seat}',
+    removeStart: 'usunięcie kwatery głównej gracza {seat}',
     kit: 'zestaw startowy: gracz {seat}',
     stock: 'zapasy na starcie: gracz {seat}',
     copyStart: 'skopiowanie startu gracza {seat}',

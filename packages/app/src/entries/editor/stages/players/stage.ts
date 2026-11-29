@@ -119,10 +119,10 @@ export interface PlayersStage {
   travelled(step: CatalogueText): void;
   /** Hand the keyboard to the list of players, or to the count of players a map without them asks. */
   openRoster(): void;
-  /** Select `seat` with the keyboard on its name, as a player's row of „Teksty reguł” leads here, or on its
-   *  start, as the game's refusal of a player without a unit does. */
+  /** Select `seat` with the keyboard on its name, as a player's row of „Teksty reguł” leads here, or on what
+   *  it starts with, as the game's refusal of a player without a unit does. */
   openSeat(seat: Seat, at?: 'name' | 'start'): void;
-  /** Select `seat` with its start armed for placing, as its „Postaw start” does. */
+  /** Select `seat` with its start armed for placing, as „Postaw start” of a player without units does. */
   placeStart(seat: Seat): void;
   /** Back from Reguły, where a link led: the keyboard returns to the link. */
   returned(): void;
@@ -228,7 +228,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       queueMicrotask(() => {
         if (!showing()) return;
         const row = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${rowKey(seat, 'number')}"]`);
-        const back = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${from ?? START_KEYS.place}"]`);
+        const back = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${from ?? START_KEYS.kit}"]`);
         // A control on a tab that shows no more gives way to the player's row.
         focusBack((back?.closest('[hidden]') === null ? back : null) ?? row ?? root);
       });
@@ -343,7 +343,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     },
     place(seat) {
       closeCompare();
-      revealSeat(seat, START_KEYS.place);
+      revealSeat(seat, START_KEYS.kit);
       placing.arm(seat);
     },
     back: () => {
@@ -499,7 +499,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       else roster.focus(selected);
     },
     openSeat(seat, at = 'name') {
-      revealSeat(seat, at === 'name' ? rowKey(seat, 'name') : START_KEYS.place);
+      revealSeat(seat, at === 'name' ? rowKey(seat, 'name') : START_KEYS.kit);
     },
     placeStart(seat) {
       stage.openSeat(seat, 'start');

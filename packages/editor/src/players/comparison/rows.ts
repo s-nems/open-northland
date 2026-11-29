@@ -83,8 +83,9 @@ interface SeatStart {
 }
 
 /** Where a seat without a headquarters starts, as the game opens its view on a start: its first person
- *  on foot, else its first vehicle, its crew aboard, else its first building, else its first unit. */
-function unitsStart(own: readonly Unit[]): Unit | undefined {
+ *  on foot, else its first vehicle, its crew aboard, else its first building, else its first unit of
+ *  `own`, the seat's units. */
+export function unitsStart(own: readonly Unit[]): Unit | undefined {
   return (
     own.find((unit) => unit.kind === 'person' && unit.crews?.inside !== true) ??
     own.find((unit) => unit.kind === 'vehicle') ??

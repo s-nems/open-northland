@@ -21,6 +21,7 @@ export const PLAYER_STEPS = [
   'unban',
   'start',
   'moveStart',
+  'removeStart',
   'kit',
   'stock',
   'copyStart',

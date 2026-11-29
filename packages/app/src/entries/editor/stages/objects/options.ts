@@ -23,8 +23,8 @@ import { type CatalogueEntry, type LandscapeEntry, type LevelField, objectSearch
 import { type ChestRewardName, chestChoices } from './chest-choices.js';
 
 /** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, whether
- *  it is closed, which no unit is given to, and whether it has a start, which only an open player is
- *  offered to place. */
+ *  it is closed, which no unit is given to, and whether it owns no unit, which only an open player is
+ *  offered a start for. */
 export interface OwnerChoice {
   readonly seat: number;
   readonly colour: number;
@@ -42,7 +42,7 @@ export interface PlaceOptionsDeps {
   readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
   readonly onLevel: (level: number) => void;
   readonly onOwner: (owner: number | null) => void;
-  /** The ways to Gracze a unit's owner offers: „Postaw start” of a player without a start and the stage
+  /** The ways to Gracze a unit's owner offers: „Postaw start” of a player without units and the stage
    *  itself; the properties of a placed object offer none. */
   readonly starts?: {
     /** Open the Players stage with `seat`'s start armed. */
@@ -190,7 +190,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     const held = shown.choices.find((choice) => choice.level === shown?.level);
     setHidden(chestEmpty, shown.entry.level.kind !== 'chest' || held === undefined || held.group !== null);
   };
-  /** „gracz 3 (Kupcy z południa) nie ma startu. Postaw start” for the chosen player while it has none, or
+  /** „gracz 3 (Kupcy z południa) nie ma startu. Postaw start” for the chosen player while it owns no unit, or
    *  with no player at all the line that leads to the Players stage. One line, so the
    *  options keep their room beside a roster of many players without a start. */
   function startLines(owners: readonly OwnerChoice[], chosen: number | null): HTMLElement[] {

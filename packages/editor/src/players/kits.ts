@@ -1,9 +1,13 @@
-/** The kits a start offers, from the fewest people to the most („Skromny”,
+/** The kits a start offers, from the fewest people to the most („Sama kwatera”, „Skromny”,
  *  „Zwykły”, „Bogaty”). */
-export const KIT_IDS = ['modest', 'usual', 'rich'] as const;
+export const KIT_IDS = ['bare', 'modest', 'usual', 'rich'] as const;
 export type KitId = (typeof KIT_IDS)[number];
 /** The kit a start is placed with until the author picks another. */
 export const DEFAULT_KIT: KitId = 'usual';
+/** What a seat starts with: no headquarters, only what the seat owns on the map, or a headquarters
+ *  with a kit. */
+export const START_CHOICES = ['none', ...KIT_IDS] as const;
+export type StartChoice = (typeof START_CHOICES)[number];
 
 /** Two starts nearer than this many hexes cannot both keep the ground round them buildable. An editor
  *  design value. */
@@ -40,15 +44,17 @@ const people = (job: string, count: number, gathers?: string): KitPerson[] =>
   Array.from({ length: count }, () => (gathers === undefined ? { job } : { job, gathers }));
 
 /**
- * The kits, each the headquarters' stock and the people of seat 0's start on a shipped multiplayer map:
- * „Zwykły” is `magiczny_las`'s; „Skromny” and „Bogaty” are the starts with the fewest and the most units
- * among the multiplayer maps whose seat 0 starts at a headquarters with its people round it, `oczy_weza`
- * and `mroczny_las` (seat 0 of `oasis_o_plenty`, with fewer, holds a headquarters and one soldier 138
- * hexes from it). Every source start holds one building, its headquarters. The people stand in rings
- * round the headquarters, not where the source map has them, so the kits of two starts
- * {@link MIN_START_GAP_HEXES} apart never mix.
+ * The kits. „Sama kwatera” is the headquarters alone, with no stock and no people, its ground and ring
+ * those of the headquarters and of „Skromny”: an editor design. The others are each the headquarters'
+ * stock and the people of seat 0's start on a shipped multiplayer map: „Zwykły” is `magiczny_las`'s;
+ * „Skromny” and „Bogaty” are the starts with the fewest and the most units among the multiplayer maps
+ * whose seat 0 starts at a headquarters with its people round it, `oczy_weza` and `mroczny_las` (seat 0
+ * of `oasis_o_plenty`, with fewer, holds a headquarters and one soldier 138 hexes from it). Every source
+ * start holds one building, its headquarters. The people stand in rings round the headquarters, not
+ * where the source map has them, so the kits of two starts {@link MIN_START_GAP_HEXES} apart never mix.
  */
 export const KITS: Readonly<Record<KitId, Kit>> = {
+  bare: { footprint: 2, ring: 12, stock: [], people: [] },
   modest: {
     footprint: 3,
     ring: 12,

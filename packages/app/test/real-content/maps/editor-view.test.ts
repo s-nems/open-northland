@@ -832,9 +832,11 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         expectLoaded(tribe, script);
         if (tribe !== FIRST_TRIBE) continue;
         // Every other edit of a start, each loaded as the game loads it: a move, another kit and a copy
-        // over the two other starts. A building added to a start is Obiekty's placement, loaded above.
-        const [moving, kitted] = free;
-        if (moving === undefined || kitted === undefined) throw new Error('three seats');
+        // over the other starts. The richest start moves and is copied; the headquarters alone takes a
+        // kit. A building added to a start is Obiekty's placement, loaded above.
+        const [kitted] = free;
+        const moving = free.at(-1);
+        if (moving === undefined || kitted === undefined) throw new Error('two seats');
         const groundOf = (now: ScriptDocument, seat: number) => {
           const world = build({ terrain: null, ...lowered(now) });
           const start = startOf(now, seat, choices.isHeadquarters, world.hexes.width, world.hexes.height);

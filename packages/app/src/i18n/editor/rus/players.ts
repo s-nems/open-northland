@@ -116,12 +116,11 @@ export const players = {
   add: 'Добавить игрока',
   addFull: 'На карте может быть не больше 16 игроков, номера от 0 до 15.',
   count: {
-    missing: forms(
-      'Without a start (a headquarters): {count} player.',
-      'Without a start (a headquarters): {count} players.',
-      'Without a start (a headquarters): {count} players.',
+    withoutUnits: forms(
+      '{count} player without any unit blocks play.',
+      '{count} players without any unit block play.',
+      '{count} players without any unit block play.',
     ),
-    unloadable: 'A player without any unit blocks play.',
     noPerson: 'Ни у одного игрока нет управления «{human}»: сценарию нужен один.',
   },
   skirmishTribe: 'In a skirmish the room may change it.',
@@ -331,16 +330,25 @@ export const players = {
     },
   },
   start: {
-    position: 'Position: {x}, {y}',
     nowhere: 'No place on the map.',
-    noUnit: 'A player without units: the game will not load the map. Place a start.',
-    place: 'Поставить старт',
+    noUnit: 'A player without units: the game will not load the map. Choose a kit.',
+    headquartersAt: '{building}: {x}, {y}',
+    foreign: '{building} ({tribe})',
+    unitsAt: 'Start without a headquarters: {x}, {y}',
     move: 'Move',
     armed: 'Щёлкните на карте…',
     closedTip: 'Сначала откройте игрока: закрытого не видно на карте',
     kit: 'Набор',
     kitLabel: 'Стартовый набор',
     kits: {
+      none: {
+        name: 'None',
+        note: 'The player begins with what it has on the map.',
+      },
+      bare: {
+        name: 'Headquarters only',
+        note: 'A headquarters without people or stock.',
+      },
       modest: {
         name: 'Скромный',
         note: 'Штаб и горстка людей.',
@@ -355,8 +363,6 @@ export const players = {
       },
     },
     kitChanged: 'Changed by hand. Picking a kit replaces people, buildings and stock.',
-    kitFirst: 'It goes on the map with the start.',
-    needsStart: 'Place the start first.',
     people: 'Люди',
     buildings: 'Здания',
     stock: 'Запасы',
@@ -379,11 +385,24 @@ export const players = {
       'Только бумаги и запреты карты достались {count} игрокам без штаба.',
     ),
     copiedSkipped: 'Пропущено зданий, которых нет у племени другого игрока: {count}.',
-    noHeadquarters: forms(
-      'It has {count} unit but no headquarters, so no start.',
-      'It has {count} units but no headquarters, so no start.',
-      'It has {count} units but no headquarters, so no start.',
+    stockInBuildings: 'Stock is kept in buildings: set it in Objects.',
+    copyNeedsHeadquarters: 'Copying a start needs a headquarters.',
+    bareAskText:
+      'The start has {buildings} besides the headquarters and {people}. Only the headquarters stays, without them and without stock.',
+    bareAskTextPeople: 'The start has {people}. Only the headquarters stays, without them and without stock.',
+    noneAskTitle: 'Remove the headquarters?',
+    noneAskText: forms(
+      'The headquarters leaves the map.',
+      '{count} headquarters leave the map.',
+      '{count} headquarters leave the map.',
     ),
+    noneAskStock: forms(
+      '{count} good in store goes too.',
+      '{count} goods in store go too.',
+      '{count} goods in store go too.',
+    ),
+    noneAskStays: "The player's people and other buildings stay on the map.",
+    noneAskRemove: 'Remove the headquarters',
     askGroup: 'Группа {group} останется пустой.',
     groupNumber: '№ {number}',
     outside: forms(
@@ -426,6 +445,8 @@ export const players = {
     toObjects: 'Edit in Objects',
     toObjectsNote:
       'People and buildings are placed and removed in Objects; the button selects the headquarters there.',
+    toObjectsNoteNone:
+      'People and buildings are placed in Objects; a headquarters placed there, of another people too, becomes the start.',
   },
   plan: planWords,
   compare: compareWords,
@@ -447,6 +468,7 @@ export const players = {
     unban: 'снятие запрета карты: игрок {seat}',
     start: 'старт игрока {seat}',
     moveStart: 'перенос старта игрока {seat}',
+    removeStart: 'removing the headquarters of player {seat}',
     kit: 'стартовый набор: игрок {seat}',
     stock: 'запасы на старте: игрок {seat}',
     copyStart: 'копирование старта игрока {seat}',

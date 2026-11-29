@@ -11,7 +11,7 @@ import {
   type ScatterRefusal,
   setSize,
 } from '@open-northland/editor/objects';
-import { type HeadquartersTest, headquartersOf, type ObjectMeasure } from '@open-northland/editor/players';
+import { type ObjectMeasure, seatHoldings } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
@@ -339,7 +339,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   );
   const options = createPlaceOptions({
     words,
-    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
+    owners: () => ownerChoices(scope, deps.map),
     chestReward: content.chestReward,
     // The options show only while a single kind is chosen.
     onLevel(level) {
@@ -478,7 +478,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     content,
     map: deps.map,
     goodIcons: deps.goodIcons,
-    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters).filter((owner) => !owner.closed),
+    owners: () => ownerChoices(scope, deps.map).filter((owner) => !owner.closed),
     links: (unit) => selectBlock.links(unit),
     move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
   });
@@ -687,7 +687,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     catalogue,
     kinds,
     owned: ownedUnits,
-    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
+    owners: () => ownerChoices(scope, deps.map),
     isHeadquarters: deps.choices.isHeadquarters,
     openGroup: deps.openGroup,
     openRule: deps.openRule,
@@ -1067,13 +1067,10 @@ function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[
 }
 
 /** The players a wall or a unit may belong to, by script number: the authored name, or the lobby
- *  colour; and whether an open player has no start, a headquarters. */
-function ownerChoices(
-  scope: MapScopeModel,
-  map: ObjectsMap,
-  isHeadquarters: HeadquartersTest,
-): readonly OwnerChoice[] {
+ *  colour; and whether an open player has nothing to start with, no unit. */
+function ownerChoices(scope: MapScopeModel, map: ObjectsMap): readonly OwnerChoice[] {
   const { script } = scope;
+  const holdings = seatHoldings(script.units);
   return [...script.seats]
     .sort((a, b) => a.seat - b.seat)
     .map((seat) => ({
@@ -1081,8 +1078,7 @@ function ownerChoices(
       colour: map.ownerColour(seat.seat),
       name: seatNaming(scope, seat.seat)?.name ?? seatColourName(seat.colour),
       closed: seat.type === 'none',
-      withoutStart:
-        seat.type !== 'none' && headquartersOf(script.units, seat.seat, isHeadquarters) === undefined,
+      withoutStart: seat.type !== 'none' && !holdings.has(seat.seat),
     }));
 }
 

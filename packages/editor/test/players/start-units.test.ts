@@ -8,6 +8,7 @@ import {
   kitOf,
   moveStart,
   placeStart,
+  removeStart,
   setKit,
   setStock,
   startOf,
@@ -119,6 +120,33 @@ describe("a start's reach", () => {
     expect(kitted.units.some((unit) => unit.id === 'u3')).toBe(false);
     for (const kept of ['u2', 'u4', 'u5', 'u6', 'u7'])
       expect(kitted.units.some((unit) => unit.id === kept)).toBe(true);
+  });
+
+  it('„Sama kwatera” leaves the headquarters alone, without people or stock, and reads back as itself', () => {
+    const placed = done(placeStart(scriptOf([]), 0, 'bare', houses, ANCHOR, ground));
+    expect(placed.units).toEqual([{ id: 'u1', kind: 'building', seat: 0, house: 'hq', level: 0, ...ANCHOR }]);
+    const bared = done(
+      setKit(
+        done(placeStart(scriptOf([]), 0, 'rich', houses, ANCHOR, ground)),
+        0,
+        'bare',
+        ground,
+        isHeadquarters,
+      ),
+    );
+    expect(bared.units).toEqual(placed.units);
+    const start = startIn(bared);
+    expect(start === null ? null : kitOf(start)).toBe('bare');
+  });
+
+  it("„Brak” takes away every headquarters of the seat with its stock and keeps the seat's other units", () => {
+    const second: Unit = { ...HQ, id: 'u8', hx: 150, stock: [{ good: 'wood', count: 5 }] };
+    const marriedTo = person('u9', 101, 100, { attachedTo: ['u1'] });
+    const none = removeStart(scriptOf([HQ, second, marriedTo, ...units.slice(1)]), 0, isHeadquarters);
+    expect(none.units.map((unit) => unit.id)).toEqual(['u9', 'u3', 'u4', 'u5', 'u6', 'u2', 'u7']);
+    // The person's home in the headquarters goes with it.
+    expect(none.units[0]).toEqual(person('u9', 101, 100));
+    expect(startIn(none)).toBeNull();
   });
 });
 

@@ -47,8 +47,8 @@ export function controlName(ctx: Pick<PlayersContext, 'words'>, control: SeatCon
 
 /**
  * A player's row of the list: the number on its lobby colour, its name, and under it its tribe, who
- * plays it and its team; at the end „bez startu” with a warning where a person may take it and it has
- * none, or that it is closed. A closed player's row has a dashed edge and a crossed number. The row is an
+ * plays it and its team; at the end „bez startu” with a warning where a person may take it and it owns
+ * no unit, or that it is closed. A closed player's row has a dashed edge and a crossed number. The row is an
  * option of the list: a press selects the player.
  */
 export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => void): SeatRow {
@@ -101,9 +101,9 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
         ].join(own.list.joiner),
       );
 
-      const placed = view.starts.has(seat);
-      // A seat a person may take needs a start; the map's own computer may stand anywhere.
-      const needsStart = !placed && !closed && seatEligibility(view.script, entry).claimable;
+      // A seat a person may take needs a unit to start with, a headquarters or not; the map's own
+      // computer may start with none.
+      const needsStart = !view.holdings.has(seat) && !closed && seatEligibility(view.script, entry).claimable;
       state.innerHTML = closed ? GLYPH.lock : needsStart ? GLYPH.warning : '';
       state.append(closed ? own.teams.closedTag : needsStart ? own.row.noStart : '');
       setAttribute(state, 'data-warning', String(needsStart));

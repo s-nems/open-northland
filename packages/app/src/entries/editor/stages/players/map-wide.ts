@@ -21,7 +21,7 @@ const UNFILLED_KEY = 'roster.unfilled';
 export interface MapWide {
   readonly element: HTMLElement;
   show(view: PlayersView): void;
-  /** Whether something here waits to be put right: a person's player without a start, a scenario without
+  /** Whether something here waits to be put right: a person's player without a unit, a scenario without
    *  a person, a rule with an empty field. */
   warned(view: PlayersView): boolean;
   /** Hand the keyboard to the team select of `seat`, to the pair of the relations, or to the control of
@@ -99,16 +99,13 @@ export function createMapWide(deps: MapWideDeps): MapWide {
   /** What waits to be put right, as sentences; empty for nothing. */
   function waiting(view: PlayersView): string[] {
     const tag = bcp47Tag();
-    const persons = view.script.seats.filter((entry) => seatEligibility(view.script, entry).claimable);
-    const missing = persons.filter((entry) => !view.starts.has(entry.seat));
+    // The game starts a player at its first unit, so only a person's player with none blocks the load.
+    const empty = view.script.seats.filter(
+      (entry) => seatEligibility(view.script, entry).claimable && !view.holdings.has(entry.seat),
+    ).length;
     const parts: string[] = [];
-    if (missing.length > 0) {
-      parts.push(
-        formatMessage(pluralForm(missing.length, own.count.missing, tag), { count: missing.length }),
-      );
-      // The game starts a player at its first unit, so only a player with none blocks the load.
-      if (missing.some((entry) => !view.holdings.has(entry.seat))) parts.push(own.count.unloadable);
-    }
+    if (empty > 0)
+      parts.push(formatMessage(pluralForm(empty, own.count.withoutUnits, tag), { count: empty }));
     // A closed person's seat reads closed, so it counts as none.
     if (
       view.kind === 'scenario' &&

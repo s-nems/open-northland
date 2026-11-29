@@ -11,6 +11,7 @@ import {
   shapeOf,
   standingOf,
   type WantedUnit,
+  withoutUnitsAndTrades,
   withPushed,
 } from './units.js';
 
@@ -212,6 +213,31 @@ export function setKit(
       start: idsOf(start),
     },
   );
+}
+
+/** The headquarters of `seat`, in the script's order. */
+export function seatHeadquarters(
+  units: readonly Unit[],
+  seat: Seat,
+  isHeadquarters: HeadquartersTest,
+): readonly Building[] {
+  return units.filter(
+    (unit): unit is Building =>
+      unit.seat === seat && unit.kind === 'building' && isHeadquarters(unit.house, unit.level),
+  );
+}
+
+/**
+ * `script` without every headquarters of `seat`, their stock with them, and without what names them, as
+ * Obiekty removes a building: the seat then starts with the units it owns on the map, which all stay.
+ */
+export function removeStart(
+  script: ScriptDocument,
+  seat: Seat,
+  isHeadquarters: HeadquartersTest,
+): ScriptDocument {
+  const ids = new Set(seatHeadquarters(script.units, seat, isHeadquarters).map((unit) => unit.id));
+  return withoutUnitsAndTrades(script, ids);
 }
 
 /** `script` with the stock of building `id` set to `stock`, rows of no goods left out. */

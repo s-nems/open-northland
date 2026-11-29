@@ -366,7 +366,6 @@ function mountMapView(
   );
   const ruleContent = contentNames(scene.content, scene.uiString, (graphic) => objectLabels.get(graphic));
   const choices = playerChoices(scene.content, ruleContent);
-  const tribeSlugs = new Map(scene.content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
   const shellWorldOf = (shown: ShownWorld): ShellWorld => {
     const { script } = scope;
     return {
@@ -465,10 +464,7 @@ function mountMapView(
         isHeadquarters: choices.isHeadquarters,
         houseWater: choices.houseWater,
         links: choices.linkRules,
-        houseTribe: (house, level) => {
-          const tribe = choices.houseType(house, level)?.tribe;
-          return tribe === undefined ? undefined : tribeSlugs.get(tribe);
-        },
+        houseTribe: choices.houseTribe,
       },
       converted?.notes ?? null,
     ),

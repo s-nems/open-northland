@@ -103,11 +103,10 @@ export const players = {
   add: 'Aggiungi giocatore',
   addFull: 'Una mappa contiene al massimo 16 giocatori, numeri da 0 a 15.',
   count: {
-    missing: counted(
-      'Without a start (a headquarters): {count} player.',
-      'Without a start (a headquarters): {count} players.',
+    withoutUnits: counted(
+      '{count} player without any unit blocks play.',
+      '{count} players without any unit block play.',
     ),
-    unloadable: 'A player without any unit blocks play.',
     noPerson: 'Nessun giocatore ha il controllo «{human}»: uno scenario ne ha bisogno di uno.',
   },
   skirmishTribe: 'In a skirmish the room may change it.',
@@ -317,16 +316,25 @@ export const players = {
     },
   },
   start: {
-    position: 'Position: {x}, {y}',
     nowhere: 'No place on the map.',
-    noUnit: 'A player without units: the game will not load the map. Place a start.',
-    place: 'Posiziona la partenza',
+    noUnit: 'A player without units: the game will not load the map. Choose a kit.',
+    headquartersAt: '{building}: {x}, {y}',
+    foreign: '{building} ({tribe})',
+    unitsAt: 'Start without a headquarters: {x}, {y}',
     move: 'Move',
     armed: 'Fai clic sulla mappa…',
     closedTip: 'Prima apri il giocatore: uno chiuso non si vede sulla mappa',
     kit: 'Dotazione',
     kitLabel: 'Dotazione iniziale',
     kits: {
+      none: {
+        name: 'None',
+        note: 'The player begins with what it has on the map.',
+      },
+      bare: {
+        name: 'Headquarters only',
+        note: 'A headquarters without people or stock.',
+      },
       modest: {
         name: 'Modesta',
         note: 'Un quartier generale e una manciata di persone.',
@@ -341,8 +349,6 @@ export const players = {
       },
     },
     kitChanged: 'Changed by hand. Picking a kit replaces people, buildings and stock.',
-    kitFirst: 'It goes on the map with the start.',
-    needsStart: 'Place the start first.',
     people: 'Persone',
     buildings: 'Edifici',
     stock: 'Scorte',
@@ -364,10 +370,16 @@ export const players = {
       'Solo i documenti e i divieti della mappa sono andati a {count} giocatori senza quartier generale.',
     ),
     copiedSkipped: 'Edifici tralasciati perché la tribù di un altro giocatore non li ha: {count}.',
-    noHeadquarters: counted(
-      'It has {count} unit but no headquarters, so no start.',
-      'It has {count} units but no headquarters, so no start.',
-    ),
+    stockInBuildings: 'Stock is kept in buildings: set it in Objects.',
+    copyNeedsHeadquarters: 'Copying a start needs a headquarters.',
+    bareAskText:
+      'The start has {buildings} besides the headquarters and {people}. Only the headquarters stays, without them and without stock.',
+    bareAskTextPeople: 'The start has {people}. Only the headquarters stays, without them and without stock.',
+    noneAskTitle: 'Remove the headquarters?',
+    noneAskText: counted('The headquarters leaves the map.', '{count} headquarters leave the map.'),
+    noneAskStock: counted('{count} good in store goes too.', '{count} goods in store go too.'),
+    noneAskStays: "The player's people and other buildings stay on the map.",
+    noneAskRemove: 'Remove the headquarters',
     askGroup: 'Il gruppo {group} resta vuoto.',
     groupNumber: 'n. {number}',
     outside: counted(
@@ -407,6 +419,8 @@ export const players = {
     toObjects: 'Edit in Objects',
     toObjectsNote:
       'People and buildings are placed and removed in Objects; the button selects the headquarters there.',
+    toObjectsNoteNone:
+      'People and buildings are placed in Objects; a headquarters placed there, of another people too, becomes the start.',
   },
   plan: planWords,
   compare: compareWords,
@@ -428,6 +442,7 @@ export const players = {
     unban: 'divieto della mappa tolto: giocatore {seat}',
     start: 'partenza del giocatore {seat}',
     moveStart: 'spostamento della partenza del giocatore {seat}',
+    removeStart: 'removing the headquarters of player {seat}',
     kit: 'dotazione iniziale: giocatore {seat}',
     stock: 'scorte alla partenza: giocatore {seat}',
     copyStart: 'copia della partenza del giocatore {seat}',

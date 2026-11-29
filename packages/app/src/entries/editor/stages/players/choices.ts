@@ -50,6 +50,9 @@ export interface PlayerChoices {
   /** The building of house record `house` at `level` and the tribe the record is of; undefined for a
    *  record the content lacks. */
   houseType(house: string, level: number): HouseType | undefined;
+  /** The people a building of house record `house` at `level` is of; undefined for a record the content
+   *  lacks. */
+  houseTribe(house: string, level: number): string | undefined;
   /** The house record `tribe` puts building `slug` up as, at the building's first level. */
   houseOfType(slug: string, tribe: string): HouseRecord | undefined;
   /** The goods a building of house record `house` at `level` stores, each with what its slot holds as the
@@ -161,6 +164,7 @@ export function playerChoices(
   ]);
   const goods = content.goods.filter((good) => made.has(good.typeId));
   const tribes = new Map(content.tribes.map((tribe) => [tribe.id, tribe]));
+  const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
   const jobRows = new Map(content.jobs.map((job) => [job.typeId, job]));
   const heroRows = new Map<number, Typed[]>();
   for (const { tribe, job } of heroFigures(content)) {
@@ -259,6 +263,10 @@ export function playerChoices(
       },
     },
     houseType,
+    houseTribe(house, level) {
+      const tribe = houseType(house, level)?.tribe;
+      return tribe === undefined ? undefined : tribeSlugs.get(tribe);
+    },
     houseOfType,
     stockSlots,
     houseWater(house, level) {

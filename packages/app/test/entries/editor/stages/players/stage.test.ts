@@ -12,6 +12,7 @@ import {
   control,
   DETAIL_TAB,
   drawn,
+  FRANK_HQ,
   HQ,
   HQ_WOOD_SLOT,
   lastToastActions,
@@ -98,7 +99,7 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('seat.1.number'));
   });
 
-  it('„Dodaj gracza” adds a seat as one undo step and arms „Postaw start” for it', async () => {
+  it('„Dodaj gracza” adds a seat as one undo step and arms the map for its start with the usual kit', async () => {
     const { model, history, armed } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
       'scenario',
@@ -112,7 +113,8 @@ describe('the Players stage', () => {
       { key: 'players.steps.addPlayer', params: { seat: 2 } },
     ]);
     expect(armed.current?.purpose).toContain('gracz 2');
-    expect(control('start.place')?.getAttribute('aria-pressed')).toBe('true');
+    expect(control('start.kit.usual')?.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.editor-players__start')?.textContent).toContain('Kliknij na mapie…');
     expect(document.querySelector('.editor-seat[data-seat="2"]')?.getAttribute('data-armed')).toBe('true');
     history.undo();
     await drawn();
@@ -558,14 +560,22 @@ describe('the Players stage', () => {
     );
   });
 
-  it('„Postaw start” follows the cursor, places the kit as one step, walks on, and refuses a start too near another', async () => {
+  it('a kit for a player without a headquarters arms the map: it follows the cursor, places as one step, walks on, and refuses a start too near another', async () => {
     const { model, history, armed, ghosts, toasts, words } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
       'scenario',
     );
     selectSeat(0);
-    click(control('start.place') as Element);
+    openDetailTab(DETAIL_TAB.start);
+    expect(control('start.kit.none')?.getAttribute('aria-pressed')).toBe('true');
+    click(control('start.kit.modest') as Element);
     expect(armed.current?.purpose).toBe('Postaw start: gracz 0 (niebieski). Kliknij miejsce na mapie.');
+    // The strip shows the kit the map places while it waits; „Brak” ends the wait.
+    expect(control('start.kit.modest')?.getAttribute('aria-pressed')).toBe('true');
+    click(control('start.kit.none') as Element);
+    expect(armed.current).toBeNull();
+    expect(control('start.kit.none')?.getAttribute('aria-pressed')).toBe('true');
+    click(control('start.kit.usual') as Element);
     expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe('stawia start: gracz 0 (niebieski)');
     expect(ghosts.at(-1)).toMatchObject({ label: 'Start: 0 niebieski · 50, 50', refused: false });
     const parts: string[] = [];
@@ -603,7 +613,7 @@ describe('the Players stage', () => {
     const { armed } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'scenario');
     selectSeat(0);
     openDetailTab(DETAIL_TAB.start);
-    const place = control('start.place') as HTMLElement;
+    const place = control('start.kit.rich') as HTMLElement;
     place.focus();
     click(place);
     // The banner's „Anuluj” held the keyboard and is gone with the armed map.
@@ -612,7 +622,7 @@ describe('the Players stage', () => {
     armed.current = null;
     ending?.cancelled();
     await drawn();
-    expect(document.activeElement).toBe(control('start.place'));
+    expect(document.activeElement).toBe(control('start.kit.rich'));
   });
 
   it('the arrows step a count and walk the kits, never the map', async () => {
@@ -641,7 +651,8 @@ describe('the Players stage', () => {
       'scenario',
     );
     selectSeat(0);
-    click(control('start.place') as Element);
+    openDetailTab(DETAIL_TAB.start);
+    click(control('start.kit.usual') as Element);
     expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
       'nie postawi tu startu: za blisko: Kobieta, gracz 1 (czerwony)',
     );
@@ -655,14 +666,15 @@ describe('the Players stage', () => {
       'scenario',
     );
     selectSeat(0);
-    click(control('start.place') as Element);
+    openDetailTab(DETAIL_TAB.start);
+    click(control('start.kit.usual') as Element);
     expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
       'nie postawi tu startu: za blisko: Wilk, gracz 1 (czerwony)',
     );
   });
 
-  it('a player has a start when it has a headquarters: the chain and the line of what waits go by it', async () => {
-    // Player 1 holds a person but no headquarters.
+  it('a player with units starts with them: the chain, the mark of the list and the line of what waits pass it by', async () => {
+    // Player 1 holds a person but no headquarters, player 0 nothing.
     const person = { id: 'u1', kind: 'person', hx: 150, hy: 150, seat: 1, tribe: 'viking', job: 'woman' };
     const { armed, toasts, words } = await openPlayersStage(
       {
@@ -675,25 +687,19 @@ describe('the Players stage', () => {
       selectWholeMap();
       return status()?.textContent ?? '';
     };
-    expect(waiting()).toContain('Bez startu (kwatery głównej): 2 graczy.');
-    expect(waiting()).toContain(words.players.count.unloadable);
-    // The list marks a person's player that has nowhere to start.
-    expect(document.querySelector('.editor-seat[data-seat="1"] .editor-seat__state')?.textContent).toBe(
-      'bez startu',
-    );
+    const mark = (seat: number) =>
+      document.querySelector(`.editor-seat[data-seat="${seat}"] .editor-seat__state`)?.textContent;
+    // Only a person's player with no unit keeps the game from loading the map.
+    expect(waiting()).toContain('1 gracz bez żadnej jednostki blokuje grę.');
+    expect(waiting()).not.toContain('kwatery');
+    expect([mark(0), mark(1)]).toEqual(['bez startu', '']);
     selectSeat(0);
-    click(control('start.place') as Element);
+    click(control('start.kit.usual') as Element);
     armed.current?.picked({ col: 50, row: 50 }, 0, PRESS);
-    await drawn();
-    expect(armed.current?.purpose).toContain('gracz 1 (czerwony)');
-    // The armed player's row carries the gold edge.
-    expect(document.querySelector('.editor-seat[data-seat="1"]')?.getAttribute('data-armed')).toBe('true');
-    expect(waiting()).toContain('Bez startu (kwatery głównej): 1 gracz.');
-    expect(waiting()).not.toContain(words.players.count.unloadable);
-    armed.current?.picked({ col: 150, row: 100 }, 0, PRESS);
     await drawn();
     expect(armed.current).toBeNull();
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
+    expect(mark(0)).toBe('');
     selectWholeMap();
     expect(status()?.hidden).toBe(true);
   });
@@ -781,11 +787,14 @@ describe('the Players stage', () => {
     );
     click(control('seat.0.number') as Element);
     await drawn();
-    expect(shown('start.place')).toBe('Przestaw');
+    expect(shown('start.move')).toBe('Przestaw');
+    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
+      'Kwatera główna: 40, 40',
+    );
     // „Pokaż na mapie” beside the position only moves the view.
     click(control('start.show') as Element);
     expect([placesShown, history.nextUndo]).toEqual([[{ kind: 'node', hx: 40, hy: 40 }], null]);
-    click(control('start.place') as Element);
+    click(control('start.move') as Element);
     armed.current?.picked({ col: 60, row: 42 }, 0, PRESS);
     await drawn();
     expect(model.main.script.units.map(({ hx, hy }) => [hx, hy])).toEqual([
@@ -853,7 +862,108 @@ describe('the Players stage', () => {
     );
   });
 
-  it("says how many of a seat's units stay outside its start, and offers a start where there is no headquarters", async () => {
+  it('the strip shows what the map holds, a foreign headquarters included, whose kit changes as any other', async () => {
+    const woman = (id: string, hx: number, seat: number) =>
+      ({ id, kind: 'person', hx, hy: 100, seat, tribe: 'viking', job: 'woman' }) as const;
+    const units = [
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 1, house: HQ, level: 0 },
+      { id: 'u2', kind: 'building', hx: 100, hy: 100, seat: 2, house: HQ, level: 0 },
+      woman('u3', 102, 2),
+      { id: 'u4', kind: 'building', hx: 160, hy: 160, seat: 3, house: FRANK_HQ, level: 0 },
+    ];
+    const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'green'), seatRow(3, 'yellow')];
+    const { model } = await openPlayersStage({ seats, units: [...units, woman('u5', 20, 0)] }, 'skirmish');
+    const pressed = () => document.querySelector('[data-key="start.kit"] [aria-pressed="true"]')?.textContent;
+    const note = () => document.querySelector('.editor-players__start .editor-note')?.textContent;
+    selectSeat(0);
+    expect([pressed(), note()]).toEqual(['Brak', 'Gracz zaczyna z tym, co ma na mapie.']);
+    selectSeat(1);
+    expect([pressed(), note()]).toEqual(['Sama kwatera', 'Kwatera główna bez ludzi i zapasów.']);
+    selectSeat(2);
+    expect([pressed(), note()]).toEqual([
+      undefined,
+      'Zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.',
+    ]);
+    // Another people's headquarters is the start, named with its people, and takes a kit.
+    selectSeat(3);
+    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
+      'Kwatera główna (Frank): 160, 160',
+    );
+    expect(pressed()).toBe('Sama kwatera');
+    click(control('start.kit.modest') as Element);
+    await drawn();
+    expect(pressed()).toBe('Skromny');
+    expect(model.main.script.units.find((unit) => unit.id === 'u4')).toMatchObject({ house: FRANK_HQ });
+  });
+
+  it('„Sama kwatera” empties a kit’s start to its headquarters, and places one alone for a player without', async () => {
+    const { model, armed, history } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
+      'skirmish',
+    );
+    selectSeat(0);
+    click(control('start.kit.rich') as Element);
+    armed.current?.picked({ col: 50, row: 50 }, 0, PRESS);
+    await drawn();
+    const own = () => model.main.script.units.filter((unit) => unit.seat === 0);
+    expect(own().length).toBeGreaterThan(1);
+    selectSeat(0);
+    // A kit's start gives way to another kit at once.
+    click(control('start.kit.bare') as Element);
+    await drawn();
+    expect(document.querySelector('.editor-dialog')).toBeNull();
+    expect(own()).toEqual([
+      { id: expect.any(String), kind: 'building', seat: 0, house: HQ, level: 0, hx: 50, hy: 50 },
+    ]);
+    expect(history.nextUndo?.name).toEqual({ key: 'players.steps.kit', params: { seat: 0 } });
+    selectSeat(1);
+    click(control('start.kit.bare') as Element);
+    armed.current?.picked({ col: 150, row: 150 }, 0, PRESS);
+    await drawn();
+    expect(model.main.script.units.filter((unit) => unit.seat === 1)).toEqual([
+      { id: expect.any(String), kind: 'building', seat: 1, house: HQ, level: 0, hx: 150, hy: 150 },
+    ]);
+  });
+
+  it('„Brak” asks what goes, takes the headquarters with its stock, keeps the people, and an undo brings it back', async () => {
+    const stock = [{ good: 'wood', count: 10 }];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+    ];
+    const { model, history, stage } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue')], units },
+      'skirmish',
+    );
+    selectSeat(0);
+    openDetailTab(DETAIL_TAB.start);
+    const none = () => control('start.kit.none') as HTMLElement;
+    none().focus();
+    click(none());
+    const asked = () => document.querySelector('.editor-dialog');
+    expect(asked()?.textContent).toContain('Usunąć kwaterę główną?');
+    expect(asked()?.textContent).toContain('Kwatera główna zniknie z mapy. W magazynie znika 10 towarów.');
+    expect(asked()?.textContent).toContain('Ludzie i inne budynki gracza zostają na mapie.');
+    click(asked()?.querySelector('.on-button:not(.on-button--primary)') as Element);
+    await drawn();
+    expect(model.main.script.units).toHaveLength(2);
+    click(none());
+    click(asked()?.querySelector('.on-button--primary') as Element);
+    await drawn();
+    expect(model.main.script.units.map((unit) => unit.id)).toEqual(['u2']);
+    expect(history.nextUndo?.name).toEqual({ key: 'players.steps.removeStart', params: { seat: 0 } });
+    expect(none().getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(none());
+    const step = history.nextUndo;
+    history.undo();
+    await drawn();
+    if (step !== null) stage.travelled(step.name);
+    expect(model.main.script.units).toEqual(units);
+    // The start is back as it was, changed by hand, with the keyboard on its strip.
+    expect(document.activeElement?.closest('[data-key="start.kit"]')).not.toBeNull();
+  });
+
+  it("says how many of a seat's units stay outside its start, and what a seat without a headquarters starts with", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
       { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, tribe: 'viking', job: 'woman', group: 'g1' },
@@ -861,7 +971,10 @@ describe('the Players stage', () => {
       { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, tribe: 'viking', job: 'woman' },
     ];
     const groups = [{ id: 'g1', kind: 'people', number: 1 }];
-    await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'scenario');
+    const { unitsOpened, placesShown } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red', { type: 'human' })], units, groups },
+      'scenario',
+    );
     click(control('seat.0.number') as Element);
     await drawn();
     expect(document.querySelector('.editor-players__start')?.textContent).toContain(
@@ -869,14 +982,33 @@ describe('the Players stage', () => {
     );
     click(control('seat.1.number') as Element);
     await drawn();
-    expect(shown('start.place')).toBe('Postaw start');
-    // The player's units stay where they are, and the line says how many.
+    // Its units are its start: where the first of them stands, what they are, and no warning.
+    expect(control('start.kit.none')?.getAttribute('aria-pressed')).toBe('true');
+    expect(control('start.move')).toBeNull();
     expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Ma 1 jednostkę, ale nie ma kwatery głównej, czyli startu.',
+      'Start bez kwatery: 120, 120',
     );
+    click(control('start.show') as Element);
+    expect(placesShown).toEqual([{ kind: 'node', hx: 120, hy: 120 }]);
+    const holds = document.querySelector('.editor-players__start .editor-players__holds');
+    expect([...(holds?.children ?? [])].map((node) => node.textContent)).toEqual([
+      'Ludzie 1',
+      'Kobieta ×1',
+      'Budynki 0',
+      'brak',
+    ]);
+    click(control('start.objects') as Element);
+    expect(unitsOpened).toEqual(['u4']);
+    // Stock lives in a building: the tab offers none and says where it is set.
+    expect(control('start.stock.add')).toBeNull();
+    expect(document.querySelector('.editor-players__start')?.textContent).toContain(
+      'Zapasy leżą w budynkach: ustawisz je w Obiektach.',
+    );
+    expect(document.querySelector('.editor-seat[data-seat="1"] .editor-seat__state')?.textContent).toBe('');
+    expect(control('start.copy')?.hasAttribute('disabled')).toBe(true);
   });
 
-  it("a person's player without a unit says the fix, and the game's refusal opens it on „Postaw start”", async () => {
+  it("a person's player without a unit says the fix, and the game's refusal opens it on its kits", async () => {
     const { stage } = await openPlayersStage(
       { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')], units: [] },
       'scenario',
@@ -884,9 +1016,9 @@ describe('the Players stage', () => {
     stage.openSeat(0, 'start');
     await drawn();
     expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Gracz bez jednostek: gra nie wczyta mapy. Postaw start.',
+      'Gracz bez jednostek: gra nie wczyta mapy. Wybierz zestaw.',
     );
-    expect(document.activeElement?.getAttribute('data-key')).toBe('start.place');
+    expect(document.activeElement?.getAttribute('data-key')).toBe('start.kit.none');
     // A computer's player without a unit loads: its line says only where it stands.
     stage.openSeat(1, 'start');
     await drawn();

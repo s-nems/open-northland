@@ -32,7 +32,8 @@ type Unit = ScriptDocument['units'][number];
 
 /** Where the seats' starts are placed and moved from the stage. */
 export interface StartPlacing {
-  /** Arm the map for `seat`'s start: „Postaw start” while it has none, „Przestaw” once it has. */
+  /** Arm the map for `seat`'s start: placing its kit while it has no headquarters, „Przestaw” once it has.
+   *  A pick armed before gives way to it. */
   arm(seat: Seat): void;
   /** The seat whose start the map is armed for, or null. */
   armed(): Seat | null;
@@ -58,8 +59,8 @@ export interface PlacingEvents {
 /**
  * The armed map of a seat's start: the banner and the left button's words name the player, the ghost
  * follows the cursor with the start's ground and its units, red with the reason where the start may not
- * stand, and a click places the start as one undo step and arms the next player without one, or moves
- * it and ends. A refused click places nothing and says why in a toast.
+ * stand, and a click places the start as one undo step and arms the next open player that owns no unit,
+ * or moves it and ends. A refused click places nothing and says why in a toast.
  */
 export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): StartPlacing {
   const own = ctx.words.players.placing;
@@ -237,11 +238,11 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
       : [{ id: PREVIEW_UNIT_ID, kind: 'building', seat, house: house.house, level: house.level, ...at }];
   };
 
-  /** The next seat after `seat` in number order whose row offers „Postaw start”: an open one without a
-   *  headquarters. */
+  /** The next seat after `seat` in number order that has nothing to start with: an open one that owns no
+   *  unit. A seat with units but no headquarters starts with them. */
   const nextWithout = (view: PlayersView, seat: Seat): Seat | null => {
     const open = view.script.seats.filter(
-      (entry) => !view.starts.has(entry.seat) && seatControl(view.script, entry) !== 'closed',
+      (entry) => !view.holdings.has(entry.seat) && seatControl(view.script, entry) !== 'closed',
     );
     return (open.find((entry) => entry.seat > seat) ?? open[0])?.seat ?? null;
   };
@@ -300,6 +301,8 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     const moving = view.starts.has(seat);
     const player = seatText(ctx.words.players, view, seat);
     const mouse = formatMessage(moving ? own.moveMouse : own.placeMouse, { player });
+    // The pick armed before gives way without ending: the keyboard stays with the banner.
+    armedSeat = null;
     ctx.map.arm({
       purpose: formatMessage(moving ? own.moveBanner : own.placeBanner, { player }),
       mouse,

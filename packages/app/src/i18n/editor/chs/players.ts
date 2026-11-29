@@ -88,12 +88,11 @@ export const players = {
   add: '添加玩家',
   addFull: '一张地图最多容纳 16 位玩家，编号为 0 到 15。',
   count: {
-    missing: {
-      one: 'Without a start (a headquarters): {count} player.',
-      few: 'Without a start (a headquarters): {count} players.',
-      many: 'Without a start (a headquarters): {count} players.',
+    withoutUnits: {
+      one: '{count} player without any unit blocks play.',
+      few: '{count} players without any unit block play.',
+      many: '{count} players without any unit block play.',
     },
-    unloadable: 'A player without any unit blocks play.',
     noPerson: '没有任何玩家的控制方为“{human}”：剧本需要一位这样的玩家。',
   },
   skirmishTribe: 'In a skirmish the room may change it.',
@@ -285,16 +284,25 @@ export const players = {
     },
   },
   start: {
-    position: 'Position: {x}, {y}',
     nowhere: 'No place on the map.',
-    noUnit: 'A player without units: the game will not load the map. Place a start.',
-    place: '放置起点',
+    noUnit: 'A player without units: the game will not load the map. Choose a kit.',
+    headquartersAt: '{building}: {x}, {y}',
+    foreign: '{building} ({tribe})',
+    unitsAt: 'Start without a headquarters: {x}, {y}',
     move: 'Move',
     armed: '在地图上点击…',
     closedTip: '请先打开玩家：已关闭的玩家不会显示在地图上',
     kit: '配置',
     kitLabel: '起始配置',
     kits: {
+      none: {
+        name: 'None',
+        note: 'The player begins with what it has on the map.',
+      },
+      bare: {
+        name: 'Headquarters only',
+        note: 'A headquarters without people or stock.',
+      },
       modest: {
         name: '简朴',
         note: '一座大本营和少量人口。',
@@ -309,8 +317,6 @@ export const players = {
       },
     },
     kitChanged: 'Changed by hand. Picking a kit replaces people, buildings and stock.',
-    kitFirst: 'It goes on the map with the start.',
-    needsStart: 'Place the start first.',
     people: '人口',
     buildings: '建筑',
     stock: '储备',
@@ -329,11 +335,24 @@ export const players = {
     copied: '{player}：起点已复制。起点在地图上的位置没有改变。',
     copiedUnplaced: counted('{count} 位没有大本营的玩家只得到了文书和地图禁令。'),
     copiedSkipped: '因其他玩家的民族没有而略过的建筑：{count}。',
-    noHeadquarters: {
-      one: 'It has {count} unit but no headquarters, so no start.',
-      few: 'It has {count} units but no headquarters, so no start.',
-      many: 'It has {count} units but no headquarters, so no start.',
+    stockInBuildings: 'Stock is kept in buildings: set it in Objects.',
+    copyNeedsHeadquarters: 'Copying a start needs a headquarters.',
+    bareAskText:
+      'The start has {buildings} besides the headquarters and {people}. Only the headquarters stays, without them and without stock.',
+    bareAskTextPeople: 'The start has {people}. Only the headquarters stays, without them and without stock.',
+    noneAskTitle: 'Remove the headquarters?',
+    noneAskText: {
+      one: 'The headquarters leaves the map.',
+      few: '{count} headquarters leave the map.',
+      many: '{count} headquarters leave the map.',
     },
+    noneAskStock: {
+      one: '{count} good in store goes too.',
+      few: '{count} goods in store go too.',
+      many: '{count} goods in store go too.',
+    },
+    noneAskStays: "The player's people and other buildings stay on the map.",
+    noneAskRemove: 'Remove the headquarters',
     askGroup: '{group}群组将变空。',
     groupNumber: '第 {number} 号',
     outside: {
@@ -364,6 +383,8 @@ export const players = {
     toObjects: 'Edit in Objects',
     toObjectsNote:
       'People and buildings are placed and removed in Objects; the button selects the headquarters there.',
+    toObjectsNoteNone:
+      'People and buildings are placed in Objects; a headquarters placed there, of another people too, becomes the start.',
   },
   plan: planWords,
   compare: compareWords,
@@ -385,6 +406,7 @@ export const players = {
     unban: '解除地图禁令：玩家 {seat}',
     start: '玩家 {seat} 的起点',
     moveStart: '移动玩家 {seat} 的起点',
+    removeStart: 'removing the headquarters of player {seat}',
     kit: '起始配置：玩家 {seat}',
     stock: '起点的储备：玩家 {seat}',
     copyStart: '复制玩家 {seat} 的起点',

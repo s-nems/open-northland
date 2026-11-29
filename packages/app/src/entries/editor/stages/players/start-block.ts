@@ -1,33 +1,40 @@
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import {
   copyStart,
-  KIT_IDS,
-  type KitId,
   kitOf,
   playerStep,
+  removalEffects,
+  removeStart,
+  START_CHOICES,
+  type Start,
+  type StartChoice,
   seatControl,
   seatEligibility,
+  seatHeadquarters,
   setKit,
   startEdit,
+  unitsStart,
 } from '@open-northland/editor/players';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
+import { createSegmented, type SegmentedOption } from '../../../../hud/dom/parts/segmented.js';
 import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
 import { nodePlace, showOnMapButton } from '../../shell/show-on-map.js';
-import { countedLabel, noteLine, type PlayersContext } from './context.js';
+import { countedLabel, groupTitle, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine, startCounts } from './start-asks.js';
 import { OBJECTS_KEY, STOCK_ADD_KEY, startHolds } from './start-holds.js';
-import { type PlayersView, seatText } from './view.js';
+import { buildingName, contentName, type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
+type Building = Start['headquarters'];
 
-/** The keys of the start's controls, which an undo of their steps hands the keyboard to. */
+/** The keys of the start's controls, which an undo of their steps hands the keyboard to. The kits' strip
+ *  hands it on to its pressed choice. */
 export const START_KEYS = {
-  place: 'start.place',
+  move: 'start.move',
   show: 'start.show',
   kit: 'start.kit',
   objects: OBJECTS_KEY,
@@ -36,6 +43,15 @@ export const START_KEYS = {
 } as const;
 /** The key of the link to the first rule that counts the player's units without a group. */
 const COUNTERS_KEY = 'start.counters.rule';
+/** The key of choice `choice` of the kits' strip. */
+const choiceKey = (choice: StartChoice): string => `${START_KEYS.kit}.${choice}`;
+
+/** The goods the stores of `buildings` hold. */
+const goodsIn = (buildings: readonly Building[]): number =>
+  buildings.reduce(
+    (sum, building) => sum + (building.stock ?? []).reduce((all, row) => all + row.count, 0),
+    0,
+  );
 
 /** The start part of a player's detail: where it starts, its kit, what it holds, and the copy of all of
  *  it to the other players. */
@@ -47,10 +63,13 @@ export interface StartBlock {
 }
 
 /**
- * The start of the selected player: its position with the button that shows it on the map and „Postaw
- * start” or „Przestaw”, then „Zestaw”, what the start holds and its „Zapasy”; each edit one undo
- * step that the map draws as it lands. A closed player's start stays editable as data, but is placed and
- * moved only once it is open.
+ * The start of the selected player: where it starts, at its headquarters with „Przestaw”, else where its
+ * units start, each with the button that shows it on the map; then „Zestaw”, one strip of what it starts
+ * with: „Brak”, no headquarters, „Sama kwatera” and the kits. The strip shows what the map holds; a kit
+ * for a player without a headquarters arms the map to place it, „Brak” takes the headquarters away once
+ * the author says so. Then what the start holds and its „Zapasy”; each edit one undo step that the map
+ * draws as it lands. A closed player's start stays editable as data, but is placed and moved only once it
+ * is open.
  */
 export function createStartBlock(
   ctx: PlayersContext,
@@ -66,109 +85,119 @@ export function createStartBlock(
   const ground = (seat: Seat) => placing.ground(seat);
   const isHeadquarters = ctx.choices.isHeadquarters;
 
+  /** The headquarters by the game's name, with its people where they are not the player's. */
+  function headquartersName(entry: SeatEntry, headquarters: Building): string {
+    const building = buildingName(ctx, headquarters);
+    const tribe = ctx.choices.houseTribe(headquarters.house, headquarters.level);
+    return tribe === undefined || tribe === entry.tribe
+      ? building
+      : formatMessage(own.foreign, { building, tribe: contentName(ctx.words, ctx.choices, 'tribe', tribe) });
+  }
+
+  /** Where the player starts: its headquarters with „Przestaw”, else where its units start, else why it
+   *  has no place. */
+  function position(view: PlayersView, entry: SeatEntry, start: Start | undefined): HTMLElement {
+    const { seat } = entry;
+    const closed = seatControl(view.script, entry) === 'closed';
+    const line = element('div', 'editor-players__position');
+    const where = element('span', '');
+    const tools = element('span', 'editor-players__tools');
+    line.append(where, tools);
+    const shown = (hx: number, hy: number): void => {
+      const show = showOnMapButton(ctx.words.shell, () => ctx.showPlace(nodePlace(hx, hy)));
+      show.setAttribute(KEY_ATTRIBUTE, START_KEYS.show);
+      tools.append(show);
+    };
+    if (start !== undefined) {
+      const { hx, hy } = start.headquarters;
+      write(
+        where,
+        formatMessage(own.headquartersAt, {
+          building: headquartersName(entry, start.headquarters),
+          x: hx,
+          y: hy,
+        }),
+      );
+      shown(hx, hy);
+      const armed = placing.armed() === seat;
+      const move = button('on-button');
+      move.setAttribute(KEY_ATTRIBUTE, START_KEYS.move);
+      write(move, armed ? own.armed : own.move);
+      setAttribute(move, 'aria-pressed', String(armed));
+      move.disabled = closed;
+      setTip(move, closed ? own.closedTip : '');
+      move.addEventListener('click', () => {
+        if (placing.armed() === seat) ctx.map.cancel();
+        else placing.arm(seat);
+      });
+      tools.append(move);
+      return line;
+    }
+    const first = unitsStart(view.script.units.filter((unit) => unit.seat === seat));
+    if (first !== undefined) {
+      write(where, formatMessage(own.unitsAt, { x: first.hx, y: first.hy }));
+      shown(first.hx, first.hy);
+      return line;
+    }
+    // A seat a person may take that owns no unit is a refusal of the game: the line says the fix.
+    write(where, seatEligibility(view.script, entry).claimable && !closed ? own.noUnit : own.nowhere);
+    return line;
+  }
+
   function draw(view: PlayersView, entry: SeatEntry): void {
     const { seat } = entry;
     const closed = seatControl(view.script, entry) === 'closed';
     const start = view.starts.get(seat);
-    const nodes: HTMLElement[] = [];
-
-    // Where the player starts: at its headquarters.
-    const position = element('div', 'editor-players__position');
-    const where = element('span', '');
-    // A player without a headquarters keeps what it holds: the line says how much stays.
-    const held = view.holdings.get(seat)?.units ?? 0;
-    write(
-      where,
-      start !== undefined
-        ? formatMessage(own.position, { x: start.headquarters.hx, y: start.headquarters.hy })
-        : held > 0
-          ? formatMessage(pluralForm(held, own.noHeadquarters, bcp47Tag()), { count: held, place: own.place })
-          : // A seat a person may take that owns no unit is a refusal of the game: the line says the fix.
-            seatEligibility(view.script, entry).claimable && !closed
-            ? own.noUnit
-            : own.nowhere,
-    );
-    const armed = placing.armed() === seat;
-    const place = button(start === undefined ? 'on-button on-button--primary' : 'on-button');
-    place.setAttribute(KEY_ATTRIBUTE, START_KEYS.place);
-    write(place, armed ? own.armed : start === undefined ? own.place : own.move);
-    setAttribute(place, 'aria-pressed', String(armed));
-    place.disabled = closed;
-    setTip(place, closed ? own.closedTip : '');
-    place.addEventListener('click', () => {
-      if (placing.armed() === seat) ctx.map.cancel();
-      else placing.arm(seat);
-    });
-    const tools = element('span', 'editor-players__tools');
-    if (start !== undefined) {
-      const { hx, hy } = start.headquarters;
-      const show = showOnMapButton(ctx.words.shell, () => ctx.showPlace(nodePlace(hx, hy)));
-      show.setAttribute(KEY_ATTRIBUTE, START_KEYS.show);
-      tools.append(show);
-    }
-    tools.append(place);
-    position.append(where, tools);
-    nodes.push(position);
+    const nodes: HTMLElement[] = [position(view, entry, start)];
     // What the start's edits leave where it stands.
-    const outside = (): HTMLElement[] =>
-      start === undefined || start.outside === 0
-        ? []
-        : [
-            noteLine(
-              formatMessage(pluralForm(start.outside, own.outside, bcp47Tag()), { count: start.outside }),
-            ),
-          ];
-    nodes.push(...outside());
+    if (start !== undefined && start.outside > 0)
+      nodes.push(
+        noteLine(formatMessage(pluralForm(start.outside, own.outside, bcp47Tag()), { count: start.outside })),
+      );
 
-    // „Zestaw”.
-    const matched = start === undefined ? null : kitOf(start);
-    const lit: KitId | null = start === undefined ? placing.kitOf(view, seat) : matched;
+    // „Zestaw”: what the map holds, or the kit the armed map places.
+    const matched: StartChoice | null = start === undefined ? 'none' : kitOf(start);
+    const placingKit = start === undefined && placing.armed() === seat;
+    const lit = placingKit ? placing.kitOf(view, seat) : matched;
+    // A player without a headquarters takes one only where it is open and its tribe has one.
+    const refused =
+      start !== undefined
+        ? ''
+        : closed
+          ? own.closedTip
+          : ctx.choices.houses.headquarters(entry.tribe) === undefined
+            ? refusals.noHeadquarters
+            : '';
     const kitNote = createNote();
-    const giveKit = (kit: KitId): void => {
-      const change = setKit(ctx.read().script, seat, kit, ground(seat), isHeadquarters);
-      const refused =
-        change === null ? refusals.noHeadquarters : placing.commit(ctx.read(), change, ['kit', { seat }]);
-      if (refused !== null) kitNote.say(refused);
-    };
-    const kits = createSegmented(KIT_IDS, own.kitLabel, (kit) => {
-      placing.chose(seat, kit);
-      if (start === undefined) {
-        show(ctx.read(), entry, true);
-        return;
-      }
-      // A start the author built or changed is replaced only once they say so.
-      const counts = startCounts(ctx, start);
-      if (counts.other === 0 && matched !== null) {
-        giveKit(kit);
-        return;
-      }
-      const from = kits.element.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${START_KEYS.kit}.${kit}"]`);
-      askFirst(ctx, scale(), {
-        title: own.kitAskTitle,
-        subtitle: seatText(ctx.words.players, view, seat, true),
-        lines: [
-          noteLine(
-            formatMessage(counts.other === 0 ? own.kitAskTextPeople : own.kitAskText, {
-              ...counts,
-              kit: own.kits[kit].name,
-            }),
-          ),
-          ...stockLine(start.headquarters.stock),
-          ...countersLine(ctx, view, seat, null),
-        ],
-        confirm: own.kitAskReplace,
-        run: () => giveKit(kit),
-        back: () => {
-          show(ctx.read(), entry, true);
-          focusKey(root, `${START_KEYS.kit}.${matched ?? kit}`, from ?? root);
-        },
-      });
+    const kits = createSegmented(START_CHOICES, own.kitLabel, (choice) => {
+      const from = kits.element.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${choiceKey(choice)}"]`);
+      choose(entry, choice, (said) => kitNote.say(said), from);
     });
-    const kitOption = (kit: KitId) => ({ label: own.kits[kit].name, tooltip: own.kits[kit].note });
-    kits.update({ modest: kitOption('modest'), usual: kitOption('usual'), rich: kitOption('rich') }, lit);
+    const option = (choice: StartChoice): SegmentedOption => ({
+      label: own.kits[choice].name,
+      tooltip: choice !== 'none' && refused !== '' ? refused : own.kits[choice].note,
+      enabled: choice === 'none' || refused === '',
+    });
+    kits.update(
+      {
+        none: option('none'),
+        bare: option('bare'),
+        modest: option('modest'),
+        usual: option('usual'),
+        rich: option('rich'),
+      },
+      lit,
+    );
     kits.element.setAttribute(KEY_ATTRIBUTE, START_KEYS.kit);
     kits.element.tabIndex = -1;
-    // The left and right arrows walk the kits, and never move the map.
+    // The strip hands the keyboard it is given to its pressed choice.
+    kits.element.addEventListener('focus', () =>
+      (
+        kits.element.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+        kits.element.querySelector<HTMLElement>('button:not([disabled])')
+      )?.focus(),
+    );
+    // The left and right arrows walk the choices, and never move the map.
     kits.element.addEventListener('keydown', (event) => {
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       const options = [...kits.element.children].filter((node) => node instanceof HTMLElement);
@@ -179,26 +208,133 @@ export function createStartBlock(
       options[(at + step + options.length) % options.length]?.focus();
     });
     // Each option keyed, so the keyboard stays on the one pressed as the block is drawn anew.
-    for (const [at, option] of [...kits.element.children].entries())
-      option.setAttribute(KEY_ATTRIBUTE, `${START_KEYS.kit}.${KIT_IDS[at] ?? at}`);
+    for (const [at, node] of [...kits.element.children].entries())
+      node.setAttribute(KEY_ATTRIBUTE, choiceKey(START_CHOICES[at] ?? 'none'));
     nodes.push(countedLabel(own.kit), kits.element, kitNote.element);
     nodes.push(
       noteLine(
-        start === undefined ? own.kitFirst : matched === null ? own.kitChanged : own.kits[matched].note,
+        placingKit
+          ? own.armed
+          : refused !== '' && !closed
+            ? refused
+            : lit === null
+              ? own.kitChanged
+              : own.kits[lit].note,
       ),
     );
-    if (start !== undefined) nodes.push(...countersLine(ctx, view, seat, COUNTERS_KEY));
+    nodes.push(...countersLine(ctx, view, seat, COUNTERS_KEY));
 
     nodes.push(...startHolds(ctx, view, entry));
     root.replaceChildren(...nodes);
+    drawCopy(view, entry, start);
+  }
 
-    // „Skopiuj start innym graczom”.
+  /** `choice` for `entry`'s start, picked on the strip at `from`: `say` tells why the map refused it. */
+  function choose(
+    entry: SeatEntry,
+    choice: StartChoice,
+    say: (refusal: string) => void,
+    from: HTMLElement | null,
+  ): void {
+    const { seat } = entry;
+    const view = ctx.read();
+    const start = view.starts.get(seat);
+    const back = (): void => {
+      show(ctx.read(), entry, true);
+      focusKey(root, choiceKey(choice), from ?? root);
+    };
+    if (choice === 'none') {
+      // „Brak” of a player without a headquarters only ends the placing it waits for.
+      if (start === undefined) {
+        if (placing.armed() === seat) ctx.map.cancel();
+        return;
+      }
+      askNone(view, seat, back);
+      return;
+    }
+    placing.chose(seat, choice);
+    // A player without a headquarters takes one where the author clicks the map.
+    if (start === undefined) {
+      placing.arm(seat);
+      return;
+    }
+    const giveKit = (): void => {
+      const change = setKit(ctx.read().script, seat, choice, ground(seat), isHeadquarters);
+      const refused =
+        change === null ? refusals.noHeadquarters : placing.commit(ctx.read(), change, ['kit', { seat }]);
+      if (refused !== null) say(refused);
+    };
+    // A start the author built or changed is replaced only once they say so.
+    const counts = startCounts(ctx, start);
+    if (counts.other === 0 && kitOf(start) !== null) {
+      giveKit();
+      return;
+    }
+    const text =
+      choice === 'bare'
+        ? counts.other === 0
+          ? own.bareAskTextPeople
+          : own.bareAskText
+        : counts.other === 0
+          ? own.kitAskTextPeople
+          : own.kitAskText;
+    askFirst(ctx, scale(), {
+      title: own.kitAskTitle,
+      subtitle: seatText(ctx.words.players, view, seat, true),
+      lines: [
+        noteLine(formatMessage(text, { ...counts, kit: own.kits[choice].name })),
+        // „Sama kwatera” says its store empties in its own words.
+        ...(choice === 'bare' ? [] : stockLine(start.headquarters.stock)),
+        ...countersLine(ctx, view, seat, null),
+      ],
+      confirm: own.kitAskReplace,
+      run: giveKit,
+      back,
+    });
+  }
+
+  /** „Brak” of a seat with a start: every headquarters of the seat goes with its stock once the author
+   *  says so, and the seat's other units stay. */
+  function askNone(view: PlayersView, seat: Seat, back: () => void): void {
+    const tag = bcp47Tag();
+    const headquarters = seatHeadquarters(view.script.units, seat, isHeadquarters);
+    const goods = goodsIn(headquarters);
+    const gone = formatMessage(pluralForm(headquarters.length, own.noneAskText, tag), {
+      count: headquarters.length,
+    });
+    const stock =
+      goods === 0 ? '' : formatMessage(pluralForm(goods, own.noneAskStock, tag), { count: goods });
+    const { emptied } = removalEffects(view.script, new Set(headquarters.map((unit) => unit.id)));
+    askFirst(ctx, scale(), {
+      title: own.noneAskTitle,
+      subtitle: seatText(ctx.words.players, view, seat, true),
+      lines: [
+        noteLine(joinSentences(ctx.words.shell, [gone, stock])),
+        noteLine(own.noneAskStays),
+        ...emptied.map((group) =>
+          noteLine(formatMessage(own.askGroup, { group: groupTitle(ctx.words, group) })),
+        ),
+        ...countersLine(ctx, view, seat, null),
+      ],
+      confirm: own.noneAskRemove,
+      run() {
+        const now = ctx.read();
+        const next = removeStart(now.script, seat, isHeadquarters);
+        ctx.commit(startEdit(playerStep('removeStart', { seat }), now.script, next));
+      },
+      back,
+    });
+  }
+
+  /** „Skopiuj start innym graczom”, which copies a start with a headquarters. */
+  function drawCopy(view: PlayersView, entry: SeatEntry, start: Start | undefined): void {
+    const { seat } = entry;
     const others = view.script.seats.length - 1;
     const copy = button('on-button');
     copy.setAttribute(KEY_ATTRIBUTE, START_KEYS.copy);
     write(copy, own.copy);
     copy.disabled = others < 1 || start === undefined;
-    setTip(copy, start === undefined ? own.needsStart : '');
+    setTip(copy, start === undefined ? own.copyNeedsHeadquarters : '');
     const copyNote = createNote();
     copy.addEventListener('click', () => {
       const now = ctx.read();
@@ -269,9 +405,8 @@ export function createStartBlock(
     if (key === null) return;
     const list = key.split('.').slice(0, 2).join('.');
     const home = key.startsWith('start.copy') ? copyRoot : root;
-    // A control the redraw dropped hands the keyboard to its list's „Dodaj …”, or to „Postaw start”
-    // where the list waits for a start.
-    focusFirstKey(home, [key, `${list}.add`, START_KEYS.place], root);
+    // A control the redraw dropped hands the keyboard to its list's „Dodaj …”, or to the kits' strip.
+    focusFirstKey(home, [key, `${list}.add`, START_KEYS.kit], root);
   }
 
   return {

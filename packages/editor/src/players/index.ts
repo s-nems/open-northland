@@ -10,6 +10,7 @@ export {
   type ComparedSeat,
   compareStarts,
   type StartPlace,
+  unitsStart,
   withRadius,
 } from './comparison/rows.js';
 export { createWalkFlood } from './comparison/walk.js';
@@ -53,7 +54,9 @@ export {
   type Kit,
   type KitId,
   MIN_START_GAP_HEXES,
+  START_CHOICES,
   START_SURROUNDINGS_HEXES,
+  type StartChoice,
 } from './kits.js';
 export {
   addOffer,
@@ -175,7 +178,9 @@ export {
   kitOf,
   moveStart,
   placeStart,
+  removeStart,
   type Start,
+  seatHeadquarters,
   setKit,
   setStock,
   startOf,
