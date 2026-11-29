@@ -7,15 +7,17 @@ import {
   KITS,
   type ObjectMeasure,
 } from '@open-northland/editor/players';
-import { readEnding, scriptIndex } from '@open-northland/editor/rules';
+import { scriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, setStyleVar } from '../../../../hud/dom/parts/dom.js';
+import { isTypingTarget } from '../../../../hud/hotkeys.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import { focusBack } from '../../shell/armed.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { createTabRow } from '../../shell/tab-row.js';
+import { keyboardFocusWithin } from '../../shell/keys.js';
+import { PLAYERS_DETAIL_MIN_PX, PLAYERS_LIST_MIN_PX } from '../../shell/layout.js';
 import type { ToastActions } from '../../shell/toast.js';
 import type { ContentChoices } from '../rules/addons/choices.js';
 import type { ContentNames } from '../rules/content-names.js';
@@ -26,23 +28,40 @@ import type { PlayerChoices } from './choices.js';
 import { createStartComparison } from './compare/rows.js';
 import { createCompareView } from './compare/view.js';
 import type { PlayersContext, PlayersMap } from './context.js';
-import { PLAN_KEY } from './detail.js';
+import { createSeatDetail } from './detail.js';
+import { COMPARE_KEY, createMapWide, ENDING_KEY } from './map-wide.js';
 import { createStartPlacing } from './placing.js';
 import { createPlanView } from './plan/view.js';
-import { createRoomTab } from './room.js';
-import { COMPARE_KEY, createRosterTab } from './roster.js';
+import { removeSeat } from './remove.js';
+import { createRoster, type Selection, WHOLE_MAP } from './roster.js';
 import { rowKey } from './seat-row.js';
 import { START_KEYS } from './start-block.js';
 import { teamNotice } from './team-pick.js';
-import { createTeamsTab } from './teams.js';
 import { travelTarget } from './travel.js';
 import { createViewReader, type PlayersView, seatName } from './view.js';
 import './players.css';
 
-const PLAYERS_TABS = ['roster', 'teams', 'room'] as const;
-/** The key of the link to how the match ends, which the way back from Reguły returns to. */
-const ENDING_KEY = 'ending.change';
-type PlayersTab = (typeof PLAYERS_TABS)[number];
+/** The keys that go back from the right column to the list. */
+const BACK_KEY = 'Escape';
+const OUT_KEY = 'ArrowLeft';
+/** The controls whose own arrows walk them, which the left arrow never leaves. */
+const ARROW_KEEPERS = '[role="tablist"], [role="listbox"], .on-segmented, table, .editor-stepper';
+
+/** Whether a list of choices or a popover the browser shows is open inside `root`. */
+function popoverOpenIn(root: HTMLElement): boolean {
+  try {
+    return root.querySelector(':popover-open') !== null;
+  } catch {
+    // A browser without popovers shows none.
+    return false;
+  }
+}
+/** The editor's frame while the map waits for a pick. */
+const ARMED_FRAME = '[data-armed]';
+
+/** Whether a text field holds another text than it showed when it took the keyboard. */
+const typedInto = (field: HTMLElement): boolean =>
+  field instanceof HTMLInputElement && field.value !== field.defaultValue;
 
 export interface PlayersStageDeps {
   readonly words: EditorMessages;
@@ -87,16 +106,15 @@ export interface PlayersStageDeps {
 /** The Gracze stage. */
 export interface PlayersStage {
   readonly element: HTMLElement;
-  /** After an undo or redo of Gracze step `step`: open the tab it changed and put the keyboard on the
+  /** After an undo or redo of Gracze step `step`: select what it changed and put the keyboard on the
    *  control that shows the change. */
   travelled(step: CatalogueText): void;
-  /** Open the roster on its first control: the count of players a map without them asks, else the first
-   *  player. */
+  /** Hand the keyboard to the list of players, or to the count of players a map without them asks. */
   openRoster(): void;
-  /** Open the roster on `seat`: on its name, as a player's row of „Teksty reguł” leads here, or on its
+  /** Select `seat` with the keyboard on its name, as a player's row of „Teksty reguł” leads here, or on its
    *  start, as the game's refusal of a player without a unit does. */
   openSeat(seat: Seat, at?: 'name' | 'start'): void;
-  /** Open the roster on `seat` with its start armed for placing, as its „Postaw start” does. */
+  /** Select `seat` with its start armed for placing, as its „Postaw start” does. */
   placeStart(seat: Seat): void;
   /** Back from Reguły, where a link led: the keyboard returns to the link. */
   returned(): void;
@@ -115,20 +133,22 @@ export interface PlayersStage {
 }
 
 /**
- * The Gracze stage: the line „Jak kończy się gra” with the way to Reguły, then the tabs
- * „Gracze i starty”, „Drużyny i stosunki” and „Ustawienia pokoju”. Every edit is one undo step through
- * the players model, and the stage follows the documents the model holds, an undo included.
+ * The Gracze stage: the list of players on the left and beside it, in its own scrolling column, what the
+ * list selects, a player's detail or „Cała mapa”; neither column ever stands under the other. Selecting
+ * scrolls nothing. „Porównanie startów” shows in place of both while it is open, and „Ilu graczy?”
+ * while the map has no player. Every edit is one undo step through the players model, and the stage
+ * follows the documents the model holds, an undo included.
  */
 export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const { words, history, model, scope } = deps;
   const own = words.players;
   const read = createViewReader(model, scope, deps.choices, () => deps.map.world().hexes);
   /** The keyboard's place when a link led to another stage, which `returned` gives back. */
-  let left: { readonly tab: PlayersTab; readonly key: string } | null = null;
+  let left: { readonly selected: Selection; readonly key: string } | null = null;
   /** Keep the keyboard's place before a link leads to another stage. */
   const leave = (): void => {
-    const key = focusedKey(panels[tab]);
-    left = key === null ? null : { tab, key };
+    const key = focusedKey(side);
+    left = key === null ? null : { selected, key };
   };
   /** What is said beside a control about the last edit made there, by the control's key. */
   const notices = new Map<string, string>();
@@ -175,58 +195,54 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const root = element('div', 'editor-players');
   // Holds the keyboard where the control it returns to is gone.
   root.tabIndex = -1;
-  const ending = element('p', 'editor-players__ending');
-  const endingText = element('span', '');
-  const endingChoice = element('b', '');
-  endingText.append(own.ending.line, ' ', endingChoice);
-  const toRules = button('editor-players__link');
-  write(toRules, own.ending.change);
-  toRules.setAttribute(KEY_ATTRIBUTE, ENDING_KEY);
-  toRules.addEventListener('click', () => {
-    left = { tab, key: ENDING_KEY };
-    deps.openEnding();
-  });
-  ending.append(endingText, toRules);
-  // How the match ends and the room belong to the main map; a sub-map's stage says so in their place.
-  const onSubMap = scope.subMap !== null;
-  if (onSubMap) {
-    endingText.replaceChildren(words.subMaps.ending);
-    setHidden(toRules, true);
-  }
-  let tab: PlayersTab = 'roster';
-  const tabs = createTabRow(PLAYERS_TABS, own.tabs, own.tabsLabel, (next) => {
-    tab = next;
+  setStyleVar(root, '--editor-players-list-min', `${PLAYERS_LIST_MIN_PX}px`);
+  setStyleVar(root, '--editor-players-detail-min', `${PLAYERS_DETAIL_MIN_PX}px`);
+  /** What the list selects, shown in the right column. */
+  let selected: Selection = WHOLE_MAP;
+  const selectedSeat = (): Seat | null => (selected === WHOLE_MAP ? null : selected);
+  /** Select `next` without moving the keyboard; a pick the plan armed on the map ends with its seat. */
+  function select(next: Selection): void {
+    if (next === selected) return;
+    if (placing.armed() === null) deps.map.cancel();
     notices.clear();
-    // A start waits for a click of the tab that armed it.
-    if (placing.armed() !== null) deps.map.cancel();
+    selected = next;
     render();
-  });
+  }
+
   const placing = createStartPlacing(ctx, {
     changed: () => render(),
     ended(from, seat) {
       // Once the banner that held it is gone, the keyboard goes back where the map was armed from.
       queueMicrotask(() => {
-        if (!root.isConnected || root.closest('[hidden]') !== null) return;
+        if (!showing()) return;
         const row = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${rowKey(seat, 'number')}"]`);
         const back = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${from ?? START_KEYS.place}"]`);
-        focusBack(back ?? row ?? root);
+        // A control on a tab that shows no more gives way to the player's row.
+        focusBack((back?.closest('[hidden]') === null ? back : null) ?? row ?? root);
       });
     },
   });
-  const roster = createRosterTab(ctx, placing, deps.scale, () => showStarts(read()));
-  const teams = createTeamsTab(ctx);
-  const room = createRoomTab(ctx);
-  const roomNote = element('p', 'editor-note editor-submaps__note');
-  write(roomNote, words.subMaps.room);
-  const panels: Record<PlayersTab, HTMLElement> = {
-    roster: roster.element,
-    teams: teams.element,
-    room: onSubMap ? roomNote : room.element,
-  };
-  const body = element('div', 'editor-stage__body editor-players__scroll');
-  body.append(...Object.values(panels));
+  const roster = createRoster(ctx, {
+    select,
+    enter() {
+      if (selected === WHOLE_MAP) mapWide.focusIn();
+      else detail.focusIn();
+    },
+    added(seat) {
+      revealSeat(seat, rowKey(seat, 'name'));
+      // The new player's start waits for a click on the map.
+      placing.arm(seat);
+    },
+  });
+  const mapWide = createMapWide({
+    ctx,
+    openEnding() {
+      left = { selected: WHOLE_MAP, key: ENDING_KEY };
+      deps.openEnding();
+    },
+  });
 
-  // „Plan komputera”: in place of the tabs, while it is open.
+  // „Komputer”: the selected player's plan, on a tab of its detail.
   const reading = ruleReading(model, scope, ctx.rules, deps.ruleContent, words);
   const planMap = guardPicks(
     deps.planMap,
@@ -250,114 +266,149 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     scale: deps.scale,
     map: planMap,
     marks: planMarks,
-    back: () => closePlan(),
     trail: deps.trail,
   });
-  // „Porównanie startów”: in place of the tabs, while it is open.
+  const detail = createSeatDetail({
+    ctx,
+    placing,
+    scale: deps.scale,
+    plan: planView,
+    remove(seat) {
+      if (placing.armed() === seat) deps.map.cancel();
+      removeSeat(ctx, deps.scale(), seat, {
+        done: () => removed(seat),
+        back: () => focusKey(root, rowKey(seat, 'remove'), root),
+      });
+    },
+    tabOpened() {
+      // A start or a place of the plan waits for a click of the tab that armed it.
+      deps.map.cancel();
+      notices.clear();
+      render();
+    },
+  });
+  const side = element('div', 'editor-players__side');
+  side.append(detail.element, mapWide.element);
+  const columns = element('div', 'editor-players__columns');
+  columns.append(roster.element, side);
+
+  // Esc and, from a control that keeps no arrows to itself, the left arrow go back to the list.
+  const keyboardInSide = keyboardFocusWithin(side);
+  side.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || !(event.target instanceof HTMLElement)) return;
+    if (event.target.closest('dialog') !== null) return;
+    const back =
+      event.key === BACK_KEY
+        ? !isTypingTarget(event.target) || !typedInto(event.target)
+        : event.key === OUT_KEY &&
+          keyboardInSide(event) &&
+          event.target instanceof HTMLButtonElement &&
+          event.target.closest(ARROW_KEEPERS) === null;
+    // A popover, an open list of choices and an armed map take Esc before the list of players does.
+    if (!back || planView.popover() !== null || popoverOpenIn(side)) return;
+    if (root.closest(ARMED_FRAME) !== null) return;
+    event.preventDefault();
+    roster.focus(selected);
+  });
+
+  // „Porównanie startów”: in place of the columns, while it is open.
   const comparison = createStartComparison(scope, deps.objectMeasure, deps.choices);
   const compareView = createCompareView({
     ctx,
     comparison,
-    selected: () => roster.selected(),
+    selected: selectedSeat,
     select(seat, at) {
-      roster.select(seat);
+      selected = seat;
+      showStarts(read());
       deps.centreOn(at.hx, at.hy);
       compareView.refresh();
     },
     place(seat) {
-      closeWide();
-      tab = 'roster';
-      render();
-      roster.reveal(seat, { row: 'place' });
+      closeCompare();
+      revealSeat(seat, START_KEYS.place);
       placing.arm(seat);
     },
     back: () => {
-      closeWide();
-      tab = 'roster';
+      closeCompare();
+      selected = WHOLE_MAP;
       render();
       focusKey(root, COMPARE_KEY, root);
     },
   });
   /** Whether the stage shows now: another stage's tab hides its panel. */
   const showing = (): boolean => root.isConnected && root.closest('[hidden]') === null;
-  /** The wide view shown in place of the tabs, null while the tabs show. */
-  let wide: 'plan' | 'compare' | null = null;
-  root.append(ending, tabs.element, body, planView.element, compareView.element);
+  let comparing = false;
+  root.append(roster.question, columns, compareView.element);
 
-  function openWide(view: 'plan' | 'compare'): void {
-    if (placing.armed() !== null) deps.map.cancel();
-    wide = view;
-  }
-  /** The tabs again, the map's pick of a wide view cancelled; a closed comparison lets go of what it
-   *  measured. */
-  function closeWide(): void {
-    if (wide === null) return;
-    if (wide === 'compare') comparison.release();
-    wide = null;
-    deps.map.cancel();
-  }
-
-  function openPlan(seat: Seat, path?: readonly (string | number)[]): void {
-    openWide('plan');
-    planView.show(seat);
-    render();
-    if (path !== undefined) planView.focusPath(path);
-    else planView.focusStart();
-  }
-  /** „Wróć do listy graczy”: the seat's detail again, the keyboard on its way into the plan. */
-  function closePlan(): void {
-    const seat = planView.seat();
-    closeWide();
-    render();
-    if (seat !== null) roster.reveal(seat, { key: PLAN_KEY });
-  }
-
-  /** The tabs again, from the plan as its way back leaves it. */
-  function leaveWide(): void {
-    if (wide === 'plan') closePlan();
-    else closeWide();
+  /** The columns again; a closed comparison lets go of what it measured. */
+  function closeCompare(): void {
+    if (!comparing) return;
+    comparison.release();
+    comparing = false;
   }
 
   function openCompare(): void {
-    openWide('compare');
+    deps.map.cancel();
+    comparing = true;
     render();
     compareView.focusStart();
   }
 
+  /** Select `seat` and hand the keyboard to the control of `key` in its detail, else to its row. */
+  function revealSeat(seat: Seat, key: string): void {
+    closeCompare();
+    selected = seat;
+    render();
+    if (key === rowKey(seat, 'number') || !detail.reveal(key)) roster.focus(seat);
+  }
+
+  function openPlan(seat: Seat, path?: readonly (string | number)[]): void {
+    closeCompare();
+    if (placing.armed() !== null) deps.map.cancel();
+    selected = seat;
+    detail.openTab('computer');
+    render();
+    if (path !== undefined) planView.focusPath(path);
+    else planView.focusStart();
+  }
+
+  /** After `seat` went: the keyboard goes to the next player's row, else the one before, else to the
+   *  question that asks for players. */
+  function removed(seat: Seat): void {
+    const seats = read().script.seats.map((entry) => entry.seat);
+    const next = seats.find((each) => each > seat) ?? seats.filter((each) => each < seat).at(-1);
+    selected = next ?? WHOLE_MAP;
+    render();
+    if (next === undefined) roster.focusQuestion();
+    else roster.focus(next);
+  }
+
   function render(): void {
-    for (const part of [ending, tabs.element, body]) setHidden(part, wide !== null);
-    setHidden(planView.element, wide !== 'plan');
-    setHidden(compareView.element, wide !== 'compare');
-    if (wide === 'plan') {
-      planView.refresh();
-      return;
-    }
-    if (wide === 'compare') {
-      showStarts(read());
+    const view = read();
+    const empty = view.script.seats.length === 0;
+    if (selected !== WHOLE_MAP && !view.script.seats.some((entry) => entry.seat === selected))
+      selected = WHOLE_MAP;
+    setHidden(roster.question, comparing || !empty);
+    setHidden(columns, comparing || empty);
+    setHidden(compareView.element, !comparing);
+    showStarts(view);
+    if (comparing) {
       // Hidden behind another stage, the comparison measures again once the stage shows.
       if (showing()) compareView.refresh();
       return;
     }
-    const view = read();
-    if (!onSubMap) {
-      const reading = readEnding(view.meta, view.script);
-      const choice =
-        reading.choice === 'eliminate' && view.kind === 'scenario'
-          ? own.ending.choices.eliminateScenario
-          : own.ending.choices[reading.choice];
-      write(endingChoice, reading.waiting ? formatMessage(own.ending.waiting, { choice }) : choice);
-    }
-    tabs.update(tab, { roster: null, teams: null, room: null });
-    for (const id of PLAYERS_TABS) setHidden(panels[id], id !== tab);
-    showStarts(view);
-    if (tab === 'roster') roster.show(view);
-    else if (tab === 'teams') teams.show(view);
-    else if (!onSubMap) room.show(view);
+    roster.show(view, selected, placing.armed(), mapWide.warned(view));
+    const entry = view.script.seats.find((row) => row.seat === selected);
+    setHidden(detail.element, entry === undefined);
+    setHidden(mapWide.element, entry !== undefined);
+    if (entry === undefined) {
+      planView.hide();
+      mapWide.show(view);
+    } else detail.show(view, entry);
   }
 
   /** Each player's start on the map, the selected one ringed with its ground. */
   function showStarts(view: PlayersView): void {
-    const selected = roster.selected();
     deps.map.starts(
       [...view.starts].flatMap(([seat, { headquarters: start }]) => {
         const entry = view.script.seats.find((row) => row.seat === seat);
@@ -399,37 +450,37 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     element: root,
     travelled(step) {
       const seats = new Set(read().script.seats.map((entry) => entry.seat));
-      const target = travelTarget(step, seats, tab);
+      const target = travelTarget(step, seats, selectedSeat());
       if (target === null) return;
-      if (target.tab === 'plan') {
+      if (target.at === 'plan') {
         openPlan(target.seat);
         planView.focus(target.key);
         return;
       }
-      closeWide();
-      tab = target.tab;
-      render();
-      if (target.tab === 'roster') {
-        if ('list' in target) roster.focusFirst();
-        else roster.reveal(target.seat, 'row' in target ? { row: target.row } : { key: target.key });
+      closeCompare();
+      if (target.at === 'list') {
+        render();
+        if (seats.size === 0) roster.focusQuestion();
+        else roster.focus(selected);
+      } else if (target.at === 'seat') {
+        revealSeat(target.seat, target.key);
         // A start's step brings its headquarters into view, where the map shows what changed.
-        const start =
-          'key' in target && target.key.startsWith('start.') ? read().starts.get(target.seat) : undefined;
+        const start = target.key.startsWith('start.') ? read().starts.get(target.seat) : undefined;
         if (start !== undefined) deps.reveal(start.headquarters.hx, start.headquarters.hy);
-      } else if (target.tab === 'teams') teams.reveal(target);
-      else room.focus(target.key);
+      } else {
+        selected = WHOLE_MAP;
+        render();
+        mapWide.reveal(target);
+      }
     },
     openRoster() {
-      leaveWide();
-      tab = 'roster';
+      closeCompare();
       render();
-      roster.focusFirst();
+      if (read().script.seats.length === 0) roster.focusQuestion();
+      else roster.focus(selected);
     },
     openSeat(seat, at = 'name') {
-      leaveWide();
-      tab = 'roster';
-      render();
-      roster.reveal(seat, at === 'name' ? { row: 'name' } : { key: START_KEYS.place });
+      revealSeat(seat, at === 'name' ? rowKey(seat, 'name') : START_KEYS.place);
     },
     placeStart(seat) {
       stage.openSeat(seat, 'start');
@@ -437,17 +488,18 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     },
     returned() {
       if (left === null) return;
-      tab = left.tab;
+      closeCompare();
+      selected = left.selected;
       render();
       focusKey(root, left.key, root);
       left = null;
     },
     openPlan,
     worldShown() {
-      if (wide === 'compare' && showing()) compareView.refresh();
+      if (comparing && showing()) compareView.refresh();
     },
     opened() {
-      if (wide === 'compare') compareView.refresh();
+      if (comparing) compareView.refresh();
     },
     left: () => comparison.release(),
     openPopover: () => planView.popover() ?? undefined,

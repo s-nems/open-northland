@@ -13,6 +13,7 @@ import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { listHead } from '../../units/list.js';
 import type { NamedKind } from './choices.js';
 import { noteLine, type PlayersContext, ruleLink } from './context.js';
 import { contentName, type PlayersView } from './view.js';
@@ -75,8 +76,8 @@ export interface BansBlock {
 
 /**
  * „Zakazy mapy”: what the map forbids a player until a rule lifts it, as chips in
- * three rows, „Zawody”, „Budynki”, „Wyroby”, each with its x. „Dodaj zakaz…” lists by kind what the
- * player's tribe has and is not banned from yet, and writes the ban for that tribe. A converted row of
+ * three rows, „Zawody”, „Budynki”, „Wyroby”, each with its x. „Dodaj zakaz…” beside the title lists by
+ * kind what the player's tribe has and is not banned from yet, and writes the ban for that tribe. A converted row of
  * another tribe shows the tribe; rows that forbid nothing fold into one line. The note counts the
  * rules that lift the player's bans and links to them.
  */
@@ -103,8 +104,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     const count = element('span', 'editor-players__count');
     write(count, String(bans.length));
     title.append(' ', count);
-    const nodes: HTMLElement[] = [title];
-    if (bans.length === 0) nodes.push(noteLine(own.none));
+    const nodes: HTMLElement[] = [];
     for (const kind of BAN_KINDS) {
       const ofKind = bans.filter(({ row }) => row.kind === kind);
       if (ofKind.length === 0) continue;
@@ -164,8 +164,9 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     add.button.setAttribute(KEY_ATTRIBUTE, ADD_BAN_KEY);
     const addField = element('span', 'on-res-field editor-players__select editor-players__adder');
     addField.append(add.root);
-    nodes.push(addField, noteLine(own.note), liftingNote(seat, bans));
-    root.replaceChildren(...nodes);
+    nodes.push(noteLine(own.note));
+    if (bans.length > 0) nodes.push(liftingNote(seat, bans));
+    root.replaceChildren(listHead(title, addField), ...nodes);
   }
 
   /** The rules the game plays that lift one of `bans`, by number and name, each a link to the rule. */

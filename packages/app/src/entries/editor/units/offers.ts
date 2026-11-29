@@ -22,6 +22,7 @@ import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { createNote } from '../shell/note.js';
 import { countedLabel, groupTitle, noteLine } from '../stages/players/context.js';
+import { listHead } from './list.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Building = Extract<ScriptDocument['units'][number], { kind: 'building' }>;
@@ -105,8 +106,7 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       (holder) => only === undefined || holder.group.id === only.group,
     );
     const shown = holders.reduce((sum, holder) => sum + holder.offers.length, 0);
-    const nodes: HTMLElement[] = [countedLabel(own.title, shown)];
-    for (const holder of holders) nodes.push(card(seat, holder.group, holder.buildings, holder.offers));
+    const cards = holders.map((holder) => card(seat, holder.group, holder.buildings, holder.offers));
 
     const buildings =
       only === undefined
@@ -170,10 +170,10 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       add.addEventListener('click', () => addAt(only));
       addField.append(add);
     }
-    const holder = element('div', '');
+    const holder = element('div', 'editor-players__adding');
     holder.append(addField, note.element);
     note.clearsOnLeaving(holder);
-    nodes.push(holder);
+    const nodes: HTMLElement[] = [listHead(countedLabel(own.title, shown), holder), ...cards];
     // A disabled control says why beside it.
     if (!trading) nodes.push(noteLine(own.vehicle));
     else if (full) nodes.push(noteLine(formatMessage(own.full, { max: OFFER_LIMIT })));

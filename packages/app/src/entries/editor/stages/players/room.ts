@@ -10,7 +10,6 @@ import {
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
-import { joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine, type PlayersContext, switchRow } from './context.js';
@@ -21,19 +20,18 @@ const ROOM_CHOICE = 'room';
 export const ORE_KEY = 'room.oreYield';
 export const COLOURS_KEY = 'room.fixedColours';
 
-/** The tab „Ustawienia pokoju”. */
-export interface RoomTab {
+/** What the map presets for the room. */
+export interface Room {
   readonly element: HTMLElement;
   show(view: PlayersView): void;
-  focus(key: string): void;
 }
 
 /**
- * The tab „Ustawienia pokoju”: „Złoża”, the one room setting a map presets,
- * with the lobby's own choices and „Wybiera pokój”, which stores nothing; on a skirmish „Kolory z mapy”
- * above it. A line says the room chooses everything else.
+ * „Pokój”: „Złoża”, the one room setting a map presets, with the lobby's own choices and „Wybiera
+ * pokój”, which stores nothing; on a skirmish „Kolory z mapy” above it. A line says the room chooses
+ * everything else.
  */
-export function createRoomTab(ctx: PlayersContext): RoomTab {
+export function createRoom(ctx: PlayersContext): Room {
   const own = ctx.words.players.room;
   const lobby = messages().mainMenu.lobby;
   const root = element('div', 'editor-players__room');
@@ -43,7 +41,7 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
     ctx.commit(scriptEdit(playerStep('fixedColours'), script, setFixedColours(script, on)));
   });
   colours.element.setAttribute(KEY_ATTRIBUTE, COLOURS_KEY);
-  const coloursRow = switchRow(own.fixedColours, '', colours.element);
+  const coloursRow = switchRow(own.fixedColours, own.fixedColoursNote, colours.element);
 
   const oreLabel = element('label', 'editor-players__label');
   write(oreLabel, lobby.oreYield.label);
@@ -70,18 +68,7 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
   oreField.append(ore.root);
   const oreRow = element('div', 'editor-players__setting');
   oreRow.append(oreLabel, oreField);
-  root.append(
-    coloursRow.row,
-    oreRow,
-    noteLine(joinSentences(ctx.words.shell, [lobby.oreYield.detail, own.oreNote])),
-    noteLine(
-      formatMessage(own.others, {
-        map: lobby.mapLabel,
-        fog: lobby.fogOfWarLabel,
-        progression: lobby.progressionLabel,
-      }),
-    ),
-  );
+  root.append(coloursRow.row, oreRow, noteLine(lobby.oreYield.detail), noteLine(own.others));
 
   return {
     element: root,
@@ -89,12 +76,8 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
       setHidden(coloursRow.row, view.kind !== 'skirmish');
       const fixed = view.script.lobby?.fixedColours === true;
       colours.update(fixed, true);
-      write(coloursRow.note, fixed ? own.fixedColoursOn : own.fixedColoursOff);
       const preset = oreYieldOf(view.meta);
       ore.setActive(preset === null ? ROOM_CHOICE : String(preset));
-    },
-    focus(key) {
-      root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`)?.focus();
     },
   };
 }

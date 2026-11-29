@@ -4,73 +4,150 @@ import {
   hiddenInMenu,
   planOf,
   playerStep,
-  type ReopenedType,
   reopenedControl,
   scriptEdit,
   seatControl,
   setHiddenInMenu,
   setNeverDies,
 } from '@open-northland/editor/players';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '../../../../hud/dom/icons.js';
+import { button, element, setHidden, setStyleVar, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { seatChipOf } from '../../shell/seat-ink.js';
+import { createTabRow } from '../../shell/tab-row.js';
 import { createOffersBlock } from '../../units/offers.js';
 import { createBansBlock } from './bans.js';
 import { countedLabel, noteLine, type PlayersContext, switchRow } from './context.js';
+import { createIdentity } from './identity.js';
 import { createPapersBlock } from './papers.js';
 import type { StartPlacing } from './placing.js';
-import { controlName } from './seat-row.js';
+import { controlName, rowKey } from './seat-row.js';
 import { createStartBlock } from './start-block.js';
 import { buildingName, type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
 /** The key of the button that opens a closed player. */
-export const OPEN_KEY = 'detail.open';
-/** The keys of the two „Dla wprawnych” switches. */
+const OPEN_KEY = 'detail.open';
+/** The keys of the two switches of how the game treats the player. */
 export const FLAG_KEYS = { neverDies: 'detail.neverDies', hideInMenu: 'detail.hideInMenu' } as const;
-/** The key of the button that opens the player's computer plan. */
-export const PLAN_KEY = 'detail.plan';
+/** The parts of a player's detail, a tab each. */
+const DETAIL_TABS = ['seat', 'start', 'computer'] as const;
+export type DetailTab = (typeof DETAIL_TABS)[number];
 /** The controls a seat runs as a computer, for which the plan is offered. */
 const COMPUTER_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 
-/** The selected player's start detail. */
+/** The plan of a player's computer, as the detail shows it on its tab. */
+export interface DetailPlan {
+  readonly element: HTMLElement;
+  /** Show `seat`'s plan, drawn from the documents in place. */
+  show(seat: Seat): void;
+  /** Draw the shown plan again. */
+  refresh(): void;
+  /** The plan shows no more: its popover closes and its places leave the map. */
+  hide(): void;
+}
+
+export interface SeatDetailDeps {
+  readonly ctx: PlayersContext;
+  readonly placing: StartPlacing;
+  readonly scale: () => number;
+  readonly plan: DetailPlan;
+  /** Delete the player, asking first where it holds anything. */
+  readonly remove: (seat: Seat) => void;
+  /** The author opened another tab. */
+  readonly tabOpened: () => void;
+}
+
+/** The selected player's detail. */
 export interface SeatDetail {
   readonly element: HTMLElement;
-  /** Show `entry`'s detail, or the line that asks for a player; a closed player is given back
-   *  `reopenAs`. */
-  show(view: PlayersView, entry: SeatEntry | null, reopenAs: ReopenedType): void;
+  /** Show `entry`'s detail on the open tab, at the place the author last scrolled that tab to. */
+  show(view: PlayersView, entry: SeatEntry): void;
+  /** Open `tab`; the detail shows it at the next `show`. */
+  openTab(tab: DetailTab): void;
+  /** Open the tab that holds the control of `key` and hand it the keyboard; whether there is one. */
+  reveal(key: string): boolean;
+  /** Hand the keyboard to the open tab's first control. */
+  focusIn(): void;
 }
 
 /**
- * The start detail of the selected player: for a closed player first the note
- * that says what it holds and „Otwórz gracza”, then its start with its kit, people, buildings and
- * stock, its papers, its map bans, the copy of its start to the others, the trade offers of its
- * buildings and „Dla wprawnych”, which opens by itself while one of its switches is on.
+ * The detail of the selected player, in its own column: its number and name with the button that
+ * deletes it, for a closed player the line that says so with „Otwórz gracza”, then three tabs. „Gracz”
+ * is who it is, how the game treats it, what the map forbids it and the trade offers of its buildings;
+ * „Start” is where it starts and with what, its papers, and the copy of its start to the others;
+ * „Komputer” is its computer's plan. Each tab of each player keeps the place it was scrolled to.
  */
-export function createSeatDetail(
-  ctx: PlayersContext,
-  placing: StartPlacing,
-  scale: () => number,
-  events: { reopen(seat: Seat): void },
-): SeatDetail {
+export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
+  const { ctx, placing } = deps;
   const own = ctx.words.players.detail;
+  const planWords = ctx.words.players.plan;
   const root = element('section', 'editor-players__detail');
+  let shown: SeatEntry | null = null;
+  let tab: DetailTab = 'seat';
+
+  const head = element('header', 'editor-players__detailhead');
+  const badge = element('span', 'editor-players__badge');
   const heading = element('h3', 'on-section editor-players__heading');
-  const pick = noteLine(own.pick);
+  const remove = button('editor-players__remove', GLYPH.bin);
+  remove.addEventListener('click', () => {
+    if (shown !== null) deps.remove(shown.seat);
+  });
+  head.append(badge, heading, remove);
+
   const closed = element('div', 'editor-players__closed');
   const closedText = element('p', '');
-  const closedTitle = element('b', '');
-  write(closedTitle, own.closed.title);
-  const closedBody = element('span', '');
-  closedText.append(closedTitle, ' ', closedBody);
   const open = button('on-button');
   open.setAttribute(KEY_ATTRIBUTE, OPEN_KEY);
   closed.append(closedText, open);
-  const start = createStartBlock(ctx, placing, scale);
-  const papers = createPapersBlock(ctx);
+
+  const tabs = createTabRow(DETAIL_TABS, own.tabs, own.tabsLabel, (next) => {
+    tab = next;
+    deps.tabOpened();
+  });
+  const body = element('div', 'editor-stage__body editor-players__detailbody');
+  /** Where each tab of each player was scrolled to, this session. */
+  const scrolled = new Map<string, number>();
+  let place: string | null = null;
+  body.addEventListener('scroll', () => {
+    if (place !== null) scrolled.set(place, body.scrollTop);
+  });
+
+  const identity = createIdentity(ctx, {
+    plan(seat) {
+      tab = 'computer';
+      ctx.openPlan(seat);
+    },
+  });
+  open.addEventListener('click', () => {
+    if (shown === null) return;
+    const { seat } = shown;
+    identity.reopen(seat);
+    // The line and its button go with the closed state: the keyboard moves to the control it set.
+    reveal(rowKey(seat, 'control'));
+  });
+  const flag = (key: string, label: string, scriptKey: string, change: (seat: Seat, on: boolean) => void) => {
+    const toggle = createSwitch(label, formatMessage(own.flags.key, { key: scriptKey }), (on) => {
+      if (shown !== null) change(shown.seat, on);
+    });
+    toggle.element.setAttribute(KEY_ATTRIBUTE, key);
+    return { ...switchRow(label, '', toggle.element), toggle };
+  };
+  const neverDies = flag(FLAG_KEYS.neverDies, own.flags.neverDies, SEAT_LINE_KEYS.neverDies, (seat, on) => {
+    const script = ctx.scope.script;
+    ctx.commit(scriptEdit(playerStep('neverDies', { seat }), script, setNeverDies(script, seat, on)));
+  });
+  const hidden = flag(FLAG_KEYS.hideInMenu, own.flags.hidden, SEAT_LINE_KEYS.hideInMenu, (seat, on) => {
+    const script = ctx.scope.script;
+    ctx.commit(scriptEdit(playerStep('hideInMenu', { seat }), script, setHiddenInMenu(script, seat, on)));
+  });
+  write(neverDies.note, own.flags.neverDiesNote);
+  const flags = element('section', 'editor-players__block');
+  flags.append(countedLabel(own.flags.title), neverDies.row, hidden.row);
   const bans = createBansBlock(ctx);
   const offers = createOffersBlock({
     words: ctx.words,
@@ -84,140 +161,136 @@ export function createSeatDetail(
     tell: ctx.tell,
     told: ctx.told,
   });
+  const start = createStartBlock(ctx, placing, deps.scale);
+  const papers = createPapersBlock(ctx);
+  const noPlan = noteLine('');
 
-  const advanced = element('details', 'editor-players__advanced');
-  const summary = element('summary', '');
-  summary.setAttribute(KEY_ATTRIBUTE, 'detail.advanced');
-  write(summary, own.advanced.title);
-  const flag = (key: string, label: string, scriptKey: string, change: (seat: Seat, on: boolean) => void) => {
-    const toggle = createSwitch(label, formatMessage(own.advanced.key, { key: scriptKey }), (on) => {
-      if (shown !== null) change(shown.seat, on);
-    });
-    toggle.element.setAttribute(KEY_ATTRIBUTE, key);
-    return { ...switchRow(label, '', toggle.element), toggle };
+  const panes: Readonly<Record<DetailTab, HTMLElement>> = {
+    seat: element('div', 'editor-players__pane'),
+    start: element('div', 'editor-players__pane'),
+    computer: element('div', 'editor-players__pane'),
   };
-  const neverDies = flag(
-    FLAG_KEYS.neverDies,
-    own.advanced.neverDies,
-    SEAT_LINE_KEYS.neverDies,
-    (seat, on) => {
-      const script = ctx.scope.script;
-      ctx.commit(scriptEdit(playerStep('neverDies', { seat }), script, setNeverDies(script, seat, on)));
-    },
-  );
-  const hidden = flag(FLAG_KEYS.hideInMenu, own.advanced.hidden, SEAT_LINE_KEYS.hideInMenu, (seat, on) => {
-    const script = ctx.scope.script;
-    ctx.commit(scriptEdit(playerStep('hideInMenu', { seat }), script, setHiddenInMenu(script, seat, on)));
-  });
-  write(neverDies.note, own.advanced.neverDiesNote);
-  advanced.append(summary, neverDies.row, hidden.row);
+  panes.seat.append(identity.element, flags, bans.element, offers.element);
+  panes.start.append(start.element, papers.element, start.copy);
+  panes.computer.append(noPlan, deps.plan.element);
+  for (const id of DETAIL_TABS) panes[id].setAttribute('role', 'tabpanel');
+  body.append(...DETAIL_TABS.map((id) => panes[id]));
+  root.append(head, closed, tabs.element, body);
 
-  // „Komputer”: the way into the plan, or why there is none.
-  const planWords = ctx.words.players.plan;
-  const computer = element('section', 'editor-players__computer');
-  const computerNote = noteLine('');
-  const planLine = noteLine('');
-  const planOpen = button('on-button');
-  planOpen.setAttribute(KEY_ATTRIBUTE, PLAN_KEY);
-  write(planOpen, planWords.open);
-  planOpen.addEventListener('click', () => {
-    if (shown !== null) ctx.openPlan(shown.seat);
-  });
-  computer.append(countedLabel(controlName(ctx, 'computer')), computerNote, planLine, planOpen);
-  root.append(
-    heading,
-    pick,
-    closed,
-    start.element,
-    papers.element,
-    bans.element,
-    start.copy,
-    offers.element,
-    advanced,
-    computer,
-  );
+  /** Whether the plan shows now, and for which seat. */
+  let planFor: Seat | null = null;
 
-  let shown: SeatEntry | null = null;
-  open.addEventListener('click', () => {
-    if (shown !== null) events.reopen(shown.seat);
-  });
-  /** The player last shown: the disclosure opens by itself for a new one while a switch is on, and a
-   *  switch turned off leaves it as the author left it. */
-  let openedFor: SeatEntry | null = null;
+  function show(view: PlayersView, entry: SeatEntry): void {
+    shown = entry;
+    const { seat } = entry;
+    const chip = seatChipOf(entry.colour);
+    setStyleVar(badge, '--editor-seat-fill', chip.fill);
+    setStyleVar(badge, '--editor-seat-ink', chip.ink);
+    write(badge, String(seat));
+    write(heading, seatText(ctx.words.players, view, seat, true));
+    remove.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'remove'));
+    const removeLabel = formatMessage(ctx.words.players.remove.label, { seat });
+    remove.setAttribute('aria-label', removeLabel);
+    setTip(remove, removeLabel);
+
+    const isClosed = entry.type === 'none';
+    setHidden(closed, !isClosed);
+    if (isClosed) {
+      const count = view.holdings.get(seat)?.units ?? 0;
+      const holds =
+        count === 0
+          ? ''
+          : formatMessage(own.closed.holds, {
+              objects: formatMessage(pluralForm(count, ctx.words.players.objects, bcp47Tag()), { count }),
+            });
+      write(closedText, joinSentences(ctx.words.shell, [own.closed.text, holds]));
+      const control = controlName(ctx, reopenedControl(view.script, seat, identity.reopensAs(seat)));
+      write(open, formatMessage(own.closed.open, { control }));
+    }
+
+    const offered = COMPUTER_CONTROLS.has(seatControl(view.script, entry));
+    const plan = planOf(view.script, seat);
+    const empty = plan === undefined ? 0 : emptyPlanFields(plan).length;
+    tabs.update(tab, { seat: null, start: null, computer: empty > 0 ? empty : null });
+    for (const id of DETAIL_TABS) setHidden(panes[id], id !== tab);
+
+    identity.show(view, entry);
+    const dies = entry.neverDies === true;
+    neverDies.toggle.update(dies, true);
+    // Nobody picks a scenario's players in a lobby, so there is no list to hide one from.
+    const scenario = view.kind === 'scenario';
+    hidden.toggle.update(hiddenInMenu(view.script, seat), !scenario);
+    write(
+      hidden.note,
+      scenario
+        ? own.flags.hiddenScenario
+        : view.script.lobby === undefined
+          ? own.flags.hiddenNoLobby
+          : own.flags.hiddenNote,
+    );
+    bans.show(view, entry);
+    offers.show(view.script, { seat: entry });
+    start.show(view, entry);
+    papers.show(view, entry);
+
+    setHidden(noPlan, offered);
+    setHidden(deps.plan.element, !offered);
+    if (!offered)
+      write(
+        noPlan,
+        plan === undefined
+          ? planWords.notOffered
+          : joinSentences(ctx.words.shell, [
+              planWords.notOffered,
+              formatMessage(planWords.keptPlan, {
+                conditions: plan.conditions.length,
+                tasks: plan.tasks.length,
+              }),
+            ]),
+      );
+    const planShows = tab === 'computer' && offered;
+    if (!planShows) {
+      if (planFor !== null) deps.plan.hide();
+      planFor = null;
+    } else if (planFor === seat) deps.plan.refresh();
+    else {
+      planFor = seat;
+      deps.plan.show(seat);
+    }
+
+    const next = `${seat}:${tab}`;
+    if (next !== place) {
+      place = null;
+      body.scrollTop = scrolled.get(next) ?? 0;
+      place = next;
+    }
+  }
+
+  function reveal(key: string): boolean {
+    const control = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${CSS.escape(key)}"]`);
+    if (control === null) return false;
+    const pane = DETAIL_TABS.find((id) => panes[id].contains(control));
+    if (pane !== undefined && pane !== tab) {
+      tab = pane;
+      deps.tabOpened();
+    }
+    control.focus({ preventScroll: true });
+    control.scrollIntoView({ block: 'nearest' });
+    return true;
+  }
 
   return {
     element: root,
-    show(view, entry, reopenAs) {
-      shown = entry;
-      const parts = [
-        closed,
-        start.element,
-        papers.element,
-        bans.element,
-        start.copy,
-        offers.element,
-        advanced,
-        computer,
-      ];
-      setHidden(heading, entry === null);
-      setHidden(pick, entry !== null || view.script.seats.length === 0);
-      for (const part of parts) setHidden(part, entry === null);
-      if (entry === null) return;
-      const { seat } = entry;
-      write(heading, formatMessage(own.heading, { player: seatText(ctx.words.players, view, seat) }));
-
-      const isClosed = entry.type === 'none';
-      setHidden(closed, !isClosed);
-      if (isClosed) {
-        const count = view.holdings.get(seat)?.units ?? 0;
-        const holds =
-          count === 0
-            ? own.closed.nothing
-            : formatMessage(own.closed.holds, {
-                objects: formatMessage(pluralForm(count, ctx.words.players.objects, bcp47Tag()), { count }),
-              });
-        write(closedBody, joinSentences(ctx.words.shell, [own.closed.text, holds, own.closed.kept]));
-        const control = controlName(ctx, reopenedControl(view.script, seat, reopenAs));
-        write(open, formatMessage(own.closed.open, { control }));
-      }
-      start.show(view, entry);
-      papers.show(view, entry);
-      bans.show(view, entry);
-      offers.show(view.script, { seat: entry });
-
-      const dies = entry.neverDies === true;
-      const hides = hiddenInMenu(view.script, seat);
-      neverDies.toggle.update(dies, true);
-      // Nobody picks a scenario's players in a lobby, so there is no list to hide one from.
-      const scenario = view.kind === 'scenario';
-      hidden.toggle.update(hides, !scenario);
-      write(
-        hidden.note,
-        scenario
-          ? own.advanced.hiddenScenario
-          : view.script.lobby === undefined
-            ? own.advanced.hiddenNoLobby
-            : own.advanced.hiddenNote,
-      );
-      const on = dies || hides;
-      if (openedFor?.seat !== seat) advanced.open = on;
-      else if (on) advanced.open = true;
-      openedFor = entry;
-
-      const offered = COMPUTER_CONTROLS.has(seatControl(view.script, entry));
-      const plan = planOf(view.script, seat);
-      const counts = { conditions: plan?.conditions.length ?? 0, tasks: plan?.tasks.length ?? 0 };
-      const empty = plan === undefined ? 0 : emptyPlanFields(plan).length;
-      write(computerNote, offered ? planWords.computerNote : planWords.notOffered);
-      write(
-        planLine,
-        empty > 0
-          ? formatMessage(pluralForm(empty, planWords.planUnfilled, bcp47Tag()), { count: empty })
-          : formatMessage(offered ? planWords.planHeld : planWords.keptPlan, counts),
-      );
-      planLine.dataset.empty = String(empty > 0);
-      setHidden(planLine, plan === undefined);
-      setHidden(planOpen, !offered);
+    show,
+    openTab(next) {
+      tab = next;
+    },
+    reveal,
+    focusIn() {
+      const first = [
+        ...panes[tab].querySelectorAll<HTMLElement>('input:not([disabled]), button:not([disabled])'),
+      ].find((control) => control.closest('[hidden]') === null);
+      (first ?? tabs.element.querySelector<HTMLElement>('[aria-selected="true"]') ?? root).focus();
     },
   };
 }

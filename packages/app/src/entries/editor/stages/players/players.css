@@ -1,4 +1,5 @@
-/* The Gracze stage: the side panel's line of the ending, its tabs and their bodies. */
+/* The Gracze stage: the list of players beside what it selects, each column scrolling alone. Widths are
+   editor design values in design px of the HUD plane. */
 .on-hud :is(.editor-players, .editor-players *)[hidden] {
   display: none;
 }
@@ -8,21 +9,13 @@
   flex-direction: column;
   min-height: 0;
 }
-.on-hud .editor-players__ending {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin: 0;
-  padding: 8px 18px 4px;
-  font-size: 13.5px;
-}
-.on-hud .editor-players__ending b {
-  color: var(--text-hi);
-}
-.on-hud .editor-players > .editor-tabs {
-  padding: 4px 18px 0;
+.on-hud .editor-players__columns {
+  display: grid;
+  grid-template-columns:
+    minmax(var(--editor-players-list-min), 300px)
+    minmax(var(--editor-players-detail-min), 1fr);
+  flex: 1;
+  min-height: 0;
 }
 /* A link in the stage's words: to Reguły, to a rule. */
 .on-hud .editor-players__link {
@@ -40,7 +33,9 @@
 /* „Ilu graczy?” */
 .on-hud .editor-players__question {
   display: grid;
+  align-content: start;
   gap: 10px;
+  max-width: 460px;
 }
 .on-hud .editor-players__ask {
   margin: 4px 0 0;
@@ -58,41 +53,87 @@
   font: 700 20px var(--font-caps);
 }
 
-/* The roster: a row per player, a dashed row per free number. */
+/* The list: its title with „Dodaj gracza”, then „Cała mapa”, a row per player, a dashed row per free
+   number. */
+.on-hud .editor-players__roster {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+}
+.on-hud .editor-players__rosterhead {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 8px 14px;
+}
+.on-hud .editor-players__add {
+  gap: 4px;
+  min-height: 30px;
+  padding: 2px 10px 2px 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.on-hud .editor-players__add .on-glyph {
+  width: 14px;
+  height: 14px;
+}
 .on-hud .editor-players__list {
   display: grid;
-  gap: 6px;
+  align-content: start;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 8px 12px;
+  overflow-y: auto;
   list-style: none;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
 }
 .on-hud .editor-seat {
   display: grid;
-  gap: 6px;
-  padding: 7px 8px;
-  border: 1px solid var(--wood-lo);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 10px;
+  min-height: 46px;
+  padding: 4px 8px 4px 6px;
+  border: 1px solid transparent;
   border-radius: 4px;
-  background: #0002;
+  cursor: pointer;
 }
-.on-hud .editor-seat[aria-current="true"] {
+.on-hud .editor-seat:hover {
+  background: #fff1;
+}
+.on-hud .editor-seat[aria-selected="true"] {
+  border-color: var(--bronze-lo);
+  background: #0004;
+  box-shadow: inset 3px 0 0 #ffe9a8;
+}
+.on-hud .editor-seat[data-armed="true"] {
   border-color: #ffe9a8;
-  box-shadow: inset 4px 0 0 #ffe9a8;
 }
-.on-hud .editor-seat[data-closed="true"] {
-  border-style: dashed;
+.on-hud .editor-seat:focus-visible {
+  outline: 2px solid #ffe9a8;
+  outline-offset: -2px;
+}
+.on-hud .editor-seat--map {
+  margin-bottom: 6px;
 }
 .on-hud .editor-seat--gap {
-  padding: 6px 10px;
-  border-style: dashed;
-  background: none;
+  display: block;
+  min-height: 0;
+  padding: 2px 8px 2px 14px;
+  border: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
+  cursor: default;
 }
-.on-hud .editor-seat__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+.on-hud .editor-seat--gap:hover {
+  background: none;
 }
 /* The number on the lobby colour; a closed player's is crossed by a dark slash in a dashed outline. */
 .on-hud .editor-seat__number,
@@ -106,13 +147,23 @@
   color: var(--editor-seat-ink, #14110c);
   font: 700 14px / 1 var(--font-body);
 }
-.on-hud .editor-seat__number {
-  width: var(--editor-min-target);
-  height: var(--editor-min-target);
+.on-hud .editor-seat__number,
+.on-hud .editor-seat__icon {
+  width: 28px;
+  height: 28px;
+}
+.on-hud .editor-seat__icon {
+  display: grid;
+  place-items: center;
+  color: var(--bronze-hi);
+}
+.on-hud .editor-seat__icon .on-glyph {
+  width: 20px;
+  height: 20px;
 }
 .on-hud .editor-seat[data-closed="true"] .editor-seat__number {
   outline: 2px dashed var(--muted);
-  outline-offset: 2px;
+  outline-offset: 1px;
   background:
     linear-gradient(135deg, transparent 44%, #14110c 44%, #14110c 56%, transparent 56%),
     var(--editor-seat-fill, #999);
@@ -122,8 +173,112 @@
   height: 22px;
   font-size: 12px;
 }
+.on-hud .editor-seat__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.on-hud :is(.editor-seat__name, .editor-seat__facts) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .on-hud .editor-seat__name {
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-seat[data-closed="true"] .editor-seat__name {
+  color: var(--muted);
+}
+.on-hud .editor-seat__facts {
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .editor-seat__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.on-hud .editor-seat__state[data-warning="true"] {
+  color: var(--warning);
+}
+.on-hud .editor-seat__state .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+
+/* The right column: what the list selects, its head standing over a body that scrolls alone. */
+.on-hud .editor-players__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.on-hud .editor-players__detail {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.on-hud .editor-players__detailhead {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 12px 0 18px;
+}
+.on-hud .editor-players__detailhead .editor-players__badge {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+.on-hud .editor-players__heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-hi);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.on-hud .editor-players__detail > .editor-tabs {
+  padding: 6px 18px 0;
+}
+.on-hud .editor-players__detailbody > .editor-players__pane > :first-child,
+.on-hud .editor-players__detailbody > :first-child:not(.editor-players__pane) {
+  margin-top: 0;
+}
+/* A line of the form: the fact's name beside its control, what is said about it under the control. */
+.on-hud .editor-players__field {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  gap: 0 10px;
+  margin-bottom: 8px;
+}
+.on-hud .editor-players__fieldname {
+  display: flex;
+  align-items: center;
+  min-height: var(--editor-min-target);
+  color: var(--text);
+}
+.on-hud .editor-players__fieldvalue {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.on-hud .editor-players__fieldvalue .editor-note {
+  margin: 0;
+}
+.on-hud .editor-players__teamholder {
+  display: grid;
+  min-width: 0;
+}
+.on-hud .editor-players__name {
   min-width: 0;
   min-height: var(--editor-min-target);
   padding: 5px 8px;
@@ -134,50 +289,37 @@
   color: var(--text-hi);
   font: inherit;
 }
-.on-hud .editor-seat__start {
+/* A small button beside the thing it acts on: an icon with its name in a tip. */
+.on-hud .editor-players__tools {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 4px;
-  min-height: var(--editor-min-target);
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  gap: 6px;
+  min-width: 0;
 }
-.on-hud .editor-seat__start:hover {
-  color: #ffe9a8;
-}
-.on-hud .editor-seat__nostart {
+.on-hud .editor-players__tool {
+  display: grid;
   flex-shrink: 0;
-  color: var(--muted);
-  font-size: 13px;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#2a3a33, #1d2a25);
+  color: var(--text-hi);
 }
-.on-hud .editor-seat__place {
-  flex-shrink: 0;
-  min-height: var(--editor-min-target);
-  padding: 0 10px;
-  font-size: 13px;
-  white-space: nowrap;
+.on-hud .editor-players__tool:hover {
+  border-color: var(--bronze);
 }
-.on-hud :is(.editor-seat__place, .editor-players__position .on-button)[aria-pressed="true"] {
+.on-hud .editor-players__tool .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+.on-hud .editor-players__position .on-button[aria-pressed="true"] {
   box-shadow: inset 0 2px 5px #0009;
   filter: brightness(1.15);
 }
-/* Tribe, control and team side by side: a button too narrow for its words cuts them, while the list
-   shows them whole. The colour beside the name shows as a swatch. */
-.on-hud .editor-seat__selects {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.on-hud .editor-seat__colour {
-  flex-shrink: 0;
-}
+/* A dropdown in a field: a button too narrow for its words cuts them, while the list shows them whole. */
 .on-hud .editor-players__select :is(.on-res-select-btn-image, .on-res-select-image) {
   display: inline-block;
   flex-shrink: 0;
@@ -204,78 +346,59 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A row's selects keep a little more of their words. */
-.on-hud :is(.editor-seat__selects, .editor-seat__head) .on-res-field {
-  padding: 0 6px;
-}
-.on-hud :is(.editor-seat__selects, .editor-seat__head) .on-res-select-btn {
-  gap: 4px;
-  font-size: 12.5px;
-}
 .on-hud .editor-players__select .on-res-select-btn:disabled {
   color: var(--muted);
-}
-.on-hud .editor-seat__closed {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.35;
-}
-.on-hud .editor-seat__closed .on-glyph {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  margin-top: 1px;
-}
-.on-hud .editor-players__foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0 6px;
-}
-.on-hud .editor-players__foot .editor-note {
-  margin: 0;
 }
 /* An option's detail (what the lobby shows, a record's key) reads quieter than its name. */
 .on-hud .editor-players .on-res-select-option-detail {
   color: var(--muted);
   font-weight: normal;
 }
-/* What the last edit at a control did, or who plays the selected player. */
-.on-hud .editor-players__notice,
-.on-hud .editor-seat__says {
-  margin: 4px 0 0;
-}
+/* What the last edit at a control did. */
 .on-hud .editor-players__notice {
+  margin: 4px 0 0;
   color: var(--text);
 }
-.on-hud .editor-players__countline + .editor-note {
-  margin-top: 6px;
+/* What waits to be put right on the whole map. */
+.on-hud .editor-players__status {
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  border: 1px dashed var(--warning);
+  border-radius: 3px;
+  color: var(--text-hi);
+  line-height: 1.35;
 }
-
-/* The selected player's start detail. */
-.on-hud .editor-players__detail {
-  margin-top: 16px;
+.on-hud .editor-players__status .editor-players__link {
+  min-height: 0;
 }
+/* A closed player's line with „Otwórz”, over the tabs. */
 .on-hud .editor-players__closed {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  margin: 8px 0;
-  padding: 10px 14px;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 8px 18px 0;
+  padding: 6px 8px 6px 12px;
   border: 1px solid #8d7549;
   border-radius: 3px;
   background: linear-gradient(var(--parchment-hi), var(--parchment));
   color: var(--ink);
+  font-size: 13px;
   line-height: 1.35;
 }
 .on-hud .editor-players__closed p {
   margin: 0;
 }
+.on-hud .editor-players__closed .on-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* A part of the column under its own title. */
 .on-hud .editor-players__block {
-  margin-top: 14px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 30%, transparent);
 }
 .on-hud .editor-players__label {
   margin: 0 0 6px;
@@ -283,6 +406,33 @@
   font: 700 12px var(--font-caps);
   letter-spacing: 0.1em;
 }
+.on-hud .editor-players__rosterhead .editor-players__label {
+  margin: 0;
+}
+/* A list's title with „Dodaj …” beside it; what the add refused takes a line of its own under them. */
+.on-hud .editor-players__listhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 14px 0 6px;
+}
+.on-hud .editor-players__block > .editor-players__listhead:first-child {
+  margin-top: 0;
+}
+.on-hud .editor-players__listhead > :is(.editor-players__label, .on-section) {
+  flex: 1;
+  margin: 0;
+}
+.on-hud .editor-players__listhead .editor-players__adding {
+  display: contents;
+}
+.on-hud .editor-players__listhead .editor-fieldnote {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .on-hud .editor-players__count {
   color: var(--muted);
   letter-spacing: 0;
@@ -377,6 +527,15 @@
 .on-hud .editor-players__adder {
   margin: 6px 0;
 }
+.on-hud .editor-players__listhead .editor-players__adder {
+  flex: 0 1 auto;
+  max-width: 60%;
+  margin: 0;
+}
+.on-hud .editor-players__listhead .editor-players__adder .on-res-select-btn {
+  min-height: 30px;
+  font-size: 13px;
+}
 .on-hud .editor-players__bans {
   display: flex;
   flex-wrap: wrap;
@@ -412,14 +571,8 @@
 .on-hud .editor-players__lifting .editor-players__link {
   min-height: 0;
 }
-.on-hud .editor-players__advanced {
-  margin-top: 12px;
-}
-.on-hud .editor-players__advanced summary {
-  min-height: var(--editor-min-target);
-  padding: 6px 0;
-  color: var(--bronze-hi);
-  cursor: pointer;
+.on-hud .editor-players__locks {
+  margin-top: 14px;
 }
 /* A switch beside its name and the line that says what it does. */
 .on-hud .editor-players__flag {
@@ -431,6 +584,13 @@
 }
 .on-hud .editor-players__flag .editor-note {
   display: block;
+  margin: 0;
+}
+.on-hud .editor-players__flag .editor-note:empty {
+  display: none;
+}
+.on-hud .editor-players__flag:has(.on-switch[aria-disabled="true"]) > .editor-players__flagwords {
+  opacity: 0.55;
 }
 .on-hud .editor-players__flag .on-switch {
   flex-shrink: 0;
@@ -440,7 +600,7 @@
   color: var(--text-hi);
 }
 
-/* „Drużyny i stosunki” */
+/* „Drużyny” and „Stosunki” */
 .on-hud .editor-players__teamlist {
   display: grid;
   gap: 4px;
@@ -589,10 +749,13 @@
   font-size: 13px;
 }
 
-/* „Ustawienia pokoju” */
+/* A fact of the whole map on one line: its name, and its value or control at the end. */
 .on-hud .editor-players__room {
   display: grid;
   gap: 8px;
+}
+.on-hud .editor-players__room .editor-note {
+  margin: 0;
 }
 .on-hud .editor-players__setting {
   display: grid;
@@ -600,15 +763,36 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-players__setting--words {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.on-hud .editor-players__setting + .editor-players__setting {
+  margin-top: 6px;
 }
 .on-hud .editor-players__setting .editor-players__label {
   margin: 0;
 }
+.on-hud .editor-players__setting > .on-button {
+  justify-self: end;
+}
+.on-hud .editor-players__settingvalue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 10px;
+  text-align: right;
+}
+.on-hud .editor-players__settingvalue b {
+  color: var(--text-hi);
+}
+.on-hud .editor-players__settingvalue .editor-players__link {
+  min-height: 0;
+}
 
 /* The start of the selected player: where it stands, then its kit and what it holds. */
-.on-hud .editor-players__start {
-  margin-top: 8px;
-}
 .on-hud .editor-players__position {
   display: flex;
   flex-wrap: wrap;
@@ -618,7 +802,11 @@
   margin-bottom: 10px;
   font-variant-numeric: tabular-nums;
 }
-/* The kit's strip spans the panel, each option a full pointer target. */
+.on-hud .editor-players__position .on-button {
+  min-height: var(--editor-min-target);
+  padding: 2px 12px;
+}
+/* The kit's strip spans the column, each option a full pointer target. */
 .on-hud .editor-players__start .on-segmented {
   width: 100%;
 }
@@ -626,10 +814,6 @@
   min-height: var(--editor-min-target);
   font-size: 13px;
 }
-.on-hud .editor-players__start .editor-players__label {
+.on-hud .editor-players__start > .editor-players__label {
   margin-top: 14px;
-}
-.on-hud .editor-players__copy {
-  width: 100%;
-  min-height: var(--editor-min-target);
 }

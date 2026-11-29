@@ -2,7 +2,7 @@
 
 import { mapLobbySlots } from '@open-northland/data';
 import { lowerScript } from '@open-northland/data/map-format';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { seatRow } from '../../../../../../editor/test/fixtures/players.js';
 import { siegeScript } from '../../../../../../editor/test/fixtures/siege.js';
 import { authoredVacantMode, vacantOffers } from '../../../../../src/entries/main-menu/lobby/roster-state.js';
@@ -10,23 +10,32 @@ import {
   CART_HOUSE,
   click,
   control,
+  DETAIL_TAB,
   drawn,
   HQ,
   lastToastActions,
+  openDetailTab,
   openPlayersStage,
   PRESS,
   pick,
   ROWS,
+  selectSeat,
+  selectWholeMap,
   shown,
   usePlayersStageDom,
 } from '../../../../support/players-stage.js';
 
 usePlayersStageDom();
 
-/** The rows of the roster's list that stand for a seat, a free number's dashed row left out. */
+/** The rows of the list that stand for a seat, „Cała mapa” and a free number's dashed row left out. */
 const seatRows = () => [
-  ...document.querySelectorAll<HTMLElement>('.editor-players__list .editor-seat:not(.editor-seat--gap)'),
+  ...document.querySelectorAll<HTMLElement>('.editor-players__list .editor-seat[data-seat]'),
 ];
+/** What the list says under the name of player `seat`: its tribe, who plays it and its team. */
+const facts = (seat: number) =>
+  document.querySelector(`.editor-seat[data-seat="${seat}"] .editor-seat__facts`)?.textContent;
+/** What waits to be put right on the whole map, as „Cała mapa” says it. */
+const status = () => document.querySelector<HTMLElement>('.editor-players__status');
 
 describe('the Players stage', () => {
   it('lists one row per seat of the map in number order, a free number between them a dashed row', async () => {
@@ -36,6 +45,56 @@ describe('the Players stage', () => {
       model.main.script.seats.map((entry) => String(entry.seat)),
     );
     expect(document.querySelectorAll('.editor-players__list .editor-seat--gap')).toHaveLength(1);
+  });
+
+  it("selecting a player shows its detail beside the list and scrolls neither, each player's tab keeping its place", async () => {
+    const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'green')];
+    await openPlayersStage({ seats }, 'skirmish');
+    const scrolledIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const list = document.querySelector('.editor-players__list') as HTMLElement;
+    const body = () =>
+      document.querySelector(
+        '.editor-players__detail:not([hidden]) .editor-players__detailbody',
+      ) as HTMLElement;
+    const heading = () =>
+      document.querySelector('.editor-players__detail:not([hidden]) .editor-players__heading')?.textContent;
+    // With no player selected the right column holds what belongs to all of them.
+    expect([heading(), control('roster.map')?.getAttribute('aria-selected')]).toEqual(['Cała mapa', 'true']);
+    list.scrollTop = 40;
+    selectSeat(1);
+    expect([heading(), (control('seat.1.name') as HTMLInputElement).placeholder]).toEqual([
+      'Gracz 1 (czerwony)',
+      'czerwony (bez nazwy)',
+    ]);
+    expect(control('seat.1.number')?.getAttribute('aria-selected')).toBe('true');
+    body().scrollTop = 120;
+    body().dispatchEvent(new Event('scroll'));
+    selectSeat(2);
+    expect([heading(), body().scrollTop]).toEqual(['Gracz 2 (zielony)', 0]);
+    selectSeat(1);
+    expect([heading(), body().scrollTop, list.scrollTop]).toEqual(['Gracz 1 (czerwony)', 120, 40]);
+    expect(scrolledIntoView).not.toHaveBeenCalled();
+  });
+
+  it('the list is one tab stop: Enter moves into what is selected, and Esc comes back to its row', async () => {
+    await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+    const press = (key: string) =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    const stops = () =>
+      [...document.querySelectorAll<HTMLElement>('.editor-players__list [role="option"]')].filter(
+        (row) => row.tabIndex === 0,
+      );
+    expect(stops()).toEqual([control('roster.map')]);
+    selectSeat(1);
+    expect(stops()).toEqual([control('seat.1.number')]);
+    control('seat.1.number')?.focus();
+    press('Enter');
+    expect(document.activeElement).toBe(control('seat.1.name'));
+    // Esc the detail did not need goes back to the list, and never on to the editor's menu.
+    expect(press('Escape')).toBe(false);
+    expect(document.activeElement).toBe(control('seat.1.number'));
   });
 
   it('„Dodaj gracza” adds a seat as one undo step and arms „Postaw start” for it', async () => {
@@ -52,7 +111,8 @@ describe('the Players stage', () => {
       { key: 'players.steps.addPlayer', params: { seat: 2 } },
     ]);
     expect(armed.current?.purpose).toContain('gracz 2');
-    expect(control('seat.2.place')?.getAttribute('aria-pressed')).toBe('true');
+    expect(control('start.place')?.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.editor-seat[data-seat="2"]')?.getAttribute('data-armed')).toBe('true');
     history.undo();
     await drawn();
     expect(model.main.script.seats.map((entry) => entry.seat)).toEqual([0, 1]);
@@ -75,13 +135,15 @@ describe('the Players stage', () => {
     ] as const;
     for (const [kind, label, lobby] of cases) {
       const { model } = await openPlayersStage(twoSeats, kind);
+      selectSeat(1);
       pick('seat.1.control', label);
       await drawn();
-      // „AI mapy” opens the seat's plan; the list shows the control once the author goes back to it.
-      if (label === 'AI mapy') {
-        expect(document.querySelector('.editor-plan:not([hidden])')).not.toBeNull();
-        document.querySelector<HTMLButtonElement>('[data-focus="plan.back"]')?.click();
-      }
+      // „AI mapy” is the computer with a plan: its detail opens on the plan.
+      const tab = document.querySelector('.editor-players__detail .on-tab[aria-selected="true"]');
+      expect({ label, tab: tab?.textContent }).toEqual({
+        label,
+        tab: label === 'AI mapy' ? 'Komputer' : 'Gracz',
+      });
       const slot = mapLobbySlots(lowerScript(model.main.script, ROWS).script).find((row) => row.player === 1);
       if (slot === undefined) throw new Error('seat 1 left the lobby slots');
       expect({ label, shows: shown('seat.1.control') }).toEqual({ label, shows: label });
@@ -95,17 +157,19 @@ describe('the Players stage', () => {
     }
   });
 
-  it('a new team with a player reads back as one team in both rows', async () => {
+  it('a new team with a player reads back as one team in both rows of the list', async () => {
     const { model } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'yellow')] },
       'skirmish',
     );
+    selectSeat(0);
     pick('seat.0.team', 'nowa drużyna z: gracz 2');
     await drawn();
-    expect([shown('seat.0.team'), shown('seat.1.team'), shown('seat.2.team')]).toEqual([
+    expect([shown('seat.0.team'), facts(0), facts(1), facts(2)]).toEqual([
       'Drużyna 1',
-      'bez drużyny',
-      'Drużyna 1',
+      'Wiking · Komputer · Drużyna 1',
+      'Wiking · Komputer',
+      'Wiking · Komputer · Drużyna 1',
     ]);
     expect(model.main.script.relations.filter((row) => row.stance === 'friend')).toEqual([
       { from: 0, to: 2, stance: 'friend' },
@@ -113,21 +177,18 @@ describe('the Players stage', () => {
     ]);
   });
 
-  it('an undo opens the tab it changed and hands the keyboard to the control', async () => {
+  it('an undo selects what it changed and hands the keyboard to the control', async () => {
     const { history, stage } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
       'skirmish',
     );
-    click(document.querySelectorAll('.editor-players .on-tab')[2] as Element);
     pick('room.oreYield', '×5');
     await drawn();
-    click(document.querySelectorAll('.editor-players .on-tab')[0] as Element);
+    selectSeat(0);
     const step = history.undo();
     if (step === null) throw new Error('nothing to undo');
     stage.travelled(step.name);
-    expect(document.querySelector('.editor-players .on-tab[aria-selected="true"]')?.textContent).toBe(
-      'Ustawienia pokoju',
-    );
+    expect(control('roster.map')?.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(control('room.oreYield'));
   });
 
@@ -137,25 +198,25 @@ describe('the Players stage', () => {
       { seats: [...seats.slice(1), seatRow(0, 'blue', { tribe: 'dragonkin' })] },
       'scenario',
     );
+    selectSeat(0);
     expect(shown('seat.0.tribe')).toBe('dragonkin (nie ma w grze)');
     expect((control('seat.0.tribe') as HTMLButtonElement).disabled).toBe(false);
     expect((control('roster.add') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('each control says who plays the player and what the lobby shows, the selected row in a sentence', async () => {
+  it('each control says who plays the player and what the lobby shows, the chosen one under the select', async () => {
     await openPlayersStage({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] }, 'scenario');
+    selectSeat(1);
     const option = [
       ...document.querySelectorAll('[data-key="seat.1.control"] ~ [role="listbox"] [role="option"]'),
     ]
       .map((node) => node.textContent)
       .find((text) => text?.startsWith('Komputer'));
     expect(option).toContain('w lobby „AI mapy”');
-    click(control('seat.1.number') as Element);
-    await drawn();
-    const says = document.querySelector<HTMLElement>('[data-seat="1"] .editor-seat__says');
+    const says = document.querySelector<HTMLElement>('.editor-players__says');
     expect({ hidden: says?.hidden, text: says?.textContent }).toEqual({
       hidden: false,
-      text: 'Nikt nie może zająć tego gracza. Gra nim komputer gry, a lobby pokazuje go jako „AI mapy”.',
+      text: 'Nikt go nie zajmie. W lobby: „AI mapy”.',
     });
   });
 
@@ -179,7 +240,8 @@ describe('the Players stage', () => {
       { seats, units, folders: [{ id: 'f1', rules: [rule] }] },
       'scenario',
     );
-    expect(control('roster.unfilled')?.closest('p')?.hidden).toBe(true);
+    expect(control('roster.unfilled')?.hidden).toBe(true);
+    selectSeat(1);
     click(control('seat.1.remove') as Element);
     const asked = document.querySelector('.editor-dialog');
     // The fixture's terrain holds a wall of player 1.
@@ -193,18 +255,19 @@ describe('the Players stage', () => {
     await drawn();
     expect(model.main.script.seats.map((entry) => entry.seat)).toEqual([0, 2]);
     expect(model.main.script.units).toEqual([]);
-    expect(document.querySelector('.editor-seat--gap')?.textContent).toBe(
-      'Numer 1 jest wolny. Numery się nie zmieniają.',
-    );
+    expect(document.querySelector('.editor-seat--gap')?.textContent).toBe('1: wolny numer');
     expect(toasts.at(-1)).toEqual({
       text: 'Usunięto: gracz 1 (czerwony). Numery pozostałych graczy się nie zmieniają.',
       action: 'Cofnij · Pokaż reguły do uzupełnienia (1)',
     });
     // The keyboard goes to the next player, never to the page.
     expect(document.activeElement).toBe(control('seat.2.number'));
-    // The emptied rule stays one click away: in the toast and in a standing line under the list.
-    expect(control('roster.unfilled')?.closest('p')?.textContent).toBe(
-      '1 reguła ma puste pole: gra nie wczyta mapy, dopóki go nie uzupełnisz. Pokaż reguły do uzupełnienia (1)',
+    // The emptied rule stays one click away: in the toast and in a standing line of „Cała mapa”, which
+    // the list marks.
+    expect(control('roster.map')?.querySelector<HTMLElement>('.editor-seat__state')?.hidden).toBe(false);
+    selectWholeMap();
+    expect(status()?.textContent).toContain(
+      '1 reguła ma puste pole: gra nie wczyta mapy. Pokaż reguły do uzupełnienia (1)',
     );
     lastToastActions()[1]?.run();
     click(control('roster.unfilled') as Element);
@@ -241,7 +304,7 @@ describe('the Players stage', () => {
     const block = document.querySelector('.editor-players__offers')?.closest('section');
     expect(block?.textContent).toContain('kupiec oddaje');
     expect(block?.textContent).toContain(
-      'Gra handluje tylko w budynkach graczy, którymi steruje komputer. Przy sterowaniu „Człowiek” te oferty nie działają.',
+      'Gra handluje tylko u graczy komputera: przy sterowaniu „Człowiek” oferty nie działają.',
     );
     expect(block?.textContent).toContain('Na mapie najwyżej 60 ofert, teraz 1.');
     click(control('offers.g1.0.remove') as Element);
@@ -326,6 +389,7 @@ describe('the Players stage', () => {
 
   it('deleting a raider of the siege says the mechanic loses its target', async () => {
     const { model } = await openPlayersStage({ ...siegeScript() }, 'scenario');
+    selectSeat(4);
     click(control('seat.4.remove') as Element);
     const asked = document.querySelector('.editor-dialog');
     expect(asked?.textContent).toContain(
@@ -340,10 +404,12 @@ describe('the Players stage', () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, house: HQ, level: 0 }];
     const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')];
     const { model, history } = await openPlayersStage({ seats, units }, 'scenario');
+    selectSeat(0);
     const name = control('seat.0.name') as HTMLInputElement;
     name.value = 'Osada';
     name.dispatchEvent(new Event('change'));
     await drawn();
+    selectSeat(1);
     click(control('seat.1.remove') as Element);
     expect(document.querySelector('.editor-dialog')).not.toBeNull();
     history.undo();
@@ -358,6 +424,7 @@ describe('the Players stage', () => {
       { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
       'scenario',
     );
+    selectSeat(0);
     click(control('seat.0.remove') as Element);
     expect(document.querySelector('.editor-dialog')?.textContent).toContain(
       'Na mapie nie zostanie żaden gracz, którym może zagrać człowiek: gra nie wczyta mapy, dopóki takiego nie dodasz.',
@@ -367,6 +434,7 @@ describe('the Players stage', () => {
 
   it('a player that holds nothing goes at once, and the last one leaves the question', async () => {
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')] }, 'skirmish');
+    selectSeat(0);
     click(control('seat.0.remove') as Element);
     await drawn();
     expect(document.querySelector('.editor-dialog')).toBeNull();
@@ -379,10 +447,11 @@ describe('the Players stage', () => {
       { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
       'scenario',
     );
+    selectSeat(1);
     pick('seat.1.control', 'Człowiek');
     await drawn();
-    expect([shown('seat.0.control'), toasts.at(-1)]).toEqual([
-      'Komputer',
+    expect([facts(0), toasts.at(-1)]).toEqual([
+      'Wiking · Komputer',
       {
         text: 'Gracz 0 (niebieski) ma teraz sterowanie „Komputer”: scenariusz ma jednego człowieka.',
         action: 'Cofnij',
@@ -390,9 +459,8 @@ describe('the Players stage', () => {
     ]);
     pick('seat.1.control', 'Zamknięte');
     await drawn();
-    expect(document.querySelector('.editor-players__countline')?.textContent).toContain(
-      'Żaden gracz nie ma sterowania „Człowiek”',
-    );
+    selectWholeMap();
+    expect(status()?.textContent).toContain('Żaden gracz nie ma sterowania „Człowiek”');
   });
 
   it('a pair made friendly both ways keeps its attitudes and locks and says the team it formed', async () => {
@@ -400,7 +468,6 @@ describe('the Players stage', () => {
       seatRow(seat, ['blue', 'red', 'yellow', 'green'][seat] ?? 'grey'),
     );
     const { model } = await openPlayersStage({ seats }, 'scenario');
-    click(document.querySelectorAll('.editor-players .on-tab')[1] as Element);
     click(control('grid.2.3') as Element);
     click(control('pair.2.3.friend') as Element);
     await drawn();
@@ -415,6 +482,7 @@ describe('the Players stage', () => {
 
   it('an undo and a redo of a name show in its field the keyboard stays in', async () => {
     const { history, stage } = await openPlayersStage({ seats: [seatRow(0, 'blue')] }, 'skirmish');
+    selectSeat(0);
     const name = () => control('seat.0.name') as HTMLInputElement;
     name().focus();
     name().value = 'Osada';
@@ -438,11 +506,13 @@ describe('the Players stage', () => {
       { seats: [seatRow(0, 'blue')], start: { papers: [], permissions, weather: [] } },
       'skirmish',
     );
+    selectSeat(0);
     const name = control('seat.0.name') as HTMLInputElement;
     name.value = '   ';
     name.dispatchEvent(new Event('change'));
     await drawn();
-    expect([name.value, document.querySelector('[data-seat="0"] .editor-fieldnote')?.textContent]).toEqual([
+    const identity = document.querySelector('.editor-players__identity');
+    expect([name.value, identity?.querySelector('.editor-fieldnote')?.textContent]).toEqual([
       '',
       'Same spacje nie są nazwą. Wyczyść pole, żeby gracz nosił nazwę koloru.',
     ]);
@@ -452,7 +522,7 @@ describe('the Players stage', () => {
     expect(name.value).toBe('Osada');
     pick('seat.0.tribe', 'Frank');
     await drawn();
-    expect(document.querySelector('[data-seat="0"] .editor-players__notice')?.textContent).toBe(
+    expect(identity?.querySelector('.editor-players__notice')?.textContent).toBe(
       '1 zakaz mapy przeszedł na plemię Frank.',
     );
   });
@@ -462,7 +532,8 @@ describe('the Players stage', () => {
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
       'scenario',
     );
-    click(control('seat.0.place') as Element);
+    selectSeat(0);
+    click(control('start.place') as Element);
     expect(armed.current?.purpose).toBe('Postaw start: gracz 0 (niebieski). Kliknij miejsce na mapie.');
     expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe('stawia start: gracz 0 (niebieski)');
     expect(ghosts.at(-1)).toMatchObject({ label: 'Start: 0 niebieski · 50, 50', refused: false });
@@ -499,7 +570,9 @@ describe('the Players stage', () => {
 
   it('the keyboard goes back to the control that armed the map once it ends', async () => {
     const { armed } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'scenario');
-    const place = control('seat.0.place') as HTMLElement;
+    selectSeat(0);
+    openDetailTab(DETAIL_TAB.start);
+    const place = control('start.place') as HTMLElement;
     place.focus();
     click(place);
     // The banner's „Anuluj” held the keyboard and is gone with the armed map.
@@ -508,7 +581,7 @@ describe('the Players stage', () => {
     armed.current = null;
     ending?.cancelled();
     await drawn();
-    expect(document.activeElement).toBe(control('seat.0.place'));
+    expect(document.activeElement).toBe(control('start.place'));
   });
 
   it('the arrows step a count and walk the kits, never the map', async () => {
@@ -517,8 +590,8 @@ describe('the Players stage', () => {
       { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
     ];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
-    click(control('seat.0.number') as Element);
-    await drawn();
+    selectSeat(0);
+    openDetailTab(DETAIL_TAB.start);
     const key = (target: Element | null, name: string) =>
       target?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
     const count = control('start.people.woman.count') as HTMLInputElement;
@@ -538,7 +611,8 @@ describe('the Players stage', () => {
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [theirs] },
       'scenario',
     );
-    click(control('seat.0.place') as Element);
+    selectSeat(0);
+    click(control('start.place') as Element);
     expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
       'nie postawi tu startu: za blisko: Kobieta, gracz 1 (czerwony)',
     );
@@ -551,13 +625,14 @@ describe('the Players stage', () => {
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [wolf] },
       'scenario',
     );
-    click(control('seat.0.place') as Element);
+    selectSeat(0);
+    click(control('start.place') as Element);
     expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
       'nie postawi tu startu: za blisko: Wilk, gracz 1 (czerwony)',
     );
   });
 
-  it('a player has a start when it has a headquarters: the chain and the count line go by it', async () => {
+  it('a player has a start when it has a headquarters: the chain and the line of what waits go by it', async () => {
     // Player 1 holds a person but no headquarters.
     const person = { id: 'u1', kind: 'person', hx: 150, hy: 150, seat: 1, tribe: 'viking', job: 'woman' };
     const { armed, toasts, words } = await openPlayersStage(
@@ -567,22 +642,31 @@ describe('the Players stage', () => {
       },
       'skirmish',
     );
-    const countLine = () => document.querySelector('.editor-players__countline')?.textContent ?? '';
-    expect(countLine()).toContain('Bez miejsca startu, czyli kwatery głównej: 2 graczy.');
-    expect(countLine()).toContain(words.players.count.unloadable);
-    click(control('seat.0.place') as Element);
+    const waiting = () => {
+      selectWholeMap();
+      return status()?.textContent ?? '';
+    };
+    expect(waiting()).toContain('Bez startu (kwatery głównej): 2 graczy.');
+    expect(waiting()).toContain(words.players.count.unloadable);
+    // The list marks a person's player that has nowhere to start.
+    expect(document.querySelector('.editor-seat[data-seat="1"] .editor-seat__state')?.textContent).toBe(
+      'bez startu',
+    );
+    selectSeat(0);
+    click(control('start.place') as Element);
     armed.current?.picked({ col: 50, row: 50 }, 0, PRESS);
     await drawn();
     expect(armed.current?.purpose).toContain('gracz 1 (czerwony)');
     // The armed player's row carries the gold edge.
-    expect(document.querySelector('.editor-seat[data-seat="1"]')?.getAttribute('aria-current')).toBe('true');
-    expect(countLine()).toContain('Bez miejsca startu, czyli kwatery głównej: 1 gracz.');
-    expect(countLine()).not.toContain(words.players.count.unloadable);
+    expect(document.querySelector('.editor-seat[data-seat="1"]')?.getAttribute('data-armed')).toBe('true');
+    expect(waiting()).toContain('Bez startu (kwatery głównej): 1 gracz.');
+    expect(waiting()).not.toContain(words.players.count.unloadable);
     armed.current?.picked({ col: 150, row: 100 }, 0, PRESS);
     await drawn();
     expect(armed.current).toBeNull();
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
-    expect(countLine()).toContain(words.players.count.started);
+    selectWholeMap();
+    expect(status()?.hidden).toBe(true);
   });
 
   it("a copy over another player's start asks first with its counts, and the toast counts kits and papers apart", async () => {
@@ -654,7 +738,7 @@ describe('the Players stage', () => {
     );
     click(control('seat.0.number') as Element);
     await drawn();
-    expect(shown('start.place')).toBe('Przestaw na mapie');
+    expect(shown('start.place')).toBe('Przestaw');
     click(control('start.place') as Element);
     armed.current?.picked({ col: 60, row: 42 }, 0, PRESS);
     await drawn();
@@ -674,10 +758,10 @@ describe('the Players stage', () => {
   it('people and stock step by count, a typed count past the top takes the top and says so, and a kit replaces them', async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
-    click(control('seat.0.number') as Element);
-    await drawn();
+    selectSeat(0);
+    openDetailTab(DETAIL_TAB.start);
     expect(document.querySelector('.editor-players__start .editor-note')?.textContent).toBe(
-      'Zestaw zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.',
+      'Zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.',
     );
     pick('start.people.add', 'Kobieta');
     await drawn();
@@ -731,16 +815,15 @@ describe('the Players stage', () => {
     click(control('seat.0.number') as Element);
     await drawn();
     expect(document.querySelector('.editor-players__start')?.textContent).toContain(
-      '2 jednostki gracza poza startem zostają na miejscu',
+      'Poza startem: 2 jednostki; start ich nie rusza.',
     );
     click(control('seat.1.number') as Element);
     await drawn();
     expect(shown('start.place')).toBe('Postaw start');
     // The player's units stay where they are, and the line says how many.
     expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Gracz ma już 1 jednostkę, ale bez kwatery głównej nie ma startu.',
+      'Ma 1 jednostkę, ale nie ma kwatery głównej, czyli startu.',
     );
-    expect(shown('seat.1.place')).toBe('Postaw start');
   });
 
   it("a person's player without a unit says the fix, and the game's refusal opens it on „Postaw start”", async () => {
@@ -751,14 +834,14 @@ describe('the Players stage', () => {
     stage.openSeat(0, 'start');
     await drawn();
     expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Ten gracz nie ma żadnej jednostki, więc gra nie wczyta mapy: postaw start albo jednostki tego gracza.',
+      'Gracz bez jednostek: gra nie wczyta mapy. Postaw start.',
     );
     expect(document.activeElement?.getAttribute('data-key')).toBe('start.place');
     // A computer's player without a unit loads: its line says only where it stands.
     stage.openSeat(1, 'start');
     await drawn();
     expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Jeszcze bez miejsca na mapie.',
+      'Bez miejsca na mapie.',
     );
   });
 });

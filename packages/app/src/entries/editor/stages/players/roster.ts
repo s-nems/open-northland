@@ -1,70 +1,62 @@
 import type { Seat } from '@open-northland/data/map-format';
-import {
-  addSeats,
-  freeSeats,
-  isBlankPlan,
-  playerStep,
-  type ReopenedType,
-  reopenSeat,
-  SEAT_LIMIT,
-  scriptEdit,
-  seatControl,
-  seatEligibility,
-  setControl,
-  setSeatName,
-  type WrittenControl,
-} from '@open-northland/editor/players';
+import { addSeats, freeSeats, playerStep, SEAT_LIMIT, scriptEdit } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { joinSentences } from '../../../../i18n/editor/index.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
-import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import type { PlayersContext } from './context.js';
-import { createSeatDetail } from './detail.js';
-import type { StartPlacing } from './placing.js';
-import { removeSeat } from './remove.js';
-import { controlName, createSeatRow, type RowControl, rowKey, type SeatRow } from './seat-row.js';
-import { type PlayersView, seatText } from './view.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
+import { countedLabel, type PlayersContext } from './context.js';
+import { createSeatRow, rowKey, type SeatRow } from './seat-row.js';
+import type { PlayersView } from './view.js';
 
 /** The numbers of players the first question offers. Editor design values. */
 const PLAYER_COUNTS = [2, 3, 4, 6, 8] as const;
 const ADD_KEY = 'roster.add';
-/** The key of „Porównanie startów”, where the keyboard returns from the comparison. */
-export const COMPARE_KEY = 'roster.compare';
-/** The key of the link to the rules with a field left empty. */
-const UNFILLED_KEY = 'roster.unfilled';
 const COUNT_KEY_PREFIX = 'roster.count.';
+/** The list's row of what belongs to every player, and its key. */
+export const WHOLE_MAP = 'map';
+const WHOLE_MAP_KEY = 'roster.map';
+/** The keys that move from the list into what is selected. */
+const ENTER_KEY = 'Enter';
+const INTO_KEY = 'ArrowRight';
 
-/** The tab „Gracze i starty”. */
-export interface RosterTab {
+/** What the list selects: a player, or what belongs to all of them. */
+export type Selection = Seat | typeof WHOLE_MAP;
+
+export interface RosterEvents {
+  /** The author selected a row. */
+  select(selection: Selection): void;
+  /** Enter or the right arrow on the list: the keyboard moves into what is selected. */
+  enter(): void;
+  /** A new player `seat` stands in the list. */
+  added(seat: Seat): void;
+}
+
+/** The list of players, the stage's left column. */
+export interface Roster {
   readonly element: HTMLElement;
-  show(view: PlayersView): void;
-  /** The selected player, whose start is ringed on the map; null for none. */
-  selected(): Seat | null;
-  /** Select `seat` and hand the keyboard to `control` of its row, or to `key` in its detail. */
-  reveal(seat: Seat, focus: { readonly row: RowControl } | { readonly key: string }): void;
-  /** Hand the keyboard to the tab's first control: a count of the question, or the first row. */
-  focusFirst(): void;
-  /** Select `seat`, whose start the map rings, the keyboard left where it is. */
-  select(seat: Seat): void;
+  /** „Ilu graczy?”, which the stage shows in place of its columns while the map has no player. */
+  readonly question: HTMLElement;
+  /** Draw the list; `armed` is the seat whose start the map waits for, `warned` whether what belongs to
+   *  every player holds something to put right. */
+  show(view: PlayersView, selected: Selection, armed: Seat | null, warned: boolean): void;
+  /** Hand the keyboard to the row of `selection`. */
+  focus(selection: Selection): void;
+  /** Hand the keyboard to the first count of the question. */
+  focusQuestion(): void;
 }
 
 /**
- * The tab „Gracze i starty”: the question „Ilu graczy?” while the map has no
- * player, else a row per player in number order with a dashed row for each free number between them,
- * „Dodaj gracza”, the count of players a person may take that cannot start, and the selected player's
- * start detail.
+ * The list of players: its title with how many there are and „Dodaj gracza”, then one list of options,
+ * „Cała mapa” first and a row per player in number order with a dashed row for each free number between
+ * them. The list is one tab stop: the arrows, Home and End walk and select its rows once the keyboard
+ * put the focus there, and Enter or the right arrow moves into what is selected. Selecting a row never
+ * scrolls anything but the list itself. While the map has no player the stage shows „Ilu graczy?”.
  */
-export function createRosterTab(
-  ctx: PlayersContext,
-  placing: StartPlacing,
-  scale: () => number,
-  selectionChanged: () => void,
-): RosterTab {
+export function createRoster(ctx: PlayersContext, events: RosterEvents): Roster {
   const own = ctx.words.players;
   const lobby = messages().mainMenu.lobby;
-  const root = element('div', 'editor-players__roster');
-  const question = element('div', 'editor-players__question');
+  const question = element('div', 'editor-stage__body editor-players__question');
   const questionTitle = element('h3', 'editor-players__ask');
   write(questionTitle, own.empty.question);
   const counts = element('div', 'editor-players__counts');
@@ -79,100 +71,61 @@ export function createRosterTab(
     tile.addEventListener('click', () => addPlayers(count));
     counts.append(tile);
   }
-  const questionNote = element('p', 'editor-note');
   const kindNote = element('p', 'editor-note');
-  question.append(questionTitle, counts, questionNote, kindNote);
+  question.append(questionTitle, counts, kindNote);
 
-  const list = element('ol', 'editor-players__list');
-  const foot = element('div', 'editor-players__foot');
-  const add = button('on-button editor-players__add', GLYPH.plus);
+  const root = element('div', 'editor-players__roster');
+  const head = element('header', 'editor-players__rosterhead');
+  const title = element('div', '');
+  const add = button('on-button on-button--primary editor-players__add', GLYPH.plus);
   add.setAttribute(KEY_ATTRIBUTE, ADD_KEY);
   add.append(own.add);
   add.addEventListener('click', () => addPlayers(1));
-  const full = element('span', 'editor-note');
-  write(full, own.addFull);
-  const compare = button('on-button');
-  compare.setAttribute(KEY_ATTRIBUTE, COMPARE_KEY);
-  write(compare, own.compare.open);
-  compare.addEventListener('click', () => ctx.openCompare());
-  foot.append(add, full, compare);
-  const countLine = element('p', 'editor-note editor-players__countline');
-  // While rules hold an empty field, a standing line leads to them.
-  const unfilled = element('p', 'editor-note');
-  const unfilledText = element('span', '');
-  const unfilledLink = button('editor-players__link');
-  unfilledLink.setAttribute(KEY_ATTRIBUTE, UNFILLED_KEY);
-  unfilledLink.addEventListener('click', () => ctx.openUnfilled());
-  unfilled.append(unfilledText, ' ', unfilledLink);
-  const roomNote = element('p', 'editor-note');
-  const detail = createSeatDetail(ctx, placing, scale, {
-    reopen(seat) {
-      reopen(seat);
-      // The note and its button go with the closed state: the keyboard moves to the control it set.
-      reveal(seat, { row: 'control' });
-    },
-  });
-  const roster = element('div', 'editor-players__body');
-  roster.append(list, foot, countLine, unfilled, roomNote, detail.element);
-  root.append(question, roster);
+  head.append(title, add);
+  const list = element('ol', 'editor-players__list');
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', own.list.label);
+  const whole = element('li', 'editor-seat editor-seat--map');
+  whole.setAttribute('role', 'option');
+  whole.setAttribute(KEY_ATTRIBUTE, WHOLE_MAP_KEY);
+  const wholeIcon = element('span', 'editor-seat__icon');
+  wholeIcon.innerHTML = GLYPH.map;
+  const wholeText = element('span', 'editor-seat__text');
+  const wholeName = element('b', 'editor-seat__name');
+  write(wholeName, own.list.map);
+  const wholeFacts = element('small', 'editor-seat__facts');
+  wholeText.append(wholeName, wholeFacts);
+  const wholeState = element('span', 'editor-seat__state');
+  wholeState.innerHTML = GLYPH.warning;
+  setAttribute(wholeState, 'data-warning', 'true');
+  whole.append(wholeIcon, wholeText, wholeState);
+  whole.addEventListener('click', () => events.select(WHOLE_MAP));
+  root.append(head, list);
 
-  let selected: Seat | null = null;
-  const undo = { label: ctx.words.shell.undo, run: () => ctx.undo() };
-  /** The type each player had when it was closed this session, which „Otwórz gracza” gives back. */
-  const beforeClosing = new Map<Seat, ReopenedType>();
   const rows = new Map<Seat, SeatRow>();
   const gaps = new Map<Seat, HTMLElement>();
-  const events = {
-    select(seat: Seat, how: { readonly reveal: boolean; readonly centre: boolean }) {
-      selectSeat(seat);
-      if (how.reveal) detail.element.scrollIntoView({ block: 'nearest' });
-      const start = ctx.read().starts.get(seat)?.headquarters;
-      if (how.centre && start !== undefined) ctx.centreOn(start.hx, start.hy);
-    },
-    control: (seat: Seat, control: WrittenControl) => changeControl(seat, control),
-    place(seat: Seat) {
-      if (placing.armed() === seat) ctx.map.cancel();
-      else placing.arm(seat);
-    },
-    armed: () => placing.armed(),
-    name(seat: Seat, typed: string): string | null {
-      const edit = setSeatName(ctx.model, ctx.scope.subMap, seat, typed);
-      if (edit.refused !== null) return ctx.words.shell.noFreeId;
-      ctx.commit(edit);
-      return null;
-    },
-    remove(seat: Seat) {
-      if (placing.armed() === seat) ctx.map.cancel();
-      removeSeat(ctx, scale(), seat, {
-        done: () => removed(seat),
-        back: () => focusKey(root, rowKey(seat, 'remove'), root),
-      });
-    },
-  };
+  /** The rows the keyboard walks, in list order. */
+  let walked: readonly { readonly selection: Selection; readonly element: HTMLElement }[] = [];
+  let selected: Selection = WHOLE_MAP;
 
-  function selectSeat(seat: Seat): void {
-    if (selected === seat) return;
-    selected = seat;
-    show(ctx.read());
-    selectionChanged();
-  }
-
-  /** After `seat` went: the keyboard goes to the next player's row, else the one before, else to the
-   *  question that asks for players. */
-  function removed(seat: Seat): void {
-    const seats = ctx.read().script.seats.map((entry) => entry.seat);
-    const next = seats.find((each) => each > seat) ?? seats.filter((each) => each < seat).at(-1);
-    if (next === undefined) {
-      show(ctx.read());
-      selectionChanged();
-      focusFirst();
-    } else reveal(next, { row: 'number' });
-  }
-
-  function focusFirst(): void {
-    const empty = ctx.read().script.seats.length === 0;
-    (empty ? counts : list).querySelector<HTMLElement>('button')?.focus();
-  }
+  const keyboardFocused = keyboardFocusWithin(list);
+  list.addEventListener('keydown', (event) => {
+    // After a click the arrows stay the map's; Enter moves in either way.
+    const byKeyboard = keyboardFocused(event);
+    if (event.key === ENTER_KEY || (byKeyboard && event.key === INTO_KEY)) {
+      event.preventDefault();
+      events.enter();
+      return;
+    }
+    if (!byKeyboard) return;
+    const at = walked.findIndex((row) => row.selection === selected);
+    const to = lineWalk(event.key, at, walked.length);
+    const next = to === null ? undefined : walked[to];
+    if (next === undefined) return;
+    event.preventDefault();
+    if (next.selection !== selected) events.select(next.selection);
+    next.element.focus();
+  });
 
   function addPlayers(count: number): void {
     const view = ctx.read();
@@ -181,187 +134,74 @@ export function createRosterTab(
     const step =
       count === 1 ? playerStep('addPlayer', { seat: first ?? 0 }) : playerStep('addPlayers', { count });
     ctx.commit(scriptEdit(step, view.script, next));
-    if (first === undefined) return;
-    reveal(first, { row: 'name' });
-    // The new player's start waits for a click on the map.
-    placing.arm(first);
-  }
-
-  /** Who plays `seat` changes as one undo step; the toast says what else the change did. */
-  function changeControl(seat: Seat, control: WrittenControl): void {
-    const view = ctx.read();
-    const entry = view.script.seats.find((row) => row.seat === seat);
-    if (entry === undefined) return;
-    const change = setControl(view.script, view.kind, seat, control);
-    if (change.script === view.script) return;
-    ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
-    if (control === 'closed' && entry.type !== 'none') beforeClosing.set(seat, entry.type);
-    const after = ctx.read();
-    const player = seatText(own, after, seat, true);
-    // What else the change did, each undone with it.
-    const alsoDid = [
-      ...(change.removedPlan !== null && !isBlankPlan(change.removedPlan)
-        ? [formatMessage(own.toasts.planRemoved, { player, computer: lobby.vacantComputer })]
-        : []),
-      ...demotedWords(change.demoted),
-    ];
-    if (alsoDid.length > 0) ctx.toast(joinSentences(ctx.words.shell, alsoDid), undo);
-    else if (control === 'closed') {
-      ctx.toast(formatMessage(own.toasts.closed, { player }));
-      // The closed player's detail holds „Otwórz gracza”.
-      selected = seat;
-      show(after);
-    }
-    // „AI mapy” is the computer with a plan: choosing it opens the plan.
-    if (control === 'mapAi') ctx.openPlan(seat);
-  }
-
-  /** A scenario keeps one person: words naming each player a new person's seat turned over to the
-   *  computer, and what it reads as now. */
-  function demotedWords(seats: readonly Seat[]): string[] {
-    const view = ctx.read();
-    return seats.map((seat) => {
-      const entry = view.script.seats.find((row) => row.seat === seat);
-      const control = entry === undefined ? 'computer' : seatControl(view.script, entry);
-      return formatMessage(own.toasts.demoted, {
-        player: seatText(own, view, seat, true),
-        control: controlName(ctx, control),
-      });
-    });
-  }
-
-  /** „Otwórz gracza”: `seat` takes back the type it had when closed this session, else the computer's,
-   *  so its lobby row and plan read as they did. */
-  function reopen(seat: Seat): void {
-    const view = ctx.read();
-    const change = reopenSeat(view.script, view.kind, seat, beforeClosing.get(seat) ?? 'computer');
-    if (change.script === view.script) return;
-    ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
-    if (change.demoted.length > 0)
-      ctx.toast(joinSentences(ctx.words.shell, demotedWords(change.demoted)), undo);
-    else {
-      // In place of the toast that said it was closed.
-      const after = ctx.read();
-      const entry = after.script.seats.find((row) => row.seat === seat);
-      const control = entry === undefined ? 'computer' : seatControl(after.script, entry);
-      ctx.toast(
-        formatMessage(own.toasts.reopened, {
-          player: seatText(own, after, seat, true),
-          control: controlName(ctx, control),
-        }),
-      );
-    }
-  }
-
-  function reveal(seat: Seat, focus: { readonly row: RowControl } | { readonly key: string }): void {
-    selected = seat;
-    show(ctx.read());
-    selectionChanged();
-    const key = 'row' in focus ? rowKey(seat, focus.row) : focus.key;
-    const target = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`);
-    target?.scrollIntoView({ block: 'nearest' });
-    target?.focus();
-  }
-
-  function show(view: PlayersView): void {
-    const seats = [...view.script.seats].sort((a, b) => a.seat - b.seat);
-    const empty = seats.length === 0;
-    setHidden(question, !empty);
-    setHidden(roster, empty);
-    write(questionNote, own.empty.note);
-    write(
-      kindNote,
-      view.kind === 'skirmish'
-        ? own.empty.skirmish
-        : formatMessage(own.empty.scenario, { human: lobby.human, computer: lobby.vacantComputer }),
-    );
-    if (selected !== null && !seats.some((entry) => entry.seat === selected)) selected = null;
-
-    // Rows are kept per seat, so a redraw leaves the keyboard on the control it was on.
-    const order: HTMLElement[] = [];
-    const last = seats.at(-1)?.seat ?? -1;
-    const listed = new Set(seats.map((entry) => entry.seat));
-    // The armed player's row carries the gold edge while the map waits for its start.
-    const edged = placing.armed() ?? selected;
-    for (let seat = 0; seat <= last; seat += 1) {
-      const entry = seats.find((each) => each.seat === seat);
-      if (entry === undefined) {
-        order.push(gap(seat));
-        continue;
-      }
-      const row = rows.get(seat) ?? createSeatRow(ctx, seat, events);
-      rows.set(seat, row);
-      row.show(view, entry, seat === edged);
-      order.push(row.element);
-    }
-    for (const [seat, row] of rows) {
-      if (listed.has(seat)) continue;
-      row.element.remove();
-      rows.delete(seat);
-    }
-    if (order.some((node, at) => list.children[at] !== node) || list.children.length !== order.length)
-      list.replaceChildren(...order);
-
-    const free = SEAT_LIMIT - seats.length;
-    add.disabled = free === 0;
-    setHidden(full, free > 0);
-    write(countLine, countText(view));
-    setHidden(unfilled, view.unfilled === 0);
-    const count = view.unfilled;
-    write(unfilledText, formatMessage(pluralForm(count, own.unfilled.line, bcp47Tag()), { count }));
-    write(unfilledLink, formatMessage(own.unfilled.link, { count }));
-    setHidden(roomNote, view.kind !== 'skirmish');
-    write(roomNote, own.skirmishTribe);
-    const entry = seats.find((each) => each.seat === selected);
-    detail.show(
-      view,
-      entry ?? null,
-      entry === undefined ? 'computer' : (beforeClosing.get(entry.seat) ?? 'computer'),
-    );
+    if (first !== undefined) events.added(first);
   }
 
   function gap(seat: Seat): HTMLElement {
     const held = gaps.get(seat) ?? element('li', 'editor-seat editor-seat--gap');
     gaps.set(seat, held);
+    held.setAttribute('role', 'presentation');
     write(held, formatMessage(own.row.gap, { seat }));
     return held;
   }
 
-  /** „Bez miejsca startu: …” for the players a person may take without a headquarters, the line that
-   *  one without any unit blocks play, and the players in the match beside the closed ones. */
-  function countText(view: PlayersView): string {
-    const tag = bcp47Tag();
-    const persons = view.script.seats.filter((entry) => seatEligibility(view.script, entry).claimable);
-    const missing = persons.filter((entry) => !view.starts.has(entry.seat));
-    const closed = view.script.seats.filter((entry) => entry.type === 'none').length;
-    const parts: string[] = [];
-    if (missing.length > 0) {
-      parts.push(
-        formatMessage(pluralForm(missing.length, own.count.missing, tag), { count: missing.length }),
-      );
-      // The game starts a player at its first unit, so only a player with none blocks the load.
-      if (missing.some((entry) => !view.holdings.has(entry.seat))) parts.push(own.count.unloadable);
-    } else if (persons.length > 0) parts.push(own.count.started);
-    // A closed person's seat reads closed, so it counts as none.
-    if (
-      view.kind === 'scenario' &&
-      !view.script.seats.some((entry) => seatControl(view.script, entry) === 'human')
-    )
-      parts.push(formatMessage(own.count.noPerson, { human: lobby.human }));
-    if (closed > 0) {
-      const playing = view.script.seats.length - closed;
-      parts.push(formatMessage(pluralForm(playing, own.count.inGame, tag), { count: playing, closed }));
-    }
-    parts.push(own.count.numbers);
-    return joinSentences(ctx.words.shell, parts);
-  }
-
   return {
     element: root,
-    show,
-    selected: () => selected,
-    reveal,
-    focusFirst,
-    select: selectSeat,
+    question,
+    show(view, selection, armed, warned) {
+      selected = selection;
+      const seats = [...view.script.seats].sort((a, b) => a.seat - b.seat);
+      write(
+        kindNote,
+        view.kind === 'skirmish'
+          ? own.empty.skirmish
+          : formatMessage(own.empty.scenario, { human: lobby.human, computer: lobby.vacantComputer }),
+      );
+      title.replaceChildren(countedLabel(own.name, seats.length));
+
+      setAttribute(whole, 'aria-selected', String(selection === WHOLE_MAP));
+      whole.tabIndex = selection === WHOLE_MAP ? 0 : -1;
+      write(wholeFacts, view.kind === 'scenario' ? own.list.mapScenario : own.list.mapSkirmish);
+      setHidden(wholeState, !warned);
+
+      // Rows are kept per seat, so a redraw leaves the keyboard on the row it was on.
+      const order: HTMLElement[] = [whole];
+      const options: { selection: Selection; element: HTMLElement }[] = [
+        { selection: WHOLE_MAP, element: whole },
+      ];
+      const last = seats.at(-1)?.seat ?? -1;
+      const listed = new Set(seats.map((entry) => entry.seat));
+      for (let seat = 0; seat <= last; seat += 1) {
+        const entry = seats.find((each) => each.seat === seat);
+        if (entry === undefined) {
+          order.push(gap(seat));
+          continue;
+        }
+        const row = rows.get(seat) ?? createSeatRow(ctx, seat, () => events.select(seat));
+        rows.set(seat, row);
+        row.show(view, entry, seat === selection, seat === armed);
+        order.push(row.element);
+        options.push({ selection: seat, element: row.element });
+      }
+      walked = options;
+      for (const [seat, row] of rows) {
+        if (listed.has(seat)) continue;
+        row.element.remove();
+        rows.delete(seat);
+      }
+      if (order.some((node, at) => list.children[at] !== node) || list.children.length !== order.length)
+        list.replaceChildren(...order);
+
+      const full = seats.length >= SEAT_LIMIT;
+      add.disabled = full;
+      setTip(add, full ? own.addFull : '');
+    },
+    focus(selection) {
+      const key = selection === WHOLE_MAP ? WHOLE_MAP_KEY : rowKey(selection, 'number');
+      list.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`)?.focus();
+    },
+    focusQuestion() {
+      counts.querySelector<HTMLElement>('button')?.focus();
+    },
   };
 }

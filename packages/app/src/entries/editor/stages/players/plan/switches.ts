@@ -1,4 +1,4 @@
-import { ComputerModuleId } from '@open-northland/data';
+import type { ComputerModuleId } from '@open-northland/data';
 import type { ComputerSeat, Place } from '@open-northland/data/map-format';
 import {
   DEFAULT_PEOPLE,
@@ -11,33 +11,42 @@ import {
   setPlanSwitch,
   setSoldiersPost,
 } from '@open-northland/editor/players';
-import {
-  button,
-  element,
-  setAttribute,
-  setDisabled,
-  setTip,
-  write,
-} from '../../../../../hud/dom/parts/dom.js';
+import { GLYPH } from '../../../../../hud/dom/icons.js';
+import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
-import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
+import { createSwitch, type Switch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { countedLabel, noteLine, type PlayersContext, switchRow } from '../context.js';
 
-/** The script keys of the two switches and the seven modules, which their tips name. */
-const SWITCH_KEYS: Readonly<Record<PlanSwitch, string>> = {
-  allDisabled: 'AI_Disable',
-  computerDisabled: 'HAI_Disable',
-};
+/** The two switches over the whole computer, each stored as the flag that turns its part off. */
+const WHOLE_SWITCHES = [
+  { id: 'plays', stored: 'allDisabled', scriptKey: 'AI_Disable' },
+  { id: 'develops', stored: 'computerDisabled', scriptKey: 'HAI_Disable' },
+] as const satisfies readonly {
+  readonly id: string;
+  readonly stored: PlanSwitch;
+  readonly scriptKey: string;
+}[];
+/** What the computer does on its own in the settlement and with the army, in the order the form lists
+ *  it. A map stores the ones it turns off. */
+const SETTLEMENT_MODULES = [
+  'houseBuild',
+  'roadBuild',
+  'guideBuild',
+  'collectResources',
+  'homeExpansion',
+  'houseUpgrade',
+] as const satisfies readonly ComputerModuleId[];
+const ARMY_MODULES = ['military'] as const satisfies readonly ComputerModuleId[];
 const PEOPLE_KEY = 'AI_UnitLimit';
 const CAP_KEY = 'AI_MaxUnitLimit';
 const POST_KEY = 'AI_SoldiersDefaultPosition';
 /** The keys of the form's controls, which an undo of their step comes back to. */
 export const SWITCH_CONTROL_KEYS = {
-  allDisabled: 'plan.allDisabled',
-  computerDisabled: 'plan.computerDisabled',
+  plays: 'plan.plays',
+  develops: 'plan.develops',
   module: (module: ComputerModuleId) => `plan.module.${module}`,
   people: 'plan.people',
   cap: 'plan.cap',
@@ -45,10 +54,12 @@ export const SWITCH_CONTROL_KEYS = {
 } as const;
 /** The post's choices besides the map's areas: none, and one the author has not filled. */
 const NO_POST = 'none';
+/** Whether the computer runs any part of its own: both switches over the whole computer are on. */
+const develops = (plan: ComputerSeat): boolean => !plan.allDisabled && !plan.computerDisabled;
 /** Without a post the map's plan sends idle soldiers to the seat's centre, unless the computer runs
  *  its army, which then posts them itself. */
 const militaryRuns = (plan: ComputerSeat): boolean =>
-  !plan.allDisabled && !plan.computerDisabled && !plan.disabledModules.includes('military');
+  develops(plan) && !plan.disabledModules.includes('military');
 const EMPTY_POST = 'empty';
 /** A step of a count: one person. */
 const PERSON = 1;
@@ -66,52 +77,50 @@ export interface SwitchesDeps {
   readonly where: (place: Place) => string;
 }
 
+/** The plan's form of switches and numbers. */
 export interface Switches {
   readonly element: HTMLElement;
   show(plan: ComputerSeat): void;
 }
 
 /**
- * „Przełączniki gracza”: the two switches over the seat's computer, the seven
- * parts of what it does on its own, how many people it breeds towards and at most, where its idle
- * soldiers stand, and how many rules send it a signal. Each change is one undo step.
+ * „Co robi komputer”: a switch for each thing the seat's computer does, named by what it does and on
+ * while it does it, whatever flag the map stores. Two switches stand over the whole computer; under
+ * „Osada” and „Wojsko” the parts of what it does on its own, which show off and cannot be switched while
+ * a switch over them is off. Beside the part each belongs to stand the numbers the map's plan breeds
+ * people by and the post of its idle soldiers; last, how many rules send the seat a signal. Under a
+ * switch one line says what the seat does without it. Each change is one undo step.
  */
 export function createSwitches(deps: SwitchesDeps): Switches {
   const { ctx } = deps;
   const own = ctx.words.players.plan.switches;
   const root = element('section', 'editor-plan__switches');
-  const heading = element('h4', 'on-section');
-  write(heading, own.title);
-  const switchOf = (which: PlanSwitch, label: string, note: string) => {
-    const toggle = createSwitch(label, formatMessage(own.key, { key: SWITCH_KEYS[which] }), (on) =>
-      deps.commit(setPlanSwitch(deps.plan(), which, on), 'planSwitch'),
-    );
-    toggle.element.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS[which]);
-    return { ...switchRow(label, note, toggle.element), toggle };
-  };
-  const all = switchOf('allDisabled', own.allDisabled, own.allDisabledNote);
-  const computer = switchOf('computerDisabled', own.computerDisabled, own.computerDisabledNote);
+  const keyTip = (key: string): string => formatMessage(own.key, { key });
 
-  const modules = element('div', 'editor-plan__modules');
-  modules.setAttribute('role', 'group');
-  modules.setAttribute('aria-label', own.modules);
-  const chips = ComputerModuleId.options.map((module) => {
-    const chip = button('on-button');
-    write(chip, own.moduleNames[module]);
-    chip.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS.module(module));
-    chip.addEventListener('click', () => {
-      const plan = deps.plan();
-      const runs = plan.disabledModules.includes(module);
-      deps.commit(setModuleRuns(plan, module, runs), 'planSwitch');
-    });
-    modules.append(chip);
-    return { module, chip };
+  const whole = WHOLE_SWITCHES.map(({ id, stored, scriptKey }) => {
+    const toggle = createSwitch(own[id], keyTip(scriptKey), (on) =>
+      deps.commit(setPlanSwitch(deps.plan(), stored, !on), 'planSwitch'),
+    );
+    toggle.element.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS[id]);
+    return { id, stored, scriptKey, toggle, ...switchRow(own[id], own.off[id], toggle.element) };
   });
-  const modulesNote = noteLine('');
+  const moduleRow = (module: ComputerModuleId) => {
+    const toggle = createSwitch(own.modules[module], '', (on) =>
+      deps.commit(setModuleRuns(deps.plan(), module, on), 'planSwitch'),
+    );
+    toggle.element.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS.module(module));
+    const said = module in own.off ? own.off[module as keyof typeof own.off] : '';
+    const row = switchRow(own.modules[module], said, toggle.element);
+    setHidden(row.note, said === '');
+    return { module, toggle, row: row.row };
+  };
+  const settlement = SETTLEMENT_MODULES.map(moduleRow);
+  const army = ARMY_MODULES.map(moduleRow);
 
   const numbers = element('div', 'editor-plan__numbers');
   const post = element('div', 'editor-plan__post');
-  const postLabel = countedLabel(own.post);
+  const postLabel = element('span', 'editor-players__flagname');
+  write(postLabel, own.post);
   const postChoice = dropdownControl<string>({
     label: own.post,
     className: 'on-res-select',
@@ -123,79 +132,106 @@ export function createSwitches(deps: SwitchesDeps): Switches {
     },
   });
   postChoice.button.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS.post);
-  setTip(postLabel, formatMessage(own.key, { key: POST_KEY }));
-  const pick = button('on-button');
-  write(pick, own.postPick);
+  setTip(postLabel, keyTip(POST_KEY));
+  const postField = element('span', 'on-res-field editor-players__select');
+  postField.append(postChoice.root);
+  const pick = button('editor-players__tool', GLYPH.crosshair);
+  pick.setAttribute('aria-label', own.postPick);
+  setTip(pick, own.postPick);
   pick.addEventListener('click', () => deps.pickPost(() => postChoice.button.focus()));
-  post.append(postLabel, postChoice.root, pick);
+  const postTools = element('span', 'editor-players__tools');
+  postTools.append(postField, pick);
+  post.append(postLabel, postTools);
 
-  const signalsTitle = countedLabel(own.signals);
   const signalsNote = noteLine('');
+  const group = (title: string, ...nodes: HTMLElement[]): HTMLElement => {
+    const box = element('div', 'editor-plan__group');
+    box.append(countedLabel(title), ...nodes);
+    return box;
+  };
+  const heading = element('h4', 'on-section');
+  write(heading, own.title);
   root.append(
     heading,
-    all.row,
-    computer.row,
-    countedLabel(own.modules),
-    modules,
-    modulesNote,
-    numbers,
-    post,
-    signalsTitle,
-    signalsNote,
+    group(own.groups.whole, ...whole.map((each) => each.row)),
+    group(
+      own.groups.settlement,
+      ...settlement.map((each) => each.row),
+      numbers,
+      noteLine(formatMessage(own.peopleNote, { families: own.modules.homeExpansion })),
+    ),
+    group(
+      own.groups.army,
+      ...army.map((each) => each.row),
+      post,
+      noteLine(formatMessage(own.postNote, { army: own.modules.military })),
+    ),
+    group(own.signals, signalsNote),
   );
 
   return {
     element: root,
     show(plan) {
-      all.toggle.update(plan.allDisabled, true);
-      computer.toggle.update(plan.computerDisabled, true);
-      const off = plan.allDisabled || plan.computerDisabled;
-      for (const { module, chip } of chips) {
-        setAttribute(chip, 'aria-pressed', String(!plan.disabledModules.includes(module)));
-        setDisabled(chip, off);
+      // A switch cannot be on while one over it is off: it shows off, and its tip names that one.
+      let off: string | null = null;
+      const under = (toggle: Switch, on: boolean, tip: string): void => {
+        toggle.update(off === null && on, off === null);
+        setTip(toggle.element, off === null ? tip : formatMessage(own.above, { name: off }));
+      };
+      for (const { id, stored, scriptKey, toggle } of whole) {
+        under(toggle, !plan[stored], keyTip(scriptKey));
+        if (off === null && plan[stored]) off = own[id];
       }
-      write(modulesNote, off ? own.modulesOff : own.modulesNote);
+      for (const { module, toggle } of [...settlement, ...army])
+        under(toggle, !plan.disabledModules.includes(module), '');
 
       const people = plan.unitLimit ?? DEFAULT_PEOPLE;
       const cap = plan.maxUnitLimit ?? 0;
       const range = { ...PLAN_BOUNDS.people, step: PERSON };
       const said = (at: string) => ctx.told(at);
-      const keyed = (text: string, key: string): HTMLElement => {
-        const label = countedLabel(text);
-        setTip(label, formatMessage(own.key, { key }));
-        return label;
+      const count = (text: string, key: string, stepper: HTMLElement): HTMLElement => {
+        const line = element('div', 'editor-players__flag');
+        const label = element('span', 'editor-players__flagname');
+        write(label, text);
+        setTip(label, keyTip(key));
+        line.append(label, stepper);
+        return line;
       };
       numbers.replaceChildren(
-        keyed(own.people, PEOPLE_KEY),
-        createStepper(ctx.words.players.start, {
-          key: SWITCH_CONTROL_KEYS.people,
-          name: own.people,
-          range,
-          value: people,
-          enabled: true,
-          said: said(SWITCH_CONTROL_KEYS.people),
-          set: (count, note) => {
-            deps.commit(setPeopleGoal(deps.plan(), count), 'planPeople');
-            ctx.tell(SWITCH_CONTROL_KEYS.people, note);
-            return null;
-          },
-        }),
-        noteLine(formatMessage(own.peopleNote, { count: DEFAULT_PEOPLE, ...PLAN_BOUNDS.people })),
-        keyed(own.cap, CAP_KEY),
-        createStepper(ctx.words.players.start, {
-          key: SWITCH_CONTROL_KEYS.cap,
-          name: own.cap,
-          range,
-          value: cap,
-          enabled: true,
-          said: said(SWITCH_CONTROL_KEYS.cap),
-          set: (count, note) => {
-            deps.commit(setPeopleCap(deps.plan(), count), 'planPeople');
-            ctx.tell(SWITCH_CONTROL_KEYS.cap, note);
-            return null;
-          },
-        }),
-        noteLine(formatMessage(own.capNote, PLAN_BOUNDS.people)),
+        count(
+          own.people,
+          PEOPLE_KEY,
+          createStepper(ctx.words.players.start, {
+            key: SWITCH_CONTROL_KEYS.people,
+            name: own.people,
+            range,
+            value: people,
+            enabled: true,
+            said: said(SWITCH_CONTROL_KEYS.people),
+            set: (next, note) => {
+              deps.commit(setPeopleGoal(deps.plan(), next), 'planPeople');
+              ctx.tell(SWITCH_CONTROL_KEYS.people, note);
+              return null;
+            },
+          }),
+        ),
+        count(
+          own.cap,
+          CAP_KEY,
+          createStepper(ctx.words.players.start, {
+            key: SWITCH_CONTROL_KEYS.cap,
+            name: own.cap,
+            range,
+            value: cap,
+            enabled: true,
+            said: said(SWITCH_CONTROL_KEYS.cap),
+            set: (next, note) => {
+              deps.commit(setPeopleCap(deps.plan(), next), 'planPeople');
+              ctx.tell(SWITCH_CONTROL_KEYS.cap, note);
+              return null;
+            },
+          }),
+        ),
       );
 
       const { script } = ctx.read();

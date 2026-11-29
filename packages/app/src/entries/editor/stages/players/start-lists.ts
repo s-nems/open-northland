@@ -14,7 +14,7 @@ import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { createStepper, type StepperRange } from '../../controls/stepper.js';
 import { focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { listAdder, listRow } from '../../units/list.js';
+import { listAdder, listHead, listRow } from '../../units/list.js';
 import { stockList } from '../../units/stock.js';
 import { countedLabel, groupTitle, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
@@ -45,8 +45,8 @@ export interface StartLists {
 }
 
 /**
- * „Ludzie”, „Budynki” and „Zapasy” of a start: a row per trade or good with its
- * stepper, a row per building with its remove button, and a select of what each list has not. People
+ * „Ludzie”, „Budynki” and „Zapasy” of a start: beside each title a select of what the list has not,
+ * then a row per trade or good with its stepper, a row per building with its remove button. People
  * and buildings stand on the map, so they wait for the start; the stock lies in the start's building.
  * `home` takes the keyboard when the control it was on leaves.
  */
@@ -97,7 +97,6 @@ export function createStartLists(
     const people = units.filter((unit): unit is Extract<Unit, { kind: 'person' }> => unit.kind === 'person');
     const byJob = new Map<string, number>();
     for (const person of people) byJob.set(person.job, (byJob.get(person.job) ?? 0) + 1);
-    nodes.push(countedLabel(own.people, people.length));
     const peopleList = element('ul', 'editor-players__items');
     const peopleTo = (job: string, count: number) =>
       setPeople(ctx.read().script, seat, job, count, ground(seat), isHeadquarters);
@@ -119,22 +118,24 @@ export function createStartLists(
         ),
       );
     }
-    if (byJob.size > 0) nodes.push(peopleList);
     nodes.push(
-      listAdder(
-        LIST_KEYS.people,
-        own.addPerson,
-        ctx.choices.people.filter((job) => !byJob.has(job.slug)),
-        blocked,
-        (job) => take(peopleTo(job, 1), 'people', seat, LIST_KEYS.people),
+      listHead(
+        countedLabel(own.people, people.length),
+        listAdder(
+          LIST_KEYS.people,
+          own.addPerson,
+          ctx.choices.people.filter((job) => !byJob.has(job.slug)),
+          blocked,
+          (job) => take(peopleTo(job, 1), 'people', seat, LIST_KEYS.people),
+        ),
       ),
     );
+    if (byJob.size > 0) nodes.push(peopleList);
 
     // „Budynki”.
     const buildings = units.filter(
       (unit): unit is Extract<Unit, { kind: 'building' }> => unit.kind === 'building',
     );
-    nodes.push(countedLabel(own.buildings, buildings.length));
     const buildingList = element('ul', 'editor-players__items');
     for (const [at, building] of buildings.entries()) {
       const name = buildingName(ctx, building);
@@ -161,28 +162,31 @@ export function createStartLists(
       item.append(text, remove);
       buildingList.append(item);
     }
-    if (buildings.length > 0) nodes.push(buildingList);
     nodes.push(
-      listAdder(
-        LIST_KEYS.buildings,
-        own.addBuilding,
-        ctx.choices.buildingsOf(entry.tribe),
-        blocked,
-        (slug) => {
-          const record = ctx.choices.houseOfType(slug, entry.tribe);
-          if (record === undefined) return own.noRecord;
-          const change = addBuilding(
-            ctx.read().script,
-            seat,
-            record.house,
-            record.level,
-            ground(seat),
-            isHeadquarters,
-          );
-          return take(change, 'buildings', seat, LIST_KEYS.buildings);
-        },
+      listHead(
+        countedLabel(own.buildings, buildings.length),
+        listAdder(
+          LIST_KEYS.buildings,
+          own.addBuilding,
+          ctx.choices.buildingsOf(entry.tribe),
+          blocked,
+          (slug) => {
+            const record = ctx.choices.houseOfType(slug, entry.tribe);
+            if (record === undefined) return own.noRecord;
+            const change = addBuilding(
+              ctx.read().script,
+              seat,
+              record.house,
+              record.level,
+              ground(seat),
+              isHeadquarters,
+            );
+            return take(change, 'buildings', seat, LIST_KEYS.buildings);
+          },
+        ),
       ),
     );
+    if (buildings.length > 0) nodes.push(buildingList);
 
     // „Zapasy”: the headquarters' stock.
     nodes.push(

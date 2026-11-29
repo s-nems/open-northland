@@ -22,9 +22,17 @@ export const RULES_OPENED_MIN_PX = 380;
 /** The Reguły panel holds both columns side by side, never one under the other. */
 const RULES_PANEL_MIN_PX = RULES_LIST_MIN_PX + RULES_OPENED_MIN_PX + PANEL_BORDERS_PX;
 
+/** The Gracze stage's two columns at their least: the list of players, and what is selected beside it. */
+export const PLAYERS_LIST_MIN_PX = 264;
+export const PLAYERS_DETAIL_MIN_PX = 424;
+/** The Gracze panel holds both columns side by side, never one under the other. */
+const PLAYERS_PANEL_MIN_PX = PLAYERS_LIST_MIN_PX + PLAYERS_DETAIL_MIN_PX + PANEL_BORDERS_PX;
+
 /** The least panel width of `stage`; `listAside` while its rule list steps aside for an armed map. */
 export function panelMinimum(stage: StageId | undefined, listAside: boolean): number {
-  return stage === 'rules' && !listAside ? RULES_PANEL_MIN_PX : PANEL_MIN_PX;
+  if (stage === 'rules' && !listAside) return RULES_PANEL_MIN_PX;
+  if (stage === 'players') return PLAYERS_PANEL_MIN_PX;
+  return PANEL_MIN_PX;
 }
 
 /** A panel width the frame allows: the panel keeps its `least`, then the map its own minimum. */

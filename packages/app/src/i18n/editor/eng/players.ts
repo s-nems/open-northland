@@ -77,14 +77,14 @@ export const players = {
   },
   unfilled: {
     line: counted(
-      '{count} rule has a field left empty: the game will not load the map until you fill it in.',
-      '{count} rules have a field left empty: the game will not load the map until you fill them in.',
+      '{count} rule has an empty field: the game will not load the map.',
+      '{count} rules have empty fields: the game will not load the map.',
     ),
     link: 'Show the rules to fill in ({count})',
     trail: 'Rules to fill in',
   },
   ending: {
-    line: 'How the match ends:',
+    line: 'Ending',
     trail: 'How the match ends',
     waiting: '{choice}, waiting for players',
     change: 'Change in Scripts',
@@ -98,12 +98,9 @@ export const players = {
       ownRules: 'Own rules',
     },
   },
-  tabs: { roster: 'Players and starts', teams: 'Teams and attitudes', room: 'Room settings' },
-  tabsLabel: 'Parts of the Players stage',
   empty: {
     question: 'How many players?',
     countLabel: counted('{count} player', '{count} players'),
-    note: 'One click makes the players in lobby colours. You can change how many later.',
     skirmish: 'In a skirmish the room decides who plays which player, and with which tribe.',
     scenario:
       'In a scenario the first player gets the control “{human}” and the others “{computer}”. You can change that in the list.',
@@ -112,20 +109,13 @@ export const players = {
   addFull: 'A map holds at most 16 players, numbers 0 to 15.',
   count: {
     missing: counted(
-      'Without a start, that is a headquarters: {count} player.',
-      'Without a start, that is a headquarters: {count} players.',
+      'Without a start (a headquarters): {count} player.',
+      'Without a start (a headquarters): {count} players.',
     ),
-    unloadable: 'A player without any unit blocks play: the game does not load such a map yet.',
-    started: 'Every player a person may take has somewhere to start.',
+    unloadable: 'A player without any unit blocks play.',
     noPerson: 'No player has the control “{human}”: a scenario needs one.',
-    inGame: counted(
-      'In the match: {count} player, {closed} closed.',
-      'In the match: {count} players, {closed} closed.',
-    ),
-    numbers: "The number on the colour is the player's number in the script, counted from 0.",
   },
-  skirmishTribe:
-    'The room lets a person play any player as another civilization, so a tribe here is only what the room starts with.',
+  skirmishTribe: 'In a skirmish the room may change it.',
   controls: {
     room: 'The room decides',
     closed: 'Closed',
@@ -137,13 +127,11 @@ export const players = {
       closed: 'not in the match or the lobby',
     },
     says: {
-      human: 'A person plays this player: in the lobby it is the seat a player takes.',
-      computer:
-        "No person can take this player. The game's computer plays it, and the lobby shows it as “{mapAi}”.",
-      mapAi:
-        "No person can take this player. The computer plays it by the map's plan, and the lobby shows it as “{mapAi}”.",
-      room: 'A person can take this player. When nobody does, “{computer}” plays it, and the room can also choose “{absent}”.',
-      idle: 'No person can take this player and the computer does not play it: the lobby shows it as “{idle}”.',
+      human: 'In the lobby a person takes this seat.',
+      computer: 'No person can take it. Lobby: “{mapAi}”.',
+      mapAi: "No person can take it. The computer plays by the map's plan.",
+      room: 'A person takes it, or “{computer}”; the room can also choose “{absent}”.',
+      idle: 'No person can take it and the computer does not play it. Lobby: “{idle}”.',
     },
   },
   row: {
@@ -156,15 +144,8 @@ export const players = {
     tribeLabel: 'Tribe of player {seat}',
     controlLabel: 'Control of player {seat}',
     teamLabel: 'Team of player {seat}',
-    start: 'start {x}, {y}',
-    startHidden: 'start {x}, {y} · hidden',
-    startTip: 'Show the start on the map',
-    startHiddenTip: 'The start is saved but hidden on the map. Click to show the place.',
     noStart: 'no start',
     monsterTip: 'A monster tribe of a converted map stays as the map has it.',
-    closedLine: 'Closed: not in the match or the lobby.',
-    closedHolds: 'On the map it has: {objects}. None of it is made, and the map does not show it.',
-    closedSkirmish: '“{closed}” turns the player off for good. For the room to decide, choose “{room}”.',
     blankName: 'Spaces alone are no name. Clear the field to name the player by its colour.',
     bansMoved: counted(
       '{count} map ban moved to the tribe {tribe}.',
@@ -174,7 +155,7 @@ export const players = {
       '{count} rule lifts them for the tribe {tribe}, so it no longer lifts them.',
       '{count} rules lift them for the tribe {tribe}, so they no longer lift them.',
     ),
-    gap: 'Number {seat} is free. Numbers do not change.',
+    gap: '{seat}: free number',
   },
   team: {
     none: 'no team',
@@ -192,33 +173,26 @@ export const players = {
     reopened: '{player} is back in the match: {control}.',
   },
   detail: {
-    heading: 'Start: {player}',
-    pick: 'Pick a player in the list to set what it starts with.',
     closed: {
-      title: 'This player is closed.',
-      text: 'It is not in the match or the lobby, and the room cannot open it.',
-      holds:
-        'On the map it has: {objects}. None of it is made in the match, so the map view does not show it either.',
-      nothing: 'It has nothing on the map yet.',
-      kept: 'Start, kit, attitudes and rules stay saved and come back when you open it.',
-      open: 'Open the player ({control})',
+      text: 'Closed: not in the match or the lobby.',
+      holds: 'On the map it has: {objects}; the match makes none of it.',
+      open: 'Open ({control})',
     },
-    advanced: {
-      title: 'For the advanced',
+    tabs: { seat: 'Player', start: 'Start', computer: 'Computer' },
+    tabsLabel: 'Parts of the player',
+    flags: {
+      title: 'In the match',
       neverDies: 'Never out of the game',
-      neverDiesNote:
-        'The game never counts this player as defeated and leaves it out of the rivals to defeat.',
+      neverDiesNote: 'The game never counts it as defeated or among the rivals to defeat.',
       hidden: 'Hidden in the player list',
-      hiddenNote: 'The map card and the lobby do not list this player, and nobody can take it.',
-      hiddenNoLobby: 'This map has no lobby table, so nothing in the game hides the player for this setting.',
-      hiddenScenario:
-        "Nobody picks a scenario's players in a lobby, so there is no list to hide this player from.",
+      hiddenNote: 'The map card and the lobby do not list it; nobody can take it.',
+      hiddenNoLobby: 'The map has no lobby table, so this changes nothing.',
+      hiddenScenario: 'Skirmish only: a scenario has no player list in a lobby.',
       key: 'Script key: {key}',
     },
   },
   papers: {
     title: 'Papers',
-    none: 'The player starts without papers.',
     add: 'Add a paper…',
     addHouse: 'Place a building…',
     addStockedHouse: 'Place a building and fill its store…',
@@ -228,17 +202,16 @@ export const players = {
     converted: 'from a converted map; the game shows this paper and does nothing with it',
     remove: 'Remove: {paper}',
     full: 'A player holds at most {max} papers.',
-    note: 'A paper puts up a finished building at once and for free. The player holds these papers from the start of the match, at most {max}. A room can switch papers off with its “{papers}” setting.',
+    note: 'A paper puts up a finished building for free. At most {max}; a room can switch papers off with “{papers}”.',
   },
   bans: {
     title: 'Map bans',
-    none: 'The map forbids this player nothing.',
     kinds: { job: 'Professions', house: 'Buildings', good: 'Products' },
     otherTribe: '{name} [tribe: {tribe}]',
     remove: 'Lift the ban: {name}',
     allowedRows: 'Rows “allowed” from the map, which forbid nothing: {count}',
     add: 'Add a ban…',
-    note: "The player's people cannot learn a banned profession, it cannot put up a banned building and its workshops cannot make a banned product, until a rule lifts the ban (“lift the map ban”).",
+    note: 'A ban holds until a rule lifts it (“lift the map ban”).',
     noLifting: "No rule lifts this player's bans.",
     lifting: counted("{count} rule lifts this player's bans:", "{count} rules lift this player's bans:"),
     joiner: ', ',
@@ -267,10 +240,10 @@ export const players = {
     noBuildings: 'The player has no building to trade in.',
     vehicle: 'The game stands this building on the map as a vehicle, and a vehicle does not trade.',
     computer:
-      "Every player's merchant on friendly terms with this player both ways trades at this building at this rate. The computer refills the offered good itself.",
+      'The merchant of every player friendly with this one both ways trades here. The computer refills the good itself.',
     notComputer:
-      'The game trades only in buildings of players the computer runs. With the control “{control}” these offers do nothing.',
-    note: 'An offer belongs to a building, not to a pair of players: attitudes decide who may trade. At most {max} offers a map, now {count}.',
+      'The game trades only at players the computer runs: with the control “{control}” the offers do nothing.',
+    note: 'At most {max} offers a map, now {count}.',
     over: 'The map holds {count} offers, and the game registers only the first {max}.',
     full: 'The map holds {max} offers already: the game registers no more.',
     listFull: 'The map holds as many groups as it can, so this building gets no group of its own.',
@@ -278,28 +251,23 @@ export const players = {
   teams: {
     title: 'Teams',
     note: 'Players of one team are friendly toward each other and win together.',
-    empty: 'Add players first, in “Players and starts”.',
     closedTag: 'closed',
     closedNote: 'A closed player keeps its team and attitudes. They take effect when you open it.',
     attitudes: 'Attitudes',
-    skirmishNote:
-      'In a skirmish the teams decide the attitudes: players of different teams start hostile, and diplomacy changes it during the match. The grid of attitudes is for a scenario, where it is known who plays whom.',
-    gridNote:
-      'The attitude at the start of the match. The row says who, the column toward whom. Rules can change it later.',
+    skirmishNote: 'In a skirmish the teams decide the attitudes: different teams start hostile.',
+    gridNote: 'The attitude at the start: the row is who, the column toward whom.',
     gridLabel: 'Attitudes between players',
     corner: 'who ↓ toward whom →',
     cell: '{from} toward {to}: {stance}',
     cellTeam: '(same team)',
     letters: { friend: 'F', neutral: 'N', enemy: 'H' },
-    pickPair: 'Click a cell of the grid to change the attitude of that pair.',
-    inTeam: '{a} and {b} are in one team. Any attitude other than friendly both ways breaks the team up.',
+    pickPair: 'Click a cell to change the attitude of that pair.',
+    inTeam: '{a} and {b} are in one team: any attitude but friendly both ways breaks it up.',
     pair: '{a} and {b}',
     direction: '{from} toward {to}',
     bothWays: 'both ways',
-    bothWaysNote: 'As the rule action “set the attitude … both ways”.',
     locks: {
       title: 'Locks of this pair',
-      counted: 'Locks of this pair ({count})',
       key: 'Script key: {key}',
       notChangeable: 'Players cannot change this attitude',
       hide: 'Hide this pair in the {diplomacy} window',
@@ -311,19 +279,15 @@ export const players = {
       },
       firstSeen:
         'From the converted map: no message when the two first see each other. The game does not read this row.',
-      note: 'A lock holds for the pair both ways, also when the attitudes are set apart.',
     },
   },
   room: {
     fixedColours: 'Colours from the map',
     fixedColoursTip: 'Script key: playerfixcolors',
-    fixedColoursOn: "The room's colour pickers are locked: every player keeps the colour of its row.",
-    fixedColoursOff:
-      'The room lets players change their colours. Switched on, it locks the pickers and every player keeps the colour of its row.',
     roomChoice: 'The room decides',
-    oreNote: 'The room opens with this value and may change it.',
-    others:
-      'The room chooses every other setting (“{map}”, “{fog}”, “{progression}” and the rest); the map cannot lock any of them.',
+    others: 'The room chooses every other setting.',
+    title: 'Room',
+    fixedColoursNote: 'On: the room does not let players change colours.',
   },
   /** Undo steps, in words that complete "Undo: …". */
   placing: {
@@ -353,12 +317,11 @@ export const players = {
     },
   },
   start: {
-    position: 'Position: {x}, {y} (hexes)',
-    nowhere: 'No place on the map yet.',
-    noUnit:
-      'This player has no unit, so the game will not load the map: place its start or units of this player.',
+    position: 'Position: {x}, {y}',
+    nowhere: 'No place on the map.',
+    noUnit: 'A player without units: the game will not load the map. Place a start.',
     place: 'Place start',
-    move: 'Move on the map',
+    move: 'Move',
     armed: 'Click on the map…',
     closedTip: 'Open the player first: a closed player is not shown on the map',
     kit: 'Kit',
@@ -377,11 +340,9 @@ export const players = {
         note: 'A headquarters and a large settlement with soldiers.',
       },
     },
-    kitSize: 'A bigger kit takes more room: you see it while placing the start.',
-    kitChanged: 'Kit changed by hand. Choosing a kit replaces the people, buildings and stock.',
-    kitFirst: 'This kit goes on the map with the start.',
-    needsStart:
-      "A start's people, buildings and stock stand round its headquarters, so place the start first.",
+    kitChanged: 'Changed by hand. Picking a kit replaces people, buildings and stock.',
+    kitFirst: 'It goes on the map with the start.',
+    needsStart: 'Place the start first.',
     people: 'People',
     addPerson: 'Add a profession…',
     buildings: 'Buildings',
@@ -401,9 +362,8 @@ export const players = {
       "The player's people stay on the map, but without a headquarters there is no start: you cannot move it or change its kit until you place a new one. In a skirmish such a player starts without any building.",
     askRemove: 'Remove headquarters',
     askKeep: 'Cancel',
-    copy: 'Copy the start to the other players',
-    copyNote:
-      "Replaces the people, buildings and stock of the other players' starts with a copy of this start and gives them the same papers and map bans. The places of the starts on the map and the trade offers stay where they are.",
+    copy: 'Copy to the other players',
+    copyNote: 'Replaces their people, buildings, stock, papers and bans. Start places and offers stay.',
     copied: '{player}: start copied. The places of the starts on the map did not change.',
     copiedUnplaced: counted(
       'Only the papers and the map bans went to {count} player without a headquarters.',
@@ -411,14 +371,14 @@ export const players = {
     ),
     copiedSkipped: "Buildings left out because another player's tribe lacks them: {count}.",
     noHeadquarters: counted(
-      'The player already has {count} unit, but without a headquarters there is no start. "{place}" places a headquarters with the kit, and the unit stays where it is.',
-      'The player already has {count} units, but without a headquarters there is no start. "{place}" places a headquarters with the kit, and the units stay where they are.',
+      'It has {count} unit but no headquarters, so no start.',
+      'It has {count} units but no headquarters, so no start.',
     ),
     askGroup: 'The group {group} is left empty.',
     groupNumber: 'no. {number}',
     outside: counted(
-      "{count} unit of the player outside the start stays where it is: the start's edits do not move, replace or copy it.",
-      "{count} units of the player outside the start stay where they are: the start's edits do not move, replace or copy them.",
+      'Outside the start: {count} unit; the start leaves it alone.',
+      'Outside the start: {count} units; the start leaves them alone.',
     ),
     kitAskTitle: 'Replace the start with the kit?',
     kitAskText:
@@ -454,6 +414,8 @@ export const players = {
       '{count} link to it goes: a home, a workplace, a crew or a family.',
       '{count} links to it go: homes, workplaces, crews or families.',
     ),
+    show: 'Show the start on the map',
+    copyTitle: 'Copy of the start',
   },
   plan: planWords,
   compare: compareWords,
@@ -496,4 +458,13 @@ export const players = {
     taskRemove: 'computer plan of player {seat}: removing task {number}',
     taskMove: 'computer plan of player {seat}: moving task {number}',
   } satisfies Readonly<Record<PlayerStep, string>>,
+  list: {
+    label: 'Player list',
+    joiner: ' · ',
+    map: 'Whole map',
+    mapScenario: 'teams, attitudes, room',
+    mapSkirmish: 'teams, room',
+    starts: 'Starts',
+  },
+  identity: { name: 'Name', colour: 'Colour', tribe: 'Tribe', control: 'Control', team: 'Team' },
 } as const;

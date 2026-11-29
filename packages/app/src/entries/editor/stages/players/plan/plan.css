@@ -1,94 +1,63 @@
-/* „Plan komputera”: the stage's panel in place of its tabs, the seat's switches beside its
-   named conditions and tasks. Widths are editor design values in design px of the HUD plane. */
+/* A seat's computer plan on its tab of the detail: what is left to fill in, the switches, then the
+   named conditions and the tasks, all in the column's one scroll. */
 .on-hud :is(.editor-plan, .editor-plan *)[hidden] {
   display: none;
 }
 .on-hud .editor-plan {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
   outline: none;
-  container-type: inline-size;
-}
-.on-hud .editor-plan__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 18px 6px;
-}
-.on-hud .editor-plan__titles .on-section {
-  margin: 0;
-}
-.on-hud .editor-plan__titles .editor-note {
-  margin: 2px 0 0;
-}
-.on-hud .editor-plan__tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 .on-hud .editor-plan__originals {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
 }
 .on-hud .editor-plan__unfilled {
-  margin: 0 18px 6px;
+  margin: 0 0 10px;
   padding: 6px 10px;
   border: 1px dashed var(--warning);
   border-radius: 3px;
   color: var(--text-hi);
 }
-/* The switches keep a column of their own, which stays in view while the lines beside it scroll. */
-.on-hud .editor-plan__body {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(260px, 340px) minmax(0, 1fr);
-  gap: 0 24px;
-  flex: 1;
+.on-hud .editor-plan__unfilled .editor-players__link {
   min-height: 0;
-  padding: 0 0 0 18px;
 }
-.on-hud .editor-plan__switches,
+.on-hud .editor-plan__blank {
+  margin: 0 0 10px;
+}
+.on-hud .editor-plan__switches > .on-section {
+  margin-top: 0;
+}
+.on-hud .editor-plan__group {
+  margin-top: 12px;
+}
+.on-hud .editor-plan__group .editor-note {
+  margin: 0;
+}
 .on-hud .editor-plan__lines {
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  min-height: 0;
-  padding-bottom: 18px;
-  overflow: auto;
-}
-.on-hud .editor-plan__lines {
-  padding-right: 18px;
-}
-/* A panel narrower than this stacks the switches over the lines, and both scroll together. The width is
-   an editor design value. */
-@container (max-width: 1100px) {
-  .on-hud .editor-plan__body {
-    grid-template: max-content max-content / minmax(0, 1fr);
-    padding-right: 18px;
-    overflow: auto;
-  }
-  .on-hud .editor-plan__switches,
-  .on-hud .editor-plan__lines {
-    min-height: auto;
-    padding-right: 0;
-    overflow: visible;
-  }
-}
-.on-hud .editor-plan__modules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  margin-top: 18px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 30%, transparent);
 }
 .on-hud .editor-plan__post {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 6px 0;
+}
+.on-hud .editor-plan__post .editor-players__tools {
+  flex: 1 1 200px;
+  justify-content: flex-end;
+}
+.on-hud .editor-plan__post .editor-players__select {
+  flex: 1;
 }
 .on-hud .editor-plan__post [data-empty="true"] .on-res-select-btn {
   border-style: dashed;
@@ -109,7 +78,4 @@
     Menlo,
     monospace;
   overflow-wrap: anywhere;
-}
-.on-hud .editor-plan__blank {
-  margin: 0 18px 6px;
 }

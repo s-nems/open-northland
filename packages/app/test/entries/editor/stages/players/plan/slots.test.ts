@@ -5,7 +5,9 @@ import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import {
   click,
   control,
+  DETAIL_TAB,
   drawn,
+  openDetailTab,
   openPlayersStage,
   usePlayersStageDom,
 } from '../../../../../support/players-stage.js';
@@ -43,7 +45,7 @@ async function openPlan(fields = SIGNALLED) {
   const opened = await openPlayersStage(fields, 'scenario');
   click(control('seat.1.number') as Element);
   await drawn();
-  click(control('detail.plan') as Element);
+  openDetailTab(DETAIL_TAB.computer);
   return opened;
 }
 

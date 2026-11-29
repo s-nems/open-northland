@@ -25,7 +25,6 @@ import {
   type RowDefaults,
   removeCondition,
   removeTask,
-  seatControl,
   seatPlan,
   setConditionField,
   setSoldiersPost,
@@ -44,7 +43,6 @@ import {
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
 import { nodeBounds } from '../../../../../view/picking.js';
@@ -64,7 +62,6 @@ import { GAP, type RuleReading } from '../../rules/reading.js';
 import { choiceList } from '../../rules/slots/choice-list.js';
 import { placeWhere } from '../../rules/slots/entries.js';
 import type { PlayersContext } from '../context.js';
-import { seatText } from '../view.js';
 import { planRefusalText } from './refusals.js';
 import { conditionViews, type PlanLinks, type PlanReading, taskViews } from './rows.js';
 import { createPlanSlots } from './slots.js';
@@ -74,13 +71,9 @@ import './plan.css';
 /** The seconds between two checks of a range condition: the game's turns between scans, each a round
  *  of the seats' handlers. */
 const SELDOM_SECONDS = (systems.RANGE_SCAN_TURNS * systems.AI_HANDLER_ROUND_TICKS) / TICKS_PER_SECOND;
-/** The controls a seat runs as a computer, the only ones a plan is offered for. */
-const COMPUTER_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 /** Both lists' lines move one place up or down. */
 const MOVING: ReadonlySet<LineList> = new Set(['conditions', 'actions']);
 const KEYS = {
-  back: 'plan.back',
-  seat: 'plan.seat',
   unfilled: 'plan.unfilled',
   addCondition: 'conditions:add',
   addTask: 'actions:add',
@@ -100,13 +93,11 @@ export interface PlanViewDeps {
   readonly scale: () => number;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
-  /** „Wróć do listy graczy”. */
-  readonly back: () => void;
   /** Leave the trail `label` in the status bar, whose way back `back` runs here. */
   readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
 }
 
-/** The plan of one computer-run seat, shown in place of the stage's tabs. */
+/** The plan of one computer-run seat, shown on the tab „Komputer” of its detail. */
 export interface PlanView {
   readonly element: HTMLElement;
   /** Show `seat`'s plan, drawn anew from the documents in place. */
@@ -118,12 +109,14 @@ export interface PlanView {
   /** Put the keyboard on control `key` of the plan, a line's own or the form's, else on the add button
    *  of the list a line of `key` stood in. */
   focus(key: string): void;
-  /** Put the keyboard on the plan's first field to fill in, else on its way back. */
+  /** Put the keyboard on the plan's first field to fill in, else on its first switch. */
   focusStart(): void;
   /** Put the keyboard on the field `path` of the plan names, as a use or a refusal names it. */
   focusPath(path: readonly (string | number)[]): void;
   /** The popover or dialog open in the plan, which takes the keys. */
   popover(): { close(): void } | null;
+  /** The plan shows no more: its popover closes and its places leave the map. */
+  hide(): void;
   dispose(): void;
 }
 
@@ -136,10 +129,10 @@ export function pathKey(path: readonly (string | number)[]): string {
 }
 
 /**
- * „Plan komputera (dla wprawnych)”: in place of the stage's tabs, the seat's switches on
- * the left and its named conditions and tasks on the right, each a line of the Rules stage's own line
- * list with the plan's sentences; what the plan must still fill in, with the way to it; the lines the
- * editor keeps as written. Every edit is one undo step of the Gracze stage.
+ * The plan of a seat's computer: what the plan must still fill in, with the way to it; what the computer
+ * does, switch by switch; then its named conditions and its tasks, each a line of the Rules stage's own
+ * line list with the plan's sentences; last the lines the editor keeps as written. Every edit is one
+ * undo step of the Gracze stage.
  */
 export function createPlanView(deps: PlanViewDeps): PlanView {
   const { ctx, reading } = deps;
@@ -207,14 +200,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     );
   }
 
-  // ---------- head ----------
-  const head = element('header', 'editor-plan__head');
-  const titles = element('div', 'editor-plan__titles');
-  const title = element('h3', 'on-section');
-  const subtitle = element('p', 'editor-note');
-  write(subtitle, own.subtitle);
-  titles.append(title, subtitle);
-  const tools = element('div', 'editor-plan__tools');
   const originalsLabel = element('label', 'editor-plan__originals');
   const originalsText = element('span', '');
   write(originalsText, own.originals);
@@ -225,20 +210,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   });
   originalsSwitch.update(false, true);
   originalsLabel.append(originalsText, originalsSwitch.element);
-  const seatChoice = dropdownControl<string>({
-    label: own.seatLabel,
-    className: 'on-res-select',
-    entries: [],
-    active: '',
-    onPick: (id) => show(Number(id)),
-  });
-  seatChoice.button.dataset.focus = KEYS.seat;
-  const back = button('on-button on-button--primary', GLYPH.back);
-  back.append(own.back);
-  back.dataset.focus = KEYS.back;
-  back.addEventListener('click', () => deps.back());
-  tools.append(originalsLabel, seatChoice.root, back);
-  head.append(titles, tools);
 
   const unfilled = element('p', 'editor-plan__unfilled');
   const unfilledText = element('span', '');
@@ -365,7 +336,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     deps.trail(label, {
       label: formatMessage(words.shell.trailBack, { stage: fromName }),
       run: () => {
-        if (!focusControl(from)) back.focus();
+        if (!focusControl(from)) root.focus();
       },
     });
   };
@@ -513,12 +484,14 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     return control;
   };
 
-  const section = (heading: string, note: string) => {
+  const section = (heading: string, note: string, ...tools: HTMLElement[]) => {
+    const head = element('div', 'editor-players__listhead');
     const title = element('h4', 'on-section');
     write(title, heading);
+    head.append(title, ...tools);
     const line = element('p', 'editor-note');
     write(line, note);
-    return [title, line];
+    return [head, line];
   };
   const conditionsEmpty = element('p', 'editor-note');
   write(conditionsEmpty, own.conditions.empty);
@@ -541,7 +514,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
 
   const lines = element('section', 'editor-plan__lines');
   lines.append(
-    ...section(own.conditions.title, own.conditions.note),
+    ...section(own.conditions.title, own.conditions.note, originalsLabel),
     conditionList.element,
     conditionsEmpty,
     conditionAdd,
@@ -573,9 +546,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         backTo,
       ),
   });
-  const body = element('div', 'editor-plan__body');
-  body.append(switches.element, lines);
-  root.append(head, blank, unfilled, body);
+  root.append(blank, unfilled, switches.element, lines);
 
   /** Bring the control of `key` into view and give it the keyboard; whether the plan shows one. */
   function focusControl(key: string): boolean {
@@ -629,17 +600,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     if (shown === null) return;
     const view = ctx.read();
     const current = plan();
-    write(title, formatMessage(own.title, { player: seatText(words.players, view, current.seat) }));
-    const computers = view.script.seats.filter((entry) =>
-      COMPUTER_CONTROLS.has(seatControl(view.script, entry)),
-    );
-    seatChoice.setEntries(
-      computers.map((entry) => ({
-        id: String(entry.seat),
-        label: seatText(words.players, view, entry.seat),
-      })),
-    );
-    seatChoice.setActive(String(current.seat));
     setHidden(blank, planOf(view.script, current.seat) !== undefined);
     const empty = emptyPlanFields(current).length;
     setHidden(unfilled, empty === 0);
@@ -689,16 +649,22 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       // A line an undo took away leaves the keyboard on its list's add button.
       const [list] = key.split(':');
       const add = list === 'conditions' ? KEYS.addCondition : list === 'actions' ? KEYS.addTask : null;
-      if (add === null || !focusControl(add)) back.focus();
+      if (add === null || !focusControl(add)) root.focus();
     },
     focusStart() {
       const [first] = emptyPlanFields(plan());
-      if (first === undefined) back.focus();
-      else focusPath(first);
+      if (first !== undefined) focusPath(first);
+      else if (!focusControl(SWITCH_CONTROL_KEYS.plays)) root.focus();
     },
     focusPath,
     popover: () =>
       slots.current() ?? (adding?.open === true ? adding : listing?.open === true ? listing : null),
+    hide() {
+      slots.close();
+      adding?.close();
+      listing?.close();
+      deps.marks.showTab({ kind: 'none' });
+    },
     dispose() {
       slots.dispose();
       adding?.dispose();

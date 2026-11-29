@@ -1,0 +1,326 @@
+import { MAP_PLAYER_COLORS } from '@open-northland/data';
+import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import {
+  isBlankPlan,
+  OFFERED_CONTROLS,
+  playerStep,
+  type ReopenedType,
+  reopenSeat,
+  scriptEdit,
+  seatControl,
+  setColour,
+  setControl,
+  setSeatName,
+  setTribe,
+  type WrittenControl,
+} from '@open-northland/editor/players';
+import { element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { joinSentences } from '../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { createNote } from '../../shell/note.js';
+import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { showStored, writeStored } from '../../shell/stored-text.js';
+import { lifts, liftsOf } from './bans.js';
+import { noteLine, noticeLine, type PlayersContext, withHeld } from './context.js';
+import { controlName, rowKey } from './seat-row.js';
+import { createTeamPick } from './team-pick.js';
+import { contentName, type PlayersView, seatText, typedName } from './view.js';
+
+type SeatEntry = ScriptDocument['seats'][number];
+
+/** Who a player is: its name, colour, tribe, control and team. */
+export interface Identity {
+  readonly element: HTMLElement;
+  show(view: PlayersView, entry: SeatEntry): void;
+  /** „Otwórz gracza”: `seat` plays again as it did before it was closed this session. */
+  reopen(seat: Seat): void;
+  /** What „Otwórz gracza” gives `seat` back. */
+  reopensAs(seat: Seat): ReopenedType;
+}
+
+/** A line naming the lobby's own words for the seat: „AI mapy”, „Komputer”, „Brak”, „Bezczynny”. */
+function lobbyWords(text: string): string {
+  const lobby = messages().mainMenu.lobby;
+  return formatMessage(text, {
+    mapAi: lobby.vacantMapAi,
+    computer: lobby.vacantComputer,
+    absent: lobby.vacantAbsent,
+    idle: lobby.vacantIdle,
+  });
+}
+
+/** A round swatch of the CSS colour `fill`, as an image a dropdown's choice shows. */
+function swatchImage(fill: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="${fill}" stroke="#000" stroke-opacity=".6"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/** A dropdown of the game's look in its field, its button keyed. */
+function pickField(key: string, label: string, onPick: (id: string) => void) {
+  const dropdown = dropdownControl<string>({
+    label,
+    className: 'on-res-select',
+    entries: [],
+    active: '',
+    onPick,
+  });
+  dropdown.button.setAttribute(KEY_ATTRIBUTE, key);
+  const root = element('span', 'on-res-field editor-players__select');
+  root.append(dropdown.root);
+  return { root, dropdown };
+}
+
+/** A control under its name on one line of the form, with what is said about it under the control. */
+function formLine(name: string, control: HTMLElement, ...said: HTMLElement[]): HTMLElement {
+  const line = element('div', 'editor-players__field');
+  const caption = element('span', 'editor-players__fieldname');
+  write(caption, name);
+  const value = element('div', 'editor-players__fieldvalue');
+  value.append(control, ...said);
+  line.append(caption, value);
+  return line;
+}
+
+/**
+ * Who the shown player is, a line per fact: its name, its lobby colour, its tribe, who plays it and its
+ * team. Each change is one undo step; the name commits on Enter or when the focus leaves it, and Esc puts
+ * back what the map holds. Under the control stands what the lobby shows for it, under the tribe which
+ * map bans moved with it. `events.plan` runs once „AI mapy” is chosen, the control that takes a plan.
+ */
+export function createIdentity(ctx: PlayersContext, events: { plan(seat: Seat): void }): Identity {
+  const own = ctx.words.players;
+  const lobby = messages().mainMenu.lobby;
+  const root = element('section', 'editor-players__identity');
+  const undo = { label: ctx.words.shell.undo, run: () => ctx.undo() };
+  /** The type each player had when it was closed this session, which „Otwórz gracza” gives back. */
+  const beforeClosing = new Map<Seat, ReopenedType>();
+  let shown: Seat | null = null;
+  /** The shown seat's control, keyed as that seat's. */
+  const keyed = (control: HTMLElement, part: Parameters<typeof rowKey>[1], seat: Seat): void =>
+    control.setAttribute(KEY_ATTRIBUTE, rowKey(seat, part));
+
+  const name = quietTextField(element('input', 'editor-players__name'));
+  name.type = 'text';
+  name.spellcheck = false;
+  const nameNote = createNote();
+  name.addEventListener('change', () => {
+    if (shown === null) return;
+    const typed = name.value.trim();
+    // Spaces alone name nothing: an emptied field gives the player its colour name, a blank one is refused.
+    const refused = typed === '' && name.value !== '' ? own.row.blankName : rename(shown, typed);
+    writeStored(name, refused === null ? typed : name.defaultValue);
+    if (refused === null) setHidden(nameNote.element, true);
+    else nameNote.say(refused);
+  });
+  name.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || name.value === name.defaultValue) return;
+    event.stopPropagation();
+    event.preventDefault();
+    writeStored(name, name.defaultValue);
+    name.select();
+  });
+
+  const colour = pickField('', '', (id) => {
+    const picked = MAP_PLAYER_COLORS.find((each) => each === id);
+    const script = ctx.scope.script;
+    if (picked !== undefined && shown !== null)
+      ctx.commit(scriptEdit(playerStep('colour', { seat: shown }), script, setColour(script, shown, picked)));
+  });
+  const tribe = pickField('', '', (id) => {
+    if (shown !== null) changeTribe(shown, id);
+  });
+  const tribeNote = noteLine(own.skirmishTribe);
+  const tribeNotice = noticeLine();
+  const control = pickField('', '', (id) => {
+    const choice = OFFERED_CONTROLS[ctx.read().kind].find((offered) => offered === id);
+    if (choice !== undefined && shown !== null) changeControl(shown, choice);
+  });
+  const says = noteLine('');
+  says.classList.add('editor-players__says');
+  const teamHolder = element('span', 'editor-players__teamholder');
+  const teamNotice = noticeLine();
+  /** The team select of each seat shown this session, which keeps its key. */
+  const teams = new Map<Seat, ReturnType<typeof createTeamPick>>();
+  const nameLine = formLine(own.identity.name, name, nameNote.element);
+  nameNote.clearsOnLeaving(nameLine);
+  root.append(
+    nameLine,
+    formLine(own.identity.colour, colour.root),
+    formLine(own.identity.tribe, tribe.root, tribeNotice.element, tribeNote),
+    formLine(own.identity.control, control.root, says),
+    formLine(own.identity.team, teamHolder, teamNotice.element),
+  );
+
+  function rename(seat: Seat, typed: string): string | null {
+    const edit = setSeatName(ctx.model, ctx.scope.subMap, seat, typed);
+    if (edit.refused !== null) return ctx.words.shell.noFreeId;
+    ctx.commit(edit);
+    return null;
+  }
+
+  /** The tribe changes as one undo step; beside it the form says which map bans moved with it and how
+   *  many rules no longer lift them, since a rule lifts a ban for the tribe it names. */
+  function changeTribe(seat: Seat, next: string): void {
+    const view = ctx.read();
+    const held = view.script.seats.find((entry) => entry.seat === seat)?.tribe;
+    if (held === undefined || held === next) return;
+    const moved = view.script.start.permissions.filter(
+      (row) => row.seat === seat && row.tribe === held && !row.allowed,
+    );
+    const stale = new Set(
+      liftsOf(ctx.rules, seat)
+        .filter((lift) => moved.some((row) => lifts(lift, row)))
+        .map((lift) => lift.rule),
+    ).size;
+    const at = rowKey(seat, 'tribe');
+    ctx.commit(scriptEdit(playerStep('tribe', { seat }), view.script, setTribe(view.script, seat, next)), at);
+    const tag = bcp47Tag();
+    const named = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
+    if (moved.length > 0)
+      ctx.tell(
+        at,
+        formatMessage(pluralForm(moved.length, own.row.bansMoved, tag), {
+          count: moved.length,
+          tribe: named(next),
+        }),
+      );
+    if (stale > 0)
+      ctx.tell(
+        at,
+        formatMessage(pluralForm(stale, own.row.liftsStale, tag), { count: stale, tribe: named(held) }),
+      );
+  }
+
+  /** Who plays `seat` changes as one undo step; the toast says what else the change did. */
+  function changeControl(seat: Seat, next: WrittenControl): void {
+    const view = ctx.read();
+    const entry = view.script.seats.find((row) => row.seat === seat);
+    if (entry === undefined) return;
+    const change = setControl(view.script, view.kind, seat, next);
+    if (change.script === view.script) return;
+    ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
+    if (next === 'closed' && entry.type !== 'none') beforeClosing.set(seat, entry.type);
+    const after = ctx.read();
+    const player = seatText(own, after, seat, true);
+    // What else the change did, each undone with it.
+    const alsoDid = [
+      ...(change.removedPlan !== null && !isBlankPlan(change.removedPlan)
+        ? [formatMessage(own.toasts.planRemoved, { player, computer: lobby.vacantComputer })]
+        : []),
+      ...demotedWords(change.demoted),
+    ];
+    if (alsoDid.length > 0) ctx.toast(joinSentences(ctx.words.shell, alsoDid), undo);
+    else if (next === 'closed') ctx.toast(formatMessage(own.toasts.closed, { player }));
+    // „AI mapy” is the computer with a plan: choosing it opens the plan.
+    if (next === 'mapAi') events.plan(seat);
+  }
+
+  /** A scenario keeps one person: words naming each player a new person's seat turned over to the
+   *  computer, and what it reads as now. */
+  function demotedWords(seats: readonly Seat[]): string[] {
+    const view = ctx.read();
+    return seats.map((seat) => {
+      const entry = view.script.seats.find((row) => row.seat === seat);
+      const reads = entry === undefined ? 'computer' : seatControl(view.script, entry);
+      return formatMessage(own.toasts.demoted, {
+        player: seatText(own, view, seat, true),
+        control: controlName(ctx, reads),
+      });
+    });
+  }
+
+  const reopensAs = (seat: Seat): ReopenedType => beforeClosing.get(seat) ?? 'computer';
+
+  return {
+    element: root,
+    reopensAs,
+    reopen(seat) {
+      const view = ctx.read();
+      const change = reopenSeat(view.script, view.kind, seat, reopensAs(seat));
+      if (change.script === view.script) return;
+      ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
+      if (change.demoted.length > 0) {
+        ctx.toast(joinSentences(ctx.words.shell, demotedWords(change.demoted)), undo);
+        return;
+      }
+      // In place of the toast that said it was closed.
+      const after = ctx.read();
+      const entry = after.script.seats.find((row) => row.seat === seat);
+      const reads = entry === undefined ? 'computer' : seatControl(after.script, entry);
+      ctx.toast(
+        formatMessage(own.toasts.reopened, {
+          player: seatText(own, after, seat, true),
+          control: controlName(ctx, reads),
+        }),
+      );
+    },
+    show(view, entry) {
+      const { seat } = entry;
+      shown = seat;
+      const reads = seatControl(view.script, entry);
+      const colourName = seatColourName(entry.colour);
+
+      keyed(name, 'name', seat);
+      name.setAttribute('aria-label', formatMessage(own.row.nameLabel, { seat }));
+      const typed = typedName(view, entry);
+      name.defaultValue = typed;
+      showStored(name, typed);
+      name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
+
+      const colourNames = messages().animation.playerColors;
+      keyed(colour.dropdown.button, 'colour', seat);
+      colour.dropdown.button.setAttribute('aria-label', formatMessage(own.row.colourLabel, { seat }));
+      colour.dropdown.setEntries(
+        MAP_PLAYER_COLORS.map((id, at) => {
+          const wearer = view.script.seats.find((other) => other.seat !== seat && other.colour === id);
+          return {
+            id,
+            label: colourNames[at] ?? id,
+            image: swatchImage(seatChipOf(id).fill),
+            ...(wearer === undefined
+              ? {}
+              : { detail: formatMessage(own.row.colourSwap, { seat: wearer.seat }) }),
+          };
+        }),
+      );
+      colour.dropdown.setActive(entry.colour);
+
+      const known = ctx.choices.tribes.map((choice) => ({ id: choice.slug, label: choice.name }));
+      // A monster tribe stays; a tribe the game lacks may be changed to a civilization.
+      const monster =
+        !known.some((choice) => choice.id === entry.tribe) &&
+        ctx.choices.name('tribe', entry.tribe) !== undefined;
+      keyed(tribe.dropdown.button, 'tribe', seat);
+      tribe.dropdown.button.setAttribute('aria-label', formatMessage(own.row.tribeLabel, { seat }));
+      tribe.dropdown.setEntries(
+        withHeld(known, entry.tribe, contentName(ctx.words, ctx.choices, 'tribe', entry.tribe)),
+      );
+      tribe.dropdown.setActive(entry.tribe);
+      tribe.dropdown.setDisabled(monster);
+      setTip(tribe.root, monster ? own.row.monsterTip : '');
+      setHidden(tribeNote, view.kind !== 'skirmish');
+      tribeNotice.show(ctx.told(rowKey(seat, 'tribe')));
+
+      const offered = OFFERED_CONTROLS[view.kind].map((id) => ({
+        id,
+        label: controlName(ctx, id),
+        detail: lobbyWords(own.controls.details[id]),
+      }));
+      keyed(control.dropdown.button, 'control', seat);
+      control.dropdown.button.setAttribute('aria-label', formatMessage(own.row.controlLabel, { seat }));
+      control.dropdown.setEntries(withHeld(offered, reads, controlName(ctx, reads)));
+      control.dropdown.setActive(reads);
+      write(says, reads === 'closed' ? '' : lobbyWords(own.controls.says[reads]));
+      setHidden(says, reads === 'closed');
+
+      const team = teams.get(seat) ?? createTeamPick(ctx, seat, rowKey(seat, 'team'));
+      teams.set(seat, team);
+      if (teamHolder.firstChild !== team.element) teamHolder.replaceChildren(team.element);
+      team.show(view);
+      teamNotice.show(ctx.told(rowKey(seat, 'team')));
+    },
+  };
+}

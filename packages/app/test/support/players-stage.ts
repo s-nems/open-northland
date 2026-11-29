@@ -223,6 +223,20 @@ export function pick(key: string, label: string): void {
   click(option);
 }
 export const shown = (key: string) => control(key)?.textContent;
+/** Selects player `seat` in the list, so the right column shows its detail. */
+export function selectSeat(seat: number): void {
+  click(control(`seat.${seat}.number`) as Element);
+}
+/** The tabs of a player's detail, in their order. */
+export const DETAIL_TAB = { seat: 0, start: 1, computer: 2 } as const;
+/** Opens tab `at` of the shown player's detail. */
+export function openDetailTab(at: number): void {
+  click(document.querySelectorAll('.editor-players__detail .on-tab')[at] as Element);
+}
+/** Selects „Cała mapa” in the list. */
+export function selectWholeMap(): void {
+  click(control('roster.map') as Element);
+}
 /** The model's documents are drawn after the step, in a microtask. */
 export const drawn = () => Promise.resolve();
 /** A plain press on the map, without Alt. */

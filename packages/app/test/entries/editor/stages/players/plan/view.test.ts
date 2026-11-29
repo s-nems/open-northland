@@ -5,7 +5,9 @@ import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import {
   click,
   control,
+  DETAIL_TAB,
   drawn,
+  openDetailTab,
   openPlayersStage,
   usePlayersStageDom,
 } from '../../../../../support/players-stage.js';
@@ -45,15 +47,18 @@ const planControl = (key: string) =>
   document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
 
 describe('the computer plan', () => {
-  it("opens from a computer seat's detail, reads its lines as sentences and goes back to the seat", async () => {
+  it("shows on the tab „Komputer” of a computer seat's detail and reads its lines as sentences", async () => {
     await openPlayersStage(PLANNED, 'scenario');
     click(control('seat.0.number') as Element);
-    await drawn();
-    // A person's seat has no plan to open.
-    expect(control('detail.plan')?.closest('[hidden]')).not.toBeNull();
+    openDetailTab(DETAIL_TAB.computer);
+    // A person's seat has no plan: the tab says so.
+    expect(document.querySelector('.editor-plan')?.closest('[hidden]')).not.toBeNull();
+    expect(document.querySelector('.editor-players__pane:not([hidden]) > .editor-note')?.textContent).toBe(
+      'Tym graczem nie steruje komputer, więc planu nie ma.',
+    );
+    // The open tab stays open for the next player.
     click(control('seat.1.number') as Element);
     await drawn();
-    click(control('detail.plan') as Element);
     expect(document.querySelector('.editor-plan')?.closest('[hidden]')).toBeNull();
     // The flag the line leaves off is offered beside its words.
     expect(planLine('conditions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
@@ -62,8 +67,6 @@ describe('the computer plan', () => {
     expect(planLine('actions', 0)?.textContent).toContain(
       'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10',
     );
-    click(planControl('plan.back') as Element);
-    expect(document.activeElement).toBe(control('detail.plan'));
   });
 
   it('takes a pick as one undo step with the keyboard back on its slot, and refuses a removal a delay needs', async () => {
@@ -71,7 +74,7 @@ describe('the computer plan', () => {
     const before = JSON.stringify(model.main.script);
     click(control('seat.1.number') as Element);
     await drawn();
-    click(control('detail.plan') as Element);
+    openDetailTab(DETAIL_TAB.computer);
     click(planControl('conditions:0:slot:player') as Element);
     const blue = [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')].find((entry) =>
       entry.textContent?.startsWith('gracz 0'),
@@ -93,7 +96,7 @@ describe('the computer plan', () => {
     const { model, history, stage } = await openPlayersStage(PLANNED, 'scenario');
     click(control('seat.1.number') as Element);
     await drawn();
-    click(control('detail.plan') as Element);
+    openDetailTab(DETAIL_TAB.computer);
     const before = JSON.stringify(model.main.script);
     const sentence = planLine('conditions', 0)?.textContent;
     const opened = history.state;
@@ -113,7 +116,7 @@ describe('the computer plan', () => {
     const { trails } = await openPlayersStage(PLANNED, 'scenario');
     click(control('seat.1.number') as Element);
     await drawn();
-    click(control('detail.plan') as Element);
+    openDetailTab(DETAIL_TAB.computer);
     click(planControl('actions:0:remark:0') as Element);
     expect(document.activeElement).toBe(planControl('conditions:0:slot:label'));
     expect(trails.at(-1)?.label).toBe('warunek 3');

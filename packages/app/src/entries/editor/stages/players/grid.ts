@@ -16,12 +16,12 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { rovingGrid } from '../../shell/grid.js';
-import { noteLine, noticeLine, type PlayersContext, switchRow } from './context.js';
+import { countedLabel, noteLine, noticeLine, type PlayersContext, switchRow } from './context.js';
 import { seatBadge } from './teams.js';
 import { type PlayersView, seatName, seatText } from './view.js';
 
 const STANCES: readonly Stance[] = ['friend', 'neutral', 'enemy'];
-/** The locks the author switches, in the disclosure's order. */
+/** The locks the author switches, in the order the pair editor lists them. */
 const SWITCHED_LOCKS = ['notChangeable', 'hide', 'hideDetails'] as const satisfies readonly LockKind[];
 /** The lock a converted map carries that the game does not read: shown, never switched. */
 const READ_ONLY_LOCK: LockKind = 'noFirstSeenMessage';
@@ -46,8 +46,8 @@ export interface RelationsGrid {
  * „Stosunki” of a scenario: a grid, rows who and columns toward whom, its
  * cells „P”, „N” and „W” told apart by letter and outline as well as colour, its headers staying in
  * view; one tab stop walked with the arrows, and a click or Enter selects the pair. Under it the pair
- * editor: the three attitudes, „w obie strony” and „Blokady tej pary”, for team mates too, so an ally
- * may be locked; beside the attitudes it says which teams a change made or broke up. Every change is
+ * editor: the three attitudes, „w obie strony” and under their own title the pair's locks, for team
+ * mates too, so an ally may be locked; beside the attitudes it says which teams a change made or broke up. Every change is
  * one undo step.
  */
 export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
@@ -204,7 +204,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
         nodes.push(line);
       }
     }
-    const bothSwitch = createSwitch(own.bothWays, own.bothWaysNote, (on) => {
+    const bothSwitch = createSwitch(own.bothWays, '', (on) => {
       if (!on) {
         apart.add(pairId(from, to));
         drawnPair = [];
@@ -225,11 +225,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     bothSwitch.update(both, true);
     const notice = noticeLine();
     notice.show(ctx.told(PAIR_KEY));
-    nodes.push(
-      notice.element,
-      switchRow(own.bothWays, own.bothWaysNote, bothSwitch.element).row,
-      locks(view, from, to),
-    );
+    nodes.push(notice.element, switchRow(own.bothWays, '', bothSwitch.element).row, locks(view, from, to));
     pair.replaceChildren(...nodes);
   }
 
@@ -238,20 +234,8 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
   }
 
   function locks(view: PlayersView, a: Seat, b: Seat): HTMLElement {
-    const box = element('details', 'editor-players__advanced');
-    const summary = element('summary', '');
-    summary.setAttribute(KEY_ATTRIBUTE, 'pair.locks');
-    const on = SWITCHED_LOCKS.filter((kind) => lockOn(view.script, kind, a, b));
-    write(
-      summary,
-      on.length === 0 ? own.locks.title : formatMessage(own.locks.counted, { count: on.length }),
-    );
-    box.open = on.length > 0 || openLocks.has(pairId(a, b));
-    box.addEventListener('toggle', () => {
-      if (box.open) openLocks.add(pairId(a, b));
-      else openLocks.delete(pairId(a, b));
-    });
-    box.append(summary);
+    const box = element('div', 'editor-players__locks');
+    box.append(countedLabel(own.locks.title));
     const game = messages().hud;
     const window = { diplomacy: game.diplomacy, blocked: game.diplomacyWindow.blocked.details };
     for (const kind of SWITCHED_LOCKS) {
@@ -270,12 +254,8 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       box.append(switchRow(label, formatMessage(own.locks.notes[kind], window), toggle.element).row);
     }
     if (lockOn(view.script, READ_ONLY_LOCK, a, b)) box.append(noteLine(own.locks.firstSeen));
-    box.append(noteLine(own.locks.note));
     return box;
   }
-
-  /** The pairs whose locks the author opened this session. */
-  const openLocks = new Set<string>();
 
   function show(view: PlayersView): void {
     const key = focusedKey(root);
@@ -313,7 +293,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     focusKey(root, key, cell ?? root);
   }
 
-  /** Select the pair, keep the keyboard on its cell and bring its editor into view. */
+  /** Select the pair and keep the keyboard on its cell; the page stays where it is scrolled. */
   function pick(from: Seat, to: Seat): void {
     selected = { from, to };
     drawnGrid = [];
@@ -322,7 +302,6 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     root
       .querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${cellKey(from, to)}"]`)
       ?.focus({ preventScroll: true });
-    pair.scrollIntoView({ block: 'nearest' });
   }
 
   return {

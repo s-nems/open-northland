@@ -62,9 +62,9 @@ export interface PlayersContext {
   openRule(rule: RuleId): void;
   /** Open Reguły on the rules with a field left empty, leaving the way back here. */
   openUnfilled(): void;
-  /** Open the computer plan of `seat` in place of the tabs. */
+  /** Select `seat` with its detail on the computer's plan. */
   openPlan(seat: Seat): void;
-  /** Open „Porównanie startów” in place of the tabs. */
+  /** Open „Porównanie startów” in place of the stage's columns. */
   openCompare(): void;
   readonly map: PlayersMap;
   /** Paints a good's icon from the game's art. */
@@ -123,7 +123,7 @@ export function switchRow(
   toggle: HTMLElement,
 ): { readonly row: HTMLElement; readonly note: HTMLElement } {
   const row = element('div', 'editor-players__flag');
-  const words = element('span', '');
+  const words = element('span', 'editor-players__flagwords');
   const caption = element('span', 'editor-players__flagname');
   write(caption, name);
   const line = element('small', 'editor-note');

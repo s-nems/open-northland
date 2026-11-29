@@ -76,14 +76,14 @@ export const players = {
   },
   unfilled: {
     line: counted(
-      '{count} regola ha un campo vuoto: il gioco non carica la mappa finché non lo completi.',
-      '{count} regole hanno campi vuoti: il gioco non carica la mappa finché non li completi.',
+      '{count} rule has an empty field: the game will not load the map.',
+      '{count} rules have empty fields: the game will not load the map.',
     ),
     link: 'Mostra le regole da completare ({count})',
     trail: 'Regole da completare',
   },
   ending: {
-    line: 'Come finisce la partita:',
+    line: 'Ending',
     trail: 'Come finisce la partita',
     waiting: '{choice}, in attesa dei giocatori',
     change: 'Cambia negli Script',
@@ -97,16 +97,9 @@ export const players = {
       ownRules: 'Regole proprie',
     },
   },
-  tabs: {
-    roster: 'Giocatori e partenze',
-    teams: 'Squadre e atteggiamenti',
-    room: 'Stanza',
-  },
-  tabsLabel: 'Parti della fase Giocatori',
   empty: {
     question: 'Quanti giocatori?',
     countLabel: counted('{count} giocatore', '{count} giocatori'),
-    note: 'Un clic crea i giocatori nei colori della lobby. Il loro numero lo cambi dopo.',
     skirmish: 'In una schermaglia decide la stanza chi gioca quale giocatore e con quale tribù.',
     scenario:
       'In uno scenario il primo giocatore riceve il controllo «{human}», gli altri «{computer}». Lo cambi nella lista.',
@@ -115,20 +108,13 @@ export const players = {
   addFull: 'Una mappa contiene al massimo 16 giocatori, numeri da 0 a 15.',
   count: {
     missing: counted(
-      'Senza partenza, cioè senza quartier generale: {count} giocatore.',
-      'Senza partenza, cioè senza quartier generale: {count} giocatori.',
+      'Without a start (a headquarters): {count} player.',
+      'Without a start (a headquarters): {count} players.',
     ),
-    unloadable: 'Un giocatore senza alcuna unità blocca il gioco: il gioco non carica ancora una mappa così.',
-    started: 'Ogni giocatore che una persona può prendere ha dove cominciare.',
+    unloadable: 'A player without any unit blocks play.',
     noPerson: 'Nessun giocatore ha il controllo «{human}»: uno scenario ne ha bisogno di uno.',
-    inGame: counted(
-      'In partita: {count} giocatore, chiusi: {closed}.',
-      'In partita: {count} giocatori, chiusi: {closed}.',
-    ),
-    numbers: 'Il numero sul colore è il numero del giocatore nello script, contato da 0.',
   },
-  skirmishTribe:
-    "La stanza permette di giocare ogni giocatore con un'altra tribù civilizzata, quindi qui la tribù è solo la scelta da cui la stanza parte.",
+  skirmishTribe: 'In a skirmish the room may change it.',
   controls: {
     room: 'Decide la stanza',
     closed: 'Chiuso',
@@ -140,13 +126,11 @@ export const players = {
       closed: 'non è né in partita né nella lobby',
     },
     says: {
-      human: 'Questo giocatore lo gioca una persona: nella lobby è il posto che un giocatore occupa.',
-      computer:
-        'Nessuno può prendere questo giocatore. Lo gioca il computer del gioco, e la lobby lo mostra come «{mapAi}».',
-      mapAi:
-        'Nessuno può prendere questo giocatore. Lo gioca il computer secondo il piano della mappa, e la lobby lo mostra come «{mapAi}».',
-      room: 'Una persona può prendere questo giocatore. Se nessuno lo prende, lo gioca «{computer}», e la stanza può anche scegliere «{absent}».',
-      idle: 'Nessuno può prendere questo giocatore e il computer non lo gioca: la lobby lo mostra come «{idle}».',
+      human: 'In the lobby a person takes this seat.',
+      computer: 'No person can take it. Lobby: “{mapAi}”.',
+      mapAi: "No person can take it. The computer plays by the map's plan.",
+      room: 'A person takes it, or “{computer}”; the room can also choose “{absent}”.',
+      idle: 'No person can take it and the computer does not play it. Lobby: “{idle}”.',
     },
   },
   row: {
@@ -159,15 +143,8 @@ export const players = {
     tribeLabel: 'Tribù del giocatore {seat}',
     controlLabel: 'Controllo del giocatore {seat}',
     teamLabel: 'Squadra del giocatore {seat}',
-    start: 'partenza {x}, {y}',
-    startHidden: 'partenza {x}, {y} · nascosta',
-    startTip: 'Mostra la partenza sulla mappa',
-    startHiddenTip: 'La partenza è salvata ma nascosta sulla mappa. Un clic mostra il punto.',
     noStart: 'senza partenza',
     monsterTip: 'Una tribù di mostri di una mappa convertita resta come la mappa la ha.',
-    closedLine: 'Chiuso: non è né in partita né nella lobby.',
-    closedHolds: 'Sulla mappa ha: {objects}. Niente di tutto questo nasce, e la mappa non lo mostra.',
-    closedSkirmish: '«{closed}» spegne il giocatore per sempre. Perché decida la stanza, scegli «{room}».',
     blankName:
       'Solo spazi non sono un nome. Svuota il campo perché il giocatore porti il nome del suo colore.',
     bansMoved: counted(
@@ -178,7 +155,7 @@ export const players = {
       '{count} regola li toglie per la tribù {tribe}, quindi non li raggiunge più.',
       '{count} regole li tolgono per la tribù {tribe}, quindi non li raggiungono più.',
     ),
-    gap: 'Il numero {seat} è libero. I numeri non cambiano.',
+    gap: '{seat}: free number',
   },
   team: {
     none: 'nessuna squadra',
@@ -195,34 +172,26 @@ export const players = {
     reopened: '{player} è di nuovo in partita: {control}.',
   },
   detail: {
-    heading: 'Partenza: {player}',
-    pick: 'Scegli un giocatore nella lista per stabilire con che cosa comincia.',
     closed: {
-      title: 'Questo giocatore è chiuso.',
-      text: 'Non è né in partita né nella lobby, e la stanza non può aprirlo.',
-      holds:
-        'Sulla mappa ha: {objects}. Niente di tutto questo nasce in partita, quindi nemmeno la vista della mappa lo mostra.',
-      nothing: 'Non ha ancora niente sulla mappa.',
-      kept: 'Partenza, dotazione, atteggiamenti e regole restano salvati e tornano quando lo apri.',
-      open: 'Apri il giocatore ({control})',
+      text: 'Closed: not in the match or the lobby.',
+      holds: 'On the map it has: {objects}; the match makes none of it.',
+      open: 'Open ({control})',
     },
-    advanced: {
-      title: 'Per esperti',
-      neverDies: 'Non viene mai eliminato',
-      neverDiesNote:
-        'Il gioco non conta mai questo giocatore come sconfitto e lo esclude dai rivali da sconfiggere.',
-      hidden: 'Nascosto nella lista dei giocatori',
-      hiddenNote: 'La scheda della mappa e la lobby non elencano questo giocatore, e nessuno può prenderlo.',
-      hiddenNoLobby:
-        'Questa mappa non ha una tabella della lobby, quindi niente nel gioco nasconde il giocatore per questa impostazione.',
-      hiddenScenario:
-        "Nessuno sceglie i giocatori di uno scenario in una lobby, quindi non c'è un elenco da cui nasconderlo.",
-      key: 'Chiave nello script: {key}',
+    tabs: { seat: 'Player', start: 'Start', computer: 'Computer' },
+    tabsLabel: 'Parts of the player',
+    flags: {
+      title: 'In the match',
+      neverDies: 'Never out of the game',
+      neverDiesNote: 'The game never counts it as defeated or among the rivals to defeat.',
+      hidden: 'Hidden in the player list',
+      hiddenNote: 'The map card and the lobby do not list it; nobody can take it.',
+      hiddenNoLobby: 'The map has no lobby table, so this changes nothing.',
+      hiddenScenario: 'Skirmish only: a scenario has no player list in a lobby.',
+      key: 'Script key: {key}',
     },
   },
   papers: {
     title: 'Documenti',
-    none: 'Il giocatore comincia senza documenti.',
     add: 'Aggiungi un documento…',
     addHouse: 'Posiziona edificio…',
     addStockedHouse: 'Posiziona un edificio e riempi il magazzino…',
@@ -232,17 +201,16 @@ export const players = {
     converted: 'da una mappa convertita; il gioco mostra questo documento e non ne fa nulla',
     remove: 'Rimuovi: {paper}',
     full: 'Un giocatore ha al massimo {max} documenti.',
-    note: "Un documento erige subito e gratis un edificio finito. Il giocatore ha questi documenti dall'inizio della partita, al massimo {max}. Una stanza può disattivare i documenti con la sua impostazione «{papers}».",
+    note: 'A paper puts up a finished building for free. At most {max}; a room can switch papers off with “{papers}”.',
   },
   bans: {
     title: 'Divieti della mappa',
-    none: 'La mappa non vieta niente a questo giocatore.',
     kinds: { job: 'Professioni', house: 'Edifici', good: 'Prodotti' },
     otherTribe: '{name} [tribù: {tribe}]',
     remove: 'Togli il divieto: {name}',
     allowedRows: 'Righe «permesso» della mappa, che non vietano niente: {count}',
     add: 'Aggiungi un divieto…',
-    note: 'Una professione vietata la gente del giocatore non la impara, un edificio vietato il giocatore non lo erige e un prodotto vietato le sue botteghe non lo producono, finché una regola non toglie il divieto («togli il divieto della mappa»).',
+    note: 'A ban holds until a rule lifts it (“lift the map ban”).',
     noLifting: 'Nessuna regola toglie i divieti di questo giocatore.',
     lifting: counted(
       '{count} regola toglie i divieti di questo giocatore:',
@@ -274,10 +242,10 @@ export const players = {
     noBuildings: 'Il giocatore non ha edifici in cui commerciare.',
     vehicle: 'Il gioco mette questo edificio sulla mappa come veicolo, e un veicolo non commercia.',
     computer:
-      'Il mercante di ogni giocatore che ha con questo giocatore un atteggiamento amichevole in entrambi i sensi commercia in questo edificio a questo cambio. Il computer rifornisce da solo la merce offerta.',
+      'The merchant of every player friendly with this one both ways trades here. The computer refills the good itself.',
     notComputer:
-      'Il gioco commercia solo negli edifici dei giocatori guidati dal computer. Con il controllo «{control}» queste offerte non funzionano.',
-    note: "L'offerta appartiene a un edificio, non a una coppia di giocatori: chi può commerciare lo decidono gli atteggiamenti. Al massimo {max} offerte per mappa, ora {count}.",
+      'The game trades only at players the computer runs: with the control “{control}” the offers do nothing.',
+    note: 'At most {max} offers a map, now {count}.',
     over: 'La mappa ha {count} offerte e il gioco registra solo le prime {max}.',
     full: 'La mappa ha già {max} offerte: il gioco non ne registra altre.',
     listFull: 'La mappa ha già il massimo dei gruppi, quindi questo edificio non riceve un gruppo proprio.',
@@ -285,29 +253,23 @@ export const players = {
   teams: {
     title: 'Squadre',
     note: "I giocatori di una squadra sono amichevoli l'uno verso l'altro e vincono insieme.",
-    empty: 'Prima aggiungi i giocatori, in «Giocatori e partenze».',
     closedTag: 'chiuso',
     closedNote: 'Un giocatore chiuso conserva squadra e atteggiamenti. Avranno effetto quando lo apri.',
     attitudes: 'Atteggiamenti',
-    skirmishNote:
-      "In una schermaglia decidono le squadre: i giocatori di squadre diverse cominciano ostili, e durante la partita lo cambia la diplomazia. La tabella degli atteggiamenti c'è nello scenario, dove si sa già chi gioca chi.",
-    gridNote:
-      "L'atteggiamento all'inizio della partita. La riga dice chi, la colonna verso chi. Le regole possono cambiarlo dopo.",
+    skirmishNote: 'In a skirmish the teams decide the attitudes: different teams start hostile.',
+    gridNote: 'The attitude at the start: the row is who, the column toward whom.',
     gridLabel: 'Atteggiamenti tra i giocatori',
     corner: 'chi ↓ verso chi →',
     cell: '{from} verso {to}: {stance}',
     cellTeam: '(stessa squadra)',
     letters: { friend: 'A', neutral: 'N', enemy: 'O' },
-    pickPair: "Fai clic su una casella della tabella per cambiare l'atteggiamento di quella coppia.",
-    inTeam:
-      '{a} e {b} sono nella stessa squadra. Ogni atteggiamento diverso da amichevole in entrambi i sensi scioglie la squadra.',
+    pickPair: 'Click a cell to change the attitude of that pair.',
+    inTeam: '{a} and {b} are in one team: any attitude but friendly both ways breaks it up.',
     pair: '{a} e {b}',
     direction: '{from} verso {to}',
     bothWays: 'in entrambi i sensi',
-    bothWaysNote: "Come l'azione della regola «imposta l'atteggiamento … in entrambi i sensi».",
     locks: {
       title: 'Blocchi di questa coppia',
-      counted: 'Blocchi di questa coppia ({count})',
       key: 'Chiave nello script: {key}',
       notChangeable: 'I giocatori non possono cambiare questo atteggiamento',
       hide: 'Nascondi questa coppia nella finestra {diplomacy}',
@@ -321,20 +283,15 @@ export const players = {
       },
       firstSeen:
         'Dalla mappa convertita: nessun messaggio quando i due si vedono per la prima volta. Il gioco non legge questa riga.',
-      note: 'Un blocco vale per la coppia in entrambi i sensi, anche quando gli atteggiamenti sono impostati separatamente.',
     },
   },
   room: {
     fixedColours: 'Colori della mappa',
     fixedColoursTip: 'Chiave nello script: playerfixcolors',
-    fixedColoursOn:
-      'La scelta dei colori nella stanza è bloccata: ogni giocatore tiene il colore della sua riga.',
-    fixedColoursOff:
-      'La stanza lascia che i giocatori cambino colore. Se lo attivi, la scelta si blocca e ogni giocatore tiene il colore della sua riga.',
     roomChoice: 'Decide la stanza',
-    oreNote: 'La stanza apre la mappa con questo valore e può cambiarlo.',
-    others:
-      'Ogni altra impostazione («{map}», «{fog}», «{progression}» e le altre) la sceglie la stanza; la mappa non può bloccarne nessuna.',
+    others: 'The room chooses every other setting.',
+    title: 'Room',
+    fixedColoursNote: 'On: the room does not let players change colours.',
   },
   placing: {
     placeBanner: 'Posiziona la partenza: {player}. Fai clic su un punto della mappa.',
@@ -364,12 +321,11 @@ export const players = {
     },
   },
   start: {
-    position: 'Posizione: {x}, {y} (esagoni)',
-    nowhere: 'Ancora senza posto sulla mappa.',
-    noUnit:
-      'Questo giocatore non ha nessuna unità, quindi il gioco non caricherà la mappa: posiziona la sua partenza o unità di questo giocatore.',
+    position: 'Position: {x}, {y}',
+    nowhere: 'No place on the map.',
+    noUnit: 'A player without units: the game will not load the map. Place a start.',
     place: 'Posiziona la partenza',
-    move: 'Sposta sulla mappa',
+    move: 'Move',
     armed: 'Fai clic sulla mappa…',
     closedTip: 'Prima apri il giocatore: uno chiuso non si vede sulla mappa',
     kit: 'Dotazione',
@@ -388,11 +344,9 @@ export const players = {
         note: 'Un quartier generale e un grande insediamento con soldati.',
       },
     },
-    kitSize: 'Una dotazione più grande occupa più spazio: lo vedi mentre posizioni la partenza.',
-    kitChanged: 'Dotazione cambiata a mano. Scegliere una dotazione sostituisce persone, edifici e scorte.',
-    kitFirst: 'Questa dotazione va sulla mappa insieme alla partenza.',
-    needsStart:
-      'Persone, edifici e scorte di una partenza stanno attorno al suo quartier generale, quindi prima posiziona la partenza.',
+    kitChanged: 'Changed by hand. Picking a kit replaces people, buildings and stock.',
+    kitFirst: 'It goes on the map with the start.',
+    needsStart: 'Place the start first.',
     people: 'Persone',
     addPerson: 'Aggiungi una professione…',
     buildings: 'Edifici',
@@ -412,9 +366,8 @@ export const players = {
       "Le persone del giocatore restano sulla mappa, ma senza quartier generale non c'è una partenza: non puoi spostarla né cambiarne la dotazione finché non ne posizioni una nuova. In una schermaglia questo giocatore parte senza alcun edificio.",
     askRemove: 'Rimuovi il quartier generale',
     askKeep: 'Annulla',
-    copy: 'Copia la partenza agli altri giocatori',
-    copyNote:
-      'Sostituisce persone, edifici e scorte delle partenze degli altri giocatori con una copia di questa partenza e dà loro gli stessi documenti e divieti della mappa. I posti delle partenze sulla mappa e le offerte commerciali restano dove sono.',
+    copy: 'Copy to the other players',
+    copyNote: 'Replaces their people, buildings, stock, papers and bans. Start places and offers stay.',
     copied: '{player}: partenza copiata. I posti delle partenze sulla mappa non sono cambiati.',
     copiedUnplaced: counted(
       'Solo i documenti e i divieti della mappa sono andati a {count} giocatore senza quartier generale.',
@@ -422,14 +375,14 @@ export const players = {
     ),
     copiedSkipped: 'Edifici tralasciati perché la tribù di un altro giocatore non li ha: {count}.',
     noHeadquarters: counted(
-      "Il giocatore ha già {count} unità, ma senza quartier generale non ha una partenza. «{place}» mette un quartier generale con la dotazione, e l'unità resta dov'è.",
-      'Il giocatore ha già {count} unità, ma senza quartier generale non ha una partenza. «{place}» mette un quartier generale con la dotazione, e le unità restano dove sono.',
+      'It has {count} unit but no headquarters, so no start.',
+      'It has {count} units but no headquarters, so no start.',
     ),
     askGroup: 'Il gruppo {group} resta vuoto.',
     groupNumber: 'n. {number}',
     outside: counted(
-      "{count} unità del giocatore fuori dalla partenza resta dov'è: le modifiche alla partenza non la spostano, non la sostituiscono e non la copiano.",
-      '{count} unità del giocatore fuori dalla partenza restano dove sono: le modifiche alla partenza non le spostano, non le sostituiscono e non le copiano.',
+      'Outside the start: {count} unit; the start leaves it alone.',
+      'Outside the start: {count} units; the start leaves them alone.',
     ),
     kitAskTitle: 'Sostituire la partenza con la dotazione?',
     kitAskText:
@@ -465,6 +418,8 @@ export const players = {
       'Sparisce {count} legame con esso: casa, lavoro, equipaggio o famiglia.',
       'Spariscono {count} legami con esso: case, lavori, equipaggi o famiglie.',
     ),
+    show: 'Show the start on the map',
+    copyTitle: 'Copy of the start',
   },
   plan: planWords,
   compare: compareWords,
@@ -507,4 +462,13 @@ export const players = {
     taskRemove: 'piano del computer del giocatore {seat}: rimozione del compito {number}',
     taskMove: 'piano del computer del giocatore {seat}: spostamento del compito {number}',
   },
+  list: {
+    label: 'Player list',
+    joiner: ' · ',
+    map: 'Whole map',
+    mapScenario: 'teams, attitudes, room',
+    mapSkirmish: 'teams, room',
+    starts: 'Starts',
+  },
+  identity: { name: 'Name', colour: 'Colour', tribe: 'Tribe', control: 'Control', team: 'Team' },
 } as const satisfies EditorMessages['players'];

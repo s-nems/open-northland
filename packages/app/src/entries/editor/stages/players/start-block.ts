@@ -10,6 +10,7 @@ import {
   setKit,
   startEdit,
 } from '@open-northland/editor/players';
+import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { joinSentences } from '../../../../i18n/editor/index.js';
@@ -27,6 +28,7 @@ type SeatEntry = ScriptDocument['seats'][number];
 /** The keys of the start's controls, which an undo of their steps hands the keyboard to. */
 export const START_KEYS = {
   place: PLACE_KEY,
+  show: 'start.show',
   kit: 'start.kit',
   ...LIST_KEYS,
   copy: 'start.copy',
@@ -38,15 +40,15 @@ const COUNTERS_KEY = 'start.counters.rule';
  *  copy of all of it to the other players. */
 export interface StartBlock {
   readonly element: HTMLElement;
-  /** „Skopiuj start innym graczom”, which stands after the papers and the bans. */
+  /** „Skopiuj innym graczom”, which stands last on the tab, after the papers. */
   readonly copy: HTMLElement;
   show(view: PlayersView, entry: SeatEntry): void;
 }
 
 /**
- * The start of the selected player: its position with „Postaw start” or „Przestaw
- * na mapie”, „Zestaw”, „Ludzie”, „Budynki” and „Zapasy”, each edit one undo step that the map draws as it
- * lands. A closed player's start stays editable as data, but is placed and moved only once it is open.
+ * The start of the selected player: its position with the button that shows it on the map and „Postaw
+ * start” or „Przestaw”, then „Zestaw”, „Ludzie”, „Budynki” and „Zapasy”, each edit one undo step that the
+ * map draws as it lands. A closed player's start stays editable as data, but is placed and moved only once it is open.
  */
 export function createStartBlock(
   ctx: PlayersContext,
@@ -96,7 +98,18 @@ export function createStartBlock(
       if (placing.armed() === seat) ctx.map.cancel();
       else placing.arm(seat);
     });
-    position.append(where, place);
+    const tools = element('span', 'editor-players__tools');
+    if (start !== undefined) {
+      const show = button('editor-players__tool', GLYPH.center);
+      show.setAttribute(KEY_ATTRIBUTE, START_KEYS.show);
+      show.setAttribute('aria-label', own.show);
+      setTip(show, own.show);
+      const { hx, hy } = start.headquarters;
+      show.addEventListener('click', () => ctx.centreOn(hx, hy));
+      tools.append(show);
+    }
+    tools.append(place);
+    position.append(where, tools);
     nodes.push(position);
     // What the start's edits leave where it stands.
     const outside = (): HTMLElement[] =>
@@ -173,11 +186,7 @@ export function createStartBlock(
     nodes.push(countedLabel(own.kit), kits.element, kitNote.element);
     nodes.push(
       noteLine(
-        start === undefined
-          ? own.kitFirst
-          : matched === null
-            ? own.kitChanged
-            : joinSentences(ctx.words.shell, [own.kits[matched].note, own.kitSize]),
+        start === undefined ? own.kitFirst : matched === null ? own.kitChanged : own.kits[matched].note,
       ),
     );
     if (start !== undefined) nodes.push(...countersLine(ctx, view, seat, COUNTERS_KEY));
@@ -187,7 +196,7 @@ export function createStartBlock(
 
     // „Skopiuj start innym graczom”.
     const others = view.script.seats.length - 1;
-    const copy = button('on-button editor-players__copy');
+    const copy = button('on-button');
     copy.setAttribute(KEY_ATTRIBUTE, START_KEYS.copy);
     write(copy, own.copy);
     copy.disabled = others < 1 || start === undefined;
@@ -242,7 +251,7 @@ export function createStartBlock(
       if (change.skipped > 0) parts.push(formatMessage(own.copiedSkipped, { count: change.skipped }));
       ctx.toast(joinSentences(ctx.words.shell, parts));
     }
-    copyRoot.replaceChildren(copy, copyNote.element, noteLine(own.copyNote), ...outside());
+    copyRoot.replaceChildren(countedLabel(own.copyTitle), noteLine(own.copyNote), copy, copyNote.element);
   }
 
   /** The line that the headquarters' stock gives way to the kit's, with its count; none when empty. */

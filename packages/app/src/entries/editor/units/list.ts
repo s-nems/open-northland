@@ -33,6 +33,13 @@ export function listRow(
   return item;
 }
 
+/** A list's head: its title, and „Dodaj …” beside it. */
+export function listHead(title: HTMLElement, adder: HTMLElement): HTMLElement {
+  const head = element('div', 'editor-players__listhead');
+  head.append(title, adder);
+  return head;
+}
+
 /** „Dodaj …”: a select of what the list has not, which adds the picked one, a good after its icon where
  *  `goodIcons` is given; its refusal said beside it. Its button takes key `key`. */
 export function listAdder(
@@ -70,7 +77,7 @@ export function listAdder(
   pick.setDisabled(disabled || choices.length === 0);
   const field = element('span', 'on-res-field editor-players__select editor-players__adder');
   field.append(pick.root);
-  const holder = element('div', '');
+  const holder = element('div', 'editor-players__adding');
   holder.append(field, note.element);
   note.clearsOnLeaving(holder);
   return holder;

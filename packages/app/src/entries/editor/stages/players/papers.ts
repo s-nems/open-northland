@@ -13,6 +13,7 @@ import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { listHead } from '../../units/list.js';
 import { noteLine, type PlayersContext, withHeld } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
@@ -42,7 +43,7 @@ export interface PapersBlock {
 /**
  * „Papiery”: the papers a player holds from the first tick, in the order the game
  * hands them out, each under the game's own name with a remove button; a paper that names a building
- * picks it in its row. „Dodaj papier…” offers the three kinds the game spends on a placement; a
+ * picks it in its row. „Dodaj papier…” beside the title offers the three kinds the game spends on a placement; a
  * converted map's other kinds stay as rows that say the game does nothing with them.
  */
 export function createPapersBlock(ctx: PlayersContext): PapersBlock {
@@ -70,8 +71,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     const count = element('span', 'editor-players__count');
     write(count, String(papers.length));
     title.append(' ', count);
-    const nodes: HTMLElement[] = [title];
-    if (papers.length === 0) nodes.push(noteLine(own.none));
+    const nodes: HTMLElement[] = [];
     const list = element('ul', 'editor-players__items');
     for (const [at, { row, index }] of papers.entries()) {
       const kind = PAPER_KINDS[row.kind - 1];
@@ -142,8 +142,8 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     addField.append(add.root);
     setTip(addField, full ? formatMessage(own.full, { max: PAPER_SLOTS }) : '');
     const papersSetting = messages().mainMenu.lobby.papers.label;
-    nodes.push(addField, noteLine(formatMessage(own.note, { max: PAPER_SLOTS, papers: papersSetting })));
-    root.replaceChildren(...nodes);
+    nodes.push(noteLine(formatMessage(own.note, { max: PAPER_SLOTS, papers: papersSetting })));
+    root.replaceChildren(listHead(title, addField), ...nodes);
   }
 
   function addLabel(kind: PaperKind): string {

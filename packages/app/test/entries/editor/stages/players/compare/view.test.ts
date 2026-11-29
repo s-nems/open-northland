@@ -63,13 +63,13 @@ function placeDeposit(model: MapModel, name: string, hx: number, hy: number, lev
 }
 
 describe('„Porównanie startów”', () => {
-  it('opens in place of the tabs from its button under the list, and the way back returns the keyboard to it', async () => {
+  it('opens in place of both columns from its button in „Cała mapa”, and the way back returns the keyboard to it', async () => {
     await openPlayersStage(FIELDS, 'skirmish');
     click(control('roster.compare') as Element);
     await drawn();
     const compare = document.querySelector<HTMLElement>('.editor-compare');
     expect(compare?.hidden).toBe(false);
-    expect(document.querySelector<HTMLElement>('.editor-players__scroll')?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('.editor-players__columns')?.hidden).toBe(true);
     expect(document.activeElement).toBe(control('compare.seat.0'));
     click(control('compare.back') as Element);
     await drawn();

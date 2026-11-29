@@ -70,7 +70,7 @@ export interface CompareViewDeps {
   readonly back: () => void;
 }
 
-/** The comparison of the starts, shown in place of the stage's tabs. */
+/** The comparison of the starts, shown in place of the stage's columns. */
 export interface CompareView {
   readonly element: HTMLElement;
   /** Draw the rows again from the documents and the world in place, keeping the keyboard where it is. */
@@ -80,7 +80,7 @@ export interface CompareView {
 }
 
 /**
- * „Porównanie startów”: in place of the stage's tabs, one row per player, what its
+ * „Porównanie startów”: in place of the stage's columns, one row per player, what its
  * start holds and what lies round it, and the walking route to its nearest rival. The lowest value of a
  * column carries a warning sign and a word where the values differ. A row's control selects the player
  * and shows its start on the map, or arms „Postaw start” for a player without one. It edits nothing.

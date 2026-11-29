@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampPanelWidth,
+  PLAYERS_DETAIL_MIN_PX,
+  PLAYERS_LIST_MIN_PX,
   panelMinimum,
   RULES_LIST_MIN_PX,
   RULES_OPENED_MIN_PX,
@@ -17,5 +19,12 @@ describe('the panel beside the map', () => {
     expect(panelMinimum('rules', false)).toBeGreaterThanOrEqual(RULES_LIST_MIN_PX + RULES_OPENED_MIN_PX);
     expect(panelMinimum('rules', true)).toBe(clampPanelWidth(0, 1366));
     expect(panelMinimum('terrain', false)).toBe(clampPanelWidth(0, 1366));
+  });
+
+  it('holds the Gracze columns side by side on that stage, an armed map included', () => {
+    for (const armed of [false, true])
+      expect(panelMinimum('players', armed)).toBeGreaterThanOrEqual(
+        PLAYERS_LIST_MIN_PX + PLAYERS_DETAIL_MIN_PX,
+      );
   });
 });

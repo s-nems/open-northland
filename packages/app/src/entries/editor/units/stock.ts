@@ -3,7 +3,7 @@ import { element } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { countedLabel } from '../stages/players/context.js';
-import { type ListChoice, listAdder, listRow } from './list.js';
+import { type ListChoice, listAdder, listHead, listRow } from './list.js';
 
 /** The goods a building's stock holds of one kind. Editor design values. */
 const STOCK: StepperRange = { max: 999, step: 5 };
@@ -28,18 +28,16 @@ export interface StockListSpec {
 }
 
 /**
- * A building's stock: its title with how many goods it holds, a row
- * per good with the good's icon and a stepper, 0 taking the good out, and „Dodaj towar…”, which adds a
- * good it has not with one step of the stepper.
+ * A building's stock: its title with how many goods it holds and beside it „Dodaj towar…”, which adds
+ * a good it has not with one step of the stepper; then a row per good with the good's icon and a
+ * stepper, 0 taking the good out.
  */
 export function stockList(spec: StockListSpec): HTMLElement[] {
   const own = spec.words.players.start;
-  const nodes: HTMLElement[] = [
-    countedLabel(
-      spec.title,
-      spec.stock.reduce((sum, row) => sum + row.count, 0),
-    ),
-  ];
+  const title = countedLabel(
+    spec.title,
+    spec.stock.reduce((sum, row) => sum + row.count, 0),
+  );
   const list = element('ul', 'editor-players__items');
   for (const { good, count } of spec.stock) {
     const name = spec.goodName(good);
@@ -60,17 +58,14 @@ export function stockList(spec: StockListSpec): HTMLElement[] {
       ),
     );
   }
-  if (spec.stock.length > 0) nodes.push(list);
   const key = `${spec.key}.add`;
-  nodes.push(
-    listAdder(
-      key,
-      own.addGood,
-      spec.goods.filter((good) => !spec.stock.some((row) => row.good === good.slug)),
-      !spec.enabled,
-      (good) => spec.set(good, STOCK.step, key, ''),
-      spec.goodIcons,
-    ),
+  const adder = listAdder(
+    key,
+    own.addGood,
+    spec.goods.filter((good) => !spec.stock.some((row) => row.good === good.slug)),
+    !spec.enabled,
+    (good) => spec.set(good, STOCK.step, key, ''),
+    spec.goodIcons,
   );
-  return nodes;
+  return spec.stock.length > 0 ? [listHead(title, adder), list] : [listHead(title, adder)];
 }
