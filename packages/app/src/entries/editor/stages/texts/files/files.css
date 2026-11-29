@@ -261,6 +261,7 @@
 }
 .on-hud .editor-files__slotbox {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   max-width: 560px;
   margin-bottom: 6px;

@@ -394,6 +394,8 @@
   top: calc(100% + 8px);
   left: 0;
   display: none;
+  /* One column as wide as the panel: a long file name shortens rather than widening the panel. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   justify-items: start;
   box-sizing: border-box;
@@ -407,7 +409,11 @@
   font: 13px / 1.4 var(--font-body);
   cursor: default;
 }
-.on-hud .editor-sheet__object:is(:focus, :focus-within, [data-pending="true"]) > .editor-sheet__panel {
+/* A slot's list of files opens in the top layer, and as the keyboard moves into it the object holds no
+   focus for a moment: without `:popover-open` the panel would hide then and close the list with it. */
+.on-hud
+  .editor-sheet__object:is(:focus, :focus-within, :has(:popover-open), [data-pending="true"])
+  > .editor-sheet__panel {
   display: grid;
 }
 .on-hud .editor-sheet__explain,
