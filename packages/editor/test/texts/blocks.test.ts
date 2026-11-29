@@ -13,22 +13,19 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import {
-  addBlock,
+  addParagraph,
   type BlockAt,
   type ConvertedPage,
   commitTextEdit,
   laidLike,
-  moveBlock,
-  removeBlock,
-  setBlankLines,
-  setBlockAlign,
-  setBlockColor,
+  removeRows,
   setBlockPicture,
-  setBlockStyle,
   setBlockVoice,
   setConvertedText,
+  setGapBefore,
+  setTextLook,
+  swapRows,
   type TextEdit,
-  textNamedOnlyByBlock,
 } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
@@ -96,31 +93,30 @@ const PG1 = [
 ] as const;
 
 describe('the blocks of an editor page', () => {
-  it('adds a paragraph in the middle with a new empty text, moves it and removes it, one undo step each', () => {
+  it('adds a paragraph with a new empty text and removes it with that text, one undo step each', () => {
     const { model, stored, history } = opened();
-    commitTextEdit(model, history, made(addBlock(model, at(1), 'body')));
+    commitTextEdit(model, history, made(addParagraph(model, at(1))));
     expect(layoutOf(model)).toEqual([PG1[0], { kind: 'body', text: 't14' }, ...PG1.slice(1)]);
     expect(model.main.strings.texts.t14).toEqual({});
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.newBlock', params: {} });
     expect(valid(model, stored)).toBe(true);
 
-    commitTextEdit(model, history, made(moveBlock(model, at(1), 1)));
-    expect(layoutOf(model).slice(1, 3)).toEqual([PG1[1], { kind: 'body', text: 't14' }]);
-    expect(moveBlock(model, at(0), -1)).toBeNull();
-    expect(moveBlock(model, at(4), 1)).toBeNull();
-
     // The removed paragraph's text held no words and nothing else named it, so it goes in the same step.
-    commitTextEdit(model, history, made(removeBlock(model, at(2))));
+    commitTextEdit(model, history, made(removeRows(model, at(1), [1])));
     expect(layoutOf(model)).toEqual(PG1);
     expect(model.main.strings.texts.t14).toBeUndefined();
     expect(valid(model, stored)).toBe(true);
     history.undo();
     expect(model.main.strings.texts.t14).toEqual({});
-
-    history.undo();
     history.undo();
     expect(layoutOf(model)).toEqual(PG1);
-    expect(model.main.strings.texts.t14).toBeUndefined();
+
+    expect(addParagraph(model, at(9))).toBeNull();
+    const strings = model.main.strings;
+    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
+      'texts',
+    ]);
+    expect(addParagraph(model, at(0))).toBeNull();
   });
 
   it('keeps a removed block`s text that holds words or that something else names', () => {
@@ -138,65 +134,36 @@ describe('the blocks of an editor page', () => {
     model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts']);
 
     // `t10` holds words; the empty `t1` is a rule's goal text too; the empty `t13` names two blocks.
-    expect(textNamedOnlyByBlock(model, at(0))).toBe('t10');
-    expect(textNamedOnlyByBlock(model, at(4))).toBeNull();
-    expect(textNamedOnlyByBlock(model, at(5))).toBeNull();
-    expect(textNamedOnlyByBlock(model, at(1))).toBeNull();
-    for (const block of [5, 4, 0]) commitTextEdit(model, history, made(removeBlock(model, at(block))));
+    for (const block of [5, 4, 0])
+      commitTextEdit(model, history, made(removeRows(model, at(block), [block])));
     expect(model.main.strings.texts).toMatchObject({ t1: {}, t10: { pol: 'Wstęp' }, t13: {} });
-
     // The last block naming `t13` takes it along.
-    expect(textNamedOnlyByBlock(model, at(3))).toBe('t13');
-    commitTextEdit(model, history, made(removeBlock(model, at(3))));
+    commitTextEdit(model, history, made(removeRows(model, at(3), [3])));
     expect(model.main.strings.texts.t13).toBeUndefined();
   });
 
-  it('adds a heading, an empty line at the end, and none once the text ids ran out', () => {
+  it('sets a style, an alignment and an ink on the paragraphs named, keeping their words, the default unwritten', () => {
     const { model, stored, history } = opened();
-    commitTextEdit(model, history, made(addBlock(model, at(0), 'title')));
-    commitTextEdit(model, history, made(addBlock(model, at(5), 'blank')));
-    expect(layoutOf(model)).toEqual([{ kind: 'title', text: 't14' }, ...PG1, { kind: 'blank', lines: 1 }]);
-    expect(valid(model, stored)).toBe(true);
-    expect(addBlock(model, at(9), 'body')).toBeNull();
-
-    const strings = model.main.strings;
-    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
-      'texts',
-    ]);
-    expect(addBlock(model, at(0), 'body')).toBeNull();
-    expect(addBlock(model, at(0), 'blank')).not.toBeNull();
-  });
-
-  it('restyles, aligns and colours a text, keeping its words, and leaves the default unwritten', () => {
-    const { model, stored, history } = opened();
-    commitTextEdit(model, history, made(setBlockStyle(model, at(2), 'title')));
-    commitTextEdit(model, history, made(setBlockAlign(model, at(2), 'center')));
-    commitTextEdit(model, history, made(setBlockColor(model, at(2), 'red')));
+    commitTextEdit(model, history, made(setTextLook(model, at(0), [2], { style: 'title', color: 'red' })));
+    commitTextEdit(model, history, made(setTextLook(model, at(0), [1, 2], { align: 'center' })));
     expect(layoutOf(model)[2]).toEqual({ kind: 'title', text: 't11', align: 'center', color: 'red' });
-    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.blockColor', params: {} });
+    // A picture among the rows takes no look.
+    expect(layoutOf(model)[1]).toEqual(PG1[1]);
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.blockAlign', params: {} });
     expect(valid(model, stored)).toBe(true);
 
-    commitTextEdit(model, history, made(setBlockAlign(model, at(2), null)));
-    commitTextEdit(model, history, made(setBlockColor(model, at(2), null)));
+    commitTextEdit(model, history, made(setTextLook(model, at(0), [2], { align: null, color: null })));
     expect(layoutOf(model)[2]).toEqual({ kind: 'title', text: 't11' });
-    // The same setting writes nothing, and a block of another kind takes none.
-    const same = made(setBlockStyle(model, at(2), 'title'));
+    const same = made(setTextLook(model, at(0), [2], { style: 'title' }));
     expect(same.swaps.every((swap) => swap.document !== 'briefing' || swap.next === swap.base)).toBe(true);
-    expect(setBlockColor(model, at(1), 'red')).toBeNull();
-
-    history.undo();
     history.undo();
     expect(layoutOf(model)[2]).toEqual({ kind: 'title', text: 't11', align: 'center', color: 'red' });
   });
 
-  it('holds empty lines to the format`s count', () => {
+  it('holds the empty lines before a row to the format`s count', () => {
     const { model, history } = opened();
-    commitTextEdit(model, history, made(addBlock(model, at(4), 'blank')));
-    commitTextEdit(model, history, made(setBlankLines(model, at(4), MAX_BLANK_LINES + 1)));
-    expect(layoutOf(model)[4]).toEqual({ kind: 'blank', lines: MAX_BLANK_LINES });
-    commitTextEdit(model, history, made(setBlankLines(model, at(4), 0)));
-    expect(layoutOf(model)[4]).toEqual({ kind: 'blank', lines: 1 });
-    expect(setBlankLines(model, at(0), 2)).toBeNull();
+    commitTextEdit(model, history, made(setGapBefore(model, at(2), MAX_BLANK_LINES + 1)));
+    expect(layoutOf(model)[2]).toEqual({ kind: 'blank', lines: MAX_BLANK_LINES });
   });
 
   it('adds a second picture, takes another one into a block and lets a picture block go for none', () => {
@@ -229,15 +196,12 @@ describe('the blocks of an editor page', () => {
   it('writes a sub-map`s page alone and makes no edit for a page that is gone', () => {
     const { model, history } = opened();
     const sub = { subMap: SUB_MAP, page: 'pg1', at: 1, lead: 'pol' } as const;
-    commitTextEdit(model, history, made(addBlock(model, sub, 'blank')));
+    commitTextEdit(model, history, made(addParagraph(model, sub)));
     const page = model.subMaps.get(SUB_MAP)?.briefing.pages[0];
-    expect(page !== undefined && 'layout' in page ? page.layout.at(-1) : null).toEqual({
-      kind: 'blank',
-      lines: 1,
-    });
+    expect(page !== undefined && 'layout' in page ? page.layout[1] : null).toMatchObject({ kind: 'body' });
     expect(layoutOf(model)).toEqual(PG1);
-    expect(moveBlock(model, { ...sub, page: 'pg9' }, 1)).toBeNull();
-    expect(removeBlock(model, { ...sub, subMap: 's9' })).toBeNull();
+    expect(swapRows(model, { ...sub, page: 'pg9' }, 1)).toBeNull();
+    expect(removeRows(model, { ...sub, subMap: 's9' }, [1])).toBeNull();
   });
 });
 
@@ -268,18 +232,18 @@ describe('the blocks of a converted page', () => {
     const { model, history } = withPage();
     const { converted } = page;
     expect(laidLike(page, 'pol')).toEqual(['pol', 'eng']);
-    commitTextEdit(model, history, made(addBlock(model, at(2, 'pg2'), 'body')));
-    commitTextEdit(model, history, made(setBlockAlign(model, at(2, 'pg2'), 'right')));
-    commitTextEdit(model, history, made(setBlockColor(model, at(2, 'pg2'), 'dimmed')));
-    commitTextEdit(model, history, made(moveBlock(model, at(3, 'pg2'), 1)));
+    commitTextEdit(model, history, made(addParagraph(model, at(2, 'pg2'))));
+    commitTextEdit(model, history, made(setTextLook(model, at(2, 'pg2'), [2], { align: 'right' })));
+    commitTextEdit(model, history, made(setTextLook(model, at(2, 'pg2'), [2], { color: 'dimmed' })));
+    commitTextEdit(model, history, made(swapRows(model, at(3, 'pg2'), 1)));
     const added = { kind: 'text', style: 'body', text: '', align: 'right', color: 'dimmed' };
     expect(convertedOf(model)).toEqual({
       pol: [text('Wyprawa', 'title'), picture, added, view, text('Płyniemy.')],
       eng: [text('Voyage', 'title'), picture, added, view, text('We sail.')],
       ger: converted.ger,
     });
-    commitTextEdit(model, history, made(setBlockStyle(model, at(4, 'pg2'), 'title')));
-    commitTextEdit(model, history, made(removeBlock(model, at(1, 'pg2'))));
+    commitTextEdit(model, history, made(setTextLook(model, at(4, 'pg2'), [4], { style: 'title' })));
+    commitTextEdit(model, history, made(removeRows(model, at(1, 'pg2'), [1])));
     expect(convertedOf(model).eng).toEqual([text('Voyage', 'title'), added, view, text('We sail.', 'title')]);
 
     for (let step = 0; step < 6; step++) history.undo();
@@ -290,22 +254,24 @@ describe('the blocks of a converted page', () => {
     const { model, history } = withPage();
     const opening = () => [convertedOf(model).pol?.[0], convertedOf(model).eng?.[0]];
     // Above the title the read language takes the empty heading as its title, English an empty paragraph.
-    commitTextEdit(model, history, made(addBlock(model, at(0, 'pg2'), 'title')));
+    commitTextEdit(model, history, made(addParagraph(model, at(0, 'pg2'))));
+    commitTextEdit(model, history, made(setTextLook(model, at(0, 'pg2'), [0], { style: 'title' })));
     expect(convertedOf(model).eng?.slice(0, 2)).toEqual([text(''), text('Voyage', 'title')]);
     expect(opening()).toEqual([text('', 'title'), text('')]);
     // Below it the heading is a sub-heading in every language.
-    commitTextEdit(model, history, made(addBlock(model, at(2, 'pg2'), 'title')));
+    commitTextEdit(model, history, made(addParagraph(model, at(2, 'pg2'))));
+    commitTextEdit(model, history, made(setTextLook(model, at(2, 'pg2'), [2], { style: 'title' })));
     expect(convertedOf(model).eng?.[2]).toEqual(text('', 'title'));
 
-    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'body')));
-    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'title')));
+    commitTextEdit(model, history, made(setTextLook(model, at(0, 'pg2'), [0], { style: 'body' })));
+    commitTextEdit(model, history, made(setTextLook(model, at(0, 'pg2'), [0], { style: 'title' })));
     expect(opening()).toEqual([text('', 'title'), text('')]);
     // A paragraph with words takes the heading as the read language does.
     const written = setConvertedText(model, null, 'pg2', 'eng', 0, 'Prologue');
     if (written === null || written === 'emptyLine') throw new Error('the paragraph takes words');
     commitTextEdit(model, history, written);
-    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'body')));
-    commitTextEdit(model, history, made(setBlockStyle(model, at(0, 'pg2'), 'title')));
+    commitTextEdit(model, history, made(setTextLook(model, at(0, 'pg2'), [0], { style: 'body' })));
+    commitTextEdit(model, history, made(setTextLook(model, at(0, 'pg2'), [0], { style: 'title' })));
     expect(opening()).toEqual([text('', 'title'), text('Prologue', 'title')]);
   });
 
@@ -330,12 +296,12 @@ describe('the blocks of a converted page', () => {
     };
 
     // Another callback still plays clip 3.
-    commitTextEdit(model, history, made(removeBlock(model, at(1, 'pg2'))));
+    commitTextEdit(model, history, made(removeRows(model, at(1, 'pg2'), [1])));
     expect(voicesOf()).toBe(voiced.voices);
-    commitTextEdit(model, history, made(removeBlock(model, at(3, 'pg2'))));
+    commitTextEdit(model, history, made(removeRows(model, at(3, 'pg2'), [3])));
     expect(voicesOf()).toEqual({ pol: { 4: VOICE_PL }, ger: { 4: VOICE_EN } });
-    commitTextEdit(model, history, made(removeBlock(model, at(2, 'pg2'))));
-    commitTextEdit(model, history, made(removeBlock(model, { ...at(1, 'pg2'), lead: 'ger' })));
+    commitTextEdit(model, history, made(removeRows(model, at(2, 'pg2'), [2])));
+    commitTextEdit(model, history, made(removeRows(model, { ...at(1, 'pg2'), lead: 'ger' }, [1])));
     expect(voicesOf()).toBeUndefined();
     expect(valid(model, stored)).toBe(true);
     for (let step = 0; step < 4; step++) history.undo();
@@ -344,7 +310,7 @@ describe('the blocks of a converted page', () => {
 
   it('keeps a recording no callback of the page played', () => {
     const { model, history } = opened();
-    commitTextEdit(model, history, made(addBlock(model, at(0, 'pg2'), 'blank')));
+    commitTextEdit(model, history, made(setGapBefore(model, at(0, 'pg2'), 1)));
     const held = model.main.briefing.pages.find((each) => each.id === 'pg2');
     expect(held !== undefined && 'converted' in held ? held.voices : undefined).toEqual({
       eng: { 1: VOICE_EN },
@@ -361,6 +327,6 @@ describe('the blocks of a converted page', () => {
     expect(convertedOf(model).ger?.[0]).toEqual(text('Reise', 'title'));
     expect(setBlockVoice(model, at(0, 'pg2'), 'pol', VOICE_PL, true, 'wstep.wav')).toBeNull();
     // A page read in a language it lacks takes no edit.
-    expect(addBlock(model, { ...at(0, 'pg2'), lead: 'ita' }, 'body')).toBeNull();
+    expect(addParagraph(model, { ...at(0, 'pg2'), lead: 'ita' })).toBeNull();
   });
 });

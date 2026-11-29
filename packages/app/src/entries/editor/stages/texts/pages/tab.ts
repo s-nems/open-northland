@@ -11,8 +11,8 @@ import {
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {
-  addBlock,
   addPage,
+  addParagraph,
   type BlockAt,
   deletePage,
   hasMadeUpLabel,
@@ -309,7 +309,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const addAt = (at: number): void => {
       const where = blockAt(at);
       if (where === null) return;
-      if (commit(addBlock(model, where, 'body'))) land(at);
+      if (commit(addParagraph(model, where))) land(at);
       else deps.toast(words.shell.noFreeId);
     };
     return {

@@ -9,7 +9,6 @@ import {
 import {
   type AssetId,
   convertedPictureFile,
-  MAX_BLANK_LINES,
   type Page,
   type PageBlock,
   type PageId,
@@ -21,7 +20,7 @@ import type { RecordChange } from '../history/index.js';
 import type { CatalogueText, MapContent } from '../model/index.js';
 import { type TextEdit, type TextStep, textStep } from './edit.js';
 import { type ConvertedPage, withPage } from './pages.js';
-import { BRIEFING_PARTS, newTextId, recordsSwap } from './records.js';
+import { BRIEFING_PARTS, recordsSwap } from './records.js';
 import { textUses } from './uses.js';
 
 /** A converted page's blocks in one language. */
@@ -39,8 +38,6 @@ export interface BlockAt {
   readonly lead: Language;
 }
 
-/** A block the author adds without a file: a heading, a paragraph or an empty line. */
-export type NewBlock = 'title' | 'body' | 'blank';
 export type BlockStyle = 'title' | 'body';
 
 /** Whether two lists of blocks hold blocks of the same kinds in the same order. */
@@ -190,74 +187,6 @@ function removedAt<Item>(list: readonly Item[], at: number): Item[] | null {
   return [...list.slice(0, at), ...list.slice(at + 1)];
 }
 
-/** Both kinds of page the same way, for an edit that reads no block's own fields. */
-const either = (change: <Item>(list: readonly Item[]) => readonly Item[] | null): Relay => ({
-  layout: change,
-  converted: change,
-});
-
-/**
- * The map with a new block of kind `kind` before the block at `where`, or at the end of the page for
- * the page's length: an empty heading or paragraph, an editor page's a new empty text of its scope,
- * or one empty line. A converted page's language other than `lead` gets an empty paragraph for a
- * heading that would stand before its first title, so it keeps its title. Null without the page or
- * the place, and once the text ids ran out.
- */
-export function addBlock(map: MapContent, where: BlockAt, kind: NewBlock): TextEdit | null {
-  const page = pageAt(map, where);
-  if (page === undefined) return null;
-  if (kind === 'blank') {
-    const blank = { kind: 'blank', lines: 1 } as const;
-    return relaid(map, where, 'newBlock', {
-      layout: (layout) => inserted<PageBlock>(layout, where.at, blank),
-      converted: (blocks) => inserted<HypertextBlock>(blocks, where.at, blank),
-    });
-  }
-  const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
-  const text = 'layout' in page && scope !== undefined ? newTextId(scope.strings) : null;
-  if ('layout' in page && text === null) return null;
-  const records = new Map<TextId, RecordChange>(
-    text === null ? [] : [[text, { before: undefined, after: {} }]],
-  );
-  return relaid(
-    map,
-    where,
-    'newBlock',
-    {
-      layout: (layout) => (text === null ? null : inserted<PageBlock>(layout, where.at, { kind, text })),
-      converted: (blocks, language) => {
-        const untitles = kind === 'title' && language !== where.lead && precedesFirstTitle(blocks, where.at);
-        return inserted<HypertextBlock>(blocks, where.at, {
-          kind: 'text',
-          style: untitles ? 'body' : kind,
-          text: '',
-        });
-      },
-    },
-    records,
-  );
-}
-
-/** The map with the block at `where` swapped with the one before it for `by` -1, after it for 1; null
- *  where it has none there. */
-export function moveBlock(map: MapContent, where: BlockAt, by: -1 | 1): TextEdit | null {
-  const to = where.at + by;
-  return relaid(
-    map,
-    where,
-    'moveBlock',
-    either((list) => {
-      const held = list[where.at];
-      const other = list[to];
-      if (held === undefined || other === undefined) return null;
-      const next = [...list];
-      next[to] = held;
-      next[where.at] = other;
-      return next;
-    }),
-  );
-}
-
 /** The text the heading or paragraph at `where` of an editor page names, where nothing else of its
  *  scope names it: no other block of any page, rule, seat, group or module. Null for another block
  *  and for a text named elsewhere too. */
@@ -269,26 +198,6 @@ export function textNamedOnlyByBlock(map: MapContent, where: BlockAt): TextId | 
   if (block === undefined || (block.kind !== 'title' && block.kind !== 'body')) return null;
   // The uses list each block that names a text once, so a single use is this block's.
   return textUses(scope).get(block.text)?.length === 1 ? block.text : null;
-}
-
-/** The map without the block at `where`. A heading's or a paragraph's text that nothing else names
- *  goes with it while it holds no words; one with words stays, which the Texts stage lists as unused. */
-export function removeBlock(map: MapContent, where: BlockAt): TextEdit | null {
-  const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
-  const text = textNamedOnlyByBlock(map, where);
-  const words = text === null ? undefined : scope?.strings.texts[text];
-  const records = new Map<TextId, RecordChange>(
-    text !== null && words !== undefined && Object.keys(words).length === 0
-      ? [[text, { before: words, after: undefined }]]
-      : [],
-  );
-  return relaid(
-    map,
-    where,
-    'removeBlock',
-    either((list) => removedAt(list, where.at)),
-    records,
-  );
 }
 
 /** A heading's or a paragraph's settings that an absent field leaves at the book's default. */
@@ -310,73 +219,6 @@ function withSet<Block extends TextSettings, Key extends keyof TextSettings>(
   return next;
 }
 
-type ConvertedText = Extract<HypertextBlock, { readonly kind: 'text' }>;
-
-/** The text block at `where` as `change` makes it, on either kind of page; null for another block. A
- *  converted page's change reads the language and its blocks. */
-function retexted(
-  map: MapContent,
-  where: BlockAt,
-  step: TextStep,
-  change: {
-    readonly layout: (block: Extract<PageBlock, { readonly text: TextId }>) => PageBlock;
-    readonly converted: (block: ConvertedText, language: Language, blocks: Blocks) => HypertextBlock;
-  },
-): TextEdit | null {
-  return relaid(map, where, step, {
-    layout: (layout) =>
-      changedAt(layout, where.at, (block) =>
-        block.kind === 'title' || block.kind === 'body' ? change.layout(block) : null,
-      ),
-    converted: (blocks, language) =>
-      changedAt(blocks, where.at, (block) =>
-        block.kind === 'text' ? change.converted(block, language, blocks) : null,
-      ),
-  });
-}
-
-/** The map with the heading or paragraph at `where` set as a heading or a paragraph, keeping its
- *  words, alignment and colour. A converted page's language other than `lead` keeps a paragraph
- *  without words that would stand as a heading before its first title, so it keeps its title. */
-export function setBlockStyle(map: MapContent, where: BlockAt, style: BlockStyle): TextEdit | null {
-  return retexted(map, where, 'blockStyle', {
-    layout: (block) => (block.kind === style ? block : { ...block, kind: style }),
-    converted: (block, language, blocks) => {
-      const untitles =
-        style === 'title' &&
-        language !== where.lead &&
-        block.text.trim() === '' &&
-        precedesFirstTitle(blocks, where.at);
-      return block.style === style || untitles ? block : { ...block, style };
-    },
-  });
-}
-
-/** The map with the heading or paragraph at `where` aligned `align`, or to the left for null. */
-export function setBlockAlign(
-  map: MapContent,
-  where: BlockAt,
-  align: HypertextAlign | null,
-): TextEdit | null {
-  return retexted(map, where, 'blockAlign', {
-    layout: (block) => withSet(block, 'align', align),
-    converted: (block) => withSet(block, 'align', align),
-  });
-}
-
-/** The map with the heading or paragraph at `where` in book colour `color`, or in the book's ink for
- *  null. */
-export function setBlockColor(
-  map: MapContent,
-  where: BlockAt,
-  color: HypertextColor | null,
-): TextEdit | null {
-  return retexted(map, where, 'blockColor', {
-    layout: (block) => withSet(block, 'color', color),
-    converted: (block) => withSet(block, 'color', color),
-  });
-}
-
 /** What a toolbar sets on headings and paragraphs: a part left out stays as each block holds it. */
 export interface TextLook {
   readonly style?: BlockStyle;
@@ -387,7 +229,8 @@ export interface TextLook {
 /**
  * The map with `look` set on each heading or paragraph among the blocks `rows` of the page at `where`,
  * as one step named after the first part `look` holds; other blocks stay. A converted page's language
- * other than `lead` keeps its title as {@link setBlockStyle} does.
+ * other than `lead` keeps a paragraph without words that would stand as a heading before its first
+ * title, so it keeps its title.
  */
 export function setTextLook(
   map: MapContent,
@@ -402,14 +245,19 @@ export function setTextLook(
     return look.color === undefined ? aligned : withSet(aligned, 'color', look.color);
   };
   const { style } = look;
+  /** `list` with each item as `change` makes it; `list` itself when every item stays. */
+  const each = <Item>(list: readonly Item[], change: (item: Item, at: number) => Item): readonly Item[] => {
+    const next = list.map(change);
+    return next.every((item, at) => item === list[at]) ? list : next;
+  };
   return relaid(map, { ...where, at: 0 }, step, {
     layout: (layout) =>
-      layout.map((block, at) => {
+      each(layout, (block, at) => {
         if (!rows.includes(at) || (block.kind !== 'title' && block.kind !== 'body')) return block;
         return set(style === undefined || block.kind === style ? block : { ...block, kind: style });
       }),
     converted: (blocks, language) =>
-      blocks.map((block, at) => {
+      each(blocks, (block, at) => {
         if (!rows.includes(at) || block.kind !== 'text') return block;
         const untitles =
           style === 'title' &&
@@ -418,18 +266,6 @@ export function setTextLook(
           precedesFirstTitle(blocks, at);
         return set(style === undefined || block.style === style || untitles ? block : { ...block, style });
       }),
-  });
-}
-
-/** The map with the empty lines at `where` counting `lines`, held to the format's 1 to
- *  {@link MAX_BLANK_LINES}. */
-export function setBlankLines(map: MapContent, where: BlockAt, lines: number): TextEdit | null {
-  const held = Math.min(MAX_BLANK_LINES, Math.max(1, Math.round(lines)));
-  const change = <Block extends PageBlock | HypertextBlock>(block: Block): Block | null =>
-    block.kind !== 'blank' ? null : block.lines === held ? block : { ...block, lines: held };
-  return relaid(map, where, 'blankLines', {
-    layout: (layout) => changedAt(layout, where.at, change),
-    converted: (blocks) => changedAt(blocks, where.at, change),
   });
 }
 

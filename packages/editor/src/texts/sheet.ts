@@ -200,6 +200,18 @@ export function joinParagraph(map: MapContent, where: BlockAt, text: string): Te
   ]);
 }
 
+/** The map with a new paragraph without words before the block at `where`, or at the page's end for
+ *  its length. Null without the page or the place, and once the text ids ran out. */
+export function addParagraph(map: MapContent, where: BlockAt): TextEdit | null {
+  const kinds = kindsAt(map, where);
+  if (kinds === null || where.at < 0 || where.at > kinds.length) return null;
+  return reshapePage(map, where, 'newBlock', [
+    ...keeps(0, where.at),
+    { paragraph: '' },
+    ...keeps(where.at, kinds.length),
+  ]);
+}
+
 /** The map with `lines` empty lines right before the block at `where`, none for 0, in place of those
  *  it holds there. */
 export function setGapBefore(map: MapContent, where: BlockAt, lines: number): TextEdit | null {

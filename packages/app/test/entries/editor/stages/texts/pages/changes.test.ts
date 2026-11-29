@@ -1,17 +1,17 @@
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import {
-  addBlock,
   addPage,
   commitTextEdit,
   deletePage,
   mapTexts,
-  moveBlock,
-  removeBlock,
+  removeRows,
   renamePage,
   setAuthor,
   setBlockVoice,
+  setGapBefore,
   setText,
+  swapRows,
   type TextEdit,
 } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
@@ -68,16 +68,16 @@ describe('the page a change touched', () => {
     const { model, history } = opened();
     const where = { subMap: null, page: 'pg1', at: 2, lead: 'pol' } as const;
     let seen = seenPages(model);
-    commitTextEdit(model, history, made(moveBlock(model, where, -1)));
+    commitTextEdit(model, history, made(swapRows(model, where, -1)));
     expect(pageChange(seen, model)?.block).toEqual({ at: 1, language: null });
     seen = seenPages(model);
     commitTextEdit(model, history, made(setBlockVoice(model, { ...where, at: 3 }, 'eng', null, false, '-')));
     expect(pageChange(seen, model)?.block).toEqual({ at: 3, language: 'eng' });
     seen = seenPages(model);
-    commitTextEdit(model, history, made(removeBlock(model, { ...where, at: 3 })));
+    commitTextEdit(model, history, made(removeRows(model, where, [3])));
     expect(pageChange(seen, model)?.block).toEqual({ at: 3, language: null });
     seen = seenPages(model);
-    commitTextEdit(model, history, made(addBlock(model, { ...where, page: 'pg2', at: 0 }, 'blank')));
+    commitTextEdit(model, history, made(setGapBefore(model, { ...where, page: 'pg2', at: 0 }, 1)));
     expect(pageChange(seen, model)?.block).toEqual({ at: 0, language: 'pol' });
   });
 

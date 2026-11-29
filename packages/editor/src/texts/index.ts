@@ -1,20 +1,11 @@
 export {
-  addBlock,
   type BlockAt,
   type BlockStyle,
   laidLike,
-  moveBlock,
-  type NewBlock,
-  removeBlock,
-  setBlankLines,
-  setBlockAlign,
-  setBlockColor,
   setBlockPicture,
-  setBlockStyle,
   setBlockVoice,
   setTextLook,
   type TextLook,
-  textNamedOnlyByBlock,
 } from './blocks.js';
 export {
   commitTextEdit,
@@ -52,12 +43,11 @@ export {
 } from './pages.js';
 export { type TextWords, type WrittenText, writtenText } from './records.js';
 export {
+  addParagraph,
   joinParagraph,
   moveRowTo,
   removeRows,
-  reshapePage,
   type SheetAt,
-  type SheetPiece,
   setGapBefore,
   swapRows,
   writeParagraphs,
