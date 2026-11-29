@@ -801,6 +801,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     setHidden(shelfHead, !selecting);
     setAttribute(shelfHead, 'aria-expanded', String(browsing));
     shelf.toggleAttribute('data-split', selecting && shelfOpen);
+    // A selection's inspector takes the room: the foot leaves unless it is open, the heading grows slim.
+    root.toggleAttribute('data-selecting', selecting);
     setHidden(picker.element, !browsing);
     setHidden(leadRow, !browsing);
   }

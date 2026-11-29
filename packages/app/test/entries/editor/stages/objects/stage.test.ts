@@ -1605,6 +1605,12 @@ describe('„Zaznacz” of the Objects stage', () => {
     drag(canvas, { col: 0, row: 0 }, { col: 5, row: 3 });
     // The tree, the stone, the wall, the shoal and both carriers.
     expect(title()?.textContent).toBe('Zaznaczono 6 obiektów');
+    // The inspector takes the room of „Zaznaczaj” and of the foot; both come back with the selection gone.
+    const filterRow = () =>
+      stage.element.querySelector<HTMLElement>('.editor-objects__select > .editor-objects__field');
+    expect([filterRow()?.hidden, stage.element.hasAttribute('data-selecting')]).toEqual([true, true]);
+    pressEscape();
+    expect([filterRow()?.hidden, stage.element.hasAttribute('data-selecting')]).toEqual([false, false]);
     stage.element.querySelector<HTMLButtonElement>('.editor-objects__select .on-res-select-btn')?.click();
     [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__select [role="option"]')]
       .find((each) => each.textContent === 'Ławice ryb')

@@ -99,6 +99,8 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
     show(state) {
       filter.setActive(state.filter);
       setHidden(empty, state.selected > 0);
+      // With a selection the inspector takes the line, unless the filter narrows what the next press takes.
+      setHidden(filterRow, state.selected > 0 && state.filter === 'all');
       root.toggleAttribute('data-selected', state.selected > 0);
       const idle = state.selected === 0 && state.copied === null && !state.pasting;
       setHidden(row, idle);
