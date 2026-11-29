@@ -56,9 +56,6 @@ export const groups = {
   emptyGroup: '清空群组',
   emptied: '群组 {group}在地图上已没有成员。',
   sharedNumber: '群组 {other} 也使用编号 {number}：游戏无法区分它们。',
-  advanced: '高级',
-  number:
-    '游戏中这个群组的编号是 {number}，由编辑器或原始地图分配。规则和电脑计划按名称指向群组，所以无需更改编号。',
   usedBy: '使用它的规则',
   unused: '没有规则使用这个群组。',
   computer: '电脑计划也使用它：{seats}。',

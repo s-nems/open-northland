@@ -43,7 +43,6 @@ export const recipes = {
     lobbyCamera: 'On a map with a room, the camera moves for every player of the room.',
     lobbyDisable:
       '“Switch off every rule” switches the rules off for every player of the room, not only for the one the rule names.',
-    advanced: 'For the practised',
   },
   groups: {
     story: 'Story and goals',
@@ -295,7 +294,7 @@ export const recipes = {
     addArming: 'Give an item',
     removeArming: 'Take away: {name}',
     armingNote:
-      'No map of the game arms its waves. Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
+      'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
     armedGroup: 'Wave: {job}',
     parts: { attacker: 'who attacks', troops: 'troops', spawn: 'where they appear', target: 'where they go' },
   },

@@ -44,7 +44,6 @@ export const recipes = {
     lobbyCamera: 'Na mapie z pokojem kamera przesunie się każdemu graczowi w pokoju.',
     lobbyDisable:
       '„Wyłącz wszystkie reguły” wyłącza reguły wszystkim graczom w pokoju, nie tylko temu, o którym mówi reguła.',
-    advanced: 'Dla wprawnych',
   },
   groups: {
     story: 'Opowieść i cele',
@@ -294,7 +293,7 @@ export const recipes = {
     addArming: 'Daj przedmiot',
     removeArming: 'Zabierz: {name}',
     armingNote:
-      'Żadna mapa gry nie uzbraja swoich fal. Każdy przedmiot to wiersz „wyposaż grupę” zaraz po pojawieniu się tych ludzi, którzy idą wtedy we własnej grupie. Broń zmienia klasę żołnierza, jak w grze.',
+      'Każdy człowiek tego oddziału dostaje te przedmioty, gdy tylko się pojawi, a uzbrojony oddział idzie wtedy we własnej grupie. Broń zmienia klasę żołnierza, jak w grze.',
     armedGroup: 'Fala: {job}',
     parts: { attacker: 'kto atakuje', troops: 'wojsko', spawn: 'gdzie się pojawia', target: 'dokąd idzie' },
   },

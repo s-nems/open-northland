@@ -4,7 +4,6 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
 import {
-  advancedFold,
   choiceField,
   computerSeat,
   humanSeat,
@@ -118,9 +117,10 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
     noteLine(said.bothWays),
     sameSeat,
     friends,
+    lock.element,
+    noteLine(said.lockTip),
     trigger.element,
     page.element,
-    advancedFold(ctx, lock.element, noteLine(said.lockTip)),
   );
   const apart = (): boolean => player() === null || player() !== other();
 

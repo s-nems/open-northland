@@ -219,14 +219,3 @@
   gap: 8px;
   margin: 10px 0 4px;
 }
-.on-hud .editor-group__advanced {
-  margin-top: 16px;
-}
-.on-hud .editor-group__advanced summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--editor-min-target);
-  color: var(--bronze-hi);
-  font-weight: 700;
-  cursor: pointer;
-}

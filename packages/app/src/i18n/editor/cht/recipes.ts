@@ -41,7 +41,6 @@ export const recipes = {
     lobbyPage: '在透過房間開局的地圖上，房間裡的每位玩家都會看到這一頁。',
     lobbyCamera: '在透過房間開局的地圖上，房間裡每位玩家的視角都會移動。',
     lobbyDisable: '「關閉所有規則」會為房間裡的每位玩家關閉規則，而不只是規則提到的那位。',
-    advanced: '進階選項',
   },
   groups: {
     story: '劇情和目標',
@@ -305,7 +304,7 @@ export const recipes = {
     addArming: '給予物品',
     removeArming: '收回：{name}',
     armingNote:
-      '遊戲中沒有哪張地圖會武裝自己的攻擊波。每件物品都是這些人出現後緊接著的一行「給群組裝備」，之後他們以自己的群組行進。武器會改變士兵的兵種，與遊戲中一樣。',
+      'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
     armedGroup: '攻擊波：{job}',
     parts: {
       attacker: '誰進攻',

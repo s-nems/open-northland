@@ -70,9 +70,6 @@ export const groups = {
   emptyGroup: 'Alle aus der Gruppe nehmen',
   emptied: 'Gruppe {group} hat niemanden mehr auf der Karte.',
   sharedNumber: 'Nr. {number} trägt auch Gruppe {other}: Das Spiel kann sie nicht unterscheiden.',
-  advanced: 'Für Fortgeschrittene',
-  number:
-    'Das Spiel kennt diese Gruppe als Nr. {number}. Der Editor oder die Originalkarte hat sie vergeben. Regeln und Computerpläne verweisen über ihren Namen auf die Gruppe, also muss die Nummer nicht geändert werden.',
   usedBy: 'Von Regeln verwendet',
   unused: 'Keine Regel verwendet diese Gruppe.',
   computer: 'Auch ein Computerplan verwendet sie: {seats}.',

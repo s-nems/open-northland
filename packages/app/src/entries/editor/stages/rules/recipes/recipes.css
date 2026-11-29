@@ -122,19 +122,6 @@
   color: var(--text-hi);
   line-height: 1.35;
 }
-/* „Dla wprawnych”: the questions few maps need, folded. */
-.on-hud .editor-recipe__advanced {
-  display: grid;
-  gap: 10px;
-}
-.on-hud .editor-recipe__advanced summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--editor-min-target);
-  color: var(--bronze-hi);
-  font-weight: 700;
-  cursor: pointer;
-}
 .on-hud .editor-recipe__head {
   display: flex;
   flex-wrap: wrap;

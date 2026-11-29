@@ -102,9 +102,6 @@ describe('the Grupy tab', () => {
     expect(form().querySelector('.editor-thing__warning')?.textContent).toBe(
       'Nr 300 nosi też grupa nr 300: gra ich nie rozróżni.',
     );
-    expect(form().querySelector('.editor-group__advanced')?.textContent).toContain(
-      'Gra zna tę grupę jako nr 300.',
-    );
   });
 
   it('adds a group at once under a free name, its name selected, as one undo step', async () => {

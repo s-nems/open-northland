@@ -755,12 +755,3 @@ export function amountRows(
     },
   };
 }
-
-/** „Dla wprawnych”: a fold, closed to start with, of the questions few maps need. */
-export function advancedFold(ctx: RecipeContext, ...parts: readonly HTMLElement[]): HTMLElement {
-  const fold = element('details', 'editor-recipe__advanced');
-  const summary = element('summary', '');
-  write(summary, ctx.words.rules.recipes.field.advanced);
-  fold.append(summary, ...parts);
-  return fold;
-}

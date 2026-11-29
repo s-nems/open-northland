@@ -42,7 +42,6 @@ export const recipes = {
     lobbyCamera: 'На карте с комнатой камера сдвинется у каждого игрока комнаты.',
     lobbyDisable:
       '«Выключи все правила» выключает правила у всех игроков комнаты, а не только у того, о ком говорит правило.',
-    advanced: 'Для опытных',
   },
   groups: {
     story: 'Сюжет и цели',
@@ -313,7 +312,7 @@ export const recipes = {
     addArming: 'Выдать предмет',
     removeArming: 'Забрать: {name}',
     armingNote:
-      'Ни одна карта игры не вооружает свои волны. Каждый предмет - это строка «выдай группе снаряжение» сразу после появления этих людей, которые тогда идут своей группой. Оружие меняет класс солдата, как в игре.',
+      'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
     armedGroup: 'Волна: {job}',
     parts: {
       attacker: 'кто атакует',

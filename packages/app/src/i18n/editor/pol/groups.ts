@@ -72,9 +72,6 @@ export const groups = {
   emptyGroup: 'Usuń wszystkich z grupy',
   emptied: 'Grupa {group} nie ma już nikogo na mapie.',
   sharedNumber: 'Nr {number} nosi też grupa {other}: gra ich nie rozróżni.',
-  advanced: 'Dla wprawnych',
-  number:
-    'Gra zna tę grupę jako nr {number}. Numer nadał edytor albo oryginalna mapa. Reguły i plany komputera wskazują grupę po nazwie, więc numeru nie trzeba zmieniać.',
   usedBy: 'Używają jej reguły',
   unused: 'Żadna reguła nie używa tej grupy.',
   computer: 'Używa jej też plan komputera: {seats}.',

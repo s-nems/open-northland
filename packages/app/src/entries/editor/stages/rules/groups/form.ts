@@ -59,9 +59,7 @@ export interface GroupForm {
 /**
  * A group's form: its name, what a group of its kind is, how
  * many the map places in it, „Wskaż na mapie”, which picks members until Esc, „Usuń wszystkich z grupy”,
- * a people group's „Strój”,
- * the rules and computer plans that use it, and under „Dla wprawnych” the number the game knows it by.
- * Each change is one undo step.
+ * a people group's „Strój” and the rules and computer plans that use it. Each change is one undo step.
  */
 export function createGroupForm(deps: GroupFormDeps): GroupForm {
   const { words, reading, index } = deps;
@@ -135,23 +133,8 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     },
     home: () => root,
   });
-  const advanced = element('details', 'editor-group__advanced');
-  const summary = element('summary', '');
-  write(summary, own.advanced);
-  const number = element('p', 'editor-note');
-  advanced.append(summary, number);
 
-  root.append(
-    head.element,
-    lead,
-    twins,
-    count,
-    tools,
-    pickNote,
-    deps.clothing.element,
-    uses.element,
-    advanced,
-  );
+  root.append(head.element, lead, twins, count, tools, pickNote, deps.clothing.element, uses.element);
 
   return {
     element: root,
@@ -193,7 +176,6 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       setHidden(twins, other === undefined);
       deps.clothing.show(group);
       uses.show(group.id, own.unused);
-      write(number, formatMessage(own.number, { number: group.number }));
     },
     focusName: () => head.focusName(),
     focusChanged(was, group) {

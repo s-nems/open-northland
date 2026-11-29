@@ -66,9 +66,6 @@ export const groups = {
   emptyGroup: 'Take everyone out of the group',
   emptied: 'Group {group} has nobody on the map any more.',
   sharedNumber: 'Group {other} carries no. {number} too: the game cannot tell them apart.',
-  advanced: 'For experts',
-  number:
-    'The game knows this group as no. {number}. The editor or the original map gave it. Rules and computer plans point to the group by its name, so the number need not change.',
   usedBy: 'Rules that use it',
   unused: 'No rule uses this group.',
   computer: 'A computer plan uses it too: {seats}.',

@@ -43,7 +43,6 @@ export const recipes = {
     lobbyCamera: 'Auf einer Karte mit Raum bewegt sich die Kamera für jeden Spieler im Raum.',
     lobbyDisable:
       '„Alle Regeln ausschalten“ schaltet die Regeln für jeden Spieler im Raum aus, nicht nur für den, den die Regel nennt.',
-    advanced: 'Für Geübte',
   },
   groups: {
     story: 'Geschichte und Ziele',
@@ -317,7 +316,7 @@ export const recipes = {
     addArming: 'Gegenstand geben',
     removeArming: 'Wegnehmen: {name}',
     armingNote:
-      'Keine Karte des Spiels bewaffnet ihre Wellen. Jeder Gegenstand ist eine Zeile „statte Gruppe aus“ gleich nach dem Erscheinen dieser Männer, die dann in einer eigenen Gruppe ziehen. Eine Waffe ändert die Klasse eines Soldaten, wie im Spiel.',
+      'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
     armedGroup: 'Welle: {job}',
     parts: {
       attacker: 'wer angreift',

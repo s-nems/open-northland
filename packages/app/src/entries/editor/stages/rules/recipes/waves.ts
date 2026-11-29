@@ -19,7 +19,6 @@ import { noteLine } from '../listing.js';
 import { armingControl } from './arming.js';
 import {
   type AmountRow,
-  advancedFold,
   amountRows,
   armedComputerSeat,
   choiceField,
@@ -142,7 +141,6 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     fresh: DEFAULT_MEN,
     most: ctx.choices.soldiers.length,
   });
-  // „Uzbrojenie” of each troop, which no map of the corpus writes, waits in the fold.
   const arming = element('div', 'editor-recipe__fields');
   let armed = '';
   let armings: FormControl[] = [];
@@ -277,7 +275,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     interval.element,
   );
   const root = element('div', 'editor-recipe__fields');
-  root.append(question, grid, troops.element, tooMany, advancedFold(ctx, arming, armingNote));
+  root.append(question, grid, troops.element, tooMany, arming, armingNote);
 
   return {
     players: true,
@@ -300,6 +298,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       if (draft.marches) target.show();
       setHidden(interval.element, draft.pace === 'died');
       showArming();
+      setHidden(armingNote, draft.troops.length === 0);
       setHidden(waves.element, draft.endless);
       setHidden(tooMany, !crowded());
       if (intervalLabel !== null) write(intervalLabel, draft.endless ? said.every : said.next);

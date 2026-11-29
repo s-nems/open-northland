@@ -42,7 +42,6 @@ export const recipes = {
     lobbyCamera: 'Su una mappa con stanza, la telecamera si sposta per ogni giocatore della stanza.',
     lobbyDisable:
       '«Disattiva tutte le regole» disattiva le regole per ogni giocatore della stanza, non solo per quello nominato dalla regola.',
-    advanced: 'Per gli esperti',
   },
   groups: {
     story: 'Storia e obiettivi',
@@ -313,7 +312,7 @@ export const recipes = {
     addArming: 'Dai un oggetto',
     removeArming: 'Togli: {name}',
     armingNote:
-      "Nessuna mappa del gioco arma le sue ondate. Ogni oggetto è una riga «equipaggia il gruppo» subito dopo l'arrivo di questi uomini, che poi marciano in un gruppo tutto loro. Un'arma cambia la classe di un soldato, come nel gioco.",
+      'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
     armedGroup: 'Ondata: {job}',
     parts: {
       attacker: 'chi attacca',
