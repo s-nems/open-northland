@@ -562,9 +562,9 @@ export const objects = {
   showAll: '顯示全部',
   showAllTip: '也顯示作者不放置的內容：玩家的標誌和旗幟、標記以及倒下的樹等過渡階段。',
   sizes: {
-    small: { mark: '小', tip: '小' },
-    medium: { mark: '中', tip: '中等' },
-    large: { mark: '大', tip: '大' },
+    small: { mark: 'S', tip: '小' },
+    medium: { mark: 'M', tip: '中等' },
+    large: { mark: 'L', tip: '大' },
   },
   sizeTip: '按佔地大小：{size}',
   tileTip: '{name} · 圖形「{graphic}」',

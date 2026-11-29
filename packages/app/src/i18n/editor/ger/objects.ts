@@ -591,9 +591,9 @@ export const objects = {
   showAllTip:
     'Zeigt auch, was man nicht setzt: Zeichen und Flaggen der Spieler, Markierungen und Zwischenstufen wie einen fallenden Baum.',
   sizes: {
-    small: { mark: 'K', tip: 'klein' },
+    small: { mark: 'S', tip: 'klein' },
     medium: { mark: 'M', tip: 'mittel' },
-    large: { mark: 'G', tip: 'groß' },
+    large: { mark: 'L', tip: 'groß' },
   },
   sizeTip: 'Größe nach belegter Fläche: {size}',
   tileTip: '{name} · Grafik „{graphic}“',

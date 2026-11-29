@@ -594,9 +594,9 @@ export const objects = {
   showAllTip:
     'Mostra anche ciò che non si posa: insegne e bandiere dei giocatori, segnalini e fasi di passaggio come un albero che cade.',
   sizes: {
-    small: { mark: 'P', tip: 'piccola' },
+    small: { mark: 'S', tip: 'piccola' },
     medium: { mark: 'M', tip: 'media' },
-    large: { mark: 'G', tip: 'grande' },
+    large: { mark: 'L', tip: 'grande' },
   },
   sizeTip: 'Dimensione secondo lo spazio occupato: {size}',
   tileTip: '{name} · grafica «{graphic}»',

@@ -587,9 +587,9 @@ export const objects = {
   showAllTip:
     'Показывает и то, что не ставят: значки и флажки игроков, метки и промежуточные стадии, например падающее дерево.',
   sizes: {
-    small: { mark: 'М', tip: 'малая' },
-    medium: { mark: 'С', tip: 'средняя' },
-    large: { mark: 'Б', tip: 'большая' },
+    small: { mark: 'S', tip: 'малая' },
+    medium: { mark: 'M', tip: 'средняя' },
+    large: { mark: 'L', tip: 'большая' },
   },
   sizeTip: 'Размер по занимаемому месту: {size}',
   tileTip: '{name} · графика «{graphic}»',

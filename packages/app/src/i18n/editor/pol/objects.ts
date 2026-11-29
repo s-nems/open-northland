@@ -579,9 +579,9 @@ export const objects = {
   showAllTip:
     'Pokazuje też to, czego autor nie stawia: znaki i flagi graczy, znaczniki oraz etapy przejściowe, jak padające drzewo.',
   sizes: {
-    small: { mark: 'M', tip: 'mała' },
-    medium: { mark: 'Ś', tip: 'średnia' },
-    large: { mark: 'D', tip: 'duża' },
+    small: { mark: 'S', tip: 'mała' },
+    medium: { mark: 'M', tip: 'średnia' },
+    large: { mark: 'L', tip: 'duża' },
   },
   sizeTip: 'Wielkość według zajmowanego miejsca: {size}',
   tileTip: '{name} · grafika „{graphic}”',
