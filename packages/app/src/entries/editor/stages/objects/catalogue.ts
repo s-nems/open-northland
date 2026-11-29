@@ -12,7 +12,12 @@ import { type ChestKind, systems } from '@open-northland/sim';
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
-import { playerWallRows, WALL_LOGIC_ID } from '../../../../content/map/palisade-rows.js';
+import {
+  CLOSED_GATE_LOGIC_ID,
+  OPEN_GATE_LOGIC_ID,
+  playerWallRows,
+  WALL_LOGIC_ID,
+} from '../../../../content/map/palisade-rows.js';
 import {
   chestKindByLogicType,
   groundGoodByObjectName,
@@ -27,7 +32,7 @@ import {
   resourceName,
 } from '../../../../view/unit-controls/action-hint/nature-name.js';
 import { displacementSetsOf, hiddenGraphic, type OtherGroup, otherGroupOf } from './groups.js';
-import { type FamilyWords, familyLabels, familyOf, familySynonyms } from './names.js';
+import { type FamilyWords, familyLabels, familyOf, familySynonyms, familyWordOf } from './names.js';
 
 /**
  * What a kind's object level means and the values a placement offers: one value for
@@ -60,8 +65,10 @@ export interface LandscapeEntry {
   /** The game's name of what the graphic is, null where the game names it nowhere. */
   readonly gameName: string | null;
   readonly level: LevelField;
-  /** The part of „Inne” it shows in; null in the other categories. */
+  /** The part of „Inne” or „Ozdoby” it shows in; null in the other categories. */
   readonly group: OtherGroup | null;
+  /** Where it stands in „Palisady”; null for the other kinds. */
+  readonly wall: WallPlace | null;
   /** One an author rarely places, listed last in its category under „Etapy i znaczniki”. */
   readonly rarelyPlaced: boolean;
   /** A rock's size; null for the other kinds. */
@@ -205,11 +212,26 @@ export interface CatalogueContent {
   readonly uiString: UiString;
 }
 
+/** A gate's axis on the map, by the cells its closed body takes: along a row or down to either side. */
+export type GateAxis = 'level' | 'falling' | 'rising';
+
+/** The words that name the palisade's kinds apart: the axis a gate stands on and what each kind is. */
+export interface PalisadeWords {
+  /** `{name}` and `{axis}`: „Brama palisady, pozioma”. */
+  readonly axis: string;
+  readonly axes: Readonly<Record<GateAxis, string>>;
+  /** `{name}` and `{number}` of another post picture of the palisade a player builds, which is the first. */
+  readonly variant: string;
+  /** A graphic that draws nothing and blocks nothing. */
+  readonly unseen: string;
+}
+
 /** The words the catalogue names and finds its kinds by. */
 export interface CatalogueWords {
   readonly categories: Readonly<Record<ObjectCategory, CategoryWords>>;
-  /** The headings of „Inne”'s parts, which search finds a part's kinds by too. */
+  /** The headings of the parts of „Inne” and „Ozdoby”, which search finds a part's kinds by too. */
   readonly groups: Readonly<Record<OtherGroup, string>>;
+  readonly palisades: PalisadeWords;
   /** The headings of the parts of „Budynki” and „Ludzie”, which search finds their kinds by too. */
   readonly soldiers: string;
   readonly heroes: string;
@@ -224,9 +246,26 @@ function highestChestContents(): number {
   return Math.max(...systems.CHEST_CONTENTS.keys());
 }
 
+/** The axis of a gate whose closed body takes `areas`, read from its top cell to its bottom cell. */
+export function gateAxis(areas: Parameters<typeof fullStateBlockAreaCells>[0]): GateAxis {
+  const cells = fullStateBlockAreaCells(areas);
+  const top = cells.reduce((best, cell) => (cell.dy < best.dy ? cell : best), cells[0] ?? { dx: 0, dy: 0 });
+  const bottom = cells.reduce((best, cell) => (cell.dy > best.dy ? cell : best), top);
+  if (bottom.dy === top.dy) return 'level';
+  return bottom.dx > top.dx ? 'falling' : 'rising';
+}
+
+/** Where a kind of „Palisady” stands in it: the palisade a player builds, its other post pictures, the
+ *  other wall pieces, the closed gates and the open ones. */
+const WALL_ORDER = { built: 0, variant: 1, post: 2, closed: 3, open: 4 } as const;
+export type WallPlace = keyof typeof WALL_ORDER;
+/** The number of the first other post picture: the palisade a player builds is the first. */
+const FIRST_OTHER_VARIANT = 2;
+
 /**
  * Every landscape kind of the content as the catalogue offers it, in the categories of
- * {@link landscapeKinds}, ordered by label within each and the rocks by size.
+ * {@link landscapeKinds}, ordered by label within each, the rocks by size and „Palisady” from the palisade
+ * a player builds, the first graphic of the wall row, to the open gates.
  */
 export function objectCatalogue(
   { ir, content, uiString }: CatalogueContent,
@@ -253,6 +292,21 @@ export function objectCatalogue(
   const displacementSets = displacementSetsOf(content.landscapeGfx);
   const chestHighest = highestChestContents();
   const hud = messages().hud;
+  // The game builds a player's palisade of the wall row's first graphic.
+  const builtPost = content.landscapeGfx.find(
+    (graphic) => walls.get(graphic.logicType)?.logicId === WALL_LOGIC_ID,
+  );
+  const builtFamily = builtPost?.editName === undefined ? null : familyOf(builtPost.editName);
+  const wallPlace = (name: string, logicId: string): WallPlace =>
+    logicId === CLOSED_GATE_LOGIC_ID
+      ? 'closed'
+      : logicId === OPEN_GATE_LOGIC_ID
+        ? 'open'
+        : name === builtPost?.editName
+          ? 'built'
+          : familyOf(name) === builtFamily
+            ? 'variant'
+            : 'post';
   const named = [...kinds.values()].map((kind) => {
     const graphic = graphicOf.get(kind.name);
     const logicType = graphic?.logicType ?? -1;
@@ -285,19 +339,23 @@ export function objectCatalogue(
               : kind.category === 'trees' || harvest !== undefined
                 ? { kind: 'growth' }
                 : { kind: 'size' };
-    const gathered = chest !== undefined || stages.has(graphic?.index ?? -1);
     const group: OtherGroup | null =
-      kind.category !== 'other'
+      kind.category !== 'other' && kind.category !== 'decor'
         ? null
-        : otherGroupOf({
-            gathered,
-            ownable: kind.ownable,
-            editGroups: graphic?.editGroups ?? [],
-            family: familyOf(kind.name),
-            anywhere: kind.ground.anywhere,
-          });
+        : otherGroupOf(
+            {
+              gathered: stages.has(graphic?.index ?? -1),
+              editGroups: graphic?.editGroups ?? [],
+              family: familyOf(kind.name),
+            },
+            kind.category === 'decor',
+          );
     const bodyCells = fullStateBlockAreaCells(graphic?.walkBlockAreas).length;
     return {
+      wall: wall === undefined ? null : wallPlace(kind.name, wall.logicId),
+      axis: wall !== undefined && wall.logicId !== WALL_LOGIC_ID ? gateAxis(graphic?.walkBlockAreas) : null,
+      // A graphic without a picture or a body is nothing in the game, whatever its family.
+      unseen: (graphic?.frames ?? []).length === 0 && bodyCells === 0,
       kind: chest === undefined ? kind : { ...kind, highest: chestHighest },
       gameName,
       level,
@@ -310,7 +368,7 @@ export function objectCatalogue(
   // A kind takes the game's name no other kind shares, else its family's word; one without a word
   // takes the game's name it shares only with kinds that have one, numbered among those left without.
   const families = familyLabels(
-    named.map(({ kind }) => kind.name),
+    named.map(({ kind, unseen }) => (unseen ? '' : kind.name)),
     words.names,
   );
   const sharing = new Map<string, number>();
@@ -330,9 +388,29 @@ export function objectCatalogue(
     numbered.set(gameName, number);
     return formatMessage(words.names.numbered, { name: gameName, number });
   };
-  const entries = named.map((entry, at): LandscapeEntry => {
+  const { palisades } = words;
+  const variants = named
+    .filter((entry) => entry.wall === 'variant')
+    .map(({ kind }) => kind.name)
+    .sort();
+  const entries = named.map(({ axis, unseen, ...entry }, at): LandscapeEntry => {
     const { kind, gameName } = entry;
-    const label = labelOf(gameName, families[at] ?? null, kind.name);
+    const family = families[at] ?? null;
+    // A palisade's pieces take their family's word, as the other kinds do, else the game's name.
+    const wallName = familyWordOf(kind.name, words.names) ?? gameName ?? kind.name;
+    const plain = unseen
+      ? palisades.unseen
+      : entry.wall === 'built'
+        ? wallName
+        : entry.wall === 'variant'
+          ? formatMessage(palisades.variant, {
+              name: wallName,
+              number: variants.indexOf(kind.name) + FIRST_OTHER_VARIANT,
+            })
+          : labelOf(gameName, family, kind.name);
+    // A gate's family word names it, open or closed; its axis tells the three apart.
+    const label =
+      axis === null ? plain : formatMessage(palisades.axis, { name: wallName, axis: palisades.axes[axis] });
     const category = words.categories[kind.category];
     const group = entry.group === null ? '' : words.groups[entry.group];
     const search = {
@@ -348,6 +426,7 @@ export function objectCatalogue(
   return alikeEntries.sort(
     (a, b) =>
       order(a) - order(b) ||
+      (a.wall !== null && b.wall !== null ? WALL_ORDER[a.wall] - WALL_ORDER[b.wall] : 0) ||
       (a.size !== null && b.size !== null ? a.bodyCells - b.bodyCells : 0) ||
       compare(a.label, b.label),
   );

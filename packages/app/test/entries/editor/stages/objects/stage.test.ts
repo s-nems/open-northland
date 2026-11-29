@@ -58,7 +58,7 @@ const TREE = TREES.get('beech 01');
 const SECOND_TREE = TREES.get('beech 02');
 /** The palisade's logic type, which no other kind of the catalogue takes. */
 const PALISADE_TYPE = 9;
-/** A palisade of „Inne”, a wall a player may own. */
+/** A palisade of „Palisady”, a wall a player may own. */
 const PALISADE = landscapeKinds({
   goods: [],
   landscape: [
@@ -176,6 +176,7 @@ async function openedStage(
           size: null,
           bodyCells: 0,
           alike: null,
+          wall: null,
           search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
         },
         {
@@ -189,6 +190,7 @@ async function openedStage(
           size: null,
           bodyCells: 0,
           alike: null,
+          wall: null,
           search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
         },
         {
@@ -197,11 +199,12 @@ async function openedStage(
           label: 'Palisada',
           gameName: 'Palisada',
           level: { kind: 'fixed' },
-          group: 'walls',
+          group: null,
           rarelyPlaced: false,
           size: null,
           bodyCells: 0,
           alike: null,
+          wall: 'built',
           search: { name: ['palisada'], graphic: ['palisade', '01'], category: [] },
         },
         { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
@@ -514,7 +517,7 @@ describe('the Objects stage', () => {
 
   it('offers an owner for a wall a player may own, „niczyje” first, and none for a tree', async () => {
     const { stage } = await openedStage();
-    chooseChip(stage.element, 'Inne');
+    chooseChip(stage.element, 'Palisady');
     chooseTile(stage.element, 'Palisada');
     expect(ownersShown(stage.element)).toEqual(['niczyje', '0', '1']);
     chooseChip(stage.element, 'Drzewa');
@@ -1053,7 +1056,7 @@ describe('the Objects stage', () => {
         ?.textContent;
     const head = () => stage.element.querySelector<HTMLButtonElement>('.editor-objects__shelf-head');
     expect([pressedTool(), catalogueShown()]).toEqual(['Wskaźnik', true]);
-    chooseChip(stage.element, 'Inne');
+    chooseChip(stage.element, 'Palisady');
     expect([pressedTool(), seen.pick, chosenTile()]).toEqual(['Wskaźnik', null, 'Palisada']);
     chooseChip(stage.element, 'Drzewa');
     [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tile')]
@@ -1094,6 +1097,7 @@ describe('the Objects stage', () => {
       size: null,
       bodyCells: 0,
       alike: null,
+      wall: null,
       search: { name: ['buk', 'padający'], graphic: ['beech', 'falling'], category: [] },
     };
     const { stage } = await openedStage(undefined, undefined, undefined, null, CHOICES, [falling]);

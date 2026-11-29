@@ -1,18 +1,17 @@
 /** The parts „Inne” shows apart, in their order. */
-export const OTHER_GROUPS = ['chests', 'walls', 'plants', 'bridges', 'ruins', 'decor', 'rest'] as const;
-export type OtherGroup = (typeof OTHER_GROUPS)[number];
+export const OTHER_GROUPS = ['gathered', 'dungeon', 'plants', 'bridges', 'rest'] as const;
+/** The parts „Ozdoby” shows apart, in their order. */
+export const DECOR_GROUPS = ['ruins', 'wrecks', 'figures', 'ornaments'] as const;
+/** A part of „Inne” or of „Ozdoby”. */
+export type OtherGroup = (typeof OTHER_GROUPS)[number] | (typeof DECOR_GROUPS)[number];
 
-/** What a graphic of „Inne” is, as the catalogue reads it. */
+/** What a graphic of „Inne” or „Ozdoby” is, as the catalogue reads it. */
 export interface OtherGraphic {
-  /** A chest or a stage of a gatherer's work, as a felled trunk. */
+  /** A stage of a gatherer's work, as a felled trunk. */
   readonly gathered: boolean;
-  /** A player may own it: a wall or a gate. */
-  readonly ownable: boolean;
   readonly editGroups: readonly string[];
   /** Its family: the graphic's name in lower case without its numbers. */
   readonly family: string;
-  /** It stands on any ground. */
-  readonly anywhere: boolean;
 }
 
 /** The content's edit groups that make a part, by the start of the group's name. */
@@ -20,51 +19,18 @@ const EDIT_GROUP_PARTS: readonly (readonly [prefix: string, part: OtherGroup])[]
   ['meadows', 'plants'],
   ['misc_bridges', 'bridges'],
   ['misc_harbour', 'bridges'],
+  ['misc_dungeon', 'dungeon'],
+  ['xMissionCD_Dungeon', 'dungeon'],
+  ['misc_caves', 'dungeon'],
   ['ruins_', 'ruins'],
-  ['misc_skeletons', 'ruins'],
-  ['misc_shipwrecks', 'ruins'],
+  ['misc_shipwrecks', 'wrecks'],
+  ['misc_skeletons', 'wrecks'],
+  ['misc_storyCreatures', 'figures'],
+  ['misc_sirens', 'figures'],
+  ['xMissionCD_goetter', 'figures'],
 ];
 
-/** Families of walls, doors and gates, which the content's edit groups mix with pillars, stones and
- *  creatures. Editor design values over the content's graphics. */
-const WALL_FAMILIES: ReadonlySet<string> = new Set([
-  'asgard tor front',
-  'asgard tor left',
-  'asgard tor right',
-  'asgard walls front',
-  'asgard walls left',
-  'asgard walls right',
-  'basic wall h',
-  'basic wall v',
-  'cross wall',
-  'door metall closed',
-  'door metall open',
-  'door metall open half',
-  'door wood closed',
-  'door wood open',
-  'door wood open half',
-  'dungeon gate',
-  'dungeon gate closed',
-  'dungeon gate open',
-  'grid wall h',
-  'grid wall v',
-  'icedungeon inv',
-  'icedungeon metall front',
-  'icedungeon metall front open',
-  'icedungeon metall side',
-  'icedungeon metall side open',
-  'icedungeon outer',
-  'icedungeon wall',
-  'icedungeon wood front',
-  'icedungeon wood front open',
-  'icedungeon wood side',
-  'icedungeon wood side open',
-  'invert wall h',
-  'invert wall statue',
-  'snake gate',
-]);
-
-/** Families of the other parts that sit in mixed edit groups. Editor design values. */
+/** Families of the parts of „Inne” that sit in mixed edit groups. Editor design values. */
 const FAMILY_PARTS: Readonly<Record<string, OtherGroup>> = {
   'ice bridge': 'bridges',
   swamp: 'plants',
@@ -72,21 +38,19 @@ const FAMILY_PARTS: Readonly<Record<string, OtherGroup>> = {
   'tree debris big': 'plants',
   'tree debris medium': 'plants',
   'tree debris small': 'plants',
-  cadaver: 'ruins',
 };
 
-/** The part of „Inne” a graphic shows in: chests and gathered pieces first, then walls, then the part its family or edit
- *  group names, decor that stands anywhere, and the rest. */
-export function otherGroupOf(graphic: OtherGraphic): OtherGroup {
-  if (graphic.gathered) return 'chests';
-  if (graphic.ownable || WALL_FAMILIES.has(graphic.family)) return 'walls';
+/** The part of „Inne” or „Ozdoby” a graphic shows in: gathered pieces first, then the part its family or
+ *  edit group names, and the rest of its category. */
+export function otherGroupOf(graphic: OtherGraphic, decor: boolean): OtherGroup {
+  if (graphic.gathered) return 'gathered';
   const byFamily = FAMILY_PARTS[graphic.family];
   if (byFamily !== undefined) return byFamily;
   const byGroup = EDIT_GROUP_PARTS.find(([prefix]) =>
     graphic.editGroups.some((group) => group.startsWith(prefix)),
   );
   if (byGroup !== undefined) return byGroup[1];
-  return graphic.anywhere ? 'decor' : 'rest';
+  return decor ? 'ornaments' : 'rest';
 }
 
 /** The edit group of the players' signs, flags and markers, which the game sets for buildings and

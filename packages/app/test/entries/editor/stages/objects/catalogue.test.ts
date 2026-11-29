@@ -15,7 +15,7 @@ import {
   searchCatalogue,
   unitEntries,
 } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
-import { goodName } from '../../../../../src/i18n/index.js';
+import { goodName, messages } from '../../../../../src/i18n/index.js';
 
 /** Animal tribes of the content: the game draws the wolves and the bears, the dromedaries it draws no
  *  look for, and the butterflies have no living record. */
@@ -27,19 +27,27 @@ const ROCK = 15;
 const GOLD_MINE = 21;
 const BREAD_PILE = 42;
 const WALL = 82;
+const GATE = 83;
 const CHEST = 85;
 const SKELETON = 87;
 const STONE_PILE = 17;
 const WAVES_BMD = 'waves.bmd';
 const GOODS_PICTURE = { bmd: 'goods.bmd', paletteName: 'goods' };
 const WALL_STRIKE = [9, WALL, 2, 1, 0];
+const GATE_STRIKE = [9, GATE, 2, 1, 0];
+/** A closed gate's body from its top cell down to the right of the map. */
+const FALLING_GATE = [
+  [1, -1, -2, 1],
+  [1, 0, 0, 1],
+  [1, 1, 2, 1],
+];
 const frames = (count: number) => Array.from({ length: count }, (_, state) => ({ state, bobIds: [state] }));
 /** A body of `cells` cells in a row, at the full state. */
 const body = (cells: number) => [[1, 0, 0, cells]];
 
-/** Trees and their falling stage, two rocks of two sizes, a gold mine, a chest, a wall, a bread pile,
- *  flowers, a player's sign, a skeleton and a decor rock of four sizes, with the logic rows and the
- *  wood and stone pipelines that name them. */
+/** Trees and their falling stage, two rocks of two sizes, a gold mine, a chest, a palisade of two post
+ *  pictures and a gate, an empty graphic, a bread pile, flowers, a player's sign, a skeleton and a decor
+ *  rock of four sizes, with the logic rows and the wood and stone pipelines that name them. */
 function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
   const base = testContent();
   const graphic = (
@@ -106,6 +114,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
       playerIdAllowed: true,
       transitions: [WALL_STRIKE],
     }),
+    logic(GATE, 'wall_gate_closed', { maxValency: 100, playerIdAllowed: true, transitions: [GATE_STRIKE] }),
     logic(CHEST, 'chest_wooden', { maxValency: 100 }),
     logic(SKELETON, 'skeleton_falling', { maxValency: 1 }),
     logic(STONE_PILE, 'stone'),
@@ -114,7 +123,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     graphic(0, 'beech 01', TREE, 3, 3),
     graphic(1, 'beech 02', TREE, 3, 3),
     graphic(2, 'stones 02 grey', ROCK, 4, 4, { walkBlockAreas: body(6) }),
-    graphic(3, 'chest 01', CHEST, 1, 100),
+    graphic(3, 'chest 01', CHEST, 1, 100, { editGroups: ['chests'] }),
     graphic(4, 'wall 01', WALL, 5, 100),
     graphic(5, 'goods bread', BREAD_PILE, 5, 5, GOODS_PICTURE),
     graphic(6, 'flowers 01', VOID, 1, 1),
@@ -134,6 +143,10 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     // A shore wave drawn as an effect, and the same bob set drawn plainly: test art.
     graphic(19, 'fx wave', VOID, 1, 1, { editGroups: ['effects'], bmd: WAVES_BMD, userFxMatrix: true }),
     graphic(20, 'fx wave solid', VOID, 1, 1, { editGroups: ['effects'], bmd: WAVES_BMD }),
+    graphic(21, 'wall 02', WALL, 5, 100),
+    graphic(22, 'gate 01', GATE, 2, 100, { walkBlockAreas: FALLING_GATE }),
+    // No picture and no body: the game shows nothing, whatever the family.
+    graphic(23, 'wall', VOID, 0, 1),
   ];
   const gatheringPipeline = [
     {
@@ -176,13 +189,21 @@ const WORDS = {
     other: { label: 'Inne', words: 'inne kwiaty' },
   },
   groups: {
-    chests: 'Skrzynie i urobek',
-    walls: 'Mury i bramy',
+    gathered: 'Zebrane i wydobyte',
+    dungeon: 'Lochy i jaskinie',
     plants: 'Roślinność',
     bridges: 'Mosty i przystanie',
-    ruins: 'Ruiny i gruz',
-    decor: 'Ozdoby',
     rest: 'Pozostałe',
+    ruins: 'Ruiny i gruz',
+    wrecks: 'Wraki i kości',
+    figures: 'Posągi i postacie',
+    ornaments: 'Inne ozdoby',
+  },
+  palisades: {
+    axis: '{name}, {axis}',
+    axes: { level: 'pozioma', falling: 'skośna ╲', rising: 'skośna ╱' },
+    variant: '{name}, odmiana {number}',
+    unseen: 'Pusty znacznik',
   },
   soldiers: 'Żołnierze',
   heroes: 'Bohaterowie',
@@ -281,13 +302,14 @@ describe('the objects catalogue', () => {
         'skeleton 01',
         'beech 01',
       ].map((name) => named.get(name)?.group),
-    ).toEqual(['chests', null, 'walls', 'walls', 'plants', 'ruins', 'decor', 'rest', null]);
-    // A good's piles are „Towary”, apart from „Inne”, by the good's landscape type.
+    ).toEqual([null, null, null, 'dungeon', 'plants', 'ruins', 'rest', 'rest', null]);
+    // A good's piles are „Towary” by the good's landscape type; the chests, the decorations and what a
+    // player may own stand apart from „Inne” too.
     expect(
-      ['goods bread', 'stone pile 01', 'stone heap 01', 'chest 01'].map(
+      ['goods bread', 'stone pile 01', 'stone heap 01', 'chest 01', 'debris stones 01', 'gate 01'].map(
         (name) => named.get(name)?.kind.category,
       ),
-    ).toEqual(['goods', 'goods', 'goods', 'other']);
+    ).toEqual(['goods', 'goods', 'goods', 'chests', 'decor', 'walls']);
     // Only the players' signs, passing states and a plain picture of displacement maps are rarely placed.
     expect(
       [...named.values()]
@@ -299,6 +321,21 @@ describe('the objects catalogue', () => {
     expect(rocks.map((entry) => [entry.kind.name, entry.size])).toEqual([
       ['stones 01 grey', 'small'],
       ['stones 02 grey', 'large'],
+    ]);
+  });
+
+  it('lays „Palisady” from the palisade a player builds and names its other pictures and gates apart', () => {
+    const palisade = messages().hud.palisade;
+    const walls = entries().filter((entry) => entry.kind.category === 'walls');
+    expect(walls.map((entry) => [entry.label, entry.wall])).toEqual([
+      [palisade, 'built'],
+      [`${palisade}, odmiana 2`, 'variant'],
+      [`${messages().hud.gate}, skośna ╲`, 'closed'],
+    ]);
+    // A graphic the game shows nothing of is not a palisade, whatever its name.
+    expect([catalogue().get('wall')?.label, catalogue().get('wall')?.kind.category]).toEqual([
+      'Pusty znacznik',
+      'other',
     ]);
   });
 
@@ -314,8 +351,8 @@ describe('the objects catalogue', () => {
     // „Inne”'s words name flowers too: the flowers' own name first, the rest of „Inne” apart.
     expect(names('kwiaty')).toEqual(['flowers 01']);
     expect(byCategory('kwiaty').length).toBeGreaterThan(1);
-    // No name says „mury”, so the heading of the walls' part finds them.
-    expect([names('mury'), byCategory('mury')]).toEqual([[], ['door wood open', 'wall 01']]);
+    // No name says „lochy”, so the heading of the dungeons' part finds them.
+    expect([names('lochy'), byCategory('lochy')]).toEqual([[], ['door wood open']]);
     // A query split at underscores, and an everyday word of the family.
     expect(names('beech_02')).toEqual(names('beech 02'));
     expect(names('buczek')).toEqual([]);
@@ -399,7 +436,9 @@ describe('the objects catalogue', () => {
       'Bjarni',
       'Sigurd',
     ]);
-    expect(searchCatalogue(vikings, 'żołnierze').byCategory.map((entry) => entry.label)).toEqual(['Miecznik']);
+    expect(searchCatalogue(vikings, 'żołnierze').byCategory.map((entry) => entry.label)).toEqual([
+      'Miecznik',
+    ]);
     expect(searchCatalogue(vikings, 'potwory').byCategory.map((entry) => entry.label)).toEqual(['Wężołak']);
     // The Franks' switch shows their house, the wonder, both heroes, the monster and the signpost.
     expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.label)).toEqual([

@@ -32,6 +32,7 @@ function entry(name: string, category: LandscapeKind['category'], level: LevelFi
     size: null,
     bodyCells: 0,
     alike: null,
+    wall: null,
     search: { name: [], graphic: [], category: [] },
   };
 }

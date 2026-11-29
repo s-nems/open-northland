@@ -29,8 +29,8 @@ const GROUNDS = groundTable({
 });
 const STEP = { name: { key: 'objects.steps.place', params: {} }, stage: 'objects' } as const;
 
-/** A tree, a wall, a gate, a fog and a pile of bricks of the content, with the logic rows they name, and
- *  a good kept by no pile on the type that stands anywhere. */
+/** A tree, a wall, a gate, a fog, a chest, a ruin and a pile of bricks of the content, with the logic rows
+ *  they name, and a good kept by no pile on the type that stands anywhere. */
 const ROWS: LandscapeRows = {
   goods: [{ landscapeType: 50 }, { landscapeType: 1 }, {}],
   landscape: [
@@ -64,6 +64,8 @@ const ROWS: LandscapeRows = {
     // A still picture of an effect group: an object.
     { editName: 'crystal 01', editGroups: ['xMissionCD_effects'], logicType: 1, frames: [{ bobIds: [0] }] },
     { editName: 'flowers 01', editGroups: ['meadows flowers'], logicType: 1, frames: [0] },
+    { editName: 'chest open', editGroups: ['chests'], logicType: 1, frames: [0] },
+    { editName: 'ruin 01', editGroups: ['ruins_frank'], logicType: 1, frames: [0] },
     { editName: 'brick pile 01', editGroups: ['good piles all'], logicType: 50, maxValency: 8, frames: [0] },
     { editName: 'lost 01', logicType: 99 },
     { editName: 'tree 01', logicType: 15 },
@@ -93,16 +95,19 @@ function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
 }
 
 describe('landscape kinds', () => {
-  it('sorts each graphic into a category by its IR kind, a good by its landscape type, and the moving effects by their edit group', () => {
+  it('sorts each graphic into a category by its IR kind, a good by its landscape type, a wall a player owns by its logic row, and the moving effects, the chests and the decorations by their edit group', () => {
     const names = ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'crystal 01', 'flowers 01'];
-    expect([...names, 'brick pile 01', 'lost 01'].map((name) => kind(name).category)).toEqual([
+    const rest = ['chest open', 'ruin 01', 'brick pile 01', 'lost 01'];
+    expect([...names, ...rest].map((name) => kind(name).category)).toEqual([
       'trees',
       'rocks',
       'deposits',
-      'other',
+      'walls',
       'effects',
       'other',
       'other',
+      'chests',
+      'decor',
       'goods',
       'other',
     ]);

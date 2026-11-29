@@ -110,6 +110,7 @@ async function toolOver(
     size: null,
     bodyCells: 0,
     alike: null,
+    wall: null,
     search: { name: [], graphic: [], category: [] },
   };
   const seen = {
@@ -467,6 +468,7 @@ function palisade(): { readonly entry: CatalogueEntry; readonly level: number; r
     size: null,
     bodyCells: 1,
     alike: null,
+    wall: 'built',
     search: SEARCH,
   };
   return { entry, level: WALL.highest, owner: 1 };

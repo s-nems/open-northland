@@ -29,10 +29,25 @@ export const objects = {
       tip: '放在地上的貨物：食物、材料、工具、武器、盔甲、藥水和護符。',
       words: '貨物 物資 堆 食物 材料 工具 武器 盔甲 藥水 護符',
     },
+    chests: {
+      label: 'Chests',
+      tip: 'Reward chests, closed and open.',
+      words: 'chest coffer treasure reward',
+    },
+    decor: {
+      label: 'Decor',
+      tip: 'Ruins, wrecks, bones, statues, story figures, tents and stone circles.',
+      words: 'decor decoration ruin wreck statue',
+    },
     other: {
       label: '其他',
-      tip: '箱子、裝飾、廢墟、橋梁、障礙物、城牆、城門和任務人物。',
+      tip: 'Plants, bridges, dungeons and caves, gathered pieces, blockers and markers.',
       words: '其他',
+    },
+    walls: {
+      label: 'Palisades',
+      tip: 'The palisade a player builds, its gates and posts. It belongs to the chosen player or to no one.',
+      words: 'palisade gate fence wall',
     },
     buildings: {
       label: '建築',
@@ -107,6 +122,9 @@ export const objects = {
     fish: { one: '{count} 個魚群', few: '{count} 個魚群', many: '{count} 個魚群' },
     effects: { one: '{count} 個效果', few: '{count} 個效果', many: '{count} 個效果' },
     goods: { one: '{count} 件貨物', few: '{count} 件貨物', many: '{count} 件貨物' },
+    chests: { one: '{count} chest', few: '{count} chests', many: '{count} chests' },
+    decor: { one: '{count} decoration', few: '{count} decorations', many: '{count} decorations' },
+    walls: { one: '{count} palisade piece', few: '{count} palisade pieces', many: '{count} palisade pieces' },
     other: { one: '{count} 個其他物件', few: '{count} 個其他物件', many: '{count} 個其他物件' },
     buildings: { one: '{count} 座建築', few: '{count} 座建築', many: '{count} 座建築' },
     people: { one: '{count} 人', few: '{count} 人', many: '{count} 人' },
@@ -121,7 +139,8 @@ export const objects = {
   eraser: {
     filter: '橡皮擦移除什麼',
     all: '全部',
-    allTip: '橡皮擦下的一切：植物、岩石、礦藏、動物、魚群、效果、貨物、其他、建築、人員、載具和路標。',
+    allTip:
+      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects, goods, chests, decor, the rest, palisades, buildings, people, vehicles and signposts.',
     size: '橡皮擦大小',
     sizeTip: '縮小或放大橡皮擦：[ 和 ]',
     note: '移除橡皮擦下的物件，不動地面。一筆就是一步復原。移除規則群組中的物件及其關聯之前，橡皮擦會先詢問。',
@@ -576,13 +595,25 @@ export const objects = {
     },
   },
   groups: {
-    chests: '箱子和採集物',
-    walls: '城牆和城門',
-    decor: '裝飾',
-    rest: '其他',
+    gathered: 'Gathered and mined',
+    dungeon: 'Dungeons and caves',
     plants: '植物',
     bridges: '橋梁和碼頭',
+    rest: '其他',
     ruins: '廢墟和碎石',
+    wrecks: 'Wrecks and bones',
+    figures: 'Statues and figures',
+    ornaments: 'Other decorations',
+  },
+  palisades: {
+    axis: '{name}, {axis}',
+    axes: { level: 'horizontal', falling: 'slanted ╲', rising: 'slanted ╱' },
+    builtTip: 'The palisade a player builds in the game. Drag over the map to lay a whole run.',
+    variantTip:
+      'The same palisade with another post picture. In a run the game draws the posts alternately anyway.',
+    variant: '{name}, variant {number}',
+    postTip: 'A post beside a gate: it stands and holds like the ordinary palisade.',
+    unseen: 'Empty marker (invisible in the game)',
   },
   nations: {
     caption: '民族',

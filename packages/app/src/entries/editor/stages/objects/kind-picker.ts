@@ -11,7 +11,7 @@ import {
   pictureOf,
   rarelyPlaced,
 } from './catalogue.js';
-import { OTHER_GROUPS } from './groups.js';
+import { DECOR_GROUPS, OTHER_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
 import type { PresetEntry } from './presets.js';
 import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';
@@ -58,12 +58,12 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 }
 
 /**
- * How „Postaw” lists what it places: a chip for every category; a category's presets
- * under „Mieszanki” before its single kinds, „Inne” under its headings, „Budynki” with the wonders apart,
- * „Ludzie” in its parts: the soldiers, the life stages, the other trades, the heroes of the people `nation` names and of the
- * others, and the monsters; what an author rarely places last under „Etapy i znaczniki”; each
- * tile's look. A chip leads to the first entry that keeps the way
- * of placing `brushing` says: a preset while the brush is chosen, else a single kind.
+ * How „Postaw” lists what it places: a chip for every category; a category's presets under „Mieszanki”
+ * before its single kinds, „Inne” and „Ozdoby” under their headings, „Budynki” with the wonders apart,
+ * „Ludzie” in its parts: the soldiers, the life stages, the other trades, the heroes of the people `nation`
+ * names and of the others, and the monsters; what an author rarely places last under „Etapy i znaczniki”;
+ * each tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a preset
+ * while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
   words: EditorMessages['objects'],
@@ -83,9 +83,9 @@ export function placePickerKinds(
       const ordinary = kinds.filter((entry) => !rarelyPlaced(entry));
       // What an author rarely places stands last in its category, under a heading of its own.
       const markers = [{ heading: words.markers, entries: kinds.filter(rarelyPlaced) }];
-      if (category === 'other')
+      if (category === 'other' || category === 'decor')
         return [
-          ...OTHER_GROUPS.map((group) => ({
+          ...(category === 'other' ? OTHER_GROUPS : DECOR_GROUPS).map((group) => ({
             heading: words.groups[group],
             entries: ordinary.filter((entry) => entry.thing === 'landscape' && entry.group === group),
           })),
@@ -148,6 +148,11 @@ export function kindTileLook(
           : entry.label;
       const size = sizeOf(entry);
       if (size !== null) tip = `${tip} · ${formatMessage(words.sizeTip, { size: size.tip })}`;
+      // A palisade's post says what it is in the game: the one a player builds, another picture of it, or
+      // another wall piece.
+      const wall = entry.thing === 'landscape' ? entry.wall : null;
+      if (wall === 'built' || wall === 'variant' || wall === 'post')
+        tip = `${tip} · ${words.palisades[`${wall}Tip`]}`;
       // The game draws it with another kind's picture: the tile says so, so it is not taken for that kind.
       if (entry.thing === 'landscape' && entry.alike !== null)
         tip = `${tip} · ${formatMessage(words.alikeTip, { kind: entry.alike })}`;

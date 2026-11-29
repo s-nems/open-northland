@@ -26,7 +26,10 @@ export const OBJECT_CATEGORIES = [
   'fish',
   'effects',
   'goods',
+  'chests',
+  'decor',
   'other',
+  'walls',
   'buildings',
   'people',
   'vehicles',
@@ -74,6 +77,34 @@ const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {
 /** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke. Of them a
  *  still picture, one bob that does not loop as the crystals of the eighth wonder, is an object. */
 const EFFECT_EDIT_GROUPS: ReadonlySet<string> = new Set(['effects', 'xMissionCD_effects']);
+
+/** The edit group of „Skrzynie”: the chests, closed and open. */
+const CHEST_EDIT_GROUP = 'chests';
+
+/** The edit groups of „Ozdoby”, by the start of the group's name: ruins and rubble, wrecks, bones,
+ *  statues and story figures, tents, stone circles and the like. */
+const DECOR_EDIT_GROUPS: readonly string[] = [
+  'ruins_',
+  'misc_shipwrecks',
+  'misc_skeletons',
+  'misc_stonehenge',
+  'misc_beduines',
+  'misc_storyCreatures',
+  'misc_sirens',
+  'xMissionCD_goetter',
+  'misc_gathering',
+  'misc_scenarioGfx',
+  'houses vikings',
+];
+
+/** The category of a graphic none of the categories of its logic type takes: a wall or a gate a player
+ *  may own under „Palisady”, a chest, a decoration, else „Inne”. */
+function sceneryCategory(ownable: boolean, editGroups: readonly string[]): ObjectCategory {
+  if (ownable) return 'walls';
+  if (editGroups.includes(CHEST_EDIT_GROUP)) return 'chests';
+  const decor = editGroups.some((group) => DECOR_EDIT_GROUPS.some((prefix) => group.startsWith(prefix)));
+  return decor ? 'decor' : 'other';
+}
 
 /** Whether a graphic's picture moves: it loops, or a state of it shows more than one bob. */
 function moves(graphic: {
@@ -164,13 +195,15 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
     if (editName === undefined || kinds.has(editName)) continue;
     const type = logic.get(graphic.logicType);
     const ofType = type?.maxValency ?? 0;
-    const effect =
-      (graphic.editGroups ?? []).some((group) => EFFECT_EDIT_GROUPS.has(group)) && moves(graphic);
+    const editGroups = graphic.editGroups ?? [];
+    const effect = editGroups.some((group) => EFFECT_EDIT_GROUPS.has(group)) && moves(graphic);
+    const ownable = type?.playerIdAllowed === true;
     kinds.set(editName, {
       name: editName,
       category: effect
         ? 'effects'
-        : (CATEGORY_OF_KIND[type?.id ?? ''] ?? (goods.has(graphic.logicType) ? 'goods' : 'other')),
+        : (CATEGORY_OF_KIND[type?.id ?? ''] ??
+          (goods.has(graphic.logicType) ? 'goods' : sceneryCategory(ownable, editGroups))),
       ground:
         type === undefined
           ? ANY_GROUND
@@ -179,7 +212,7 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
               land: type.allowedOnLand === true,
               water: type.allowedOnWater === true,
             },
-      ownable: type?.playerIdAllowed === true,
+      ownable,
       highest: Math.max(1, Math.min(graphic.maxValency ?? ofType, ofType)),
       states: graphic.frames?.length ?? 0,
     });
@@ -322,7 +355,11 @@ export function landscapeRefusals(
   const source = {
     width: terrain.width,
     height: terrain.height,
-    ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+    ground: {
+      patterns: terrain.names.patterns,
+      a: terrain.lanes.groundA,
+      b: terrain.lanes.groundB,
+    },
   };
   const kinds = read ? nodeKindsInBox(source, grounds, within) : null;
   const columns = within.maxHx - within.minHx + 1;
