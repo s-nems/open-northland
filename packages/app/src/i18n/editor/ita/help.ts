@@ -45,6 +45,7 @@ export const help = {
     brush: 'pennello più piccolo, più grande, larghezza della strada, gomma',
     place: 'Posa: uno alla volta, a pennello',
     squad: 'Posa con una persona: una squadra in file',
+    run: 'Place with a palisade: a whole run',
     catalogue: 'prende Posa con quel tipo; Esc torna al Puntatore, il catalogo resta',
     variant: 'variante successiva, precedente',
     frame: 'seleziona un rettangolo, sposta la selezione',

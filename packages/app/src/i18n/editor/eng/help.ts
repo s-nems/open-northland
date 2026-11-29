@@ -44,6 +44,7 @@ export const help = {
     brush: 'smaller, larger brush, road width, eraser',
     place: 'Place: singly, with the brush',
     squad: 'Place with a person: a squad in ranks',
+    run: 'Place with a palisade: a whole run',
     catalogue: 'takes up Place with that kind; Esc returns to the Pointer, the catalogue stays',
     variant: 'next, previous variant',
     frame: 'selects a rectangle, moves the selection',

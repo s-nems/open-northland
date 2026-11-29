@@ -8,10 +8,11 @@ import {
 } from '@open-northland/render';
 import { type BitmapText, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
+import { REFUSED_TINT } from '../../layers/lines.js';
 import { type NodeGrid, visibleNodes } from '../../layers/range.js';
 import type { WorldBox } from '../../marks/hexagon.js';
 import { FISH_TINT } from './amounts.js';
-import { strokeCross } from './ghost.js';
+import { REFUSED_ALPHA, strokeCross, UNTINTED } from './ghost.js';
 import { NODE_RING, type RingOf } from './ring-sizes.js';
 
 /** The rings round the object „Znajdź na mapie” shows, white, and round each object „Zaznacz” selected,
@@ -56,13 +57,19 @@ export interface LinkMarks {
   readonly marked: Node | null;
 }
 
-/** A thing a stroke has sown so far: its node, and its picture with the frame's offset from the node, or
- *  null for one shown as its node's diamond in `tint`. */
+/** A thing a stroke has sown so far or a run would lay: its node, and its picture with the frame's offset
+ *  from the node, or null for one shown as its node's diamond in `tint`; a refused one red with a cross. */
 export interface SownMark {
   readonly hx: number;
   readonly hy: number;
-  readonly picture: { readonly texture: Texture; readonly offsetX: number; readonly offsetY: number } | null;
+  readonly picture: {
+    readonly texture: Texture;
+    readonly offsetX: number;
+    readonly offsetY: number;
+    readonly scale: number;
+  } | null;
   readonly tint: number;
+  readonly refused: boolean;
 }
 
 /** A node of the half-cell lattice. */
@@ -91,7 +98,8 @@ export interface ObjectMarks {
   rectangle(box: WorldBox | null): void;
   /** Mark `shoals`, each on its diamond with its fish, while the shoal is chosen; none with null. */
   shoals(list: readonly FishShoal[] | null): void;
-  /** Show the ghosts of what a stroke of „Rozsiej” has sown so far; none with null. */
+  /** Show the ghosts of what a stroke of „Rozsiej” has sown so far, or of the posts a run of „Postaw”
+   *  would lay; none with null. */
   sowing(things: readonly SownMark[] | null): void;
   /** Add the ghosts of what a stamp sowed, drawing those in view and leaving the others drawn. */
   sown(added: readonly SownMark[]): void;
@@ -175,27 +183,31 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
       .fill({ color: FISH_TINT, alpha: SHOAL_FILL_ALPHA })
       .stroke({ color: SHOAL_INK, width: SHOAL_INK_WIDTH });
   };
-  /** Draw the ghosts of `things` that the view shows, each sprite before the ones higher up the screen. */
+  /** Draw the ghosts of `things` that the view shows, each sprite before the ones higher up the screen,
+   *  and a cross over each refused one. */
   const drawGhosts = (things: readonly SownMark[]): void => {
     const range = view === null ? null : visibleNodes(view, elevation.maxLift, nodes);
     if (range === null) return;
-    for (const { hx, hy, picture, tint } of things) {
+    for (const { hx, hy, picture, tint, refused } of things) {
       if (hx < range.x0 || hx > range.x1 || hy < range.y0 || hy > range.y1) continue;
       const x = xOf(hx, hy);
       const y = yOf(hx, hy);
       if (picture === null) {
         sownMarks
           .poly([x, y - SHOAL_HALF.y, x + SHOAL_HALF.x, y, x, y + SHOAL_HALF.y, x - SHOAL_HALF.x, y])
-          .fill({ color: tint, alpha: SOWN_MARK_ALPHA })
+          .fill({ color: refused ? REFUSED_TINT : tint, alpha: SOWN_MARK_ALPHA })
           .stroke({ color: SHOAL_INK, width: SHOAL_INK_WIDTH });
-        continue;
+      } else {
+        const ghost = spareSprites.pop() ?? new Sprite();
+        ghost.texture = picture.texture;
+        ghost.alpha = refused ? REFUSED_ALPHA : SOWN_ALPHA;
+        ghost.tint = refused ? REFUSED_TINT : UNTINTED;
+        ghost.scale.set(picture.scale);
+        ghost.position.set(x + picture.offsetX, y + picture.offsetY);
+        ghost.zIndex = y;
+        sown.addChild(ghost);
       }
-      const ghost = spareSprites.pop() ?? new Sprite();
-      ghost.texture = picture.texture;
-      ghost.alpha = SOWN_ALPHA;
-      ghost.position.set(x + picture.offsetX, y + picture.offsetY);
-      ghost.zIndex = y;
-      sown.addChild(ghost);
+      if (refused) strokeCross(sownMarks, x, y, scale);
     }
   };
   /** The ghosts of every sown thing in view, drawn afresh. */

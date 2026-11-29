@@ -2,7 +2,8 @@ import { components, type Entity, type Simulation, systems } from '@open-northla
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
 import { JOB_BUILDER } from '../../../src/catalog/jobs.js';
-import { WALL_HITPOINTS_PER_VALENCY } from '../../../src/content/map/palisade-rows.js';
+import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { WALL_HITPOINTS_PER_VALENCY, wallPostNames } from '../../../src/content/map/palisade-rows.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import {
   GOOD_WOOD,
@@ -104,5 +105,27 @@ describe('wall hitpoints per valency point', () => {
       strikesToRepair(PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX, 'valency'),
     ]);
     expect([post, gate]).toEqual([POST_REPAIR_STRIKES, GATE_REPAIR_STRIKES]);
+  });
+});
+
+describe('wall post names', () => {
+  it('name the wall graphics a player raises as a line, never a gate nor a wall no player owns', () => {
+    const row = (typeId: number, id: string, playerIdAllowed: boolean) => ({
+      typeId,
+      id,
+      maxValency: 100,
+      playerIdAllowed,
+      transitions: [[9, typeId, 2, 1, 0]],
+    });
+    const ir: ContentIr = {
+      landscape: [row(82, 'wall', true), row(83, 'wall_gate_closed', true), row(85, 'wall', false)],
+      landscapeGfx: [
+        { index: 1, editName: 'wall_01', logicType: 82 },
+        { index: 2, editName: 'wall_torpfosten', logicType: 82 },
+        { index: 3, editName: 'gate_01', logicType: 83 },
+        { index: 4, editName: 'ruin_wall', logicType: 85 },
+      ],
+    };
+    expect([...wallPostNames(ir)]).toEqual(['wall_01', 'wall_torpfosten']);
   });
 });

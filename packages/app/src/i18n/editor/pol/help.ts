@@ -44,6 +44,7 @@ export const help = {
     brush: 'mniejszy, większy pędzel, szerokość drogi, gumka',
     place: 'Postaw: pojedynczo, pędzlem',
     squad: 'Postaw z człowiekiem: oddział w szeregach',
+    run: 'Postaw z palisadą: cały ciąg',
     catalogue: 'bierze Postaw z tym rodzajem; Esc wraca do Wskaźnika, katalog zostaje',
     variant: 'następny, poprzedni wariant',
     frame: 'zaznacza prostokąt, przenosi zaznaczone',

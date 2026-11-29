@@ -24,10 +24,11 @@ export interface GhostView {
   readonly note: string | null;
 }
 
-/** The look of the ghost, after the game's own placement ghost. Editor design values. */
+/** The look of the ghost, after the game's own placement ghost, translucent and red where refused; white
+ *  leaves a sprite its own colours. Editor design values. */
 const GHOST_ALPHA = 0.6;
-const REFUSED_ALPHA = 0.45;
-const UNTINTED = 0xffffff;
+export const REFUSED_ALPHA = 0.45;
+export const UNTINTED = 0xffffff;
 const RING_RADIUS = { x: 15, y: 7.5 } as const;
 const RING_WIDTH = 2.5;
 const RING_INK = 0x14110c;

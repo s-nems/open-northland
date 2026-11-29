@@ -169,6 +169,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     hy: thing.hy,
     picture: thing.thing === 'landscape' ? pictureOf(thing.kind.name, thing.level) : null,
     tint: thing.thing === 'shoal' ? FISH_TINT : PLAIN_TINT,
+    refused: false,
   });
   /** The ghosts of what the stroke sowed since they were last drawn: a stamp draws what it added. */
   const showSown = (): void => {
@@ -187,11 +188,12 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     void deps.sprite(name, level).then((sprite) => {
       const texture: Texture | null = textureOf(sprite);
       const frame = sprite?.frames[0];
+      const scale = sprite?.scale ?? 1;
       pictures.set(
         key,
         texture === null || frame === undefined
           ? null
-          : { texture, offsetX: frame.offsetX, offsetY: frame.offsetY },
+          : { texture, offsetX: frame.offsetX * scale, offsetY: frame.offsetY * scale, scale },
       );
       // A picture that came after its ghosts were drawn: the stroke's ghosts are drawn again with it.
       if (stroke !== null) map.marks.sowing(stroke.scatter.sown.map(markOf));

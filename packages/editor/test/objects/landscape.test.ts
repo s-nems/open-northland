@@ -7,7 +7,10 @@ import {
   type LandscapeKind,
   type LandscapeRows,
   landscapeKinds,
+  landscapeRefusal,
+  landscapeRefusals,
   placeLandscapeObject,
+  placeLandscapeObjects,
 } from '../../src/objects/index.js';
 import { HEIGHT, OBJECT_TYPES, openedFixture, WIDTH } from '../fixtures/map.js';
 
@@ -173,6 +176,41 @@ describe('placing a landscape object', () => {
     expect(placeLandscapeObject(model, history, null, GROUNDS, kind('tree 01'), tree, STEP)).toBe('landOnly');
     const shore = { ...freeNode(model, false), level: 100, owner: 0 };
     expect(placeLandscapeObject(model, history, null, GROUNDS, kind('wall 01'), shore, STEP)).toBeNull();
+  });
+
+  it('places a run of walls with their owner as one undo step, or none where one post is refused', () => {
+    const { model, history } = opened();
+    const wall = kind('wall 01');
+    const { lanes } = model.main.terrain;
+    // Row 2 holds no object; node (2, 0) holds the fixture's tree.
+    const run = [0, 1, 2, 3].map((hx) => ({ hx, hy: 2, level: wall.highest, owner: 1 }));
+    const blocked = [...run.slice(0, 2), { hx: 2, hy: 0, level: wall.highest, owner: 1 }];
+    expect(placeLandscapeObjects(model, history, null, GROUNDS, wall, blocked, STEP)).toBe('taken');
+    const twice = [...run.slice(0, 2), ...run.slice(0, 1)];
+    expect(placeLandscapeObjects(model, history, null, GROUNDS, wall, twice, STEP)).toBe('taken');
+    expect(history.nextUndo).toBeNull();
+    expect(placeLandscapeObjects(model, history, null, GROUNDS, wall, run, STEP)).toBeNull();
+    const nodes = run.map(({ hx, hy }) => hy * NODE_WIDTH + hx);
+    expect(nodes.map((node) => [lanes.objectLevel[node], lanes.objectOwner[node]])).toEqual(
+      run.map(() => [wall.highest, 1]),
+    );
+    history.undo();
+    expect(nodes.map((node) => lanes.objectType[node])).toEqual(run.map(() => NO_OBJECT));
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('answers for a whole box as it does node by node, past the box and off the map too', () => {
+    const { model } = opened();
+    const { terrain } = model.main;
+    const box = { minHx: -1, maxHx: 2, minHy: 1, maxHy: 9 };
+    for (const name of ['tree 01', 'wall 01', 'fx fog']) {
+      const refusals = landscapeRefusals(terrain, GROUNDS, kind(name), box, 1, null);
+      for (let hy = -1; hy <= NODES / NODE_WIDTH; hy++)
+        for (let hx = -1; hx <= NODE_WIDTH; hx++)
+          expect(refusals(hx, hy)).toBe(
+            landscapeRefusal(terrain, GROUNDS, kind(name), { hx, hy, level: 1, owner: null }),
+          );
+    }
   });
 
   it('refuses a node off the map and a level the kind does not have', () => {

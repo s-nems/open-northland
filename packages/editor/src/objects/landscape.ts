@@ -1,7 +1,14 @@
-import { GROUND_LAND, GROUND_WATER } from '@open-northland/data';
+import {
+  GROUND_LAND,
+  GROUND_VOID,
+  GROUND_WATER,
+  HALF_CELLS_PER_CELL,
+  type NodeBox,
+} from '@open-northland/data';
 import {
   type GroundTable,
   MAX_DICTIONARY_NAMES,
+  nodeKindsInBox,
   type ScriptDocument,
   SEAT_MAX,
   type SubMapId,
@@ -221,7 +228,12 @@ export function groundRefusalAt(
   hy: number,
 ): LandscapeRefusal | null {
   if (kind.ground.anywhere) return null;
-  const nodeKind = groundKindAt(terrain, grounds, hx, hy);
+  return groundKindRefusal(kind, groundKindAt(terrain, grounds, hx, hy));
+}
+
+/** Why a node of ground kind `nodeKind` takes no object of `kind`; null where it does. */
+function groundKindRefusal(kind: LandscapeKind, nodeKind: number): LandscapeRefusal | null {
+  if (kind.ground.anywhere) return null;
   const takes =
     (kind.ground.land && nodeKind === GROUND_LAND) || (kind.ground.water && nodeKind === GROUND_WATER);
   return takes ? null : groundRefusal(kind.ground);
@@ -255,13 +267,59 @@ export function landscapeRefusal(
   kind: LandscapeKind,
   place: LandscapePlacement,
 ): LandscapeRefusal | null {
+  return refusalOn(terrain, kind, place, () => groundRefusalAt(terrain, grounds, kind, place.hx, place.hy));
+}
+
+/** {@link landscapeRefusal} with the node's ground refusal read by `ground`. */
+function refusalOn(
+  terrain: EditorTerrain,
+  kind: LandscapeKind,
+  place: LandscapePlacement,
+  ground: () => LandscapeRefusal | null,
+): LandscapeRefusal | null {
   const { hx, hy } = place;
   if (!onLattice(terrain, hx, hy)) return 'outsideMap';
   // The ground answers first: a tree over water stays off it whatever stands there.
-  const ground = groundRefusalAt(terrain, grounds, kind, hx, hy);
-  if (ground !== null) return ground;
+  const refusal = ground();
+  if (refusal !== null) return refusal;
   if (terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] !== NO_OBJECT) return 'taken';
   return fieldRefusal(terrain, kind, place.level, place.owner);
+}
+
+/**
+ * {@link landscapeRefusal} of `kind` at `level` and `owner` on any node, the ground of the nodes of `box`
+ * read at once: a run's reach asks thousands of nodes round its press, where a node's ground read alone
+ * costs its surroundings. A node outside the box reads its own. The ground stays as it was read; what
+ * stands on a node is read live.
+ */
+export function landscapeRefusals(
+  terrain: EditorTerrain,
+  grounds: GroundTable,
+  kind: LandscapeKind,
+  box: NodeBox,
+  level: number,
+  owner: number | null,
+): (hx: number, hy: number) => LandscapeRefusal | null {
+  const within: NodeBox = {
+    minHx: Math.max(0, box.minHx),
+    minHy: Math.max(0, box.minHy),
+    maxHx: Math.min(terrain.width * HALF_CELLS_PER_CELL - 1, box.maxHx),
+    maxHy: Math.min(terrain.height * HALF_CELLS_PER_CELL - 1, box.maxHy),
+  };
+  const read = !kind.ground.anywhere && within.minHx <= within.maxHx && within.minHy <= within.maxHy;
+  const source = {
+    width: terrain.width,
+    height: terrain.height,
+    ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+  };
+  const kinds = read ? nodeKindsInBox(source, grounds, within) : null;
+  const columns = within.maxHx - within.minHx + 1;
+  return (hx, hy) =>
+    refusalOn(terrain, kind, { hx, hy, level, owner }, () => {
+      const inside = hx >= within.minHx && hx <= within.maxHx && hy >= within.minHy && hy <= within.maxHy;
+      if (kinds === null || !inside) return groundRefusalAt(terrain, grounds, kind, hx, hy);
+      return groundKindRefusal(kind, kinds[(hy - within.minHy) * columns + hx - within.minHx] ?? GROUND_VOID);
+    });
 }
 
 /**
@@ -277,16 +335,43 @@ export function placeLandscapeObject(
   place: LandscapePlacement,
   step: EditStep,
 ): LandscapeRefusal | null {
+  return placeLandscapeObjects(model, history, subMap, grounds, kind, [place], step);
+}
+
+/**
+ * Place an object of `kind` on each of `places` as one undo step, as a run of palisade lays its posts, or
+ * place none and say why the first refused one is refused ({@link landscapeRefusal}). Two places on one
+ * node refuse the second as taken.
+ */
+export function placeLandscapeObjects(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  grounds: GroundTable,
+  kind: LandscapeKind,
+  places: readonly LandscapePlacement[],
+  step: EditStep,
+): LandscapeRefusal | null {
   const { terrain } = scopeOf(model, subMap);
-  const refusal = landscapeRefusal(terrain, grounds, kind, place);
-  if (refusal !== null) return refusal;
-  const node = nodeIndex(terrain, place.hx, place.hy);
+  const nodes = new Set<number>();
+  for (const place of places) {
+    const refusal = landscapeRefusal(terrain, grounds, kind, place);
+    if (refusal !== null) return refusal;
+    const node = nodeIndex(terrain, place.hx, place.hy);
+    if (nodes.has(node)) return 'taken';
+    nodes.add(node);
+  }
+  if (places.length === 0) return null;
   const edit = model.editTerrain(subMap);
   let change: Change | null = null;
   try {
-    edit.set('objectType', node, edit.nameIndex('objects', kind.name));
-    edit.set('objectLevel', node, place.level);
-    if (place.owner !== null) edit.set('objectOwner', node, place.owner);
+    const type = edit.nameIndex('objects', kind.name);
+    for (const place of places) {
+      const node = nodeIndex(terrain, place.hx, place.hy);
+      edit.set('objectType', node, type);
+      edit.set('objectLevel', node, place.level);
+      if (place.owner !== null) edit.set('objectOwner', node, place.owner);
+    }
   } finally {
     change = edit.finish(step);
   }

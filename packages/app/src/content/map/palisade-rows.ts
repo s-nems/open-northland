@@ -49,6 +49,17 @@ export function playerWallRow(
   return { logicId: row.id, maxValency, repairValency };
 }
 
+/** The edit names of the wall graphics a player raises as a line, one post a node: the wall rows. A gate
+ *  is no line: the game cuts it into a finished run. */
+export function wallPostNames(ir: ContentIr | null): ReadonlySet<string> {
+  const walls = playerWallRows(ir);
+  return new Set(
+    (ir?.landscapeGfx ?? []).flatMap((gfx) =>
+      gfx.editName !== undefined && walls.get(gfx.logicType)?.logicId === WALL_LOGIC_ID ? [gfx.editName] : [],
+    ),
+  );
+}
+
 /** A gate graphic's paired state by edit name: `<name>` closed, `<name>_open` open. */
 export function gateCounterpartName(logicId: string, editName: string): string | undefined {
   if (logicId === CLOSED_GATE_LOGIC_ID) return `${editName}_open`;

@@ -49,9 +49,11 @@ export {
   type LandscapeRows,
   landscapeKinds,
   landscapeRefusal,
+  landscapeRefusals,
   OBJECT_CATEGORIES,
   type ObjectCategory,
   placeLandscapeObject,
+  placeLandscapeObjects,
   unitCategory,
 } from './landscape.js';
 export {

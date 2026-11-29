@@ -132,6 +132,8 @@ export interface ObjectsContent {
   readonly nationEmblem: (tribe: string) => HTMLElement | null;
   /** The levels the chain of house record `house` has, from the lowest. */
   readonly houseLevels: (house: string) => readonly number[];
+  /** The landscape graphics the game builds as a line, one post a node, which a drag lays as a run. */
+  readonly linePosts: ReadonlySet<string>;
 }
 
 export interface ObjectsStageDeps {
@@ -647,6 +649,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     toast: deps.toast,
     placing: placingAt,
+    linePosts: content.linePosts,
     keys: variantKeys,
     took(taken) {
       const entry = takenEntry(taken);

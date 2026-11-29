@@ -7,11 +7,14 @@ import {
   type HerdRefusal,
   herdNodes,
   herdRefusal,
+  type LandscapeRefusal,
   type LatticeNode,
   landscapeRefusal,
+  landscapeRefusals,
   type NewOwnedUnit,
   placeAnimals,
   placeLandscapeObject,
+  placeLandscapeObjects,
   placePeople,
   placeShoal,
   type ShoalRefusal,
@@ -19,16 +22,25 @@ import {
   unitNodes,
 } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
+import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
+import {
+  createLineTool,
+  type LineNode,
+  type LinePreviewNode,
+  type LineTool,
+} from '../../../../view/placement/line-tool.js';
 import type { MapPress } from '../../shell/armed.js';
+import { ESCAPE_KEY } from '../../shell/keys.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
 import { PREVIEW_UNIT_ID } from '../../view/unit-preview.js';
 import { PLAIN_TINT } from './amounts.js';
-import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
-import type { GhostView } from './ghost.js';
+import type { CatalogueEntry, LandscapeEntry, OwnedEntry } from './catalogue.js';
+import { type GhostView, textureOf } from './ghost.js';
 import type { ObjectsMap } from './map.js';
+import type { SownMark } from './marks.js';
 import type { OwnedPlacing } from './owned/placing.js';
 import type { PersonKit } from './owned/placing-kit.js';
 import { squadPlanner } from './owned/squad.js';
@@ -90,6 +102,8 @@ export interface PlaceToolDeps {
   readonly toast: (text: string) => void;
   /** What a click on node `at` places, or with null what the ghost shows off the map. */
   readonly placing: (at: Tile | null) => Placing;
+  /** The landscape graphics the game builds as a line, one post a node, which a drag lays as a run. */
+  readonly linePosts: ReadonlySet<string>;
   /** The keys of what the author chose besides the tool's own, as the variants'. */
   readonly keys: () => readonly ToolHint[];
   /** Alt + click took the object standing on a node. */
@@ -103,8 +117,25 @@ const isPerson = (entry: CatalogueEntry): entry is OwnedEntry =>
   entry.thing === 'owned' && entry.kind === 'person';
 const nodeOf = (at: Tile): LatticeNode => ({ hx: at.col, hy: at.row });
 
-/** The key the mouse line names for taking a kind, as the keyboard prints it. */
+/** The keys the mouse line names for taking a kind, for a straight run and for taking a run back, as the
+ *  keyboard prints them. */
 const ALT_KEY = 'Alt';
+const SHIFT_KEY = 'Shift';
+const ESC_KEY = 'Esc';
+
+/** The most steps a run takes from its press: a drag across the view at the scale it opens at. An editor
+ *  design value; the game's own wall line, which builders raise, takes twenty. */
+const RUN_MOST_STEPS = 64;
+
+/** What a press of a kind the game builds as a line lays: the placing it read at the press, the game's
+ *  line tool started there, and the node the pointer is on. */
+interface Run {
+  readonly placing: Placing & { readonly entry: LandscapeEntry };
+  readonly line: LineTool;
+  /** Why node `at` takes no post of the run, null where it takes one. */
+  readonly refusal: (at: LineNode) => string | null;
+  to: Tile;
+}
 
 type Unit = MapModel['main']['script']['units'][number];
 
@@ -142,12 +173,17 @@ export interface PlaceTool {
  * the kind, level and owner of the object drawn front-most under the pointer, and while Alt is held the
  * hint says so. The ghost hides over the object just placed until the pointer leaves its node or the
  * history steps. A person's press places on the release instead: a drag lays a squad in ranks over the
- * rectangle it spans, each body marked and their count at the pointer, as one undo step.
+ * rectangle it spans, each body marked and their count at the pointer, as one undo step. So does a
+ * palisade's: a drag lays a run from the press to the pointer as the game's wall line routes it, around
+ * what stands in the way, Shift keeping it straight; each post shows as a ghost, red with a cross from the
+ * first refused one on, and the release lays the posts before it as one undo step. Esc and the right
+ * button take a run back.
  */
 export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const { words, model, scope, map } = deps;
   const { terrain } = scope;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
   const lifetime = new AbortController();
   let armed = false;
   let hover: { readonly at: Tile; readonly offMap: boolean } | null = null;
@@ -161,22 +197,44 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** A drag laying people in ranks: the node pressed and the one the pointer is on. */
   let squad: { readonly from: Tile; readonly to: Tile } | null = null;
   const planSquad = squadPlanner(deps.owned, () => scope.script);
+  /** A drag laying a run of palisade, and whether Esc took one back before the button came up, so the
+   *  release places nothing. */
+  let run: Run | null = null;
+  let runDropped = false;
+  let shiftHeld = false;
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
+  /** The picture a run's posts show, drawn from the ghost's sprite. */
+  let runPicture: { readonly from: MapObjectSprite; readonly picture: SownMark['picture'] } | null = null;
   const takeKey: ToolHint = {
     inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
     does: words.mouse.takes,
   };
   const squadKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.squad };
+  const runKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.run };
+  const runKeys: readonly ToolHint[] = [
+    { inputs: [{ key: SHIFT_KEY }], does: words.mouse.straight },
+    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }], does: words.mouse.cancelsStroke },
+  ];
   // While Alt is held the left button's hint says what Alt + click does already; a person's kind says
-  // that a drag lays a squad.
-  const tellMouse = (left: string, person = false): void =>
+  // that a drag lays a squad and a palisade's that it lays a run, whose drag says how to keep it straight
+  // and how to take it back.
+  const tellMouse = (left: string, drag: ToolHint | null = null): void =>
     map.setMouse({
       left,
       right: words.mouse.erasesSame,
-      keys: [...(altHeld ? [] : [takeKey]), ...(person ? [squadKey] : []), ...deps.keys()],
+      keys:
+        run === null
+          ? [...(altHeld ? [] : [takeKey]), ...(drag === null ? [] : [drag]), ...deps.keys()]
+          : runKeys,
     });
+  /** Whether `entry` is a kind the game builds as a line, which a drag lays as a run. */
+  const runsAsLine = (entry: CatalogueEntry): entry is LandscapeEntry =>
+    entry.thing === 'landscape' && deps.linePosts.has(entry.kind.name);
+  /** The hint of what a drag of `entry` lays, null for a kind a drag lays nothing more of. */
+  const dragKeyOf = (entry: CatalogueEntry): ToolHint | null =>
+    isPerson(entry) ? squadKey : runsAsLine(entry) ? runKey : null;
 
   /** The nodes the units stand on, read again once the script changed. */
   let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;
@@ -262,7 +320,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       return herdAt(at, placing.level).length === 0 ? unitRefusal('noRoom') : null;
     }
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
-    const refusal = landscapeRefusal(terrain, deps.grounds, entry.kind, place);
+    return landscapeText(at, landscapeRefusal(terrain, deps.grounds, entry.kind, place));
+  };
+  /** The words of a landscape object's `refusal` on node `at`, naming what stands there, and where the
+   *  node takes the object, what of a building, a unit or the road holds it; null where it places. */
+  const landscapeText = (at: Tile, refusal: LandscapeRefusal | null): string | null => {
     if (refusal === 'taken') {
       const name = terrain.names.objects[terrain.lanes.objectType[at.row * nodeWidth + at.col] ?? NO_OBJECT];
       return name === undefined
@@ -296,13 +358,17 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         });
     }
     const placesText = formatMessage(words.mouse.places, { kind: placing.entry.label });
-    const person = isPerson(entry);
+    const dragKey = dragKeyOf(entry);
+    if (run !== null) {
+      drawRun(run);
+      return;
+    }
     if (squad !== null && entry.thing === 'owned') {
       drawSquad(squad, entry, placing);
       return;
     }
     if (hover === null) {
-      tellMouse(altHeld ? words.mouse.takes : placesText, person);
+      tellMouse(altHeld ? words.mouse.takes : placesText, dragKey);
       map.ghost(null);
       map.units.hover(null, false);
       return;
@@ -310,7 +376,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const { at, offMap } = hover;
     const reason = offMap ? words.refusals.outsideMap : refusalAt(at, placing);
     const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
-    tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText), person);
+    tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText), dragKey);
     const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
     if (overPlaced || altHeld || offMap) map.units.hover(null, false);
     if (overPlaced || altHeld) {
@@ -356,7 +422,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       refusal === null
         ? formatMessage(words.mouse.places, { kind: text })
         : formatMessage(words.mouse.refused, { reason: refusal }),
-      true,
+      squadKey,
     );
     map.units.hover(
       person === null || refusal !== null
@@ -418,6 +484,151 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     map.units.hold(laidDown.placed);
     placedAt = laid.to;
     draw();
+  };
+  /** Whether node `at` holds a post of a line kind owned as `owner` is, which a run passes without
+   *  laying another, as the game's wall line passes its own walls. */
+  const postAt = (at: LineNode, owner: number | null): boolean => {
+    if (at.col < 0 || at.row < 0 || at.col >= nodeWidth || at.row >= nodeHeight) return false;
+    const node = at.row * nodeWidth + at.col;
+    const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
+    const stands = terrain.lanes.objectOwner[node] ?? NO_OWNER;
+    return name !== undefined && deps.linePosts.has(name) && (stands === NO_OWNER ? null : stands) === owner;
+  };
+  /** Start a run of `placing` pressed at `at`; false where the node refuses a post, which a press there
+   *  answers as a click. */
+  const startRun = (at: Tile, placing: Placing): boolean => {
+    const { entry, level, owner } = placing;
+    if (!runsAsLine(entry)) return false;
+    const runPlacing = { ...placing, entry };
+    // The run reaches no farther than its steps from the press, so the ground round it is read once.
+    const reach = {
+      minHx: at.col - RUN_MOST_STEPS,
+      maxHx: at.col + RUN_MOST_STEPS,
+      minHy: at.row - RUN_MOST_STEPS,
+      maxHy: at.row + RUN_MOST_STEPS,
+    };
+    const refusals = landscapeRefusals(terrain, deps.grounds, entry.kind, reach, level, owner);
+    const refusal = (node: LineNode): string | null =>
+      placing.refusal ?? landscapeText(node, refusals(node.col, node.row));
+    const line = createLineTool({
+      tool: 'run',
+      maxEdges: RUN_MOST_STEPS,
+      canPlace: (node) => refusal(node) === null,
+      built: (node) => postAt(node, owner),
+      answersKey: () => String(model.generation),
+      commit: (nodes) => layRun(runPlacing, nodes),
+    });
+    line.click(at);
+    if (line.anchor() === null) return false;
+    run = { placing: runPlacing, line, refusal, to: at };
+    return true;
+  };
+  /** Why the run's first refused node takes no post, null for a run without one. */
+  const runRefusal = (laid: Run, path: readonly LinePreviewNode[]): string | null => {
+    const first = path.find((node) => node.state === 'blocked');
+    return first === undefined ? null : (laid.refusal(first) ?? words.refusals.taken);
+  };
+  /** The picture of a run's posts: the ghost's sprite on a texture of its own, drawn once per sprite. */
+  const postPicture = (): SownMark['picture'] => {
+    const drawn = sprite?.key === wanted ? sprite.sprite : null;
+    if (drawn === null) return null;
+    if (runPicture?.from !== drawn) {
+      runPicture?.picture?.texture.destroy(true);
+      const texture = textureOf(drawn);
+      const frame = drawn.frames[0];
+      runPicture = {
+        from: drawn,
+        picture:
+          texture === null || frame === undefined
+            ? null
+            : {
+                texture,
+                offsetX: frame.offsetX * drawn.scale,
+                offsetY: frame.offsetY * drawn.scale,
+                scale: drawn.scale,
+              },
+      };
+    }
+    return runPicture.picture;
+  };
+  /** The run as it would be laid: a ghost on each node a post goes on, red with a cross on the refused
+   *  ones, and at its end how many posts it lays and why the red ones take none. */
+  const drawRun = (laid: Run): void => {
+    const path = laid.line.preview(laid.to, shiftHeld);
+    const picture = postPicture();
+    map.marks.sowing(
+      path.flatMap((node): SownMark[] =>
+        node.state === 'built'
+          ? []
+          : [{ hx: node.col, hy: node.row, picture, tint: PLAIN_TINT, refused: node.state === 'blocked' }],
+      ),
+    );
+    const posts = path.filter((node) => node.state === 'open').length;
+    // The words stand at the run's end, where a straight or capped run stops short of the pointer.
+    const end = path.at(-1) ?? laid.to;
+    // A run over the owner's own posts alone lays none, as a click on one would.
+    const reason = runRefusal(laid, path) ?? (posts === 0 ? laid.refusal(end) : null);
+    const text = formatMessage(words.run, { count: posts, kind: laid.placing.entry.label });
+    tellMouse(
+      posts === 0
+        ? formatMessage(words.mouse.refused, { reason: reason ?? words.refusals.taken })
+        : formatMessage(words.mouse.places, { kind: text }),
+    );
+    map.ghost({
+      sprite: null,
+      hx: end.col,
+      hy: end.row,
+      others: [],
+      ring: laid.placing.owner === null ? null : map.ownerColour(laid.placing.owner),
+      amount: null,
+      refusal: reason,
+      note: reason === null ? text : null,
+    });
+  };
+  /** Lay the posts of `nodes` as one undo step, a lone post as a placing of its kind. */
+  const layRun = (placing: Run['placing'], nodes: readonly LineNode[]): void => {
+    const { entry, level, owner } = placing;
+    const places = nodes.map(({ col, row }) => ({ hx: col, hy: row, level, owner }));
+    const name =
+      places.length === 1
+        ? { key: 'objects.steps.place', params: { kind: entry.label } }
+        : { key: 'objects.steps.run', params: { kind: entry.label, count: places.length } };
+    ownEdit = true;
+    let refusal: ReturnType<typeof placeLandscapeObjects> = null;
+    try {
+      const step = { name, stage: 'objects' } as const;
+      refusal = placeLandscapeObjects(
+        model,
+        deps.history,
+        scope.subMap,
+        deps.grounds,
+        entry.kind,
+        places,
+        step,
+      );
+    } finally {
+      ownEdit = false;
+    }
+    if (refusal !== null) refused(words.refusals[refusal]);
+  };
+  /** The release lays the run: the posts up to its first refused node, as one undo step, saying what of it
+   *  stays unlaid and why; a run that lays nothing says why, as a click there would. */
+  const endRun = (laid: Run): void => {
+    const from = laid.line.anchor() ?? laid.to;
+    const path = laid.line.preview(laid.to, shiftHeld);
+    const reason = runRefusal(laid, path);
+    const asked = path.filter((node) => node.state !== 'built').length;
+    const placed = path.filter((node) => node.state === 'open').length;
+    if (laid.line.click(laid.to, { straight: shiftHeld })) {
+      placedAt = laid.to;
+      if (reason !== null) deps.toast(formatMessage(words.runPartial, { placed, asked, reason }));
+    } else refused(reason ?? laid.refusal(from) ?? words.refusals.taken);
+  };
+  /** Take the run back: its ghosts go and nothing is laid. */
+  const dropRun = (): void => {
+    if (run === null) return;
+    run = null;
+    map.marks.sowing(null);
   };
   /** Place what `placing` names at `at`; whether it placed anything. */
   const placeAt = (at: Tile, placing: Placing): boolean => {
@@ -542,10 +753,40 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     altHeld = held;
     draw();
   };
+  /** A held Shift keeps a run to the nearest straight line, as the game's wall line does. */
+  const holdShift = (held: boolean): void => {
+    if (shiftHeld === held) return;
+    shiftHeld = held;
+    if (run !== null) draw();
+  };
   const options = { signal: lifetime.signal };
   window.addEventListener('keydown', (event) => event.key === 'Alt' && holdAlt(true), options);
   window.addEventListener('keyup', (event) => event.key === 'Alt' && holdAlt(false), options);
-  window.addEventListener('blur', () => holdAlt(false), options);
+  window.addEventListener('keydown', (event) => event.key === SHIFT_KEY && holdShift(true), options);
+  window.addEventListener('keyup', (event) => event.key === SHIFT_KEY && holdShift(false), options);
+  window.addEventListener(
+    'blur',
+    () => {
+      holdAlt(false);
+      holdShift(false);
+    },
+    options,
+  );
+  // Esc takes a run back and keeps the tool, before the shell hears it and puts the tool down; in the
+  // capture phase, as the brush's stroke hears it.
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== ESCAPE_KEY || run === null || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isFieldKey(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dropRun();
+      runDropped = true;
+      draw();
+    },
+    { ...options, capture: true },
+  );
 
   return {
     arm() {
@@ -564,10 +805,16 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         // The press places, so what it places shows while the button is still held.
         dragging(at) {
           placedOnPress = false;
+          runDropped = false;
           if (altHeld || hover?.offMap === true) return;
-          // A person's press starts a squad, which the release lays.
-          if (isPerson(deps.placing(at).entry)) {
+          const placing = deps.placing(at);
+          // A person's press starts a squad, and a palisade's a run, which the release lays.
+          if (isPerson(placing.entry)) {
             squad = { from: at, to: at };
+            draw();
+            return;
+          }
+          if (startRun(at, placing)) {
             draw();
             return;
           }
@@ -576,12 +823,14 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         },
         dropped() {
           squad = null;
+          dropRun();
           draw();
         },
         hovering(at, offMap) {
           if (at?.col !== placedAt?.col || at?.row !== placedAt?.row) placedAt = null;
           hover = at === null ? null : { at, offMap };
           if (squad !== null && at !== null && !offMap) squad = { from: squad.from, to: at };
+          if (run !== null && at !== null) run.to = at;
           draw();
         },
         picked(at, _size, press) {
@@ -593,6 +842,17 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
             lay(laid);
             return;
           }
+          const drawn = run;
+          dropRun();
+          if (drawn !== null) {
+            endRun(drawn);
+            draw();
+            return;
+          }
+          if (runDropped) {
+            runDropped = false;
+            return;
+          }
           if (pressPlaced) return;
           if (press.alt) take(at, press);
           else if (hover?.offMap === true) refused(words.refusals.outsideMap);
@@ -601,6 +861,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         cancelled() {
           armed = false;
           squad = null;
+          dropRun();
           hover = null;
           map.ghost(null);
           map.units.hover(null, false);
@@ -614,6 +875,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       if (!armed) return;
       armed = false;
       squad = null;
+      dropRun();
       hover = null;
       map.ghost(null);
       map.units.hover(null, false);
@@ -626,6 +888,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       armed = false;
       lifetime.abort();
       stop();
+      dropRun();
+      runPicture?.picture?.texture.destroy(true);
       map.ghost(null);
     },
   };

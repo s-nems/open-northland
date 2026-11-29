@@ -44,6 +44,7 @@ export const help = {
     brush: '缩小、放大画笔，道路宽度，橡皮擦',
     place: '放置：单个，画笔',
     squad: '用人员放置：列队的一支小队',
+    run: 'Place with a palisade: a whole run',
     catalogue: '以该种类拿起放置；Esc 返回指针，目录保留',
     variant: '下一个、上一个变体',
     frame: '框选矩形，移动所选',

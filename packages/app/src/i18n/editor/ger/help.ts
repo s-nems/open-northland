@@ -45,6 +45,7 @@ export const help = {
     brush: 'kleinerer, größerer Pinsel, Wegbreite, Radierer',
     place: 'Setzen: einzeln, mit dem Pinsel',
     squad: 'Setzen mit einer Person: ein Trupp in Reihen',
+    run: 'Place with a palisade: a whole run',
     catalogue: 'nimmt Setzen mit dieser Art; Esc kehrt zum Zeiger zurück, der Katalog bleibt',
     variant: 'nächste, vorige Variante',
     frame: 'wählt ein Rechteck, verschiebt die Auswahl',

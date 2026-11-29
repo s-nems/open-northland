@@ -10,6 +10,7 @@ import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 import type { GhostView } from '../../../../../src/entries/editor/stages/objects/ghost.js';
+import type { SownMark } from '../../../../../src/entries/editor/stages/objects/marks.js';
 import type { OwnedPlacing } from '../../../../../src/entries/editor/stages/objects/owned/placing.js';
 import { createPlaceTool } from '../../../../../src/entries/editor/stages/objects/place-tool.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
@@ -31,6 +32,21 @@ const ROCK = landscapeKinds({
   landscape: [{ typeId: 15, id: 'rock', maxValency: 6, allowedOnEverything: true }],
   landscapeGfx: [{ editName: 'rock 01', logicType: 15, maxValency: 4, frames: [0, 1, 2, 3] }],
 }).get('rock 01');
+/** The fixture's palisade post, as the content's wall row makes it: on land and on water, owned. */
+const WALL = landscapeKinds({
+  goods: [],
+  landscape: [
+    {
+      typeId: 82,
+      id: 'wall',
+      maxValency: 100,
+      allowedOnLand: true,
+      allowedOnWater: true,
+      playerIdAllowed: true,
+    },
+  ],
+  landscapeGfx: [{ editName: 'wall 01', logicType: 82, maxValency: 100, frames: [0] }],
+}).get('wall 01');
 /** The fixture's node 2 holds its tree at level 3; node 0 holds nothing; node 4 lies under a building and node 20 holds a wall of seat 1. */
 const TREE_NODE = { col: 2, row: 0 };
 const FREE_NODE = { col: 0, row: 0 };
@@ -63,7 +79,12 @@ const NO_OWNED: OwnedPlacing = {
 async function toolOver(
   arm?: (pick: MapPick) => void,
   release?: () => void,
-  placed?: { readonly entry: CatalogueEntry; readonly level: number; readonly refusal?: string },
+  placed?: {
+    readonly entry: CatalogueEntry;
+    readonly level: number;
+    readonly owner?: number;
+    readonly refusal?: string;
+  },
 ) {
   if (ROCK === undefined) throw new Error('no rock kind');
   const words = (await loadEditorMessages('pol')).objects;
@@ -86,6 +107,7 @@ async function toolOver(
     hints: [] as (string | null)[],
     keys: [] as string[],
     ghosts: [] as (GhostView | null)[],
+    sowing: [] as (readonly SownMark[] | null)[],
     took: [] as unknown[],
     toasts: [] as string[],
     pick: null as MapPick | null,
@@ -138,7 +160,7 @@ async function toolOver(
         selected: () => {},
         rectangle: () => {},
         shoals: () => {},
-        sowing: () => {},
+        sowing: (marks) => seen.sowing.push(marks),
         sown: () => {},
         links: () => {},
       },
@@ -149,7 +171,14 @@ async function toolOver(
     labelOf: (name) => (name === 'tree 01' ? 'Drzewo 1' : name),
     amount: () => null,
     toast: (text: string) => seen.toasts.push(text),
-    placing: () => ({ entry, level: 4, ...placed, owner: null, refusal: placed?.refusal ?? null }),
+    placing: () => ({
+      entry,
+      level: 4,
+      ...placed,
+      owner: placed?.owner ?? null,
+      refusal: placed?.refusal ?? null,
+    }),
+    linePosts: new Set(['wall 01']),
     keys: () => [{ inputs: [{ key: 'R' }], does: 'następny wariant' }],
     took: (taken) => seen.took.push(taken),
     putDown: () => {
@@ -402,5 +431,120 @@ describe('the place tool', () => {
     pick.hovering?.(FREE_NODE, false);
     tool.refresh();
     expect([seen.ghosts.length, seen.hints.length]).toEqual(drawn);
+  });
+});
+
+/** The palisade as the catalogue lists it, laid for seat 1, whose wall stands on node (2, 3). */
+function palisade(): { readonly entry: CatalogueEntry; readonly level: number; readonly owner: number } {
+  if (WALL === undefined) throw new Error('no wall kind');
+  const entry: CatalogueEntry = {
+    thing: 'landscape',
+    kind: WALL,
+    label: 'Palisada',
+    gameName: 'Palisada',
+    level: { kind: 'fixed' },
+    group: null,
+    rarelyPlaced: false,
+    size: null,
+    bodyCells: 1,
+    alike: null,
+    search: SEARCH,
+  };
+  return { entry, level: WALL.highest, owner: 1 };
+}
+
+/** The nodes of row `row` from column `from` to column `to`, as the line tool walks a row. */
+const rowNodes = (row: number, from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, at) => ({ col: from + at, row }));
+
+describe('a run of palisade', () => {
+  it('lays a drag as one undo step of the posts it takes, passing the owner’s own wall', async () => {
+    const { model, history, pick, seen } = await armedTool(palisade());
+    const [start, ...rest] = rowNodes(3, 0, 5);
+    const end = rest.at(-1);
+    if (start === undefined || end === undefined) throw new Error('no run');
+    pick.hovering?.(start, false);
+    pick.dragging?.(start, 0);
+    pick.hovering?.(end, false);
+    // Every node but the standing wall shows a ghost, none refused, and the pointer counts them.
+    expect(seen.sowing.at(-1)?.map(({ hx, refused }) => [hx, refused])).toEqual([
+      [0, false],
+      [1, false],
+      [3, false],
+      [4, false],
+      [5, false],
+    ]);
+    expect([seen.ghosts.at(-1)?.note, seen.hints.at(-1)]).toEqual(['5 × Palisada', 'stawia: 5 × Palisada']);
+    expect(model.main.terrain.lanes.objectType[18]).toBe(NO_OBJECT);
+    pick.picked(start, 0, CLICK);
+    const { lanes, names } = model.main.terrain;
+    const laid = [18, 19, 21, 22, 23];
+    expect(
+      laid.map((node) => [names.objects[lanes.objectType[node] ?? NO_OBJECT], lanes.objectOwner[node]]),
+    ).toEqual(laid.map(() => ['wall 01', 1]));
+    expect([history.nextUndo?.name, seen.sowing.at(-1)]).toEqual([
+      { key: 'objects.steps.run', params: { kind: 'Palisada', count: 5 } },
+      null,
+    ]);
+    history.undo();
+    expect(laid.map((node) => lanes.objectType[node])).toEqual(laid.map(() => NO_OBJECT));
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('bends round what stands in the way, and held straight marks it red from its first refused node', async () => {
+    const { model, history, pick, seen } = await armedTool(palisade());
+    pick.hovering?.(FREE_NODE, false);
+    pick.dragging?.(FREE_NODE, 0);
+    // The tree on node (2, 0) and the building on node (4, 0) stand in the row: the run goes round them.
+    const end = { col: 5, row: 0 };
+    pick.hovering?.(end, false);
+    const around = seen.sowing.at(-1) ?? [];
+    expect(around.every(({ refused }) => !refused)).toBe(true);
+    expect(around.at(-1)).toMatchObject({ hx: end.col, hy: end.row });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+    expect(seen.sowing.at(-1)?.map(({ refused }) => refused)).toEqual([false, false, true, true, true, true]);
+    expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1)]).toEqual([
+      'zajęte: Drzewo 1',
+      'stawia: 2 × Palisada',
+    ]);
+    pick.picked(FREE_NODE, 0, CLICK);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+    const { lanes } = model.main.terrain;
+    expect([lanes.objectType[0], lanes.objectType[1]]).not.toContain(NO_OBJECT);
+    expect([lanes.objectType[3], history.nextUndo?.name.params]).toEqual([
+      NO_OBJECT,
+      { kind: 'Palisada', count: 2 },
+    ]);
+    expect(seen.toasts.at(-1)).toBe('Postawiono 2 z 6 pali: zajęte: Drzewo 1.');
+  });
+
+  it('places one post on a click, and none on the owner’s own wall, saying why', async () => {
+    const { model, history, pick, seen } = await armedTool(palisade());
+    pick.hovering?.(FREE_NODE, false);
+    pick.dragging?.(FREE_NODE, 0);
+    pick.picked(FREE_NODE, 0, CLICK);
+    expect(model.main.terrain.lanes.objectType[0]).not.toBe(NO_OBJECT);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Palisada' } });
+    const wall = { col: 2, row: 3 };
+    pick.hovering?.(wall, false);
+    pick.dragging?.(wall, 0);
+    pick.picked(wall, 0, CLICK);
+    expect([history.nextUndo?.name.key, seen.toasts.at(-1)]).toEqual([
+      'objects.steps.place',
+      'Nic tu nie stanęło: zajęte: wall 01.',
+    ]);
+  });
+
+  it('takes the run back on Esc and keeps the tool, and lays nothing on the release', async () => {
+    const { history, pick, seen } = await armedTool(palisade());
+    pick.hovering?.(FREE_NODE, false);
+    pick.dragging?.(FREE_NODE, 0);
+    pick.hovering?.({ col: 1, row: 0 }, false);
+    expect(seen.keys).toEqual(['prowadzi ciąg prosto', 'przerywa pociągnięcie']);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(seen.sowing.at(-1)).toBeNull();
+    pick.picked(FREE_NODE, 0, CLICK);
+    expect([history.nextUndo, seen.putDowns]).toEqual([null, 0]);
+    expect(seen.keys).toContain('przeciągnięty stawia cały ciąg');
   });
 });
