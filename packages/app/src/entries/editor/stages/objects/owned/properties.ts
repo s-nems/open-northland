@@ -138,7 +138,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   const notices = new Map<string, string>();
   let shown: OwnedUnit | null = null;
   let drawnScript: ScriptDocument | null = null;
-  let drawnStrings: object | null = null;
+  let drawnStrings: MapScopeModel['strings'] | null = null;
   /** Set while the properties are drawn: a control the drawing takes away commits as it loses the
    *  keyboard, and the drawing its edit asks for waits until this one is done. */
   let drawing = false;

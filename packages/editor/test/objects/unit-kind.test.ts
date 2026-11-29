@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { type CrewRules, withoutLostCrews } from '../../src/objects/crew.js';
 import type { FamilyRules } from '../../src/objects/family.js';
 import type { LinkRules } from '../../src/objects/links.js';
-import { type PeopleRules, setPeople, setSpecies, withVehicleType } from '../../src/objects/unit-kind.js';
+import {
+  jobAs,
+  type PeopleRules,
+  type PeopleTrades,
+  setPeople,
+  setSpecies,
+  withVehicleType,
+} from '../../src/objects/unit-kind.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -92,7 +99,26 @@ const scriptOf = () =>
     families: [{ kind: 'marry', woman: 'u3', man: 'u2' }],
   });
 
+/** Vikings take up farming, Saracens do not; both raise a hero of their own; the dragon is a monster. */
+const TRADES: PeopleTrades = {
+  monster: (tribe) => (tribe === 'dragon' ? 'soldier_unarmed' : undefined),
+  offers: (tribe, job) =>
+    job === 'woman' ||
+    job === 'civilist' ||
+    (tribe === 'viking' ? job === 'farmer' || job === 'bjarni' : job === 'hatschi'),
+  grown: (female) => (female ? 'woman' : 'civilist'),
+  female: (job) => job === 'woman' || job === 'xena',
+};
+
 describe('what a placed unit is', () => {
+  it('keeps a trade the new people offers, a monster’s one trade, else the grown stage of his sex', () => {
+    expect(jobAs('farmer', 'viking', TRADES)).toBe('farmer');
+    expect(jobAs('farmer', 'saracen', TRADES)).toBe('civilist');
+    expect(jobAs('bjarni', 'saracen', TRADES)).toBe('civilist');
+    expect(jobAs('xena', 'saracen', TRADES)).toBe('woman');
+    expect(jobAs('woman', 'dragon', TRADES)).toBe('soldier_unarmed');
+  });
+
   it('keeps a person of another people where he is with all that still holds', () => {
     const change = setPeople(scriptOf(), 'u2', 'saracen', 'farmer', RULES);
     expect(change.script.units[1]).toEqual({ ...UNITS[1], tribe: 'saracen' });

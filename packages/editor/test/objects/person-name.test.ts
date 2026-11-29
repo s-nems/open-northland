@@ -1,15 +1,20 @@
+import { subjectIcon } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { commitDocumentEdit, createHistory, type History } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import {
   namedPeople,
+  nameShares,
+  ownName,
   type PersonNameEdit,
   personName,
   removePersonName,
   setPersonName,
 } from '../../src/objects/person-name.js';
 import { openedFixture } from '../fixtures/map.js';
+
+type Unit = ScriptDocument['units'][number];
 
 const STEP = { key: 'objects.properties.steps.name', params: {} };
 
@@ -91,5 +96,54 @@ describe('a placed person’s name', () => {
     expect(model.main.script.groups[0]).toEqual({ id: 'g1', kind: 'people', number: 1, label: 'Wodzowie' });
     expect(model.main.strings.texts.t1).toEqual({ pol: 'Witaj' });
     expect(personName(model.main.script, 'u2')).toEqual({ kind: 'named', group: 'g2', text: 't1' });
+  });
+
+  it('copies a shared text for a person of his own, and gives a new group a number no briefing picture shows', () => {
+    const model = modelWith((script) => ({
+      ...script,
+      groups: [
+        { id: 'g1', kind: 'people', number: 1, name: 't1' },
+        { id: 'g2', kind: 'people', number: 2, name: 't1' },
+      ],
+      units: script.units.map((unit) => ({ ...unit, group: unit.id === 'u1' ? 'g1' : 'g2' }) as Unit),
+    }));
+    // The groups and the briefing's title name the text.
+    expect(nameShares(model, null, 'u1')).toBe(3);
+    commit(model, createHistory(), ownName(model, null, 'u1'));
+    const own = personName(model.main.script, 'u1');
+    if (own?.kind !== 'named') throw new Error('u1 is named');
+    expect(own.text).not.toBe('t1');
+    expect(model.main.strings.texts[own.text]).toEqual({ pol: 'Witaj' });
+    expect(nameShares(model, null, 'u1')).toBe(1);
+
+    // A converted page shows the people of numbers 1 and 3, so a new name's group skips them.
+    const shown = openMapModel(openedFixture().map);
+    shown.setDocument(
+      null,
+      'briefing',
+      {
+        ...shown.main.briefing,
+        pages: [
+          ...shown.main.briefing.pages,
+          {
+            id: 'pg2',
+            label: 'Strona 2',
+            converted: {
+              pol: [
+                {
+                  kind: 'icons',
+                  icons: [subjectIcon({ kind: 'human', id: 1 }), subjectIcon({ kind: 'human', id: 3 })],
+                  align: 'center',
+                },
+              ],
+            },
+          },
+        ],
+      },
+      ['texts', 'assets'],
+    );
+    const named = setPersonName(shown, null, 'u1', 'Bjarni');
+    commit(shown, createHistory(), named);
+    expect(shown.main.script.groups.find((group) => group.id === named.made)?.number).toBe(2);
   });
 });

@@ -51,7 +51,7 @@ export const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
   animals: ['buildings', 'animals'],
 };
 /** 0 is never a group: it stands for everything never given one. */
-const FIRST_GROUP_NUMBER = 1;
+export const FIRST_GROUP_NUMBER = 1;
 const FIRST_SLOT = 0;
 
 const RULES: readonly ModelPart[] = ['rules'];

@@ -9,10 +9,12 @@ import {
 import type { DocumentSwap } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  jobAs,
   nameShares,
   type OwnedUnit,
   ownName,
   type PeopleChange,
+  type PeopleTrades,
   type PersonNameEdit,
   personName,
   removePersonName,
@@ -225,25 +227,25 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
   let peoplesTrades: ReadonlySet<string> | null = null;
   const jobName = (job: string): string => contentName(deps.words, choices, 'job', job);
 
-  /** The trade a person of trade `job` has as one of people `tribe`: a monster's one trade, else his own
-   *  where „Postaw” offers it for that people, else the grown life stage of his sex. */
-  function jobAs(job: string, tribe: string): string {
-    const monster = choices.monsters.find((each) => each.tribe === tribe);
-    if (monster !== undefined) return monster.job;
-    if (choices.lifeStages.some((stage) => stage.slug === job)) return job;
-    if (choices.heroesOf(tribe).some((hero) => hero.slug === job)) return job;
-    peoplesTrades ??= new Set(
-      choices.tribes.flatMap((each) => choices.bansOf(each.slug).job.map(({ slug }) => slug)),
-    );
-    const own = choices.bansOf(tribe).job.some(({ slug }) => slug === job);
-    if (choices.people.some(({ slug }) => slug === job) && (own || !peoplesTrades.has(job))) return job;
-    const female = choices.familyRules.person(job)?.female === true;
-    const grown = choices.lifeStages.find(({ slug }) => {
-      const role = choices.familyRules.person(slug);
-      return role?.grown === true && role.female === female;
-    });
-    return grown?.slug ?? job;
-  }
+  /** The trades „Postaw” places a person of each people in. */
+  const trades: PeopleTrades = {
+    monster: (tribe) => choices.monsters.find((each) => each.tribe === tribe)?.job,
+    offers(tribe, job) {
+      if (choices.lifeStages.some((stage) => stage.slug === job)) return true;
+      if (choices.heroesOf(tribe).some((hero) => hero.slug === job)) return true;
+      peoplesTrades ??= new Set(
+        choices.tribes.flatMap((each) => choices.bansOf(each.slug).job.map(({ slug }) => slug)),
+      );
+      const own = choices.bansOf(tribe).job.some(({ slug }) => slug === job);
+      return choices.people.some(({ slug }) => slug === job) && (own || !peoplesTrades.has(job));
+    },
+    grown: (female) =>
+      choices.lifeStages.find(({ slug }) => {
+        const role = choices.familyRules.person(slug);
+        return role?.grown === true && role.female === female;
+      })?.slug,
+    female: (job) => choices.familyRules.person(job)?.female === true,
+  };
 
   /** What a change of people `tribe` took away, in sentences; empty where it took nothing. A monster is
    *  named as „Postaw” names it, not by its trade. */
@@ -291,7 +293,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
       entries,
       active: person.tribe,
       onPick(tribe) {
-        const change = setPeople(scope.script, person.id, tribe, jobAs(person.job, tribe), {
+        const change = setPeople(scope.script, person.id, tribe, jobAs(person.job, tribe, trades), {
           trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
           links: choices.linkRules,
           family: choices.familyRules,

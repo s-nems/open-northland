@@ -30,6 +30,28 @@ export interface PeopleChange {
   readonly crew: boolean;
 }
 
+/** What a people offers a person, as „Postaw” places him. */
+export interface PeopleTrades {
+  /** The one trade of monster people `tribe`; undefined for a people of trades. */
+  monster(tribe: string): string | undefined;
+  /** Whether a person of people `tribe` may be of trade `job`: a life stage, a hero of it or a trade it
+   *  takes up. */
+  offers(tribe: string, job: string): boolean;
+  /** The grown life stage of a woman, or of a man, a trade of neither. */
+  grown(female: boolean): string | undefined;
+  /** Whether trade `job` is a woman's. */
+  female(job: string): boolean;
+}
+
+/** The trade a person of trade `job` has as one of people `tribe`: a monster's one trade, else his own
+ *  where the people offers it, else the grown life stage of his sex. */
+export function jobAs(job: string, tribe: string, trades: PeopleTrades): string {
+  const monster = trades.monster(tribe);
+  if (monster !== undefined) return monster;
+  if (trades.offers(tribe, job)) return job;
+  return trades.grown(trades.female(job)) ?? job;
+}
+
 const heldGoods = (person: Person): number => {
   const { equipment } = person;
   if (equipment === undefined) return 0;

@@ -201,8 +201,10 @@ export {
 } from './set-edit.js';
 export {
   type CargoRoom,
+  jobAs,
   type PeopleChange,
   type PeopleRules,
+  type PeopleTrades,
   setPeople,
   setSpecies,
   withVehicleType,

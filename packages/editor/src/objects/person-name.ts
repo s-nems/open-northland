@@ -10,7 +10,7 @@ import type {
 } from '@open-northland/data/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
 import { type IdRefusal, type MapContent, type ModelPart, scopeOf } from '../model/index.js';
-import { addGroup, type ThingRefusal } from '../rules/script/things.js';
+import { addGroup, FIRST_GROUP_NUMBER, type ThingRefusal } from '../rules/script/things.js';
 import { scriptIndex } from '../rules/script/used-by.js';
 import { copiedText, newTextId, recordsSwap, writeRecord } from '../texts/records.js';
 import { textUses } from '../texts/uses.js';
@@ -19,8 +19,6 @@ import { groupViewsGone } from '../texts/views.js';
 type Unit = ScriptDocument['units'][number];
 type PeopleGroup = Extract<Group, { readonly kind: 'people' }>;
 
-/** 0 is never a group: it stands for everyone never given one. */
-const FIRST_GROUP_NUMBER = 1;
 /** A name's edit changes a person's group, which the rules list too. */
 const NAME_PARTS: readonly ModelPart[] = ['units', 'rules'];
 
