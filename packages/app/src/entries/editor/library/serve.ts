@@ -20,7 +20,7 @@ import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
-import { ImportRefused, importConvertedMap, importMapZip, storedMapZip } from './map-file.js';
+import { ImportRefused, importConvertedMap, importMapZip, mapFormatFiles, storedMapZip } from './map-file.js';
 import type { CopyFailure, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
 
 export interface LibraryServerDeps {
@@ -93,7 +93,7 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
           if (files === null || files.size === 0)
             port.postMessage({ kind: 'notExported', id: data.id, missing: null });
           else {
-            const zip = mapZip(data.mapId, files);
+            const zip = mapZip(data.mapId, mapFormatFiles(files));
             port.postMessage({ kind: 'exported', id: data.id, zip }, [zip.buffer]);
           }
         } else if (data.kind === 'import') {

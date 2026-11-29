@@ -10,9 +10,12 @@ import {
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { InstalledMapRecord } from '../../../content/map-source/installed.js';
 import { shownMapPicture } from '../../../content/map-source/picture.js';
-import { canvasFile, PHOTOGRAPH_WEBP_QUALITY } from '../uploads/picture.js';
+import { canvasFile } from '../uploads/picture.js';
 
 const WEBP = 'image/webp';
+/** The quality the preview is written at as lossy WebP, from 0 to 1: an editor design value, which
+ *  writes a 563 x 420 preview in about 28 KB, a twentieth of the pipeline's PNG of the same map. */
+const PREVIEW_WEBP_QUALITY = 0.8;
 const RGBA = 4;
 
 /**
@@ -27,7 +30,7 @@ export async function encodeMapPreview(image: RgbaImage): Promise<MapAssetFile |
   const context = canvas.getContext('2d');
   if (context === null) return null;
   context.putImageData(new ImageData(new Uint8ClampedArray(image.rgba), image.width, image.height), 0, 0);
-  const { type, bytes } = await canvasFile(canvas, WEBP, PHOTOGRAPH_WEBP_QUALITY);
+  const { type, bytes } = await canvasFile(canvas, WEBP, PREVIEW_WEBP_QUALITY);
   return isPictureType(type) && shownMapPicture(type, bytes) ? { type, bytes } : null;
 }
 

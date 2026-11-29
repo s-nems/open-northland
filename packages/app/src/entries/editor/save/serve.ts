@@ -22,6 +22,7 @@ import {
   MapStorageFullError,
 } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
+import { diag } from '../../../diag/index.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import { changed, editedRefs } from './changes.js';
 import { storedPreview } from './preview.js';
@@ -160,7 +161,7 @@ async function exported(
 
 async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): Promise<SaveResponse> {
   for (const change of order.changes) session.map = changed(session.map, change);
-  const preview = order.preview === undefined ? null : ((await deps.encodePreview?.(order.preview)) ?? null);
+  const preview = order.preview === undefined ? null : await encodedPreview(order.preview, deps);
   if (order.copy !== undefined) {
     const copy = copyAsEditorMap(session.map, order.copy);
     const written = await write(session, copy, [], null, order, preview, deps);
@@ -189,6 +190,16 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
   const stored = written ?? session.stored;
   if (stored === null) throw new Error('a new map wrote no document');
   return savedAs(order.id, written !== null, stored);
+}
+
+/** The file `image` is stored as, or null when it cannot be written: the save goes on without it. */
+async function encodedPreview(image: RgbaImage, deps: SaveServerDeps): Promise<MapAssetFile | null> {
+  try {
+    return (await deps.encodePreview?.(image)) ?? null;
+  } catch (error) {
+    diag.warn('content', `the map's preview was not written: ${String(error)}`);
+    return null;
+  }
 }
 
 function savedAs(id: number, wrote: boolean, stored: Stored): SaveResponse {

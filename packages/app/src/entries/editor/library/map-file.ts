@@ -27,7 +27,6 @@ import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
 import { loadMapDocuments } from '../save/documents.js';
-import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
 import type { ImportedMap, ImportFailure, LibraryRequest } from './protocol.js';
@@ -60,14 +59,48 @@ export async function storedMapZip(
   const meta = files.get(MAP_DOCUMENT_SUFFIXES.meta);
   if (meta === undefined) throw new Error('The stored map has no meta document');
   const { assets } = MetaDocument.parse(JSON.parse(new TextDecoder().decode(meta)));
-  const preview = storedPreview(record, assets);
-  if (preview !== null) files.delete(preview.suffix);
   const lacking = assets.find((asset) => !record.suffixes.some((suffix) => suffix === assetSuffix(asset)));
-  if (lacking === undefined) return mapZip(record.mapId, files);
+  if (lacking === undefined) return mapZip(record.mapId, mapFormatFiles(files));
   const loaded = await loadMapDocuments(record.mapId, names, fetchFile);
   const use =
     loaded.map === null ? undefined : assetUses(openMapModel(loaded.map, loaded.assets)).get(lacking.id)?.[0];
   return { type: lacking.type, use: use ?? null };
+}
+
+/** The asset ids a meta document's text lists, read without its schema, which a newer build's may
+ *  not pass; null for a text that lists none as JSON. */
+function listedAssetIds(meta: Uint8Array | undefined): ReadonlySet<string> | null {
+  if (meta === undefined) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(new TextDecoder().decode(meta));
+  } catch {
+    return null;
+  }
+  const assets = typeof raw === 'object' && raw !== null && 'assets' in raw ? raw.assets : null;
+  if (!Array.isArray(assets)) return null;
+  return new Set(
+    assets.flatMap((asset: unknown) =>
+      typeof asset === 'object' && asset !== null && 'id' in asset && typeof asset.id === 'string'
+        ? [asset.id]
+        : [],
+    ),
+  );
+}
+
+/** The files of a map the format holds: every one but an asset its meta document does not list, as
+ *  the editor's terrain preview is; a meta document that cannot be read keeps every file. */
+export function mapFormatFiles(
+  files: ReadonlyMap<MapFileSuffix, Uint8Array>,
+): ReadonlyMap<MapFileSuffix, Uint8Array> {
+  const listed = listedAssetIds(files.get(MAP_DOCUMENT_SUFFIXES.meta));
+  if (listed === null) return files;
+  return new Map(
+    [...files].filter(([suffix]) => {
+      const asset = assetOfSuffix(suffix);
+      return asset === null || listed.has(asset.id);
+    }),
+  );
 }
 
 /** What an import reads a map with: the store it goes into, the content rows its listing row is

@@ -9,6 +9,7 @@ import { commitDocumentEdit, type History } from '@open-northland/editor/history
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { CatalogueText, EditedDocument, MapModel } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
+import { diag } from '../../../diag/index.js';
 import type { ZipExport } from '../map-file/refusal.js';
 import { changesOf, type PostedChange, postedMap } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
@@ -268,6 +269,32 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     }
     return files;
   };
+  /** The terrain preview baked now when one is due, else null; a bake that fails is passed over. */
+  const bakedPreview = async (copy: boolean): Promise<RgbaImage | null> => {
+    if (deps.preview === undefined || !previewDue(copy)) return null;
+    try {
+      return await deps.preview();
+    } catch (error) {
+      diag.warn('content', `the map's preview was not baked: ${String(error)}`);
+      return null;
+    }
+  };
+  /** Once a save stored the open map's documents, a save of its terrain preview alone when one is
+   *  due; one that fails leaves the map saved without it, and the next save tries again. */
+  const storePreview = async (): Promise<void> => {
+    const bakedAt = model.generation;
+    const preview = await bakedPreview(false);
+    if (preview === null) return;
+    const response = await ask({
+      revision: deps.revision(),
+      changes: [],
+      assets: new Map(),
+      stamp: deps.stamp(),
+      preview,
+    });
+    if (response.kind === 'saved') previewAt = response.preview ? bakedAt : null;
+    else diag.warn('content', `the map's preview was not stored (${response.kind})`);
+  };
   /** One save of the model as it stood at change count `at` and history state `state`. */
   const run = async (
     copy: CopyStamp | undefined,
@@ -277,9 +304,10 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   ): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
     const posted = changes();
-    // Baked after the changes are read: a stroke ended since shows in the picture a little early.
-    const preview =
-      deps.preview !== undefined && previewDue(copy !== undefined) ? await deps.preview() : null;
+    // A copy takes its preview along, this being the copy's only save; the open map's documents never
+    // wait for one, which `storePreview` writes after them. Baked after the changes are read, a copy's
+    // picture may show a stroke ended since.
+    const preview = copy === undefined ? null : await bakedPreview(true);
     const response = await ask({
       revision: deps.revision(),
       changes: posted,
@@ -305,9 +333,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       storedRevision = response.revision;
       storedAssets = new Set(response.assets);
       if (!response.preview) previewAt = null;
-      else if (preview !== null) previewAt = at;
       if (response.wrote || savedAt === null) savedAt = stamp.at;
       failure = null;
+      await storePreview();
     }
     return { saved: true, mapId: response.mapId, title: copy?.title ?? model.meta.title };
   };

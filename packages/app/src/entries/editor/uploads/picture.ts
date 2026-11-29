@@ -6,7 +6,7 @@ const PNG = 'image/png';
 const WEBP = 'image/webp';
 /** The quality a picture is written at as lossy WebP, from 0 to 1: an editor design value for
  *  photographs, which writes a 1024 px photograph in a fifteenth of its PNG. */
-export const PHOTOGRAPH_WEBP_QUALITY = 0.8;
+const PHOTOGRAPH_WEBP_QUALITY = 0.8;
 /** At the highest quality Chromium writes lossless WebP, which keeps small pixel art exact; another
  *  engine may write its largest lossy file, which the fit weighs as lossy. */
 const LOSSLESS_WEBP_QUALITY = 1;

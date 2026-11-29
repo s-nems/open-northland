@@ -38,7 +38,7 @@ export interface SessionView {
   drawn(): Promise<void>;
   unitsAt(hx: number, hy: number): UnitsDrawnAt;
   /** The main map's terrain as the game's lists show a map without a picture of its own, once what
-   *  the view was told is drawn; null for a view of a sub-map. */
+   *  the view was told is drawn; null for a view of a sub-map and for one torn down meanwhile. */
   preview(): Promise<RgbaImage | null>;
 }
 
@@ -118,7 +118,8 @@ export function openEditorSession(
     history,
     copyTitle: copyTitleOf,
     keptMarks: (intended) => (problems === null ? intended : [...problems.keptMarks(intended)]),
-    preview: async () => (await view?.preview()) ?? null,
+    // A hidden page may be closed at any moment: its save writes no preview.
+    preview: async () => (document.visibilityState === 'hidden' ? null : ((await view?.preview()) ?? null)),
   });
   // A copy or a new map takes its own address once the library holds it, so a reload opens it.
   let addressed = stored;

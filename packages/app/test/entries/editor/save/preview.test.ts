@@ -20,22 +20,26 @@ const encode = async (image: RgbaImage): Promise<MapAssetFile> => ({
   bytes: await encodePng(image),
 });
 
-/** A saver over a fresh library whose every bake draws one pixel, a shade further each time. */
-function bakingSaver(model: MapModel) {
-  const { open, storage } = watchedStorage();
+/** A saver over a fresh library whose every bake draws one pixel, a shade further each time, unless
+ *  `bake` or `write` stand in for the bake or the worker's encoder. */
+function bakingSaver(
+  model: MapModel,
+  { bake, write = encode }: { readonly bake?: () => Promise<RgbaImage>; readonly write?: typeof encode } = {},
+) {
+  const { open, storage, commits } = watchedStorage();
   const { store } = open();
   let bakes = 0;
   const preview = async (): Promise<RgbaImage> => {
     bakes += 1;
-    return { width: 1, height: 1, rgba: new Uint8Array([bakes, 0, 0, OPAQUE]) };
+    return bake?.() ?? { width: 1, height: 1, rgba: new Uint8Array([bakes, 0, 0, OPAQUE]) };
   };
-  const saver = saverOf(model, false, () => directLink(open, encode), { preview });
+  const saver = saverOf(model, false, () => directLink(open, write), { preview });
   const record = async (): Promise<InstalledMapRecord> => {
     const found = (await store.list()).find((item) => item.mapId === COPY_ID);
     if (found === undefined) throw new Error('the library holds no map');
     return found;
   };
-  return { store, storage, open, saver, record, bakes: () => bakes };
+  return { store, storage, commits, open, saver, record, bakes: () => bakes };
 }
 
 function raise(model: MapModel): void {
@@ -84,6 +88,32 @@ describe("an editor map's terrain preview", () => {
     const kept = await record();
     expect(kept.index.picture).toBe(first.index.picture);
     expect(storedPreview(kept, reopened.meta.assets)).toEqual(storedPreview(first, reopened.meta.assets));
+  });
+
+  it('is written after the documents, in a save of its own', async () => {
+    const { saver, commits } = bakingSaver(copiedModel());
+    await saver.save();
+    expect(commits.map((files) => files.some((suffix) => suffix.startsWith('.asset-')))).toEqual([
+      false,
+      true,
+    ]);
+    expect(commits[1]?.length).toBe(1);
+  });
+
+  const failing = async (): Promise<never> => {
+    throw new Error('no canvas');
+  };
+  it.each([
+    ['baked', { bake: failing }],
+    ['written', { write: failing }],
+  ])('never fails a save when it cannot be %s', async (_what, stand) => {
+    const model = copiedModel();
+    const { saver, record } = bakingSaver(model, stand);
+    expect((await saver.save()).saved).toBe(true);
+    raise(model);
+    expect((await saver.save()).saved).toBe(true);
+    expect(saver.status).toBe('saved');
+    expect((await record()).index.picture).toBeUndefined();
   });
 
   it('stays out of the file the library exports', async () => {

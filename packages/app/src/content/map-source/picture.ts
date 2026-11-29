@@ -39,12 +39,14 @@ export function wholeMapPicture(bytes: Uint8Array): boolean {
 }
 
 /** Whether a stored file of picture `type` is one a menu may show: its container is of that type
- *  (`pictureSides` reads none of another), under the format's caps on a picture's bytes and sides, a
- *  PNG whole. A picture the meta document lists is bounded by its listing; this bounds the one an
- *  editor map's row names unlisted, its terrain preview, before a browser decodes it. */
+ *  (`pictureSides` reads none of another), under the format's caps on a picture's bytes and sides and
+ *  at least a pixel each way, a PNG whole. A picture the meta document lists is bounded by its
+ *  listing; this bounds the one an editor map's row names unlisted, its terrain preview, before a
+ *  browser decodes it. */
 export function shownMapPicture(type: PictureType, bytes: Uint8Array): boolean {
   if (bytes.byteLength > ASSET_MAX_BYTES[type]) return false;
   const sides = pictureSides(type, bytes);
-  if (sides === null || Math.max(sides.width, sides.height) > MAX_PICTURE_SIDE) return false;
+  if (sides === null || Math.min(sides.width, sides.height) < 1) return false;
+  if (Math.max(sides.width, sides.height) > MAX_PICTURE_SIDE) return false;
   return type !== 'image/png' || wholeMapPicture(bytes);
 }

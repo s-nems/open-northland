@@ -103,8 +103,9 @@ export interface EditorMinimap {
   showStarts(starts: readonly MinimapStart[]): void;
   /** The ground or its colours changed in `box`: bake the picture again from the terrain as it stands. */
   redraw(box: CellBox): void;
-  /** The terrain as the game's lists show a map without a picture of its own, as it stands. */
-  preview(): Promise<RgbaImage>;
+  /** The terrain as the game's lists show a map without a picture of its own, as it stands; null
+   *  once disposed. */
+  preview(): Promise<RgbaImage | null>;
   dispose(): void;
 }
 
@@ -356,7 +357,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       previewBake.patch(box, part);
       if (layout !== null) bake();
     },
-    preview: () => previewBake.picture(),
+    preview: async () => (disposed ? null : previewBake.picture()),
     dispose() {
       disposed = true;
       observer.disconnect();

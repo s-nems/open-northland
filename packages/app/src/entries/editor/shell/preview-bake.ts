@@ -12,8 +12,8 @@ import {
 
 /** The map's terrain as the game's lists show a map without a picture of its own. */
 export interface PreviewBake {
-  /** The terrain as it stands, a buffer the caller owns. */
-  picture(): Promise<RgbaImage>;
+  /** The terrain as it stands, a buffer the caller owns; null once disposed. */
+  picture(): Promise<RgbaImage | null>;
   /** Bakes the whole picture ahead, so the first picture a save asks for bakes only what changed. */
   warm(): void;
   /** As the minimap's baker takes a patch. */
@@ -34,6 +34,7 @@ export function createPreviewBake(width: number, height: number, scene: () => Mi
   const { width: pxW, height: pxH } = mapPreviewSize(width, height);
   let baker: MinimapPatchBaker | null = null;
   let inline = false;
+  let disposed = false;
   /** The last whole picture, which a bake's rows are written over. */
   let whole: Uint8Array | null = null;
   const bake = async (): Promise<Uint8Array> => {
@@ -49,10 +50,13 @@ export function createPreviewBake(width: number, height: number, scene: () => Mi
   };
   return {
     async picture() {
+      if (disposed) return null;
       let rgba: Uint8Array;
       try {
         rgba = await bake();
       } catch (error) {
+        // A disposed baker ends the bakes it holds: nothing waits for the picture any more.
+        if (disposed) return null;
         if (inline) throw error;
         diag.warn('hud', `map preview bake failed: ${String(error)}`);
         baker?.dispose();
@@ -65,14 +69,14 @@ export function createPreviewBake(width: number, height: number, scene: () => Mi
     },
     warm() {
       // A failed warm-up leaves the next picture to bake on this thread.
-      if (baker === null) bake().catch(() => undefined);
+      if (!disposed && baker === null) bake().catch(() => undefined);
     },
     patch(box, part) {
       baker?.patch(box, part);
     },
     dispose() {
+      disposed = true;
       baker?.dispose();
-      baker = null;
     },
   };
 }

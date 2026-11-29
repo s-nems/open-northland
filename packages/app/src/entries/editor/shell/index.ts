@@ -326,8 +326,9 @@ export interface EditorShell {
   play(): void;
   /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
   showFix(): void;
-  /** The shown terrain as the game's lists show a map without a picture of its own. */
-  preview(): Promise<RgbaImage>;
+  /** The shown terrain as the game's lists show a map without a picture of its own; null once the
+   *  shell is gone. */
+  preview(): Promise<RgbaImage | null>;
   dispose(): void;
 }
 

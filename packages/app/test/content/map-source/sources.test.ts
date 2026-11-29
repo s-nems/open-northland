@@ -1,6 +1,7 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { vp8l, webpFile } from '../../../../data/test/support/webp.js';
 import { readMapFiles } from '../../../src/content/map/documents.js';
 import { loadTerrainMap } from '../../../src/content/map/loader.js';
 import {
@@ -34,21 +35,7 @@ const shipped: MapsIndexEntry[] = [
   { id: 'cn-clash', fingerprint: TINY_FINGERPRINT, minimap: false },
 ];
 const page: typeof fetch = async () => new Response(null, { status: 404 });
-const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
-/** A little-endian u32 under 256. */
-const small32 = (value: number) => [value, 0, 0, 0];
-const VP8L_SIGNATURE = 0x2f;
-/** A 1 x 1 lossless WebP (RFC 9649): the RIFF form of 20 bytes, then a `VP8L` chunk of 8 bytes, its
- *  signature, the sides minus one and three bytes of data. */
-const WEBP = new Uint8Array([
-  ...ascii('RIFF'),
-  ...small32(20),
-  ...ascii('WEBPVP8L'),
-  ...small32(8),
-  VP8L_SIGNATURE,
-  ...small32(0),
-  ...[0, 0, 0],
-]);
+const WEBP = webpFile([vp8l(1, 1)]);
 
 function record(
   mapId: string,
