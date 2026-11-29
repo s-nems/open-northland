@@ -25,7 +25,7 @@ export interface BridgeDeps {
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle' | 'behind'>;
   /** The world drawn now, whose light the tints are and over which the units are drawn. */
-  readonly drawn: Pick<DrawnWorld, 'tintsChanged' | 'unitsChanged' | 'roadsChanged'>;
+  readonly drawn: Pick<DrawnWorld, 'tintsChanged' | 'unitsChanged' | 'roadsChanged' | 'wallsChanged'>;
   /** The map changed in a way the world is built from, for the first time since the last build was
    *  asked: the world the view shows lags the map. */
   readonly onWorldStale: () => void;
@@ -108,7 +108,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     }
     // After the region redraw, whose shading the objects are graded by.
     if (moved !== null) landscape.groundChanged(moved);
-    if (objects !== null) landscape.objectsChanged(objects);
+    if (objects !== null) {
+      landscape.objectsChanged(objects);
+      deps.drawn.wallsChanged(objects);
+    }
     if (tinted !== null) deps.drawn.tintsChanged(tinted);
     if (paved !== null) deps.drawn.roadsChanged(paved);
     redraw = null;

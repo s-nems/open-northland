@@ -719,6 +719,10 @@ export const objects = {
     herdSizeRefused: 'Un branco ha da {least} a {most} animali.',
     shoalFishTip: 'Quanti pesci ha il banco, da {least} a {most}.',
     shoalFishRefused: 'Un banco ha da {least} a {most} pesci.',
+    condition: 'Health (%)',
+    conditionTip:
+      "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
+    conditionRefused: 'From {least} to {most} percent.',
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1193,6 +1197,7 @@ export const objects = {
     },
     ownerAll: 'Proprietario di tutti',
     ownerAnimals: 'Owner of the animals',
+    conditionWalls: 'Palisade health (%)',
     crewSet:
       "Nella selezione c'è l'equipaggio di un veicolo. Il gioco fa salire su un veicolo solo persone del suo proprietario: dopo un cambio di proprietario una persona di un altro giocatore lascia l'equipaggio.",
     kinds: {
@@ -1299,6 +1304,7 @@ export const objects = {
     paste: 'oggetti incollati ({count})',
     move: 'spostamento di oggetti ({count})',
     owners: 'proprietario di oggetti ({count})',
+    condition: 'palisade health ({count})',
     object: 'modifica: {kind}',
     fish: 'pesci di un banco ({count})',
     equipment: 'equipaggiamento delle persone ({count})',

@@ -10,8 +10,16 @@ import {
   scopeOf,
 } from '../model/index.js';
 import { SHOAL_FISH } from './fish.js';
-import { fieldRefusal, groundRefusalAt, type LandscapeKind, type LandscapeRefusal } from './landscape.js';
+import {
+  conditionLevel,
+  conditionPct,
+  fieldRefusal,
+  groundRefusalAt,
+  type LandscapeKind,
+  type LandscapeRefusal,
+} from './landscape.js';
 import { isOwnedUnit, setOwner } from './owned.js';
+import type { SharedField } from './person-fields.js';
 import type { CopiedLandscape, ObjectSet } from './selection.js';
 
 /** One terrain edit of the scope `subMap` by `write`, recorded in `history` as the step `step` names. */
@@ -64,6 +72,58 @@ export function editLandscapeObject(
     edit.set('objectOwner', node, next.owner ?? NO_OWNER);
   });
   return null;
+}
+
+/** The kind of the object on each of `nodes` of `scope`, for the nodes whose kind `kinds` holds. */
+function kindsOn(
+  scope: MapScopeModel,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+  nodes: Iterable<number>,
+): [number, LandscapeKind][] {
+  const { lanes, names } = scope.terrain;
+  return [...nodes].flatMap((node): [number, LandscapeKind][] => {
+    const kind = kinds.get(names.objects[lanes.objectType[node] ?? NO_OBJECT] ?? '');
+    return kind === undefined ? [] : [[node, kind]];
+  });
+}
+
+/** The condition in percent the objects on `nodes` of `scope` share, of the kinds `kinds` holds, or that
+ *  they differ; null where none of them stands. */
+export function sharedCondition(
+  scope: MapScopeModel,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+  nodes: Iterable<number>,
+): SharedField<number> | null {
+  const levels = scope.terrain.lanes.objectLevel;
+  const held = new Set(
+    kindsOn(scope, kinds, nodes).map(([node, kind]) => conditionPct(kind, levels[node] ?? 0)),
+  );
+  if (held.size > 1) return { kind: 'mixed' };
+  const [value] = held;
+  return value === undefined ? null : { kind: 'same', value };
+}
+
+/** The objects on `nodes` of the scope `subMap`, of the kinds `kinds` holds, given condition `pct` as
+ *  each kind's nearest level, as one undo step named by `step`; nothing where every one holds it. */
+export function setConditions(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+  nodes: Iterable<number>,
+  pct: number,
+  step: EditStep,
+): void {
+  const scope = scopeOf(model, subMap);
+  const levels = scope.terrain.lanes.objectLevel;
+  const changed = kindsOn(scope, kinds, nodes).flatMap(([node, kind]): [number, number][] => {
+    const level = conditionLevel(kind, pct);
+    return levels[node] === level ? [] : [[node, level]];
+  });
+  if (changed.length === 0) return;
+  editScopeTerrain(model, history, subMap, step, (edit) => {
+    for (const [node, level] of changed) edit.set('objectLevel', node, level);
+  });
 }
 
 /** The shoals on node `(hx, hy)` of the scope `subMap` given `count` fish each, as one undo step named by

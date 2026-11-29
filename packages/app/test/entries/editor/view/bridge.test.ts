@@ -59,6 +59,7 @@ function bridged() {
       unitsChanged: () => told.push('units'),
       roadsChanged: ({ minHx, maxHx, minHy, maxHy }) =>
         told.push(`roads ${minHx}..${maxHx} x ${minHy}..${maxHy}`),
+      wallsChanged: () => {},
     },
     onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),

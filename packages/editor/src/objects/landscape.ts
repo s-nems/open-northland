@@ -220,6 +220,23 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
   return kinds;
 }
 
+const PERCENT = 100;
+
+/** The condition a wall or a gate may hold, in percent of its full strength, as the game's panel shows
+ *  its health: the least a level of 1 or more reads, and full. */
+export const CONDITION_PCT = { least: 1, most: PERCENT } as const;
+
+/** The condition, in percent, a wall or a gate of `kind` holds at `level`: the share of its highest level,
+ *  which its hit points take on the game's start. */
+export function conditionPct(kind: Pick<LandscapeKind, 'highest'>, level: number): number {
+  return Math.min(PERCENT, Math.max(CONDITION_PCT.least, Math.round((level * PERCENT) / kind.highest)));
+}
+
+/** The level of `kind` nearest condition `pct`, from 1 to the kind's highest. */
+export function conditionLevel(kind: Pick<LandscapeKind, 'highest'>, pct: number): number {
+  return Math.min(kind.highest, Math.max(1, Math.round((pct * kind.highest) / PERCENT)));
+}
+
 /** One object to place: its node of the half-cell lattice, its level and its owning seat, null for
  *  none. */
 export interface LandscapePlacement {

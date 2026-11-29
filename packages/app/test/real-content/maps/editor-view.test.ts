@@ -414,7 +414,12 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         waves: { groundChanged: () => {}, objectsChanged: () => {} },
         colours: null,
         world: { request: () => {}, idle: () => Promise.resolve(), behind: () => false },
-        drawn: { tintsChanged: () => {}, unitsChanged: () => {}, roadsChanged: () => {} },
+        drawn: {
+          tintsChanged: () => {},
+          unitsChanged: () => {},
+          roadsChanged: () => {},
+          wallsChanged: () => {},
+        },
         onWorldStale: () => {},
         onGroundDrawn: () => {},
         onGroundSettled: () => {},

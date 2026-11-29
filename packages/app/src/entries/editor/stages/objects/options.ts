@@ -1,4 +1,10 @@
-import { HERD_SIZE, SHOAL_FISH } from '@open-northland/editor/objects';
+import {
+  CONDITION_PCT,
+  conditionLevel,
+  conditionPct,
+  HERD_SIZE,
+  SHOAL_FISH,
+} from '@open-northland/editor/objects';
 import type { ChestKind } from '@open-northland/sim';
 import {
   button,
@@ -15,6 +21,7 @@ import { findsWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNumberField } from '../../controls/number-field.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { seatInk } from '../../shell/seat-ink.js';
@@ -61,6 +68,9 @@ export interface PlaceOptions {
   show(entry: CatalogueEntry, level: number, owner: number | null, placing: boolean): void;
 }
 
+/** The key of the condition's field, which the keyboard finds again once the options are drawn anew. */
+const CONDITION_KEY = 'objects.condition';
+
 /** A level the field offers: its value, its words, and the heading it is listed under, if any. */
 interface LevelChoice {
   readonly level: number;
@@ -72,7 +82,8 @@ interface LevelChoice {
  * The options of „Postaw”: „Właściciel” for a kind that can have one, with „niczyje” („dzikie” for a herd)
  * and one chip per player on the player's colour; the object level under its own word for a kind with
  * more than one, a chest's contents by reward with a search, and what an empty chest means;
- * a herd's size and a shoal's fish, typed. The properties of a selected object show the same fields.
+ * a wall's or a gate's condition in percent, a herd's size and a shoal's fish, typed. The properties of a
+ * selected object show the same fields.
  */
 export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const { words } = deps;
@@ -142,7 +153,26 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     SHOAL_FISH,
     formatMessage(words.options.shoalFishRefused, { least: SHOAL_FISH.least, most: SHOAL_FISH.most }),
   );
-  root.append(ownerRow, levelRow, herd.row, shoal.row);
+  // A wall's or a gate's condition, typed in percent and told as its kind's level.
+  let conditionOf: LandscapeEntry | null = null;
+  const condition = (() => {
+    const row = element('label', 'editor-objects__field');
+    const label = element('span', 'editor-objects__caption');
+    write(label, words.options.condition);
+    const field = createNumberField(
+      words.options.condition,
+      words.options.conditionTip,
+      CONDITION_PCT,
+      formatMessage(words.options.conditionRefused, CONDITION_PCT),
+      (pct) => {
+        if (conditionOf !== null) deps.onLevel(conditionLevel(conditionOf.kind, pct));
+      },
+    );
+    field.input.setAttribute(KEY_ATTRIBUTE, CONDITION_KEY);
+    row.append(label, field.input, field.note);
+    return { row, field };
+  })();
+  root.append(ownerRow, levelRow, condition.row, herd.row, shoal.row);
 
   /** Each chip made so far by the seat it picks, null for „niczyje”: a chip stays while its player does,
    *  so the one the author pressed keeps the keyboard. */
@@ -252,10 +282,13 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
         roving.rest();
       }
       const field: LevelField = entry.thing === 'landscape' ? entry.level : { kind: 'fixed' };
-      setHidden(levelRow, field.kind === 'fixed');
+      conditionOf = entry.thing === 'landscape' && field.kind === 'condition' ? entry : null;
+      setHidden(condition.row, conditionOf === null);
+      if (conditionOf !== null) condition.field.show(conditionPct(conditionOf.kind, level));
+      setHidden(levelRow, field.kind === 'fixed' || field.kind === 'condition');
       setHidden(chestSearch.element, field.kind !== 'chest');
       setHidden(chestEmpty, field.kind !== 'chest');
-      if (field.kind === 'fixed') {
+      if (field.kind === 'fixed' || field.kind === 'condition') {
         shown = null;
         chestSearch.input.value = '';
         return;
@@ -290,7 +323,10 @@ export function paintOwnerChip(
   setTip(control, formatMessage(words.options.ownerTip, { player: choice.seat, name: choice.name }));
 }
 
-function captionOf(words: EditorMessages['objects'], field: Exclude<LevelField, { kind: 'fixed' }>): string {
+/** The level fields the level list offers; a wall's condition is typed instead. */
+type ListedLevel = Exclude<LevelField, { kind: 'fixed' } | { kind: 'condition' }>;
+
+function captionOf(words: EditorMessages['objects'], field: ListedLevel): string {
   switch (field.kind) {
     case 'growth':
       return words.options.growth;
@@ -310,7 +346,7 @@ function captionOf(words: EditorMessages['objects'], field: Exclude<LevelField, 
 function levelChoices(
   words: EditorMessages['objects'],
   entry: LandscapeEntry,
-  field: Exclude<LevelField, { kind: 'fixed' }>,
+  field: ListedLevel,
   held: number,
   chestReward: PlaceOptionsDeps['chestReward'],
 ): LevelChoice[] {

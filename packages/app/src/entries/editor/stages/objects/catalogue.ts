@@ -35,12 +35,13 @@ import { displacementSetsOf, hiddenGraphic, type OtherGroup, otherGroupOf } from
 import { type FamilyWords, familyLabels, familyOf, familySynonyms, familyWordOf } from './names.js';
 
 /**
- * What a kind's object level means and the values a placement offers: one value for
- * a kind of one state and for a wall, whose level is its strength; else 1 to the kind's highest level
- * as its growth, the amount of a deposit's good, a pile's pieces or its size, or a chest's contents.
+ * What a kind's object level means and the values a placement offers: one value for a kind of one
+ * state; else 1 to the kind's highest level as a wall's or a gate's condition, its growth, the amount of
+ * a deposit's good, a pile's pieces or its size, or a chest's contents.
  */
 export type LevelField =
   | { readonly kind: 'fixed' }
+  | { readonly kind: 'condition' }
   | { readonly kind: 'growth' }
   | { readonly kind: 'amount'; readonly good: string; readonly goodId: string }
   | { readonly kind: 'pile' }
@@ -330,15 +331,17 @@ export function objectCatalogue(
     const level: LevelField =
       chest !== undefined
         ? { kind: 'chest', chest }
-        : wall !== undefined || kind.states <= 1
-          ? { kind: 'fixed' }
-          : pile !== undefined
-            ? { kind: 'pile' }
-            : (kind.category === 'rocks' || kind.category === 'deposits') && harvest !== undefined
-              ? { kind: 'amount', good: goodLabel(content, harvest), goodId: harvestId ?? '' }
-              : kind.category === 'trees' || harvest !== undefined
-                ? { kind: 'growth' }
-                : { kind: 'size' };
+        : wall !== undefined
+          ? { kind: 'condition' }
+          : kind.states <= 1
+            ? { kind: 'fixed' }
+            : pile !== undefined
+              ? { kind: 'pile' }
+              : (kind.category === 'rocks' || kind.category === 'deposits') && harvest !== undefined
+                ? { kind: 'amount', good: goodLabel(content, harvest), goodId: harvestId ?? '' }
+                : kind.category === 'trees' || harvest !== undefined
+                  ? { kind: 'growth' }
+                  : { kind: 'size' };
     const group: OtherGroup | null =
       kind.category !== 'other' && kind.category !== 'decor'
         ? null

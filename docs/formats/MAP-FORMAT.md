@@ -250,9 +250,11 @@ interface TerrainDocument {
   a u16 lane indexes; a reader keeps these index lanes at u16 whatever width the file used.
 
 - `objects.level` is a growth level counting up from the lowest state for growing objects, the
-  contents type (1..96) for a chest, the unit count (1..5 observed) for a goods pile, and 100 for a
-  wall. The renderer and sim read it as today's `objects.levels`. The loader checks only 0..255; a
-  level the kind does not have warns.
+  contents type (1..96) for a chest, the unit count (1..5 observed) for a goods pile, and a wall's or
+  a gate's condition: 1 to its row's `maximumValency` (100), the share of its hit points it starts
+  with. A damaged post stands lower in the ground; the shipped maps hold 58 such posts at 1, 40 and
+  60, all others at 100. The renderer and sim read it as today's `objects.levels`. The loader checks
+  only 0..255; a level the kind does not have warns.
 - `objects.owners.seats` are seats 0..15. Only walls and gates carry an owner; an owner on any other
   kind warns and the loader ignores it, as today. Chests have no owner.
 - `ground.patterns` and `transitions.records` hold the names the decoded map's own dictionaries

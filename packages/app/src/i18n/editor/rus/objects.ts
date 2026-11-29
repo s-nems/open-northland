@@ -711,6 +711,10 @@ export const objects = {
     herdSizeRefused: 'В стаде от {least} до {most} животных.',
     shoalFishTip: 'Сколько рыб в косяке, от {least} до {most}.',
     shoalFishRefused: 'В косяке от {least} до {most} рыб.',
+    condition: 'Health (%)',
+    conditionTip:
+      "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
+    conditionRefused: 'From {least} to {most} percent.',
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1185,6 +1189,7 @@ export const objects = {
     },
     ownerAll: 'Владелец всех',
     ownerAnimals: 'Owner of the animals',
+    conditionWalls: 'Palisade health (%)',
     crewSet:
       'В выделении есть экипаж машины. Игра сажает в машину только людей её владельца: после смены владельца человек другого игрока покинет экипаж.',
     kinds: {
@@ -1287,6 +1292,7 @@ export const objects = {
     paste: 'вставка объектов ({count})',
     move: 'перенос объектов ({count})',
     owners: 'владелец объектов ({count})',
+    condition: 'palisade health ({count})',
     object: 'изменение: {kind}',
     fish: 'рыба в косяке ({count})',
     equipment: 'снаряжение людей ({count})',

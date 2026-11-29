@@ -702,6 +702,10 @@ export const objects = {
     herdSizeRefused: 'A herd has {least} to {most} animals.',
     shoalFishTip: 'How many fish the shoal holds, {least} to {most}.',
     shoalFishRefused: 'A shoal holds {least} to {most} fish.',
+    condition: 'Health (%)',
+    conditionTip:
+      "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
+    conditionRefused: 'From {least} to {most} percent.',
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1175,6 +1179,7 @@ export const objects = {
     },
     ownerAll: 'Owner of all',
     ownerAnimals: 'Owner of the animals',
+    conditionWalls: 'Palisade health (%)',
     crewSet:
       'The selection holds a vehicle crew. The game seats in a vehicle only people of its owner: after an owner change a person of another player leaves the crew.',
     kinds: {
@@ -1281,6 +1286,7 @@ export const objects = {
     paste: 'pasting objects ({count})',
     move: 'moving objects ({count})',
     owners: 'owner of objects ({count})',
+    condition: 'palisade health ({count})',
     object: 'change: {kind}',
     fish: 'fish of a shoal ({count})',
     equipment: 'equipment of people ({count})',

@@ -48,6 +48,7 @@ import { type GroundSwatch, loadGroundSwatches } from './ground-swatches.js';
 import type { HexNamesDeps } from './hex-names.js';
 import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
 import { createTribeArt, createWorldGate, type WorldGate } from './tribe-art.js';
+import { withWallLooks } from './wall-looks.js';
 import { createDrawnWaves, type DrawnWaves } from './waves.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
 import { drawnScript } from './world/drawn-script.js';
@@ -274,7 +275,7 @@ export async function buildMapScene(
     const landscape = createDrawnLandscape(
       terrain,
       renderer,
-      landscapeObjectLoader(app, renderer, ir, elevation, pack),
+      withWallLooks(landscapeObjectLoader(app, renderer, ir, elevation, pack), ir),
       walkFootprintReach(ir),
     );
     const records = landscapeRecordsByName(ir);

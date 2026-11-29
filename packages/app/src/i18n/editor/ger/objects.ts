@@ -716,6 +716,10 @@ export const objects = {
     herdSizeRefused: 'Eine Herde hat {least} bis {most} Tiere.',
     shoalFishTip: 'Wie viele Fische der Schwarm hat, {least} bis {most}.',
     shoalFishRefused: 'Ein Schwarm hat {least} bis {most} Fische.',
+    condition: 'Health (%)',
+    conditionTip:
+      "Its health when the game starts, in percent, as the game's panel shows it. A post with less health stands lower in the ground and a gate looks damaged; either falls to fewer blows.",
+    conditionRefused: 'From {least} to {most} percent.',
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1191,6 +1195,7 @@ export const objects = {
     },
     ownerAll: 'Besitzer aller',
     ownerAnimals: 'Owner of the animals',
+    conditionWalls: 'Palisade health (%)',
     crewSet:
       'In der Auswahl ist die Besatzung eines Fahrzeugs. Das Spiel setzt in ein Fahrzeug nur Menschen seines Besitzers: nach einem Besitzerwechsel verlässt ein Mensch eines anderen Spielers die Besatzung.',
     kinds: {
@@ -1299,6 +1304,7 @@ export const objects = {
     paste: 'Objekte einfügen ({count})',
     move: 'Objekte verschieben ({count})',
     owners: 'Besitzer von Objekten ({count})',
+    condition: 'palisade health ({count})',
     object: 'Änderung: {kind}',
     fish: 'Fische eines Schwarms ({count})',
     equipment: 'Ausrüstung von Leuten ({count})',

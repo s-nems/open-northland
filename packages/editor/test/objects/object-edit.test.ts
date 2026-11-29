@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { NO_OWNER } from '../../src/model/index.js';
 import {
+  CONDITION_PCT,
+  conditionLevel,
   editLandscapeObject,
   type ObjectSet,
   ownable,
+  setConditions,
   setOwners,
   setShoalFish,
+  sharedCondition,
 } from '../../src/objects/index.js';
 import { GROUNDS, KINDS, node, opened, STEP, TREE, textsOf, WALL, WATER } from '../fixtures/object-set.js';
 
@@ -60,5 +64,48 @@ describe('one object', () => {
     history.undo();
     expect(model.main.terrain.lanes.objectLevel[at]).toBe(2);
     expect(model.main.terrain.lanes.objectOwner[at]).toBe(NO_OWNER);
+  });
+});
+
+describe('walls given a condition', () => {
+  const walls = new Map([...KINDS].filter(([name]) => name === 'wall'));
+
+  it('read and take it in percent as their nearest level, in one step, other objects left as they are', () => {
+    const model = opened();
+    const history = createHistory();
+    const wall = node(WALL.hx, WALL.hy);
+    const tree = node(TREE.hx, TREE.hy);
+    const before = textsOf(model);
+    // The wall stands at level 1 of 3.
+    expect(sharedCondition(model.main, walls, [wall, tree])).toEqual({ kind: 'same', value: 33 });
+    setConditions(model, history, null, walls, [wall, tree], 50, STEP);
+    expect([model.main.terrain.lanes.objectLevel[wall], model.main.terrain.lanes.objectLevel[tree]]).toEqual([
+      2, 2,
+    ]);
+    expect(sharedCondition(model.main, walls, [wall])).toEqual({ kind: 'same', value: 67 });
+    expect(sharedCondition(model.main, walls, [tree])).toBeNull();
+    history.undo();
+    expect(textsOf(model)).toEqual(before);
+  });
+
+  it('keep at least the lowest level and say where they differ', () => {
+    const wall = KINDS.get('wall');
+    if (wall === undefined) throw new Error('no wall kind');
+    expect([conditionLevel(wall, CONDITION_PCT.least), conditionLevel(wall, CONDITION_PCT.most)]).toEqual([
+      1, 3,
+    ]);
+    const model = opened();
+    const at = node(TREE.hx, TREE.hy);
+    editLandscapeObject(
+      model,
+      createHistory(),
+      null,
+      GROUNDS,
+      KINDS,
+      at,
+      { name: 'wall', level: 3, owner: 1 },
+      STEP,
+    );
+    expect(sharedCondition(model.main, walls, [node(WALL.hx, WALL.hy), at])).toEqual({ kind: 'mixed' });
   });
 });

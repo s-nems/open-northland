@@ -7,11 +7,12 @@ import {
   type TerrainEntities,
 } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
-import { type EditorTerrain, IN_SET } from '@open-northland/editor/model';
+import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
+import { wallLevelHitpoints, wallStrengthScales } from '../../../content/map/palisade-rows.js';
 import { diag } from '../../../diag/index.js';
 import type { PresentationPack } from '../../../presentation/pack.js';
 import type { SessionHost } from '../../../session/index.js';
@@ -27,6 +28,7 @@ import type { EditorWorld } from './world/build.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
 import { drawRoadEdits, joinRoads, type RoadJoin } from './world/road-edits.js';
 import { drawUnitEdits, joinUnits, type UnitJoin } from './world/unit-edits.js';
+import { drawWallEdits, joinWalls, type WallJoin } from './world/wall-edits.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -64,6 +66,9 @@ export interface DrawnWorld {
   tintsChanged(box: CellBox): void;
   /** The road of the nodes of `box` changed in the map: the world shown draws it as it now stands. */
   roadsChanged(box: NodeBox): void;
+  /** The objects of the nodes of `box` changed in the map: the world shown draws its walls and gates
+   *  there at the condition their levels now give. */
+  wallsChanged(box: NodeBox): void;
   /** Calls `listener` after every later world is shown, `rebuilt` for a world built anew and not for
    *  units drawn anew over the same world; the returned function stops it. */
   listen(listener: (shown: ShownWorld, rebuilt: boolean) => void): () => void;
@@ -133,12 +138,25 @@ export function createDrawnWorld(
     readonly request: EditorWorldRequest;
     readonly join: UnitJoin;
     readonly roads: RoadJoin;
+    readonly walls: WallJoin;
   };
   let current: ShownWorld;
   /** The nodes whose road the documents changed since the world shown was built. */
   const roadsTouched = new Set<number>();
   /** Counts the road edits drawn below zero, where no counter of a built world lies. */
   let roadRevision = 0;
+  /** The nodes of the world's walls whose objects the documents changed since it was built. */
+  const wallsTouched = new Set<number>();
+  const wallScales = wallStrengthScales(ir);
+  const wallNames = new Map((ir.landscapeGfx ?? []).map((gfx) => [gfx.index, gfx.editName]));
+  /** The hit points the level on `node` gives the wall of `gfxIndex` standing there, as the game's map
+   *  load reads it; null where the node holds another object now. */
+  const wallHitpointsAt = (node: number, gfxIndex: number): number | null => {
+    const { lanes, names } = terrain;
+    const name = names.objects[lanes.objectType[node] ?? NO_OBJECT];
+    if (name === undefined || name !== wallNames.get(gfxIndex)) return null;
+    return Math.max(1, wallLevelHitpoints(lanes.objectLevel[node] ?? 0, wallScales.get(gfxIndex) ?? 1));
+  };
 
   /** The nodes whose landscape objects the world draws itself or stands on. */
   const bareNodes = ({ world, snapshot, buildings }: ShownWorld): Set<number> => {
@@ -171,10 +189,14 @@ export function createDrawnWorld(
     renderer.addMapObjects(sprites);
   };
 
-  const withRoads = (snapshot: WorldSnapshot): WorldSnapshot =>
-    roadsTouched.size === 0
-      ? snapshot
-      : drawRoadEdits(snapshot, built.roads, terrain.lanes.roads, roadsTouched, --roadRevision);
+  /** `snapshot` with the roads and the walls the documents changed since the build. */
+  const withMapEdits = (snapshot: WorldSnapshot): WorldSnapshot => {
+    const paved =
+      roadsTouched.size === 0
+        ? snapshot
+        : drawRoadEdits(snapshot, built.roads, terrain.lanes.roads, roadsTouched, --roadRevision);
+    return wallsTouched.size === 0 ? paved : drawWallEdits(paved, built.walls, wallsTouched, wallHitpointsAt);
+  };
 
   /** The world built and the documents' units as they stand. */
   const withUnits = (): ShownWorld => {
@@ -182,7 +204,7 @@ export function createDrawnWorld(
     const { snapshot, edited } = drawUnitEdits(join, deps.units());
     return {
       world,
-      snapshot: withRoads(snapshot),
+      snapshot: withMapEdits(snapshot),
       edited,
       script: request.script,
       entities: request.entities,
@@ -217,9 +239,11 @@ export function createDrawnWorld(
       request,
       join: joinUnits(world.snapshot, script === null ? [] : units),
       roads: joinRoads(world.snapshot, world.hexes),
+      walls: joinWalls(world.snapshot, nodeWidth),
     };
-    // The world is built from the documents as they stand, roads and all.
+    // The world is built from the documents as they stand, roads and walls and all.
     roadsTouched.clear();
+    wallsTouched.clear();
     current = withUnits();
     // Each world is built anew, so its road counters and entity ids say nothing of the world drawn before.
     renderer.worldReplaced();
@@ -252,7 +276,20 @@ export function createDrawnWorld(
     roadsChanged(box) {
       for (let hy = box.minHy; hy <= box.maxHy; hy++)
         for (let hx = box.minHx; hx <= box.maxHx; hx++) roadsTouched.add(hy * nodeWidth + hx);
-      current = { ...current, snapshot: withRoads(drawUnitEdits(built.join, deps.units()).snapshot) };
+      current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.units()).snapshot) };
+    },
+    // By the world's walls rather than the box's nodes, which an edit of the whole map makes millions.
+    wallsChanged(box) {
+      let walled = false;
+      for (const node of built.walls.keys()) {
+        const hx = node % nodeWidth;
+        const hy = Math.floor(node / nodeWidth);
+        if (hx < box.minHx || hx > box.maxHx || hy < box.minHy || hy > box.maxHy) continue;
+        wallsTouched.add(node);
+        walled = true;
+      }
+      if (walled)
+        current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.units()).snapshot) };
     },
     listen(listener) {
       listeners.add(listener);

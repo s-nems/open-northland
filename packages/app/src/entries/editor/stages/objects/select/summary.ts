@@ -1,17 +1,21 @@
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
+  CONDITION_PCT,
   type LandscapeKind,
   type ObjectSet,
   type OwnedUnit,
   ownable,
+  setConditions,
   setOwners,
   setSize,
+  sharedCondition,
 } from '@open-northland/editor/objects';
 import { element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
-import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
+import { createOptionalNumberField } from '../../../controls/number-field.js';
+import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { HerdEntry } from '../catalogue.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import {
@@ -32,6 +36,8 @@ import type { RuleLinks } from './rule-links.js';
 /** The key of the chips of „Właściciel wszystkich”, which the keyboard finds again once they are drawn
  *  anew. */
 const OWNER_KEY = 'objects.owner';
+/** The key of the field of the walls' condition. */
+const CONDITION_KEY = 'objects.condition';
 /** The kinds the summary names, the most numerous first; the rest are counted in one line. An editor
  *  design value: more would push the fields of the selection out of view. */
 const MOST_KINDS = 6;
@@ -43,6 +49,8 @@ export interface SelectionSummaryDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  /** The kinds whose level is a condition: the walls and the gates. */
+  readonly conditions: ReadonlyMap<string, LandscapeKind>;
   /** The name of the kind of a landscape object by its graphic, of an animal species, of a unit. */
   readonly landscapeLabel: (name: string) => string;
   readonly speciesLabel: (species: string) => string;
@@ -69,7 +77,8 @@ export interface SelectionSummary {
  * The inspector of several objects: the header with their count and the owner all of them share; „Co
  * zaznaczono”, the count per kind, the most numerous first; „Podstawy” with „Właściciel wszystkich” when
  * every one of them can have an owner, which gives them all one in one undo step and says before that a
- * crew leaves a vehicle of another owner; „Cechy”, „Zachowanie” and „Wyposażenie” of the people among them, „Zachowanie” of the animals; and the
+ * crew leaves a vehicle of another owner, and the condition of the walls and gates among them, empty
+ * where they differ, which one undo step gives them all; „Cechy”, „Zachowanie” and „Wyposażenie” of the people among them, „Zachowanie” of the animals; and the
  * groups they are in under „Skrypty”.
  */
 export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSummary {
@@ -144,9 +153,41 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     const [common] = seats.size === 1 ? seats : [undefined];
     return common;
   };
+  /** „Zdrowie (%)” of the walls and gates of `set`, captioned as theirs where other things are
+   *  selected too; null where none is. */
+  const conditionRow = (set: ObjectSet, count: number): HTMLElement | null => {
+    const held = sharedCondition(scope, deps.conditions, set.nodes);
+    if (held === null) return null;
+    const walls = [...set.nodes].filter((node) => {
+      const { lanes, names } = scope.terrain;
+      return deps.conditions.has(names.objects[lanes.objectType[node] ?? NO_OBJECT] ?? '');
+    });
+    const options = words.objects.options;
+    const caption = walls.length === count ? options.condition : own.conditionWalls;
+    const field = createOptionalNumberField(
+      caption,
+      options.conditionTip,
+      CONDITION_PCT,
+      formatMessage(options.conditionRefused, CONDITION_PCT),
+      (pct) => {
+        // An emptied field of walls that differ asks nothing.
+        if (pct !== null)
+          setConditions(model, deps.history, scope.subMap, deps.conditions, walls, pct, {
+            name: { key: 'objects.steps.condition', params: { count: walls.length } },
+            stage: 'objects',
+          });
+      },
+    );
+    // The selection's edit waits for the field's commit.
+    delete field.input.dataset.toolSetting;
+    field.input.setAttribute(KEY_ATTRIBUTE, CONDITION_KEY);
+    if (held.kind === 'mixed') field.show(null, words.objects.properties.body.mixed);
+    else field.show(held.value, '');
+    return inspectorRow(caption, [field.input, field.note]);
+  };
   /** „Właściciel wszystkich”: the players' chips, „niczyje” too while only walls and gates are selected,
    *  the one pressed every one of them has. */
-  const ownerSection = (set: ObjectSet): SectionView | null => {
+  const ownerRow = (set: ObjectSet): HTMLElement | null => {
     if (!ownable(scope, set, deps.kinds)) return null;
     const { script } = scope;
     const units = script.units.some((unit) => set.units.has(unit.id));
@@ -179,11 +220,12 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       note.classList.add('editor-objects__crew');
       parts.push(note);
     }
-    return {
-      id: 'basics',
-      title: words.objects.properties.basics,
-      rows: [inspectorRow(own.ownerAll, parts)],
-    };
+    return inspectorRow(own.ownerAll, parts);
+  };
+  /** „Podstawy”: the owner of them all and the walls' condition; null where neither is offered. */
+  const basicsSection = (set: ObjectSet, count: number): SectionView | null => {
+    const rows = [ownerRow(set), conditionRow(set, count)].filter((row): row is HTMLElement => row !== null);
+    return rows.length === 0 ? null : { id: 'basics', title: words.objects.properties.basics, rows };
   };
 
   return {
@@ -212,7 +254,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
         inspectorSections(
           [
             kindsSection(kinds),
-            ownerSection(set),
+            basicsSection(set, count),
             animalOwner(animals, animals.length === count ? own.ownerAll : own.ownerAnimals),
             ...deps.people(people),
             animalBehaviour(animals),

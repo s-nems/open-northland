@@ -70,6 +70,9 @@ export {
 } from './herd.js';
 export {
   type CategoryFilter,
+  CONDITION_PCT,
+  conditionLevel,
+  conditionPct,
   type GroundCover,
   type LandscapeGround,
   type LandscapeKind,
@@ -101,7 +104,14 @@ export {
   unlink,
 } from './links.js';
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
-export { editLandscapeObject, ownable, setOwners, setShoalFish } from './object-edit.js';
+export {
+  editLandscapeObject,
+  ownable,
+  setConditions,
+  setOwners,
+  setShoalFish,
+  sharedCondition,
+} from './object-edit.js';
 export {
   formationCells,
   isOwnedUnit,

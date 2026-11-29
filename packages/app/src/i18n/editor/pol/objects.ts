@@ -705,6 +705,10 @@ export const objects = {
     herdSizeRefused: 'Stado liczy od {least} do {most} zwierząt.',
     shoalFishTip: 'Ile ryb ma ławica, od {least} do {most}.',
     shoalFishRefused: 'Ławica ma od {least} do {most} ryb.',
+    condition: 'Zdrowie (%)',
+    conditionTip:
+      'Ile zdrowia ma na starcie gry, w procentach, jak w panelu gry. Słupek z mniejszym zdrowiem stoi głębiej w ziemi, a brama wygląda na uszkodzoną; jedno i drugie pada od mniejszej liczby ciosów.',
+    conditionRefused: 'Od {least} do {most} procent.',
     wildAnimal: 'dzikie',
     wildAnimalTip: 'Dzikie: nie należy do żadnego gracza.',
     ownedLivestock:
@@ -1176,6 +1180,7 @@ export const objects = {
     },
     ownerAll: 'Właściciel wszystkich',
     ownerAnimals: 'Właściciel zwierząt',
+    conditionWalls: 'Zdrowie palisady (%)',
     crewSet:
       'W zaznaczeniu jest załoga wehikułu. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
     kinds: {
@@ -1282,6 +1287,7 @@ export const objects = {
     paste: 'wklejenie obiektów ({count})',
     move: 'przeniesienie obiektów ({count})',
     owners: 'właściciel obiektów ({count})',
+    condition: 'zdrowie palisady ({count})',
     object: 'zmiana: {kind}',
     fish: 'ryby w ławicy ({count})',
     equipment: 'wyposażenie ludzi ({count})',

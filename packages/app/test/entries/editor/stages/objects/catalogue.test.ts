@@ -279,7 +279,7 @@ describe('the objects catalogue', () => {
         'flowers 01',
         'stones 01 Water',
       ].map(field),
-    ).toEqual(['growth', 'amount', 'chest', 'fixed', 'pile', 'fixed', 'size']);
+    ).toEqual(['growth', 'amount', 'chest', 'condition', 'pile', 'fixed', 'size']);
     const chest = named.get('chest 01');
     const wall = named.get('wall 01');
     if (chest === undefined || wall === undefined) throw new Error('missing kinds');
