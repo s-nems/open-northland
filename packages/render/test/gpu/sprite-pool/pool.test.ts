@@ -332,6 +332,38 @@ describe('SpritePool - motion track across a gap in the draw list', () => {
   });
 });
 
+/** A world built anew from changed documents, as the editor's after an edit, numbers its entities again:
+ *  one id may name another entity than it named in the world before. */
+describe('SpritePool - a world built anew', () => {
+  it('draws an id that names another entity where that one stands from the first frame', () => {
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), undefined);
+    pool.reconcile({ ...poolFrame(snapshotOf([building(1, 0, 0)]), FRAMES_EVERYTHING), tick: 0 });
+    const before = anchorAt(pool, 1);
+
+    pool.worldReplaced();
+    // Building 2 is the oracle: first sighted on the tile id 1 now names.
+    pool.reconcile({
+      ...poolFrame(snapshotOf([building(1, 0, 1), building(2, 0, 1)]), FRAMES_EVERYTHING),
+      tick: 1,
+      alpha: 0.5, // mid-tick: a track carried over would draw halfway from the old wall post
+    });
+    expect(anchorAt(pool, 1)).not.toEqual(before);
+    expect(anchorAt(pool, 1)).toEqual(anchorAt(pool, 2));
+  });
+
+  it('keeps drawing an entity that stands where it stood with the sprite it had', () => {
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), undefined);
+    pool.reconcile({ ...poolFrame(snapshotOf([building(1, 0, 0)]), FRAMES_EVERYTHING), tick: 0 });
+    const drawn = layer.children[0];
+
+    pool.worldReplaced();
+    pool.reconcile({ ...poolFrame(snapshotOf([building(1, 0, 0)]), FRAMES_EVERYTHING), tick: 1 });
+    expect(layer.children[0]).toBe(drawn);
+  });
+});
+
 /**
  * Every kind shares one `presentPooled` path, so only the pool proves a projectile's track is born under
  * the projectile band; `motion.test.ts` owns what the bands themselves do.

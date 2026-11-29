@@ -221,7 +221,7 @@ export function createDrawnWorld(
     // The world is built from the documents as they stand, roads and all.
     roadsTouched.clear();
     current = withUnits();
-    // Each world is built anew, so its road counters say nothing of the world drawn before.
+    // Each world is built anew, so its road counters and entity ids say nothing of the world drawn before.
     renderer.worldReplaced();
     bindBodies(current);
     landscape.setBare(bareNodes(current));

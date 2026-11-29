@@ -440,9 +440,11 @@ export class WorldRenderer {
   }
 
   /** The snapshots drawn from now on are of another world of the same map, built anew: its roads are
-   *  compared whole at the next {@link update}, since its counters start over. */
+   *  compared whole at the next {@link update}, since its counters start over, and an entity id may name
+   *  another entity, which is drawn where it stands from the first frame on. */
   worldReplaced(): void {
     this.roadShards.replaced();
+    this.pool.worldReplaced();
   }
 
   /** The sheet the renderer was made with took another people's looks or pages, which may reach further

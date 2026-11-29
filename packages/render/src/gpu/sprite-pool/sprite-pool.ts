@@ -326,6 +326,8 @@ export class SpritePool {
   /** The death reap's round-robin cursor, carried across frames; `undefined` restarts a pass from the front. */
   private reapCursor: MapIterator<number> | undefined;
   private frameId = 0;
+  /** The first full pass over the world {@link worldReplaced} last named. */
+  private worldFrame = 0;
   private readonly sceneCache = new SpriteSceneCache();
   private readonly depthOrder = new SpriteDepthOrder();
   private readonly itemMemo = new SceneItemMemo();
@@ -583,6 +585,13 @@ export class SpritePool {
   sheetGrew(): void {
     this.reaches = kindReaches(this.sheet);
     this.cullScreenOnly = false;
+  }
+
+  /** The snapshots drawn from the next pass on are of another world, built anew, where an id may name
+   *  another entity: one standing elsewhere starts as first sighted instead of gliding in from where the
+   *  entity before it stood. */
+  worldReplaced(): void {
+    this.worldFrame = this.frameId + 1;
   }
 
   /**
@@ -1209,6 +1218,14 @@ export class SpritePool {
     pe.container.zIndex = pooledDepth(pe, item);
   }
 
+  /** Whether `pe`, last drawn before the world it drew was replaced ({@link worldReplaced}), stood
+   *  elsewhere than `item` stands: its id names another entity of the new world. */
+  private standsForAnother(pe: PooledEntity, item: DrawItem): boolean {
+    if (Math.max(pe.lastSeen, pe.viewSeen) >= this.worldFrame) return false;
+    const { anchor } = pe;
+    return anchor.item !== undefined && (anchor.x !== item.x || anchor.y !== item.y);
+  }
+
   /** Leave `pe`'s sprites and depth as bound; bounds stamped last frame hold for this one. */
   private keepBound(pe: PooledEntity): void {
     if (pe.boundsFrame === this.frameId - 1) pe.boundsFrame = this.frameId;
@@ -1217,18 +1234,20 @@ export class SpritePool {
   /**
    * `item`'s pooled entity, minted on first sight and minted again when its sprite class no longer suits
    * it. A replacement of the same kind keeps the old one's motion and sighting, so the swap never snaps
-   * or restarts a gait; one of another kind stands for another entity and starts as first sighted.
+   * or restarts a gait; one of another kind, or one standing for another entity of a replaced world
+   * ({@link standsForAnother}), starts as first sighted.
    */
   private pooledFor(item: SpriteDrawItem): PooledEntity {
     const pe = this.pool.get(item.ref);
-    if (pe !== undefined && this.binder.suits(pe, item)) return pe;
+    const same = pe !== undefined && !this.standsForAnother(pe, item) ? pe : undefined;
+    if (same !== undefined && this.binder.suits(same, item)) return same;
     const fresh = this.binder.create(item.kind, item);
     if (pe !== undefined) {
-      if (pe.kind === item.kind) {
-        Object.assign(fresh.motion, pe.motion);
-        if (pe.lastFacing !== undefined) fresh.lastFacing = pe.lastFacing;
-        fresh.lastSeen = pe.lastSeen;
-        fresh.viewSeen = pe.viewSeen;
+      if (same?.kind === item.kind) {
+        Object.assign(fresh.motion, same.motion);
+        if (same.lastFacing !== undefined) fresh.lastFacing = same.lastFacing;
+        fresh.lastSeen = same.lastSeen;
+        fresh.viewSeen = same.viewSeen;
       }
       if (pe.attached) {
         pe.container.removeFromParent();
