@@ -343,8 +343,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         if (edit.clipped) deps.toast(own.map.clipped);
         showMap();
       },
-      music(piece) {
-        commit(setMusic(model, piece), null);
+      music(subMap, piece) {
+        commit(setMusic(model, subMap, piece), null);
         showMap();
       },
     },

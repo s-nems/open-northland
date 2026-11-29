@@ -207,8 +207,20 @@ describe('the bounds of a text', () => {
 
   it('refuses a music piece the format does not number', () => {
     const { model } = opened();
-    expect(() => setMusic(model, MUSIC_TYPE_LIMIT)).toThrow('no music piece');
-    expect(setMusic(model, MUSIC_TYPE_LIMIT - 1).swaps).toHaveLength(1);
+    expect(() => setMusic(model, null, MUSIC_TYPE_LIMIT)).toThrow('no music piece');
+    expect(setMusic(model, null, MUSIC_TYPE_LIMIT - 1).swaps).toHaveLength(1);
+  });
+
+  it("writes and clears a sub-map's music without touching the main map's", () => {
+    const { model, history, stored } = opened();
+    const piece = MUSIC_TYPE_LIMIT - 1;
+    commitTextEdit(model, history, setMusic(model, SUB_MAP, piece));
+    expect([model.meta.subMaps[0]?.music, model.meta.listing.music]).toEqual([piece, undefined]);
+    expect(history.nextUndo?.name.key).toBe('texts.steps.subMapMusic');
+    expect(revalidated(model, stored).ok).toBe(true);
+    commitTextEdit(model, history, setMusic(model, SUB_MAP, null));
+    expect(model.meta.subMaps[0]).not.toHaveProperty('music');
+    expect(() => setMusic(model, 's99', piece)).toThrow('no sub-map');
   });
 });
 
@@ -294,7 +306,7 @@ function randomEdit(model: MapModel, draw: (bound: number) => number): TextEdit 
     case 2:
       return setAuthor(model, pick(VALUES));
     case 3:
-      return setMusic(model, pick([null, 0, MUSIC_TYPE_LIMIT - 1]));
+      return setMusic(model, pick([null, SUB_MAP]), pick([null, 0, MUSIC_TYPE_LIMIT - 1]));
     default:
       return setText(model, pick(entries), pick(WALK_LANGUAGES), pick(VALUES));
   }

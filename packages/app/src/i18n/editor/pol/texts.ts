@@ -20,6 +20,7 @@ export const texts = {
     dropText: 'usunięcie nieużywanego tekstu',
     author: 'autor mapy',
     music: 'muzyka mapy',
+    subMapMusic: 'muzyka mapy podrzędnej',
     newPage: 'nowa strona odprawy',
     pageLabel: 'zmiana nazwy strony odprawy',
     deletePage: 'usunięcie strony odprawy',
@@ -332,6 +333,10 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicNoPiece: 'Najpierw wybierz utwór.',
     musicNoSegment: 'Pod tym numerem gra nie ma utworu do odsłuchania.',
+    musicMain: 'Mapa główna',
+    musicOf: '{map}: muzyka',
+    subMapMusicNote:
+      'Bez utworu gracz słyszy muzykę swojej nacji. Mapa podrzędna nie przejmuje utworu mapy głównej.',
     clipped: 'Tekst był dłuższy, niż mapa tu mieści, więc go skrócono.',
   },
   files: {

@@ -23,6 +23,7 @@ export const texts = {
     dropText: 'unbenutzten Text entfernt',
     author: 'Autor der Karte',
     music: 'Musik der Karte',
+    subMapMusic: 'sub-map music',
     newPage: 'neue Einleitungsseite',
     pageLabel: 'Einleitungsseite umbenannt',
     deletePage: 'Einleitungsseite entfernt',
@@ -330,6 +331,10 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicNoPiece: 'Wähle zuerst ein Stück.',
     musicNoSegment: 'Unter dieser Nummer hat das Spiel kein Stück zum Anhören.',
+    musicMain: 'Main map',
+    musicOf: '{map}: music',
+    subMapMusicNote:
+      "Without a piece the player hears their nation's music. A sub-map does not take the main map's piece.",
     clipped: 'Der Text war länger, als die Karte hier fasst, und wurde gekürzt.',
   },
   files: {

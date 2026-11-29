@@ -528,6 +528,20 @@ describe('the „Mapa” tab', () => {
       ) as Element,
     );
     expect([model.meta.listing.music, history.nextUndo?.name.key]).toEqual([10, 'texts.steps.music']);
+    // The sub-map's own line writes only its piece.
+    const lines = document.querySelectorAll('.editor-texts__musicrow');
+    expect(lines[1]?.querySelector('.editor-texts__musicname')?.textContent).toBe('Jaskinia');
+    click(lines[1]?.querySelector('button') as Element);
+    click(
+      [...(lines[1]?.querySelectorAll('[role="option"]') ?? [])].find((option) =>
+        option.textContent?.startsWith('11:'),
+      ) as Element,
+    );
+    expect([model.meta.subMaps[0]?.music, model.meta.listing.music, history.nextUndo?.name.key]).toEqual([
+      11,
+      10,
+      'texts.steps.subMapMusic',
+    ]);
   });
 
   it('plays the chosen music piece from its button, and stops it for another piece, a tab or a stage', async () => {

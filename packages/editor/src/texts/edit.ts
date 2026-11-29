@@ -48,6 +48,7 @@ export type TextStep =
   | 'dropText'
   | 'author'
   | 'music'
+  | 'subMapMusic'
   | 'newPage'
   | 'pageLabel'
   | 'deletePage'
@@ -333,19 +334,29 @@ export function setAuthor(map: MapContent, name: string): TextEdit {
   };
 }
 
-/** The map with music piece `piece`, or none; a piece the format does not number throws. */
-export function setMusic(map: MapContent, piece: number | null): TextEdit {
+/** The map with music piece `piece`, or none, on the main map (null) or sub-map `subMap`; a piece the
+ *  format does not number throws, as does a sub-map the map does not list. */
+export function setMusic(map: MapContent, subMap: SubMapId | null, piece: number | null): TextEdit {
   if (piece !== null && !(Number.isInteger(piece) && piece >= 0 && piece < MUSIC_TYPE_LIMIT)) {
     throw new Error(`texts: no music piece ${piece}`);
   }
   const base = map.meta;
-  const { music: _, ...listing } = base.listing;
-  const next =
-    (base.listing.music ?? null) === piece
-      ? base
-      : { ...base, listing: piece === null ? listing : { ...base.listing, music: piece } };
+  const held = (holder: { readonly music?: number | undefined }): boolean => (holder.music ?? null) === piece;
+  let next: MetaDocument = base;
+  if (subMap === null) {
+    const { music: _, ...listing } = base.listing;
+    if (!held(base.listing))
+      next = { ...base, listing: piece === null ? listing : { ...base.listing, music: piece } };
+  } else {
+    const entry = base.subMaps.find((each) => each.id === subMap);
+    if (entry === undefined) throw new Error(`texts: no sub-map ${subMap}`);
+    const { music: _, ...without } = entry;
+    const written = piece === null ? without : { ...entry, music: piece };
+    if (!held(entry))
+      next = { ...base, subMaps: base.subMaps.map((each) => (each.id === subMap ? written : each)) };
+  }
   return {
-    step: textStep('music'),
+    step: textStep(subMap === null ? 'music' : 'subMapMusic'),
     subMap: null,
     swaps: [{ document: 'meta', base, next, parts: TEXT_PARTS }],
     clipped: false,

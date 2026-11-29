@@ -23,6 +23,7 @@ export const texts = {
     dropText: '刪除未使用的文字',
     author: '地圖作者',
     music: '地圖音樂',
+    subMapMusic: 'sub-map music',
     newPage: '新簡報頁',
     pageLabel: '重新命名簡報頁',
     deletePage: '刪除簡報頁',
@@ -310,6 +311,10 @@ export const texts = {
     musicNamed: '{number}：{name}',
     musicNoPiece: '請先選擇一首樂曲。',
     musicNoSegment: '遊戲中這個編號沒有可試聽的樂曲。',
+    musicMain: 'Main map',
+    musicOf: '{map}: music',
+    subMapMusicNote:
+      "Without a piece the player hears their nation's music. A sub-map does not take the main map's piece.",
     clipped: '文字超出了地圖在此處能容納的長度，已被截短。',
   },
   files: {

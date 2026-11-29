@@ -20,6 +20,7 @@ export const texts = {
     dropText: 'удаление неиспользуемого текста',
     author: 'автор карты',
     music: 'музыка карты',
+    subMapMusic: 'sub-map music',
     newPage: 'новая страница брифинга',
     pageLabel: 'переименование страницы брифинга',
     deletePage: 'удаление страницы брифинга',
@@ -337,6 +338,10 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicNoPiece: 'Сначала выберите мелодию.',
     musicNoSegment: 'Под этим номером в игре нет мелодии для прослушивания.',
+    musicMain: 'Main map',
+    musicOf: '{map}: music',
+    subMapMusicNote:
+      "Without a piece the player hears their nation's music. A sub-map does not take the main map's piece.",
     clipped: 'Текст был длиннее, чем здесь помещается в карте, и был сокращён.',
   },
   files: {

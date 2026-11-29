@@ -13,6 +13,7 @@
     .editor-texts__empty,
     .editor-texts__hint,
     .editor-texts__enough,
+    .editor-texts__musicname,
     .editor-texts__cellbox,
     .editor-texts__actions .on-button,
     .editor-texts__link,
@@ -234,6 +235,30 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* A line per map once the map has sub-maps: the map's name, then its select and button. */
+.on-hud .editor-texts__musicrows {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+.on-hud .editor-texts__musicrows[data-several="false"] {
+  grid-template-columns: auto;
+}
+.on-hud .editor-texts__musicrow {
+  display: contents;
+}
+.on-hud .editor-texts__musicrow .editor-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.on-hud .editor-texts__musicname {
+  overflow: hidden;
+  color: var(--text-hi);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .on-hud .editor-texts__hiddennote {
   grid-column: 1 / -1;

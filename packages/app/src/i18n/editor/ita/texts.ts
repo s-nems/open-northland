@@ -23,6 +23,7 @@ export const texts = {
     dropText: 'rimozione di un testo inutilizzato',
     author: 'autore della mappa',
     music: 'musica della mappa',
+    subMapMusic: 'sub-map music',
     newPage: 'nuova pagina del briefing',
     pageLabel: 'nuovo nome di una pagina del briefing',
     deletePage: 'rimozione di una pagina del briefing',
@@ -336,6 +337,10 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicNoPiece: 'Scegli prima un brano.',
     musicNoSegment: 'Il gioco non ha un brano da ascoltare con questo numero.',
+    musicMain: 'Main map',
+    musicOf: '{map}: music',
+    subMapMusicNote:
+      "Without a piece the player hears their nation's music. A sub-map does not take the main map's piece.",
     clipped: 'Il testo era più lungo di quanto la mappa contenga qui ed è stato accorciato.',
   },
   files: {

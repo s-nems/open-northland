@@ -26,6 +26,7 @@ export const texts = {
     dropText: 'removing an unused text',
     author: 'map author',
     music: 'map music',
+    subMapMusic: 'sub-map music',
     newPage: 'new briefing page',
     pageLabel: 'renaming a briefing page',
     deletePage: 'removing a briefing page',
@@ -334,6 +335,10 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicNoPiece: 'Choose a piece first.',
     musicNoSegment: 'The game has no piece to listen to under this number.',
+    musicMain: 'Main map',
+    musicOf: '{map}: music',
+    subMapMusicNote:
+      "Without a piece the player hears their nation's music. A sub-map does not take the main map's piece.",
     clipped: 'The text was longer than the map holds there and was cut.',
   },
   /** The tab „Pliki” and the file slot of the other tabs. */
