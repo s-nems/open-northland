@@ -1,4 +1,9 @@
-import { type LineNode, type LinePreviewNode, screenLine, straightLine } from './line-tool.js';
+import {
+  type LineNode,
+  type LinePreviewNode,
+  screenLine,
+  straightLine,
+} from '../../view/placement/line-tool.js';
 
 export interface RoadCancelSpec {
   readonly maxEdges: number;

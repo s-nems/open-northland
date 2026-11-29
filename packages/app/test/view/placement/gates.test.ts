@@ -24,9 +24,9 @@ import {
   WEAPON_SWORD,
 } from '../../../src/game/sandbox/index.js';
 import { sandboxPalisadeTypes } from '../../../src/game/sandbox/palisades.js';
-import { createLineTool } from '../../../src/hud/tool-panel/line-tool.js';
 import { inlineSessionHost } from '../../../src/session/index.js';
 import { createPlacementGates, type PlacementGates } from '../../../src/view/placement/gates.js';
+import { createLineTool } from '../../../src/view/placement/line-tool.js';
 import { makeLitOverlaySource, makeOverlayFrameSource } from '../../../src/view/placement/overlay.js';
 import { createFogGates } from '../../../src/view/projections/index.js';
 

@@ -1,5 +1,4 @@
 import type { BerthMark, PlacementGhost, PlacementOverlayFrame } from '@open-northland/render';
-import type { LinePreviewNode } from '../../hud/tool-panel/line-tool.js';
 import {
   type BuildingPick,
   type CanPlaceAt,
@@ -9,6 +8,7 @@ import {
   techWaived,
 } from '../../hud/tool-panel/placement.js';
 import type { GhostPlotAt } from './ghost-plot.js';
+import type { LinePreviewNode } from './line-tool.js';
 
 export interface PlacementCursor {
   readonly overlay: PlacementOverlayFrame | null;

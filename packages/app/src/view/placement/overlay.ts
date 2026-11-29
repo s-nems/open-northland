@@ -7,10 +7,10 @@ import {
 } from '@open-northland/render';
 import { FOG_STATE, type NodeGridAnswer, nodeGridAccepts, nodeGridUpgradeReserve } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '../../game/rules.js';
-import type { LitNodes } from '../../hud/tool-panel/line-tool.js';
 import { type NodeGridProbe, PROBE_AREA_NODES, type SessionHost } from '../../session/index.js';
 import { nodeBandOfCells } from '../picking.js';
 import type { PlacementProbeViews } from './gates.js';
+import type { LitNodes } from './line-tool.js';
 
 /** Tiles beyond the visible band the overlay also probes, so its edge never shows during a pan. */
 const OVERLAY_BAND_MARGIN = 2;
