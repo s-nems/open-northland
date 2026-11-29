@@ -6,6 +6,8 @@ export const compareWords = {
   title: 'Compare starts',
   subtitle: 'What each player starts with, and what lies within {radius} hexes of its start.',
   back: 'Back to the player list',
+  radius: 'Neighbourhood radius in hexes',
+  rest: 'Seats no person can take',
   empty: 'There are no players to compare yet.',
   player: 'Player',
   columns: {
@@ -52,5 +54,5 @@ export const compareWords = {
   pick: 'Show this start on the map',
   position: '{hx}, {hy}',
   unitsPosition: 'start without headquarters, {hx}, {hy}',
-  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
+  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). Only the seats a person can take are compared; the rest get figures without signs, and where no person can take any seat, every seat is compared. A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
 } as const;

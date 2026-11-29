@@ -6,9 +6,11 @@ import { nodesWithin, type StartNode } from '../placing.js';
 
 type Unit = ScriptDocument['units'][number];
 
-/** How far round its headquarters „Porównanie startów” measures a start, in hexes: the start's
- *  surroundings, which „Okolice startów” rings. An editor design value. */
+/** How far round its headquarters „Porównanie startów” measures a start until the author changes it,
+ *  in hexes: the start's surroundings, which „Okolice startów” rings. An editor design value. */
 export const COMPARISON_RADIUS_HEXES = START_SURROUNDINGS_HEXES;
+/** The radii the author may measure with, in hexes, and the step between them. Editor design values. */
+export const COMPARISON_RADIUS_RANGE = { min: 10, max: 60, step: 5 } as const;
 
 /** The nodes of the half-cell lattice one cell covers. */
 const NODES_PER_CELL = HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL;
@@ -57,7 +59,7 @@ export type MeasuredObject =
  *  out. */
 export type ObjectMeasure = (name: string, level: number) => MeasuredObject | undefined;
 
-/** What lies within {@link COMPARISON_RADIUS_HEXES} of a start. */
+/** What lies within the comparison's radius of a start. */
 export interface Surroundings {
   /** The ground a building's walls may stand on, in cells. */
   readonly room: number;
@@ -71,7 +73,7 @@ export interface Surroundings {
 }
 
 /**
- * What lies within {@link COMPARISON_RADIUS_HEXES} of `centre` on `terrain`: the nodes where `builds`
+ * What lies within `radius` hexes of `centre` on `terrain`: the nodes where `builds`
  * lets a building's walls stand, counted as cells, the trees, the stone and the deposits `measure` makes
  * of its landscape objects, and the fish of its shoals. Its cost is the surroundings, never the map.
  */
@@ -80,9 +82,10 @@ export function surroundingsOf(
   centre: StartNode,
   builds: (node: number) => boolean,
   measure: ObjectMeasure,
+  radius: number,
 ): Surroundings {
   const width = terrain.width * HALF_CELLS_PER_CELL;
-  const within = nodesWithin(centre, COMPARISON_RADIUS_HEXES, width, terrain.height * HALF_CELLS_PER_CELL);
+  const within = nodesWithin(centre, radius, width, terrain.height * HALF_CELLS_PER_CELL);
   const { objectType, objectLevel } = terrain.lanes;
   let buildable = 0;
   let trees = 0;

@@ -1,6 +1,17 @@
 export { lowestGoods, lowestOf, MARKED_SHARE_OF_MEDIAN } from './comparison/marks.js';
-export { COMPARISON_RADIUS_HEXES, type MeasuredObject, type ObjectMeasure } from './comparison/measure.js';
-export { type ComparedGround, type ComparedSeat, compareStarts, type StartPlace } from './comparison/rows.js';
+export {
+  COMPARISON_RADIUS_HEXES,
+  COMPARISON_RADIUS_RANGE,
+  type MeasuredObject,
+  type ObjectMeasure,
+} from './comparison/measure.js';
+export {
+  type ComparedGround,
+  type ComparedSeat,
+  compareStarts,
+  type StartPlace,
+  withRadius,
+} from './comparison/rows.js';
 export { createWalkFlood } from './comparison/walk.js';
 export {
   type ControlChange,

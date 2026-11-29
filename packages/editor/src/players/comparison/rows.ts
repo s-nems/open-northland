@@ -128,14 +128,38 @@ function seatStarts(map: ComparedMap): SeatStart[] {
   });
 }
 
+/** Where a building's walls may stand on `map`'s terrain: nowhere while a resize builds the world anew
+ *  on another lattice. */
+function buildsOn({ terrain, ground }: ComparedMap): (node: number) => boolean {
+  const sameLattice =
+    terrain.width * HALF_CELLS_PER_CELL === ground.width &&
+    terrain.height * HALF_CELLS_PER_CELL === ground.height;
+  return (node) => sameLattice && ground.builds(node);
+}
+
+/** `rows` of {@link compareStarts} over `map` with each start's surroundings measured within `radius`
+ *  hexes instead, the rest kept: the walks to the rivals do not depend on the radius. */
+export function withRadius(
+  map: ComparedMap,
+  rows: readonly ComparedSeat[],
+  radius: number,
+): readonly ComparedSeat[] {
+  const builds = buildsOn(map);
+  return rows.map((row) =>
+    row.state === 'measured'
+      ? { ...row, surroundings: surroundingsOf(map.terrain, row.start.at, builds, map.measure, radius) }
+      : row,
+  );
+}
+
 /**
  * Every seat of `map` in number order: the people and buildings it has, where it starts and the goods its
- * start holds, what lies round its start, the objects as the map's measure reads them and the room to
+ * start holds, what lies within `radius` hexes of its start, the objects as the map's measure reads them and the room to
  * build as the ground gives it, and the walking route to its nearest rival ({@link rivalGoals}) along
  * the ground's edges onto the nodes a settler walks, the buildings starts stand in walked through.
  * `flood` keeps the walks' scratch.
  */
-export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly ComparedSeat[] {
+export function compareStarts(map: ComparedMap, flood: WalkFlood, radius: number): readonly ComparedSeat[] {
   const { script, terrain, ground } = map;
   const { width, height } = ground;
   const inside = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < width && hy < height;
@@ -154,10 +178,7 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
     edges: ground.edges,
     enters: (node) => ground.walks(node) || through.has(node),
   };
-  // The world stands on the terrain's lattice but while a resize builds the view anew.
-  const sameLattice =
-    terrain.width * HALF_CELLS_PER_CELL === width && terrain.height * HALF_CELLS_PER_CELL === height;
-  const builds = (node: number) => sameLattice && ground.builds(node);
+  const builds = buildsOn(map);
   const counts = seatCounts(script.units);
   const measured = new Map(
     starts.map(({ seat, place, goods }) => {
@@ -168,7 +189,7 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
         state: 'measured',
         start: place,
         contents: { people: 0, buildings: 0, ...counts.get(seat), goods },
-        surroundings: surroundingsOf(terrain, at, builds, map.measure),
+        surroundings: surroundingsOf(terrain, at, builds, map.measure, radius),
         rival: rivalOf(flood.nearest(walking, at, rivals), at, rivals, ground),
       };
       return [seat, row];

@@ -1,16 +1,19 @@
 import type { Seat } from '@open-northland/data/map-format';
 import {
   COMPARISON_RADIUS_HEXES,
+  COMPARISON_RADIUS_RANGE,
   type ComparedSeat,
   lowestGoods,
   lowestOf,
   MARKED_SHARE_OF_MEDIAN,
   type StartNode,
   type StartPlace,
+  seatEligibility,
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
+import { createStepper } from '../../../controls/stepper.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { PlayersContext } from '../context.js';
 import { seatBadge } from '../teams.js';
@@ -38,9 +41,22 @@ interface Marks {
   readonly goods: ReadonlyMap<string, number>;
 }
 
-const KEYS = { back: 'compare.back' } as const;
+const KEYS = { back: 'compare.back', radius: 'compare.radius' } as const;
 /** The key of a seat's row control: the way to its start, or „Postaw start”. */
 const seatKey = (seat: Seat): string => `compare.seat.${seat}`;
+
+/** The marks of `rows`: the lowest value of each column and of each deposit's good, where it stands out. */
+function marksOf(rows: readonly Measured[]): Marks {
+  const columns = new Map<Column, number>();
+  for (const column of COLUMNS) {
+    if (column === 'deposits') continue;
+    const low = lowestOf(rows.map((row) => columnValue(row, column)));
+    if (low !== null) columns.set(column, low);
+  }
+  return { columns, goods: lowestGoods(rows.map((row) => row.surroundings.depositGoods)) };
+}
+/** Marks of nothing, which the seats no person takes carry. */
+const NO_MARKS: Marks = { columns: new Map(), goods: new Map() };
 
 /** The value a column compares of a measured seat; null where it has none, as a start without a rival.
  *  The deposits are compared by good, not by their sum. */
@@ -81,9 +97,12 @@ export interface CompareView {
 
 /**
  * „Porównanie startów”: in place of the stage's columns, one row per player, what its
- * start holds and what lies round it, and the walking route to its nearest rival. The lowest value of a
- * column carries a warning sign and a word where the values differ. A row's control selects the player
- * and shows its start on the map, or arms „Postaw start” for a player without one. It edits nothing.
+ * start holds and what lies within the radius round it, and the walking route to its nearest rival. The
+ * seats a person may take come first; the rest follow under their own heading. The lowest value of a
+ * column among the persons' seats carries a warning sign and a word where it stands out; the rest carry
+ * none, unless no seat is a person's, when every seat is compared. A row's control selects the player
+ * and shows its start on the map, or arms „Postaw start” for a player without one. The radius is a view
+ * setting the stage keeps while it lives, never a step. It edits nothing.
  */
 export function createCompareView(deps: CompareViewDeps): CompareView {
   const { ctx } = deps;
@@ -97,8 +116,15 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   const title = element('h3', 'on-section');
   write(title, own.title);
   const subtitle = element('p', 'editor-note');
-  write(subtitle, formatMessage(own.subtitle, { radius: COMPARISON_RADIUS_HEXES }));
-  titles.append(title, subtitle);
+  const radiusLine = element('div', 'editor-compare__radius');
+  const radiusName = element('span', '');
+  write(radiusName, own.radius);
+  const radiusHolder = element('span', '');
+  radiusLine.append(radiusName, radiusHolder);
+  titles.append(title, subtitle, radiusLine);
+  let radius: number = COMPARISON_RADIUS_HEXES;
+  /** What the radius's last typed number said, kept until the next one. */
+  let radiusSaid = '';
   const tools = element('div', 'editor-compare__tools');
   const back = button('on-button on-button--primary', GLYPH.back);
   back.setAttribute(KEY_ATTRIBUTE, KEYS.back);
@@ -126,6 +152,12 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   const thead = element('thead', '');
   thead.append(headRow);
   const tbody = element('tbody', '');
+  const restHeading = element('tr', 'editor-compare__group');
+  const restCell = element('th', '');
+  restCell.scope = 'colgroup';
+  restCell.colSpan = COLUMNS.length + 1;
+  write(restCell, own.rest);
+  restHeading.append(restCell);
   table.append(thead, tbody);
   const note = element('p', 'editor-note');
   const share = new Intl.NumberFormat(tag, { style: 'percent' }).format(MARKED_SHARE_OF_MEDIAN);
@@ -199,8 +231,8 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   }
 
   /** The row of `seat`: its chip and name, which show its start, and its measures or why it has none. */
-  function rowOf(view: PlayersView, row: ComparedSeat, marks: Marks): HTMLElement {
-    const line = element('tr', '');
+  function rowOf(view: PlayersView, row: ComparedSeat, marks: Marks, rest: boolean): HTMLElement {
+    const line = element('tr', rest ? 'editor-compare__rest' : '');
     line.dataset.seat = String(row.seat);
     const selected = deps.selected() === row.seat;
     if (selected) line.setAttribute('aria-current', 'true');
@@ -252,22 +284,50 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     return line;
   }
 
+  function drawRadius(): void {
+    write(subtitle, formatMessage(own.subtitle, { radius }));
+    radiusHolder.replaceChildren(
+      createStepper(ctx.words.players.start, {
+        key: KEYS.radius,
+        name: own.radius,
+        range: COMPARISON_RADIUS_RANGE,
+        value: radius,
+        enabled: true,
+        said: radiusSaid,
+        set: (next, said) => {
+          radiusSaid = said;
+          if (next !== radius) {
+            radius = next;
+            refresh();
+          }
+          return null;
+        },
+      }),
+    );
+  }
+
   function refresh(): void {
     const kept = focusedKey(root);
     const view = ctx.read();
-    const rows = deps.comparison.rows(ctx.map.world());
-    const measured = rows.filter((row): row is Measured => row.state === 'measured');
-    const columns = new Map<Column, number>();
-    for (const column of COLUMNS) {
-      if (column === 'deposits') continue;
-      const low = lowestOf(measured.map((row) => columnValue(row, column)));
-      if (low !== null) columns.set(column, low);
-    }
-    const marks = { columns, goods: lowestGoods(measured.map((row) => row.surroundings.depositGoods)) };
+    drawRadius();
+    const rows = deps.comparison.rows(ctx.map.world(), radius);
+    const persons = new Set(
+      view.script.seats
+        .filter((entry) => seatEligibility(view.script, entry).claimable)
+        .map((entry) => entry.seat),
+    );
+    // A map no person plays yet compares every seat, so the marks still help while it is laid out.
+    const first = persons.size === 0 ? rows : rows.filter((row) => persons.has(row.seat));
+    const rest = persons.size === 0 ? [] : rows.filter((row) => !persons.has(row.seat));
+    const marks = marksOf(first.filter((row): row is Measured => row.state === 'measured'));
     setHidden(empty, rows.length > 0);
     setHidden(table, rows.length === 0);
     setHidden(note, rows.length === 0);
-    tbody.replaceChildren(...rows.map((row) => rowOf(view, row, marks)));
+    tbody.replaceChildren(
+      ...first.map((row) => rowOf(view, row, marks, false)),
+      ...(rest.length === 0 ? [] : [restHeading]),
+      ...rest.map((row) => rowOf(view, row, NO_MARKS, true)),
+    );
     if (kept !== null) focusKey(root, kept, back);
   }
 

@@ -8,6 +8,8 @@ export const compareWords = {
   title: 'Porównanie startów',
   subtitle: 'Z czym każdy gracz zaczyna i co ma w okolicy startu, czyli w {radius} hexach od niego.',
   back: 'Wróć do listy graczy',
+  radius: 'Promień okolicy w hexach',
+  rest: 'Miejsca, których nie zajmie człowiek',
   empty: 'Nie ma jeszcze graczy do porównania.',
   player: 'Gracz',
   columns: {
@@ -54,5 +56,5 @@ export const compareWords = {
   pick: 'Pokaż ten start na mapie',
   position: '{hx}, {hy}',
   unitsPosition: 'start bez kwatery, {hx}, {hy}',
-  note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie tylko wtedy, gdy jest niższa niż {share} wartości środkowej kolumny (połowa graczy ma więcej, połowa mniej). Rywalem jest wróg albo gracz neutralny, także bez zapisanego stosunku, jeśli ma kwaterę główną; sojusznik nigdy. To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
+  note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie tylko wtedy, gdy jest niższa niż {share} wartości środkowej kolumny (połowa graczy ma więcej, połowa mniej). Porównuje się tylko miejsca, które może zająć człowiek; pozostali mają liczby bez znaków, a gdy człowiek nie zajmie żadnego miejsca, porównuje się wszystkich. Rywalem jest wróg albo gracz neutralny, także bez zapisanego stosunku, jeśli ma kwaterę główną; sojusznik nigdy. To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
 } as const satisfies EditorMessages['players']['compare'];

@@ -5,6 +5,7 @@ import {
   compareStarts,
   createWalkFlood,
   type ObjectMeasure,
+  withRadius,
 } from '@open-northland/editor/players';
 import { hexDistanceBetween, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import type { PlayerChoices } from '../choices.js';
@@ -18,8 +19,8 @@ export interface ComparedWorld {
 /** The comparison of the starts of the main map or a sub-map, measured again only when what it reads
  *  changed. */
 export interface StartComparison {
-  /** Every seat of the scope in number order, measured over `world`. */
-  rows(world: ComparedWorld): readonly ComparedSeat[];
+  /** Every seat of the scope in number order, measured over `world` within `radius` hexes of each start. */
+  rows(world: ComparedWorld, radius: number): readonly ComparedSeat[];
   /** Let go of the rows, the world they read and the walks' scratch; the next rows measure anew. */
   release(): void;
 }
@@ -28,7 +29,7 @@ export interface StartComparison {
  * The comparison of the starts of `scope` ({@link compareStarts}) over the editor world: a settler walks
  * the nodes the world's facts let it, a building's walls stand where they let building, the objects as
  * `measure` reads them. The rows are measured again after a change of the units, the seats, the
- * relations or the world, never per frame.
+ * relations or the world, never per frame; a change of the radius measures the surroundings alone.
  */
 export function createStartComparison(
   scope: Pick<MapScopeModel, 'script' | 'terrain'>,
@@ -36,7 +37,11 @@ export function createStartComparison(
   choices: Pick<PlayerChoices, 'footprint' | 'isHeadquarters'>,
 ): StartComparison {
   const flood = createWalkFlood();
-  let measured: { readonly reads: readonly unknown[]; readonly rows: readonly ComparedSeat[] } | null = null;
+  let measured: {
+    readonly reads: readonly unknown[];
+    readonly radius: number;
+    readonly rows: readonly ComparedSeat[];
+  } | null = null;
 
   function groundOf(world: ComparedWorld): ComparedGround {
     const { width, height, facts } = world.hexes;
@@ -53,15 +58,24 @@ export function createStartComparison(
   }
 
   return {
-    rows(world) {
+    rows(world, radius) {
       const { script, terrain } = scope;
       const reads = [script.units, script.seats, script.relations, world.hexes, world.groundEdges];
-      if (measured === null || reads.some((read, at) => read !== measured?.reads[at])) {
-        const ground = groundOf(world);
-        const map = { script, terrain, ground, isHeadquarters: choices.isHeadquarters, measure };
-        measured = { reads, rows: compareStarts(map, flood) };
-      }
-      return measured.rows;
+      const same = measured !== null && reads.every((read, at) => read === measured?.reads[at]);
+      if (same && measured?.radius === radius) return measured.rows;
+      const map = {
+        script,
+        terrain,
+        ground: groundOf(world),
+        isHeadquarters: choices.isHeadquarters,
+        measure,
+      };
+      const rows =
+        same && measured !== null
+          ? withRadius(map, measured.rows, radius)
+          : compareStarts(map, flood, radius);
+      measured = { reads, radius, rows };
+      return rows;
     },
     release() {
       measured = null;

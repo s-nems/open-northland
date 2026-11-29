@@ -8,6 +8,8 @@ export const compareWords = {
   title: '起点对比',
   subtitle: '每位玩家开局有什么，起点周围 {radius} 格内有什么。',
   back: '返回玩家列表',
+  radius: 'Neighbourhood radius in hexes',
+  rest: 'Seats no person can take',
   empty: '还没有可以对比的玩家。',
   player: '玩家',
   columns: {
@@ -51,5 +53,5 @@ export const compareWords = {
   pick: '在地图上显示这个起点',
   position: '{hx}, {hy}',
   unitsPosition: '无大本营的起点，{hx}, {hy}',
-  note: '只有当一列中的最小值低于该列中位数的 {share} 时（中位数：一半玩家比它多，一半比它少），警告标记才会出现在它旁边。对手是敌人，或拥有大本营的中立玩家（包括没有记录立场的玩家）；盟友从不算作对手。这只是提示，不是错误：地图不均衡可能是有意为之。',
+  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). Only the seats a person can take are compared; the rest get figures without signs, and where no person can take any seat, every seat is compared. A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
 } as const satisfies EditorMessages['players']['compare'];

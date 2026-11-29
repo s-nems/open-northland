@@ -84,7 +84,7 @@ describe('a start’s surroundings', () => {
         { hx: 40, hy: 75, count: 20 },
       ],
     );
-    expect(surroundingsOf(terrain, CENTRE, () => false, measure)).toEqual({
+    expect(surroundingsOf(terrain, CENTRE, () => false, measure, COMPARISON_RADIUS_HEXES)).toEqual({
       room: 0,
       trees: 3,
       stone: 10,
@@ -104,7 +104,9 @@ describe('a start’s surroundings', () => {
       // Past the radius the ground counts for nothing.
       index(CENTRE.hx + COMPARISON_RADIUS_HEXES + 1, CENTRE.hy),
     ]);
-    expect(surroundingsOf(terrain, CENTRE, (node) => open.has(node), measure).room).toBe(2);
+    expect(
+      surroundingsOf(terrain, CENTRE, (node) => open.has(node), measure, COMPARISON_RADIUS_HEXES).room,
+    ).toBe(2);
   });
 });
 

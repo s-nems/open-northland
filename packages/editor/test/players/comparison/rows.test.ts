@@ -6,6 +6,7 @@ import {
   HALF_CELLS_PER_CELL,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import { COMPARISON_RADIUS_HEXES as RADIUS } from '../../../src/players/comparison/measure.js';
 import { type ComparedGround, compareStarts } from '../../../src/players/comparison/rows.js';
 import { createWalkFlood } from '../../../src/players/comparison/walk.js';
 import type { StartNode } from '../../../src/players/placing.js';
@@ -96,7 +97,7 @@ function mapOver(
 
 describe('the comparison’s rows', () => {
   it('give each seat in number order its walking route to the nearest rival, a friend no rival', () => {
-    const rows = compareStarts(mapOver(MEADOW), createWalkFlood());
+    const rows = compareStarts(mapOver(MEADOW), createWalkFlood(), RADIUS);
     expect(rows.map((row) => [row.seat, row.state])).toEqual([
       [0, 'measured'],
       [1, 'measured'],
@@ -121,7 +122,7 @@ describe('the comparison’s rows', () => {
       (_, cell): GroundKind =>
         cell % CELLS.width >= RIVER.from && cell % CELLS.width < RIVER.to ? GROUND_WATER : GROUND_LAND,
     );
-    expect(compareStarts(mapOver(groundOver(river)), createWalkFlood())[1]).toMatchObject({
+    expect(compareStarts(mapOver(groundOver(river)), createWalkFlood(), RADIUS)[1]).toMatchObject({
       rival: { kind: 'unreachable', seat: 2, hexes: 60 },
     });
   });
@@ -144,6 +145,7 @@ describe('the comparison’s rows', () => {
         { id: 'u7', kind: 'building', seat: 2, house: 'well', level: 0, hx: 110, hy: 36 },
       ]),
       createWalkFlood(),
+      RADIUS,
     );
     expect(rows[2]).toMatchObject({ contents: { people: 2, buildings: 2 } });
   });
@@ -180,6 +182,7 @@ describe('the comparison’s rows', () => {
         [seatRow(5, 'cyan'), seatRow(6, 'purple')],
       ),
       createWalkFlood(),
+      RADIUS,
     );
     expect(rows[4]).toEqual({ seat: 4, state: 'noStart' });
     expect(rows[5]).toMatchObject({
@@ -204,6 +207,7 @@ describe('the comparison’s rows', () => {
     const rows = compareStarts(
       mapOver(MEADOW, [person('u5', 50), person('u6', 110)], [seatRow(5, 'cyan')]),
       createWalkFlood(),
+      RADIUS,
     );
     expect(rows[1]).toMatchObject({ rival: { kind: 'walk', seat: 5, hexes: 10 } });
     expect(rows[2]).toMatchObject({ rival: { kind: 'walk', seat: 5, hexes: 10 } });
@@ -214,6 +218,7 @@ describe('the comparison’s rows', () => {
     const rows = compareStarts(
       mapOver(MEADOW, [person], [seatRow(5, 'cyan')], [{ from: 1, to: 5, stance: 'neutral' }]),
       createWalkFlood(),
+      RADIUS,
     );
     // Seat 1 is neutral toward seat 5, ten hexes away, which has no headquarters, and friendly to seat 0.
     expect(rows[1]).toMatchObject({ rival: { kind: 'walk', seat: 2, hexes: 60 } });
@@ -223,7 +228,11 @@ describe('the comparison’s rows', () => {
 
   it('take a seat with a headquarters as a rival where the map stores no relation', () => {
     const person = { id: 'u5', kind: 'person', seat: 5, hx: 50, hy: 20, tribe: 'viking', job: 'woman' };
-    const rows = compareStarts(mapOver(MEADOW, [person], [seatRow(5, 'cyan')], null), createWalkFlood());
+    const rows = compareStarts(
+      mapOver(MEADOW, [person], [seatRow(5, 'cyan')], null),
+      createWalkFlood(),
+      RADIUS,
+    );
     expect(rows[0]).toMatchObject({ rival: { kind: 'walk', seat: 1, hexes: 20 } });
     // Seat 5, ten hexes from seat 1, has no headquarters.
     expect(rows[1]).toMatchObject({ rival: { kind: 'walk', seat: 0, hexes: 20 } });

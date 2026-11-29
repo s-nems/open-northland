@@ -93,6 +93,53 @@ describe('„Porównanie startów”', () => {
     expect(shownRow(3)?.querySelector('button')).toBeNull();
   });
 
+  it('puts the seats a person takes first and marks only among them; the rest follow under a heading, unmarked', async () => {
+    // Persons' seats 0 (two people) and 4 (four); computer seat 1 has the fewest, one.
+    await openPlayersStage(
+      {
+        seats: [
+          seatRow(0, 'blue', { type: 'human' }),
+          ...FIELDS.seats.slice(1),
+          seatRow(4, 'green', { type: 'human' }),
+        ],
+        units: [
+          ...FIELDS.units,
+          { id: 'u6', kind: 'building', hx: 130, hy: 140, seat: 4, house: HQ, level: 0 },
+          ...['u7', 'u8', 'u9', 'u10'].map((id, at) => person(id, 4, 132 + at)),
+        ],
+      },
+      'skirmish',
+    );
+    click(control('roster.compare') as Element);
+    await drawn();
+    const lines = [...document.querySelectorAll<HTMLElement>('.editor-compare tbody tr')];
+    expect(lines.map((line) => line.dataset.seat ?? line.textContent)).toEqual([
+      '0',
+      '4',
+      'Miejsca, których nie zajmie człowiek',
+      '1',
+      '2',
+      '3',
+    ]);
+    expect([cell(0, PEOPLE)?.dataset.low, cell(4, PEOPLE)?.dataset.low]).toEqual(['true', undefined]);
+    expect(cell(1, PEOPLE)?.textContent).toBe('1');
+  });
+
+  it('measures the neighbourhood within the radius the author steps to, and says it above the table', async () => {
+    const { model } = await openPlayersStage(FIELDS, 'skirmish', {
+      terrain: MEADOW,
+      objectMeasure: deposits,
+    });
+    // 35 hexes west of seat 0's headquarters, past the radius the window opens with.
+    placeDeposit(model, 'clay', 65, 100, 20);
+    click(control('roster.compare') as Element);
+    await drawn();
+    expect(cell(0, DEPOSITS)?.textContent).toBe('0');
+    click(control('compare.radius.more') as Element);
+    expect(document.querySelector('.editor-compare__head .editor-note')?.textContent).toContain('35 hexach');
+    expect(cell(0, DEPOSITS)?.textContent).toBe('20Glina 20');
+  });
+
   it('compares each good of the deposits apart: a start without iron round it reads so, its sum unmarked', async () => {
     const { model } = await openPlayersStage(FIELDS, 'skirmish', {
       terrain: MEADOW,

@@ -8,6 +8,8 @@ export const compareWords = {
   title: 'Confronta le partenze',
   subtitle: "Con che cosa parte ogni giocatore e che cosa c'è entro {radius} esagoni dalla sua partenza.",
   back: "Torna all'elenco dei giocatori",
+  radius: 'Neighbourhood radius in hexes',
+  rest: 'Seats no person can take',
   empty: 'Non ci sono ancora giocatori da confrontare.',
   player: 'Giocatore',
   columns: {
@@ -54,5 +56,5 @@ export const compareWords = {
   pick: 'Mostra questa partenza sulla mappa',
   position: '{hx}, {hy}',
   unitsPosition: 'partenza senza quartier generale, {hx}, {hy}',
-  note: 'Il segno di avviso sta accanto al valore più basso di una colonna solo quando è sotto il {share} del valore centrale della colonna (metà dei giocatori ha di più, metà di meno). Un rivale è un nemico, o un giocatore neutrale con quartier generale, anche senza atteggiamento salvato; mai un alleato. È un consiglio, non un errore: una mappa diseguale può essere voluta.',
+  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). Only the seats a person can take are compared; the rest get figures without signs, and where no person can take any seat, every seat is compared. A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
 } as const satisfies EditorMessages['players']['compare'];
