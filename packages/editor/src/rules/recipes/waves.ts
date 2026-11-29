@@ -1,5 +1,6 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import {
+  type GoalLine,
   type GroupId,
   MAX_LONG_LIST_ENTRIES,
   type ResultLine,
@@ -32,18 +33,23 @@ export interface Troop {
   readonly arming?: readonly string[];
 }
 
+/** When the waves after the first come: every `interval`, or once nobody of the wave before lives. */
+export type WavePace = 'time' | 'died';
+
 /** What „Fale ataków” asks. Times are seconds of play. */
 export interface AttackWaves {
   readonly attacker: Seat;
   /** The tribe the men are of; the attacker's own by default. */
   readonly tribe: string;
   readonly troops: readonly Troop[];
-  /** Where each wave appears and where it marches: points. */
+  /** Where each wave appears, and the point it marches to; null where it stays where it appears. */
   readonly spawn: PlaceChoice<'point'>;
-  readonly target: PlaceChoice<'point'>;
+  readonly target: PlaceChoice<'point'> | null;
   /** The group the men of every troop without arming join, which the march sends. */
   readonly group: GroupChoice;
   readonly first: number;
+  readonly pace: WavePace;
+  /** The time between two waves where they come on time. */
   readonly interval: number;
   /** How many waves come, or `endless`. */
   readonly waves: number | 'endless';
@@ -62,12 +68,16 @@ export interface WaveNames {
 
 /**
  * „Fale ataków”: each wave gives the attacker its men at the spawn point into the wave's group and sends
- * the group to the target, the corpus's 146 rules of time, create, send and re-arm. Endless waves are one
- * repeating rule „Co {interval}”, led by a rule of the first wave that switches it on where the first wave
- * comes at another time; a set number is a chain of rules, each switching on the next. Men of a troop
- * with arming join a group of their own, which the lines right after their spawn line equip, one line a
- * good, and which marches with the wave: a line equips the whole group, so men of another troop stay
- * out of it, and the troop's men of an earlier wave who still stand take the goods again.
+ * the group to the target where it has one, the corpus's 146 rules of time, create, send and re-arm; a
+ * wave without a target stays where it appears, as 297 rules of the corpus do. Waves on time: endless
+ * waves are one repeating rule „Co {interval}”, led by a rule of the first wave that switches it on where
+ * the first wave comes at another time; a set number is a chain of rules, each switching on the next.
+ * Waves that come once the one before died: the first wave comes on time and switches on the rule that
+ * waits for nobody of the wave's groups to live, which repeats where the waves are endless and is a
+ * chain of such rules otherwise, as the corpus's 205 rules of a group died and men created do. Men of a
+ * troop with arming join a group of their own, which the lines right after their spawn line equip, one
+ * line a good, and which marches with the wave: a line equips the whole group, so men of another troop
+ * stay out of it, and the troop's men of an earlier wave who still stand take the goods again.
  */
 export function attackWaves(
   map: MapContent,
@@ -80,11 +90,11 @@ export function attackWaves(
   const men = values.troops.reduce((sum, troop) => sum + troop.amount, 0);
   if (men > MISSION_SPAWN_HUMANS)
     throw new RangeError(`rules: a wave brings at most ${MISSION_SPAWN_HUMANS} men, not ${men}`);
-  if (values.interval < MIN_WAVE_SECONDS)
+  if (values.pace === 'time' && values.interval < MIN_WAVE_SECONDS)
     throw new RangeError(`rules: waves come at most every ${MIN_WAVE_SECONDS} s, not ${values.interval}`);
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const spawn = writer.place(values.spawn);
-    const target = writer.place(values.target);
+    const target = values.target === null ? undefined : writer.place(values.target);
     // The wave's group holds the men of no arming; a wave whose every troop is armed makes none.
     const unarmed = values.troops.some(({ arming = [] }) => arming.length === 0);
     const group = unarmed ? writer.group(values.group, 'people') : undefined;
@@ -92,7 +102,8 @@ export function attackWaves(
       arming.length === 0 ? group : writer.group({ label: names.armed(job), members: [] }, 'people'),
     );
     const endless = values.waves === 'endless';
-    const leads = endless && values.first !== values.interval;
+    const died = values.pace === 'died';
+    const leads = endless && (died || values.first !== values.interval);
     const count = endless ? (leads ? 2 : 1) : values.waves;
     const ids = writer.ruleIds(count);
     if (spawn === null || target === null || group === null || ids === null) return [];
@@ -115,24 +126,24 @@ export function attackWaves(
         ...arming.map((good): ResultLine => ({ op: 'EquipHumans', people, good })),
       ];
     });
-    wave.push(...[...marching].map((people): ResultLine => ({ op: 'SendHuman', people, point: target })));
-    const rule = (id: RuleId, first: boolean, label: string, seconds: number, next?: RuleId): RecipeRule => ({
+    if (target !== undefined)
+      wave.push(...[...marching].map((people): ResultLine => ({ op: 'SendHuman', people, point: target })));
+    /** What a wave after the first waits for: its time, or nobody of the wave's groups alive. */
+    const waits = (seconds: number): GoalLine[] =>
+      died
+        ? [...marching].map((people): GoalLine => ({ op: 'HumansDied', people }))
+        : [{ op: 'TimeGone', seconds }];
+    const rule = (id: RuleId, at: number, label: string, next?: RuleId): RecipeRule => ({
       id,
       label,
-      active: first,
-      conditions: [{ op: 'TimeGone', seconds }],
+      active: at === 0,
+      conditions: at === 0 ? [{ op: 'TimeGone', seconds: values.first }] : waits(values.interval),
       actions: next === undefined ? wave : [...wave, { op: 'ActivateMission', rule: next }],
     });
     const [lead, repeating] = ids;
-    if (endless && lead !== undefined && !leads)
-      return [{ ...rule(lead, true, names.wave, values.interval), repeat: true }];
+    if (endless && lead !== undefined && !leads) return [{ ...rule(lead, 0, names.wave), repeat: true }];
     if (endless && lead !== undefined && repeating !== undefined)
-      return [
-        rule(lead, true, names.first, values.first, repeating),
-        { ...rule(repeating, false, names.wave, values.interval), repeat: true },
-      ];
-    return ids.map((id, at) =>
-      rule(id, at === 0, names.numbered(at + 1), at === 0 ? values.first : values.interval, ids[at + 1]),
-    );
+      return [rule(lead, 0, names.first, repeating), { ...rule(repeating, 1, names.wave), repeat: true }];
+    return ids.map((id, at) => rule(id, at, names.numbered(at + 1), ids[at + 1]));
   });
 }

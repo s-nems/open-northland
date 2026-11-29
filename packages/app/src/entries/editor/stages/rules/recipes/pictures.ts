@@ -5,17 +5,14 @@ import type { RecipeId } from './view.js';
 /** The glyphs of each recipe's picture: what the recipe is about, and what it brings about. */
 const PICTURES: Readonly<Record<RecipeId, readonly [keyof typeof GLYPH, keyof typeof GLYPH]>> = {
   opening: ['scroll', 'star'],
-  defeat: ['skull', 'banner'],
-  waves: ['swords', 'next'],
   objective: ['star', 'chest'],
-  shop: ['scales', 'chest'],
-  reach: ['pin', 'map'],
-  reveal: ['eye', 'map'],
+  defeat: ['skull', 'banner'],
+  reinforcements: ['shield', 'wheel'],
+  waves: ['swords', 'next'],
+  tribute: ['scales', 'chest'],
   attitude: ['peace', 'swords'],
   village: ['house', 'banner'],
-  unlock: ['lock', 'house'],
   passage: ['gate', 'road'],
-  reinforcements: ['shield', 'wheel'],
 };
 
 /** A recipe's picture, drawn by the editor rather than painted: a strip of land

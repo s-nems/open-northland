@@ -11,7 +11,7 @@ import type { FormControl, RecipeContext } from './fields.js';
 const PROMPT = '';
 
 /**
- * „Uzbrojenie” of a troop of trade `job`: the goods each of its men is given as he comes, by name, each
+ * „Uzbrojenie” of the troop of trade `job`: the goods each of its men is given as he comes, by name, each
  * with its removal, and a pick of one more of those his trade takes. A good of a slot one holds takes
  * its place; the carried goods fill up to the places a man has.
  */
@@ -20,6 +20,8 @@ export function armingControl(
   options: {
     readonly key: string;
     readonly job: string;
+    /** The trade's name, which the caption says. */
+    readonly name: string;
     readonly read: () => readonly string[];
     readonly write: (goods: readonly string[]) => void;
   },
@@ -34,7 +36,7 @@ export function armingControl(
   };
   const root = element('div', 'editor-recipe__arming');
   const caption = element('span', 'editor-recipe__arming-caption');
-  write(caption, said.arming);
+  write(caption, formatMessage(said.arming, { name: options.name }));
   const held = element('span', 'editor-recipe__arming-goods');
   const add = dropdownControl<string>({
     label: said.addArming,

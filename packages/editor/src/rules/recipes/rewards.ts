@@ -1,13 +1,26 @@
-import type { ResultLine, Seat } from '@open-northland/data/map-format';
+import type { AreaId, ResultLine, Seat } from '@open-northland/data/map-format';
+import type { Stance } from '../../players/relations.js';
 import { shortcutLines } from '../script/shortcuts.js';
 import type { PlaceChoice, RecipeWriter } from './writer.js';
 
-/** A spawned man takes no behaviour trait and no group. */
+/** A spawned man takes no behaviour trait and no group, nor does a vehicle, which comes with its
+ *  commander as 143 of the corpus's 216 vehicles do. */
 const NO_TRAITS = 0;
 const NO_GROUP = 'untagged';
+const WITH_CAPTAIN = true;
 
-/** What a seat gets for an objective met or a tribute paid: goods
- *  into its warehouses, men at a point, the unlock of a building, or a revealed area. */
+/** What an unlock opens to a seat: a building, a profession or a product. */
+export type Unlockable =
+  | { readonly kind: 'house'; readonly houseType: string }
+  | { readonly kind: 'job'; readonly job: string }
+  | { readonly kind: 'good'; readonly good: string };
+
+/** An area revealed, or the whole map. */
+export type RevealedArea = PlaceChoice<'area'> | 'wholeMap';
+
+/** What a seat gets for an objective met or a tribute paid: goods into its warehouses, men or a vehicle
+ *  with its commander at a point, the unlock of a building, a profession or a product of a tribe, a revealed area or the whole
+ *  map, or a new attitude between it and another seat, both ways. */
 export type Reward =
   | { readonly kind: 'goods'; readonly good: string; readonly amount: number }
   | {
@@ -17,11 +30,19 @@ export type Reward =
       readonly amount: number;
       readonly point: PlaceChoice<'point'>;
     }
-  | { readonly kind: 'unlock'; readonly tribe: string; readonly houseType: string }
-  | { readonly kind: 'reveal'; readonly area: PlaceChoice<'area'> };
+  | {
+      readonly kind: 'vehicle';
+      readonly tribe: string;
+      readonly vehicleType: string;
+      readonly point: PlaceChoice<'point'>;
+    }
+  | { readonly kind: 'unlock'; readonly tribe: string; readonly thing: Unlockable }
+  | { readonly kind: 'reveal'; readonly area: RevealedArea }
+  | { readonly kind: 'attitude'; readonly other: Seat; readonly stance: Stance };
 
 /** The actions that give `player` `reward`, the places it names made through `writer`; null once the
- *  map ran out of room for a place. An unlock writes the Allow and Enable pair of „odblokuj”. */
+ *  map ran out of room for a place. An unlock writes the Allow and Enable pair of „odblokuj”, an
+ *  attitude the pair of „w obie strony”. */
 export function rewardLines(
   writer: RecipeWriter,
   player: Seat,
@@ -36,16 +57,53 @@ export function rewardLines(
       const { tribe, job, amount } = reward;
       return [{ op: 'SetHumanX', player, tribe, job, point, people: NO_GROUP, behaviour: NO_TRAITS, amount }];
     }
+    case 'vehicle': {
+      const point = writer.place(reward.point);
+      if (point === null) return null;
+      const { tribe, vehicleType } = reward;
+      return [
+        {
+          op: 'SetVehicle',
+          player,
+          tribe,
+          vehicleType,
+          point,
+          vehicles: NO_GROUP,
+          withCaptain: WITH_CAPTAIN,
+        },
+      ];
+    }
     case 'unlock':
-      return shortcutLines('unlockHouse', {
-        op: 'AllowHouse',
-        player,
-        tribe: reward.tribe,
-        houseType: reward.houseType,
-      });
+      return unlockLines(player, reward.tribe, reward.thing);
     case 'reveal': {
-      const area = writer.place(reward.area);
+      const area = revealedArea(writer, reward.area);
       return area === null ? null : [{ op: 'ExploreArea', player, area }];
     }
+    case 'attitude':
+      if (reward.other === player)
+        throw new RangeError(`rules: an attitude names two seats, not ${player} twice`);
+      return shortcutLines('bothWays', {
+        op: 'SetDiplomacy',
+        player,
+        otherPlayer: reward.other,
+        stance: reward.stance,
+      });
   }
+}
+
+/** The two lines of „odblokuj” for `thing`: the map ban lifted, then the discovery given. */
+function unlockLines(player: Seat, tribe: string, thing: Unlockable): readonly ResultLine[] {
+  switch (thing.kind) {
+    case 'house':
+      return shortcutLines('unlockHouse', { op: 'AllowHouse', player, tribe, houseType: thing.houseType });
+    case 'job':
+      return shortcutLines('unlockJob', { op: 'AllowJob', player, tribe, job: thing.job });
+    case 'good':
+      return shortcutLines('unlockGood', { op: 'AllowGood', player, tribe, good: thing.good });
+  }
+}
+
+/** The area a reveal names, made through `writer`, or the whole map; null once the map ran out of room. */
+export function revealedArea(writer: RecipeWriter, area: RevealedArea): AreaId | 'wholeMap' | null {
+  return area === 'wholeMap' ? area : writer.place(area);
 }

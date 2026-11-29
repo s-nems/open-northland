@@ -1,17 +1,19 @@
-import type { GoalLine, ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
+import type { GoalLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
+import { type Outcome, outcomeLines } from './outcome.js';
 import { type Reward, rewardLines } from './rewards.js';
-import { reachedLine } from './trigger.js';
-import {
-  type PageChoice,
-  type PlaceChoice,
-  type RecipeEdit,
-  type RecipeWriter,
-  writeRecipe,
-} from './writer.js';
+import { type Trigger, triggerLines } from './trigger.js';
+import { type PlaceChoice, type RecipeEdit, type RecipeWriter, writeRecipe } from './writer.js';
 
-/** What an objective asks of its seat: goods brought to an area, someone
- *  in an area, a number of a building, or a number of inhabitants. */
+/** The trigger kinds an objective may ask for: someone in an area, a tribute paid, a seat out of the
+ *  game, a seat met, a group killed. */
+export type AskedTrigger = Extract<
+  Trigger,
+  { readonly kind: 'reached' | 'tribute' | 'defeated' | 'met' | 'died' }
+>;
+
+/** What an objective asks of its seat: goods brought to an area, a number of a building, a number of
+ *  inhabitants, or what a trigger waits for. */
 export type Ask =
   | {
       readonly kind: 'goods';
@@ -19,19 +21,24 @@ export type Ask =
       readonly amount: number;
       readonly area: PlaceChoice<'area'>;
     }
-  | { readonly kind: 'reach'; readonly area: PlaceChoice<'area'> }
   | { readonly kind: 'build'; readonly houseType: string; readonly amount: number }
-  | { readonly kind: 'people'; readonly amount: number };
+  | { readonly kind: 'people'; readonly amount: number }
+  | AskedTrigger;
 
-/** What „Cel z nagrodą” asks. */
-export interface ObjectiveWithReward {
+/** What „Cel do wykonania” asks. */
+export interface Objective {
   readonly player: Seat;
-  /** The objective's text in the mission objectives, in the map's language. */
+  /** The objective's text in the mission objectives, in the map's language; blank for an objective
+   *  the mission objectives do not list. */
   readonly text: string;
+  /** Whether the objective waits from the start; otherwise it waits once another rule switches it on,
+   *  as „Włącz następny cel” of another recipe does. */
+  readonly active: boolean;
   readonly ask: Ask;
-  readonly reward: Reward;
-  /** The page shown once the objective is met; null for none. */
-  readonly page: PageChoice | null;
+  /** What the seat gets once the objective is met; null for nothing. */
+  readonly reward: Reward | null;
+  /** The next objective and the page once it is met; it reveals nothing beside the reward. */
+  readonly after: Omit<Outcome, 'reveal'>;
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
@@ -41,55 +48,57 @@ export interface ObjectiveNames {
   readonly page: string;
 }
 
-/** The condition of `ask` for `player`, its place made through `writer`; null once the map ran out of
- *  room for it. A building counted joins no group. */
-function askLine(writer: RecipeWriter, player: Seat, ask: Ask): GoalLine | null {
+/** The condition of `ask` for `player`, what it names made or checked through `writer`; null once the
+ *  map ran out of room for it or lost what it names. A building counted joins no group. */
+function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly GoalLine[] | null {
   switch (ask.kind) {
     case 'goods': {
       const area = writer.place(ask.area);
       return area === null
         ? null
-        : { op: 'NumberOfGoodsInArea', player, good: ask.good, amount: ask.amount, area };
-    }
-    case 'reach': {
-      const area = writer.place(ask.area);
-      return area === null ? null : reachedLine(writer, { seat: player }, area);
+        : [{ op: 'NumberOfGoodsInArea', player, good: ask.good, amount: ask.amount, area }];
     }
     case 'build':
-      return {
-        op: 'BuildHouses',
-        player,
-        houseType: ask.houseType,
-        amount: ask.amount,
-        buildings: 'untagged',
-      };
+      return [
+        { op: 'BuildHouses', player, houseType: ask.houseType, amount: ask.amount, buildings: 'untagged' },
+      ];
     case 'people':
-      return { op: 'Population', player, amount: ask.amount };
+      return [{ op: 'Population', player, amount: ask.amount }];
+    default:
+      return triggerLines(writer, ask);
   }
 }
 
 /**
- * „Cel z nagrodą”: one rule, on at start and shown in the mission objectives with its text: once the
- * seat does what is asked, it gets the reward, then the page shows. The usual asks of the corpus are
- * `NumberOfGoodsInArea`, `FindPosByHumans` and `BuildHouses`.
+ * „Cel do wykonania”: one rule, on at the start or switched on later by another rule, and listed in the
+ * mission objectives with its text where it has one: once the seat does what is asked, it gets the
+ * reward, switches on and shows the next objective, then the page shows. The usual asks of the corpus
+ * are `NumberOfGoodsInArea`, `FindPosByHumans`, `BuildHouses` and `PayTribute`.
  */
-export function objectiveWithReward(
+export function objective(
   map: MapContent,
   subMap: SubMapId | null,
-  values: ObjectiveWithReward,
+  values: Objective,
   names: ObjectiveNames,
 ): RecipeEdit {
   return writeRecipe(map, subMap, names.folder, (writer) => {
-    const condition = askLine(writer, values.player, values.ask);
-    const reward = rewardLines(writer, values.player, values.reward);
-    const page = values.page === null ? undefined : writer.page(values.page, names.page);
-    const goal = writer.text(values.text);
+    const conditions = askLines(writer, values.player, values.ask);
+    const reward = values.reward === null ? [] : rewardLines(writer, values.player, values.reward);
+    const after = outcomeLines(writer, { ...values.after, reveal: null }, names.page);
+    const listed = values.text.trim() !== '';
+    const goal = listed ? writer.text(values.text) : undefined;
     const [id] = writer.ruleIds(1) ?? [];
-    if (condition === null || reward === null || page === null || goal === null || id === undefined)
+    if (conditions === null || reward === null || after === null || goal === null || id === undefined)
       return [];
-    const shown: ResultLine[] = page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false }];
     return [
-      { id, label: names.rule, active: true, conditions: [condition], actions: [...reward, ...shown], goal },
+      {
+        id,
+        label: names.rule,
+        active: values.active,
+        conditions,
+        actions: [...reward, ...after],
+        ...(goal === undefined ? {} : { goal }),
+      },
     ];
   });
 }

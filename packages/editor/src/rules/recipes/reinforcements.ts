@@ -43,8 +43,7 @@ export interface Reinforcements {
   readonly arrival: PlaceChoice<'point'>;
   /** Null by land. */
   readonly ship: ReinforcementShip | null;
-  /** After a time, once another rule fired, or once someone reached an area. */
-  readonly trigger: Extract<Trigger, { readonly kind: 'time' | 'rule' | 'reached' }>;
+  readonly trigger: Trigger;
   /** The camera moves to the arrival point. */
   readonly camera: boolean;
   /** The page shown after; null for none. */

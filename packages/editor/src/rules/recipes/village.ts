@@ -1,51 +1,80 @@
 import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
+import { type Outcome, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
-import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
+import {
+  type GroupChoice,
+  type PlaceChoice,
+  type RecipeEdit,
+  type RecipeWriter,
+  writeRecipe,
+} from './writer.js';
 
-/** What „Wioska się przyłącza” asks. */
-export interface VillageJoins {
-  /** The seat that hands over everything it has. */
-  readonly village: Seat;
+/** What a player takes over: everything a seat has, everything it has in an area, a people group,
+ *  or a vehicle group, whose crews stay with their owner. */
+export type Taken =
+  | { readonly kind: 'all'; readonly village: Seat }
+  | { readonly kind: 'area'; readonly village: Seat; readonly area: PlaceChoice<'area'> }
+  | { readonly kind: 'people'; readonly group: GroupChoice }
+  | { readonly kind: 'vehicles'; readonly group: GroupChoice };
+
+/** What „Wioska się przyłącza” and „Postać dołącza” ask. */
+export interface Takeover {
+  readonly taken: Taken;
   /** The seat that takes it over. */
   readonly player: Seat;
-  /** Once the player met the village, reached an area, or an objective's rule fired. */
-  readonly trigger: Extract<Trigger, { readonly kind: 'met' | 'reached' | 'rule' }>;
-  /** The page shown after the village joined; null for none. */
-  readonly page: PageChoice | null;
+  readonly trigger: Trigger;
+  /** The next objective and the page after the take-over. */
+  readonly after: Omit<Outcome, 'reveal'>;
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface VillageNames {
+export interface TakeoverNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;
 }
 
-/** „Wioska się przyłącza”: one rule, on at start: once the trigger holds, the player takes over
- *  everything of the village's seat, people, buildings and vehicles, then the page shows. */
-export function villageJoins(
+/** The line that hands `taken` to `player`; null once the group or area is gone or the map ran out of
+ *  room for it. */
+function takenLine(writer: RecipeWriter, player: Seat, taken: Taken): ResultLine | null {
+  switch (taken.kind) {
+    case 'all':
+      return { op: 'ChangePlayerPlayerId', player: taken.village, otherPlayer: player };
+    case 'area': {
+      const area = writer.place(taken.area);
+      return area === null
+        ? null
+        : { op: 'ChangePlayerIdInArea', player: taken.village, otherPlayer: player, area };
+    }
+    case 'people': {
+      const people = writer.group(taken.group, 'people');
+      return people === null ? null : { op: 'ChangeHumanPlayerId', people, player };
+    }
+    case 'vehicles': {
+      const vehicles = writer.group(taken.group, 'vehicles');
+      return vehicles === null ? null : { op: 'ChangeVehiclesPlayerId', vehicles, player };
+    }
+  }
+}
+
+/** One rule, on at start: once the trigger holds, the player takes over what is taken, then the next
+ *  objective is switched on and the page shows. */
+export function takeOver(
   map: MapContent,
   subMap: SubMapId | null,
-  values: VillageJoins,
-  names: VillageNames,
+  values: Takeover,
+  names: TakeoverNames,
 ): RecipeEdit {
-  const { village, player } = values;
-  if (village === player) throw new RangeError(`rules: a village joins another seat, not ${player} itself`);
+  const { taken, player } = values;
+  if ((taken.kind === 'all' || taken.kind === 'area') && taken.village === player)
+    throw new RangeError(`rules: a village joins another seat, not ${player} itself`);
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
-    const page = values.page === null ? undefined : writer.page(values.page, names.page);
-    const [id] = writer.ruleIds(1) ?? [];
-    if (conditions === null || page === null || id === undefined) return [];
-    const shown: ResultLine[] = page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false }];
-    return [
-      {
-        id,
-        label: names.rule,
-        active: true,
-        conditions,
-        actions: [{ op: 'ChangePlayerPlayerId', player: village, otherPlayer: player }, ...shown],
-      },
-    ];
+    const line = takenLine(writer, player, taken);
+    return oneRule(writer, names, conditions, line === null ? null : [line], {
+      ...values.after,
+      reveal: null,
+    });
   });
 }

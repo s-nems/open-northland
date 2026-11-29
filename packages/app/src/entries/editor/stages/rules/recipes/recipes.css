@@ -26,26 +26,35 @@
     .editor-addon__field,
     .editor-addon__grid,
     .editor-recipe__fields,
-    .editor-recipe__objects
+    .editor-recipe__objects,
+    .editor-recipe__trigger
   )[hidden] {
   display: none;
 }
-.on-hud .editor-recipes__pick {
-  padding: 10px 14px;
-  border: 1px dashed color-mix(in srgb, var(--bronze) 60%, transparent);
-  border-radius: 3px;
+.on-hud .editor-recipes__groups {
+  display: grid;
+  gap: 8px;
 }
+.on-hud .editor-recipes__group {
+  margin: 6px 0 0;
+  color: var(--bronze-hi);
+  font: 700 15px var(--font-title);
+}
+/* Eighteen cards under four headings: each a small picture beside its name and note, so a narrow column
+   shows a group at a glance. */
 .on-hud .editor-recipes__cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
 }
 .on-hud .editor-recipes__card {
   display: grid;
+  grid-template-columns: 64px 1fr;
+  grid-template-rows: auto 1fr;
   align-content: start;
-  gap: 6px;
+  gap: 2px 10px;
   min-height: 32px;
-  padding: 8px 10px 10px;
+  padding: 8px 10px;
   border: 1px solid var(--bronze-lo);
   border-radius: 3px;
   background: linear-gradient(var(--wood-hi), var(--wood-lo));
@@ -62,12 +71,14 @@
   line-height: 1.35;
 }
 
-/* A recipe's picture: sky and a strip of land drawn in the HUD's colours, the recipe's glyph over it. */
+/* A recipe's picture beside its card's words: sky and a strip of land drawn in the HUD's colours, the
+   recipe's glyph over it. */
 .on-hud .editor-recipe__picture {
   position: relative;
   display: grid;
+  grid-row: span 2;
   place-items: center;
-  height: 72px;
+  height: 56px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--bronze) 55%, transparent);
   border-radius: 2px;
@@ -82,25 +93,47 @@
   color: var(--ink);
 }
 .on-hud .editor-recipe__glyph {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .on-hud .editor-recipe__picture .editor-recipe__glyph .on-glyph {
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   stroke-width: 1.6;
 }
 .on-hud .editor-recipe__beside {
   position: absolute;
-  right: 16px;
-  bottom: 6px;
+  right: 4px;
+  bottom: 2px;
   color: var(--parchment-hi);
 }
 .on-hud .editor-recipe__picture .editor-recipe__beside .on-glyph {
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
 }
 
 /* ---------- one recipe ---------- */
+/* The word that the form opens once, which stands before any field. */
+.on-hud .editor-recipe__once {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 3px;
+  color: var(--gold);
+  line-height: 1.35;
+}
+/* „Dla wprawnych”: the questions few maps need, folded. */
+.on-hud .editor-recipe__advanced {
+  display: grid;
+  gap: 10px;
+}
+.on-hud .editor-recipe__advanced summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--editor-min-target);
+  color: var(--bronze-hi);
+  font-weight: 700;
+  cursor: pointer;
+}
 .on-hud .editor-recipe__head {
   display: flex;
   flex-wrap: wrap;

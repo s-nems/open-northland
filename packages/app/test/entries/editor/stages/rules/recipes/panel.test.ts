@@ -112,27 +112,35 @@ afterEach(() => {
 });
 
 describe('„Gotowe reguły”', () => {
-  it('stand in the right column while no rule is open, each recipe on a card with its picture', async () => {
+  it('stand in the right column while no rule is open, under four headings, each recipe on a card with its picture', async () => {
     await openRulesStage(rulesScript(), CHOICES);
     expect([panel().hidden, form()?.hidden]).toEqual([false, true]);
+    expect([...panel().querySelectorAll('.editor-recipes__group')].map((each) => each.textContent)).toEqual([
+      'Opowieść i cele',
+      'Wojsko',
+      'Dyplomacja i handel',
+      'Mapa',
+    ]);
     const cards = [...panel().querySelectorAll('.editor-recipes__card')];
     expect(cards.map((each) => each.querySelector('b')?.textContent)).toEqual([
       'Odprawa na start',
+      'Cel do wykonania',
       'Porażka po śmierci postaci',
+      'Posiłki',
       'Fale ataków',
-      'Cel z nagrodą',
-      'Sklep: trybut za nagrodę',
-      'Dotrzyj do miejsca',
-      'Odkryj obszar',
+      'Trybut: zapłać i dostań',
       'Zmiana stosunku',
       'Wioska się przyłącza',
-      'Odblokuj budynek, zawód lub wyrób',
       'Otwórz przejście',
-      'Posiłki',
     ]);
-    // Every recipe is built: nothing is listed as coming.
-    expect(panel().textContent).not.toContain('W planie');
     expect(cards.every((each) => each.querySelector('.editor-recipe__picture svg') !== null)).toBe(true);
+    // A form says before any field that it writes its rules once and never opens on them again.
+    click(card('passage'));
+    const once = form()?.querySelector('.editor-recipe__once');
+    expect(once?.compareDocumentPosition(form()?.querySelector('.editor-recipe__body') as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(once?.textContent).toContain('Potem nie da się go już na nich otworzyć');
   });
 
   it('write a recipe as one step into a new folder, open its rule and say so, all of it undone at once', async () => {
@@ -210,10 +218,11 @@ describe('„Gotowe reguły”', () => {
   it('write an objective with its text, what it asks and its reward', async () => {
     const { model } = await openRulesStage(rulesScript(), CHOICES);
     click(card('objective'));
-    // No good is a sensible default: what is asked and the reward wait for the author's choice.
-    expect(missing()).toBe('Brakuje: tekst celu, towar, nagroda.');
+    // No good is a sensible default, and an objective without a text has to do something.
+    expect(missing()).toBe('Brakuje: towar, obszar, tekst w celach misji albo co się stanie.');
     type('recipe.objective.text', 'Miej 60 mieszkańców');
     pickChoice('recipe.objective.ask', 'Miej mieszkańców', panel());
+    pickChoice('recipe.reward.kind', 'Towary do magazynów', panel());
     pickChoice('recipe.reward.good', 'Złoto', panel());
     expect(missing()).toBe('');
     expect(preview()).toEqual([
@@ -227,21 +236,28 @@ describe('„Gotowe reguły”', () => {
     });
   });
 
-  it('write a shop that opens its tribute with the price and rewards the payment', async () => {
+  it('write a tribute that opens once the players meet, and rewards its payment with peace', async () => {
     const { model } = await openRulesStage(rulesScript(), CHOICES);
-    click(card('shop'));
+    click(card('tribute'));
     expect(missing()).toBe('Brakuje: opis trybutu, cena, nagroda.');
-    type('recipe.shop.text', 'Złoto za drewno');
-    pickChoice('recipe.shop.price.add', 'Drewno', panel());
-    pickChoice('recipe.reward.good', 'Złoto', panel());
+    type('recipe.tribute.text', 'Pokój za drewno');
+    pickChoice('recipe.tribute.price.add', 'Drewno', panel());
+    pickChoice('recipe.reward.kind', 'Pokój albo sojusz', panel());
     click(buttonNamed('Utwórz reguły'));
     const [opening, paid] = model.main.script.folders.at(-1)?.rules ?? [];
     const tribute = model.main.script.tributes.at(-1)?.id;
+    expect(opening?.conditions).toEqual([{ op: 'PlayerSeen', player: 0, otherPlayer: 1 }]);
     expect(opening?.actions.slice(1)).toEqual([
       { op: 'AddTributeGoods', tribute, good: 'wood', amount: 50 },
       { op: 'ActivateMission', rule: paid?.id },
     ]);
-    expect(paid).toMatchObject({ conditions: [{ op: 'PayTribute', tribute }] });
+    expect(paid).toMatchObject({
+      conditions: [{ op: 'PayTribute', tribute }],
+      actions: [
+        { op: 'SetDiplomacy', player: 0, otherPlayer: 1, stance: 'neutral' },
+        { op: 'SetDiplomacy', player: 1, otherPlayer: 0, stance: 'neutral' },
+      ],
+    });
   });
 
   it('read a place or page the map lost meanwhile as not chosen, and never write it', async () => {
@@ -291,52 +307,6 @@ describe('„Gotowe reguły”', () => {
     expect(note).toBeDefined();
   });
 
-  it('write a reveal of the whole map once another rule fired, and read that rule as not chosen once it left', async () => {
-    const { model } = await openRulesStage(rulesScript(), CHOICES);
-    click(card('reveal'));
-    expect(missing()).toBe('Brakuje: obszar.');
-    pickChoice('recipe.reveal.what', 'Całą mapę', panel());
-    pickChoice('recipe.reveal.trigger.kind', 'Gdy zadziała inna reguła', panel());
-    expect(missing()).toBe('Brakuje: która reguła.');
-    // A rule the game reads as done from the start is listed with why and picks nothing.
-    const { script: before } = model.main;
-    model.setDocument(
-      null,
-      'script',
-      {
-        ...before,
-        folders: before.folders.map((folder) => ({
-          ...folder,
-          rules: folder.rules.map((rule) =>
-            rule.id === 'r3' ? { ...rule, require: 'none' as const } : rule,
-          ),
-        })),
-      },
-      ['rules'],
-    );
-    const entries = openRules('recipe.reveal.trigger.rule');
-    const done = entryNamed(entries, '#3');
-    expect([done.getAttribute('aria-disabled'), done.textContent]).toEqual([
-      'true',
-      '#3czeka na „żaden z warunków”: gra uzna ją za spełnioną od razu',
-    ]);
-    click(done);
-    expect(missing()).toBe('Brakuje: która reguła.');
-    click(entryNamed(entries, '#2'));
-    expect(missing()).toBe('');
-    expect(preview()).toEqual([
-      'OdkrycieGdy reguła #2 już zadziałała: odkryj graczowi 0 (niebieski) całą mapę. Raz.',
-    ]);
-    const { script } = model.main;
-    const folders = script.folders.map((folder) => ({
-      ...folder,
-      rules: folder.rules.filter((rule) => rule.id !== 'r2'),
-    }));
-    model.setDocument(null, 'script', { ...script, folders }, ['rules']);
-    expect(missing()).toBe('Brakuje: która reguła.');
-    expect(panel().querySelector('[data-key="recipe.reveal.trigger.rule"]')?.textContent).toBe('wybierz');
-  });
-
   it('write an attitude both ways, and say on a map with a room that friends left alone win', async () => {
     const { model } = await openRulesStage(roomScript(), CHOICES);
     click(card('attitude'));
@@ -346,7 +316,8 @@ describe('„Gotowe reguły”', () => {
       );
     expect(friends()).toBe(true);
     pickChoice('recipe.attitude.other', 'gracz 0', panel());
-    expect(missing()).toBe('Brakuje: wobec gracza.');
+    // The meeting the change waits for takes the same two players.
+    expect(missing()).toBe('Brakuje: wobec gracza, kto kogo spotyka.');
     pickChoice('recipe.attitude.other', 'gracz 2', panel());
     pickChoice('recipe.attitude.stance', 'enemy', panel());
     expect(friends()).toBe(false);
@@ -438,7 +409,10 @@ describe('„Gotowe reguły”', () => {
     field.dispatchEvent(new Event('change'));
     // The fixture's nodes from x 3 on are water. A ship on land and men on the water are refused.
     const pickAt = (at: number, hx: number, hy: number) => {
-      const pick = panel().querySelectorAll<HTMLButtonElement>('.editor-recipe__pick')[at];
+      const shownPicks = [...panel().querySelectorAll<HTMLButtonElement>('.editor-recipe__pick')].filter(
+        (each) => each.closest('[hidden]') === null,
+      );
+      const pick = shownPicks[at];
       if (pick === undefined) throw new Error('no pick');
       click(pick);
       map.click(hx, hy);
@@ -492,13 +466,14 @@ describe('„Gotowe reguły”', () => {
       })),
     });
     const { model } = await openRulesStage(objective, CHOICES);
-    click(card('reach'));
-    pickChoice('recipe.reach.area', 'Wioska', panel());
-    expect(missing()).toBe('Brakuje: co się stanie.');
-    click(panel().querySelector('[data-key="recipe.reach.next"]') as Element);
+    click(card('objective'));
+    pickChoice('recipe.objective.ask', 'Dotrzyj do obszaru', panel());
+    pickChoice('recipe.objective.asked.area', 'Wioska', panel());
+    expect(missing()).toBe('Brakuje: tekst w celach misji albo co się stanie.');
+    click(panel().querySelector('[data-key="recipe.objective.next"]') as Element);
     expect(missing()).toBe('Brakuje: następny cel.');
     // Only a rule off at the start with a text in the mission objectives is offered.
-    const entries = openRules('recipe.reach.rule');
+    const entries = openRules('recipe.objective.rule');
     expect(entries.map((entry) => entry.getAttribute('aria-disabled') ?? '')).toEqual([
       'true',
       '',
@@ -509,35 +484,21 @@ describe('„Gotowe reguły”', () => {
     expect(entryNamed(entries, '#4').textContent).toContain('jest włączona na starcie');
     click(entryNamed(entries, '#2'));
     // „Przejdź do tej reguły” opens it in the list.
-    openRules('recipe.reach.rule');
+    openRules('recipe.objective.rule');
     click(buttonNamed('Przejdź do tej reguły'));
     expect(panel().hidden).toBe(true);
     // Back in „Gotowe reguły” the form still holds what the author set.
     click(buttonNamed('Gotowe reguły'));
-    click(card('reach'));
+    click(card('objective'));
     expect(missing()).toBe('');
     click(buttonNamed('Utwórz reguły'));
     expect(rulesOf(model).at(-1)).toMatchObject({
-      label: 'Dotarcie: Wioska',
+      label: 'Cel',
+      visible: false,
       conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
       actions: [
         { op: 'ActivateMission', rule: 'r2' },
         { op: 'SetVisible', rule: 'r2', flag: true },
-      ],
-    });
-  });
-
-  it('unlock a building after a time with both its lines', async () => {
-    const { model } = await openRulesStage(rulesScript(), CHOICES);
-    click(card('unlock'));
-    expect(missing()).toBe('Brakuje: co odblokować.');
-    pickChoice('recipe.unlock.house', 'Szkoła', panel());
-    click(buttonNamed('Utwórz reguły'));
-    expect(rulesOf(model).at(-1)).toMatchObject({
-      conditions: [{ op: 'TimeGone', seconds: 600 }],
-      actions: [
-        { op: 'AllowHouse', player: 0, tribe: 'viking', houseType: 'school' },
-        { op: 'EnableHouse', player: 0, tribe: 'viking', houseType: 'school' },
       ],
     });
   });

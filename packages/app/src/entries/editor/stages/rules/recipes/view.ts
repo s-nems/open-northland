@@ -1,22 +1,18 @@
 import type { RecipeEdit } from '@open-northland/editor/rules';
 import type { PlaceMark } from '../../../marks/layer.js';
 
-/** The recipes the stage offers, in the order it lists them. */
-export const RECIPES = [
-  'opening',
-  'defeat',
-  'waves',
-  'objective',
-  'shop',
-  'reach',
-  'reveal',
-  'attitude',
-  'village',
-  'unlock',
-  'passage',
-  'reinforcements',
-] as const;
-export type RecipeId = (typeof RECIPES)[number];
+/** The recipes the stage offers under each heading, the headings and the recipes in each by how many
+ *  maps of the corpus write their rules. */
+export const RECIPE_GROUPS = {
+  story: ['opening', 'objective', 'defeat'],
+  army: ['reinforcements', 'waves'],
+  diplomacy: ['tribute', 'attitude', 'village'],
+  map: ['passage'],
+} as const;
+export type RecipeGroup = keyof typeof RECIPE_GROUPS;
+export type RecipeId = (typeof RECIPE_GROUPS)[RecipeGroup][number];
+/** The recipes in the order the stage lists them. */
+export const RECIPES: readonly RecipeId[] = Object.values(RECIPE_GROUPS).flat();
 
 /** One recipe's form over its draft, which the form keeps for the editor session. */
 export interface RecipeView {

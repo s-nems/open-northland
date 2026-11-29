@@ -9,6 +9,7 @@ import {
   type SlotPick,
   slotPick,
   type Troop,
+  type WavePace,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -18,10 +19,12 @@ import { noteLine } from '../listing.js';
 import { armingControl } from './arming.js';
 import {
   type AmountRow,
+  advancedFold,
   amountRows,
   armedComputerSeat,
   choiceField,
   contentEntries,
+  type FormControl,
   liveChoice,
   numberField,
   placeField,
@@ -45,6 +48,9 @@ const LEAST_MEN = 1;
 const LEAST_SECONDS = 1;
 const ENDLESS = 'endless';
 const COUNTED = 'counted';
+const MARCH = 'march';
+const STAY = 'stay';
+const PACES = ['time', 'died'] as const;
 
 interface Draft {
   attacker: Seat | null;
@@ -53,7 +59,9 @@ interface Draft {
   /** The goods each of a troop's men is given as he comes, by the troop's trade. */
   arming: Map<string, readonly string[]>;
   spawn: PlaceChoice<'point'> | null;
+  marches: boolean;
   target: PlaceChoice<'point'> | null;
+  pace: WavePace;
   endless: boolean;
   waves: number;
   first: number;
@@ -73,7 +81,9 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       troops: [],
       arming: new Map(),
       spawn: null,
+      marches: true,
       target: null,
+      pace: 'time',
       endless: true,
       waves: DEFAULT_WAVES,
       first: minutes,
@@ -136,16 +146,30 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     bounds: men,
     fresh: DEFAULT_MEN,
     most: ctx.choices.soldiers.length,
-    beneath: (job) =>
-      armingControl(ctx, {
-        key: `recipe.waves.arming.${job}`,
-        job,
-        read: () => draft.arming.get(job) ?? [],
-        write: (goods) => {
-          draft.arming.set(job, goods);
-        },
-      }),
   });
+  // „Uzbrojenie” of each troop, which no map of the corpus writes, waits in the fold.
+  const arming = element('div', 'editor-recipe__fields');
+  let armed = '';
+  let armings: FormControl[] = [];
+  const showArming = (): void => {
+    const shape = draft.troops.map((row) => row.slug).join(',');
+    if (shape !== armed) {
+      armed = shape;
+      armings = draft.troops.map(({ slug }) =>
+        armingControl(ctx, {
+          key: `recipe.waves.arming.${slug}`,
+          job: slug,
+          name: ctx.choices.soldiers.find((soldier) => soldier.slug === slug)?.name ?? slug,
+          read: () => draft.arming.get(slug) ?? [],
+          write: (goods) => {
+            draft.arming.set(slug, goods);
+          },
+        }),
+      );
+      arming.replaceChildren(...armings.map((control) => control.element));
+    }
+    for (const control of armings) control.show();
+  };
   const armingNote = noteLine(said.armingNote);
   const spawn = placeField(ctx, {
     key: 'recipe.waves.spawn',
@@ -158,6 +182,29 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       draft.spawn = choice;
     },
   });
+  const marches = choiceField(
+    ctx,
+    'recipe.waves.marches',
+    said.marches,
+    () => [
+      { id: MARCH, label: said.march },
+      { id: STAY, label: said.stay },
+    ],
+    () => (draft.marches ? MARCH : STAY),
+    (id) => {
+      draft.marches = id === MARCH;
+    },
+  );
+  const pace = choiceField(
+    ctx,
+    'recipe.waves.pace',
+    said.pace,
+    () => PACES.map((id) => ({ id, label: said.paces[id] })),
+    () => draft.pace,
+    (id) => {
+      draft.pace = PACES.find((each) => each === id) ?? draft.pace;
+    },
+  );
   const target = placeField(ctx, {
     key: 'recipe.waves.target',
     label: said.target,
@@ -226,21 +273,38 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     attackerField.element,
     tribeField.element,
     spawn.element,
+    marches.element,
     target.element,
     count.element,
     waves.element,
     first.element,
+    pace.element,
     interval.element,
   );
   const root = element('div', 'editor-recipe__fields');
-  root.append(question, grid, troops.element, armingNote, tooMany);
+  root.append(question, grid, troops.element, tooMany, advancedFold(ctx, arming, armingNote));
 
   return {
     players: true,
     element: root,
     show() {
-      for (const control of [attackerField, tribeField, spawn, target, count, waves, first, interval, troops])
+      for (const control of [
+        attackerField,
+        tribeField,
+        spawn,
+        marches,
+        count,
+        waves,
+        first,
+        pace,
+        interval,
+        troops,
+      ])
         control.show();
+      setHidden(target.element, !draft.marches);
+      if (draft.marches) target.show();
+      setHidden(interval.element, draft.pace === 'died');
+      showArming();
       setHidden(waves.element, draft.endless);
       setHidden(tooMany, !crowded());
       if (intervalLabel !== null) write(intervalLabel, draft.endless ? said.every : said.next);
@@ -251,15 +315,15 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       if (attacker() === null || tribe() === null) parts.push(said.parts.attacker);
       if (draft.troops.length === 0 || crowded()) parts.push(said.parts.troops);
       if (liveChoice(ctx, draft.spawn) === null) parts.push(said.parts.spawn);
-      if (liveChoice(ctx, draft.target) === null) parts.push(said.parts.target);
+      if (draft.marches && liveChoice(ctx, draft.target) === null) parts.push(said.parts.target);
       return parts;
     },
     write() {
       const seat = attacker();
       const kind = tribe();
       const from = liveChoice(ctx, draft.spawn);
-      const to = liveChoice(ctx, draft.target);
-      if (seat === null || kind === null || from === null || to === null)
+      const to = draft.marches ? liveChoice(ctx, draft.target) : null;
+      if (seat === null || kind === null || from === null || (draft.marches && to === null))
         throw new Error('rules: the attack waves recipe misses a field');
       return attackWaves(
         ctx.model,
@@ -276,6 +340,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
           group: { label: said.group, members: [] },
           // Endless waves that come first at their interval need no lead.
           first: draft.endless && draft.first === draft.interval ? draft.interval : draft.first,
+          pace: draft.pace,
           interval: draft.interval,
           waves: draft.endless ? 'endless' : draft.waves,
         },
@@ -294,7 +359,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     places: () =>
       [
         placeMark(ctx, draft.spawn, said.spawnProposed),
-        placeMark(ctx, draft.target, said.targetProposed),
+        draft.marches ? placeMark(ctx, draft.target, said.targetProposed) : null,
       ].flatMap((mark) => (mark === null ? [] : [mark])),
     reset() {
       draft = blank();

@@ -9,7 +9,12 @@ describe('„Odprawa na start”', () => {
   it('shows a new page at the start and keeps the mission book open on it, listed with its objective', () => {
     const { model } = openWithScript(rulesScript());
     const page = { title: 'Wyprawa', body: 'Zbuduj osadę i przetrwaj zimę.' };
-    const written = openingBriefing(model, null, { page, objective: 'Przetrwaj do wiosny' }, NAMES);
+    const written = openingBriefing(
+      model,
+      null,
+      { page, objective: 'Przetrwaj do wiosny', after: { reveal: null, next: null } },
+      NAMES,
+    );
     const { script, strings, briefing } = swapped(model, written);
     const [rule] = script.folders.at(-1)?.rules ?? [];
     const made = briefing.pages.at(-1);
@@ -29,7 +34,8 @@ describe('„Odprawa na start”', () => {
 
   it('shows a page the map holds, and without an objective stays out of the mission objectives', () => {
     const { model } = openWithScript(rulesScript());
-    const written = openingBriefing(model, null, { page: { held: 'pg1' }, objective: ' ' }, NAMES);
+    const after = { reveal: null, next: null };
+    const written = openingBriefing(model, null, { page: { held: 'pg1' }, objective: ' ', after }, NAMES);
     const { script, briefing } = swapped(model, written);
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
@@ -38,5 +44,26 @@ describe('„Odprawa na start”', () => {
     });
     expect(rule?.goalText).toBeUndefined();
     expect(briefing).toBe(model.main.briefing);
+  });
+
+  it('reveals an area at the start and switches the first objective on and shows it', () => {
+    const script = rulesScript();
+    const goals = {
+      ...script,
+      folders: script.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, goalText: 't1' as const } : rule)),
+      })),
+    };
+    const { model } = openWithScript(goals);
+    const after = { reveal: { player: 0, area: { held: 'a1' } }, next: 'r2' } as const;
+    const written = openingBriefing(model, null, { page: { held: 'pg1' }, objective: '', after }, NAMES);
+    const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
+    expect(rule?.actions).toEqual([
+      { op: 'PlayCutscene', page: 'pg1', replay: true },
+      { op: 'ExploreArea', player: 0, area: 'a1' },
+      { op: 'ActivateMission', rule: 'r2' },
+      { op: 'SetVisible', rule: 'r2', flag: true },
+    ]);
   });
 });

@@ -1,11 +1,11 @@
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { type Shop, shop } from '../../../src/rules/recipes/shop.js';
+import { type TributeReward, tributeReward } from '../../../src/rules/recipes/tribute.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
-const NAMES = { folder: 'Sklep', opening: 'Sklep otwarty', paid: 'Sklep', tribute: 'Sklep' };
-const SHOP: Shop = {
+const NAMES = { folder: 'Trybut', opening: 'Trybut otwarty', paid: 'Trybut', tribute: 'Trybut' };
+const SHOP: TributeReward = {
   buyer: 0,
   seller: 1,
   text: 'Miecze za złoto',
@@ -15,19 +15,20 @@ const SHOP: Shop = {
   ],
   reward: { kind: 'goods', good: 'sword', amount: 5 },
   repeat: false,
+  trigger: { kind: 'start' },
 };
 
-describe('„Sklep: trybut za nagrodę”', () => {
+describe('„Trybut: zapłać i dostań”', () => {
   it('opens the tribute with its whole price at the start, and rewards the payment once', () => {
     const { model } = openWithScript(rulesScript());
-    const { script, strings } = swapped(model, shop(model, null, SHOP, NAMES));
+    const { script, strings } = swapped(model, tributeReward(model, null, SHOP, NAMES));
     const tribute = script.tributes.at(-1);
-    expect(tribute).toMatchObject({ label: 'Sklep', slot: 1 });
+    expect(tribute).toMatchObject({ label: 'Trybut', slot: 1 });
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
     const text = opening?.actions[0]?.op === 'CreateTribute' ? opening.actions[0].text : null;
     expect(strings.texts[text ?? 't0']).toEqual({ pol: 'Miecze za złoto' });
     expect(opening).toMatchObject({
-      label: 'Sklep otwarty',
+      label: 'Trybut otwarty',
       active: true,
       conditions: [],
       actions: [
@@ -39,7 +40,7 @@ describe('„Sklep: trybut za nagrodę”', () => {
     });
     expect(paid).toEqual({
       id: paid?.id,
-      label: 'Sklep',
+      label: 'Trybut',
       active: false,
       visible: false,
       require: 'all',
@@ -48,9 +49,9 @@ describe('„Sklep: trybut za nagrodę”', () => {
     });
   });
 
-  it('asks the same price again after each payment of a shop that opens again', () => {
+  it('asks the same price again after each payment of a tribute that opens again', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, shop(model, null, { ...SHOP, repeat: true }, NAMES));
+    const { script } = swapped(model, tributeReward(model, null, { ...SHOP, repeat: true }, NAMES));
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
     expect(paid?.repeat).toBe(true);
     expect(paid?.actions.slice(1)).toEqual(opening?.actions.slice(0, -1));
@@ -61,10 +62,10 @@ describe('„Sklep: trybut za nagrodę”', () => {
   it('refuses a price without goods, with more than a tribute asks or with a good twice', () => {
     const { model } = openWithScript(rulesScript());
     const many = Array.from({ length: MISSION_TRIBUTE_GOODS + 1 }, (_, n) => ({ good: `g${n}`, amount: 1 }));
-    expect(() => shop(model, null, { ...SHOP, price: [] }, NAMES)).toThrow(RangeError);
-    expect(() => shop(model, null, { ...SHOP, price: many }, NAMES)).toThrow(RangeError);
+    expect(() => tributeReward(model, null, { ...SHOP, price: [] }, NAMES)).toThrow(RangeError);
+    expect(() => tributeReward(model, null, { ...SHOP, price: many }, NAMES)).toThrow(RangeError);
     expect(() =>
-      shop(
+      tributeReward(
         model,
         null,
         {
@@ -74,5 +75,21 @@ describe('„Sklep: trybut za nagrodę”', () => {
         NAMES,
       ),
     ).toThrow(RangeError);
+  });
+
+  it('opens the tribute once the payer reached a place, and rewards with peace both ways', () => {
+    const { model } = openWithScript(rulesScript());
+    const values: TributeReward = {
+      ...SHOP,
+      trigger: { kind: 'reached', who: { seat: 0 }, area: { held: 'a1' } },
+      reward: { kind: 'attitude', other: 1, stance: 'neutral' },
+    };
+    const [opening, paid] =
+      swapped(model, tributeReward(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
+    expect(opening?.conditions).toEqual([{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }]);
+    expect(paid?.actions).toEqual([
+      { op: 'SetDiplomacy', player: 0, otherPlayer: 1, stance: 'neutral' },
+      { op: 'SetDiplomacy', player: 1, otherPlayer: 0, stance: 'neutral' },
+    ]);
   });
 });

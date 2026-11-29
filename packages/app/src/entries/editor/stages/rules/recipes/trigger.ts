@@ -1,10 +1,11 @@
-import type { Group, GroupId, RuleId, Seat } from '@open-northland/data/map-format';
+import type { Group, GroupId, RuleId, Seat, TributeId } from '@open-northland/data/map-format';
 import {
   blankGoal,
   doneAtStart,
   type PlaceChoice,
   type Reacher,
   slotPick,
+  TRIGGER_KINDS,
   type Trigger,
 } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
@@ -15,8 +16,11 @@ import {
   choiceField,
   type FormControl,
   formField,
+  groupField,
   liveChoice,
+  liveGroup,
   liveRule,
+  liveTribute,
   numberField,
   placeField,
   placeMark,
@@ -25,6 +29,7 @@ import {
   ruleField,
   seated,
   seatField,
+  tributeField,
 } from './fields.js';
 
 /** Editor design value: a trigger after a time waits ten minutes of play to start with. */
@@ -45,38 +50,47 @@ export interface TriggerDraft {
   other: Seat | null;
   who: ReacherDraft;
   area: PlaceChoice<'area'> | null;
+  tribute: TributeId | null;
+  group: GroupId | null;
+  loser: Seat | null;
 }
 
 export function blankTrigger(kind: Trigger['kind']): TriggerDraft {
-  return { kind, seconds: DEFAULT_SECONDS, rule: null, player: null, other: null, who: null, area: null };
+  return {
+    kind,
+    seconds: DEFAULT_SECONDS,
+    rule: null,
+    player: null,
+    other: null,
+    who: null,
+    area: null,
+    tribute: null,
+    group: null,
+    loser: null,
+  };
 }
 
-/** The seats a recipe's trigger takes while the author leaves them: who meets whom, who reaches. */
+/** The seats a recipe's trigger takes while the author leaves them: who meets whom, who reaches, who
+ *  is defeated. */
 export interface TriggerSeats {
   readonly player: () => Seat | null;
   readonly other: () => Seat | null;
 }
 
 /** The trigger fields of a recipe's form, and what they make of the draft. */
-export interface TriggerFields<Kind extends Trigger['kind']> extends FormControl {
+export interface TriggerFields extends FormControl {
   /** The parts of the trigger still to set. */
   missing(): readonly string[];
   /** The trigger the draft holds; null while a part is missing. */
-  trigger(): Extract<Trigger, { readonly kind: Kind }> | null;
+  trigger(): Trigger | null;
   places(): readonly PlaceMark[];
-}
-
-/** The people group `id` while the map holds it as one; a group that left reads as not chosen. */
-function liveGroup(ctx: RecipeContext, id: GroupId): Group | undefined {
-  const group = ctx.reading.names.group(id);
-  return group?.kind === 'people' ? group : undefined;
 }
 
 /** `draft` as a reacher while what it names stands on the map. */
 export function liveReacher(ctx: RecipeContext, draft: ReacherDraft): Reacher | null {
   if (draft === null) return null;
   if ('seat' in draft) return seated(ctx.scope, draft.seat) ? draft : null;
-  return liveGroup(ctx, draft.group) === undefined ? null : { group: { held: draft.group } };
+  return liveGroup(ctx, draft.group, 'people') === null ? null : { group: { held: draft.group } };
 }
 
 const SEAT = 'seat:';
@@ -129,24 +143,43 @@ export function reacherField(
   return formField(label, control);
 }
 
+/** The fields each trigger kind shows beside the choice of kind. */
+type Part = 'seconds' | 'rule' | 'meets' | 'met' | 'reacher' | 'area' | 'tribute' | 'group' | 'loser';
+const SHOWN: Readonly<Record<Trigger['kind'], readonly Part[]>> = {
+  start: [],
+  time: ['seconds'],
+  rule: ['rule'],
+  met: ['meets', 'met'],
+  reached: ['reacher', 'area'],
+  tribute: ['tribute'],
+  died: ['group'],
+  defeated: ['loser'],
+};
+
 /**
- * When a recipe's rule fires, of the kinds the recipe offers: at the start, after a
- * time of play, once another rule has fired, once a seat has met another, or once someone reached an
- * area. A seat the author leaves takes the recipe's own.
+ * „Kiedy” of a recipe's form, the one list every recipe shares: at the start, after a time of play,
+ * once someone reached an area, once another rule has fired, once a seat has met another, once a
+ * tribute is paid, once nobody of a people group lives, or once a seat is out of the game. A recipe
+ * leaves out a kind that makes no sense for it; where `chooser` is false the recipe sets the kind
+ * itself and the list stays hidden. A seat the author leaves takes the recipe's own.
  */
-export function triggerFields<Kind extends Trigger['kind']>(
+export function triggerFields(
   ctx: RecipeContext,
   options: {
     readonly key: string;
     /** The recipe's name, which the armed banner starts with. */
     readonly recipe: string;
-    readonly kinds: readonly Kind[];
     readonly draft: () => TriggerDraft;
     readonly seats: TriggerSeats;
+    readonly except?: readonly Trigger['kind'][];
+    readonly chooser?: boolean;
+    /** The list's label in place of „Kiedy”. */
+    readonly label?: string;
   },
-): TriggerFields<Kind> {
+): TriggerFields {
   const said = ctx.words.rules.recipes.trigger;
   const { draft, key } = options;
+  const kinds = TRIGGER_KINDS.filter((kind) => options.except?.includes(kind) !== true);
   const { doneAtStart: done } = ctx.words.rules.slots;
   /** „już zadziałała” waits only for a rule the game does not read as done from the start. */
   const waitsFor: RuleRefusal = (held) => {
@@ -154,14 +187,10 @@ export function triggerFields<Kind extends Trigger['kind']>(
     return why === null ? null : done[why];
   };
   const time = slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds');
-  const player = (): Seat | null => {
-    const seat = draft().player ?? options.seats.player();
-    return seated(ctx.scope, seat) ? seat : null;
-  };
-  const other = (): Seat | null => {
-    const seat = draft().other ?? options.seats.other();
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const seatOf = (seat: Seat | null): Seat | null => (seated(ctx.scope, seat) ? seat : null);
+  const player = (): Seat | null => seatOf(draft().player ?? options.seats.player());
+  const other = (): Seat | null => seatOf(draft().other ?? options.seats.other());
+  const loser = (): Seat | null => seatOf(draft().loser ?? options.seats.other());
   const who = (): ReacherDraft => {
     const seat = options.seats.player();
     return draft().who ?? (seat === null ? null : { seat });
@@ -169,88 +198,87 @@ export function triggerFields<Kind extends Trigger['kind']>(
   const kind = choiceField(
     ctx,
     `${key}.kind`,
-    said.title,
-    () => options.kinds.map((id) => ({ id, label: said.kinds[id] })),
+    options.label ?? said.title,
+    () => kinds.map((id) => ({ id, label: said.kinds[id] })),
     () => draft().kind,
     (id) => {
-      const next = options.kinds.find((each) => each === id);
+      const next = kinds.find((each) => each === id);
       if (next !== undefined) draft().kind = next;
     },
   );
-  const seconds = numberField(ctx, {
-    key: `${key}.seconds`,
-    label: said.seconds,
-    read: () => draft().seconds,
-    write: (value) => {
-      draft().seconds = value;
-    },
-    min: LEAST_SECONDS,
-    max: time.kind === 'time' ? time.max : LEAST_SECONDS,
-    clock: true,
-  });
-  const rule = ruleField(ctx, {
-    key: `${key}.rule`,
-    label: said.rule,
-    read: () => draft().rule,
-    put: (id) => {
-      draft().rule = id;
-    },
-    refusal: waitsFor,
-  });
-  const meets = seatField(ctx, `${key}.player`, said.player, player, (seat) => {
-    draft().player = seat;
-  });
-  const met = seatField(ctx, `${key}.other`, said.other, other, (seat) => {
-    draft().other = seat;
-  });
-  const reacher = reacherField(ctx, `${key}.who`, said.who, who, (next) => {
-    draft().who = next;
-  });
-  const area = placeField(ctx, {
-    key: `${key}.area`,
-    label: said.area,
-    kind: 'area',
-    recipe: options.recipe,
-    proposed: said.areaProposed,
-    read: () => draft().area,
-    write: (choice) => {
-      draft().area = choice;
-    },
-  });
+  const parts: Readonly<Record<Part, FormControl>> = {
+    seconds: numberField(ctx, {
+      key: `${key}.seconds`,
+      label: said.seconds,
+      read: () => draft().seconds,
+      write: (value) => {
+        draft().seconds = value;
+      },
+      min: LEAST_SECONDS,
+      max: time.kind === 'time' ? time.max : LEAST_SECONDS,
+      clock: true,
+    }),
+    rule: ruleField(ctx, {
+      key: `${key}.rule`,
+      label: said.rule,
+      read: () => draft().rule,
+      put: (id) => {
+        draft().rule = id;
+      },
+      refusal: waitsFor,
+    }),
+    meets: seatField(ctx, `${key}.player`, said.player, player, (seat) => {
+      draft().player = seat;
+    }),
+    met: seatField(ctx, `${key}.other`, said.other, other, (seat) => {
+      draft().other = seat;
+    }),
+    reacher: reacherField(ctx, `${key}.who`, said.who, who, (next) => {
+      draft().who = next;
+    }),
+    area: placeField(ctx, {
+      key: `${key}.area`,
+      label: said.area,
+      kind: 'area',
+      recipe: options.recipe,
+      proposed: said.areaProposed,
+      read: () => draft().area,
+      write: (choice) => {
+        draft().area = choice;
+      },
+    }),
+    tribute: tributeField(
+      ctx,
+      `${key}.tribute`,
+      said.tribute,
+      () => draft().tribute,
+      (id) => {
+        draft().tribute = id;
+      },
+    ),
+    group: groupField(ctx, {
+      key: `${key}.group`,
+      label: said.group,
+      kind: 'people',
+      read: () => draft().group,
+      put: (id) => {
+        draft().group = id;
+      },
+    }),
+    loser: seatField(ctx, `${key}.loser`, said.loser, loser, (seat) => {
+      draft().loser = seat;
+    }),
+  };
   const sameSeat = element('p', 'editor-fieldnote');
   sameSeat.textContent = said.sameSeat;
+  const noTribute = element('p', 'editor-note');
+  noTribute.textContent = said.noTribute;
   const grid = element('div', 'editor-addon__grid');
-  grid.append(
-    kind.element,
-    seconds.element,
-    rule.element,
-    meets.element,
-    met.element,
-    reacher.element,
-    area.element,
-  );
+  grid.append(kind.element, ...Object.values(parts).map((part) => part.element));
   const root = element('div', 'editor-recipe__trigger');
-  root.append(grid, sameSeat);
-  const shows: Readonly<Record<string, readonly Trigger['kind'][]>> = {
-    seconds: ['time'],
-    rule: ['rule'],
-    meets: ['met'],
-    met: ['met'],
-    reacher: ['reached'],
-    area: ['reached'],
-  };
-  const parts: Readonly<Record<keyof typeof shows, FormControl>> = {
-    seconds,
-    rule,
-    meets,
-    met,
-    reacher,
-    area,
-  };
+  root.append(grid, sameSeat, noTribute);
   const apart = (): boolean => player() === null || player() !== other();
-  const offered = (made: Trigger): made is Extract<Trigger, { readonly kind: Kind }> =>
-    options.kinds.some((each) => each === made.kind);
-  /** The trigger the draft holds of any kind; null while a part is missing. */
+  /** The trigger the draft holds; null while a part is missing. */
   function held(): Trigger | null {
     const set = draft();
     switch (set.kind) {
@@ -271,41 +299,52 @@ export function triggerFields<Kind extends Trigger['kind']>(
         const where = liveChoice(ctx, set.area);
         return reaching === null || where === null ? null : { kind: 'reached', who: reaching, area: where };
       }
+      case 'tribute': {
+        const tribute = liveTribute(ctx, set.tribute);
+        return tribute === null ? null : { kind: 'tribute', tribute };
+      }
+      case 'died': {
+        const group = liveGroup(ctx, set.group, 'people');
+        return group === null ? null : { kind: 'died', people: { held: group } };
+      }
+      case 'defeated': {
+        const seat = loser();
+        return seat === null ? null : { kind: 'defeated', player: seat };
+      }
     }
   }
+  /** The part of the trigger the draft still lacks, in a few words. */
+  const gaps: Readonly<Record<Trigger['kind'], () => readonly string[]>> = {
+    start: () => [],
+    time: () => [],
+    rule: () => (liveRule(ctx, draft().rule, waitsFor) === null ? [said.parts.rule] : []),
+    met: () => (player() === null || other() === null || !apart() ? [said.parts.met] : []),
+    reached: () => [
+      ...(liveReacher(ctx, who()) === null ? [said.parts.who] : []),
+      ...(liveChoice(ctx, draft().area) === null ? [said.parts.area] : []),
+    ],
+    tribute: () => (liveTribute(ctx, draft().tribute) === null ? [said.parts.tribute] : []),
+    died: () => (liveGroup(ctx, draft().group, 'people') === null ? [said.parts.group] : []),
+    defeated: () => (loser() === null ? [said.parts.loser] : []),
+  };
 
   return {
     element: root,
     show() {
+      if (!kinds.includes(draft().kind as (typeof kinds)[number])) draft().kind = kinds[0] ?? 'start';
       kind.show();
-      setHidden(kind.element, options.kinds.length === 1);
-      for (const [name, control] of Object.entries(parts)) {
-        const shown = shows[name]?.includes(draft().kind) === true;
-        setHidden(control.element, !shown);
-        if (shown) control.show();
+      setHidden(kind.element, options.chooser === false || kinds.length === 1);
+      const shown = SHOWN[draft().kind];
+      for (const [name, control] of Object.entries(parts) as [Part, FormControl][]) {
+        const on = shown.includes(name);
+        setHidden(control.element, !on);
+        if (on) control.show();
       }
       setHidden(sameSeat, draft().kind !== 'met' || apart());
+      setHidden(noTribute, draft().kind !== 'tribute' || ctx.scope.script.tributes.length > 0);
     },
-    missing() {
-      switch (draft().kind) {
-        case 'start':
-        case 'time':
-          return [];
-        case 'rule':
-          return liveRule(ctx, draft().rule, waitsFor) === null ? [said.parts.rule] : [];
-        case 'met':
-          return player() === null || other() === null || !apart() ? [said.parts.met] : [];
-        case 'reached':
-          return [
-            ...(liveReacher(ctx, who()) === null ? [said.parts.who] : []),
-            ...(liveChoice(ctx, draft().area) === null ? [said.parts.area] : []),
-          ];
-      }
-    },
-    trigger() {
-      const made = held();
-      return made !== null && offered(made) ? made : null;
-    },
+    missing: () => gaps[draft().kind](),
+    trigger: held,
     places() {
       if (draft().kind !== 'reached') return [];
       const mark = placeMark(ctx, draft().area, said.areaProposed);

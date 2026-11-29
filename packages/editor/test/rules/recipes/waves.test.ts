@@ -29,6 +29,7 @@ const WAVES: AttackWaves = {
   target: { held: 'p1' },
   group: { label: 'Fala', members: [] },
   first: TEN_MINUTES,
+  pace: 'time',
   interval: TEN_MINUTES,
   waves: 'endless',
 };
@@ -146,5 +147,30 @@ describe('„Fale ataków”', () => {
       RangeError,
     );
     expect(attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS }, NAMES).refused).toBeNull();
+  });
+
+  it('leaves a wave without a target where it appears, and sends the next once nobody of the last lives', () => {
+    const { model } = openWithScript(rulesScript());
+    const values = { ...WAVES, target: null, pace: 'died' } as const;
+    const { script } = swapped(model, attackWaves(model, null, values, NAMES));
+    const group = script.groups.at(-1)?.id;
+    const [first, wave] = script.folders.at(-1)?.rules ?? [];
+    expect(first?.actions.map((line) => line.op)).toEqual(['SetHumanX', 'SetHumanX', 'ActivateMission']);
+    expect(first?.conditions).toEqual([{ op: 'TimeGone', seconds: TEN_MINUTES }]);
+    // The repeating rule waits for the wave's group to die, paced by the editor's pause.
+    expect(wave).toMatchObject({
+      active: false,
+      repeat: true,
+      conditions: [
+        { op: 'HumansDied', people: group },
+        { op: 'TimeGone', seconds: 60 },
+      ],
+    });
+    const counted = swapped(model, attackWaves(model, null, { ...values, waves: 2 }, NAMES)).script;
+    const rules = counted.folders.at(-1)?.rules ?? [];
+    expect(rules.map((rule) => [rule.active, rule.repeat, rule.conditions[0]?.op])).toEqual([
+      [true, undefined, 'TimeGone'],
+      [false, undefined, 'HumansDied'],
+    ]);
   });
 });

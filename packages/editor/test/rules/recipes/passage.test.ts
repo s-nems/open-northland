@@ -19,6 +19,7 @@ describe('„Otwórz przejście”', () => {
             { place: { kind: 'point', hx: 4, hy: 6 }, label: 'Przejście' },
             { place: { kind: 'point', hx: 5, hy: 7 }, label: 'Przejście' },
           ],
+          replacement: null,
         },
         trigger: { kind: 'reached', who: { seat: 0 }, area: { held: 'a1' } },
         sound: { sound: 12, point: { held: 'p1' } },
@@ -58,7 +59,35 @@ describe('„Otwórz przejście”', () => {
     ]);
     const many = Array.from({ length: MAX_PASSAGE_OBJECTS + 1 }, () => ({ held: 'p1' }) as const);
     expect(() =>
-      openPath(model, null, { ...values, objects: { kind: 'points', points: many } }, NAMES),
+      openPath(
+        model,
+        null,
+        { ...values, objects: { kind: 'points', points: many, replacement: null } },
+        NAMES,
+      ),
     ).toThrow(RangeError);
+  });
+
+  it('puts the replacement in place of each object, a closed door by an open one, once a group died', () => {
+    const { model } = openWithScript(rulesScript());
+    const written = openPath(
+      model,
+      null,
+      {
+        objects: { kind: 'points', points: [{ held: 'p1' }], replacement: 'door_open' },
+        trigger: { kind: 'died', people: { held: 'g1' } },
+        sound: null,
+        page: null,
+      },
+      NAMES,
+    );
+    const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
+    expect([rule?.conditions, rule?.actions]).toEqual([
+      [{ op: 'HumansDied', people: 'g1' }],
+      [
+        { op: 'RemoveLandscape', point: 'p1' },
+        { op: 'SetLandscape', point: 'p1', landscape: 'door_open', level: 1, force: true },
+      ],
+    ]);
   });
 });

@@ -7,16 +7,26 @@ import { type PageChoice, type PlaceChoice, type RecipeEdit, writeRecipe } from 
  *  own; a wider passage takes an area. */
 export const MAX_PASSAGE_OBJECTS = 20;
 
-/** What a passage removes: the objects at points, each where an object stands, or every object of an area. */
+/** A replacement takes the graphic's first size, as 706 of the corpus's 737 replacements do, and is
+ *  laid also where something stands, as nearly all of them are. */
+const REPLACEMENT_SIZE = 1;
+const REPLACEMENT_FORCED = true;
+
+/** What a passage changes: the objects at points, each where an object stands, each removed or put in
+ *  place of by object `replacement` (a closed door by an open one); or every object of an area. */
 export type PassageObjects =
-  | { readonly kind: 'points'; readonly points: readonly PlaceChoice<'point'>[] }
+  | {
+      readonly kind: 'points';
+      readonly points: readonly PlaceChoice<'point'>[];
+      /** The `[GfxLandscape]` name put in place of each object; null to remove them. */
+      readonly replacement: string | null;
+    }
   | { readonly kind: 'area'; readonly area: PlaceChoice<'area'> };
 
 /** What „Otwórz przejście” asks. */
 export interface OpenPath {
   readonly objects: PassageObjects;
-  /** Once someone reached an area, an objective's rule fired, or after a time. */
-  readonly trigger: Extract<Trigger, { readonly kind: 'reached' | 'rule' | 'time' }>;
+  readonly trigger: Trigger;
   /** A sound played at a point once the way is open; null for none. */
   readonly sound: { readonly sound: number; readonly point: PlaceChoice<'point'> } | null;
   /** The page shown after; null for none. */
@@ -31,8 +41,9 @@ export interface PassageNames {
 }
 
 /**
- * „Otwórz przejście”: one rule, on at start, that removes the objects once the trigger holds, the
- * corpus's pairing of an area reached with `RemoveLandscape`, then plays the sound and shows the page.
+ * „Otwórz przejście”: one rule, on at start, that removes the objects or puts the replacement in their
+ * place once the trigger holds, the corpus's pairing of an area reached with `RemoveLandscape` and
+ * `SetLandscape`, then plays the sound and shows the page.
  */
 export function openPath(
   map: MapContent,
@@ -53,9 +64,19 @@ export function openPath(
       const area = writer.place(objects.area);
       if (area !== null) removed.push({ op: 'RemoveLandscapesInArea', area });
     } else {
+      const { replacement } = objects;
       for (const each of objects.points) {
         const point = writer.place(each);
-        if (point !== null) removed.push({ op: 'RemoveLandscape', point });
+        if (point === null) continue;
+        removed.push({ op: 'RemoveLandscape', point });
+        if (replacement !== null)
+          removed.push({
+            op: 'SetLandscape',
+            point,
+            landscape: replacement,
+            level: REPLACEMENT_SIZE,
+            force: REPLACEMENT_FORCED,
+          });
       }
     }
     const { sound } = values;

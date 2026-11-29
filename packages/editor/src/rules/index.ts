@@ -116,11 +116,13 @@ export { type AttitudeChange, type AttitudeNames, attitudeChange } from './recip
 export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
 export {
   type Ask,
+  type AskedTrigger,
+  type Objective,
   type ObjectiveNames,
-  type ObjectiveWithReward,
-  objectiveWithReward,
+  objective,
 } from './recipes/objective.js';
 export { type OpeningBriefing, type OpeningNames, openingBriefing } from './recipes/opening.js';
+export { NO_OUTCOME, nextObjective, type Outcome } from './recipes/outcome.js';
 export {
   MAX_PASSAGE_OBJECTS,
   type OpenPath,
@@ -128,7 +130,6 @@ export {
   type PassageNames,
   type PassageObjects,
 } from './recipes/passage.js';
-export { nextObjective, type ReachNames, type ReachPlace, reachPlace } from './recipes/reach.js';
 export {
   LANDING_REACH,
   type ReinforcementNames,
@@ -136,12 +137,16 @@ export {
   type Reinforcements,
   reinforcements,
 } from './recipes/reinforcements.js';
-export { type RevealArea, type RevealNames, revealArea } from './recipes/reveal.js';
-export type { Reward } from './recipes/rewards.js';
-export { type PriceGood, type Shop, type ShopNames, shop } from './recipes/shop.js';
-export type { Reacher, Trigger } from './recipes/trigger.js';
-export { type Unlock, type Unlockable, type UnlockNames, unlock } from './recipes/unlock.js';
-export { type VillageJoins, type VillageNames, villageJoins } from './recipes/village.js';
+export type { RevealedArea, Reward, Unlockable } from './recipes/rewards.js';
+export {
+  type PriceGood,
+  type TributeNames,
+  type TributeOffer,
+  type TributeReward,
+  tributeReward,
+} from './recipes/tribute.js';
+export { type Reacher, TRIGGER_KINDS, type Trigger } from './recipes/trigger.js';
+export { type Taken, type Takeover, type TakeoverNames, takeOver } from './recipes/village.js';
 export {
   type AttackWaves,
   attackWaves,
@@ -149,6 +154,7 @@ export {
   MIN_WAVE_SECONDS,
   type Troop,
   type WaveNames,
+  type WavePace,
 } from './recipes/waves.js';
 export {
   type GroupChoice,

@@ -81,8 +81,9 @@ export type GroupChoice =
  *  title and text in the map's language. */
 export type PageChoice = { readonly held: PageId } | { readonly title: string; readonly body: string };
 
-/** A rule a recipe writes: always every condition must hold; `goal` shows it in the mission objectives
- *  with that text, and `repeat` switches it on again after it fired, as „Powtarzaj” writes it. */
+/** A rule a recipe writes: always every condition must hold; `goal` gives it that text in the mission
+ *  objectives, which show it from the start where it is on then and once a rule shows it otherwise, and
+ *  `repeat` switches it on again after it fired, as „Powtarzaj” writes it. */
 export interface RecipeRule {
   readonly id: RuleId;
   readonly label: string;
@@ -107,6 +108,8 @@ export interface RecipeWriter {
   /** A new text reading `typed`; null for a blank one too, which a recipe's form never sends. */
   text(typed: string): TextId | null;
   tribute(label: string): TributeId | null;
+  /** A tribute of the map the recipe's rules name, while the map holds it. */
+  heldTribute(id: TributeId): TributeId | null;
   /** A rule of the map the recipe's rules name, while the map holds it and it `fits` what the recipe
    *  asks of it. */
   rule(id: RuleId, fits?: (rule: Rule) => boolean): RuleId | null;
@@ -114,8 +117,8 @@ export interface RecipeWriter {
   ruleIds(count: number): readonly RuleId[] | null;
 }
 
-/** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person, rule or page of the
- *  map it names that is gone (`gone`), a rule of the map that no longer fits its field (`unfit`), or no
+/** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person, rule, tribute or page of
+ *  the map it names that is gone (`gone`), a rule of the map that no longer fits its field (`unfit`), or no
  *  rule to write (`empty`). */
 export type RecipeRefusal = ThingRefusal | 'gone' | 'unfit' | 'empty';
 
@@ -237,6 +240,10 @@ export function writeRecipe(
       script = made.script;
       return made.id;
     },
+    heldTribute(id) {
+      if (refused !== null) return null;
+      return script.tributes.some((each) => each.id === id) ? id : refuse('gone');
+    },
     rule(id, fits) {
       if (refused !== null) return null;
       const rule = script.folders.flatMap((folder) => folder.rules).find((each) => each.id === id);
@@ -302,7 +309,7 @@ function folderFor(
   for (const rule of rules) {
     if (rule.repeat === true) next = setRepeat(next, rule.id, true).script;
     if (rule.goal !== undefined) {
-      next = setRule(next, rule.id, { setting: 'visible', value: true }).script;
+      if (rule.active) next = setRule(next, rule.id, { setting: 'visible', value: true }).script;
       next = setRule(next, rule.id, { setting: 'goalText', value: rule.goal }).script;
     }
   }

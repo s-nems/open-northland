@@ -2,6 +2,7 @@ import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format
 import type { MapContent } from '../../model/index.js';
 import type { Stance } from '../../players/relations.js';
 import { shortcutLines } from '../script/shortcuts.js';
+import { NO_OUTCOME, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
@@ -10,8 +11,7 @@ export interface AttitudeChange {
   readonly player: Seat;
   readonly other: Seat;
   readonly stance: Stance;
-  /** After a time, once another rule fired, or once a seat met another. */
-  readonly trigger: Extract<Trigger, { readonly kind: 'time' | 'rule' | 'met' }>;
+  readonly trigger: Trigger;
   /** The two seats can change the attitude no more afterwards. */
   readonly lock: boolean;
   /** The page shown after the change; null for none. */
@@ -38,10 +38,6 @@ export function attitudeChange(
   const { player, other } = values;
   if (player === other) throw new RangeError(`rules: an attitude names two seats, not ${player} twice`);
   return writeRecipe(map, subMap, names.folder, (writer) => {
-    const conditions = triggerLines(writer, values.trigger);
-    const page = values.page === null ? undefined : writer.page(values.page, names.page);
-    const [id] = writer.ruleIds(1) ?? [];
-    if (conditions === null || page === null || id === undefined) return [];
     const set = shortcutLines('bothWays', {
       op: 'SetDiplomacy',
       player,
@@ -51,7 +47,7 @@ export function attitudeChange(
     const locked: ResultLine[] = values.lock
       ? [{ op: 'SetDiplomacyNotChangeableFlag', player, otherPlayer: other, flag: true }]
       : [];
-    const shown: ResultLine[] = page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false }];
-    return [{ id, label: names.rule, active: true, conditions, actions: [...set, ...locked, ...shown] }];
+    const conditions = triggerLines(writer, values.trigger);
+    return oneRule(writer, names, conditions, [...set, ...locked], { ...NO_OUTCOME, page: values.page });
   });
 }

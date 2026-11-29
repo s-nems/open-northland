@@ -17,12 +17,9 @@ import { createOpeningForm } from './opening.js';
 import { createPassageForm } from './passage.js';
 import { recipePicture } from './pictures.js';
 import { createRecipePreview } from './preview.js';
-import { createReachForm } from './reach.js';
 import { createReinforcementsForm } from './reinforcements.js';
-import { createRevealForm } from './reveal.js';
-import { createShopForm } from './shop.js';
-import { createUnlockForm } from './unlock.js';
-import { RECIPES, type RecipeId, type RecipeView } from './view.js';
+import { createTributeForm } from './tribute.js';
+import { RECIPE_GROUPS, type RecipeGroup, type RecipeId, type RecipeView } from './view.js';
 import { createVillageForm } from './village.js';
 import { createWavesForm } from './waves.js';
 import './recipes.css';
@@ -33,17 +30,14 @@ const MIN_PLAYERS = 2;
 /** Each recipe's form. */
 const FORMS: Readonly<Record<RecipeId, (ctx: RecipeContext) => RecipeView>> = {
   opening: createOpeningForm,
-  defeat: createDefeatForm,
-  waves: createWavesForm,
   objective: createObjectiveForm,
-  shop: createShopForm,
-  reach: createReachForm,
-  reveal: createRevealForm,
+  defeat: createDefeatForm,
+  reinforcements: createReinforcementsForm,
+  waves: createWavesForm,
+  tribute: createTributeForm,
   attitude: createAttitudeForm,
   village: createVillageForm,
-  unlock: createUnlockForm,
   passage: createPassageForm,
-  reinforcements: createReinforcementsForm,
 };
 
 export interface RecipePanelDeps {
@@ -71,10 +65,11 @@ export interface RecipePanel {
 }
 
 /**
- * The list of recipes with their pictures and each recipe's form: a live preview
- * of the sentences it writes, and „Utwórz reguły”, which waits naming what is missing and writes the
- * rules as one undo step into a new folder. A recipe that names players asks for them first. What the
- * author set in a form stays for the editor session.
+ * The list of recipes under their headings, each with its picture, and each recipe's form: first the
+ * word that the form cannot be opened again once it wrote its rules, then its fields, a live preview of
+ * the sentences it writes, and „Utwórz reguły”, which waits naming what is missing and writes the rules
+ * as one undo step into a new folder. A recipe that names players asks for them first. What the author
+ * set in a form stays for the editor session.
  */
 export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   const { words, model, scope } = deps.context;
@@ -87,26 +82,32 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   const root = element('section', 'editor-recipes');
   // ---------- the list ----------
   const list = element('div', 'editor-recipes__list');
-  const pickRule = noteLine(own.pickRule, 'editor-recipes__pick');
   const title = element('h3', 'on-section');
   write(title, own.title);
   const lead = noteLine(own.lead);
-  const cards = element('div', 'editor-recipes__cards');
-  cards.setAttribute('role', 'list');
+  const cards = element('div', 'editor-recipes__groups');
   cards.setAttribute('aria-label', own.listLabel);
-  for (const id of RECIPES) {
-    const card = button('editor-recipes__card');
-    card.setAttribute('role', 'listitem');
-    card.dataset.recipe = id;
-    const name = element('b', '');
-    write(name, own.names[id]);
-    const note = element('span', '');
-    write(note, own.notes[id]);
-    card.append(recipePicture(id), name, note);
-    card.addEventListener('click', () => open(id, true));
-    cards.append(card);
+  for (const [group, ids] of Object.entries(RECIPE_GROUPS) as [RecipeGroup, readonly RecipeId[]][]) {
+    const heading = element('h4', 'editor-recipes__group');
+    write(heading, own.groups[group]);
+    const row = element('div', 'editor-recipes__cards');
+    row.setAttribute('role', 'list');
+    row.setAttribute('aria-label', own.groups[group]);
+    for (const id of ids) {
+      const card = button('editor-recipes__card');
+      card.setAttribute('role', 'listitem');
+      card.dataset.recipe = id;
+      const name = element('b', '');
+      write(name, own.names[id]);
+      const note = element('span', '');
+      write(note, own.notes[id]);
+      card.append(recipePicture(id), name, note);
+      card.addEventListener('click', () => open(id, true));
+      row.append(card);
+    }
+    cards.append(heading, row);
   }
-  list.append(pickRule, title, lead, cards);
+  list.append(title, lead, cards);
 
   // ---------- a form ----------
   const form = element('article', 'editor-recipe');
@@ -117,6 +118,8 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   back.addEventListener('click', () => open(null, true));
   head.append(name, back);
   const note = element('p', 'editor-note');
+  // Before the author fills anything: the form writes ordinary rules once, and never opens on them again.
+  const once = element('p', 'editor-recipe__once');
   const fields = element('div', 'editor-recipe__body');
   const players = element('div', 'editor-recipe__players');
   const playersTitle = element('b', '');
@@ -128,7 +131,6 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   const previewTitle = element('h4', 'on-section');
   write(previewTitle, own.preview);
   const rules = element('ul', 'editor-recipe__preview');
-  const folderNote = element('p', 'editor-note');
   const create = button('on-button on-button--primary editor-recipe__create');
   write(create, own.create);
   const missing = element('p', 'editor-recipe__missing');
@@ -138,8 +140,8 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   const foot = element('div', 'editor-recipe__foot');
   foot.append(create, missing);
   const written = element('div', 'editor-recipe__written');
-  written.append(previewTitle, rules, folderNote, foot, refused);
-  form.append(head, note, players, fields, written);
+  written.append(previewTitle, rules, foot, refused);
+  form.append(head, note, once, players, fields, written);
   create.addEventListener('click', () => {
     const view = recipe === null ? undefined : views.get(recipe);
     if (view === undefined || recipe === null) return;
@@ -185,6 +187,12 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     if (recipe !== null && view !== undefined) {
       write(name, own.names[recipe]);
       write(note, own.notes[recipe]);
+      write(
+        once,
+        formatMessage(own.once, {
+          folder: formatMessage(words.rules.vocabulary.values.quoted, { text: own.names[recipe] }),
+        }),
+      );
       fields.replaceChildren(view.element);
     }
     refresh();
@@ -195,10 +203,6 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   }
   /** The open form as the map and its draft stand: its fields, the preview and the button. */
   function refresh(): void {
-    setHidden(
-      pickRule,
-      scope.script.folders.every((folder) => folder.rules.length === 0),
-    );
     const view = recipe === null ? undefined : views.get(recipe);
     if (recipe === null || view === undefined) {
       deps.marked();
@@ -236,12 +240,6 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
       }),
     );
     setHidden(rules, shown.length === 0);
-    write(
-      folderNote,
-      formatMessage(own.folderNote, {
-        folder: formatMessage(words.rules.vocabulary.values.quoted, { text: own.names[recipe] }),
-      }),
-    );
     deps.marked();
   }
 

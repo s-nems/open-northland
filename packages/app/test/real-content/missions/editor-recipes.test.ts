@@ -11,17 +11,14 @@ import {
   commitEndingEdit,
   defeatOnDeath,
   LANDING_REACH,
-  objectiveWithReward,
+  objective,
   openPath,
-  reachPlace,
   reinforcements,
-  revealArea,
   setEnding,
-  shop,
-  unlock,
-  villageJoins,
+  takeOver,
+  tributeReward,
 } from '@open-northland/editor/rules';
-import { components, FOG_STATE, hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
+import { components, hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -41,7 +38,6 @@ import { mapSession } from '../../../src/game/match/session-url.js';
 import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
 import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
 import {
-  admin,
   createLog,
   eventsOfKind,
   fired,
@@ -256,6 +252,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             target: { place: { kind: 'point', hx: to.hx, hy: to.hy }, label: 'Cel fal' },
             group: { label: 'Fala', members: [] },
             first: WAVE_SECONDS,
+            pace: 'time',
             interval: WAVE_SECONDS,
             waves: 'endless',
           },
@@ -359,7 +356,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
   );
 
   it(
-    '„Sklep”: the tribute opens with its price at the start, and its payment brings the reward',
+    '„Trybut: zapłać i dostań”: the tribute opens with its price at the start, and its payment brings the reward',
     async () => {
       const soldier = await soldierJob();
       let slot = 0;
@@ -368,10 +365,11 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         bare(model);
         const buyer = unitOf(model, HUMAN);
         near = { hx: buyer.hx, hy: buyer.hy };
-        const edit = shop(
+        const edit = tributeReward(
           model,
           null,
           {
+            trigger: { kind: 'start' },
             buyer: HUMAN,
             seller: ATTACKER,
             text: 'Wojsko za drewno',
@@ -385,7 +383,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             },
             repeat: false,
           },
-          { folder: 'Sklep', opening: 'Sklep otwarty', paid: 'Sklep', tribute: 'Sklep' },
+          { folder: 'Trybut', opening: 'Trybut otwarty', paid: 'Trybut zapłacony', tribute: 'Trybut' },
         );
         commitDocumentEdit(model, history, edit.edit);
         slot = model.main.script.tributes.at(-1)?.slot ?? 0;
@@ -393,7 +391,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       const log = createLog();
       run(sim, log, SECOND);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
-      expect(fired(sim, 1), 'the shop waits for its payment').toBe(false);
+      expect(fired(sim, 1), 'the tribute waits for its payment').toBe(false);
       placeFinished(sim, log, HUMAN, 'stock_00', near.hx, near.hy, { ignoreGate: true });
       const before = personsOf(sim, HUMAN, soldier).length;
       payTribute(sim, log, HUMAN, slot);
@@ -406,18 +404,19 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
   );
 
   it(
-    '„Cel z nagrodą”: the objective shows, and once met the reward comes',
+    '„Cel do wykonania”: the objective shows, and once met the reward comes',
     async () => {
       const soldier = await soldierJob();
       const sim = await savedWorld((model, history) => {
         bare(model);
         const at = unitOf(model, HUMAN);
-        const edit = objectiveWithReward(
+        const edit = objective(
           model,
           null,
           {
             player: HUMAN,
             text: 'Miej pięciu mieszkańców',
+            active: true,
             ask: { kind: 'people', amount: PEOPLE_ASKED },
             reward: {
               kind: 'units',
@@ -426,9 +425,9 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
               amount: REWARD_MEN,
               point: { place: { kind: 'point', hx: at.hx, hy: at.hy }, label: 'Nagroda' },
             },
-            page: null,
+            after: { next: null, page: null },
           },
-          { folder: 'Cel z nagrodą', rule: 'Cel', page: 'Cel spełniony' },
+          { folder: 'Cel do wykonania', rule: 'Cel', page: 'Cel spełniony' },
         );
         commitDocumentEdit(model, history, edit.edit);
       });
@@ -444,7 +443,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
   );
 
   it(
-    '„Dotrzyj do miejsca”: once someone of the seat stands in the area, the next objective shows and the page opens',
+    '„Cel do wykonania” of a place reached: once someone of the seat stands in the area, the next objective shows and the page opens',
     async () => {
       let page = '';
       const sim = await savedWorld((model, history) => {
@@ -464,17 +463,22 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const { script } = model.main;
         const folders = script.folders.map((folder) => ({ ...folder, rules: [next] }));
         model.setDocument(null, 'script', { ...script, folders }, ['rules']);
-        const edit = reachPlace(
+        const edit = objective(
           model,
           null,
           {
-            who: { seat: HUMAN },
-            area: { place: { kind: 'area', ...FAR, range: AREA_RANGE }, label: 'Obóz' },
-            page: { title: 'Na miejscu', body: 'Dotarłeś do obozu.' },
-            reveal: null,
-            next: next.id,
+            player: HUMAN,
+            text: '',
+            active: true,
+            ask: {
+              kind: 'reached',
+              who: { seat: HUMAN },
+              area: { place: { kind: 'area', ...FAR, range: AREA_RANGE }, label: 'Obóz' },
+            },
+            reward: null,
+            after: { next: next.id, page: { title: 'Na miejscu', body: 'Dotarłeś do obozu.' } },
           },
-          { folder: 'Dotrzyj do miejsca', rule: (area) => `Dotarcie: ${area.label}`, page: 'Dotarcie' },
+          { folder: 'Cel do wykonania', rule: 'Dotarcie', page: 'Dotarcie' },
         );
         commitDocumentEdit(model, history, edit.edit);
         page = model.main.briefing.pages.at(-1)?.id ?? '';
@@ -494,76 +498,6 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       expect(sim.missionStatus()[0]).toMatchObject({ active: true, visible: true });
       runUntil(sim, log, 0, 1, TIMED_SECONDS + SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
-      expect(problems(log)).toEqual([]);
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    '„Odkryj obszar”: after its time the area is revealed to the seat and the camera moves to the point',
-    async () => {
-      const centre = FAR;
-      const sim = await savedWorld((model, history) => {
-        bare(model);
-        const edit = revealArea(
-          model,
-          null,
-          {
-            player: HUMAN,
-            area: { place: { kind: 'area', ...centre, range: AREA_RANGE }, label: 'Obóz' },
-            trigger: { kind: 'time', seconds: TIMED_SECONDS },
-            camera: { place: { kind: 'point', ...centre }, label: 'Widok' },
-          },
-          { folder: 'Odkryj obszar', rule: 'Odkrycie' },
-        );
-        commitDocumentEdit(model, history, edit.edit);
-      });
-      const log = createLog();
-      admin(sim, { kind: 'setFogMode', mode: components.FOG_MODE.CLASSIC });
-      const cell = () =>
-        sim.fog?.stateAt(HUMAN, centre.hx / HALF_CELLS_PER_CELL, centre.hy / HALF_CELLS_PER_CELL);
-      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
-      expect(fired(sim, 0), missionTable(sim)).toBe(false);
-      expect(cell()).toBe(FOG_STATE.UNEXPLORED);
-      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
-      expect(fired(sim, 0), missionTable(sim)).toBe(true);
-      expect(cell()).toBe(FOG_STATE.VISIBLE);
-      expect(eventsOfKind(log, 'missionCamera').map((event) => event.point)).toEqual([centre]);
-      expect(problems(log)).toEqual([]);
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    '„Gdy zadziała inna reguła”: a reveal waits until the rule it names has fired, not from the start',
-    async () => {
-      const sim = await savedWorld((model, history) => {
-        bare(model);
-        const first: Rule = {
-          id: 'r1',
-          label: 'Po pół minucie',
-          active: true,
-          visible: false,
-          require: 'all',
-          conditions: [{ op: 'TimeGone', seconds: TIMED_SECONDS }],
-          actions: [],
-        };
-        const { script } = model.main;
-        const folders = script.folders.map((folder) => ({ ...folder, rules: [first] }));
-        model.setDocument(null, 'script', { ...script, folders }, ['rules']);
-        const edit = revealArea(
-          model,
-          null,
-          { player: HUMAN, area: 'wholeMap', trigger: { kind: 'rule', rule: first.id }, camera: null },
-          { folder: 'Odkryj obszar', rule: 'Odkrycie' },
-        );
-        commitDocumentEdit(model, history, edit.edit);
-      });
-      const log = createLog();
-      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
-      expect([fired(sim, 0), fired(sim, 1)], missionTable(sim)).toEqual([false, false]);
-      runUntil(sim, log, 1, 1, EARLY_SECONDS + SLACK_SECONDS);
-      expect([fired(sim, 0), fired(sim, 1)], missionTable(sim)).toEqual([true, true]);
       expect(problems(log)).toEqual([]);
     },
     TIMEOUT_MS,
@@ -611,18 +545,18 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       const village = FAR;
       const sim = await savedWorld((model, history) => {
         bare(model);
-        const edit = villageJoins(
+        const edit = takeOver(
           model,
           null,
           {
-            village: ATTACKER,
+            taken: { kind: 'all', village: ATTACKER },
             player: HUMAN,
             trigger: {
               kind: 'reached',
               who: { seat: HUMAN },
               area: { place: { kind: 'area', ...village, range: AREA_RANGE }, label: 'Wioska' },
             },
-            page: null,
+            after: { next: null, page: null },
           },
           { folder: 'Wioska się przyłącza', rule: 'Wioska się przyłącza', page: 'Wioska' },
         );
@@ -650,7 +584,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
   );
 
   it(
-    '„Odblokuj”: after its time the seat may build a building it could not, ban lifted and discovered',
+    'An unlock as the reward of „Cel do wykonania”: the seat may build a building it could not, ban lifted and discovered',
     async () => {
       const { merge } = await loadContentUnderTest();
       let house = '';
@@ -671,17 +605,18 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         } as const;
         const start = { ...script.start, permissions: [...script.start.permissions, ban] };
         model.setDocument(null, 'script', { ...script, start }, ['rules', 'seats']);
-        const edit = unlock(
+        const edit = objective(
           model,
           null,
           {
             player: HUMAN,
-            tribe: seat?.tribe ?? '',
-            thing: { kind: 'house', houseType: house },
-            trigger: { kind: 'time', seconds: TIMED_SECONDS },
-            page: null,
+            text: '',
+            active: true,
+            ask: { kind: 'people', amount: PEOPLE_ASKED },
+            reward: { kind: 'unlock', tribe: seat?.tribe ?? '', thing: { kind: 'house', houseType: house } },
+            after: { next: null, page: null },
           },
-          { folder: 'Odblokuj', rule: 'Odblokowanie', page: 'Odblokowanie' },
+          { folder: 'Cel do wykonania', rule: 'Odblokowanie', page: 'Odblokowanie' },
         );
         commitDocumentEdit(model, history, edit.edit);
       });
@@ -691,9 +626,8 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const { allowed, enabled } = sim.unlockStatus('house', type, tribe, HUMAN);
         return { allowed, enabled };
       };
-      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
       expect(status().allowed).toBe(false);
-      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
+      runUntil(sim, log, 0, 1, SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
       expect(status()).toEqual({ allowed: true, enabled: true });
       expect(problems(log)).toEqual([]);
@@ -715,6 +649,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             objects: {
               kind: 'points',
               points: picked.map((at) => ({ place: { kind: 'point', ...at }, label: 'Przejście' })),
+              replacement: null,
             },
             trigger: { kind: 'time', seconds: TIMED_SECONDS },
             sound: null,

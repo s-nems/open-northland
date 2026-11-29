@@ -1,0 +1,105 @@
+import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
+import type { ResultLine, RuleId, Seat, SubMapId, TextId, TributeId } from '@open-northland/data/map-format';
+import type { MapContent } from '../../model/index.js';
+import { type Reward, rewardLines } from './rewards.js';
+import { type Trigger, triggerLines } from './trigger.js';
+import { type RecipeEdit, type RecipeRule, type RecipeWriter, writeRecipe } from './writer.js';
+
+/** A good the price asks for, and how many of it. */
+export interface PriceGood {
+  readonly good: string;
+  readonly amount: number;
+}
+
+/** A tribute offered for a reward: who pays and in whose row of the payer's diplomacy window it
+ *  stands, its description in the map's language, its price and the reward, and whether it opens again
+ *  after each payment. */
+export interface TributeOffer {
+  readonly buyer: Seat;
+  readonly seller: Seat;
+  readonly text: string;
+  readonly price: readonly PriceGood[];
+  readonly reward: Reward;
+  readonly repeat: boolean;
+}
+
+/** What „Trybut: zapłać i dostań” asks: the offer, and when the tribute appears. */
+export interface TributeReward extends TributeOffer {
+  readonly trigger: Trigger;
+}
+
+/** The names the recipe writes in the author's language: its folder's, the opening rule's, the paid
+ *  rule's and the new tribute's. */
+export interface TributeNames {
+  readonly folder: string;
+  readonly opening: string;
+  readonly paid: string;
+  readonly tribute: string;
+}
+
+/** Refuses a price the format cannot ask: none, more goods than a tribute holds, or a good twice. */
+export function checkPrice(price: readonly PriceGood[]): void {
+  if (price.length === 0 || price.length > MISSION_TRIBUTE_GOODS)
+    throw new RangeError(`rules: a tribute asks for 1 to ${MISSION_TRIBUTE_GOODS} goods`);
+  if (new Set(price.map((each) => each.good)).size < price.length)
+    throw new RangeError('rules: a tribute asks for each good once');
+}
+
+/**
+ * The lines that open the tribute of `offer` with its whole price in one go, so it is never paid empty,
+ * and switch on rule `paid`, which waits for the payment and gives the reward; an offer that opens again
+ * asks the same price anew after the reward and repeats. Null once the map ran out of room.
+ */
+export function tributeOffer(
+  writer: RecipeWriter,
+  offer: TributeOffer,
+  paid: RuleId,
+  names: { readonly paid: string; readonly tribute: string },
+): { readonly opened: readonly ResultLine[]; readonly rule: RecipeRule } | null {
+  checkPrice(offer.price);
+  const tribute = writer.tribute(names.tribute);
+  const text = writer.text(offer.text);
+  const reward = rewardLines(writer, offer.buyer, offer.reward);
+  if (tribute === null || text === null || reward === null) return null;
+  const opened = openingLines(tribute, text, offer);
+  return {
+    opened: [...opened, { op: 'ActivateMission', rule: paid }],
+    rule: {
+      id: paid,
+      label: names.paid,
+      active: false,
+      conditions: [{ op: 'PayTribute', tribute }],
+      actions: offer.repeat ? [...reward, ...opened] : reward,
+      ...(offer.repeat ? { repeat: true } : {}),
+    },
+  };
+}
+
+/** „Trybut: zapłać i dostań”: a rule on at start opens the tribute once the trigger holds, and a second
+ *  rule rewards its payment (`tributeOffer`). */
+export function tributeReward(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: TributeReward,
+  names: TributeNames,
+): RecipeEdit {
+  checkPrice(values.price);
+  return writeRecipe(map, subMap, names.folder, (writer) => {
+    const conditions = triggerLines(writer, values.trigger);
+    const [opening, paid] = writer.ruleIds(2) ?? [];
+    const offer = paid === undefined ? null : tributeOffer(writer, values, paid, names);
+    if (conditions === null || offer === null || opening === undefined) return [];
+    return [
+      { id: opening, label: names.opening, active: true, conditions, actions: offer.opened },
+      offer.rule,
+    ];
+  });
+}
+
+/** The lines that open the tribute and ask each good of its price. */
+function openingLines(tribute: TributeId, text: TextId, offer: TributeOffer): ResultLine[] {
+  return [
+    { op: 'CreateTribute', tribute, player: offer.buyer, otherPlayer: offer.seller, text },
+    ...offer.price.map(({ good, amount }): ResultLine => ({ op: 'AddTributeGoods', tribute, good, amount })),
+  ];
+}

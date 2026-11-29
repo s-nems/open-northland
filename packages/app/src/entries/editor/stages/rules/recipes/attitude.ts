@@ -4,6 +4,7 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
 import {
+  advancedFold,
   choiceField,
   computerSeat,
   humanSeat,
@@ -43,7 +44,7 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
     player: null,
     other: null,
     stance: 'friend',
-    trigger: blankTrigger('time'),
+    trigger: blankTrigger('met'),
     lock: false,
     page: 'none',
     title: said.pageLabel,
@@ -79,9 +80,9 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
   const trigger = triggerFields(ctx, {
     key: 'recipe.attitude.trigger',
     recipe: own.names.attitude,
-    kinds: ['time', 'rule', 'met'],
     draft: () => draft.trigger,
     seats: { player, other },
+    except: ['start'],
   });
   const lock = switchField(
     ctx,
@@ -110,16 +111,16 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
   // On a map whose match the game ends by itself, friends left alone win it.
   const friends = noteLine(said.lobbyFriends);
   const seats = element('div', 'editor-addon__grid');
-  seats.append(playerField.element, otherField.element, stance.element, lock.element);
+  seats.append(playerField.element, otherField.element, stance.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(
     seats,
     noteLine(said.bothWays),
-    noteLine(said.lockTip),
     sameSeat,
     friends,
     trigger.element,
     page.element,
+    advancedFold(ctx, lock.element, noteLine(said.lockTip)),
   );
   const apart = (): boolean => player() === null || player() !== other();
 

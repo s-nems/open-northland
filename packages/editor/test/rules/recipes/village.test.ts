@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { villageJoins } from '../../../src/rules/recipes/village.js';
+import { type Takeover, takeOver } from '../../../src/rules/recipes/village.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
 const NAMES = { folder: 'Wioska się przyłącza', rule: 'Wioska się przyłącza', page: 'Wioska' };
+const NOTHING_AFTER = { next: null, page: null };
 
-describe('„Wioska się przyłącza”', () => {
+describe('„Wioska się przyłącza” and „Postać dołącza”', () => {
   it('hands everything of the village to the player once they met, then shows the page', () => {
     const { model } = openWithScript(rulesScript());
-    const written = villageJoins(
+    const written = takeOver(
       model,
       null,
       {
-        village: 2,
+        taken: { kind: 'all', village: 2 },
         player: 0,
         trigger: { kind: 'met', player: 0, other: 2 },
-        page: { title: 'Sojusz', body: 'Wioska jest z nami.' },
+        after: { next: null, page: { title: 'Sojusz', body: 'Wioska jest z nami.' } },
       },
       NAMES,
     );
@@ -31,17 +32,31 @@ describe('„Wioska się przyłącza”', () => {
     });
   });
 
-  it('joins once someone of the player reached an area, and refuses a seat joining itself', () => {
+  it('hands over what stands in an area, a group of people or ships after a time, and refuses a seat joining itself', () => {
     const { model } = openWithScript(rulesScript());
-    const values = {
-      village: 1,
+    const values = (taken: Takeover['taken']): Takeover => ({
+      taken,
       player: 0,
-      trigger: { kind: 'reached', who: { seat: 0 }, area: { held: 'a1' } },
-      page: null,
-    } as const;
-    const [rule] =
-      swapped(model, villageJoins(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
-    expect(rule?.conditions).toEqual([{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }]);
-    expect(() => villageJoins(model, null, { ...values, village: 0 }, NAMES)).toThrow(RangeError);
+      trigger: { kind: 'time', seconds: 300 },
+      after: NOTHING_AFTER,
+    });
+    const lines = [
+      { kind: 'area', village: 1, area: { held: 'a1' } },
+      { kind: 'people', group: { held: 'g1' } },
+    ].map((taken) => {
+      const written = takeOver(model, null, values(taken as Takeover['taken']), NAMES);
+      const rule = swapped(model, written).script.folders.at(-1)?.rules[0];
+      expect(rule?.conditions).toEqual([{ op: 'TimeGone', seconds: 300 }]);
+      return rule?.actions[0];
+    });
+    expect(lines).toEqual([
+      { op: 'ChangePlayerIdInArea', player: 1, otherPlayer: 0, area: 'a1' },
+      { op: 'ChangeHumanPlayerId', people: 'g1', player: 0 },
+    ]);
+    // A group of vehicles the map lacks is gone.
+    expect(takeOver(model, null, values({ kind: 'vehicles', group: { held: 'g1' } }), NAMES).refused).toBe(
+      'gone',
+    );
+    expect(() => takeOver(model, null, values({ kind: 'all', village: 0 }), NAMES)).toThrow(RangeError);
   });
 });

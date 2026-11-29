@@ -36,6 +36,8 @@ import type { RecipeView } from './view.js';
 const OBJECT_REACH = 2;
 const POINTS = 'points';
 const AREA = 'area';
+const REMOVE = 'remove';
+const REPLACE = 'replace';
 
 /** A node an object stands on, as the author picked it. */
 interface Picked {
@@ -46,6 +48,8 @@ interface Picked {
 interface Draft {
   kind: PassageObjects['kind'];
   objects: Picked[];
+  replace: boolean;
+  replacement: string | null;
   area: PlaceChoice<'area'> | null;
   trigger: TriggerDraft;
   sound: boolean;
@@ -64,6 +68,8 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
   const blank = (): Draft => ({
     kind: POINTS,
     objects: [],
+    replace: false,
+    replacement: null,
     area: null,
     trigger: blankTrigger('reached'),
     sound: false,
@@ -118,6 +124,37 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       draft.kind = id === AREA ? AREA : POINTS;
     },
   );
+  const change = choiceField(
+    ctx,
+    'recipe.passage.change',
+    said.change,
+    () => [
+      { id: REMOVE, label: said.changes.remove },
+      { id: REPLACE, label: said.changes.replace },
+    ],
+    () => (draft.replace ? REPLACE : REMOVE),
+    (id) => {
+      draft.replace = id === REPLACE;
+    },
+  );
+  const replacement = choiceField(
+    ctx,
+    'recipe.passage.replacement',
+    said.replacement,
+    () => [
+      { id: '', label: own.field.choose, disabled: true },
+      ...ctx.choices.landscapes.map((choice) => ({
+        id: choice.slug,
+        label: ctx.reading.names.content('landscape', choice.slug),
+      })),
+    ],
+    () => draft.replacement ?? '',
+    (slug) => {
+      draft.replacement = slug;
+    },
+  );
+  const replacing = element('div', 'editor-addon__grid');
+  replacing.append(change.element, replacement.element);
   const list = element('ul', 'editor-recipe__objects');
   const none = noteLine(said.none);
   const most = noteLine(formatMessage(said.most, { max: MAX_PASSAGE_OBJECTS }));
@@ -177,9 +214,9 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
   const trigger = triggerFields(ctx, {
     key: 'recipe.passage.trigger',
     recipe: own.names.passage,
-    kinds: ['reached', 'rule', 'time'],
     draft: () => draft.trigger,
     seats: { player: () => humanSeat(ctx.scope), other: () => null },
+    except: ['start'],
   });
   const sound = switchField(
     ctx,
@@ -227,7 +264,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     },
   });
   const objects = element('div', 'editor-recipe__fields');
-  objects.append(list, none, pick, most);
+  objects.append(list, none, pick, most, replacing, noteLine(said.replaceNote));
   const sounds = element('div', 'editor-addon__grid');
   sounds.append(sound.element, soundId.element, soundPoint.element);
   const root = element('div', 'editor-recipe__fields');
@@ -275,6 +312,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
             place: { kind: 'point', hx, hy },
             label: objectName(hx, hy) ?? said.pointProposed,
           })),
+          replacement: draft.replace ? draft.replacement : null,
         };
   }
   const soundOf = () => {
@@ -293,6 +331,9 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       setHidden(edge, points);
       if (points) showObjects();
       else area.show();
+      change.show();
+      setHidden(replacement.element, !draft.replace);
+      if (draft.replace) replacement.show();
       trigger.show();
       sound.show();
       for (const control of [soundId, soundPoint]) {
@@ -305,6 +346,8 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     missing() {
       const parts: string[] = [];
       if (removed() === null) parts.push(draft.kind === AREA ? said.parts.area : said.parts.objects);
+      if (draft.kind === POINTS && draft.replace && draft.replacement === null)
+        parts.push(said.parts.replacement);
       parts.push(...trigger.missing());
       if (draft.sound && draft.soundId === null) parts.push(said.parts.sound);
       if (draft.sound && liveChoice(ctx, draft.soundPoint) === null) parts.push(said.parts.soundPoint);

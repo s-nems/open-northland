@@ -1,6 +1,17 @@
-import type { GroundTable, PageId, Place, Rule, RuleId, Seat } from '@open-northland/data/map-format';
+import type {
+  GroundTable,
+  Group,
+  GroupId,
+  PageId,
+  Place,
+  Rule,
+  RuleId,
+  Seat,
+  TributeId,
+} from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  type GroupKind,
   heldPlace,
   madePlace,
   type PageChoice,
@@ -212,6 +223,76 @@ export function liveRule(ctx: RecipeContext, rule: RuleId | null, refusal: RuleR
   if (rule === null) return null;
   const held = ctx.scope.script.folders.flatMap((folder) => folder.rules).find((each) => each.id === rule);
   return held !== undefined && refusal(held) === null ? rule : null;
+}
+
+/** Group `id` while the map holds it as a group of `kind`; a group that left reads as not chosen. */
+export function liveGroup(ctx: RecipeContext, id: GroupId | null, kind: GroupKind): GroupId | null {
+  if (id === null) return null;
+  return ctx.reading.names.group(id)?.kind === kind ? id : null;
+}
+
+/** Tribute `id` while the map holds it. */
+export function liveTribute(ctx: RecipeContext, id: TributeId | null): TributeId | null {
+  return id !== null && ctx.scope.script.tributes.some((each) => each.id === id) ? id : null;
+}
+
+/** A group of the map of `kind`, by its name or number. */
+export function groupField(
+  ctx: RecipeContext,
+  options: {
+    readonly key: string;
+    readonly label: string;
+    readonly kind: GroupKind;
+    readonly read: () => GroupId | null;
+    readonly put: (id: GroupId) => void;
+  },
+): FormControl {
+  const name = (group: Group) =>
+    group.label ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
+  return choiceField(
+    ctx,
+    options.key,
+    options.label,
+    () => [
+      { id: '', label: ctx.words.rules.recipes.field.choose, disabled: true },
+      ...ctx.scope.script.groups
+        .filter((group) => group.kind === options.kind)
+        .map((group) => ({ id: group.id, label: name(group) })),
+    ],
+    () => liveGroup(ctx, options.read(), options.kind) ?? '',
+    (id) => {
+      const group = ctx.scope.script.groups.find((each) => each.id === id);
+      if (group !== undefined) options.put(group.id);
+    },
+  );
+}
+
+/** A tribute of the map, by its name or number. */
+export function tributeField(
+  ctx: RecipeContext,
+  key: string,
+  label: string,
+  read: () => TributeId | null,
+  put: (id: TributeId) => void,
+): FormControl {
+  const { values } = ctx.words.rules.vocabulary;
+  return choiceField(
+    ctx,
+    key,
+    label,
+    () => [
+      { id: '', label: ctx.words.rules.recipes.field.choose, disabled: true },
+      ...ctx.scope.script.tributes.map((tribute) => ({
+        id: tribute.id,
+        label: tribute.label ?? formatMessage(values.numbered, { number: tribute.slot }),
+      })),
+    ],
+    () => liveTribute(ctx, read()) ?? '',
+    (id) => {
+      const tribute = ctx.scope.script.tributes.find((each) => each.id === id);
+      if (tribute !== undefined) put(tribute.id);
+    },
+  );
 }
 
 /**
@@ -573,8 +654,6 @@ export function amountRows(
     /** A new row's amount. */
     readonly fresh: number;
     readonly most: number;
-    /** A control drawn under the row of `slug`, as a troop's arming. */
-    readonly beneath?: (slug: string) => FormControl;
   },
 ): FormControl {
   const form = ctx.words.rules.addons.form;
@@ -603,7 +682,6 @@ export function amountRows(
   const nameOf = (slug: string) => options.choices().find((choice) => choice.slug === slug)?.name ?? slug;
   let drawn = '';
   let amounts: Control<Draftless>[] = [];
-  let beneath: FormControl[] = [];
   return {
     element: root,
     show() {
@@ -621,14 +699,12 @@ export function amountRows(
         .join(',');
       if (shape === drawn) {
         for (const amount of amounts) amount.show(null, true);
-        for (const control of beneath) control.show();
         return;
       }
       drawn = shape;
       amounts = [];
-      beneath = [];
       list.replaceChildren(
-        ...rows().flatMap((held, at) => {
+        ...rows().map((held, at) => {
           const row = element('div', 'editor-recipe__amount');
           const name = element('span', 'editor-recipe__amount-name');
           write(name, nameOf(held.slug));
@@ -658,13 +734,18 @@ export function amountRows(
             add.button.focus();
           });
           row.append(name, amount.element, remove);
-          const under = options.beneath?.(held.slug);
-          if (under === undefined) return [row];
-          under.show();
-          beneath.push(under);
-          return [row, under.element];
+          return row;
         }),
       );
     },
   };
+}
+
+/** „Dla wprawnych”: a fold, closed to start with, of the questions few maps need. */
+export function advancedFold(ctx: RecipeContext, ...parts: readonly HTMLElement[]): HTMLElement {
+  const fold = element('details', 'editor-recipe__advanced');
+  const summary = element('summary', '');
+  write(summary, ctx.words.rules.recipes.field.advanced);
+  fold.append(summary, ...parts);
+  return fold;
 }

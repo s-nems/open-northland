@@ -16,6 +16,7 @@ import type { ShipChoice } from '../addons/choices.js';
 import { noteLine } from '../listing.js';
 import {
   type AmountRow,
+  advancedFold,
   amountRows,
   choiceField,
   contentEntries,
@@ -202,9 +203,9 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
   const trigger = triggerFields(ctx, {
     key: 'recipe.reinforcements.trigger',
     recipe: own.names.reinforcements,
-    kinds: ['time', 'rule', 'reached'],
     draft: () => draft.trigger,
     seats: { player, other: () => null },
+    except: ['start'],
   });
   const camera = switchField(
     ctx,
@@ -232,21 +233,20 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
     },
   });
   const who = element('div', 'editor-addon__grid');
-  who.append(seat.element, tribeField.element, way.element, arrival.element);
+  who.append(seat.element, tribeField.element, arrival.element);
   const sea = element('div', 'editor-addon__grid');
   sea.append(shipField.element, at.element, board.element);
   const root = element('div', 'editor-recipe__fields');
   root.append(
     who,
-    sea,
-    shipNote,
-    seats,
     troops.element,
     tooMany,
     trigger.element,
     camera.element,
     room,
     page.element,
+    // By ship, which 2 maps of the corpus write, waits in the fold.
+    advancedFold(ctx, way.element, sea, shipNote, seats),
   );
   const fits = (): boolean => men() <= most() && !stranded();
   /** Node of the draft's place `choice` while the map holds it. */
