@@ -12,6 +12,7 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { MOVE_ARROWS } from '../../../shell/glyphs.js';
 import { rovingGrid } from '../../../shell/grid.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import { GAP } from '../reading.js';
@@ -108,8 +109,6 @@ export const lineKey = (list: LineList, index: number, control: string): string 
   `${list}:${index}:${control}`;
 
 const NOTES = { raw: { conditions: 'rawCondition', actions: 'rawAction' }, notRun: 'notRun' } as const;
-/** „↑” „↓”: moving a line or a rule one place earlier or later. */
-export const ARROWS = { up: '↑', down: '↓' } as const;
 
 /**
  * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a
@@ -227,7 +226,7 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     const move = (name: 'up' | 'down', by: 1 | -1, edge: boolean): HTMLButtonElement => {
       const label = name === 'up' ? words.actionUp : words.actionDown;
       const arrow = control('editor-rule__tool', name);
-      write(arrow, ARROWS[name]);
+      write(arrow, MOVE_ARROWS[name]);
       arrow.setAttribute('aria-label', label);
       setTip(arrow, label);
       setDisabled(arrow, edge);

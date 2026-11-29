@@ -13,8 +13,8 @@ import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { MOVE_ARROWS } from '../../../shell/glyphs.js';
 import { showStored, writeStored } from '../../../shell/stored-text.js';
-import { ARROWS } from './line-view.js';
 
 /** The focus key of the name field. */
 export const NAME_KEY = 'name';
@@ -110,7 +110,7 @@ export function createRuleHead(
     return node;
   };
   const move = (key: 'up' | 'down', by: 1 | -1): HTMLButtonElement => {
-    const arrow = control(key, ARROWS[key]);
+    const arrow = control(key, MOVE_ARROWS[key]);
     arrow.setAttribute('aria-label', opened[key]);
     arrow.addEventListener(
       'click',
