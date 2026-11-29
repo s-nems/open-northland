@@ -10,6 +10,7 @@ import {
   type SetChecks,
   setSize,
 } from '@open-northland/editor/objects';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { focusFirstKey } from '../../../shell/control-key.js';
 import type { CatalogueEntry, LandscapeEntry, ShoalEntry } from '../catalogue.js';
@@ -46,6 +47,8 @@ export interface SelectBlockDeps {
   readonly openGroup: (id: GroupId) => void;
   readonly openRule: (id: RuleId) => void;
   readonly toast: (text: string) => void;
+  /** Whether a building of `house` at `level` is a headquarters, which a removal asks about. */
+  readonly isHeadquarters: HeadquartersTest;
   /** Whether the stage is open with „Zaznacz” chosen and nothing else holds the keys. */
   readonly selects: () => boolean;
   /** Whether the stage is open, whose panel then takes the keyboard a change of the selection took. */
@@ -172,6 +175,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
       }),
     unitName: unitNameOf,
     toast: deps.toast,
+    isHeadquarters: deps.isHeadquarters,
     keyboardBack: () => deps.panel.focus({ preventScroll: true }),
     changed: () => show(),
   });

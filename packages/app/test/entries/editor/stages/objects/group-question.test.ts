@@ -66,6 +66,10 @@ function scopeWithHerd(ruled = false) {
   return model.main;
 }
 
+/** The fixture's headquarters: house `hq` at any level. */
+const HEADQUARTERS_HOUSE = 'hq';
+const isHeadquarters = (house: string) => house === HEADQUARTERS_HOUSE;
+
 const erased: ErasedObjects = { nodes: new Set([2]), shoals: new Set(), units: new Set(['u3', 'u4']) };
 
 describe('the question before erasing animals of a group', () => {
@@ -78,6 +82,7 @@ describe('the question before erasing animals of a group', () => {
       scope: scopeWithHerd(),
       objects: erased,
       action: 'remove',
+      isHeadquarters,
       count: 3,
       scale: 1,
       confirmed: (what, count) => calls.push({ animals: [...what.units], count }),
@@ -105,6 +110,7 @@ describe('the question before erasing animals of a group', () => {
       scope: scopeWithHerd(true),
       objects: erased,
       action: 'remove',
+      isHeadquarters,
       count: 3,
       scale: 1,
       confirmed: () => {},
@@ -125,6 +131,7 @@ describe('the question before erasing animals of a group', () => {
       scope: openMapModel(openedFixture().map).main,
       objects: { ...erased, units: new Set() },
       action: 'remove',
+      isHeadquarters,
       count: 1,
       scale: 1,
       confirmed: (_what, count) => calls.push(count),
@@ -159,6 +166,7 @@ describe('the question before erasing animals of a group', () => {
       scope: model.main,
       objects: { nodes: new Set(), shoals: new Set(), units: new Set(['u9']) },
       action: 'remove',
+      isHeadquarters,
       count: 1,
       scale: 1,
       confirmed: (what) => calls.push([...what.units]),
@@ -185,6 +193,7 @@ describe('the question before erasing animals of a group', () => {
       objects: erased,
       count: 3,
       action: 'move',
+      isHeadquarters,
       scale: 1,
       confirmed: (what) => calls.push([...what.units]),
       closed: () => {},
@@ -199,5 +208,90 @@ describe('the question before erasing animals of a group', () => {
       .find((button) => button.textContent === 'Przenieś wszystkie')
       ?.click();
     expect(calls).toEqual([[...erased.units]]);
+  });
+});
+
+describe('the question before removing a headquarters', () => {
+  /** The fixture with a headquarters of player 0 holding 8 goods, and a home of player 0. */
+  function scopeWithStart() {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    const building = (id: `u${number}`, house: string) =>
+      ({ id, kind: 'building', hx: 6, hy: 6, seat: 0, house, level: 0 }) as const;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        units: [
+          ...script.units,
+          {
+            ...building('u8', HEADQUARTERS_HOUSE),
+            stock: [
+              { good: 'wood', count: 5 },
+              { good: 'stone', count: 3 },
+            ],
+          },
+          building('u9', 'home'),
+        ],
+      },
+      ['units'],
+    );
+    return model.main;
+  }
+  const removing = (units: readonly `u${number}`[]) => ({
+    nodes: new Set<number>(),
+    shoals: new Set<number>(),
+    units: new Set(units),
+  });
+
+  it('names the player left without a start and its goods, and cancel removes nothing', async () => {
+    const words = await loadEditorMessages('pol');
+    const calls: string[][] = [];
+    let closed = 0;
+    askAboutGroups({
+      words,
+      scope: scopeWithStart(),
+      objects: removing(['u8', 'u9']),
+      action: 'remove',
+      isHeadquarters,
+      count: 2,
+      scale: 1,
+      confirmed: (what) => calls.push([...what.units]),
+      closed: () => {
+        closed++;
+      },
+    });
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.textContent).toContain('Usunąć kwaterę główną?');
+    expect([...(dialog?.querySelectorAll('li') ?? [])].map((line) => line.textContent)).toEqual([
+      'gracz 0 (niebieski) zostaje bez kwatery głównej, więc bez startu: w potyczce zaczyna bez żadnego budynku; znika z nią 8 towarów z magazynu',
+    ]);
+    [...(dialog?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent === 'Anuluj')
+      ?.click();
+    expect([calls, closed]).toEqual([[], 1]);
+  });
+
+  it('removes another building at once, and never asks about a moved headquarters', async () => {
+    const words = await loadEditorMessages('pol');
+    const calls: string[][] = [];
+    for (const [units, action] of [
+      [['u9'], 'remove'],
+      [['u8'], 'move'],
+    ] as const) {
+      askAboutGroups({
+        words,
+        scope: scopeWithStart(),
+        objects: removing(units),
+        action,
+        isHeadquarters,
+        count: 1,
+        scale: 1,
+        confirmed: (what) => calls.push([...what.units]),
+        closed: () => {},
+      });
+    }
+    expect([calls, document.querySelector('dialog')]).toEqual([[['u9'], ['u8']], null]);
   });
 });

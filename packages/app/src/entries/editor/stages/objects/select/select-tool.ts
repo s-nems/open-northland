@@ -26,6 +26,7 @@ import {
   setSize,
   shiftBetween,
 } from '@open-northland/editor/objects';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
@@ -73,6 +74,8 @@ export interface SelectToolDeps {
   /** The name of the one unit of a removal, for its step. */
   readonly unitName: (id: string) => string | null;
   readonly toast: (text: string) => void;
+  /** Whether a building of `house` at `level` is a headquarters, which a removal asks about. */
+  readonly isHeadquarters: HeadquartersTest;
   /** A question closed: the keyboard goes back to the panel. */
   readonly keyboardBack: () => void;
   /** The selection, the clipboard or the paste changed: the panel follows. */
@@ -412,6 +415,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       objects: set,
       count: setSize(set),
       action: 'move',
+      isHeadquarters: deps.isHeadquarters,
       scale: map.scale(),
       confirmed(chosen) {
         const fresh =
@@ -582,6 +586,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
         objects: selection,
         count,
         action: 'remove',
+        isHeadquarters: deps.isHeadquarters,
         scale: map.scale(),
         confirmed(chosen, taken) {
           const [unit] = taken === 1 ? chosen.units : [];

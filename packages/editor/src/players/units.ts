@@ -3,6 +3,7 @@ import {
   type GroupId,
   type RuleId,
   type ScriptDocument,
+  type Seat,
   storedIn,
   type UnitId,
 } from '@open-northland/data/map-format';
@@ -14,6 +15,7 @@ import {
   type StartGround,
   type StartNode,
 } from './placing.js';
+import type { HeadquartersTest } from './starts.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { kind: 'person' }>;
@@ -181,6 +183,37 @@ export function removalEffects(
     if (unit.crews !== undefined && ids.has(unit.crews.vehicle)) links += 1;
   }
   return { emptied, links };
+}
+
+/** A seat a removal leaves without a headquarters, so without a start. */
+export interface LostStart {
+  readonly seat: Seat;
+  /** How many goods the stores of its removed headquarters hold. */
+  readonly goods: number;
+}
+
+/** The seats, in seat order, whose every headquarters is among `ids`, each with the goods those hold. */
+export function startsLost(
+  script: ScriptDocument,
+  ids: ReadonlySet<string>,
+  isHeadquarters: HeadquartersTest,
+): readonly LostStart[] {
+  const removed = new Map<Seat, number>();
+  const kept = new Set<Seat>();
+  for (const unit of script.units) {
+    if (unit.kind !== 'building' || unit.seat === 'wild' || !isHeadquarters(unit.house, unit.level)) {
+      continue;
+    }
+    if (!ids.has(unit.id)) kept.add(unit.seat);
+    else {
+      const goods = (unit.stock ?? []).reduce((sum, row) => sum + row.count, 0);
+      removed.set(unit.seat, (removed.get(unit.seat) ?? 0) + goods);
+    }
+  }
+  return [...removed]
+    .filter(([seat]) => !kept.has(seat))
+    .sort(([a], [b]) => a - b)
+    .map(([seat, goods]) => ({ seat, goods }));
 }
 
 /**

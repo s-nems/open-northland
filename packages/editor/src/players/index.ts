@@ -183,9 +183,11 @@ export {
 export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
 export {
   groupOf,
+  type LostStart,
   removalEffects,
   type StartChange,
   type StartRefusal,
+  startsLost,
   tradedGroupsLeft,
   untaggedCounters,
   withoutUnits,

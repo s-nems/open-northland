@@ -8,6 +8,7 @@ import {
   eraserMarks,
   type LandscapeKind,
 } from '@open-northland/editor/objects';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../brush/brush-input.js';
@@ -40,6 +41,8 @@ export interface EraseToolDeps {
    *  and the brush placing sows with; null while it erases nothing. */
   readonly opposite: () => EraserOptions | null;
   readonly toast: (text: string) => void;
+  /** Whether a building of `house` at `level` is a headquarters, which a removal asks about. */
+  readonly isHeadquarters: HeadquartersTest;
   /** The question about groups closed: the keyboard goes back to the panel, never the page. */
   readonly keyboardBack: () => void;
 }
@@ -96,6 +99,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
       scope: scope,
       objects: marked.marked,
       action: 'remove',
+      isHeadquarters: deps.isHeadquarters,
       scale: map.scale(),
       confirmed(erased, count) {
         eraseObjects(model, deps.history, scope.subMap, erased, step(count));

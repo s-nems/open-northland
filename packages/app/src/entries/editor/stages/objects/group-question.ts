@@ -1,12 +1,19 @@
 import type { UnitId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { erasedGroups } from '@open-northland/editor/objects';
-import { removalEffects, tradedGroupsLeft } from '@open-northland/editor/players';
+import {
+  type HeadquartersTest,
+  removalEffects,
+  startsLost,
+  tradedGroupsLeft,
+} from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
+import { seatText } from '../../shell/seat-ink.js';
+import { seatNaming } from './owned/placing.js';
 
 /** The question's width in design px. An editor design value. */
 const DIALOG_WIDTH = 460;
@@ -24,6 +31,8 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   readonly count: number;
   /** Whether they are taken off the map or moved. */
   readonly action: 'remove' | 'move';
+  /** Whether a building of `house` at `level` is a headquarters, a seat's start. */
+  readonly isHeadquarters: HeadquartersTest;
   /** The interface scale of the editor's plane. */
   readonly scale: number;
   /** Take off or move `chosen`, `count` objects, as one step. */
@@ -40,7 +49,8 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
  * names a group, and „Anuluj”, „Tylko te spoza grup” and „Usuń wszystkie” or „Przenieś wszystkie”; for a
  * removal also the links other units hold to the removed ones (a home, a workplace, a family, a crew) and
  * the trade offers of a group of buildings left without a building, each with its count. A moved member
- * takes its group entry along. Without such a loss it goes ahead at once.
+ * takes its group entry along. A removal that leaves a player without a headquarters, so without a
+ * start, also says so per player with the goods of its store. Without such a loss it goes ahead at once.
  */
 export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDeps<Objects>): void {
   const { scope, objects } = deps;
@@ -53,7 +63,9 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
       sum + (group.kind === 'buildings' && traded.has(group.id) ? (group.trades?.length ?? 0) : 0),
     0,
   );
-  if (groups.size === 0 && links === 0 && offers === 0) {
+  const starts = removing ? startsLost(scope.script, objects.units, deps.isHeadquarters) : [];
+  const others = groups.size > 0 || links > 0 || offers > 0;
+  if (!others && starts.length === 0) {
     deps.confirmed(objects, deps.count);
     deps.closed();
     return;
@@ -97,8 +109,22 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
   };
   lost(links, words.links);
   lost(offers, words.offers);
+  for (const { seat, goods } of starts) {
+    const told = formatMessage(words.startLost, {
+      player: seatText(deps.words.shell, seat, seatNaming(scope, seat)),
+    });
+    const line = element('li', '');
+    write(
+      line,
+      goods === 0
+        ? told
+        : formatMessage(pluralForm(goods, words.stockGoes, tag), { line: told, count: goods }),
+    );
+    lines.append(line);
+  }
   const note = element('p', 'editor-note');
-  write(note, removing ? words.note : words.moveNote);
+  write(note, !removing ? words.moveNote : others ? words.note : words.startNote);
+  const startTitle = pluralForm(starts.length, words.startTitle, tag);
   const grouped = new Set(
     scope.script.units.flatMap((unit) =>
       unit.kind !== 'signpost' && unit.group !== undefined && groups.has(unit.group) ? [unit.id] : [],
@@ -109,7 +135,15 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
     units: new Set([...objects.units].filter((id) => !grouped.has(id))),
   };
   const dialog = openEditorDialog({
-    title: groups.size === 0 ? words.linksTitle : removing ? words.title : words.moveTitle,
+    title: !removing
+      ? words.moveTitle
+      : starts.length > 0
+        ? others
+          ? words.mixedTitle
+          : startTitle
+        : groups.size === 0
+          ? words.linksTitle
+          : words.title,
     ...(named ? { subtitle: words.subtitle } : {}),
     width: DIALOG_WIDTH,
     closeLabel: messages().hud.shell.close,

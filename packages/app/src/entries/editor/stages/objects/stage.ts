@@ -425,6 +425,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     kinds,
     map: deps.map,
     options: () => eraser,
+    isHeadquarters: deps.choices.isHeadquarters,
     erases: () => open && tool === 'erase' && !deps.busy(),
     // „Postaw” erases its own category under the right button: one node placing singly, the brush's
     // width with the brush. A pick armed over the brush takes the button; placing singly arms the map
@@ -687,6 +688,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     kinds,
     owned: ownedUnits,
     owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
+    isHeadquarters: deps.choices.isHeadquarters,
     openGroup: deps.openGroup,
     openRule: deps.openRule,
     toast: deps.toast,

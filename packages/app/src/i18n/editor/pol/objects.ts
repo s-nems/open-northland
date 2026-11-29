@@ -315,6 +315,21 @@ export const objects = {
     moveOutside: 'Tylko te spoza grup',
     moveNote:
       'Przeniesione obiekty zostają w swoich grupach, więc reguły, które patrzą, gdzie stoją, mogą zadziałać inaczej. Cofnij (Ctrl + Z) przywraca wszystko.',
+    startLost:
+      '{player} zostaje bez kwatery głównej, więc bez startu: w potyczce zaczyna bez żadnego budynku',
+    stockGoes: {
+      one: '{line}; znika z nią {count} towar z magazynu',
+      few: '{line}; znikają z nią {count} towary z magazynu',
+      many: '{line}; znika z nią {count} towarów z magazynu',
+    },
+    startTitle: {
+      one: 'Usunąć kwaterę główną?',
+      few: 'Usunąć kwatery główne?',
+      many: 'Usunąć kwatery główne?',
+    },
+    mixedTitle: 'Usunąć obiekty razem z kwaterą główną?',
+    startNote:
+      'Ludzie gracza zostają na mapie. Nowa kwatera główna znów da mu start, który przestawisz i któremu zmienisz zestaw. Cofnij (Ctrl + Z) przywraca wszystko.',
   },
   names: {
     numbered: '{name} {number}',

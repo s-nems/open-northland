@@ -1,6 +1,12 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { removalEffects, replaceUnits, untaggedCounters, withoutUnits } from '../../src/players/units.js';
+import {
+  removalEffects,
+  replaceUnits,
+  startsLost,
+  untaggedCounters,
+  withoutUnits,
+} from '../../src/players/units.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
 
@@ -86,6 +92,30 @@ describe('units of a seat', () => {
     ];
     const script = scriptOf(units, { groups });
     expect(removalEffects(script, new Set(['u1', 'u2']))).toEqual({ emptied: [groups[0]], links: 2 });
+  });
+
+  it('a removal loses the start of a seat whose every headquarters goes, with the goods they hold', () => {
+    const hq = (id: `u${number}`, seat: number, count: number): Unit => ({
+      id,
+      kind: 'building',
+      hx: 5,
+      hy: 5,
+      seat,
+      house: 'hq',
+      level: 0,
+      stock: [{ good: 'wood', count }],
+    });
+    const script = playersScript({
+      seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
+      units: [hq('u1', 1, 4), hq('u2', 0, 2), hq('u3', 0, 3)],
+    });
+    const isHeadquarters = (house: string) => house === 'hq';
+    // Seat 0 keeps its other headquarters; seat 1 loses its only one.
+    expect(startsLost(script, new Set(['u1', 'u2']), isHeadquarters)).toEqual([{ seat: 1, goods: 4 }]);
+    expect(startsLost(script, new Set(['u1', 'u2', 'u3']), isHeadquarters)).toEqual([
+      { seat: 0, goods: 5 },
+      { seat: 1, goods: 4 },
+    ]);
   });
 
   it("a building moves a unit of the edited start off its walls, and refuses over any other, the seat's own included", () => {

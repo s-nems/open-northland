@@ -299,6 +299,21 @@ export const objects = {
     moveOutside: '只移動群組外的',
     moveNote:
       '移動的物件仍留在其群組中，因此檢查其位置的規則的執行結果可能不同。復原（Ctrl + Z）可恢復一切。',
+    startLost:
+      '{player} is left without a headquarters, so without a start: in a skirmish this player begins without any building',
+    stockGoes: {
+      one: '{line}; {count} good in its store goes with it',
+      few: '{line}; {count} goods in its store go with it',
+      many: '{line}; {count} goods in its store go with it',
+    },
+    startTitle: {
+      one: 'Remove the headquarters?',
+      few: 'Remove the headquarters?',
+      many: 'Remove the headquarters?',
+    },
+    mixedTitle: 'Remove the objects with the headquarters?',
+    startNote:
+      "The player's people stay on the map. A new headquarters gives the player a start again, which you can move and give a kit. Undo (Ctrl + Z) brings everything back.",
   },
   names: {
     numbered: '{name} {number}',

@@ -330,6 +330,21 @@ export const objects = {
     moveOutside: 'Solo quelli fuori dai gruppi',
     moveNote:
       'Gli oggetti spostati restano nei loro gruppi, quindi le regole che guardano dove stanno possono andare diversamente. Annulla (Ctrl + Z) rimette tutto.',
+    startLost:
+      '{player} is left without a headquarters, so without a start: in a skirmish this player begins without any building',
+    stockGoes: {
+      one: '{line}; {count} good in its store goes with it',
+      few: '{line}; {count} goods in its store go with it',
+      many: '{line}; {count} goods in its store go with it',
+    },
+    startTitle: {
+      one: 'Remove the headquarters?',
+      few: 'Remove the headquarters?',
+      many: 'Remove the headquarters?',
+    },
+    mixedTitle: 'Remove the objects with the headquarters?',
+    startNote:
+      "The player's people stay on the map. A new headquarters gives the player a start again, which you can move and give a kit. Undo (Ctrl + Z) brings everything back.",
   },
   names: {
     numbered: '{name} {number}',
