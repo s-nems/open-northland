@@ -61,10 +61,9 @@
 }
 
 /* A stage's row of tabs (shell/tab-row.ts). */
-/* A column too narrow for its tabs takes them on a second line, never under the column beside it. */
+/* The tabs keep one line: in a column too narrow for them their names shorten, the counts stay whole. */
 .on-hud .editor-tabs {
   display: flex;
-  flex-wrap: wrap;
   flex-shrink: 0;
   gap: 3px;
   padding: 8px 12px 0;
@@ -72,8 +71,17 @@
 }
 .on-hud .editor-tabs .on-tab {
   min-height: var(--editor-min-target);
+  min-width: 0;
   padding: 7px 8px;
   white-space: nowrap;
+}
+.on-hud .editor-tabs .on-tab > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-tabs .on-tab__count {
+  flex-shrink: 0;
 }
 /* A tab on which something waits for the author: a warning dot after its name. */
 .on-hud .editor-tabs .on-tab[data-warned="true"]::after {
