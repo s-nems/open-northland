@@ -224,6 +224,7 @@ const mainScript = {
         { good: 'timber', count: 10 },
         { good: 'flint', count: 5 },
       ],
+      conditionPct: 40,
     },
     { id: 'u2', kind: 'building', hx: 12, hy: 4, seat: 'wild', house: 'Lodge', level: 0 },
     {

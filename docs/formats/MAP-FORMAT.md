@@ -254,9 +254,10 @@ interface TerrainDocument {
   a gate's condition: 1 to its row's `maximumValency` (100), the share of its hit points it starts
   with. A damaged post stands lower in the ground; the shipped maps hold 58 such posts at 1, 40 and
   60, all others at 100. The renderer and sim read it as today's `objects.levels`. The loader checks
-  only 0..255; a level the kind does not have warns.
-- `objects.owners.seats` are seats 0..15. Only walls and gates carry an owner; an owner on any other
-  kind warns and the loader ignores it, as today. Chests have no owner.
+  only 0..255 and no stage checks a level against its kind; the editor writes only the levels a kind
+  has.
+- `objects.owners.seats` are seats 0..15. Only walls and gates carry an owner; the loader ignores an
+  owner on any other kind, as today, and no stage warns of it. Chests have no owner.
 - `ground.patterns` and `transitions.records` hold the names the decoded map's own dictionaries
   already carry (today's `ground.patterns` and `transitions.types`), which the IR joins by `editName`.
   A name the IR lacks warns, as today. `objects.types` are content names: one the pack lacks refuses
