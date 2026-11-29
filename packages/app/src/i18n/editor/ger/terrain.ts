@@ -165,8 +165,7 @@ export const terrain = {
   circle: 'Kreis',
   square: 'Quadrat',
   protect: 'Von Hand korrigierte Felder schützen',
-  protectTip:
-    'Der Pinsel lässt von Hand korrigierte Felder aus: Ihre Übergänge und ihr Schatten bleiben',
+  protectTip: 'Der Pinsel lässt von Hand korrigierte Felder aus: Ihre Übergänge und ihr Schatten bleiben',
   mouse: {
     pickGround: 'nimmt den Boden',
     pickHeight: 'nimmt die Höhe',
