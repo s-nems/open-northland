@@ -34,7 +34,8 @@ export async function openFirstScreen(canvas: HTMLCanvasElement, words: EditorMe
   });
   const listed = loadMapSources().catch(() => []);
   const gameNames = new Map((await listed).map((source) => [source.entry.id, source.entry.name]));
-  const leave = createEntryExit({ teardown: () => screen.dispose() });
+  // The editor keeps no replay, so nothing waits before the handover.
+  const leave = createEntryExit({ teardown: () => screen.dispose(), before: () => Promise.resolve() });
   const screen = showFirstScreen(canvas, {
     words,
     ir,
