@@ -2,6 +2,7 @@ import type { FolderId, RuleId } from '@open-northland/data/map-format';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import { ESCAPE_KEY } from '../../../shell/keys.js';
 import type { ListLayout } from '../layout.js';
+import { edgeScrollStep, planeScale, UNFOLD_AFTER_MS } from './auto.js';
 import { type DropPlace, placeOf } from './place.js';
 import { type DropTarget, dropTarget } from './target.js';
 
@@ -10,12 +11,6 @@ const RIGHT_HELD = 2;
 /** Design px the pointer travels with the button held before a press becomes a drag, so a click with
  *  a shaky hand still opens the rule. Editor design value. */
 const DRAG_FROM_PX = 5;
-/** Design px from the view's top or bottom edge within which a drag scrolls the list, and the most it
- *  scrolls a frame at the very edge. Editor design values. */
-const EDGE_PX = 36;
-const EDGE_SCROLL_PX = 14;
-/** How long a drag rests on a folded folder's heading before the folder unfolds. Editor design value. */
-const UNFOLD_AFTER_MS = 650;
 /** Design px between the pointer and the ghost's corner, so the ghost never hides the insertion line. */
 const GHOST_OFFSET_PX = 14;
 
@@ -93,11 +88,7 @@ export function createRowDrag(deps: RowDragDeps): { dispose(): void } {
   let unfoldTimer: ReturnType<typeof setTimeout> | null = null;
   let scrollFrame: number | null = null;
 
-  /** Client px per design px: the editor's plane is scaled. */
-  const scale = (): number => {
-    const height = view.offsetHeight;
-    return height > 0 ? view.getBoundingClientRect().height / height : 1;
-  };
+  const scale = (): number => planeScale(view);
   const stopUnfold = (): void => {
     if (unfoldTimer !== null) clearTimeout(unfoldTimer);
     unfoldTimer = null;
@@ -148,16 +139,7 @@ export function createRowDrag(deps: RowDragDeps): { dispose(): void } {
   function edgeScroll(): void {
     scrollFrame = null;
     if (press === null || drag === null || drag.cancelled) return;
-    const box = view.getBoundingClientRect();
-    const by = scale();
-    const fromTop = Math.max(0, (press.clientY - box.top) / by);
-    const fromBottom = Math.max(0, (box.bottom - press.clientY) / by);
-    const step =
-      fromTop < EDGE_PX
-        ? -EDGE_SCROLL_PX * (1 - fromTop / EDGE_PX)
-        : fromBottom < EDGE_PX
-          ? EDGE_SCROLL_PX * (1 - fromBottom / EDGE_PX)
-          : 0;
+    const step = edgeScrollStep(view, press.clientY);
     if (step === 0) return;
     // The scroll event aims again.
     scroller.scrollTop += step;

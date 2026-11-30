@@ -130,12 +130,14 @@
   padding: 0;
   list-style: none;
 }
+/* A line: the grip and its number, its sentence, its tools. */
 .on-hud .editor-rule__line {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 0 6px;
-  padding: 4px 4px 4px 8px;
+  /* The grip's own box is the line's left margin. */
+  padding: 4px 4px 4px 0;
   border: 1px solid var(--wood-lo);
   border-radius: 3px;
   background: #0003;
@@ -155,8 +157,7 @@
   line-height: 2.1;
   overflow-wrap: anywhere;
 }
-.on-hud .editor-rule__tools,
-.on-hud .editor-rule__moves {
+.on-hud .editor-rule__tools {
   display: flex;
   gap: 2px;
 }
@@ -164,17 +165,14 @@
 .on-hud .editor-rule__tool--remove {
   margin-left: 6px;
 }
-/* In a narrow column the tools stand in two rows, „↑” over „↓” and duplicate over remove, so they
-   take less of the sentence's room than three in a row did. */
+/* In a narrow column the tools stand in two rows, duplicate over remove, so they take less of the
+   sentence's room than in a row. */
 @container rule (max-width: 480px) {
   .on-hud .editor-rule__tools {
     display: grid;
     grid-template-rows: repeat(2, auto);
     grid-auto-flow: column;
     gap: 6px;
-  }
-  .on-hud .editor-rule__moves {
-    display: contents;
   }
   .on-hud .editor-rule__tool--remove {
     margin-left: 0;
@@ -394,15 +392,14 @@
 .on-hud button.editor-rule__mark:hover {
   background: #fff2;
 }
-/* A line with a grip: the grip and the line's number share the first column. */
-.on-hud .editor-rule__lines[data-handle] .editor-rule__line {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  padding-left: 2px;
-}
-.on-hud .editor-rule__lead {
+/* The grip and the line's number share the first column, the number room for a digit and its dot. */
+.on-hud .editor-rule__start {
   display: flex;
   align-items: flex-start;
   gap: 2px;
+}
+.on-hud .editor-rule__start .editor-rule__count {
+  min-width: 2ch;
 }
 .on-hud .editor-rule__grip {
   display: grid;
@@ -415,6 +412,9 @@
 .on-hud .editor-rule__grip:hover {
   color: var(--text-hi);
   opacity: 1;
+}
+.on-hud .editor-rule__grip--none {
+  visibility: hidden;
 }
 .on-hud .editor-rule__grip .on-glyph {
   width: 16px;

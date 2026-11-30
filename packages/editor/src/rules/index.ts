@@ -248,6 +248,12 @@ export {
   setShortcut,
 } from './script/lines.js';
 export {
+  type MovedLine,
+  moveActionRow,
+  moveCondition,
+  movedConditions,
+} from './script/moves.js';
+export {
   COUNT_FIELD,
   countedPeople,
   EQUIPMENT_FIELD,

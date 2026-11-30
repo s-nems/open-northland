@@ -1,23 +1,58 @@
+import { edgeScrollStep } from '../moving/auto.js';
+
 /** The class of the grip a line is dragged by. */
 export const GRIP_CLASS = 'editor-rule__grip';
 
+export interface LineDragDeps {
+  /** The lines of the list, in order. */
+  readonly items: () => readonly HTMLElement[];
+  /** Whether line `from` may land at place `to`, counted without it; a place it may not shows no
+   *  insertion line and drops nothing. */
+  readonly fits: (from: number, to: number) => boolean;
+  readonly drop: (from: number, to: number) => void;
+}
+
+const SCROLLING = new Set(['auto', 'scroll']);
+
+/** The nearest box around `node` that scrolls up and down, which a drag near its edges scrolls. */
+function scrollerOf(node: HTMLElement): HTMLElement | null {
+  for (let at = node.parentElement; at !== null; at = at.parentElement)
+    if (SCROLLING.has(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at;
+  return null;
+}
+
 /**
- * The drag of a line of `list` by its grip: the line shows as dragged, an insertion line shows where a
- * release drops it, and `drop` hears of the line's place among `items` and the place it lands at,
- * counted without the line itself.
+ * The drag of a line of `list` by its grip: the line shows as dragged, an insertion line shows where
+ * a release drops it, and `drop` hears of the line's place among the items and the place it lands
+ * at, counted without the line itself. Near the top or bottom edge of the box the list scrolls in,
+ * the drag scrolls it.
  */
-export function followLineDrag(
-  list: HTMLElement,
-  items: () => readonly HTMLElement[],
-  drop: (from: number, to: number) => void,
-): void {
+export function followLineDrag(list: HTMLElement, deps: LineDragDeps): void {
+  const { items } = deps;
   let dragged: HTMLElement | null = null;
+  /** The pointer's height while a drag is over the window; null off it. */
+  let pointerY: number | null = null;
+  let scroller: HTMLElement | null = null;
+  let scrollFrame: number | null = null;
+  let watching: AbortController | null = null;
+
   /** The place among the lines the pointer at `y` stands before: past each line's middle, one more. */
   const placeAt = (y: number): number =>
     items().filter((item) => {
       const box = item.getBoundingClientRect();
       return y > box.top + box.height / 2;
     }).length;
+  /** The place a release at `y` lands at, counted without the dragged line; null where it may not. */
+  const landing = (
+    y: number,
+  ): { readonly from: number; readonly to: number; readonly place: number } | null => {
+    const from = dragged === null ? -1 : items().indexOf(dragged);
+    if (from < 0) return null;
+    const place = placeAt(y);
+    // The places after the line count it; the place it lands at does not.
+    const to = place > from ? place - 1 : place;
+    return to !== from && deps.fits(from, to) ? { from, to, place } : null;
+  };
   const showDrop = (place: number | null): void => {
     const drawn = items();
     for (const [at, item] of drawn.entries()) {
@@ -26,10 +61,43 @@ export function followLineDrag(
       else item.dataset.drop = edge;
     }
   };
+  const edgeScroll = (): void => {
+    scrollFrame = null;
+    if (scroller === null || pointerY === null) return;
+    const step = edgeScrollStep(scroller, pointerY);
+    if (step === 0) return;
+    scroller.scrollTop += step;
+    scrollFrame = requestAnimationFrame(edgeScroll);
+  };
   const end = (): void => {
     if (dragged !== null) delete dragged.dataset.dragged;
     dragged = null;
+    pointerY = null;
+    watching?.abort();
+    watching = null;
+    if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
+    scrollFrame = null;
     showDrop(null);
+  };
+  /** The pointer over the whole window while a drag lasts, so the edges scroll even off the list. */
+  const watch = (): void => {
+    watching = new AbortController();
+    const { signal } = watching;
+    document.addEventListener(
+      'dragover',
+      (event) => {
+        pointerY = event.clientY;
+        if (scrollFrame === null) scrollFrame = requestAnimationFrame(edgeScroll);
+      },
+      { signal },
+    );
+    document.addEventListener(
+      'dragleave',
+      (event) => {
+        if (event.relatedTarget === null) pointerY = null;
+      },
+      { signal },
+    );
   };
   list.addEventListener('dragstart', (event) => {
     const { target, dataTransfer } = event;
@@ -41,21 +109,22 @@ export function followLineDrag(
     dataTransfer.setData('text/plain', '');
     dataTransfer.effectAllowed = 'move';
     dataTransfer.setDragImage(item, 0, 0);
+    scroller = scrollerOf(list);
+    if (scroller !== null) watch();
   });
   list.addEventListener('dragover', (event) => {
     if (dragged === null) return;
-    event.preventDefault();
-    showDrop(placeAt(event.clientY));
+    const landed = landing(event.clientY);
+    // A place the line may not land at takes no drop.
+    if (landed !== null) event.preventDefault();
+    showDrop(landed?.place ?? null);
   });
   list.addEventListener('drop', (event) => {
     if (dragged === null) return;
     event.preventDefault();
-    const from = items().indexOf(dragged);
-    const place = placeAt(event.clientY);
+    const landed = landing(event.clientY);
     end();
-    // The places after the line count it; the place it lands at does not.
-    const to = place > from ? place - 1 : place;
-    if (from >= 0 && to !== from) drop(from, to);
+    if (landed !== null) deps.drop(landed.from, landed.to);
   });
   list.addEventListener('dragend', end);
 }

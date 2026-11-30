@@ -46,6 +46,7 @@ export const rules = {
     duplicateCondition: 'Bedingung duplizieren',
     duplicateAction: 'Aktion duplizieren',
     moveAction: 'Reihenfolge der Aktionen',
+    moveCondition: 'order of conditions',
     newFolder: 'neuer Ordner',
     folderLabel: 'Name des Ordners',
     deletePlace: 'Ort löschen',
@@ -373,8 +374,9 @@ export const rules = {
     actions: 'Aktionen',
     inOrder: 'Das Spiel führt sie der Reihe nach aus:',
     addAction: 'Aktion hinzufügen',
-    actionUp: 'Früher in der Reihenfolge',
-    actionDown: 'Später in der Reihenfolge',
+    handle: 'Drag to reorder (Alt + ↑ / ↓)',
+    timeStays:
+      'The repeat time keeps its place: the pause always stands last, and the interval never becomes the pause.',
     shortcuts: {
       bothWays: 'in beide Richtungen',
       unlockHouse: 'freischalten',

@@ -60,6 +60,7 @@ export const rules = {
     duplicateCondition: 'zduplikowanie warunku',
     duplicateAction: 'zduplikowanie skutku',
     moveAction: 'kolejność skutków',
+    moveCondition: 'kolejność warunków',
     newFolder: 'nowy folder',
     folderLabel: 'nazwa folderu',
     deletePlace: 'usunięcie miejsca',
@@ -396,8 +397,9 @@ export const rules = {
     actions: 'Skutki',
     inOrder: 'Gra wykonuje je po kolei:',
     addAction: 'Dodaj skutek',
-    actionUp: 'Wcześniej w kolejności',
-    actionDown: 'Później w kolejności',
+    handle: 'Przeciągnij, by przestawić (Alt + ↑ / ↓)',
+    timeStays:
+      'Czas powtarzania zostaje na miejscu: przerwa stoi zawsze ostatnia, a odstęp nigdy nie staje się przerwą.',
     shortcuts: {
       bothWays: 'w obie strony',
       unlockHouse: 'odblokuj',

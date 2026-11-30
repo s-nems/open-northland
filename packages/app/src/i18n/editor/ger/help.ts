@@ -88,6 +88,7 @@ export const help = {
     intoPlayer: 'öffnet, was in der Liste gewählt ist',
     backToPlayers: 'kehrt zur Spielerliste zurück',
     shiftPlanLine: 'verschiebt eine Bedingung oder Aufgabe des Computerplans',
+    shiftRuleLine: 'moves a condition or an action of the opened rule, dragged by its grip too',
   },
   how: 'So funktioniert es',
   notes: {

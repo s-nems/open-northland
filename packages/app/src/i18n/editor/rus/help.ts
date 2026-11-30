@@ -84,6 +84,7 @@ export const help = {
     intoPlayer: 'переходит к тому, что выбрано в списке',
     backToPlayers: 'возвращает к списку игроков',
     shiftPlanLine: 'перемещает условие или задачу плана компьютера',
+    shiftRuleLine: 'moves a condition or an action of the opened rule, dragged by its grip too',
   },
   how: 'Как это работает',
   notes: {

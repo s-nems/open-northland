@@ -86,9 +86,6 @@ const SELDOM_SECONDS = (systems.RANGE_SCAN_TURNS * systems.AI_HANDLER_ROUND_TICK
  *  and its tasks. */
 export const PLAN_TABS = ['computer', 'conditions', 'tasks'] as const;
 export type PlanTab = (typeof PLAN_TABS)[number];
-/** Both lists' lines move: the game runs equal tasks in their order, and reads conditions by their
- *  slots, so their order is the author's alone. */
-const MOVING: ReadonlySet<LineList> = new Set(['conditions', 'actions']);
 const KEYS = {
   unfilled: 'plan.unfilled',
   addCondition: 'conditions:add',
@@ -327,6 +324,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
           ? moveCondition(current, line.index, by)
           : moveTask(current, line.index, by);
       commit(next, step(line.list, 'move'), line.index + by);
+      return line.index + by;
     },
     // A plan's line starts no shortcut.
     shortcut: () => undefined,
@@ -375,7 +373,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   };
   const lineDeps = {
     words: lineWords,
-    moves: MOVING,
     seatChip: reading.names.seatChip,
     actions,
     handle: { label: own.handle, drop: dropLine },

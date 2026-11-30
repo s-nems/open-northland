@@ -195,6 +195,7 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
         scoped(plus(SHIFT, inputs.arrows), does.stepRules, 'rules'),
         scoped(inputs.drag, does.dragRules, 'rules'),
         scoped(plus(ALT, inputs.arrows), does.shiftRules, 'rules'),
+        scoped(plus(ALT, inputs.arrows), does.shiftRuleLine, 'rules'),
         scoped(ctrl(DUPLICATE_RULES_LETTER), does.duplicateRules, 'rules'),
         scoped(RULE_DELETE_KEY, does.removeRule, 'rules'),
         scoped(RENAME_KEY, does.renameFolder, 'rules'),

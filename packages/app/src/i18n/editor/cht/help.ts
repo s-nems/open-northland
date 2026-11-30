@@ -81,6 +81,7 @@ export const help = {
     intoPlayer: '進入清單中所選的內容',
     backToPlayers: '返回玩家清單',
     shiftPlanLine: '移動電腦計畫中的條件或任務',
+    shiftRuleLine: 'moves a condition or an action of the opened rule, dragged by its grip too',
   },
   how: '運作方式',
   notes: {

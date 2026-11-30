@@ -60,6 +60,7 @@ export const rules = {
     duplicateCondition: 'дублирование условия',
     duplicateAction: 'дублирование действия',
     moveAction: 'порядок действий',
+    moveCondition: 'order of conditions',
     newFolder: 'новая папка',
     folderLabel: 'название папки',
     deletePlace: 'удаление места',
@@ -402,8 +403,9 @@ export const rules = {
     actions: 'Действия',
     inOrder: 'Игра выполняет их по порядку:',
     addAction: 'Добавить действие',
-    actionUp: 'Раньше по порядку',
-    actionDown: 'Позже по порядку',
+    handle: 'Drag to reorder (Alt + ↑ / ↓)',
+    timeStays:
+      'The repeat time keeps its place: the pause always stands last, and the interval never becomes the pause.',
     shortcuts: {
       bothWays: 'в обе стороны',
       unlockHouse: 'разблокировать',

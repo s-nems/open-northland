@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { addLine } from '@open-northland/editor/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { TABLES } from '../../../../../../../map-import/test/support/maps.js';
@@ -23,6 +24,30 @@ const lines = (list: 'conditions' | 'actions') =>
   );
 const control = (key_: string) =>
   [...document.querySelectorAll<HTMLElement>('[data-focus]')].find((node) => node.dataset.focus === key_);
+/** Alt with the up arrow on the remove button of line `line`, which moves the line one place up. */
+const moveUp = (line: string) => key(control(`${line}:remove`) as Element, { key: 'ArrowUp', altKey: true });
+/** The height jsdom lays every line out at, one under another. */
+const LINE_PX = 40;
+/** Drag the grip of line `from` and let it go over the lower half of line `over`, as a mouse does. */
+function dragLine(from: string, over: string): void {
+  const items = [...document.querySelectorAll<HTMLElement>('.editor-rule__line')];
+  for (const [at, item] of items.entries())
+    item.getBoundingClientRect = () => new DOMRect(0, at * LINE_PX, LINE_PX, LINE_PX);
+  const grip = document.querySelector(`[data-line="${from}:line"] .editor-rule__grip[draggable="true"]`);
+  const target = document.querySelector(`[data-line="${over}:line"]`);
+  if (grip === null || target === null) throw new Error(`no grip on ${from} or no line ${over}`);
+  const clientY = target.getBoundingClientRect().top + (LINE_PX * 3) / 4;
+  const transfer = { setData() {}, setDragImage() {}, effectAllowed: 'none' };
+  const fire = (node: Element, type: string) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY });
+    Object.defineProperty(event, 'dataTransfer', { value: transfer });
+    node.dispatchEvent(event);
+  };
+  fire(grip, 'dragstart');
+  fire(target, 'dragover');
+  fire(target, 'drop');
+  fire(grip, 'dragend');
+}
 
 vi.mock('../../../../../../src/entries/editor/stages/rules/slots/raw-names.js', () => ({
   rawLineNames: () => Promise.resolve(TABLES.script),
@@ -100,7 +125,7 @@ describe('the opened rule', () => {
   it('opens the rule an undo changed and puts the keyboard on the line that changed', async () => {
     const { model, history, stage } = await openRulesStage();
     click(ruleRow(1));
-    click(control('actions:2:up') as Element);
+    moveUp('actions:2');
     click(ruleRow(3));
     history.undo();
     stage.travelled();
@@ -109,17 +134,53 @@ describe('the opened rule', () => {
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:1:line');
   });
 
-  it('moves an action as one step, the keyboard staying on it', async () => {
+  it('moves an action one place with Alt and an arrow as one step, the keyboard staying on its control', async () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(1));
-    click(control('actions:2:up') as Element);
+    moveUp('actions:2');
     expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual([
       'PlayCutscene',
       'ActivateMission',
       'ExploreArea',
     ]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveAction');
-    expect(document.activeElement).toBe(control('actions:1:up'));
+    expect(document.activeElement).toBe(control('actions:1:remove'));
+  });
+
+  it('drops an action dragged by its grip where it is let go, as one step, the keyboard on it', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(1));
+    dragLine('actions:0', 'actions:2');
+    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual([
+      'ExploreArea',
+      'ActivateMission',
+      'PlayCutscene',
+    ]);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.moveAction');
+    expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:2:line');
+  });
+
+  it('moves a condition by its grip, but keeps the pause the editor wrote last', async () => {
+    const { model, history, toasts, words } = await openRulesStage();
+    click(ruleRow(3));
+    expect(
+      document.querySelector('[data-line="conditions:1:line"] .editor-rule__grip[draggable="true"]'),
+    ).toBe(null);
+    dragLine('conditions:0', 'conditions:1');
+    expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual(['PlayerDied', 'TimeGone']);
+    key(control('conditions:0:remove') as Element, { key: 'ArrowDown', altKey: true });
+    expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual(['PlayerDied', 'TimeGone']);
+    expect(toasts.at(-1)).toBe(words.rules.opened.timeStays);
+    expect(history.nextUndo).toBe(null);
+  });
+
+  it('drops a condition dragged by its grip where it is let go, as one step', async () => {
+    const script = addLine(rulesScript(), 'r4', { list: 'conditions', line: { op: 'True' } }).script;
+    const { model, history } = await openRulesStage(script);
+    click(ruleRow(4));
+    dragLine('conditions:0', 'conditions:1');
+    expect(rulesOf(model)[3]?.conditions.map((line) => line.op)).toEqual(['True', 'IsMissionDone']);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.moveCondition');
   });
 
   it('duplicates a line right below it as one step, the keyboard on the copy; a repeating rule’s time has none', async () => {
@@ -156,7 +217,7 @@ describe('the opened rule', () => {
     expect(pressOnFocus('ArrowUp')).toBe(true);
     expect(pressOnFocus('ArrowLeft')).toBe(true);
     // The first line holds one control more, the button beside its page slot, so the column lands earlier.
-    expect(document.activeElement).toBe(control('actions:0:down'));
+    expect(document.activeElement).toBe(control('actions:0:flip:replay'));
   });
 
   it('names the empty slots it needs filled, each a link to its slot', async () => {
@@ -422,7 +483,7 @@ describe('the opened rule', () => {
     click(control('visible') as Element);
     write('Zbuduj osadę');
     click(ruleRow(1));
-    click(control('actions:2:up') as Element);
+    moveUp('actions:2');
     click(ruleRow(2));
     // Only the text changes now, the script stays as the step before left it.
     write('Zbuduj gród');

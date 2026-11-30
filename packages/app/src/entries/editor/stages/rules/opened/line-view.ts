@@ -12,7 +12,7 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { MOVE_ARROWS, SHELL_GLYPH } from '../../../shell/glyphs.js';
+import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { rovingGrid } from '../../../shell/grid.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import { showOnMapButton } from '../../../shell/show-on-map.js';
@@ -34,8 +34,6 @@ export type LineWords = Pick<
   | 'pauseTip'
   | 'shortcuts'
   | 'shortcutTips'
-  | 'actionUp'
-  | 'actionDown'
   | 'removeLine'
   | 'rawCondition'
   | 'rawAction'
@@ -46,10 +44,11 @@ export type LineWords = Pick<
   | 'notRunUndecided'
 > & { readonly slots: Readonly<Record<string, string>> };
 
-/** What a line's own controls do. A line of a moving list moves one row up or down. */
+/** What a line's own controls do. */
 export interface LineActions {
   remove(line: LineView): void;
-  move(line: LineView, by: 1 | -1): void;
+  /** Move the line one row up or down; the index it starts at then, null where it stayed. */
+  move(line: LineView, by: 1 | -1): number | null;
   shortcut(line: LineView, on: boolean): void;
   /** Open the popover of slot `field` from `anchor`, in the optional part `within`, which `shown` says
    *  the sentence shows. */
@@ -66,8 +65,6 @@ export interface LineActions {
 
 export interface LineDeps {
   readonly words: LineWords;
-  /** The lists whose lines move one place up or down. */
-  readonly moves: ReadonlySet<LineList>;
   /** A seat's chip; undefined for a seat the roster lacks. */
   readonly seatChip: (seat: number) => SeatChip | undefined;
   readonly actions: LineActions;
@@ -77,11 +74,14 @@ export interface LineDeps {
     readonly label: string;
     run(line: LineView, field: string, from: HTMLButtonElement): void;
   };
-  /** A grip in place of „↑” „↓”: a moving list's line is dragged by it, named `label`, to place `to`
-   *  of its list, and moves one place with Alt and the up or down arrow. */
-  readonly handle?: {
+  /** The grip a line is dragged by, named `label`, to place `to` of its list, counted without it; with
+   *  Alt and the up or down arrow the line moves one place. `fits` says whether a line may land at a
+   *  place, every place where absent; a line `fixed` holds in place has no grip and does not move. */
+  readonly handle: {
     readonly label: string;
     drop(line: LineView, to: number): void;
+    fits?(line: LineView, to: number): boolean;
+    fixed?(line: LineView): boolean;
   };
   /** The tool that copies a line right below it, named `label`; `refused` gives why a line has no copy,
    *  shown in place of the name on a line whose tool stays off. A list without it shows none. */
@@ -103,8 +103,6 @@ export interface LineDeps {
 interface LinePlace {
   /** Counted from 1, as the list shows it. */
   readonly number: number;
-  readonly first: boolean;
-  readonly last: boolean;
 }
 
 /** A drawn line, the view it shows and its controls in the order the arrows walk them. */
@@ -145,9 +143,9 @@ const NOTES = {
 /**
  * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a
  * required empty one in a dashed box named by what it waits for and a part left out as a quiet chip;
- * a shortcut's switch; „↑” „↓” for an action; its duplicate and remove buttons. Under it the script
- * names it writes, shown while „Oryginalne nazwy” is on, and why the game reads it otherwise than its
- * sentence.
+ * a shortcut's switch; the grip it is dragged by before its number; its duplicate and remove buttons.
+ * Under it the script names it writes, shown while „Oryginalne nazwy” is on, and why the game reads it
+ * otherwise than its sentence.
  */
 function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   const { words, actions } = deps;
@@ -257,24 +255,6 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   }
 
   const tools = element('span', 'editor-rule__tools');
-  const grip = deps.handle === undefined || !deps.moves.has(view.list) ? null : drawGrip(deps.handle.label);
-  if (grip === null && deps.moves.has(view.list)) {
-    const move = (name: 'up' | 'down', by: 1 | -1, edge: boolean): HTMLButtonElement => {
-      const label = name === 'up' ? words.actionUp : words.actionDown;
-      const arrow = control('editor-rule__tool', name);
-      write(arrow, MOVE_ARROWS[name]);
-      arrow.setAttribute('aria-label', label);
-      setTip(arrow, label);
-      setDisabled(arrow, edge);
-      arrow.addEventListener('click', () => {
-        if (!edge) actions.move(view, by);
-      });
-      return arrow;
-    };
-    const moves = element('span', 'editor-rule__moves');
-    moves.append(move('up', -1, place.first), move('down', 1, place.last));
-    tools.append(moves);
-  }
   const { duplicate } = deps;
   if (duplicate !== undefined) {
     const refused = duplicate.refused(view);
@@ -292,12 +272,15 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   setTip(remove, words.removeLine);
   remove.addEventListener('click', () => actions.remove(view));
   tools.append(remove);
-  if (grip === null) item.append(count, body, tools);
-  else {
-    const lead = element('span', 'editor-rule__lead');
-    lead.append(grip, count);
-    item.append(lead, body, tools);
-  }
+  const start = element('span', 'editor-rule__start');
+  // A line that does not move keeps the grip's room, so the numbers stand in one column.
+  start.append(
+    deps.handle.fixed?.(view) === true
+      ? element('span', `${GRIP_CLASS} ${GRIP_CLASS}--none`)
+      : drawGrip(deps.handle.label),
+    count,
+  );
+  item.append(start, body, tools);
   return { view, item, controls: [...item.querySelectorAll<HTMLElement>('[data-focus]')] };
 }
 
@@ -369,6 +352,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
   // A group's first member placed or its last removed brings or takes the button beside its slot.
   const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
   const copy = deps.duplicate?.refused(view) ?? null;
+  const fixed = deps.handle.fixed?.(view) ?? false;
   return JSON.stringify([
     list,
     index,
@@ -386,11 +370,12 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     seats,
     shows,
     copy,
+    fixed,
   ]);
 }
 
 const DELETE_KEY = 'Delete';
-/** With Alt, the keys that move a line of a list with a grip one place. */
+/** With Alt, the keys that move a line one place. */
 const MOVE_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 
 export interface LineListView {
@@ -402,9 +387,9 @@ export interface LineListView {
 /**
  * The lines of „Warunki” or „Skutki” as one tab stop walked with the arrows ({@link rovingGrid}). An
  * update draws only the lines whose words or place changed and leaves the rest in place, so a press
- * begun on one of them lands. Delete removes the line the keyboard stands on. In a list with a grip, Alt
- * with the up or down arrow moves that line one place, the keyboard staying on its control, and a drag
- * of the grip drops the line where the insertion line shows.
+ * begun on one of them lands. Delete removes the line the keyboard stands on. Alt with the up or down
+ * arrow moves that line one place, the keyboard staying on its control, and a drag of the grip drops
+ * the line where the insertion line shows.
  */
 export function createLineList(deps: LineDeps): LineListView {
   const list = element('ol', 'editor-rule__lines');
@@ -424,38 +409,39 @@ export function createLineList(deps: LineDeps): LineListView {
       return;
     }
     const by = event.altKey && !event.ctrlKey && !event.metaKey ? MOVE_KEYS[event.key] : undefined;
-    if (by === undefined || deps.handle === undefined || !deps.moves.has(line.view.list)) return;
+    if (by === undefined) return;
     event.preventDefault();
     // The arrows alone walk the lines: this press moved one.
     event.stopPropagation();
     const at = order.indexOf(line);
-    if (order[at + by] === undefined) return;
+    if (order[at + by] === undefined || deps.handle.fixed?.(line.view) === true) return;
     const { list: name, index } = line.view;
     const held = event.target instanceof HTMLElement ? event.target.dataset.focus : undefined;
     const control = held?.slice(lineKey(name, index, '').length);
-    deps.actions.move(line.view, by);
-    if (control === undefined) return;
-    const moved = lineKey(name, index + by, control);
-    list.querySelector<HTMLElement>(`[data-focus="${CSS.escape(moved)}"]`)?.focus();
+    const moved = deps.actions.move(line.view, by);
+    if (control === undefined || moved === null) return;
+    list.querySelector<HTMLElement>(`[data-focus="${CSS.escape(lineKey(name, moved, control))}"]`)?.focus();
   });
-  if (deps.handle !== undefined) {
-    list.dataset.handle = '';
-    const { drop } = deps.handle;
-    followLineDrag(
-      list,
-      () => order.map((line) => line.item),
-      (from, to) => {
-        const line = order[from];
-        if (line !== undefined) drop(line.view, to);
-      },
-    );
-  }
+  const { handle } = deps;
+  followLineDrag(list, {
+    items: () => order.map((line) => line.item),
+    fits(from, to) {
+      const line = order[from];
+      return (
+        line !== undefined && handle.fixed?.(line.view) !== true && (handle.fits?.(line.view, to) ?? true)
+      );
+    },
+    drop(from, to) {
+      const line = order[from];
+      if (line !== undefined) handle.drop(line.view, to);
+    },
+  });
   return {
     element: list,
     update(views) {
       const next = new Map<string, DrawnLine>();
       order = views.map((view, at) => {
-        const place = { number: at + 1, first: at === 0, last: at === views.length - 1 };
+        const place = { number: at + 1 };
         const signature = lineSignature(view, place, deps);
         const line = drawn.get(signature) ?? drawLine(view, place, deps);
         next.set(signature, line);

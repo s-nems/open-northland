@@ -43,6 +43,7 @@ export const rules = {
     duplicateCondition: '复制条件',
     duplicateAction: '复制动作',
     moveAction: '动作顺序',
+    moveCondition: 'order of conditions',
     newFolder: '新建文件夹',
     folderLabel: '文件夹名称',
     deletePlace: '删除地点',
@@ -319,8 +320,9 @@ export const rules = {
     actions: '动作',
     inOrder: '游戏按顺序执行它们：',
     addAction: '添加动作',
-    actionUp: '在顺序中提前',
-    actionDown: '在顺序中推后',
+    handle: 'Drag to reorder (Alt + ↑ / ↓)',
+    timeStays:
+      'The repeat time keeps its place: the pause always stands last, and the interval never becomes the pause.',
     shortcuts: {
       bothWays: '双向',
       unlockHouse: '解锁',

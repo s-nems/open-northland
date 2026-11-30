@@ -7,7 +7,9 @@ import {
   filledSlot,
   firesAtStart,
   lineCopyRefused,
-  moveAction,
+  moveActionRow,
+  moveCondition,
+  movedConditions,
   ownGroups,
   type PacedEdit,
   type RuleSituation,
@@ -47,8 +49,6 @@ import './editor.css';
  *  0 to 3 (MAP-FORMAT.md "Rules"). */
 const REQUIRES: readonly Rule['require'][] = ['all', 'any', 'half', 'none'];
 const REQUIRE_KEYWORD = 'successfullif';
-/** A rule's actions run in their order, which the author changes; its conditions are judged together. */
-const MOVING_LISTS: ReadonlySet<LineList> = new Set(['actions']);
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
 
@@ -167,15 +167,23 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     },
     move(line, by) {
       const rule = current();
-      if (rule === undefined) return;
+      if (rule === undefined) return null;
+      if (line.list === 'conditions') {
+        const edit = moveCondition(deps.script(), rule.id, line.index, line.index + by);
+        if (edit === null) {
+          deps.toast(opened.timeStays);
+          return null;
+        }
+        deps.commit(edit);
+        return edit.at;
+      }
+      // An action moves past a whole row: a shortcut's pair, or people with their equipment.
       const rows = actionRows(rule.actions, ownGroups(deps.script()));
-      const k = rows.findIndex((row) => row.index === line.index);
-      const before = rows[k - 1];
-      const after = rows[k + 1];
-      const to = by < 0 ? before?.index : after === undefined ? undefined : line.index + after.count;
-      if (to === undefined) return;
-      deps.commit(moveAction(deps.script(), rule.id, line.index, to));
-      focusKey(lineKey('actions', to, by < 0 ? 'up' : 'down'));
+      const place = rows.findIndex((row) => row.index === line.index) + by;
+      const edit = place < 0 ? null : moveActionRow(deps.script(), rule.id, line.index, place);
+      if (edit === null) return null;
+      deps.commit(edit);
+      return edit.at;
     },
     shortcut(line, on) {
       const id = drawn?.id;
@@ -225,11 +233,34 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       deps.toast(formatMessage(opened.duplicatedGroup, { group }));
     }
   };
+  /** Line `line` dropped at place `to` of its list, counted without it, as one step, the keyboard on it. */
+  const dropLine = (line: LineView, to: number): void => {
+    const rule = current();
+    if (rule === undefined) return;
+    const edit =
+      line.list === 'conditions'
+        ? moveCondition(deps.script(), rule.id, line.index, to)
+        : moveActionRow(deps.script(), rule.id, line.index, to);
+    if (edit === null) return;
+    deps.commit(edit);
+    focusLine(line.list, edit.at);
+  };
   const lineDeps = {
     words: opened,
-    moves: MOVING_LISTS,
     seatChip: reading.names.seatChip,
     actions: lineActions,
+    handle: {
+      label: opened.handle,
+      drop: dropLine,
+      fits(line: LineView, to: number) {
+        const rule = current();
+        return (
+          line.list === 'actions' || (rule !== undefined && movedConditions(rule, line.index, to) !== null)
+        );
+      },
+      // The pause the editor writes stays the last condition.
+      fixed: (line: LineView) => line.pause,
+    },
     follow: {
       label: words.rules.slots.openPage,
       run(line: LineView, field: string, from: HTMLButtonElement) {
