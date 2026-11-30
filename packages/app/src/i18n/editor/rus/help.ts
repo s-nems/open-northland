@@ -84,9 +84,9 @@ export const help = {
     intoPlayer: 'переходит к тому, что выбрано в списке',
     backToPlayers: 'возвращает к списку игроков',
     shiftPlanLine: 'перемещает условие или задачу плана компьютера',
-    shiftRuleLine: 'moves a condition or an action of the opened rule one place',
+    shiftRuleLine: 'сдвигает условие или действие открытого правила на одно место',
     dragRuleLine:
-      'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
+      'переставляет условие или действие открытого правила за его ручку; брошенное на правило в списке, оно уходит в конец его условий или действий, условие перед его паузой',
   },
   how: 'Как это работает',
   notes: {

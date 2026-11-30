@@ -81,9 +81,9 @@ export const help = {
     intoPlayer: '進入清單中所選的內容',
     backToPlayers: '返回玩家清單',
     shiftPlanLine: '移動電腦計畫中的條件或任務',
-    shiftRuleLine: 'moves a condition or an action of the opened rule one place',
+    shiftRuleLine: '將開啟的規則中的條件或動作移動一位',
     dragRuleLine:
-      'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
+      '用把手調整開啟的規則中條件或動作的順序；放到清單中的規則上，它會移到該規則的條件或動作末尾，條件放在其間隔之前',
   },
   how: '運作方式',
   notes: {

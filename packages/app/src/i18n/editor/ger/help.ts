@@ -88,9 +88,9 @@ export const help = {
     intoPlayer: 'öffnet, was in der Liste gewählt ist',
     backToPlayers: 'kehrt zur Spielerliste zurück',
     shiftPlanLine: 'verschiebt eine Bedingung oder Aufgabe des Computerplans',
-    shiftRuleLine: 'moves a condition or an action of the opened rule one place',
+    shiftRuleLine: 'verschiebt eine Bedingung oder Aktion der geöffneten Regel um eine Stelle',
     dragRuleLine:
-      'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
+      'ordnet eine Bedingung oder Aktion der geöffneten Regel an ihrem Griff um; auf eine Regel der Liste gezogen, wandert sie ans Ende von deren Bedingungen oder Aktionen, eine Bedingung vor deren Pause',
   },
   how: 'So funktioniert es',
   notes: {
