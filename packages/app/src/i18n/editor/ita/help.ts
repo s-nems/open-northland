@@ -33,6 +33,7 @@ export const help = {
     minimap: 'sposta lì la vista',
     showPlace: 'sposta lì la vista e segna il luogo per un momento',
     flat: 'vista piatta del suolo',
+    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
     grid: 'griglia sì, no',
     foldPanel:
       'nasconde il pannello della fase e la mappa occupa tutta la larghezza; un secondo clic lo mostra',

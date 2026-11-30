@@ -629,6 +629,7 @@ function mountMapView(
     camera,
     world: () => world.shown().snapshot,
     signal: lifetime.signal,
+    seesThrough: () => shell.seesThrough(),
     afterFrame: () => {
       shell.afterFrame();
       const view = camera.camera();

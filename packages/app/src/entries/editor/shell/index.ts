@@ -121,7 +121,14 @@ import { createGameSoundPlayer } from './game-sound.js';
 import { watchHeldPointer } from './held-pointer.js';
 import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
-import { CLEAN_VIEW_BINDING, handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
+import {
+  CLEAN_VIEW_BINDING,
+  handleShellKey,
+  SEE_THROUGH_BINDING,
+  type ShellKeyActions,
+  watchFieldTyping,
+  watchMapKeys,
+} from './keys.js';
 import { watchMapJumps } from './map-jump.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
@@ -169,6 +176,8 @@ const PLACING_RINGS: readonly LegendSign[] = ['startRing', 'ghostRing', 'gapRing
 const LEFT_TO_ITS_DIALOG = { close: () => undefined };
 /** The layer the Gracze stage switches on, „Okolice startów”. */
 const STARTS_LAYER: ViewLayerId = 'starts';
+/** The layer of the game's see-through view, which its key switches. */
+const SEE_THROUGH_LAYER: ViewLayerId = 'seeThrough';
 /** The stages without a tool of their own, whose click on an object or a unit opens Obiekty with it. */
 const JUMPING_STAGES: ReadonlySet<StageId> = new Set<StageId>(['players', 'rules', 'texts', 'check']);
 
@@ -325,6 +334,8 @@ export interface EditorShell {
   unitsShown(): void;
   /** After each drawn frame: what follows the camera and the history. */
   afterFrame(): void;
+  /** Whether the world draws its buildings and trees faded, as the game's see-through view does. */
+  seesThrough(): boolean;
   /** „Zagraj” on the open map. */
   play(): void;
   /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
@@ -347,6 +358,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** The key of the clean view, as the player bound the game's own key that hides its interface. */
   const cleanBinding = readStoredSettings().keyBindings.hudToggle ?? CLEAN_VIEW_BINDING;
   const cleanKey = keyDisplayLabel(cleanBinding);
+  /** The key of the see-through view, as the player bound the game's own. */
+  const seeThroughBinding = readStoredSettings().keyBindings.revealToggle ?? SEE_THROUGH_BINDING;
+  const seeThroughKey = keyDisplayLabel(seeThroughBinding);
 
   // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
@@ -1169,6 +1183,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     heights: () => layers.heights,
     onLayer: (layer, on) => layers.set(layer, on),
+    seeThroughKey,
     wheelSizes: readStoredSettings().editorWheelSizes,
     onWheel: (sizes) => {
       void patchStoredSettings({ editorWheelSizes: sizes });
@@ -1290,7 +1305,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     library.show();
   };
   const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
-  fillHelp(help.body, words, cleanKey);
+  fillHelp(help.body, words, cleanKey, seeThroughKey);
   const toggleHelp = (): void => toggle(help);
   // The game's settings as the editor takes them: at once where the view can, else as it is built anew,
   // which the settings page's closing asks for.
@@ -1534,6 +1549,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     flatView: () => viewBar.toggle('flat'),
     grid: () => viewBar.toggle('grid'),
+    seeThrough: () => viewBar.toggle(SEE_THROUGH_LAYER),
     frame: frameView,
     search: () => panels.focusSearch(stage),
     stage(index) {
@@ -1542,6 +1558,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     held: () => hold.held,
     cleanBinding,
+    seeThroughBinding,
+    mapKeys: watchMapKeys(window, deps.canvas, lifetime.signal),
     clean: () => cleanView.shown(),
     toggleClean: () => cleanView.toggle(),
   };
@@ -1731,6 +1749,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     unitsShown: followWorld,
     play: () => play.start(),
     showFix: () => void check.markFirstBlocking(),
+    // The clean view shows the world whole, as the game's hidden interface does.
+    seesThrough: () => viewBar.isOn(SEE_THROUGH_LAYER) && !cleanView.shown(),
     afterFrame() {
       tips.refresh();
       const view = camera.camera();

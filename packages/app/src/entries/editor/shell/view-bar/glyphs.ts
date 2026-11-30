@@ -17,6 +17,10 @@ export const LAYER_GLYPH: Readonly<Record<ViewLayerId, string>> = {
   flat: glyph(
     '<path d="M4 4h16v16H4ZM4 12.5c3-1.5 5 1.5 8 0s5-3 8-2M11 4c-1 3 1 5 0 8.5"/><path fill="currentColor" fill-opacity=".45" stroke="none" d="M4 12.5c3-1.5 5 1.5 8 0V20H4Z"/>',
   ),
+  /* A tree drawn in dashes, the ground showing through its crown. */
+  seeThrough: glyph(
+    '<circle cx="12" cy="9" r="6" stroke-dasharray="2.6 2.2"/><path d="M12 15v6.5M8 21.5h8"/>',
+  ),
   /* A dashed ring round a start. */
   starts: glyph(
     '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="2.5"/>',

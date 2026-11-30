@@ -33,6 +33,7 @@ export const help = {
     minimap: '视图移到该处',
     showPlace: '把视图移到那里，并短暂标出该位置',
     flat: '平面地面视图',
+    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
     grid: '打开、关闭网格',
     foldPanel: '收起阶段面板，让地图占满整个宽度；再点一次即可显示',
     cleanView: '用于截图的干净视图：隐藏整个界面和地图上的标记；按 {key} 或 Esc 返回',

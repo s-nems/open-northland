@@ -174,6 +174,10 @@ export const shell = {
       name: 'Ground kinds',
       tip: 'A flat view: the kinds of ground alone, without shading or tint',
     },
+    seeThrough: {
+      name: 'See through buildings and trees',
+      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+    },
     tints: {
       name: 'Tints',
       tip: "The fields tinted with a colour of the game's table. The marks show from {zoom} zoom",
@@ -189,6 +193,7 @@ export const shell = {
     heightsFlat: 'The height is {low} everywhere.',
     amounts: 'number beside a deposit: how much it holds',
     flat: 'The ground in flat colours, without shading or tint.',
+    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
     picked: 'dot: a cell fixed by hand',
     build: 'green: walking and building',
     walk: 'yellow with a slash: walking only, no building can stand here',

@@ -33,6 +33,7 @@ export const help = {
     minimap: 'springt dorthin',
     showPlace: 'bewegt die Ansicht dorthin und markiert den Ort kurz',
     flat: 'flache Bodenansicht',
+    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
     grid: 'Raster ein, aus',
     foldPanel:
       'klappt das Panel des Arbeitsschritts ein, damit die Karte die ganze Breite nutzt; ein zweiter Klick zeigt es wieder',

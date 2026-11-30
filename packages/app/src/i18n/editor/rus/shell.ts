@@ -173,6 +173,10 @@ export const shell = {
       name: 'Виды почвы',
       tip: 'Плоский вид: только виды почвы, без теней и оттенков',
     },
+    seeThrough: {
+      name: 'See through buildings and trees',
+      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+    },
     tints: {
       name: 'Оттенки',
       tip: 'Клетки, окрашенные цветом из таблицы оттенков игры. Значки видны с масштаба {zoom}',
@@ -188,6 +192,7 @@ export const shell = {
     heightsFlat: 'Высота везде {low}.',
     amounts: 'число у залежи: сколько в ней ресурса',
     flat: 'Почва плоскими цветами, без теней и оттенков.',
+    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
     picked: 'точка: клетка, исправленная вручную',
     build: 'зелёный: проход и застройка',
     walk: 'жёлтый с чертой: только проход, здание здесь не встанет',

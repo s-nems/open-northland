@@ -22,6 +22,8 @@ export interface MapViewLoopDeps {
   readonly signal: AbortSignal;
   /** After each frame. */
   readonly afterFrame: () => void;
+  /** Whether the frame fades the buildings and trees, as the game's see-through view does. */
+  readonly seesThrough: () => boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export function startMapViewLoop({
   world,
   signal,
   afterFrame,
+  seesThrough,
 }: MapViewLoopDeps): RafLoop {
   let width = app.screen.width;
   let height = app.screen.height;
@@ -73,6 +76,7 @@ export function startMapViewLoop({
           tick,
           alpha: ticks - tick,
           selectionTime: nowMs / MS_PER_SECOND,
+          fadeOccluders: seesThrough(),
         });
       stage = 'overlays';
       afterFrame();

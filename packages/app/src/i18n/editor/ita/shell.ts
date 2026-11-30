@@ -174,6 +174,10 @@ export const shell = {
       name: 'Tipi di suolo',
       tip: 'Una vista piatta: solo i tipi di suolo, senza ombre né tinte',
     },
+    seeThrough: {
+      name: 'See through buildings and trees',
+      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+    },
     tints: {
       name: 'Tinte',
       tip: 'Le caselle tinte con un colore della tabella del gioco. I segni si vedono con un ingrandimento di almeno {zoom}',
@@ -189,6 +193,7 @@ export const shell = {
     heightsFlat: 'Altezza {low} ovunque.',
     amounts: 'numero accanto a un giacimento: quanto contiene',
     flat: 'Il suolo in colori piatti, senza ombre né tinte.',
+    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
     picked: 'punto: una casella ritoccata a mano',
     build: 'verde: passaggio e costruzione',
     walk: 'giallo con una barra: solo passaggio, qui non può sorgere un edificio',

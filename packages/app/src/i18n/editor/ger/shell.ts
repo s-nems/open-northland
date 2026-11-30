@@ -175,6 +175,10 @@ export const shell = {
       name: 'Bodenarten',
       tip: 'Eine flache Ansicht: nur die Arten des Bodens, ohne Schatten und Tönung',
     },
+    seeThrough: {
+      name: 'See through buildings and trees',
+      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+    },
     tints: {
       name: 'Tönungen',
       tip: 'Felder, die mit einer Farbe aus der Farbtabelle des Spiels getönt sind. Die Zeichen sind ab Zoom {zoom} zu sehen',
@@ -190,6 +194,7 @@ export const shell = {
     heightsFlat: 'Überall Höhe {low}.',
     amounts: 'Zahl neben einem Vorkommen: wie viel es enthält',
     flat: 'Der Boden in flachen Farben, ohne Schatten und Tönung.',
+    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
     picked: 'Punkt: ein von Hand korrigiertes Feld',
     build: 'grün: Gehen und Bauen',
     walk: 'gelb mit Strich: nur Gehen, hier kann kein Gebäude stehen',

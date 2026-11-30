@@ -32,6 +32,7 @@ export const help = {
     minimap: 'moves the view there',
     showPlace: 'moves the view there and marks the place for a moment',
     flat: 'flat ground view',
+    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
     grid: 'grid on, off',
     foldPanel: "folds the stage's panel away so the map takes the whole width; a second click shows it",
     cleanView:

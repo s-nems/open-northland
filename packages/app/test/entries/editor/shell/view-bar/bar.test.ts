@@ -31,6 +31,7 @@ async function viewBar() {
     view,
     heights: () => ({ low: 12, middle: 40, high: 87, below: false, above: false }),
     onLayer: (layer, on) => switched.push([layer, on]),
+    seeThroughKey: 'Tab',
     wheelSizes: false,
     onWheel: () => {},
   });

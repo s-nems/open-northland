@@ -174,6 +174,10 @@ export const shell = {
       name: 'Rodzaje podłoża',
       tip: 'Płaski widok: same rodzaje podłoża, bez cieni i barw',
     },
+    seeThrough: {
+      name: 'Prześwitujące budynki i drzewa',
+      tip: 'Budynki, drzewa i inne wysokie obiekty prześwitują jak w grze, więc widać ziemię i jednostki za nimi. Nadal można je zaznaczać i usuwać',
+    },
     tints: {
       name: 'Barwy',
       tip: 'Pola zabarwione kolorem z tabeli barw gry. Znaki widać od powiększenia {zoom}',
@@ -189,6 +193,7 @@ export const shell = {
     heightsFlat: 'Wysokość wszędzie {low}.',
     amounts: 'liczba przy złożu: ile surowca w nim jest',
     flat: 'Podłoże płaskimi kolorami, bez cieni i barw.',
+    seeThrough: 'Budynki i drzewa prześwitują; nadal można je zaznaczać i usuwać.',
     picked: 'kropka: pole poprawione ręcznie',
     build: 'zielony: chodzenie i budowa',
     walk: 'żółty z kreską: tylko chodzenie, budynek tu nie stanie',

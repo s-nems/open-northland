@@ -69,6 +69,8 @@ export interface ViewBarDeps {
   /** The ends of the „Wysokości” wash as they stand. */
   readonly heights: () => HeightRange;
   readonly onLayer: (layer: ViewLayerId, on: boolean) => void;
+  /** The see-through view's key as the player bound it in the game, as the keyboard prints it. */
+  readonly seeThroughKey: string;
   /** Whether the wheel sizes the brush as the editor opens; the toggle switching it calls `onWheel`. */
   readonly wheelSizes: boolean;
   readonly onWheel: (sizes: boolean) => void;
@@ -109,6 +111,10 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   const legend = createLegend(words, deps.heights, deps.view);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
   const on = new Set<ViewLayerId>();
+  const layerKeys: Readonly<Partial<Record<ViewLayerId, string>>> = {
+    ...LAYER_KEYS,
+    seeThrough: deps.seeThroughKey,
+  };
 
   /** What a layer draws. */
   const tipOf = (layer: ViewLayerId): string => {
@@ -119,7 +125,7 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   const control = (layer: ViewLayerId, className: string): HTMLButtonElement => {
     const made = button(className, LAYER_GLYPH[layer]);
     made.dataset.layer = layer;
-    const key = LAYER_KEYS[layer];
+    const key = layerKeys[layer];
     if (key !== undefined) made.setAttribute('aria-keyshortcuts', key);
     setAttribute(made, 'aria-pressed', 'false');
     made.addEventListener('click', () => {
@@ -138,7 +144,7 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     const name = element('span', 'editor-viewbar__name');
     write(name, words.layers[layer].name);
     row.append(name);
-    const key = LAYER_KEYS[layer];
+    const key = layerKeys[layer];
     if (key !== undefined) {
       const letter = element('kbd', 'editor-viewbar__key');
       write(letter, key);
@@ -150,7 +156,7 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   const showTips = (): void => {
     for (const [at, layer] of VIEW_LAYERS.entries()) {
       const name = words.layers[layer].name;
-      const key = LAYER_KEYS[layer];
+      const key = layerKeys[layer];
       const tip = tipOf(layer);
       const toggle = toggles[at];
       if (toggle !== undefined)

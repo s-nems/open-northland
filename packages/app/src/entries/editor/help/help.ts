@@ -19,6 +19,7 @@ import {
   REDO_LETTER,
   SAVE_LETTER,
   SEARCH_LETTER,
+  SEE_THROUGH_BINDING,
   SMALLER_BARE_KEY,
   SMALLER_KEY,
   UNDO_LETTER,
@@ -94,7 +95,7 @@ function objectKey(id: (typeof OBJECT_TOOLS)[number]['id']): string {
 }
 
 /** The shortcut table, its keys read from the code that binds them; `clean` names the clean view's. */
-function shortcutGroups(words: EditorMessages, clean: string): readonly ShortcutGroup[] {
+function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string): readonly ShortcutGroup[] {
   const { groups, inputs, does } = words.help;
   const mouse = words.shell.mouse;
   const zoom = {
@@ -127,6 +128,7 @@ function shortcutGroups(words: EditorMessages, clean: string): readonly Shortcut
         { keys: inputs.showIcon, does: does.showPlace },
         { keys: letter(FLAT_VIEW_LETTER), does: does.flat },
         { keys: ctrl(GRID_LETTER), does: does.grid },
+        { keys: seeThrough, does: does.seeThrough },
         { keys: inputs.openTab, does: does.foldPanel },
         { keys: clean, does: formatMessage(does.cleanView, { key: clean }) },
       ],
@@ -252,11 +254,16 @@ function groupTable({ title, rows }: ShortcutGroup): HTMLElement {
 }
 
 /** Fill the help popover (F1): the shortcuts, then the few facts an author cannot see on the screen.
- *  `clean` is the clean view's key as the player bound it. */
-export function fillHelp(body: HTMLElement, words: EditorMessages, clean = CLEAN_VIEW_BINDING): void {
+ *  `clean` and `seeThrough` are the clean and the see-through view's keys as the player bound them. */
+export function fillHelp(
+  body: HTMLElement,
+  words: EditorMessages,
+  clean = CLEAN_VIEW_BINDING,
+  seeThrough = SEE_THROUGH_BINDING,
+): void {
   const own = words.help;
   const shortcuts = element('div', 'editor-help__shortcuts');
-  shortcuts.append(...shortcutGroups(words, clean).map(groupTable));
+  shortcuts.append(...shortcutGroups(words, clean, seeThrough).map(groupTable));
   const notes = element('ul', 'editor-help__notes');
   const tokens = {
     save: ctrl(SAVE_LETTER),

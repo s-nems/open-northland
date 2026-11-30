@@ -33,6 +33,7 @@ export const help = {
     minimap: 'przenosi tam widok',
     showPlace: 'przenosi tam widok i na chwilę zaznacza miejsce',
     flat: 'płaski widok podłoży',
+    seeThrough: 'budynki i drzewa prześwitują jak w grze (poza polem, listą i oknem)',
     grid: 'włącza, wyłącza siatkę',
     foldPanel: 'chowa panel etapu, mapa zajmuje całą szerokość; drugi klik go pokazuje',
     cleanView: 'czysty widok do zrzutu ekranu: chowa cały interfejs i pomoce na mapie; {key} lub Esc wraca',

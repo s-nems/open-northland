@@ -668,6 +668,10 @@
 .on-hud .editor-legend__row[data-sign="flat"] .editor-legend__sign {
   background: linear-gradient(90deg, #6f9a48 50%, #d6c184 50%);
 }
+/* „Prześwitujące budynki i drzewa”: a faded crown over the ground it lets show. */
+.on-hud .editor-legend__row[data-sign="seeThrough"] .editor-legend__sign {
+  background: radial-gradient(circle, #1f4a1899 0 4.5px, transparent 5px), #d6c184;
+}
 /* „Rodzaje podłoża”'s dot on a hand-fixed cell, light in a dark rim over the flat ground. */
 .on-hud .editor-legend__row[data-sign="picked"] .editor-legend__sign {
   background:

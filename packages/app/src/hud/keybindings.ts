@@ -136,6 +136,8 @@ const spectatorSeatDefaults = Object.fromEntries(
 
 /** The default key that hides the interface, the game's and the map editor's alike. */
 export const HUD_TOGGLE_KEY = 'F8';
+/** The default key of the see-through view, the game's and the map editor's alike. */
+export const REVEAL_TOGGLE_KEY = 'Tab';
 
 export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   panLeft: 'ArrowLeft',
@@ -169,7 +171,7 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   knowledge: 'F7',
   network: 'KeyN',
   hudToggle: HUD_TOGGLE_KEY,
-  revealToggle: 'Tab',
+  revealToggle: REVEAL_TOGGLE_KEY,
   jumpToStore: 'KeyH',
   actionRing: 'Space',
   professionPicker: 'KeyC',

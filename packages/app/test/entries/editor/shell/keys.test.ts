@@ -13,10 +13,12 @@ import {
   lineWalk,
   rowWalk,
   SEARCH_LETTER,
+  SEE_THROUGH_BINDING,
   type ShellKey,
   type ShellKeyActions,
   shellKeyOf,
   watchFieldTyping,
+  watchMapKeys,
 } from '../../../../src/entries/editor/shell/keys.js';
 import { showStored, writeStored } from '../../../../src/entries/editor/shell/stored-text.js';
 
@@ -129,6 +131,23 @@ describe('shellKeyOf', () => {
     expect(rebound(clean)).toBeNull();
   });
 
+  it("fades the world with the game's see-through key only on the map, so Tab still walks every control", () => {
+    const tab = { key: 'Tab', code: SEE_THROUGH_BINDING };
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    expect(keyAt(document.body, tab)).toBe('seeThrough');
+    expect(keyAt(canvas, tab)).toBe('seeThrough');
+    expect(keyAt(document.body, { ...tab, shiftKey: true })).toBeNull();
+    for (const control of ['input', 'button', 'select', 'textarea'] as const)
+      expect(keyAt(document.body.appendChild(document.createElement(control)), tab)).toBeNull();
+    const listed = document.body.appendChild(document.createElement('ul'));
+    listed.tabIndex = 0;
+    expect(keyAt(listed, tab)).toBeNull();
+    const rebound = (init: KeyboardEventInit): ShellKey | null =>
+      shellKeyOf(new KeyboardEvent('keydown', init), TYPING, CLEAN_VIEW_BINDING, 'KeyX');
+    expect(rebound({ key: 'x', code: 'KeyX' })).toBe('seeThrough');
+    expect(rebound(tab)).toBeNull();
+  });
+
   it('leaves every key to an input method composing text', () => {
     const field = document.body.appendChild(document.createElement('input'));
     for (const key of ['F4', 'F1', 'Escape'])
@@ -169,6 +188,44 @@ describe('shellKeyOf', () => {
   });
 });
 
+describe('watchMapKeys', () => {
+  it('gives the keys to the map after a press on it, and on a button the pointer focused, never in a field, a list walked to or a dialog', () => {
+    const lifetime = new AbortController();
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const mapKeys = watchMapKeys(window, canvas, lifetime.signal);
+    const [clicked, walkedTo] = [0, 1].map(() => document.body.appendChild(document.createElement('button')));
+    const field = document.body.appendChild(document.createElement('input'));
+    const row = document.body
+      .appendChild(document.createElement('ul'))
+      .appendChild(document.createElement('li'));
+    row.tabIndex = 0;
+    const asking = document.body
+      .appendChild(document.createElement('dialog'))
+      .appendChild(document.createElement('button'));
+    const pressMap = () => canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(mapKeys(document.body)).toBe(true);
+    clicked?.focus();
+    expect(mapKeys(clicked ?? null)).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    walkedTo?.focus();
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' }));
+    expect(mapKeys(walkedTo ?? null)).toBe(false);
+    pressMap();
+    expect(mapKeys(walkedTo ?? null)).toBe(true);
+    row.focus();
+    expect(mapKeys(row)).toBe(false);
+    pressMap();
+    expect(mapKeys(row)).toBe(true);
+    field.focus();
+    pressMap();
+    expect(mapKeys(field)).toBe(false);
+    asking?.focus();
+    pressMap();
+    expect(mapKeys(asking ?? null)).toBe(false);
+    lifetime.abort();
+  });
+});
+
 describe('handleShellKey', () => {
   /** The shell's actions as a log, with a popover that may be open and a map that may be armed. */
   function shell(popoverOpen: boolean, mapArmed = false, continuous = false, held = false, searches = true) {
@@ -204,6 +261,7 @@ describe('handleShellKey', () => {
       walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
       flatView: () => done.push('flat'),
       grid: () => done.push('grid'),
+      seeThrough: () => done.push('seeThrough'),
       frame: () => done.push('frame'),
       search: () => {
         done.push('search');
@@ -212,6 +270,8 @@ describe('handleShellKey', () => {
       stage: (index) => done.push(`stage ${index}`),
       held: () => held,
       cleanBinding: CLEAN_VIEW_BINDING,
+      seeThroughBinding: SEE_THROUGH_BINDING,
+      mapKeys: () => true,
       clean: () => clean,
       toggleClean() {
         clean = !clean;
@@ -237,6 +297,16 @@ describe('handleShellKey', () => {
     ];
     expect(keys.map((key) => press(key))).toEqual([true, true, true, true]);
     expect(done).toEqual([]);
+  });
+
+  it('switches the see-through view once while its key is held, keeping the repeats from walking the focus, and leaves Tab to an open popover', () => {
+    const { done, press } = shell(false);
+    const tab = { key: 'Tab', code: SEE_THROUGH_BINDING };
+    expect([press(tab), press({ ...tab, repeat: true }), press(tab)]).toEqual([true, true, true]);
+    expect(done).toEqual(['seeThrough', 'seeThrough']);
+    const covered = shell(true);
+    expect(covered.press(tab)).toBe(false);
+    expect(covered.done).toEqual([]);
   });
 
   it('walks the problems with F4 and Shift + F4 and takes them from the page', () => {

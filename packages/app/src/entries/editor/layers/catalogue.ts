@@ -7,6 +7,7 @@ export const VIEW_LAYERS = [
   'walk',
   'grid',
   'flat',
+  'seeThrough',
   'starts',
   'occupied',
   'owners',
@@ -67,6 +68,7 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   owners: ['owner', 'nobody'],
   starts: ['ring'],
   flat: ['flat'],
+  seeThrough: ['seeThrough'],
 };
 
 /** „Rodzaje podłoża”'s rows once a cell of the map was fixed by hand, in place of its own. */

@@ -169,6 +169,10 @@ export const shell = {
       name: '地面种类',
       tip: '平面视图：只显示地面种类，不带阴影和色调',
     },
+    seeThrough: {
+      name: 'See through buildings and trees',
+      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+    },
     tints: {
       name: '色调',
       tip: '用游戏色调表中的颜色着色的地块。缩放达到 {zoom} 时显示标记',
@@ -184,6 +188,7 @@ export const shell = {
     heightsFlat: '各处高度均为 {low}。',
     amounts: '矿藏旁的数字：其中有多少资源',
     flat: '以平涂颜色显示地面，不带阴影和色调。',
+    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
     picked: '圆点：手动修正过的地块',
     build: '绿色：可通行可建造',
     walk: '带斜线的黄色：只能通行，不能在此建造',

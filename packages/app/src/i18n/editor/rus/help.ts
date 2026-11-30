@@ -33,6 +33,7 @@ export const help = {
     minimap: 'переносит туда вид',
     showPlace: 'переносит туда вид и ненадолго отмечает место',
     flat: 'плоский вид почвы',
+    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
     grid: 'сетка вкл., выкл.',
     foldPanel: 'скрывает панель этапа, и карта занимает всю ширину; второй щелчок показывает её',
     cleanView:

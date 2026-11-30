@@ -93,6 +93,8 @@ const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   owners: ['owners'],
   starts: ['starts'],
   flat: ['flat', 'picks'],
+  // The world's renderer fades its own sprites; the layers draw nothing for it.
+  seeThrough: [],
 };
 
 /**

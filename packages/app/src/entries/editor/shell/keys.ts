@@ -1,5 +1,10 @@
-import { isFieldKey } from '../../../hud/hotkeys.js';
-import { HUD_TOGGLE_KEY, isFunctionKeyCode, matchesKeyboardBinding } from '../../../hud/keybindings.js';
+import { isFieldKey, isTypingTarget } from '../../../hud/hotkeys.js';
+import {
+  HUD_TOGGLE_KEY,
+  isFunctionKeyCode,
+  matchesKeyboardBinding,
+  REVEAL_TOGGLE_KEY,
+} from '../../../hud/keybindings.js';
 import { showsStored, typedOver } from './stored-text.js';
 
 /** What a key asks of the shell. */
@@ -14,6 +19,7 @@ export type ShellKey =
   | 'nextProblem'
   | 'previousProblem'
   | 'cleanView'
+  | 'seeThrough'
   | 'frame'
   | 'grid'
   | 'search'
@@ -43,6 +49,69 @@ export const PROBLEM_KEY = 'F4';
 export const ESCAPE_KEY = 'Escape';
 /** The clean view takes the key that hides the game's interface: this one unless the player bound another. */
 export const CLEAN_VIEW_BINDING: string = HUD_TOGGLE_KEY;
+/** The see-through view takes the game's key for it: this one unless the player bound another. */
+export const SEE_THROUGH_BINDING: string = REVEAL_TOGGLE_KEY;
+
+/** Whether a key pressed on `target` reaches the map rather than a control. */
+export type MapKeys = (target: EventTarget | null) => boolean;
+
+/** The keys that walk the controls: the focus they bring means the author goes through the panels. */
+const WALKING_KEYS: ReadonlySet<string> = new Set([
+  'Tab',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+/** A list keeps its keys unless the map was pressed since it took the focus. */
+const LIST_SELECTOR =
+  'ul, ol, table, [role="listbox"], [role="list"], [role="grid"], [role="tree"], [role="treegrid"]';
+/** A dialog or a popover keeps its keys. */
+const OVERLAY_SELECTOR = 'dialog, [popover]';
+
+/** Whether nothing has the focus, or the map's canvas. */
+function nothingFocused(target: EventTarget | null, canvas?: HTMLCanvasElement): boolean {
+  return (
+    !(target instanceof Element) ||
+    target === target.ownerDocument.body ||
+    target === target.ownerDocument.documentElement ||
+    (canvas === undefined ? target instanceof HTMLCanvasElement : target === canvas)
+  );
+}
+
+/**
+ * Which keys reach the map: with nothing focused; after a press on `canvas`, until the focus moves; and
+ * on a button the pointer or the editor focused. A text field never gives its keys away, and neither do
+ * a list, a dialog or a popover, nor a control the author reached walking with Tab or the arrows.
+ * Watches until `signal` aborts.
+ */
+export function watchMapKeys(root: Window, canvas: HTMLCanvasElement, signal: AbortSignal): MapKeys {
+  const options = { capture: true, signal };
+  let walking = false;
+  let walked = false;
+  let pressed = false;
+  root.addEventListener('keydown', (event) => (walking = WALKING_KEYS.has(event.key)), options);
+  root.addEventListener('keyup', () => (walking = false), options);
+  root.addEventListener(
+    'focusin',
+    () => {
+      walked = walking;
+      pressed = false;
+    },
+    options,
+  );
+  root.addEventListener('pointerdown', (event) => (pressed = event.target === canvas), options);
+  return (target) => {
+    if (nothingFocused(target, canvas)) return true;
+    if (!(target instanceof Element) || isTypingTarget(target) || target.closest(OVERLAY_SELECTOR) !== null)
+      return false;
+    return pressed || (!walked && target.closest(LIST_SELECTOR) === null);
+  };
+}
 
 const LATIN_LETTER = /^[a-z]$/i;
 const LETTER_CODE_PREFIX = 'Key';
@@ -117,17 +186,22 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
  * letters are the field's, and so are undo and redo while the field holds typing it has not committed
  * (`typing`): its typing first, then the editor's steps. F1, F4, F5, Esc, Ctrl+S, Ctrl+F and the clean
  * view's key `clean` (a function key) reach the shell from anywhere; F5 with any modifier, since the
- * browser's own would reload the page. A held key that toggles or walks acts once.
+ * browser's own would reload the page. The see-through view's key `seeThrough` answers only where
+ * `mapKeys` gives the keys to the map, so Tab keeps walking the fields, lists and dialogs; it answers held
+ * too, so its repeats walk no focus away. Any other held key that toggles or walks acts once.
  */
 export function shellKeyOf(
   event: KeyboardEvent,
   typing: FieldTyping,
   clean: string | null = CLEAN_VIEW_BINDING,
+  seeThrough: string | null = SEE_THROUGH_BINDING,
+  mapKeys: MapKeys = nothingFocused,
 ): ShellKey | null {
   if (event.isComposing) return null;
   if (event.key === HELP_KEY) return event.repeat ? null : 'help';
   if (matchesKeyboardBinding(event, clean) && (isFunctionKeyCode(event.code) || !isFieldKey(event)))
     return event.repeat ? null : 'cleanView';
+  if (matchesKeyboardBinding(event, seeThrough) && mapKeys(event.target)) return 'seeThrough';
   if (event.key === PLAY_KEY) return 'play';
   if (event.key === ESCAPE_KEY) return 'escape';
   if (event.key === PROBLEM_KEY) {
@@ -173,6 +247,8 @@ export interface ShellKeyActions {
   readonly walk: (direction: 1 | -1) => void;
   readonly flatView: () => void;
   readonly grid: () => void;
+  /** Fade the buildings and trees as the game's see-through view does, or show them whole again. */
+  readonly seeThrough: () => void;
   /** Frame the open stage's selection, else the whole map. */
   readonly frame: () => void;
   /** Put the keyboard in the open stage's search field; false where it shows none. */
@@ -183,6 +259,9 @@ export interface ShellKeyActions {
   readonly held: () => boolean;
   /** The key that hides and shows the editor's chrome for a clean view of the world. */
   readonly cleanBinding: string | null;
+  /** The key of the see-through view, which answers only where `mapKeys` gives the keys to the map. */
+  readonly seeThroughBinding: string | null;
+  readonly mapKeys: MapKeys;
   /** Whether the clean view shows now: then its key and Esc bring the editor back, save still saves and
    *  every other key of the shell waits. */
   readonly clean: () => boolean;
@@ -191,7 +270,7 @@ export interface ShellKeyActions {
 
 /** Answer a keydown on the window as the shell's keys say. */
 export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, typing: FieldTyping): void {
-  const key = shellKeyOf(event, typing, actions.cleanBinding);
+  const key = shellKeyOf(event, typing, actions.cleanBinding, actions.seeThroughBinding, actions.mapKeys);
   if (key === null) return;
   if (actions.held()) {
     event.preventDefault();
@@ -219,12 +298,16 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
     else inner.close();
     return;
   }
+  // An open popover or the library keeps Tab walking its controls.
+  if (key === 'seeThrough' && open !== undefined) return;
   event.preventDefault();
   if (key === 'help') actions.help();
   else if (key === 'save') {
     if (!event.repeat) actions.save();
   } else if (open !== undefined) return;
-  else if (key === 'cleanView') {
+  else if (key === 'seeThrough') {
+    if (!event.repeat) actions.seeThrough();
+  } else if (key === 'cleanView') {
     // A dialog asking something keeps the editor round it.
     if (!inDialog) actions.toggleClean();
   } else if (typeof key === 'object') {
