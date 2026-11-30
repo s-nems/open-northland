@@ -21,7 +21,7 @@ import {
 import type { Entity, World } from '../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import type { NodeId } from '../../../nav/terrain/index.js';
-import { standsAtPost } from '../../conflict/tower-post.js';
+import { doorstepOf, standsAtPost } from '../../conflict/tower-post.js';
 import { jobCanHarvest } from '../../economy/work-flag.js';
 import { planWomanHoard } from '../../family/hoard.js';
 import { planChildWander } from '../../family/wander.js';
@@ -136,7 +136,7 @@ export function planAdult(pass: PlannerPass, e: Entity, settler: SettlerView, jo
   const p = world.get(e, Position);
   const hx = nodeHxOfPosition(p.x, p.y);
   const hy = nodeHyOfPosition(p.x, p.y);
-  const here = terrain.nodeAtClamped(hx, hy);
+  const here = doorstepOf(world, terrain, e) ?? terrain.nodeAtClamped(hx, hy);
   const load = world.tryGet(e, Carrying);
   const limit = navigationLimitFor(world, ctx.content, terrain, e);
   // A fresh plan: the work walk the mark waited on, if any, is over, found or failed.

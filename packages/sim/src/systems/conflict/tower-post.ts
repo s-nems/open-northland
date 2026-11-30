@@ -9,7 +9,7 @@ import {
   Weapon,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
+import { hexDistanceBetween, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { ContentContext, MapContext } from '../context.js';
 import { type HouseKey, houseFootprintOf } from '../footprint/geometry.js';
@@ -66,6 +66,14 @@ export function standsAtPost(world: World, e: Entity): Entity | null {
   const at = world.tryGet(held.post, Position);
   if (pos === undefined || at === undefined) return null; // razed out from under it
   return pos.x === at.x && pos.y === at.y ? held.post : null;
+}
+
+/** The doorstep `e` comes down onto from the post it stands on ({@link standsAtPost}), or null off a post. A
+ *  search for a goal to walk to sets out from it, as the post's walls leave no way off the post's own node. */
+export function doorstepOf(world: World, terrain: TerrainGraph, e: Entity): NodeId | null {
+  if (standsAtPost(world, e) === null) return null;
+  const { x, y } = world.get(e, Garrison).returnTo;
+  return terrain.nodeAtClamped(nodeHxOfPosition(x, y), nodeHyOfPosition(x, y));
 }
 
 /** Whether `e` is holding its post: standing on it ({@link standsAtPost}) and still entitled to it

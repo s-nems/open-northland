@@ -411,6 +411,7 @@ describe('the tower garrison - fetching gear', () => {
 
   it('steps down from the tower for a player equip order and comes back wearing the gear', () => {
     const sim = simWithTower(SOLID_BODY);
+    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
     const tower = towerAt(sim, 6, 3);
     const soldier = settlerAt(sim, SOLDIER_JOB, 2, 3);
     manTheTower(sim, soldier, tower);
