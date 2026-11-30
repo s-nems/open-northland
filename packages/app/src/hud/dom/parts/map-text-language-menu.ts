@@ -20,14 +20,9 @@ export interface MapTextLanguageMenu {
 
 /**
  * The glyph button whose list picks the language a map's own texts read in: the game's language,
- * one of the game's languages, or the original. `skin` is a dropdown skin; `place` is the caller's
- * own class on the root.
+ * one of the game's languages, or the original. `className` is its dropdown skin.
  */
-export function mapTextLanguageMenu(
-  skin: string,
-  place: string,
-  control: MapTextLanguageControl,
-): MapTextLanguageMenu {
+export function mapTextLanguageMenu(className: string, control: MapTextLanguageControl): MapTextLanguageMenu {
   const copy = messages().hud.missionBook;
   // Each language names itself, as the settings' language list does.
   const names = messages().mainMenu.settings.languageNames;
@@ -38,14 +33,13 @@ export function mapTextLanguageMenu(
   ];
   const dropdown = dropdownControl<MissionBookLanguage>({
     label: copy.translate,
-    className: skin,
+    className,
     entries,
     active: control.choice(),
     onPick: control.pick,
     glyph: GLYPH.translate,
     note: copy.translateHint,
   });
-  dropdown.root.classList.add(place);
   const sync = (): void => {
     dropdown.root.hidden = !control.enabled();
     dropdown.setActive(control.choice());

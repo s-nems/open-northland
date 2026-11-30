@@ -190,7 +190,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   const languageMenu =
     deps.translation === undefined
       ? null
-      : mapTextLanguageMenu('on-res-select', 'on-book__language', {
+      : mapTextLanguageMenu('on-book__translate', {
           ...deps.translation.language,
           pick: (choice) => {
             deps.cue('confirm');

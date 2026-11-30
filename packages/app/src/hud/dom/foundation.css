@@ -5673,19 +5673,23 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   height: 17px;
   stroke-width: 2.2;
 }
-/* The language menu (parts/map-text-language-menu.ts): a quiet medallion left of the close one,
-   standing out on hover or while its list is open. */
-.on-hud .on-book__language {
+/* The language menu (parts/map-text-language-menu.ts): a quiet round glyph left of the close
+   medallion, standing out on hover or while its list is open. */
+.on-hud .on-book__translate {
   position: absolute;
   right: 30px;
   top: -9px;
   z-index: 5;
 }
-.on-hud .on-book__language .on-res-select-btn {
+.on-hud .on-book__translate[hidden] {
+  display: none;
+}
+.on-hud .on-book__translate-btn {
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
+  padding: 0;
   border: 1px solid var(--bronze-lo);
   border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, var(--wood-hi), var(--wood-lo) 75%);
@@ -5696,24 +5700,69 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
     inset 0 -2px 3px #0007,
     0 2px 3px #000a;
 }
-.on-hud .on-book__language .on-res-select-btn::after {
-  content: none;
-}
-.on-hud .on-book__language .on-res-select-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
+.on-hud .on-book__translate-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
   opacity: 1;
   border-color: var(--bronze);
   color: #fff6de;
 }
-.on-hud .on-book__language .on-glyph {
+.on-hud .on-book__translate-btn .on-glyph {
   width: 15px;
   height: 15px;
   stroke-width: 2;
 }
-.on-hud .on-res-select-note {
-  margin: 4px 0 0;
-  padding: 6px 12px 2px;
+/* A popover the dropdown places under the glyph (parts/dropdown.ts). */
+.on-hud .on-book__translate-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  min-width: 172px;
+  max-height: 320px;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--bronze-lo);
+  background: linear-gradient(#2a1d13, #1d140c);
+  box-shadow: 0 10px 24px #000b;
+  color: var(--bronze-hi);
+  font: 700 13px var(--font-body);
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .on-book__translate-list:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.on-hud .on-book__translate-option {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  cursor: var(--cursor-pointer, pointer);
+  border-radius: 3px;
+}
+.on-hud .on-book__translate-option:is(:hover, :focus-visible) {
+  background: #fff3;
+  color: #fff6de;
+}
+.on-hud .on-book__translate-option[aria-selected="true"] {
+  color: #ffe9b8;
+}
+.on-hud .on-book__translate-option[aria-selected="true"]::after {
+  content: "•";
+}
+/* The original, set apart from the languages. */
+.on-hud .on-book__translate-option:last-of-type {
+  margin-top: 4px;
   border-top: 1px solid #fff2;
-  color: var(--bronze);
+  border-radius: 0 0 3px 3px;
+}
+.on-hud .on-book__translate-note {
+  margin: 4px 6px 2px;
+  border-top: 1px solid #fff2;
+  padding-top: 6px;
+  color: #cbb08a;
   font: italic 400 11px var(--font-body);
 }
 /* Why the book reads as authored while the device translation is down. */

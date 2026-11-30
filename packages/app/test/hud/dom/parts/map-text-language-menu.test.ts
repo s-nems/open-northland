@@ -7,7 +7,7 @@ import type { MissionBookLanguage } from '../../../../src/view/settings/store.js
 
 function mount(state: { enabled: boolean; choice: MissionBookLanguage }) {
   const picks: MissionBookLanguage[] = [];
-  const menu = mapTextLanguageMenu('skin', 'place', {
+  const menu = mapTextLanguageMenu('skin', {
     enabled: () => state.enabled,
     choice: () => state.choice,
     pick: (choice) => picks.push(choice),
@@ -37,7 +37,6 @@ describe('mapTextLanguageMenu', () => {
       copy.translateOriginal,
     ]);
     expect(menu.root.querySelector('.skin-note')?.textContent).toBe(copy.translateHint);
-    expect(menu.root.classList.contains('place')).toBe(true);
     const button = menu.root.querySelector('button');
     expect(button?.getAttribute('aria-label')).toBe(copy.translate);
     expect(button?.querySelector('svg')).not.toBeNull();

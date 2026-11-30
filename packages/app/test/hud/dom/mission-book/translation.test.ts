@@ -66,7 +66,7 @@ function mount(translation?: MissionBookTranslation): { scene: HTMLElement; cues
 describe('the mission book translation', () => {
   it('has no language menu and no notice for a world without translation', () => {
     const { scene } = mount();
-    expect(scene.querySelector('.on-book__language')).toBeNull();
+    expect(scene.querySelector('.on-book__translate')).toBeNull();
     expect(scene.querySelector<HTMLElement>('.on-book__translate-notice')?.hidden).toBe(true);
   });
 
@@ -76,7 +76,7 @@ describe('the mission book translation', () => {
       language: { enabled: () => true, choice: () => 'auto', pick: (choice) => picks.push(choice) },
       notice: () => 'Down for now.',
     });
-    const menu = scene.querySelector<HTMLElement>('.on-book .on-book__language');
+    const menu = scene.querySelector<HTMLElement>('.on-book .on-book__translate');
     expect(menu?.hidden).toBe(false);
     menu?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="false"]')?.click();
     expect(picks).toHaveLength(1);
@@ -91,6 +91,6 @@ describe('the mission book translation', () => {
       language: { enabled: () => false, choice: () => 'auto', pick: () => undefined },
       notice: () => null,
     });
-    expect(scene.querySelector<HTMLElement>('.on-book__language')?.hidden).toBe(true);
+    expect(scene.querySelector<HTMLElement>('.on-book__translate')?.hidden).toBe(true);
   });
 });

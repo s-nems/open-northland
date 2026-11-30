@@ -132,10 +132,11 @@ function seatChip(tribeId: number, colorId: number): HTMLElement {
   return chip;
 }
 
-/** How a card reads a map's description in another language; absent, it shows the map's own. */
+/** A card's language menu, and how it reads a map's description in the chosen language. */
 export interface MapDescriptionTranslation {
-  readonly text: (found: LocalizedMapString) => string;
   readonly language: MapTextLanguageControl;
+  /** Absent on a screen that hides the description: the menu still sets what the mission book reads in. */
+  readonly text?: (found: LocalizedMapString) => string;
 }
 
 export function createMapDetailsCard(translation?: MapDescriptionTranslation): MapDetailsCard {
@@ -190,9 +191,7 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   details.append(name, modeTag, meta, credit, narration, seats, description, actions);
   card.append(frame, details);
   const languageMenu =
-    translation === undefined
-      ? null
-      : mapTextLanguageMenu('main-menu__dropdown', 'main-menu__map-language', translation.language);
+    translation === undefined ? null : mapTextLanguageMenu('main-menu__map-translate', translation.language);
   if (languageMenu !== null) card.append(languageMenu.root);
 
   // A missing file collapses to the empty frame instead of a broken-image glyph.
@@ -238,17 +237,19 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
       seats.hidden = !showSeats;
       const authored = item.description;
       const hasDescription = authored !== undefined && authored.text.trim() !== '';
-      // A scene's summary is the app's own text, already in the reader's language.
-      const translates = hasDescription && item.kind !== 'scene';
+      // A scene's texts are the app's own, already in the reader's language.
+      const authoredMap = item.kind !== 'scene';
       description.textContent = !hasDescription
         ? ''
-        : translates
-          ? (translation?.text(authored) ?? authored.text)
+        : authoredMap
+          ? (translation?.text?.(authored) ?? authored.text)
           : authored.text;
       description.hidden = !hasDescription;
       if (languageMenu !== null) {
         languageMenu.sync();
-        if (!translates) languageMenu.root.hidden = true;
+        // The menu also sets what the mission book reads in, so a map with seats keeps it.
+        const hasSeats = item.tutorialStep === undefined && item.seats.length > 0;
+        if (!authoredMap || (!hasDescription && !hasSeats)) languageMenu.root.hidden = true;
       }
       showPreview(item, defaultMapPreview(item));
     },

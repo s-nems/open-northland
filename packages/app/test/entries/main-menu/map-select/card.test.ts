@@ -77,14 +77,34 @@ describe('map description translation', () => {
     const card = createMapDetailsCard({ text: ({ text }) => `translated: ${text}`, language });
     card.show(mapItem({ ...entry(), description: { pol: 'Opis misji' } }));
     expect(card.root.querySelector('.main-menu__map-desc')?.textContent).toBe('translated: Opis misji');
-    expect(card.root.querySelector<HTMLElement>(':scope > .main-menu__map-language')?.hidden).toBe(false);
+    expect(card.root.querySelector<HTMLElement>(':scope > .main-menu__map-translate')?.hidden).toBe(false);
   });
 
   it('has no language menu for a map without a description, or a card without translation', () => {
     const card = createMapDetailsCard({ text: ({ text }) => text, language });
     card.show(mapItem(entry()));
-    expect(card.root.querySelector<HTMLElement>('.main-menu__map-language')?.hidden).toBe(true);
-    expect(createMapDetailsCard().root.querySelector('.main-menu__map-language')).toBeNull();
+    expect(card.root.querySelector<HTMLElement>('.main-menu__map-translate')?.hidden).toBe(true);
+    expect(createMapDetailsCard().root.querySelector('.main-menu__map-translate')).toBeNull();
+  });
+
+  it('keeps the menu for a map with seats, on a card that shows no description', () => {
+    // The lobby's card: the menu there sets what the mission book reads in.
+    const card = createMapDetailsCard({ language });
+    const seat: MapsIndexPlayerSlot = {
+      player: 0,
+      type: 'human',
+      tribeId: 1,
+      colorId: 0,
+      claimable: true,
+      hidden: false,
+      aiAllowed: true,
+      noneAllowed: true,
+      hasComputerControl: true,
+    };
+    card.show(mapItem({ ...entry(), description: { pol: 'Opis misji' }, players: [seat] }));
+    expect(card.root.querySelector('.main-menu__map-desc')?.textContent).toBe('Opis misji');
+    card.show(mapItem({ ...entry(), players: [seat] }));
+    expect(card.root.querySelector<HTMLElement>('.main-menu__map-translate')?.hidden).toBe(false);
   });
 });
 

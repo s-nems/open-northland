@@ -9,6 +9,7 @@ import { lineupRoster, lineupTitle, relationLine } from '../lineup/view.js';
 import { mapModePanel } from '../lobby-controls/mode.js';
 import { createMapDetailsCard } from '../map-select/card.js';
 import type { MapSelectItem } from '../map-select/model.js';
+import { menuMapTexts } from '../map-text.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { localSeatElements } from './local-seats.js';
@@ -90,9 +91,12 @@ export function lobbyScreen(
   main.append(cols, list, footnote, watch);
 
   // Swapping the map goes through the header back button or Esc, so the card carries no actions here.
+  let played = item;
+  // The lobby hides the description, so the card's language menu only sets what the mission book reads in.
+  const mapTexts = menuMapTexts(() => card.show(played));
   const side = document.createElement('aside');
   side.className = 'main-menu__lobby-side';
-  const card = createMapDetailsCard();
+  const card = createMapDetailsCard({ language: mapTexts.language });
   card.show(item);
 
   const launchPanel = document.createElement('div');
@@ -100,7 +104,6 @@ export function lobbyScreen(
 
   const search = new URLSearchParams(window.location.search);
   const options = localLobbyOptions(search, item.types);
-  let played = item;
   // The player's own ore richness, given back when a mode that brings its own is turned off.
   let ownOreYield = options.oreYield;
   options.oreYield ??= mapOreYield(item.roomDefaults);
@@ -276,6 +279,7 @@ export function lobbyScreen(
     dispose: () => {
       window.removeEventListener('keydown', onKeydown, true);
       optionsCard.dispose();
+      mapTexts.dispose();
     },
   };
 }

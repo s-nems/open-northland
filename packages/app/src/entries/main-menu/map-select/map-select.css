@@ -470,37 +470,39 @@
   display: none;
 }
 
-/* The language menu (hud/dom/parts/map-text-language-menu.ts): a quiet round glyph in the card's
-   top-right corner, over the preview. */
-.main-menu__map-language {
+/* The language menu (hud/dom/parts/map-text-language-menu.ts) in the card's top-right corner, over
+   the preview: a quiet round glyph that stands out on hover or while its list is open. */
+.main-menu__map-translate {
   position: absolute;
   top: calc(var(--u) * 12);
   right: calc(var(--u) * 12);
 }
 
-.main-menu__map-language .main-menu__dropdown-btn {
-  justify-content: center;
-  min-width: 0;
+.main-menu__map-translate[hidden] {
+  display: none;
+}
+
+.main-menu__map-translate-btn {
+  display: grid;
+  place-items: center;
   width: calc(var(--u) * 38);
   height: calc(var(--u) * 38);
   padding: 0;
-  border-width: 1px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.35);
   border-radius: 50%;
   background: rgba(10, 18, 30, 0.6);
   color: var(--text-muted);
   opacity: 0.7;
+  cursor: var(--cursor-pointer, pointer);
 }
 
-.main-menu__map-language .main-menu__dropdown-btn::after {
-  content: none;
-}
-
-.main-menu__map-language .main-menu__dropdown-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
+.main-menu__map-translate-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
   opacity: 1;
+  border-color: rgb(var(--accent-rgb) / 0.8);
   color: var(--text-primary);
 }
 
-.main-menu__map-language svg {
+.main-menu__map-translate-btn svg {
   width: calc(var(--u) * 22);
   height: calc(var(--u) * 22);
   fill: none;
@@ -508,6 +510,71 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* A popover the dropdown places under the glyph (hud/dom/parts/dropdown.ts). */
+.main-menu__map-translate-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  min-width: calc(var(--u) * 230);
+  max-height: calc(var(--u) * 430);
+  padding: calc(var(--u) * 6);
+  overflow-y: auto;
+  border: 1px solid rgb(var(--accent-rgb) / 0.45);
+  border-radius: 6px;
+  background: rgb(12, 22, 34);
+  box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 28) rgba(0, 0, 0, 0.7);
+}
+
+.main-menu__map-translate-list:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.main-menu__map-translate-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: 700 calc(var(--u) * 19) / 1.2 var(--font-body);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.main-menu__map-translate-option:is(:hover, :focus-visible) {
+  background: rgb(var(--accent-rgb) / 0.18);
+  color: var(--text-primary);
+}
+
+.main-menu__map-translate-option[aria-selected="true"] {
+  color: var(--text-primary);
+}
+
+.main-menu__map-translate-option[aria-selected="true"]::after {
+  content: "•";
+}
+
+/* The original, set apart from the languages. */
+.main-menu__map-translate-option:last-of-type {
+  margin-top: calc(var(--u) * 4);
+  border-top: 1px solid rgb(var(--accent-rgb) / 0.2);
+  border-radius: 0 0 4px 4px;
+}
+
+.main-menu__map-translate-note {
+  margin: 2px 4px 0;
+  padding-top: calc(var(--u) * 6);
+  border-top: 1px solid rgb(var(--accent-rgb) / 0.25);
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11);
+  font-style: italic;
 }
 
 .main-menu__map-desc {

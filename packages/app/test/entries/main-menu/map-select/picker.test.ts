@@ -96,7 +96,7 @@ it('keeps the translate icon hidden while the option is off, from the first pain
 
   // Off really means off: the icon hides before any map is read, and picking a row does not bring
   // it back.
-  const languageMenu = picker.body.querySelector<HTMLElement>('.main-menu__map-language');
+  const languageMenu = picker.body.querySelector<HTMLElement>('.main-menu__map-translate');
   expect(languageMenu).not.toBeNull();
   expect(languageMenu?.hidden).toBe(true);
   const row = picker.body.querySelector<HTMLButtonElement>('.main-menu__map-row');
