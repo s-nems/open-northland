@@ -19,16 +19,16 @@ export const places = {
   },
   addMenu: {
     point: {
-      name: 'Point',
-      hint: 'One node: a rule places, sends or turns the view there.',
+      name: '點',
+      hint: '一個節點：規則在那裡放置東西、把人派往那裡，或把視角移到那裡。',
     },
     area: {
-      name: 'Area',
-      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+      name: '區域',
+      hint: '圍繞中心的圓形：規則檢查誰站在其中，或揭開它。',
     },
     square: {
-      name: 'Square',
-      hint: 'A square round a centre: a rule changes the weather in it.',
+      name: '方形區域',
+      hint: '圍繞中心的正方形：規則改變其中的天氣。',
     },
   },
   unnamed: { point: '未命名的點', area: '未命名的區域', square: '未命名的方形區域' },
@@ -43,14 +43,12 @@ export const places = {
   },
   offMapWarning: '這個地點在地圖之外，所以規則在其中找不到任何東西。請輸入位置，或在地圖上重新指定它。',
   sizes: { area: '範圍', square: '半邊長' },
-  sizeTip:
-    'From 0. A rule reaches the hexes no farther than the size; a computer plan’s condition and a tint reach a little less.',
-  wholeMap: 'Whole map',
-  wholeMapValue: 'whole map',
-  wholeMapTip:
-    'The place reaches every hex of the map wherever its centre lies. Switched off, it gets back the size it had.',
+  sizeTip: '從 0 開始。規則所及的格不超過這個大小；電腦計畫的條件和地面著色所及的範圍略小一些。',
+  wholeMap: '整張地圖',
+  wholeMapValue: '整張地圖',
+  wholeMapTip: '無論中心在哪裡，這個位置都覆蓋地圖上的每一格。關閉後，它會恢復原來的大小。',
   centreOnly:
-    'A range of 0 holds the centre hex alone in a rule, and nothing in a computer plan’s condition. Careful: "reveal area" reveals the whole map for such an area.',
+    '範圍為 0 時，在規則中只包括中心那一格，在電腦計畫的條件中則什麼也不包括。注意：對這樣的區域使用「揭開區域」會揭開整張地圖。',
   repick: '在地圖上重新指定',
   repickBanners: {
     point: '在地圖上指定點 {name} 的新位置',

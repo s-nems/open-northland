@@ -304,7 +304,7 @@ export const recipes = {
     addArming: '給予物品',
     removeArming: '收回：{name}',
     armingNote:
-      'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
+      '這支部隊的每個人一到達就會獲得這些物品，然後武裝好的部隊會作為單獨的群組行進。與遊戲中一樣，武器會改變士兵的兵種。',
     armedGroup: '攻擊波：{job}',
     parts: {
       attacker: '誰進攻',

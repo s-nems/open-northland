@@ -194,9 +194,9 @@ export const chtMapCatalogue = {
     notListed: '已不在地圖庫中',
     fromEditor: '來自編輯器',
     unreadable: {
-      one: '本版本遊戲無法讀取 {count} 張已儲存的地圖。遊戲會保留它們。',
-      few: '本版本遊戲無法讀取 {count} 張已儲存的地圖。遊戲會保留它們。',
-      many: '本版本遊戲無法讀取 {count} 張已儲存的地圖。遊戲會保留它們。',
+      one: '本版本遊戲無法讀取 {count} 張已儲存的地圖。遊戲不會刪除它們。',
+      few: '本版本遊戲無法讀取 {count} 張已儲存的地圖。遊戲不會刪除它們。',
+      many: '本版本遊戲無法讀取 {count} 張已儲存的地圖。遊戲不會刪除它們。',
     },
     unreadableInLibrary: '你可以在編輯器的「我的地圖」中用「儲存到檔案」儲存它們的檔案。',
     showUnreadable: '顯示資料夾',

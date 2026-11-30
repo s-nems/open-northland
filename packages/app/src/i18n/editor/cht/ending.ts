@@ -40,9 +40,9 @@ export const ending = {
   soldiers: anyCount('{count} 名士兵'),
   fields: {
     amount: '數量',
-    goods: 'Goods, all of them at once',
-    addGood: 'Add a good…',
-    removeGood: 'Remove {name}',
+    goods: '貨物，全部同時達到',
+    addGood: '新增貨物…',
+    removeGood: '移除：{name}',
     people: '人員',
     inhabitants: '居民',
     soldiers: '士兵',

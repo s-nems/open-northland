@@ -56,8 +56,7 @@ export const slots = {
   presets: '現成組合',
   timeNote: '分鐘和秒，例如 10:00。只寫秒數（600）也可以。0 表示立即，即下一次檢查規則時。',
   rangeNote: '以格為單位，與規則和「位置」的計法相同。從 0 到 {max}。',
-  tintNote:
-    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
+  tintNote: '0 會去掉著色：地面恢復本來的顏色。1 到 {max}：調色盤中的一種顏色。',
   picks: { point: '在地圖上指定新點', area: '在地圖上指定新區域', square: '在地圖上指定新方形區域' },
   banners: {
     place: '在地圖上指定：{slot}',
@@ -102,20 +101,19 @@ export const slots = {
     animals: '在地圖上指定群組成員',
   },
   noMember: '這裡沒有這個群組能接納的東西。',
-  jobSections: { soldiers: 'Soldiers', civilians: 'Civilians and trades', others: 'Others' },
+  jobSections: { soldiers: '士兵', civilians: '平民和職業', others: '其他' },
   equipment: {
-    group: 'Reinforcements {number}',
-    newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',
+    group: '援軍 {number}',
+    newGroup: '裝備是給群組的，所以編輯器會把這些人加入新群組 {name}。',
     shared:
-      'Group {group} also takes other people (from other lines, the map or a computer plan), or other lines equip it, so equipment would reach everyone in it. Give these people a group of their own to set their equipment.',
-    separate: 'Own group',
-    separateNote:
-      'These people move to a new group {name}. Lines that name group {group} no longer reach them.',
-    others: 'It also gives: {goods}.',
-    dropOthers: 'Remove these goods',
-    convertedMark: 'no equipment',
+      '群組 {group} 中還有其他人（來自其他行、地圖或電腦計畫），或者有其他行為它提供裝備，因此裝備會發給其中的每個人。請給這些人一個單獨的群組，以便設定他們的裝備。',
+    separate: '單獨的群組',
+    separateNote: '這些人會轉入新群組 {name}。指向群組 {group} 的行將不再包括他們。',
+    others: '它還提供：{goods}。',
+    dropOthers: '移除這些物品',
+    convertedMark: '無裝備',
     converted:
-      'No equipment: this is a converted original map, and the game refuses lines of ours on it, such as one that equips a group.',
+      '無裝備：這是一張轉換來的原版地圖，遊戲在這類地圖上會拒絕我們新增的行，例如「為群組提供裝備」。',
   },
   typed: {
     done: '完成',

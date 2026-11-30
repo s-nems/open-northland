@@ -9,12 +9,12 @@ export const signals = {
   noSignals: '地圖還沒有訊號。',
   addMenu: {
     tribute: {
-      name: 'Tribute',
-      hint: 'A payment in goods a player makes in the diplomacy window.',
+      name: '貢品',
+      hint: '玩家在外交視窗中用貨物支付的款項。',
     },
     signal: {
-      name: 'Signal',
-      hint: 'A sign to a computer player, which its plan waits for.',
+      name: '訊號',
+      hint: '發給電腦玩家的訊號，它的計畫會等待這個訊號。',
     },
   },
   asks: '{amount} × {good}',

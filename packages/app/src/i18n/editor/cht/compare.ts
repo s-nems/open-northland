@@ -8,8 +8,8 @@ export const compareWords = {
   title: '起點對比',
   subtitle: '每位玩家開局有什麼，起點周圍 {radius} 格內有什麼。',
   back: '返回玩家清單',
-  radius: 'Neighbourhood radius in hexes',
-  rest: 'Seats no person can take',
+  radius: '周邊範圍半徑（格）',
+  rest: '真人不能佔據的位置',
   empty: '還沒有可以對比的玩家。',
   player: '玩家',
   columns: {
@@ -53,5 +53,5 @@ export const compareWords = {
   pick: '在地圖上顯示這個起點',
   position: '{hx}, {hy}',
   unitsPosition: '無大本營的起點，{hx}, {hy}',
-  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). Only the seats a person can take are compared; the rest get figures without signs, and where no person can take any seat, every seat is compared. A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
+  note: '只有當某欄的最小值低於該欄中間值（一半玩家比它多，一半比它少）的 {share} 時，才會在它旁邊顯示警告標誌。只比較真人可以佔據的位置；其餘位置只顯示數字、不帶標誌；如果真人無法佔據任何位置，則比較所有位置。對手是指敵人，或擁有大本營的中立玩家（包括沒有儲存態度的玩家）；盟友永遠不算。這只是建議，不是錯誤：地圖可能有意設計得不均衡。',
 } as const satisfies EditorMessages['players']['compare'];
