@@ -53,6 +53,9 @@ export interface ObjectsMap {
   /** The unit of the documents whose building, settler, vehicle or signpost is drawn front-most under a
    *  client point in the world the view shows; null for none. */
   unitAt(clientX: number, clientY: number): UnitId | null;
+  /** The unit of the documents entity `id` of the world the view shows stands as; null for an entity no
+   *  unit places, as a resource. */
+  unitOfEntity(id: number): UnitId | null;
   /** Whether a settler can walk node `(hx, hy)` in the world the view shows. */
   walkable(hx: number, hy: number): boolean;
   /** Whether a held Space gives the left button to grabbing the map. */

@@ -12,7 +12,8 @@ import { REFUSED_TINT } from '../../layers/lines.js';
 /** Where the ghost stands and what it says: the sprite the map's loader gives the chosen kind (null for a
  *  kind that draws no sprite), its node, the other nodes a herd takes, the ring of its owner's colour, the
  *  amount a deposit, a shoal or a herd will hold with its tint, why a click there places nothing (null
- *  where it places), and else a word under it, as what a stroke there sows (null for none). */
+ *  where it places), and else a word under it, as what a stroke there sows (null for none), which warns
+ *  where a click takes off a building or people. */
 export interface GhostView {
   readonly sprite: MapObjectSprite | null;
   readonly hx: number;
@@ -22,6 +23,7 @@ export interface GhostView {
   readonly amount: { readonly text: string; readonly tint: number } | null;
   readonly refusal: string | null;
   readonly note: string | null;
+  readonly warns?: boolean;
 }
 
 /** The look of the ghost, after the game's own placement ghost, translucent and red where refused; white
@@ -40,6 +42,9 @@ const CROSS_INK_WIDTH_PX = 5;
 const REFUSE_RED = 0xc4161c;
 const NOTE_EDGE = 0xb58a3f;
 const LIGHT = 0xfff6de;
+/** A note that warns: amber words on an amber edge. */
+const WARN_EDGE = 0xe8892a;
+const WARN_INK = 0xffc978;
 const LABEL_FONT = 'Alegreya Sans, sans-serif';
 const LABEL_PX = 13;
 const LABEL_BACK = 0x0f1512;
@@ -114,15 +119,17 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     body.scale.set(scale);
     body.position.set((frame?.offsetX ?? 0) * scale, (frame?.offsetY ?? 0) * scale);
   };
-  /** The word under the ghost: a refusal with its cross on a red edge, a note on a bronze one. */
-  const drawBadge = (text: string | null, refused: boolean): void => {
+  /** The word under the ghost: a refusal with its cross on a red edge, a note on a bronze one, a warning
+   *  in amber. */
+  const drawBadge = (text: string | null, refused: boolean, warns: boolean): void => {
     badge.visible = text !== null;
-    const key = text === null ? null : `${refused}:${text}`;
+    const key = text === null ? null : `${refused}:${warns}:${text}`;
     if (text === null || key === said) return;
     said = key;
     cross.clear();
     if (refused) strokeCross(cross, 0, 0, 1);
     label.text = text;
+    label.tint = warns && !refused ? WARN_INK : UNTINTED;
     label.position.set(0, LABEL_GAP_PX);
     back.clear();
     back
@@ -133,7 +140,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
         label.height + 2 * LABEL_PAD_Y_PX,
       )
       .fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA })
-      .stroke({ color: refused ? REFUSE_RED : NOTE_EDGE, width: LABEL_EDGE_PX });
+      .stroke({ color: refused ? REFUSE_RED : warns ? WARN_EDGE : NOTE_EDGE, width: LABEL_EDGE_PX });
   };
 
   /** The owner's ring, drawn again only when the owner changes, not on every move of the pointer. */
@@ -197,7 +204,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       body.alpha = refused ? REFUSED_ALPHA : GHOST_ALPHA;
       body.tint = refused ? REFUSED_TINT : UNTINTED;
       drawRing(view.ring);
-      drawBadge(view.refusal ?? view.note, view.refusal !== null);
+      drawBadge(view.refusal ?? view.note, view.refusal !== null, view.warns === true);
       digit.visible = view.amount !== null;
       if (view.amount !== null) {
         if (digit.text !== view.amount.text) digit.text = view.amount.text;

@@ -13,6 +13,7 @@ import { behaviourView, type SectionFolds, type SectionView } from '../inspector
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
+import type { ThingOn } from '../replacing.js';
 import type { ObjectsContent } from '../stage.js';
 import { behaviourRows, behavioursOn, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
@@ -60,6 +61,8 @@ export interface OwnedUnitsDeps {
     'vehicles' | 'vehicleName' | 'signpost' | 'houseLevels' | 'tribeTypes' | 'ownedPicture'
   >;
   readonly map: ObjectsMap;
+  /** What of the documents takes a node in the world the view shows, which „Zastępuj” takes off. */
+  readonly thingOn: ThingOn;
   readonly goodIcons: GoodIconPainter;
   /** Which sections of the inspector the author folded. */
   readonly folds: SectionFolds;
@@ -159,6 +162,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     names,
     sails: (vehicle) => sails.get(vehicle) === true,
     world: () => map.world(),
+    thingOn: deps.thingOn,
   });
   const commit: OwnedPropertiesDeps['commit'] = (next, step, unit, placed = []) => {
     commitDocumentEdit(model, deps.history, {

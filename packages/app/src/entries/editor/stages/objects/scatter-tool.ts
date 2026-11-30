@@ -18,8 +18,8 @@ import {
 import type { MapObjectSprite } from '@open-northland/render';
 import { Rng } from '@open-northland/sim';
 import type { Texture } from 'pixi.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../brush/outline.js';
@@ -154,7 +154,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     sowing: Sowing,
   ): { readonly text: string; readonly refused: boolean } => {
     const { source, options } = sowing;
-    const key = `${at.hx},${at.hy}|${source.key}|${options.size}|${options.density}|${options.onlyWhereItGrows}|${[...options.parts].join(',')}|${model.generation}`;
+    const key = `${at.hx},${at.hy}|${source.key}|${options.size}|${options.density}|${options.onlyWhereItGrows}|${options.replace}|${[...options.parts].join(',')}|${model.generation}`;
     if (estimated?.key === key) return estimated;
     const { count, refusal } = scatterEstimate(scope, content, source.sowing, options, at);
     estimated =
@@ -309,8 +309,14 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
               return;
             }
             write(sowing, sown, count);
-            const skipped = skippedText(sowing.source, open.skipped);
-            if (skipped !== null) deps.toast(skipped);
+            const replaced =
+              open.replaced === 0
+                ? null
+                : formatMessage(pluralForm(open.replaced, scatter.replaced, tag), { count: open.replaced });
+            const told = [replaced, skippedText(sowing.source, open.skipped)].flatMap((text) =>
+              text === null ? [] : [text],
+            );
+            if (told.length > 0) deps.toast(joinSentences(deps.words.shell, told));
           },
           cancel: close,
         },

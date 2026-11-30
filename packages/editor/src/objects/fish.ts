@@ -19,25 +19,28 @@ export const SHOAL_FISH = { least: 1, most: MAX_FISH_PER_SWARM, initial: 10 } as
  */
 export type ShoalRefusal = 'outsideMap' | 'shoalsFull' | 'count' | 'waterOnly' | 'taken';
 
-/** Why `shoal` would not be placed on `terrain`, or null where it is. `grounds` reads the kind of the
- *  terrain's ground patterns. Its cost is the node's surroundings and the list of shoals. */
+/** Why `shoal` would not be placed on `terrain`, or null where it is; with `over`, in place of a shoal
+ *  standing on its node. `grounds` reads the kind of the terrain's ground patterns. Its cost is the node's
+ *  surroundings and the list of shoals. */
 export function shoalRefusal(
   terrain: EditorTerrain,
   grounds: GroundTable,
   shoal: FishShoal,
+  over = false,
 ): ShoalRefusal | null {
   const { hx, hy, count } = shoal;
   if (!onLattice(terrain, hx, hy)) return 'outsideMap';
-  if (terrain.fish.length >= MAX_FISH_SWARMS) return 'shoalsFull';
+  const held = terrain.fish.some((other) => other.hx === hx && other.hy === hy);
+  if (terrain.fish.length >= MAX_FISH_SWARMS && !(over && held)) return 'shoalsFull';
   if (!Number.isInteger(count) || count < SHOAL_FISH.least || count > SHOAL_FISH.most) return 'count';
   if (groundKindAt(terrain, grounds, hx, hy) !== GROUND_WATER) return 'waterOnly';
-  if (terrain.fish.some((other) => other.hx === hx && other.hy === hy)) return 'taken';
-  return null;
+  return held && !over ? 'taken' : null;
 }
 
 /**
  * Place `shoal` on the main map or sub-map `subMap` as one undo step named by `step`, or say why it is
- * not placed ({@link shoalRefusal}). The step's change is recorded in `history`.
+ * not placed ({@link shoalRefusal}); with `over`, taking off the shoal standing on its node in the same
+ * step. The step's change is recorded in `history`.
  */
 export function placeShoal(
   model: MapModel,
@@ -46,12 +49,16 @@ export function placeShoal(
   grounds: GroundTable,
   shoal: FishShoal,
   step: EditStep,
+  over = false,
 ): ShoalRefusal | null {
-  const refusal = shoalRefusal(scopeOf(model, subMap).terrain, grounds, shoal);
+  const { terrain } = scopeOf(model, subMap);
+  const refusal = shoalRefusal(terrain, grounds, shoal, over);
   if (refusal !== null) return refusal;
+  const held = terrain.fish.findIndex((other) => other.hx === shoal.hx && other.hy === shoal.hy);
   const edit = model.editTerrain(subMap);
   let change: Change | null = null;
   try {
+    if (held >= 0) edit.removeFish(held);
     edit.addFish(shoal);
   } finally {
     change = edit.finish(step);

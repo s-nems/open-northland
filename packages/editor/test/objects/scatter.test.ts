@@ -148,6 +148,7 @@ const options = (overrides: Partial<ScatterOptions> = {}): ScatterOptions => ({
   onlyWhereItGrows: true,
   mixedAges: false,
   parts: new Set([0, 1, 2, 3, 4, 5, 6]),
+  replace: false,
   ...overrides,
 });
 
@@ -350,7 +351,36 @@ describe('a stroke of „Rozsiej”', () => {
     }
   });
 
-  it('never sows where a unit, a building or the road stands, and counts what it left out there', () => {
+  it('sows over the objects standing with „Zastępuj”, counting them, as one step undo puts back', () => {
+    const model = opened();
+    const history = createHistory();
+    const stroke = beginScatter(
+      model.main,
+      contentOf(model),
+      presetOf('forest'),
+      options({ replace: true }),
+      seeded(3),
+    );
+    for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
+    const sown = stroke.end();
+    const over = sown.filter(({ hx, hy }) => STANDING.includes(hy * NODES_ACROSS + hx));
+    expect(over.length).toBeGreaterThan(0);
+    expect(stroke.replaced).toBe(over.length);
+    expect(writeScatter(model, history, null, sown, STEP)).toBeNull();
+    const { lanes, names } = model.main.terrain;
+    const nameAt = ({ hx, hy }: Sown) => names.objects[lanes.objectType[hy * NODES_ACROSS + hx] ?? NO_OBJECT];
+    expect(over.map(nameAt)).toEqual(
+      over.map((thing) => (thing.thing === 'landscape' ? thing.kind.name : '')),
+    );
+    history.undo();
+    expect(over.map(nameAt)).toEqual(over.map(() => 'beech 01'));
+    expect(history.nextUndo).toBeNull();
+    // Off, the stand keeps every node.
+    const kept = sowAll(opened(), presetOf('forest'), options(), 3);
+    expect(kept.filter(({ hx, hy }) => STANDING.includes(hy * NODES_ACROSS + hx))).toEqual([]);
+  });
+
+  it('never sows where a unit, a building or the road stands, „Zastępuj” or not, and counts what it left out there', () => {
     const model = opened();
     // Rows of animals, then of road, then building walls under the rest.
     const units = Array.from({ length: VILLAGE.side * VILLAGE.rows }, (_, at) => ({
@@ -378,25 +408,28 @@ describe('a stroke of „Rozsiej”', () => {
       hy < VILLAGE.y0 + VILLAGE.blocks * VILLAGE.rows &&
       hx >= VILLAGE.x0 &&
       hx < VILLAGE.x0 + VILLAGE.side;
-    const stroke = beginScatter(
-      model.main,
-      { ...contentOf(model), free: freeNodes(model.main, building) },
-      presetOf('forest'),
-      options(),
-      seeded(9),
-    );
-    for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
-    const inVillage = stroke
-      .end()
-      .filter(
-        ({ hx, hy }) =>
-          hx >= VILLAGE.x0 &&
-          hx < VILLAGE.x0 + VILLAGE.side &&
-          hy >= VILLAGE.y0 &&
-          hy < VILLAGE.y0 + VILLAGE.blocks * VILLAGE.rows,
+    for (const replace of [false, true]) {
+      const stroke = beginScatter(
+        model.main,
+        { ...contentOf(model), free: freeNodes(model.main, building) },
+        presetOf('forest'),
+        options({ replace }),
+        seeded(9),
       );
-    expect(inVillage).toEqual([]);
-    expect([...stroke.skipped.keys()].sort()).toEqual(['building', 'road', 'unit']);
+      for (const at of EVERY_NODE)
+        if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
+      const inVillage = stroke
+        .end()
+        .filter(
+          ({ hx, hy }) =>
+            hx >= VILLAGE.x0 &&
+            hx < VILLAGE.x0 + VILLAGE.side &&
+            hy >= VILLAGE.y0 &&
+            hy < VILLAGE.y0 + VILLAGE.blocks * VILLAGE.rows,
+        );
+      expect(inVillage).toEqual([]);
+      expect([...stroke.skipped.keys()].sort()).toEqual(['building', 'road', 'unit']);
+    }
   });
 });
 

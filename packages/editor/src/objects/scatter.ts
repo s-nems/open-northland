@@ -21,6 +21,7 @@ import {
   type EditStep,
   type MapModel,
   type MapScopeModel,
+  NO_OBJECT,
   scopeOf,
 } from '../model/index.js';
 import { SHOAL_FISH } from './fish.js';
@@ -56,6 +57,9 @@ export interface ScatterOptions {
   readonly mixedAges: boolean;
   /** „Skład”: the sowing's parts left on, by their index. */
   readonly parts: ReadonlySet<number>;
+  /** „Zastępuj”: a sown landscape object takes the node of the landscape object standing there, of any
+   *  kind; a unit, a building and the road still keep theirs. Herds and shoals sow free ground alone. */
+  readonly replace: boolean;
 }
 
 /** What sowing reads besides the map: the kind of the ground patterns, the content's landscape kinds by
@@ -111,6 +115,8 @@ export interface ScatterStroke {
   readonly sown: readonly Sown[];
   /** How many things it sowed, as the count says them: objects, herds or shoals. */
   readonly count: number;
+  /** How many of the objects it sowed stand where a landscape object stood, which they replace. */
+  readonly replaced: number;
   /** The most common reason the nodes it covered took nothing; null where none refused. */
   refusal(): ScatterRefusal | null;
   /** How many things it would have sown where a unit, a building or the road stands, by what stands
@@ -296,7 +302,7 @@ function landscapeSpots(
     }
     if (options.onlyWhereItGrows && sowing.steepest !== null && high - low > sowing.steepest)
       return { reason: 'steep' };
-    const taker = content.free.takerAt(node % nodeWidth, Math.floor(node / nodeWidth));
+    const taker = content.free.takerAt(node % nodeWidth, Math.floor(node / nodeWidth), options.replace);
     if (taker === 'object') return { reason: 'taken' };
     let ground: GroundName | null = null;
     let most = 0;
@@ -357,7 +363,8 @@ function spacingPx(sowing: HerdSowing | ShoalSowing, options: ScatterOptions): n
 
 /**
  * Begin a stroke of `sowing` on `scope`: each stamp sows the nodes of the brush it covers
- * for the first time in the stroke, each at most one thing and never where something stands. A sowing of
+ * for the first time in the stroke, each at most one thing and never where something stands, except a
+ * landscape object that „Zastępuj” lets take the node of another. A sowing of
  * landscape objects takes a free node with a chance of its share at the density, thinning out towards the
  * outline and gathered by a clump pattern the stroke's seed lays; with „Tylko tam, gdzie to rośnie” only
  * where every corner of the node's triangles lies on a ground its parts grow on and the slope is not too
@@ -376,7 +383,7 @@ export function beginScatter(
   const sown: Sown[] = [];
   const refusals = refusalTally();
   const skipped = new Map<SkippedBy, number>();
-  const tally: StrokeTally = { sown, refusals, skipped };
+  const tally: StrokeTally = { sown, refusals, skipped, replaced: 0 };
   let count = 0;
   const stamp =
     sowing.sows === 'landscape'
@@ -391,6 +398,9 @@ export function beginScatter(
     sown,
     get count() {
       return count;
+    },
+    get replaced() {
+      return tally.replaced;
     },
     refusal: () => refusals.most(),
     skipped,
@@ -411,11 +421,13 @@ interface Stamper {
   fallback(): number;
 }
 
-/** Where a stamper writes what it sowed, why nodes took nothing and what it skipped. */
+/** Where a stamper writes what it sowed, why nodes took nothing, what it skipped and how many objects it
+ *  sowed in place of another. */
 interface StrokeTally {
   readonly sown: Sown[];
   readonly refusals: ReturnType<typeof refusalTally>;
   readonly skipped: Map<SkippedBy, number>;
+  replaced: number;
 }
 
 /** A node the brush covers and has not left: what it offers and the least share of the radius any stamp
@@ -432,8 +444,9 @@ function landscapeStamper(
   sowing: LandscapeSowing,
   options: ScatterOptions,
   random: Random,
-  { sown, refusals, skipped }: StrokeTally,
+  tally: StrokeTally,
 ): Stamper {
+  const { sown, refusals, skipped } = tally;
   const { terrain } = scope;
   const spots = landscapeSpots(scope, content, sowing, options);
   const share = densityShare(sowing, options);
@@ -453,6 +466,7 @@ function landscapeStamper(
     if (kind === undefined) return false;
     const grows = options.mixedAges && kind.grows && kind.highest > 1;
     const level = grows ? 1 + Math.floor(random() * kind.highest) : kind.highest;
+    if (terrain.lanes.objectType[node] !== NO_OBJECT) tally.replaced++;
     sown.push({
       thing: 'landscape',
       hx: node % spots.nodeWidth,
@@ -688,7 +702,8 @@ export function sownKindsAt(
 
 /**
  * Write what a stroke sowed on the main map or sub-map `subMap` as one undo step named by `step`: the
- * landscape objects or the shoals as one terrain edit, the animals as one edit of the script. Returns why
+ * landscape objects or the shoals as one terrain edit, each object taking off the one it replaces with its
+ * level and owner, the animals as one edit of the script. Returns why
  * it wrote nothing where it could not; a stroke that sowed nothing writes nothing. The step's change is
  * recorded in `history`.
  */
@@ -720,6 +735,7 @@ export function writeScatter(
       if (thing.thing === 'shoal') edit.addFish(thing);
       if (thing.thing !== 'landscape') continue;
       const node = nodeIndex(terrain, thing.hx, thing.hy);
+      if (terrain.lanes.objectType[node] !== NO_OBJECT) edit.set('objectType', node, NO_OBJECT);
       edit.set('objectType', node, edit.nameIndex('objects', thing.kind.name));
       edit.set('objectLevel', node, thing.level);
     }

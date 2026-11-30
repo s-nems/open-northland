@@ -40,14 +40,17 @@ export interface WorldGround extends StartGround {
 export interface Leaving {
   readonly seat: Seat | null;
   readonly units: readonly StartNode[];
+  /** Whether what takes node `(hx, hy)` goes with the edit too, whoever owns it: what „Zastępuj” takes
+   *  off. */
+  readonly clears?: (hx: number, hy: number) => boolean;
 }
 
 /**
  * The ground of `world` for an edit, each node as the world answers it, as the game's placement rule
  * reads it: a building keeps a node of the facts' margin and stands its walls where they let building,
- * a person stands where a settler may and no other unit does. A node only a unit of `leaving` takes
- * counts as its ground alone, since the edit moves or replaces that unit: the take is waived, never what
- * the ground itself allows.
+ * a person stands where a settler may and no other unit does. A node only a unit of `leaving` or a thing
+ * it clears takes counts as its ground alone, since the edit moves, replaces or takes off that thing: the
+ * take is waived, never what the ground itself allows.
  */
 export function startGround(world: StartWorld, footprint: FootprintOf, leaving: Leaving | null): WorldGround {
   const { hexes, snapshot } = world;
@@ -58,6 +61,7 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
   /** Whether a unit of `leaving` is what the facts name on the node. */
   const waived = (hx: number, hy: number): boolean => {
     if (leaving === null || (factsAt(hx, hy) & TAKEN) === 0) return false;
+    if (leaving.clears?.(hx, hy) === true) return true;
     const taker = hexAt(hexes, hx, hy)?.taker;
     const thing = taker?.kind === 'entity' ? entityById(snapshot, taker.id) : undefined;
     const position = thing === undefined ? undefined : positionOf(thing);

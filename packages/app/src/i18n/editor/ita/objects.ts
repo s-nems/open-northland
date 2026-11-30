@@ -316,6 +316,8 @@ export const objects = {
       "Il pennello salta il suolo dove non cresce e i pendii ripidi. Spento, resta solo il limite fisso: niente di terra sull'acqua.",
     mixedAges: 'Età diverse',
     mixedAgesTip: 'Ogni pianta riceve uno stadio di crescita a caso. Spento, le piante sono sparse adulte.',
+    replaceTip:
+      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
     mix: 'Composizione',
     mixTip: 'Cosa del modello spargere.',
     mixLast: 'Un tipo resta sempre acceso.',
@@ -323,6 +325,11 @@ export const objects = {
     nothing: 'Qui non è stato posato nulla: {reason}.',
     cancelled: 'Spargimento interrotto, non è stato posato nulla.',
     skipped: 'Tralasciati: {things} ({reasons}).',
+    replaced: {
+      one: 'Replaced {count} object.',
+      few: 'Replaced {count} objects.',
+      many: 'Replaced {count} objects.',
+    },
     skippedBy: { unit: 'sotto persone e animali', building: 'sotto gli edifici', road: 'sulla strada' },
     grows: '{things} non crescono {where}',
     lies: '{things} non stanno {where}',
@@ -743,7 +750,7 @@ export const objects = {
       'Appartiene al giocatore: i cacciatori non gli danno la caccia, e se sa combattere, combatte contro i suoi nemici.',
     replace: 'Sostituisci',
     replaceTip:
-      'Un clic dove si trova una pianta, una roccia, una decorazione o un effetto posa il nuovo oggetto al suo posto, in un solo passo da annullare. Gli altri oggetti, gli edifici e le persone restano dove sono.',
+      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
   },
   refusals: {
     outsideMap: 'fuori dalla mappa',

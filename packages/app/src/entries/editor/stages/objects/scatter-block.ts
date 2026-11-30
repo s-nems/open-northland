@@ -56,8 +56,9 @@ export interface ScatterBlock {
   /** The options a stroke of `source` sows with. */
   optionsOf(source: BrushSource): ScatterOptions;
   /** The options single placing of a preset's variants reads: every part, only where it grows, whatever
-   *  „Skład” and the brush's switches, hidden then, say. */
-  placingOptionsOf(source: BrushSource): ScatterOptions;
+   *  „Skład” and the brush's switches, hidden then, say, and „Zastępuj” as single placing's own `replace`
+   *  says. */
+  placingOptionsOf(source: BrushSource, replace: boolean): ScatterOptions;
   hover(node: Tile | null): void;
   /** The tool lets go of the map or takes it up again as the stage closes or opens. */
   refresh(): void;
@@ -65,8 +66,9 @@ export interface ScatterBlock {
 }
 
 /**
- * The brush of „Postaw”: the brush, the density, the two switches, „Tylko tam, gdzie to rośnie” for each
- * category, and „Skład”, all kept for the session, and the strokes on the map.
+ * The brush of „Postaw”: the brush, the density, the switches, „Tylko tam, gdzie to rośnie” for each
+ * category, and „Skład”, all kept for the session, and the strokes on the map. Its „Zastępuj” starts off,
+ * apart from single placing's.
  */
 export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
   const { words, content, kinds } = deps;
@@ -74,6 +76,7 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
     size: SCATTER_SIZE,
     density: DENSITY.initial,
     mixedAges: false,
+    replace: false,
   };
   /** „Tylko tam, gdzie to rośnie” as the author set it for each category. */
   const onlyWhere = new Map<ObjectCategory, boolean>();
@@ -130,11 +133,12 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
     },
     sowsShoals: () => deps.source().sowing.sows === 'shoals',
     optionsOf: options,
-    placingOptionsOf: (source) => ({
+    placingOptionsOf: (source, replace) => ({
       ...sowing,
       onlyWhereItGrows: source.habitat,
       mixedAges: false,
       parts: allParts(source),
+      replace,
     }),
     hover: (node) => tool.hover(node),
     refresh: () => tool.refresh(),

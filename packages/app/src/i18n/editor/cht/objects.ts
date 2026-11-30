@@ -285,6 +285,8 @@ export const objects = {
     onlyWhereTip: '畫筆會避開它不生長的地面和陡坡。關閉後只保留不能打破的限制：陸地上的東西不會放到水上。',
     mixedAges: '生長階段不一',
     mixedAgesTip: '每株植物隨機獲得一個生長階段。關閉時植物都以完全長成的樣子散布。',
+    replaceTip:
+      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
     mix: '組成',
     mixTip: '選擇散布預設中的哪些種類。',
     mixLast: '至少有一種保持開啟。',
@@ -292,6 +294,11 @@ export const objects = {
     nothing: '這裡什麼也沒放下：{reason}。',
     cancelled: '散布已中止，什麼也沒放下。',
     skipped: '已略過 {things}：{reasons}。',
+    replaced: {
+      one: 'Replaced {count} object.',
+      few: 'Replaced {count} objects.',
+      many: 'Replaced {count} objects.',
+    },
     skippedBy: { unit: '在人和動物腳下', building: '在建築下', road: '在道路上' },
     grows: '{things}不長{where}',
     lies: '{things}不會出現{where}',
@@ -705,7 +712,7 @@ export const objects = {
     ownedBeast: '屬於該玩家：獵人不會獵殺它；如果它能戰鬥，就會與他的敵人作戰。',
     replace: '替換',
     replaceTip:
-      '在植物、岩石、裝飾或效果所在處點擊，會把新物件放在它的位置上，只佔一步復原。其他物件、建築和人員不受影響。',
+      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
   },
   refusals: {
     outsideMap: '在地圖外',

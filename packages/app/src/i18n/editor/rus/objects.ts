@@ -304,6 +304,8 @@ export const objects = {
     mixedAges: 'Разный возраст',
     mixedAgesTip:
       'Каждое растение получает случайную стадию роста. Если выключено, растения рассыпаются взрослыми.',
+    replaceTip:
+      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
     mix: 'Состав',
     mixTip: 'Что из набора рассыпать.',
     mixLast: 'Один вид всегда остаётся включённым.',
@@ -311,6 +313,11 @@ export const objects = {
     nothing: 'Здесь ничего не появилось: {reason}.',
     cancelled: 'Рассыпание прервано, ничего не появилось.',
     skipped: 'Пропущено: {things} ({reasons}).',
+    replaced: {
+      one: 'Replaced {count} object.',
+      few: 'Replaced {count} objects.',
+      many: 'Replaced {count} objects.',
+    },
     skippedBy: { unit: 'под людьми и животными', building: 'под зданиями', road: 'на дороге' },
     grows: '{things} не растут {where}',
     lies: '{things} не лежат {where}',
@@ -732,7 +739,7 @@ export const objects = {
       'Принадлежит игроку: охотники на него не охотятся, а если оно умеет сражаться, то сражается с его врагами.',
     replace: 'Заменять',
     replaceTip:
-      'Щелчок там, где стоит растение, скала, украшение или эффект, ставит новый объект на его место, одним шагом отмены. Другие объекты, здания и людей не трогает.',
+      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
   },
   refusals: {
     outsideMap: 'за пределами карты',

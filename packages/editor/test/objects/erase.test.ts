@@ -2,7 +2,14 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT } from '../../src/model/index.js';
-import { brushNodes, eraseObjects, eraserMarks, type LandscapeKind } from '../../src/objects/index.js';
+import {
+  brushNodes,
+  type ErasedObjects,
+  eraseObjects,
+  eraserMarks,
+  type LandscapeKind,
+  replaceObjects,
+} from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 const WIDTH = 12;
@@ -72,6 +79,40 @@ describe('the eraser', () => {
     expect(history.undo()?.name).toEqual(STEP.name);
     expect(terrain.lanes.objectType[node(10, 10)]).not.toBe(NO_OBJECT);
     expect(terrain.fish).toHaveLength(1);
+    expect(model.main.script.units).toBe(units);
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('replaces: places and takes off what stands in the way as one undo step, and nothing where it places nothing', () => {
+    const model = opened();
+    const history = createHistory();
+    const { terrain } = model.main;
+    const units = model.main.script.units;
+    const erased: ErasedObjects = {
+      nodes: new Set([node(11, 10)]),
+      shoals: new Set(),
+      units: new Set(['u10']),
+    };
+    expect(replaceObjects(model, history, null, erased, STEP, () => false)).toBe(false);
+    expect([terrain.lanes.objectType[node(11, 10)], history.nextUndo]).toEqual([1, null]);
+    const placed = replaceObjects(model, history, null, erased, STEP, () => {
+      const edit = model.editTerrain(null);
+      edit.set('objectType', node(0, 0), edit.nameIndex('objects', 'tree'));
+      const change = edit.finish(STEP);
+      if (change !== null) history.record(change);
+      return true;
+    });
+    expect(placed).toBe(true);
+    expect([terrain.lanes.objectType[node(0, 0)], terrain.lanes.objectType[node(11, 10)]]).toEqual([
+      0,
+      NO_OBJECT,
+    ]);
+    expect(model.main.script.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u9']);
+    expect(history.undo()?.name).toEqual(STEP.name);
+    expect([terrain.lanes.objectType[node(0, 0)], terrain.lanes.objectType[node(11, 10)]]).toEqual([
+      NO_OBJECT,
+      1,
+    ]);
     expect(model.main.script.units).toBe(units);
     expect(history.nextUndo).toBeNull();
   });

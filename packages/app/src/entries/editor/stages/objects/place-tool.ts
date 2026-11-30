@@ -1,13 +1,23 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
+  type CatalogueText,
+  IN_SET,
+  type MapModel,
+  type MapScopeModel,
+  NO_OBJECT,
+  NO_OWNER,
+} from '@open-northland/editor/model';
+import {
+  type ErasedObjects,
+  EVERY_OBJECT,
   type FreeNodes,
   type GroundCover,
   type HerdRefusal,
   herdNodes,
   herdRefusal,
+  type LandscapeKind,
   type LandscapeRefusal,
   type LatticeNode,
   landscapeRefusal,
@@ -21,12 +31,13 @@ import {
   placeShoal,
   type ShoalRefusal,
   shoalRefusal,
+  shownUnits,
   unitNodes,
 } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import {
   createLineTool,
@@ -46,6 +57,16 @@ import type { SownMark } from './marks.js';
 import type { OwnedPlacing } from './owned/placing.js';
 import type { PersonKit } from './owned/placing-kit.js';
 import { squadPlanner } from './owned/squad.js';
+import {
+  groundWalks,
+  NOTHING_CLEARED,
+  type Replaced,
+  replacedOf,
+  replacedWords,
+  type ThingOn,
+  unitsOnNode,
+  withThing,
+} from './replacing.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species and owner, null for wild. */
@@ -108,9 +129,22 @@ export interface PlaceToolDeps {
   readonly linePosts: ReadonlySet<string>;
   /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */
   readonly wallCover: GroundCover;
-  /** The kinds a landscape object placed singly takes off its node, by name: what „Zastępuj” replaces
-   *  while it is on, else none. */
-  readonly replaces: () => GroundCover;
+  /** Whether „Zastępuj” is on: a click takes off whatever stands in the way of what it places. */
+  readonly replaces: () => boolean;
+  /** What of the documents takes a node in the world the view shows. */
+  readonly thingOn: ThingOn;
+  /** Every landscape kind of the content by name, whose category the words of a replacement count. */
+  readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  /** A unit by the game's name for what it is. */
+  readonly unitLabel: (unit: Unit) => string;
+  /** Run `place` and take `cleared` off as one undo step named `step`, asking first where a unit goes as
+   *  „Gumka” asks; then `placed`, where it placed. */
+  readonly replace: (
+    cleared: ErasedObjects,
+    step: CatalogueText,
+    place: () => boolean,
+    placed: () => void,
+  ) => void;
   /** The keys of what the author chose besides the tool's own, as the variants'. */
   readonly keys: () => readonly ToolHint[];
   /** Alt + click took the object standing on a node. */
@@ -146,17 +180,30 @@ interface Run {
 
 type Unit = MapModel['main']['script']['units'][number];
 
-/** A trial of an owned unit on a node for the chosen kind and owner: why it would not stand there, null
- *  where it would, and the unit a click places, shown before it is placed. */
+/** A trial of an owned unit on a node for the chosen kind and owner, with „Zastępuj” on or off: why it
+ *  would not stand there, null where it would, what it takes off to stand there, and the unit a click
+ *  places, shown before it is placed. */
 interface OwnedTried {
   readonly script: object;
   readonly entry: OwnedEntry;
   readonly owner: number | null;
   readonly kit: PersonKit | undefined;
   readonly at: Tile;
+  readonly replace: boolean;
   readonly refusal: string | null;
+  readonly cleared: ErasedObjects;
   readonly unit: NewOwnedUnit | null;
   readonly shown: Unit | null;
+}
+
+/** What a click places on a node: why nothing (null where it places), the ground cover the landscape
+ *  object takes off its own node, what else „Zastępuj” takes off in the same step, and the words of all
+ *  it stands in place of, null for nothing. */
+interface Trial {
+  readonly refusal: string | null;
+  readonly cover: GroundCover;
+  readonly cleared: ErasedObjects;
+  readonly replaced: { readonly text: string; readonly warns: boolean } | null;
 }
 
 /** „Postaw” on the map: armed, it follows the pointer with the ghost and places on a click. */
@@ -253,28 +300,22 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const level = terrain.lanes.objectLevel[node] ?? 0;
     return { name, level, owner: terrain.lanes.objectOwner[node] ?? NO_OWNER };
   };
-  /** What a placing of `entry` on node `at` stands over and takes off its node: a post the ground cover,
-   *  as the game clears it under a wall; another kind what „Zastępuj” replaces, unless the very same
-   *  object stands there already; anything else nothing. */
-  const coverOf = (entry: CatalogueEntry, at: Tile, placing: Placing): GroundCover => {
-    if (entry.thing !== 'landscape') return NO_COVER;
-    if (deps.linePosts.has(entry.kind.name)) return deps.wallCover;
-    const held = objectAt(at);
-    const same =
-      held !== null &&
-      held.name === entry.kind.name &&
-      held.level === placing.level &&
-      held.owner === (placing.owner ?? NO_OWNER);
-    return same ? NO_COVER : deps.replaces();
-  };
-  /** The label of the landscape object a click of `placing` on `at` replaces; null where it replaces
-   *  none, or places nothing. */
-  const replacedAt = (at: Tile, placing: Placing): string | null => {
-    const { entry } = placing;
-    if (entry.thing !== 'landscape' || runsAsLine(entry) || refusalAt(at, placing) !== null) return null;
-    const held = objectAt(at);
-    return held === null ? null : deps.labelOf(held.name);
-  };
+  const tag = bcp47Tag();
+  /** The words of what a placement stands in place of: what `cleared` takes off, and `over`, what it
+   *  takes off its own node. */
+  const replacedText = (cleared: ErasedObjects, over: Partial<Replaced> = {}): Trial['replaced'] =>
+    replacedWords(words, tag, replacedOf(scope, cleared, over), {
+      kinds: deps.kinds,
+      object: deps.labelOf,
+      unit: deps.unitLabel,
+    });
+  /** A trial that places, or refuses with `refusal`, over nothing. */
+  const plainTrial = (refusal: string | null, cover: GroundCover = NO_COVER): Trial => ({
+    refusal,
+    cover,
+    cleared: NOTHING_CLEARED,
+    replaced: null,
+  });
 
   /** The nodes the units stand on, read again once the script changed. */
   let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;
@@ -306,15 +347,18 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   };
   /** The last trial of an owned unit, which a pointer resting on its node and the click there share. */
   let tried: OwnedTried | null = null;
-  /** The owned unit `placing` names tried on `at`, as the map stands. */
+  /** The owned unit `placing` names tried on `at`, as the map stands; with „Zastępuj” on, over what it
+   *  takes off. */
   const ownedTrial = (at: Tile, entry: OwnedEntry, placing: Placing): OwnedTried => {
     const { script } = scope;
     const { owner, kit } = placing;
+    const replace = deps.replaces();
     const same =
       tried?.script === script &&
       tried.entry === entry &&
       tried.owner === owner &&
       tried.kit === kit &&
+      tried.replace === replace &&
       tried.at.col === at.col &&
       tried.at.row === at.row;
     if (same && tried !== null) return tried;
@@ -322,46 +366,95 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const unit =
       'refusal' in made || made.kind !== 'person' || kit === undefined ? made : { ...made, ...kit };
     const node = { hx: at.col, hy: at.row };
+    const base = { script, entry, owner, kit, at, replace, cleared: NOTHING_CLEARED };
+    if ('refusal' in unit) {
+      tried = { ...base, refusal: unit.refusal, unit: null, shown: null };
+      return tried;
+    }
+    const shown = { ...unit, id: PREVIEW_UNIT_ID, ...node };
+    const refusal = deps.owned.refusalAt(unit, node);
+    const clearing = refusal !== null && replace ? deps.owned.clearing(unit, node) : null;
     tried =
-      'refusal' in unit
-        ? { script, entry, owner, kit, at, refusal: unit.refusal, unit: null, shown: null }
-        : {
-            script,
-            entry,
-            owner,
-            kit,
-            at,
-            refusal: deps.owned.refusalAt(unit, node),
-            unit,
-            shown: { ...unit, id: PREVIEW_UNIT_ID, ...node },
-          };
+      clearing === null || clearing.refusal !== null
+        ? { ...base, refusal: clearing?.refusal ?? refusal, unit, shown }
+        : { ...base, refusal: null, cleared: clearing.cleared, unit, shown };
     return tried;
   };
-  /** Why a click on `at` places nothing, naming what stands there; null where it places. */
-  const refusalAt = (at: Tile, placing: Placing): string | null => {
+  /** What a click of `placing` on `at` does: why it places nothing, naming what stands there, or what it
+   *  places over and takes off with „Zastępuj”. */
+  const trialAt = (at: Tile, placing: Placing): Trial => {
     const { entry } = placing;
-    if (placing.refusal !== null) return placing.refusal;
-    if (entry.thing === 'owned') {
-      return ownedTrial(at, entry, placing).refusal;
+    if (placing.refusal !== null) return plainTrial(placing.refusal);
+    switch (entry.thing) {
+      case 'owned': {
+        const { refusal, cleared } = ownedTrial(at, entry, placing);
+        return {
+          refusal,
+          cover: NO_COVER,
+          cleared,
+          replaced: refusal === null ? replacedText(cleared) : null,
+        };
+      }
+      case 'shoal': {
+        const over = deps.replaces();
+        const shoal = { hx: at.col, hy: at.row, count: placing.level };
+        const refusal = shoalRefusal(terrain, deps.grounds, shoal, over);
+        if (refusal !== null) return plainTrial(unitRefusal(refusal));
+        const held = over && terrain.fish.some(({ hx, hy }) => hx === at.col && hy === at.row);
+        return { ...plainTrial(null), replaced: held ? replacedText(NOTHING_CLEARED, { shoals: 1 }) : null };
+      }
+      case 'herd':
+        return herdTrial(at, placing);
+      case 'landscape':
+        return landscapeTrial(at, placing, entry);
     }
-    if (entry.thing === 'shoal') {
-      const refusal = shoalRefusal(terrain, deps.grounds, { hx: at.col, hy: at.row, count: placing.level });
-      return refusal === null ? null : unitRefusal(refusal);
-    }
-    if (entry.thing === 'herd') {
-      const refusal = herdRefusal(
-        terrain,
-        deps.grounds,
-        { hx: at.col, hy: at.row },
-        placing.level,
-        map.walkable,
-      );
-      if (refusal !== null) return unitRefusal(refusal);
-      return herdAt(at, placing.level).length === 0 ? unitRefusal('noRoom') : null;
-    }
+  };
+  /** A herd's trial: round the node clicked, or with „Zastępuj” on a node no animal walks, on that very
+   *  node over what takes it, where its ground lets one stand. */
+  const herdTrial = (at: Tile, placing: Placing): Trial => {
+    const node = { hx: at.col, hy: at.row };
+    const refusal = herdRefusal(terrain, deps.grounds, node, placing.level, map.walkable);
+    if (refusal === null)
+      return plainTrial(herdAt(at, placing.level).length === 0 ? unitRefusal('noRoom') : null);
+    const thing = refusal === 'noWay' && deps.replaces() ? deps.thingOn(at.col, at.row) : null;
+    const unit = thing?.kind === 'unit' ? scope.script.units.find((each) => each.id === thing.id) : undefined;
+    const hidden = thing?.kind === 'unit' && (unit === undefined || !shownUnits(scope.script)(unit));
+    if (thing === null || hidden || !groundWalks(map.world(), at.col, at.row))
+      return plainTrial(unitRefusal(refusal));
+    const cleared = withThing(NOTHING_CLEARED, thing);
+    return { refusal: null, cover: NO_COVER, cleared, replaced: replacedText(cleared) };
+  };
+  /** A landscape object's trial: on its node, over the very object it would be or a post's ground
+   *  cover; with „Zastępuj” on over whatever object stands there, taking off the people, animals and
+   *  vehicles standing there and the building whose walls do. The road and a closed player's unit keep
+   *  their node. */
+  const landscapeTrial = (at: Tile, placing: Placing, entry: LandscapeEntry): Trial => {
+    const held = objectAt(at);
+    const same =
+      held !== null &&
+      held.name === entry.kind.name &&
+      held.level === placing.level &&
+      held.owner === (placing.owner ?? NO_OWNER);
+    const replace = deps.replaces() && !same;
+    const cover = replace ? EVERY_OBJECT : runsAsLine(entry) ? deps.wallCover : NO_COVER;
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
-    const cover = coverOf(entry, at, placing);
-    return landscapeText(at, landscapeRefusal(terrain, deps.grounds, entry.kind, place, cover));
+    const refusal = landscapeRefusal(terrain, deps.grounds, entry.kind, place, cover);
+    if (refusal !== null || !replace) return plainTrial(landscapeText(at, refusal), cover);
+    const node = at.row * nodeWidth + at.col;
+    if (terrain.lanes.roads[node] === IN_SET) return plainTrial(words.refusals.roadHere);
+    const standing = unitsOnNode(scope, at.col, at.row);
+    if (standing.hidden) return plainTrial(words.refusals.unitHere);
+    let cleared = NOTHING_CLEARED;
+    for (const id of standing.shown) cleared = withThing(cleared, { kind: 'unit', id });
+    const building = map.buildingAt(at.col, at.row);
+    if (building !== null) {
+      const thing = deps.thingOn(at.col, at.row);
+      if (thing?.kind !== 'unit')
+        return plainTrial(formatMessage(words.refusals.takenBy, { thing: building }));
+      cleared = withThing(cleared, thing);
+    }
+    const over = held === null ? {} : { objects: [held.name] };
+    return { refusal: null, cover, cleared, replaced: replacedText(cleared, over) };
   };
   /** The words of a landscape object's `refusal` on node `at`, naming what stands there, and where the
    *  node takes the object, what of a building, a unit or the road holds it; null where it places. */
@@ -416,13 +509,14 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       return;
     }
     const { at, offMap } = hover;
-    const reason = offMap ? words.refusals.outsideMap : refusalAt(at, placing);
+    const trial = offMap ? plainTrial(words.refusals.outsideMap) : trialAt(at, placing);
+    const reason = trial.refusal;
     const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
-    const replaced = offMap ? null : replacedAt(at, placing);
+    const { replaced } = trial;
     const placesHere =
       replaced === null
         ? placesText
-        : formatMessage(words.mouse.placesOver, { kind: placing.entry.label, thing: replaced });
+        : formatMessage(words.mouse.placesOver, { kind: placing.entry.label, thing: replaced.text });
     tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesHere), dragKey);
     const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
     if (overPlaced || altHeld || offMap) map.units.hover(null, false);
@@ -449,7 +543,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
             }
           : deps.amount(placing),
       refusal: reason,
-      note: replaced === null ? null : formatMessage(words.replaces, { thing: replaced }),
+      note: replaced === null ? null : formatMessage(words.replaces, { thing: replaced.text }),
+      warns: replaced?.warns === true,
     });
   };
   /** The people a drag from `laid.from` to `laid.to` lays, or why none: the person `placing` names, and
@@ -686,13 +781,13 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     run = null;
     map.marks.sowing(null);
   };
-  /** Place what `placing` names at `at`; whether it placed anything. */
-  const placeAt = (at: Tile, placing: Placing): boolean => {
+  /** Place what `placing` names at `at` as `trial` found it; whether it placed anything. */
+  const placeAt = (at: Tile, placing: Placing, found: Trial): boolean => {
     const { entry, level } = placing;
     const node = { hx: at.col, hy: at.row };
     if (entry.thing === 'owned') {
       const { unit } = ownedTrial(at, entry, placing);
-      const trial = unit === null ? null : deps.owned.place(unit, node);
+      const trial = unit === null ? null : deps.owned.place(unit, node, found.cleared);
       if (trial === null || 'refusal' in trial) return false;
       commitDocumentEdit(model, deps.history, {
         stage: 'objects',
@@ -714,12 +809,26 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (entry.thing === 'shoal') {
       const name = { key: 'objects.steps.shoal', params: { count: level } };
       const step = { name, stage: 'objects' } as const;
+      const shoal = { ...node, count: level };
       return (
-        placeShoal(model, deps.history, scope.subMap, deps.grounds, { ...node, count: level }, step) === null
+        placeShoal(model, deps.history, scope.subMap, deps.grounds, shoal, step, deps.replaces()) === null
       );
     }
     if (entry.thing === 'herd') {
-      const nodes = herdAt(at, level);
+      // A herd over what „Zastępuj” takes off stands its first animal on that node, the rest round it.
+      const over = found.cleared !== NOTHING_CLEARED;
+      const nodes = over
+        ? [
+            node,
+            ...herdNodes(
+              terrain,
+              new Set([...takenByUnits(), at.row * nodeWidth + at.col]),
+              node,
+              level - 1,
+              map.walkable,
+            ),
+          ]
+        : herdAt(at, level);
       // One animal is a placing like any other kind's.
       const name =
         nodes.length === 1
@@ -730,7 +839,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         placeAnimals(
           model,
           deps.history,
-          null,
+          scope.subMap,
           nodes.map((node) => ({ ...node, species: entry.species, seat: placing.owner ?? undefined })),
           { name, stage: 'objects' },
         ) === null;
@@ -740,11 +849,10 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         deps.toast(formatMessage(words.herdPartial, { placed: nodes.length, asked: level }));
       return placed;
     }
-    const replaced = replacedAt(at, placing);
-    const name =
-      replaced === null
-        ? { key: 'objects.steps.place', params: { kind: entry.label } }
-        : { key: 'objects.steps.replace', params: { kind: entry.label, old: replaced } };
+    const step = {
+      name: { key: 'objects.steps.place', params: { kind: entry.label } },
+      stage: 'objects',
+    } as const;
     const place = { ...node, level, owner: placing.owner };
     return (
       placeLandscapeObject(
@@ -754,26 +862,37 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         deps.grounds,
         entry.kind,
         place,
-        { name, stage: 'objects' },
-        coverOf(entry, at, placing),
+        step,
+        found.cover,
       ) === null
     );
   };
   const place = (at: Tile): void => {
     const placing = deps.placing(at);
-    const refusal = refusalAt(at, placing);
-    if (refusal !== null) {
-      refused(refusal);
+    const trial = trialAt(at, placing);
+    if (trial.refusal !== null) {
+      refused(trial.refusal);
       return;
     }
-    ownEdit = true;
-    try {
-      if (!placeAt(at, placing)) return;
-    } finally {
-      ownEdit = false;
+    const run = (): boolean => {
+      ownEdit = true;
+      try {
+        return placeAt(at, placing, trial);
+      } finally {
+        ownEdit = false;
+      }
+    };
+    const placed = (): void => {
+      placedAt = at;
+      draw();
+    };
+    const { replaced } = trial;
+    if (replaced === null) {
+      if (run()) placed();
+      return;
     }
-    placedAt = at;
-    draw();
+    const step = { key: 'objects.steps.replace', params: { kind: placing.entry.label, old: replaced.text } };
+    deps.replace(trial.cleared, step, run, placed);
   };
   /** A click that placed nothing says why, as the ghost said before it. */
   const refused = (reason: string): void => deps.toast(formatMessage(words.scatter.nothing, { reason }));

@@ -268,25 +268,15 @@ export interface LandscapePlacement {
   readonly owner: number | null;
 }
 
-/** The graphics a placed object stands over, taking them off its node, as the game clears the ground
- *  cover under a wall it builds. */
-export type GroundCover = ReadonlySet<string>;
+/** The graphics a placed object stands over, by name, taking them off its node, as the game clears the
+ *  ground cover under a wall it builds. */
+export type GroundCover = Pick<ReadonlySet<string>, 'has'>;
 
 /** What an object stands over where it takes its node alone: nothing. */
-export const NO_COVER: GroundCover = new Set();
+export const NO_COVER: GroundCover = new Set<string>();
 
-/** The categories whose objects a new landscape object may replace on its node: plants, rocks,
- *  decorations and effects, which stand for the scenery. A deposit, a good, a chest, a palisade and „Inne”
- *  (stages of work, dungeon pieces, bridges, blocks and markers) each serve the game, so they stay. Editor
- *  design values. */
-const REPLACED_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(['plants', 'rocks', 'decor', 'effects']);
-
-/** The kinds of `kinds` a new landscape object may replace on its node, by name. */
-export function replacedKinds(kinds: Iterable<LandscapeKind>): GroundCover {
-  const names = new Set<string>();
-  for (const kind of kinds) if (REPLACED_CATEGORIES.has(kind.category)) names.add(kind.name);
-  return names;
-}
+/** What an object placed with „Zastępuj” stands over: whatever landscape object holds its node. */
+export const EVERY_OBJECT: GroundCover = { has: () => true };
 
 /**
  * Why a placement places nothing: the node lies off the map or holds an object, the node's ground is

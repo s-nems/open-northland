@@ -74,6 +74,11 @@ describe('placing a shoal', () => {
     placeShoal(model, history, null, GROUNDS, { ...water, count: 1 }, STEP);
     expect(placeShoal(model, history, null, GROUNDS, { ...water, count: 5 }, STEP)).toBe('taken');
     expect(terrain.fish).toHaveLength(1);
+    // Over the shoal standing there, it takes that one's place in one step.
+    expect(placeShoal(model, history, null, GROUNDS, { ...water, count: 5 }, STEP, true)).toBeNull();
+    expect(terrain.fish).toEqual([{ ...water, count: 5 }]);
+    history.undo();
+    expect(terrain.fish).toEqual([{ ...water, count: 1 }]);
   });
 
   it('refuses the 501st shoal wherever it would stand, and places nothing', () => {

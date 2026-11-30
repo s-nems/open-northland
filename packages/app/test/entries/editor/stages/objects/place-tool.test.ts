@@ -4,7 +4,7 @@ import { GROUND_WATER } from '@open-northland/data';
 import { groundLatticeOf, groundTable } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
-import { freeNodes, type GroundCover, landscapeKinds, NO_COVER } from '@open-northland/editor/objects';
+import { freeNodes, landscapeKinds, replaceObjects } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
@@ -13,6 +13,7 @@ import type { GhostView } from '../../../../../src/entries/editor/stages/objects
 import type { SownMark } from '../../../../../src/entries/editor/stages/objects/marks.js';
 import type { OwnedPlacing } from '../../../../../src/entries/editor/stages/objects/owned/placing.js';
 import { createPlaceTool } from '../../../../../src/entries/editor/stages/objects/place-tool.js';
+import { NOTHING_CLEARED, type ThingOn } from '../../../../../src/entries/editor/stages/objects/replacing.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { WORLD } from '../../../../support/players-stage.js';
 
@@ -27,11 +28,21 @@ const GROUNDS = groundTable({
     { type: 2, isWater: false, humanCanWalkOn: true },
   ],
 });
-const ROCK = landscapeKinds({
+const KINDS = landscapeKinds({
   goods: [],
-  landscape: [{ typeId: 15, id: 'rock', maxValency: 6, allowedOnEverything: true }],
-  landscapeGfx: [{ editName: 'rock 01', logicType: 15, maxValency: 4, frames: [0, 1, 2, 3] }],
-}).get('rock 01');
+  landscape: [
+    { typeId: 15, id: 'rock', maxValency: 6, allowedOnEverything: true },
+    { typeId: 4, id: 'tree', maxValency: 3, allowedOnLand: true },
+    { typeId: 30, id: 'mud_mine', maxValency: 4, allowedOnLand: true },
+  ],
+  landscapeGfx: [
+    { editName: 'rock 01', logicType: 15, maxValency: 4, frames: [0, 1, 2, 3] },
+    { editName: 'tree 01', logicType: 4, maxValency: 3, frames: [0, 1, 2] },
+    { editName: 'clay mine 01', logicType: 30, maxValency: 4, frames: [0, 1, 2, 3] },
+  ],
+});
+const ROCK = KINDS.get('rock 01');
+const TREE = KINDS.get('tree 01');
 /** The fixture's palisade post, as the content's wall row makes it: on land and on water, owned. */
 const WALL = landscapeKinds({
   goods: [],
@@ -73,6 +84,11 @@ const SHOAL: CatalogueEntry = { thing: 'shoal', label: 'Ławica ryb', search: SE
 /** No settler walks node column 5 of the fixture, its water, nor the land node (2, 3). */
 const UNWALKED_COLUMN = 5;
 const UNWALKED_LAND = { col: 2, row: 3 };
+/** The labels the tests' catalogue gives the graphics and the units it names. */
+const LABELS: Readonly<Record<string, string>> = { 'tree 01': 'Drzewo 1', 'clay mine 01': 'Złoże gliny' };
+const unitLabel = (unit: { readonly kind: string }) => (unit.kind === 'person' ? 'Tragarz' : 'Koszary');
+const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
+
 /** The landscape and animal kinds these tests place never try a unit of a seat. */
 const NO_OWNED: OwnedPlacing = {
   unitOf: () => ({ refusal: 'none' }),
@@ -81,10 +97,12 @@ const NO_OWNED: OwnedPlacing = {
   restand: () => ({ refusal: 'none' }),
   scope: () => ({ refusal: 'none' }),
   refusalText: () => 'none',
+  clearing: () => ({ cleared: NOTHING_CLEARED, refusal: 'none' }),
 };
 
-/** The tool over the fixture placing `placed` at `level` over the kinds of `replaces`, arming `arm` (by
- *  default a stand-in that keeps the pick). */
+/** The tool over the fixture placing `placed` at `level`, with „Zastępuj” as `replaces` says, the world
+ *  naming what `thingOn` does and units tried by `owned`, arming `arm` (by default a stand-in that keeps
+ *  the pick). */
 async function toolOver(
   arm?: (pick: MapPick) => void,
   release?: () => void,
@@ -94,7 +112,9 @@ async function toolOver(
     readonly owner?: number;
     readonly refusal?: string;
   },
-  replaces: GroundCover = NO_COVER,
+  replaces = false,
+  thingOn: ThingOn = () => null,
+  owned: OwnedPlacing = NO_OWNED,
 ) {
   if (ROCK === undefined) throw new Error('no rock kind');
   const words = (await loadEditorMessages('pol')).objects;
@@ -131,7 +151,7 @@ async function toolOver(
     history,
     grounds: GROUNDS,
     free: freeNodes(model.main, (hx, hy) => hx === BUILDING_NODE.col && hy === BUILDING_NODE.row),
-    owned: NO_OWNED,
+    owned,
     ownedAt: () => null,
     map: {
       arm: (pick) => {
@@ -156,6 +176,7 @@ async function toolOver(
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
       buildingOn: () => null,
       unitAt: () => null,
+      unitOfEntity: () => null,
       units: { hover: () => {}, hold: () => {} },
       world: () => WORLD,
       // The pointer at client point (9, 9) is on the wall of node 20.
@@ -179,7 +200,7 @@ async function toolOver(
       scale: () => 1,
     },
     sprite: async () => null,
-    labelOf: (name) => (name === 'tree 01' ? 'Drzewo 1' : name),
+    labelOf: (name) => LABELS[name] ?? name,
     amount: () => null,
     toast: (text: string) => seen.toasts.push(text),
     placing: () => ({
@@ -192,6 +213,13 @@ async function toolOver(
     linePosts: new Set(['wall 01']),
     wallCover: new Set([COVER]),
     replaces: () => replaces,
+    thingOn,
+    kinds: KINDS,
+    unitLabel,
+    // A replacement asks nothing here; the stage asks about the units it takes off.
+    replace(cleared, name, place, done) {
+      if (replaceObjects(model, history, null, cleared, { name, stage: 'objects' }, place)) done();
+    },
     keys: () => [{ inputs: [{ key: 'R' }], does: 'następny wariant' }],
     took: (taken) => seen.took.push(taken),
     putDown: () => {
@@ -201,12 +229,34 @@ async function toolOver(
   return { tool, model, history, seen };
 }
 
-async function armedTool(placed?: Parameters<typeof toolOver>[2], replaces?: GroundCover) {
-  const opened = await toolOver(undefined, undefined, placed, replaces);
+async function armedTool(
+  placed?: Parameters<typeof toolOver>[2],
+  ...rest: [replaces?: boolean, thingOn?: ThingOn, owned?: OwnedPlacing]
+) {
+  const opened = await toolOver(undefined, undefined, placed, ...rest);
   opened.tool.arm();
   const { pick } = opened.seen;
   if (pick === null) throw new Error('the tool armed nothing');
   return { ...opened, pick };
+}
+
+/** A landscape kind as the catalogue lists it, labelled `label`. */
+function landscapeEntry(kind: typeof ROCK, label: string): CatalogueEntry {
+  if (kind === undefined) throw new Error('no such kind');
+  return {
+    thing: 'landscape',
+    kind,
+    label,
+    gameName: null,
+    level: { kind: 'fixed' },
+    group: null,
+    rarelyPlaced: false,
+    size: null,
+    bodyCells: 0,
+    alike: null,
+    wall: null,
+    search: SEARCH,
+  };
 }
 
 describe('the place tool', () => {
@@ -255,36 +305,136 @@ describe('the place tool', () => {
     ]);
   });
 
-  it('places over the scenery it replaces as one undo step, saying so first, and over nothing else', async () => {
-    const { model, history, pick, seen } = await armedTool(undefined, new Set(['tree 01', 'rock 01']));
-    pick.hovering?.(TREE_NODE, false);
-    expect([seen.ghosts.at(-1)?.refusal, seen.ghosts.at(-1)?.note, seen.hints.at(-1)]).toEqual([
-      null,
-      'zastąpi: Drzewo 1',
-      'stawia: Skała zamiast: Drzewo 1',
-    ]);
-    // What it does not replace still takes its node, as a unit, a building and the road do.
-    pick.hovering?.(COVER_NODE, false);
-    expect(seen.ghosts.at(-1)?.refusal).toBe('zajęte: stone 01');
-    pick.hovering?.(TREE_NODE, false);
-    pick.picked(TREE_NODE, 0, CLICK);
+  it('places over whatever object stands with „Zastępuj”, a clay deposit too, as one undo step, saying so first', async () => {
+    const { model, history, pick, seen } = await armedTool(
+      { entry: landscapeEntry(TREE, 'Drzewo'), level: 3 },
+      true,
+    );
     const { lanes, names } = model.main.terrain;
-    const tree = TREE_NODE.col;
-    expect([names.objects[lanes.objectType[tree] ?? NO_OBJECT], lanes.objectLevel[tree]]).toEqual([
-      'rock 01',
-      4,
+    const nameAt = (node: number) => [
+      names.objects[lanes.objectType[node] ?? NO_OBJECT],
+      lanes.objectLevel[node],
+    ];
+    const edit = model.editTerrain(null);
+    edit.set('objectType', 0, edit.nameIndex('objects', 'clay mine 01'));
+    edit.set('objectLevel', 0, 2);
+    edit.finish(STEP);
+    pick.hovering?.(FREE_NODE, false);
+    const ghost = seen.ghosts.at(-1);
+    expect([ghost?.refusal, ghost?.note, ghost?.warns, seen.hints.at(-1)]).toEqual([
+      null,
+      'zastąpi: Złoże gliny',
+      false,
+      'stawia: Drzewo zamiast: Złoże gliny',
     ]);
+    pick.picked(FREE_NODE, 0, CLICK);
+    expect(nameAt(0)).toEqual(['tree 01', 3]);
     expect(history.nextUndo?.name).toEqual({
       key: 'objects.steps.replace',
-      params: { kind: 'Skała', old: 'Drzewo 1' },
+      params: { kind: 'Drzewo', old: 'Złoże gliny' },
     });
     // The very same object again changes nothing.
-    expect(seen.hints.at(-1)).toBe('nic nie stawia: zajęte: rock 01');
+    expect(seen.hints.at(-1)).toBe('nic nie stawia: zajęte: Drzewo 1');
     history.undo();
-    expect([names.objects[lanes.objectType[tree] ?? NO_OBJECT], lanes.objectLevel[tree]]).toEqual([
-      'tree 01',
-      3,
+    expect(nameAt(0)).toEqual(['clay mine 01', 2]);
+  });
+
+  it('takes off the person and the building standing there with „Zastępuj”, warning first, but never the road', async () => {
+    const barracks = {
+      id: 'u5',
+      kind: 'building',
+      seat: 1,
+      house: 'barracks',
+      level: 0,
+      hx: 4,
+      hy: 0,
+    } as const;
+    const thingOn: ThingOn = (hx, hy) =>
+      hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? { kind: 'unit', id: barracks.id } : null;
+    const { model, history, pick, seen } = await armedTool(undefined, true, thingOn);
+    model.setDocument(
+      null,
+      'script',
+      { ...model.main.script, units: [...model.main.script.units, barracks] },
+      ['units'],
+    );
+    const units = model.main.script.units;
+    // The person of seat 1 stands on node (4, 2), off the road.
+    const person = { col: 4, row: 2 };
+    for (const [at, thing] of [
+      [person, 'Tragarz'],
+      [BUILDING_NODE, 'Koszary'],
+    ] as const) {
+      pick.hovering?.(at, false);
+      const ghost = seen.ghosts.at(-1);
+      expect([ghost?.refusal, ghost?.note, ghost?.warns]).toEqual([null, `zastąpi: ${thing}`, true]);
+    }
+    // The person of seat 0 stands on the road, which keeps its node.
+    pick.hovering?.(PERSON_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('tu biegnie droga');
+    pick.picked(person, 0, CLICK);
+    const node = person.row * 6 + person.col;
+    expect(model.main.terrain.names.objects[model.main.terrain.lanes.objectType[node] ?? NO_OBJECT]).toBe(
+      'rock 01',
+    );
+    expect(model.main.script.units.map((unit) => unit.id)).toEqual(['u1', 'u5']);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'objects.steps.replace',
+      params: { kind: 'Skała', old: 'Tragarz' },
+    });
+    history.undo();
+    expect([model.main.script.units, model.main.terrain.lanes.objectType[node]]).toEqual([units, NO_OBJECT]);
+  });
+
+  it('places a unit over what its trial clears in one undo step, which undo puts back', async () => {
+    const building = { kind: 'building', seat: 0, house: 'hq', level: 0 } as const;
+    const cleared = { ...NOTHING_CLEARED, nodes: new Set([TREE_NODE.col]) };
+    const owned: OwnedPlacing = {
+      ...NO_OWNED,
+      unitOf: () => building,
+      refusalAt: (_unit, _at, over) => (over === undefined ? 'zajęte: Drzewo 1' : null),
+      clearing: () => ({ cleared, refusal: null }),
+      place: (unit, at, over) =>
+        over === cleared
+          ? (() => {
+              const placed = { ...unit, ...at, id: 'u9' } as const;
+              return {
+                script: { ...model.main.script, units: [...model.main.script.units, placed] },
+                placed: [placed],
+              };
+            })()
+          : { refusal: 'zajęte: Drzewo 1' },
+    };
+    const entry: CatalogueEntry = {
+      thing: 'owned',
+      kind: 'building',
+      slug: 'hq',
+      group: null,
+      tribe: 'viking',
+      people: 'Wikingowie',
+      label: 'Kwatera',
+      search: SEARCH,
+    };
+    const { model, history, pick, seen } = await armedTool(
+      { entry, level: 0, owner: 0 },
+      true,
+      () => null,
+      owned,
+    );
+    pick.hovering?.(TREE_NODE, false);
+    expect([seen.ghosts.at(-1)?.refusal, seen.ghosts.at(-1)?.note]).toEqual([null, 'zastąpi: Drzewo 1']);
+    pick.picked(TREE_NODE, 0, CLICK);
+    const { lanes } = model.main.terrain;
+    expect([lanes.objectType[TREE_NODE.col], model.main.script.units.map((unit) => unit.id)]).toEqual([
+      NO_OBJECT,
+      ['u1', 'u2', 'u9'],
     ]);
+    history.undo();
+    expect([lanes.objectType[TREE_NODE.col], model.main.script.units.map((unit) => unit.id)]).toEqual([
+      0,
+      ['u1', 'u2'],
+    ]);
+    expect(history.nextUndo).toBeNull();
   });
 
   it('takes the kind, level and owner of the object drawn under Alt + click, else of the node’s', async () => {

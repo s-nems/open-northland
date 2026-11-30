@@ -305,6 +305,8 @@ export const objects = {
     mixedAges: 'Verschiedenes Alter',
     mixedAgesTip:
       'Jede Pflanze bekommt eine zufällige Wachstumsstufe. Ausgeschaltet werden die Pflanzen ausgewachsen gestreut.',
+    replaceTip:
+      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
     mix: 'Mischung',
     mixTip: 'Was aus der Vorlage gestreut wird.',
     mixLast: 'Eine Art bleibt immer an.',
@@ -312,6 +314,11 @@ export const objects = {
     nothing: 'Hier wurde nichts gesetzt: {reason}.',
     cancelled: 'Streuen abgebrochen, nichts wurde gesetzt.',
     skipped: '{things} ausgelassen: {reasons}.',
+    replaced: {
+      one: 'Replaced {count} object.',
+      few: 'Replaced {count} objects.',
+      many: 'Replaced {count} objects.',
+    },
     skippedBy: { unit: 'unter Menschen und Tieren', building: 'unter Gebäuden', road: 'auf der Straße' },
     grows: '{things} wachsen nicht {where}',
     lies: '{things} liegen nicht {where}',
@@ -737,7 +744,7 @@ export const objects = {
       'Gehört dem Spieler: Jäger lassen es in Ruhe, und wenn es kämpfen kann, kämpft es gegen seine Feinde.',
     replace: 'Ersetzen',
     replaceTip:
-      'Ein Klick dort, wo eine Pflanze, ein Felsen, eine Dekoration oder ein Effekt steht, setzt das neue Objekt an seine Stelle, in einem Schritt zum Rückgängigmachen. Andere Objekte, Gebäude und Menschen bleiben, wo sie sind.',
+      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
   },
   refusals: {
     outsideMap: 'außerhalb der Karte',

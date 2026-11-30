@@ -127,34 +127,66 @@ export function eraseObjects(
   erased: ErasedObjects,
   step: EditStep,
 ): void {
-  const { terrain, script } = scopeOf(model, subMap);
-  const next = withoutUnitsAndTrades(script, erased.units);
-  const onTerrain = erased.nodes.size > 0 || erased.shoals.size > 0;
-  if (!onTerrain && next === script) return;
   history.begin(step.name);
   try {
-    if (onTerrain) {
-      const edit = model.editTerrain(subMap);
-      try {
-        for (const node of erased.nodes) {
-          if (terrain.lanes.objectType[node] !== NO_OBJECT) edit.set('objectType', node, NO_OBJECT);
-        }
-        // From the last, so the places of the ones before stay.
-        for (const at of [...erased.shoals].sort((a, b) => b - a)) edit.removeFish(at);
-      } finally {
-        const change = edit.finish(step);
-        if (change !== null) history.record(change);
-      }
-    }
-    if (next !== script) {
-      commitDocumentEdit(model, history, {
-        stage: step.stage,
-        subMap,
-        step: step.name,
-        swaps: [{ document: 'script', subMap, base: script, next, parts: ['units'] }],
-      });
-    }
+    takeOff(model, history, subMap, erased, step);
   } finally {
     history.end();
+  }
+}
+
+/**
+ * Run `place` and take `erased` off as one undo step named by `step`: what a placement with „Zastępuj”
+ * stands in place of goes as the eraser takes it off ({@link eraseObjects}). `place` reads the map as it
+ * stands, before anything is taken off. Whether `place` placed; where it placed nothing, nothing goes.
+ */
+export function replaceObjects(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  erased: ErasedObjects,
+  step: EditStep,
+  place: () => boolean,
+): boolean {
+  history.begin(step.name);
+  try {
+    if (!place()) return false;
+    takeOff(model, history, subMap, erased, step);
+    return true;
+  } finally {
+    history.end();
+  }
+}
+
+/** Record taking `erased` off in the step `history` holds open. */
+function takeOff(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  erased: ErasedObjects,
+  step: EditStep,
+): void {
+  const { terrain, script } = scopeOf(model, subMap);
+  const next = withoutUnitsAndTrades(script, erased.units);
+  if (erased.nodes.size > 0 || erased.shoals.size > 0) {
+    const edit = model.editTerrain(subMap);
+    try {
+      for (const node of erased.nodes) {
+        if (terrain.lanes.objectType[node] !== NO_OBJECT) edit.set('objectType', node, NO_OBJECT);
+      }
+      // From the last, so the places of the ones before stay.
+      for (const at of [...erased.shoals].sort((a, b) => b - a)) edit.removeFish(at);
+    } finally {
+      const change = edit.finish(step);
+      if (change !== null) history.record(change);
+    }
+  }
+  if (next !== script) {
+    commitDocumentEdit(model, history, {
+      stage: step.stage,
+      subMap,
+      step: step.name,
+      swaps: [{ document: 'script', subMap, base: script, next, parts: ['units'] }],
+    });
   }
 }

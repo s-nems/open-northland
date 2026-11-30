@@ -123,6 +123,7 @@ export const WORLD: ReturnType<PlayersMap['world']> = {
   hexNames: {
     thing: () => null,
     kind: () => 'other',
+    graphic: () => null,
     ground: () => 'Łąka',
     material: () => 'meadow green',
     ownerColour: () => 'czerwony',

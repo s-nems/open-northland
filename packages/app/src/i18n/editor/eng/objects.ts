@@ -295,6 +295,8 @@ export const objects = {
       'The brush skips ground it does not grow on and steep slopes. Off, only what cannot be broken stays: nothing of the land on water.',
     mixedAges: 'Different ages',
     mixedAgesTip: 'Each plant gets a random stage of growth. Off, plants are scattered fully grown.',
+    replaceTip:
+      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
     mix: 'Mix',
     mixTip: 'What of the preset to scatter.',
     mixLast: 'One kind always stays on.',
@@ -302,6 +304,11 @@ export const objects = {
     nothing: 'Nothing was placed here: {reason}.',
     cancelled: 'Scattering stopped, nothing was placed.',
     skipped: 'Left out {things}: {reasons}.',
+    replaced: {
+      one: 'Replaced {count} object.',
+      few: 'Replaced {count} objects.',
+      many: 'Replaced {count} objects.',
+    },
     skippedBy: { unit: 'under people and animals', building: 'under buildings', road: 'on the road' },
     grows: '{things} do not grow {where}',
     lies: '{things} do not lie {where}',
@@ -719,7 +726,7 @@ export const objects = {
     ownedBeast: 'Belongs to the player: hunters leave it alone, and if it can fight, it fights his enemies.',
     replace: 'Replace',
     replaceTip:
-      'A click where a plant, rock, decoration or effect stands puts the new object in its place, as one undo step. Other objects, buildings and people stay.',
+      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
   },
   refusals: {
     outsideMap: 'off the map',

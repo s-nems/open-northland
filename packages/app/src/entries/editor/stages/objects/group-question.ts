@@ -31,6 +31,8 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   readonly count: number;
   /** Whether they are taken off the map or moved. */
   readonly action: 'remove' | 'move';
+  /** Whether they go all or none, as what a placement replaces: no choice of those outside the groups. */
+  readonly whole?: boolean;
   /** Whether a building of `house` at `level` is a headquarters, a seat's start. */
   readonly isHeadquarters: HeadquartersTest;
   /** The interface scale of the editor's plane. */
@@ -152,7 +154,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
     actions: {
       cancel: words.cancel,
       choices:
-        groups.size === 0
+        groups.size === 0 || deps.whole === true
           ? []
           : [
               {

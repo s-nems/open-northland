@@ -435,6 +435,7 @@
     .editor-objects__eraser,
     .editor-objects__scatter,
     .editor-objects__mix,
+    .editor-objects__switches,
     .editor-objects__all,
     .editor-inspector__rows,
     .editor-objects__recent,
@@ -462,6 +463,12 @@
 }
 .on-hud .editor-objects__mix {
   align-items: center;
+}
+/* „Różny wiek” and „Zastępuj” share a line, wrapping where a language's words run long. */
+.on-hud .editor-objects__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
 }
 /* The groups the question before erasing names, one line each. */
 .on-hud .editor-objects__groups {

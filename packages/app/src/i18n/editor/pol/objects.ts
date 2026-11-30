@@ -297,6 +297,8 @@ export const objects = {
       'Pędzel omija podłoże, na którym to nie rośnie, i strome zbocza. Wyłączone zostawia tylko to, czego nie da się złamać: nic lądowego na wodzie.',
     mixedAges: 'Różny wiek',
     mixedAgesTip: 'Każda roślina dostaje losowy etap wzrostu. Wyłączone sieje rośliny w pełni wyrosłe.',
+    replaceTip:
+      'Pędzel sieje też tam, gdzie stoją inne obiekty krajobrazu, i stawia nowe w ich miejsce. Budynków, ludzi, zwierząt ani wehikułów nigdy nie rusza, żeby pociągnięcie nie zburzyło wioski.',
     mix: 'Skład',
     mixTip: 'Co z zestawu siać.',
     mixLast: 'Jeden rodzaj zostaje zawsze włączony.',
@@ -304,6 +306,11 @@ export const objects = {
     nothing: 'Nic tu nie stanęło: {reason}.',
     cancelled: 'Rozsiewanie przerwane, nic nie stanęło.',
     skipped: 'Pominięto {things}: {reasons}.',
+    replaced: {
+      one: 'Zastąpiono {count} obiekt.',
+      few: 'Zastąpiono {count} obiekty.',
+      many: 'Zastąpiono {count} obiektów.',
+    },
     skippedBy: { unit: 'pod ludźmi i zwierzętami', building: 'pod budynkami', road: 'na drodze' },
     grows: '{things} nie rosną {where}',
     lies: '{things} nie leżą {where}',
@@ -722,7 +729,7 @@ export const objects = {
     ownedBeast: 'Należy do gracza: myśliwi na nie nie polują, a jeśli umie walczyć, walczy z jego wrogami.',
     replace: 'Zastępuj',
     replaceTip:
-      'Kliknięcie tam, gdzie stoi roślina, skała, ozdoba albo efekt, stawia nowy obiekt w jego miejsce, w jednym kroku cofania. Innych obiektów, budynków ani ludzi nie rusza.',
+      'Kliknięcie tam, gdzie coś stoi, stawia nowy obiekt w jego miejsce, w jednym kroku cofania. Znika wszystko, co przeszkadza, także budynki, ludzie i zwierzęta; napis przy kursorze mówi wcześniej, co zniknie. Utratę kwatery głównej trzeba potwierdzić.',
   },
   refusals: {
     outsideMap: 'poza mapą',

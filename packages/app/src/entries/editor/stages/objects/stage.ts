@@ -3,13 +3,12 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
+  type ErasedObjects,
   freeNodes,
-  freeOver,
   HERD_SIZE,
   type LandscapeKind,
   type LatticeNode,
-  NO_COVER,
-  replacedKinds,
+  replaceObjects,
   type ScatterContent,
   type ScatterRefusal,
   setSize,
@@ -54,6 +53,7 @@ import type { ChestRewardName } from './chest-choices.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
+import { askAboutGroups } from './group-question.js';
 import { createHiddenLine } from './hidden-line.js';
 import { createSectionFolds } from './inspector/parts.js';
 import { choiceCategory, type OwnedPicture, type PlaceChoice, placePickerKinds } from './kind-picker.js';
@@ -66,6 +66,7 @@ import { createPicker } from './picker.js';
 import { createPlaceTool, type Placing, type Taken } from './place-tool.js';
 import { createPresetArt } from './preset-art.js';
 import { presetEntries } from './presets.js';
+import { worldThings } from './replacing.js';
 import { createScatterBlock } from './scatter-block.js';
 import { scatterRefusalText } from './scatter-tool.js';
 import { createSelectBlock } from './select/block.js';
@@ -115,6 +116,11 @@ export interface ObjectsContent {
   /** The label of the landscape graphic of content index `index`, which the hex line names it by; null
    *  for one the catalogue lacks. */
   readonly graphicLabel: (index: number) => string | null;
+  /** The name of the landscape graphic of content index `index`, as the terrain's dictionary holds it;
+   *  null for none. */
+  readonly graphicName: (index: number) => string | null;
+  /** How far, in nodes, any landscape graphic's walk or build cells reach from its own node. */
+  readonly landscapeReach: number;
   /** The game's name of an animal species by its slug, the slug where the content lacks it. */
   readonly speciesLabel: (species: string) => string;
   /** Paint the game's picture of a species into `image`, `boxPx` square; false where it has none. */
@@ -276,7 +282,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let owner: number | null = null;
   let unitOwner: number | null = null;
   let herdOwner: number | null = null;
-  /** „Zastępuj”: whether a landscape object placed singly replaces the scenery standing on its node. */
+  /** „Zastępuj” of single placing: whether a click takes off whatever stands in the way of what it places. */
   let replace = true;
   // A closed player is not in the match, so a unit or a herd given to one would vanish from the view at once.
   const openSeats = (): number[] =>
@@ -503,10 +509,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     free,
     stands: deps.map.walkable,
   };
-  /** What „Zastępuj” replaces, and what a preset's variants read while it is on: a node whose object it
-   *  replaces counts free. */
-  const replaceable = replacedKinds(kinds.values());
-  const replacingContent: ScatterContent = { ...sowingContent, free: freeOver(free, scope, replaceable) };
+  const thingOn = worldThings({
+    scope,
+    world: () => deps.map.world(),
+    unitOfEntity: (id) => deps.map.unitOfEntity(id),
+    graphicName: content.graphicName,
+    reach: content.landscapeReach,
+  });
   const folds = createSectionFolds();
   const ownedUnits = createOwnedUnits({
     words: deps.words,
@@ -516,6 +525,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     choices: deps.choices,
     content,
     map: deps.map,
+    thingOn,
     goodIcons: deps.goodIcons,
     folds,
     owners: () => ownerChoices(scope, deps.map).filter((owner) => !owner.closed),
@@ -564,15 +574,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const variantsAt = (at: Tile | null): readonly CatalogueEntry[] | ScatterRefusal => {
     if (chosen.thing !== 'preset') return familyOf(chosen);
     return presetVariantsAt(
-      {
-        scope,
-        content: replace ? replacingContent : sowingContent,
-        byName,
-        herds: herdEntries,
-        shoal: shoalEntry,
-      },
+      { scope, content: sowingContent, byName, herds: herdEntries, shoal: shoalEntry },
       chosen,
-      scatter.placingOptionsOf(brush),
+      scatter.placingOptionsOf(brush, replace),
       at === null ? null : { hx: at.col, hy: at.row },
     );
   };
@@ -697,7 +701,32 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     placing: placingAt,
     linePosts: content.linePosts,
     wallCover: content.wallCover,
-    replaces: () => (replace ? replaceable : NO_COVER),
+    replaces: () => replace,
+    thingOn,
+    kinds,
+    unitLabel: (unit) => (unit.kind === 'animal' ? content.speciesLabel(unit.species) : owned.unitName(unit)),
+    replace(cleared, name, place, placed) {
+      const step = { name, stage: 'objects' } as const;
+      const commit = (chosen: ErasedObjects): void => {
+        if (replaceObjects(model, deps.history, scope.subMap, chosen, step, place)) placed();
+      };
+      if (cleared.units.size === 0) {
+        commit(cleared);
+        return;
+      }
+      askAboutGroups({
+        words: deps.words,
+        scope,
+        objects: cleared,
+        count: cleared.nodes.size + cleared.shoals.size + cleared.units.size,
+        action: 'remove',
+        whole: true,
+        isHeadquarters: deps.choices.isHeadquarters,
+        scale: deps.map.scale(),
+        confirmed: commit,
+        closed: () => root.focus({ preventScroll: true }),
+      });
+    },
     keys: variantKeys,
     took(taken) {
       const entry = takenEntry(taken);
@@ -781,12 +810,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
           : entry.thing === 'shoal',
     );
   }
-  /** Whether placing `choice` singly puts landscape objects, which „Zastępuj” may place over the scenery:
-   *  a preset of them, or a landscape kind but the palisade's posts, whose run routes round what stands. */
-  function replaces(choice: PlaceChoice): boolean {
-    if (choice.thing === 'preset') return choice.preset.sows === 'landscape';
-    return choice.thing === 'landscape' && !content.linePosts.has(choice.kind.name);
-  }
   /** The tools, the catalogue and the options as the author's choices stand. */
   function show(): void {
     // Read before anything hides, as the page lets go of a control that hides.
@@ -826,7 +849,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     );
     syncModeKeys();
     if (kind !== null) options.show(kind, levelOf(kind), ownerFor(kind), single);
-    options.showReplace(single && replaces(chosen) ? replace : null);
+    options.showReplace(single ? replace : null);
     ownedUnits.placingKit.show(single ? kind : null);
     // The owner stands over the tiles, out of the options' block, and goes with the options.
     if (options.element.hidden) setHidden(options.owner, true);

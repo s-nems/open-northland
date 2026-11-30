@@ -45,6 +45,9 @@ export interface HexNames {
   thing(taker: HexTaker): NamedThing | null;
   /** What the thing is: a resource by its good, a living or farmed one a plant, another a deposit. */
   kind(taker: HexTaker): ThingKind;
+  /** The landscape graphic the thing stands as, by its content index: a placement's own, a resource
+   *  node's; null for another thing. */
+  graphic(taker: HexTaker): number | null;
   /** The ground node `(hx, hy)` shows; null on a map without ground lanes. */
   ground(hx: number, hy: number): string | null;
   /** The content's name of the material that ground is, which a tool paints by. */
@@ -124,6 +127,8 @@ export function createHexNames({
       const name = thing === undefined ? null : entityName(thing);
       return thing === undefined || name === null ? null : { name, owner: ownerPlayerOf(thing) ?? null };
     },
+    graphic: (taker) =>
+      taker.kind === 'landscape' ? taker.typeId : (resourceGraphics.get(taker.id) ?? null),
     kind(taker) {
       if (taker.kind === 'landscape') return 'other';
       const good = resourceGoods.get(taker.id);

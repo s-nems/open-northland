@@ -728,6 +728,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const entity = deps.unitEntityAt(clientX, clientY);
         return entity === null ? null : (worldUnits.unitOf(deps.world().snapshot, entity)?.id ?? null);
       },
+      unitOfEntity: (id) => worldUnits.unitOf(deps.world().snapshot, id)?.id ?? null,
       objectAt: deps.objectAt,
       walkable(hx, hy) {
         const state = hexAt(deps.world().hexes, hx, hy)?.state;

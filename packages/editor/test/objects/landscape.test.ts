@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT, NO_OWNER, openMapModel } from '../../src/model/index.js';
 import {
+  EVERY_OBJECT,
   type LandscapeKind,
   type LandscapeRows,
   landscapeKinds,
@@ -11,7 +12,6 @@ import {
   landscapeRefusals,
   placeLandscapeObject,
   placeLandscapeObjects,
-  replacedKinds,
 } from '../../src/objects/index.js';
 import { HEIGHT, OBJECT_TYPES, openedFixture, WIDTH } from '../fixtures/map.js';
 
@@ -114,16 +114,6 @@ describe('landscape kinds', () => {
     ]);
     // Of the plants only a tree's levels are its growth; the flowers stand for their looks alone.
     expect([kind('tree 01').grows, kind('flowers 01').grows]).toEqual([true, false]);
-  });
-
-  it('lets a new object replace the scenery alone: plants, rocks, decorations and effects', () => {
-    expect([...replacedKinds(KINDS.values())].sort()).toEqual([
-      'flowers 01',
-      'fx fog',
-      'rock 01',
-      'ruin 01',
-      'tree 01',
-    ]);
   });
 
   it('takes the ground, the owner and the highest level from the graphic and its logic row', () => {
@@ -233,6 +223,29 @@ describe('placing a landscape object', () => {
     history.undo();
     expect([names.objects[lanes.objectType[2] ?? NO_OBJECT], lanes.objectLevel[2]]).toEqual(['tree 01', 3]);
     expect(history.nextUndo).toBeNull();
+  });
+
+  it('stands over whatever object holds its node with „Zastępuj”, a player’s wall going with its owner', () => {
+    const { model, history } = opened();
+    const { lanes, names } = model.main.terrain;
+    // Node (2, 3) holds the fixture's wall of seat 1.
+    const node = 3 * NODE_WIDTH + 2;
+    const tree = { hx: 2, hy: 3, level: 3, owner: null };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('tree 01'), tree, STEP)).toBe('taken');
+    expect(
+      placeLandscapeObject(model, history, null, GROUNDS, kind('tree 01'), tree, STEP, EVERY_OBJECT),
+    ).toBeNull();
+    expect([
+      names.objects[lanes.objectType[node] ?? NO_OBJECT],
+      lanes.objectLevel[node],
+      lanes.objectOwner[node],
+    ]).toEqual(['tree 01', 3, NO_OWNER]);
+    history.undo();
+    expect([
+      names.objects[lanes.objectType[node] ?? NO_OBJECT],
+      lanes.objectLevel[node],
+      lanes.objectOwner[node],
+    ]).toEqual(['wall 01', 100, 1]);
   });
 
   it('answers for a whole box as it does node by node, past the box and off the map too', () => {

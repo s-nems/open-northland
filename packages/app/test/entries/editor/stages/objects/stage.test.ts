@@ -30,7 +30,7 @@ import {
 import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { stubClothing } from '../../../../support/clothing.js';
-import { CHOICES, WORLD } from '../../../../support/players-stage.js';
+import { CHOICES, HQ, WORLD } from '../../../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
 const GROUNDS = groundTable({
@@ -94,7 +94,7 @@ const scrollIntoView = Element.prototype.scrollIntoView;
 
 /** jsdom has no popovers, which the find list opens as, and no modal dialogs, which a question opens. */
 const popoverProto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-const dialogProto = HTMLDialogElement.prototype as Partial<Pick<HTMLDialogElement, 'showModal'>>;
+const dialogProto = HTMLDialogElement.prototype as Partial<Pick<HTMLDialogElement, 'showModal' | 'close'>>;
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
@@ -115,6 +115,7 @@ afterEach(() => {
   delete popoverProto.showPopover;
   delete popoverProto.hidePopover;
   delete dialogProto.showModal;
+  delete dialogProto.close;
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -221,6 +222,8 @@ async function openedStage(
       sprite: async () => null,
       chestReward: () => null,
       graphicLabel: () => null,
+      graphicName: () => null,
+      landscapeReach: 1,
       speciesLabel: (species) => species,
       animalPicture: () => false,
       fishPicture: () => {},
@@ -261,6 +264,7 @@ async function openedStage(
       buildingAt: () => null,
       buildingOn: () => null,
       unitAt: () => null,
+      unitOfEntity: () => null,
       units: { hover: () => {}, hold: () => {} },
       world: () => WORLD,
       objectAt: () => null,
@@ -582,7 +586,14 @@ describe('the Objects stage', () => {
       hy: 5,
     });
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Kobieta' } });
-    // The fixture's carrier of player 0 stands on node (1, 1).
+    // The fixture's carrier of player 0 stands on node (1, 1): „Zastępuj” would take him off, and off it
+    // names him in the way.
+    pick.hovering?.({ col: 1, row: 1 }, false);
+    expect(seen.ghosts.at(-1)).toBe('zastąpi: carrier (nie ma w grze)');
+    const replace = [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__all')]
+      .find((row) => row.textContent === 'Zastępuj')
+      ?.querySelector<HTMLButtonElement>('[role="switch"]');
+    replace?.click();
     pick.hovering?.({ col: 1, row: 1 }, false);
     expect(seen.ghosts.at(-1)).toBe('zajęte: carrier (nie ma w grze), gracz 0 (niebieski)');
     pick.picked({ col: 1, row: 1 }, 1, { alt: false, clientX: 0, clientY: 0 });
@@ -1478,6 +1489,107 @@ describe('placing singly and brushing with „Postaw”', () => {
       ?.click();
     key('r');
     expect(seen.toasts.at(-1)).toBe('Ten obiekt ma jeden wariant.');
+    stage.dispose();
+  });
+
+  it('keeps „Zastępuj” on for single placing and off for the brush, each its own, the brush sowing over trees once on', async () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
+      return array;
+    });
+    const model = meadow();
+    const edit = model.editTerrain(null);
+    const beech = edit.nameIndex('objects', 'beech 01');
+    const nodes = model.main.terrain.lanes.objectType.length;
+    for (let node = 0; node < nodes; node++) edit.set('objectType', node, beech);
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    const { stage, history, canvas, seen } = await openedStage(model);
+    /** The visible „Zastępuj” switch: whether it is on, null where none shows. */
+    const replacing = () => {
+      const shown = [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__all')].find(
+        (row) => row.textContent === 'Zastępuj' && row.closest('[hidden]') === null,
+      );
+      const control = shown?.querySelector<HTMLButtonElement>('[role="switch"]');
+      return control === undefined || control === null
+        ? null
+        : { on: control.ariaChecked === 'true', control };
+    };
+    chooseTile(stage.element, 'Buk 2');
+    expect(replacing()?.on).toBe(true);
+    key('b');
+    expect(replacing()?.on).toBe(false);
+    // Off, a stroke over the wood sows nothing: every node holds a tree.
+    press(canvas, 'pointerdown', 1, 1);
+    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
+    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
+    expect(history.nextUndo).toBeNull();
+    replacing()?.control.click();
+    expect(replacing()?.on).toBe(true);
+    press(canvas, 'pointerdown', 1, 1);
+    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
+    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
+    const { names, lanes } = model.main.terrain;
+    const second = [...lanes.objectType].filter((type) => names.objects[type] === 'beech 02').length;
+    expect(second).toBeGreaterThan(0);
+    expect(history.nextUndo?.name.key).toBe('objects.steps.scatter');
+    expect(seen.toasts.at(-1)).toMatch(new RegExp(`^Zastąpiono ${second} obiekt`));
+    history.undo();
+    expect([...lanes.objectType].every((type) => type === beech)).toBe(true);
+    // Single placing kept its own switch.
+    key('p');
+    expect(replacing()?.on).toBe(true);
+    stage.dispose();
+  });
+
+  it('asks before a tree placed over the last headquarters takes it, then places and takes it off as one step', async () => {
+    dialogProto.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    dialogProto.close = function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+    const model = meadow();
+    const headquarters = {
+      id: 'u7',
+      kind: 'building',
+      seat: 0,
+      house: HQ,
+      level: 0,
+      ...{ hx: 6, hy: 6 },
+    } as const;
+    model.setDocument(
+      null,
+      'script',
+      { ...model.main.script, units: [...model.main.script.units, headquarters] },
+      ['units'],
+    );
+    const units = model.main.script.units;
+    const { stage, history, seen } = await openedStage(model);
+    chooseTile(stage.element, 'Buk 1');
+    seen.pick?.hovering?.(OPEN_MEADOW, false);
+    expect(seen.ghosts.at(-1)).toMatch(/^zastąpi: /);
+    seen.pick?.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
+    const dialog = document.querySelector('dialog[open]');
+    expect(dialog?.textContent).toContain('zostaje bez kwatery głównej');
+    // The question offers no way to keep the building and place over it all the same.
+    const buttons = [...(dialog?.querySelectorAll('button') ?? [])].map((button) => button.textContent);
+    expect(buttons).not.toContain('Tylko te spoza grup');
+    const node = OPEN_MEADOW.row * MEADOW_SIZE * 2 + OPEN_MEADOW.col;
+    expect([model.main.script.units, model.main.terrain.lanes.objectType[node]]).toEqual([units, NO_OBJECT]);
+    [...(dialog?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent === 'Usuń wszystkie')
+      ?.click();
+    const { names, lanes } = model.main.terrain;
+    expect([
+      names.objects[lanes.objectType[node] ?? NO_OBJECT],
+      model.main.script.units.includes(headquarters),
+    ]).toEqual(['beech 01', false]);
+    history.undo();
+    expect([model.main.script.units, lanes.objectType[node], history.nextUndo]).toEqual([
+      units,
+      NO_OBJECT,
+      null,
+    ]);
     stage.dispose();
   });
 

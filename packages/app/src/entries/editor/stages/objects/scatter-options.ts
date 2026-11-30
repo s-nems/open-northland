@@ -22,7 +22,7 @@ export interface ScatterOptionsPanel {
 /**
  * The options of „Postaw” brushing: „Rozmiar pędzla”, „Gęstość” with its word, „Tylko
  * tam, gdzie to rośnie” for what is known to grow somewhere, „Różny wiek” for plants that grow in stages,
- * „Skład” for a preset of several parts, at least one of which stays on.
+ * „Zastępuj” for landscape objects, „Skład” for a preset of several parts, at least one of which stays on.
  */
 export function createScatterOptions(
   words: EditorMessages['objects'],
@@ -42,6 +42,7 @@ export function createScatterOptions(
   const mixedAges = optionSwitch(scatter.mixedAges, scatter.mixedAgesTip, (on) =>
     onChange({ mixedAges: on }),
   );
+  const replace = optionSwitch(words.options.replace, scatter.replaceTip, (on) => onChange({ replace: on }));
   // „Skład” leads its chips on their line, so the options stay low enough for the catalogue.
   const mix = element('div', 'editor-objects__chips editor-objects__mix');
   mix.setAttribute('role', 'toolbar');
@@ -53,7 +54,10 @@ export function createScatterOptions(
   let partsOf: BrushSource | null = null;
   let held: ReadonlySet<number> = new Set();
   const roving = rovingGrid(mix, (): GridLines => [[...parts]]);
-  root.append(size.element, density.element, onlyWhere.row, mixedAges.row, mix);
+  // „Różny wiek” and „Zastępuj” share a line, so the options stay low enough for the catalogue.
+  const switches = element('div', 'editor-objects__switches');
+  switches.append(mixedAges.row, replace.row);
+  root.append(size.element, density.element, onlyWhere.row, switches, mix);
 
   /** One chip a part, made again only when the source changes. */
   const showParts = (source: BrushSource): void => {
@@ -90,6 +94,11 @@ export function createScatterOptions(
       onlyWhere.control.update(options.onlyWhereItGrows, true);
       setHidden(mixedAges.row, !source.grows);
       mixedAges.control.update(options.mixedAges, true);
+      // Herds and shoals sow free ground alone.
+      const replaces = source.sowing.sows === 'landscape';
+      setHidden(replace.row, !replaces);
+      replace.control.update(options.replace, true);
+      setHidden(switches, !source.grows && !replaces);
       showParts(source);
       setHidden(mix, source.parts.length < 2);
       held = options.parts;

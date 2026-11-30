@@ -86,6 +86,8 @@ export function objectsContent(
       return reward === 'nothing' || label === null ? null : { kind: REWARD_GROUP[reward], label };
     },
     graphicLabel: (index) => labels.get(names.get(index) ?? '') ?? null,
+    graphicName: (index) => names.get(index) ?? null,
+    landscapeReach: landscapeReach(ir),
     speciesLabel(species) {
       const tribe = content.tribes.find((row) => row.id === species);
       return tribe === undefined ? species : creatureName(content, tribe.typeId);
@@ -149,4 +151,15 @@ export function objectsContent(
       }
     },
   };
+}
+
+/** How far, in nodes, the walk or build cells of any landscape graphic of `ir` reach from its own node:
+ *  a row's far end, and one more for the half-node shift of an odd row. */
+function landscapeReach(ir: ContentIr): number {
+  let reach = 0;
+  for (const graphic of ir.landscapeGfx ?? []) {
+    for (const [, x, y, run] of [...(graphic.walkBlockAreas ?? []), ...(graphic.buildBlockAreas ?? [])])
+      reach = Math.max(reach, Math.abs(x), Math.abs(x + run - 1), Math.abs(y));
+  }
+  return reach + 1;
 }

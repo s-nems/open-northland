@@ -1,7 +1,6 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { type EditorTerrain, IN_SET, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { unitNodes } from './herd.js';
-import type { GroundCover } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';
 
 /** What keeps a landscape object off a node besides its ground: another object, a unit (a person, an
@@ -42,21 +41,6 @@ export function freeNodes(scope: MapScopeModel, buildingAt: BuildingAt): FreeNod
       if (units.nodes.has(node)) return 'unit';
       if (buildingAt(hx, hy)) return 'building';
       return terrain.lanes.roads[node] === IN_SET ? 'road' : null;
-    },
-  };
-}
-
-/** `free`'s answer for a landscape object that takes the objects of `cover` off its node, as one placed
- *  over what it replaces: such a node counts free of its object. */
-export function freeOver(free: FreeNodes, scope: MapScopeModel, cover: GroundCover): FreeNodes {
-  return {
-    takerAt(hx, hy, overObject = false) {
-      const { terrain } = scope;
-      const type = onLattice(terrain, hx, hy)
-        ? (terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] ?? NO_OBJECT)
-        : NO_OBJECT;
-      const covered = type !== NO_OBJECT && cover.has(terrain.names.objects[type] ?? '');
-      return free.takerAt(hx, hy, overObject || covered);
     },
   };
 }
