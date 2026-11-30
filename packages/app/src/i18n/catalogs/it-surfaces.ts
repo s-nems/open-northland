@@ -480,6 +480,9 @@ export const itSurfaces = {
         chs: '简体中文',
         cht: '繁體中文',
       },
+      mapTextTranslation: 'Traduci i testi delle missioni',
+      mapTextTranslationTip:
+        'I pacchetti lingua vengono scaricati da opennorthland.org alla prima partita. Traduzione automatica — può essere sbagliata.',
       keyboardScrollSpeed: 'Velocità di scorrimento con la tastiera',
       edgeScrollSpeed: 'Velocità di scorrimento ai bordi',
       dragScrollSpeed: 'Velocità di trascinamento col mouse',

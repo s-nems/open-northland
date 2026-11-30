@@ -437,6 +437,9 @@ export const plSurfaces = {
         chs: '简体中文',
         cht: '繁體中文',
       },
+      mapTextTranslation: 'Tłumacz teksty misji',
+      mapTextTranslationTip:
+        'Pakiety językowe są pobierane z opennorthland.org przy pierwszej grze. Tłumaczenie maszynowe — może być błędne.',
       keyboardScrollSpeed: 'Prędkość przewijania klawiszami',
       edgeScrollSpeed: 'Prędkość przewijania przy krawędzi',
       dragScrollSpeed: 'Prędkość przewijania przeciąganiem',

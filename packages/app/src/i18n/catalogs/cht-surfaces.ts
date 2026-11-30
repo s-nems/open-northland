@@ -423,6 +423,8 @@ export const chtSurfaces = {
         chs: '简体中文',
         cht: '繁體中文',
       },
+      mapTextTranslation: '翻譯任務文本',
+      mapTextTranslationTip: '語言套件會在首次遊玩時從 opennorthland.org 下載。機器翻譯，可能有誤。',
       keyboardScrollSpeed: '鍵盤捲動速度',
       edgeScrollSpeed: '邊緣捲動速度',
       dragScrollSpeed: '滑鼠拖曳捲動速度',

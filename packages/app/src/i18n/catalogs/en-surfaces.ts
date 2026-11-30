@@ -442,6 +442,9 @@ export const enSurfaces = {
         chs: '简体中文',
         cht: '繁體中文',
       },
+      mapTextTranslation: 'Translate mission texts',
+      mapTextTranslationTip:
+        'Language packs are downloaded from opennorthland.org the first time. Machine translation — it can be wrong.',
       keyboardScrollSpeed: 'Keyboard scroll speed',
       edgeScrollSpeed: 'Edge scroll speed',
       dragScrollSpeed: 'Mouse drag scroll speed',

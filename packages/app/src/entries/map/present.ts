@@ -22,7 +22,7 @@ import { petNamesOf } from '../../game/character-names/pet-names.js';
 import { briefingMatchObjectives, briefingPage, mapBriefFallback } from '../../game/map/mission-brief.js';
 import { playerTribe } from '../../game/map/roster.js';
 import { mapStartFocus } from '../../game/map/start.js';
-import { localizedMapText, mapStringLookup } from '../../game/map/strings.js';
+import { localizedMapText, mapStringLookup, mapStringLookupWithLang } from '../../game/map/strings.js';
 import { observerSeats } from '../../game/match/observer-seats.js';
 import { hasEliminationGoal, playersDecidedBeforeEnd } from '../../game/match/participants.js';
 import { seatNameMap } from '../../game/match/seat-names.js';
@@ -328,6 +328,8 @@ export async function presentMapWorld(
       ? { soundScenery: soundScenery(loaded.objects, ir, simHeld) }
       : {}),
     mapText: mapStringLookup(world.strings, currentLocale()),
+    // The same strings with their language, so the mission book translates the foreign ones.
+    missionText: mapStringLookupWithLang(world.strings, currentLocale()),
     ...(parentSave !== undefined ? { parentSave } : {}),
     ...(stagedSave !== null ? { restoredView: stagedSave.header.view } : {}),
     petNames: givenNames,

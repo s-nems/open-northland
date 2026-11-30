@@ -1219,6 +1219,12 @@ export const plGame = {
       chapter: 'Rozdział {n}',
       chapterOf: 'Rozdział {n} z {count}',
       newChapter: 'Nowy rozdział',
+      translate: 'Przetłumacz',
+      translateAuto: 'Język gry',
+      translateOriginal: 'Pokaż oryginał',
+      translateHint: 'Tłumaczenie maszynowe — może być błędne.',
+      translateUnavailable:
+        'Tłumaczenie niedostępne — teksty pokazują oryginał, dopóki połączenie nie wróci.',
       folio: 'strona {n}',
       folioOf: 'strona {n} z {count}',
       prevPage: 'Poprzednia strona',

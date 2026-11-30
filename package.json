@@ -47,7 +47,7 @@
     "api:upstream-mock": "tsc --build && node packages/api/dist/upstream-mock/main.js",
     "lint": "biome lint .",
     "format": "biome format --write .",
-    "check": "biome check .",
+    "check": "biome check . --max-diagnostics=300",
     "check:fix": "biome check --write .",
     "check:assets": "node scripts/check-repository-assets.mjs",
     "check:translations": "npm run check:translations --workspace @open-northland/translation-tools",
@@ -73,6 +73,7 @@
     "translations:skeleton": "npm run translations:skeleton --workspace @open-northland/translation-tools --",
     "translations:derive-cht": "npm run translations:derive-cht --workspace @open-northland/translation-tools --",
     "build:content": "node scripts/content/build-content.mjs",
+    "build:translation-models": "node scripts/translate-models/build.mjs",
     "test:desktop": "npm run build && npm run test:e2e --workspace @open-northland/desktop",
     "test:gate": "npm run test:e2e --workspace @open-northland/app"
   },

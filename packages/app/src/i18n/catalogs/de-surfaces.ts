@@ -482,6 +482,9 @@ export const deSurfaces = {
         chs: '简体中文',
         cht: '繁體中文',
       },
+      mapTextTranslation: 'Missionstexte übersetzen',
+      mapTextTranslationTip:
+        'Sprachpakete werden beim ersten Mal von opennorthland.org geladen. Maschinelle Übersetzung — sie kann falsch sein.',
       keyboardScrollSpeed: 'Scrollgeschwindigkeit per Tastatur',
       edgeScrollSpeed: 'Scrollgeschwindigkeit am Bildschirmrand',
       dragScrollSpeed: 'Scrollgeschwindigkeit beim Ziehen',
