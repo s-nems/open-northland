@@ -233,7 +233,7 @@ export const planWords = {
     each: '{from} heißt jetzt {to}',
   },
   taskName: 'Aufgabe {number}',
-  window: { title: 'Choose: {noun}' },
+  window: { title: 'Auswahl: {noun}' },
   usersTitle: 'Zeilen, die sie nutzen',
   removeRow: 'Diese Zeile des Plans entfernen',
   handle: 'Zum Umordnen ziehen (Alt + ↑ / ↓)',

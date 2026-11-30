@@ -234,7 +234,7 @@ export const planWords = {
     each: '{from} ora è {to}',
   },
   taskName: 'compito {number}',
-  window: { title: 'Choose: {noun}' },
+  window: { title: 'Scegli: {noun}' },
   usersTitle: 'Righe che la usano',
   removeRow: 'Rimuovi questa riga del piano',
   handle: 'Trascina per riordinare (Alt + ↑ / ↓)',

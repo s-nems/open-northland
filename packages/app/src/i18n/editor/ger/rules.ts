@@ -43,8 +43,8 @@ export const rules = {
     changeAction: 'Aktion ändern',
     deleteCondition: 'Bedingung löschen',
     deleteAction: 'Aktion löschen',
-    duplicateCondition: 'duplicating a condition',
-    duplicateAction: 'duplicating an action',
+    duplicateCondition: 'Bedingung duplizieren',
+    duplicateAction: 'Aktion duplizieren',
     moveAction: 'Reihenfolge der Aktionen',
     newFolder: 'neuer Ordner',
     folderLabel: 'Name des Ordners',
@@ -365,10 +365,11 @@ export const rules = {
     pauseTip:
       'Diese Zeile hat der Editor geschrieben: der Abstand zwischen zwei Auslösungen der wiederholten Regel.',
     removeLine: 'Diese Zeile entfernen',
-    duplicateLine: 'Duplicate: a copy of this line right below it, with the same values',
+    duplicateLine: 'Duplizieren: eine Kopie dieser Zeile direkt darunter, mit denselben Werten',
     duplicateTime:
-      'A repeating rule has one time that sets its pace, so this line has no copy. Change its time instead.',
-    duplicatedGroup: 'The copy got a group of its own, {group}, so only its people get the equipment.',
+      'Eine wiederholte Regel hat nur eine Zeit, die ihren Takt vorgibt, deshalb lässt sich diese Zeile nicht duplizieren. Ändere stattdessen ihre Zeit.',
+    duplicatedGroup:
+      'Die Kopie hat eine eigene Gruppe bekommen, {group}, also erhalten nur ihre Leute die Ausrüstung.',
     actions: 'Aktionen',
     inOrder: 'Das Spiel führt sie der Reihe nach aus:',
     addAction: 'Aktion hinzufügen',

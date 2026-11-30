@@ -306,7 +306,7 @@ export const objects = {
     mixedAgesTip:
       'Jede Pflanze bekommt eine zufällige Wachstumsstufe. Ausgeschaltet werden die Pflanzen ausgewachsen gestreut.',
     replaceTip:
-      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
+      'Der Pinsel streut auch dort, wo andere Landschaftsobjekte stehen, und setzt die neuen an ihre Stelle. Gebäude, Menschen, Tiere und Fahrzeuge rührt er nie an, damit ein Strich kein Dorf zerstört.',
     mix: 'Mischung',
     mixTip: 'Was aus der Vorlage gestreut wird.',
     mixLast: 'Eine Art bleibt immer an.',
@@ -315,9 +315,9 @@ export const objects = {
     cancelled: 'Streuen abgebrochen, nichts wurde gesetzt.',
     skipped: '{things} ausgelassen: {reasons}.',
     replaced: {
-      one: 'Replaced {count} object.',
-      few: 'Replaced {count} objects.',
-      many: 'Replaced {count} objects.',
+      one: '{count} Objekt ersetzt.',
+      few: '{count} Objekte ersetzt.',
+      many: '{count} Objekte ersetzt.',
     },
     skippedBy: { unit: 'unter Menschen und Tieren', building: 'unter Gebäuden', road: 'auf der Straße' },
     grows: '{things} wachsen nicht {where}',
@@ -377,13 +377,13 @@ export const objects = {
       many: '{line}; {count} Waren in seinem Lager verschwinden mit',
     },
     storeGoes: {
-      one: '{player}: {count} good in the store of the headquarters you replace goes',
-      few: '{player}: {count} goods in the store of the headquarters you replace go',
-      many: '{player}: {count} goods in the store of the headquarters you replace go',
+      one: '{player}: {count} Ware aus dem Lager des Hauptquartiers, das du ersetzt, verschwindet',
+      few: '{player}: {count} Waren aus dem Lager des Hauptquartiers, das du ersetzt, verschwinden',
+      many: '{player}: {count} Waren aus dem Lager des Hauptquartiers, das du ersetzt, verschwinden',
     },
-    storeTitle: 'Replace the headquarters with its store?',
+    storeTitle: 'Hauptquartier samt Lager ersetzen?',
     storeNote:
-      "The new headquarters stays the player's start, but its store is empty. Undo (Ctrl + Z) brings everything back.",
+      'Das neue Hauptquartier bleibt der Start des Spielers, aber sein Lager ist leer. Rückgängig (Strg + Z) holt alles zurück.',
     startTitle: {
       one: 'Hauptquartier entfernen?',
       few: 'Hauptquartiere entfernen?',
@@ -752,7 +752,7 @@ export const objects = {
       'Gehört dem Spieler: Jäger lassen es in Ruhe, und wenn es kämpfen kann, kämpft es gegen seine Feinde.',
     replace: 'Ersetzen',
     replaceTip:
-      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
+      'Ein Klick dort, wo etwas steht, setzt das neue Objekt an seine Stelle, in einem Schritt zum Rückgängigmachen. Alles, was im Weg ist, verschwindet, auch Gebäude, Menschen und Tiere; der Text am Mauszeiger sagt vorher, was verschwindet. Den Verlust eines Hauptquartiers musst du bestätigen.',
   },
   refusals: {
     outsideMap: 'außerhalb der Karte',

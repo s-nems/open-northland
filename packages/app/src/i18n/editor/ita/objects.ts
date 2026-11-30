@@ -317,7 +317,7 @@ export const objects = {
     mixedAges: 'Età diverse',
     mixedAgesTip: 'Ogni pianta riceve uno stadio di crescita a caso. Spento, le piante sono sparse adulte.',
     replaceTip:
-      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
+      'Il pennello sparge anche dove stanno altri oggetti del paesaggio e mette i nuovi al loro posto. Non tocca mai edifici, persone, animali o veicoli, così una pennellata non distrugge un villaggio.',
     mix: 'Composizione',
     mixTip: 'Cosa del modello spargere.',
     mixLast: 'Un tipo resta sempre acceso.',
@@ -326,9 +326,9 @@ export const objects = {
     cancelled: 'Spargimento interrotto, non è stato posato nulla.',
     skipped: 'Tralasciati: {things} ({reasons}).',
     replaced: {
-      one: 'Replaced {count} object.',
-      few: 'Replaced {count} objects.',
-      many: 'Replaced {count} objects.',
+      one: 'Sostituito {count} oggetto.',
+      few: 'Sostituiti {count} oggetti.',
+      many: 'Sostituiti {count} oggetti.',
     },
     skippedBy: { unit: 'sotto persone e animali', building: 'sotto gli edifici', road: 'sulla strada' },
     grows: '{things} non crescono {where}',
@@ -384,13 +384,13 @@ export const objects = {
       many: '{line}; con esso spariscono {count} merci del magazzino',
     },
     storeGoes: {
-      one: '{player}: {count} good in the store of the headquarters you replace goes',
-      few: '{player}: {count} goods in the store of the headquarters you replace go',
-      many: '{player}: {count} goods in the store of the headquarters you replace go',
+      one: '{player}: dal magazzino del quartier generale che sostituisci sparisce {count} merce',
+      few: '{player}: dal magazzino del quartier generale che sostituisci spariscono {count} merci',
+      many: '{player}: dal magazzino del quartier generale che sostituisci spariscono {count} merci',
     },
-    storeTitle: 'Replace the headquarters with its store?',
+    storeTitle: 'Sostituire il quartier generale insieme al magazzino?',
     storeNote:
-      "The new headquarters stays the player's start, but its store is empty. Undo (Ctrl + Z) brings everything back.",
+      'Il nuovo quartier generale resta la partenza del giocatore, ma il suo magazzino è vuoto. Annulla (Ctrl + Z) rimette tutto.',
     startTitle: {
       one: 'Rimuovere il quartier generale?',
       few: 'Rimuovere i quartieri generali?',
@@ -758,7 +758,7 @@ export const objects = {
       'Appartiene al giocatore: i cacciatori non gli danno la caccia, e se sa combattere, combatte contro i suoi nemici.',
     replace: 'Sostituisci',
     replaceTip:
-      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
+      "Un clic dove c'è qualcosa posa il nuovo oggetto al suo posto, in un solo passo da annullare. Sparisce tutto ciò che è d'intralcio, anche edifici, persone e animali; la scritta accanto al cursore dice prima cosa sparirà. La perdita di un quartier generale va confermata.",
   },
   refusals: {
     outsideMap: 'fuori dalla mappa',

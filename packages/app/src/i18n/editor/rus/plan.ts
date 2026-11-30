@@ -231,7 +231,7 @@ export const planWords = {
   },
   renumbered: { line: 'Выбор сигнала изменил номера условий: {changes}.', each: '{from} теперь {to}' },
   taskName: 'задача {number}',
-  window: { title: 'Choose: {noun}' },
+  window: { title: 'Выбор: {noun}' },
   usersTitle: 'Строки, которые его используют',
   removeRow: 'Удалить эту строку плана',
   handle: 'Перетащите, чтобы переставить (Alt + ↑ / ↓)',

@@ -286,7 +286,7 @@ export const objects = {
     mixedAges: '生长阶段不一',
     mixedAgesTip: '每株植物随机获得一个生长阶段。关闭时植物都以完全长成的样子散布。',
     replaceTip:
-      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
+      '画笔也会在其他景观物体所在处散布，用新物体替换它们。建筑、人员、动物和载具一概不动，免得一笔就毁掉一座村庄。',
     mix: '组成',
     mixTip: '选择散布预设中的哪些种类。',
     mixLast: '至少有一种保持开启。',
@@ -295,9 +295,9 @@ export const objects = {
     cancelled: '散布已中止，什么也没放下。',
     skipped: '已略过 {things}：{reasons}。',
     replaced: {
-      one: 'Replaced {count} object.',
-      few: 'Replaced {count} objects.',
-      many: 'Replaced {count} objects.',
+      one: '已替换 {count} 个物体。',
+      few: '已替换 {count} 个物体。',
+      many: '已替换 {count} 个物体。',
     },
     skippedBy: { unit: '在人和动物脚下', building: '在建筑下', road: '在道路上' },
     grows: '{things}不长{where}',
@@ -352,13 +352,12 @@ export const objects = {
       many: '{line}；其仓库中的 {count} 件物资也随之消失',
     },
     storeGoes: {
-      one: '{player}: {count} good in the store of the headquarters you replace goes',
-      few: '{player}: {count} goods in the store of the headquarters you replace go',
-      many: '{player}: {count} goods in the store of the headquarters you replace go',
+      one: '{player}：被替换的大本营仓库中的 {count} 件物资将消失',
+      few: '{player}：被替换的大本营仓库中的 {count} 件物资将消失',
+      many: '{player}：被替换的大本营仓库中的 {count} 件物资将消失',
     },
-    storeTitle: 'Replace the headquarters with its store?',
-    storeNote:
-      "The new headquarters stays the player's start, but its store is empty. Undo (Ctrl + Z) brings everything back.",
+    storeTitle: '要连同仓库一起替换大本营吗？',
+    storeNote: '新大本营仍是该玩家的起点，但其仓库是空的。撤销（Ctrl + Z）可恢复一切。',
     startTitle: {
       one: '要移除大本营吗？',
       few: '要移除大本营吗？',
@@ -720,7 +719,7 @@ export const objects = {
     ownedBeast: '属于该玩家：猎人不会猎杀它；如果它能战斗，就会与他的敌人作战。',
     replace: '替换',
     replaceTip:
-      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
+      '在有东西的地方点击，会把新物体放在它的位置上，只占一步撤销。挡路的一切都会消失，包括建筑、人员和动物；光标旁的文字会事先说明哪些会消失。失去大本营需要确认。',
   },
   refusals: {
     outsideMap: '在地图外',

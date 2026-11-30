@@ -305,7 +305,7 @@ export const objects = {
     mixedAgesTip:
       'Каждое растение получает случайную стадию роста. Если выключено, растения рассыпаются взрослыми.',
     replaceTip:
-      'The brush also sows where other landscape objects stand, putting the new ones in their place. It never touches buildings, people, animals or vehicles, so a stroke cannot wipe out a village.',
+      'Кисть рассыпает и там, где стоят другие объекты ландшафта, и ставит новые на их место. Здания, людей, животных и машины она никогда не трогает, чтобы мазок не снёс деревню.',
     mix: 'Состав',
     mixTip: 'Что из набора рассыпать.',
     mixLast: 'Один вид всегда остаётся включённым.',
@@ -314,9 +314,9 @@ export const objects = {
     cancelled: 'Рассыпание прервано, ничего не появилось.',
     skipped: 'Пропущено: {things} ({reasons}).',
     replaced: {
-      one: 'Replaced {count} object.',
-      few: 'Replaced {count} objects.',
-      many: 'Replaced {count} objects.',
+      one: 'Заменён {count} объект.',
+      few: 'Заменено {count} объекта.',
+      many: 'Заменено {count} объектов.',
     },
     skippedBy: { unit: 'под людьми и животными', building: 'под зданиями', road: 'на дороге' },
     grows: '{things} не растут {where}',
@@ -376,13 +376,12 @@ export const objects = {
       many: '{line}; со штабом исчезнут {count} товаров со склада',
     },
     storeGoes: {
-      one: '{player}: {count} good in the store of the headquarters you replace goes',
-      few: '{player}: {count} goods in the store of the headquarters you replace go',
-      many: '{player}: {count} goods in the store of the headquarters you replace go',
+      one: '{player}: со склада заменяемого штаба исчезнет {count} товар',
+      few: '{player}: со склада заменяемого штаба исчезнут {count} товара',
+      many: '{player}: со склада заменяемого штаба исчезнут {count} товаров',
     },
-    storeTitle: 'Replace the headquarters with its store?',
-    storeNote:
-      "The new headquarters stays the player's start, but its store is empty. Undo (Ctrl + Z) brings everything back.",
+    storeTitle: 'Заменить штаб вместе со складом?',
+    storeNote: 'Новый штаб остаётся стартом игрока, но его склад пуст. Отмена (Ctrl + Z) вернёт всё.',
     startTitle: {
       one: 'Удалить штаб?',
       few: 'Удалить штабы?',
@@ -747,7 +746,7 @@ export const objects = {
       'Принадлежит игроку: охотники на него не охотятся, а если оно умеет сражаться, то сражается с его врагами.',
     replace: 'Заменять',
     replaceTip:
-      'A click where something stands puts the new object in its place, as one undo step. Whatever is in the way goes, buildings, people and animals too; the words at the pointer say first what goes. Losing a headquarters asks first.',
+      'Щелчок там, где что-то стоит, ставит новый объект на его место, одним шагом отмены. Исчезает всё, что мешает, в том числе здания, люди и животные; надпись у курсора заранее показывает, что исчезнет. Потерю штаба нужно подтвердить.',
   },
   refusals: {
     outsideMap: 'за пределами карты',
