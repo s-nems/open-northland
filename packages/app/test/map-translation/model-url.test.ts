@@ -3,7 +3,7 @@ import {
   DEFAULT_TRANSLATE_MODEL_URL,
   TRANSLATE_MODELS_PARAM,
   translateModelBaseUrl,
-} from '../../../src/i18n/translate/model-url.js';
+} from '../../src/map-translation/model-url.js';
 
 describe('translateModelBaseUrl', () => {
   it('answers the production server unless the query names another', () => {

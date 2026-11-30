@@ -3,8 +3,8 @@ import { TRANSLATE_MODELS } from './model-files.js';
 
 /**
  * How a map text in one language reaches a reader of another: through the pinned Firefox Translate
- * models. Mozilla ships en-centred pairs, so a translation without a direct model routes through
- * English, which the engine chains itself (`translateViaPivoting`).
+ * models. Mozilla ships English-centred pairs, so a translation without a direct model routes
+ * through English, which the engine chains itself.
  */
 
 /** The language code Mozilla's model registry names each game language by. */
@@ -37,11 +37,7 @@ function directPair(from: Language, to: Language): string | null {
   return id in TRANSLATE_MODELS ? id : null;
 }
 
-/**
- * The route `from` → `to` runs over, or null when no pinned model chain answers it. A text already
- * in the reader's language (or in one of its own fallbacks that is not English, which the reader
- * reads by choice) never reaches here: `mission-translate` keeps it as authored.
- */
+/** The route `from` to `to` runs over, or null when no pinned model chain answers it. */
 export function translateRoute(from: Language, to: Language): TranslateRoute | null {
   if (from === to) return null;
   const direct = directPair(from, to);
@@ -54,10 +50,9 @@ export function translateRoute(from: Language, to: Language): TranslateRoute | n
 }
 
 /**
- * Whether a text in `lang` reads as foreign to a reader of `locale`: another language the reader's
- * own fallbacks do not answer — except English, which every map ships as its fallback table, so it
- * must read translated in every other language (`cht` readers read `chs` by script, and that stays
- * theirs by choice; English is a last resort they did not choose).
+ * Whether a text in `lang` reads as foreign to a reader of `locale`. A language the reader's own
+ * fallbacks answer is theirs by choice (a `cht` reader reads `chs`). English is the exception:
+ * nearly every map ships it as the last-resort table, so it translates for every other reader.
  */
 export function readsForeign(lang: Language, locale: Language): boolean {
   if (lang === locale) return false;

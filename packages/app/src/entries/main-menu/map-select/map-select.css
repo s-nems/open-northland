@@ -327,7 +327,7 @@
 
 /* One bordered card: preview section on top, details below. Vertically centered in the column. */
 .main-menu__map-card {
-  /* Anchors the translate icon in the top-right corner. */
+  /* Anchors the language menu. */
   position: relative;
   margin: auto 0;
   display: flex;
@@ -336,9 +336,7 @@
   border-radius: 8px;
   background: rgba(16, 29, 44, 0.6);
   box-shadow: 0 0 34px rgb(var(--accent-rgb) / 0.15);
-  /* Visible, so the translate menu reaches past a short card (the lobby's has no description); the
-     preview rounds its own top corners instead of being clipped to the card's. */
-  overflow: visible;
+  overflow: hidden;
 }
 
 /* `display: flex` above outweighs the UA's `[hidden]`; restate it for the no-selection state. */
@@ -358,7 +356,6 @@
   padding: calc(var(--u) * 20);
   background: rgba(10, 18, 30, 0.55);
   border-bottom: 1px solid rgb(var(--accent-rgb) / 0.25);
-  border-radius: 6px 6px 0 0;
 }
 
 .main-menu__map-preview img {
@@ -473,51 +470,37 @@
   display: none;
 }
 
-.main-menu__map-desc-block {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 5);
-  min-width: 0;
-}
-
-.main-menu__map-desc-block[hidden],
-.main-menu__map-desc-tools[hidden],
-.main-menu__map-translate[hidden] {
-  display: none;
-}
-
-.main-menu__map-desc-tools {
+/* The language menu (hud/dom/parts/map-text-language-menu.ts): a quiet round glyph in the card's
+   top-right corner, over the preview. */
+.main-menu__map-language {
   position: absolute;
   top: calc(var(--u) * 12);
   right: calc(var(--u) * 12);
-  z-index: 2;
 }
 
-/* A quiet round glyph that stands out only on hover or while its menu is open, as in the book. */
-.main-menu__map-translate {
-  display: grid;
-  place-items: center;
+.main-menu__map-language .main-menu__dropdown-btn {
+  justify-content: center;
+  min-width: 0;
   width: calc(var(--u) * 38);
   height: calc(var(--u) * 38);
   padding: 0;
-  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  border-width: 1px;
   border-radius: 50%;
   background: rgba(10, 18, 30, 0.6);
   color: var(--text-muted);
   opacity: 0.7;
-  cursor: var(--cursor-pointer, pointer);
 }
 
-.main-menu__map-translate:hover,
-.main-menu__map-translate:focus-visible,
-.main-menu__map-translate[aria-expanded="true"] {
+.main-menu__map-language .main-menu__dropdown-btn::after {
+  content: none;
+}
+
+.main-menu__map-language .main-menu__dropdown-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
   opacity: 1;
-  border-color: rgb(var(--accent-rgb) / 0.8);
   color: var(--text-primary);
 }
 
-.main-menu__map-translate svg {
+.main-menu__map-language svg {
   width: calc(var(--u) * 22);
   height: calc(var(--u) * 22);
   fill: none;
@@ -525,72 +508,6 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* The menu's quiet machine-translation note under its rows, as in the book. */
-.main-menu__map-translate-hint {
-  margin: 2px 4px 0;
-  padding-top: calc(var(--u) * 6);
-  border-top: 1px solid rgb(var(--accent-rgb) / 0.25);
-  color: var(--text-muted);
-  font-size: calc(var(--u) * 11);
-  font-style: italic;
-}
-
-.main-menu__map-translate-menu {
-  position: absolute;
-  top: calc(100% + var(--u) * 6);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  min-width: calc(var(--u) * 230);
-  max-height: calc(var(--u) * 430);
-  padding: calc(var(--u) * 6);
-  overflow-y: auto;
-  border: 1px solid rgb(var(--accent-rgb) / 0.45);
-  border-radius: 6px;
-  background: rgb(12, 22, 34);
-  box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 28) rgba(0, 0, 0, 0.7);
-}
-
-/* `display: flex` above outweighs the UA's `[hidden]`; the menu stands open only while its icon holds it. */
-.main-menu__map-translate-menu[hidden] {
-  display: none;
-}
-
-.main-menu__map-translate-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 12);
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  font: 700 calc(var(--u) * 19) / 1.2 var(--font-body);
-  color: var(--text-muted);
-  text-align: left;
-  cursor: var(--cursor-pointer, pointer);
-}
-
-.main-menu__map-translate-item:hover,
-.main-menu__map-translate-item:focus-visible {
-  background: rgb(var(--accent-rgb) / 0.18);
-  color: var(--text-primary);
-}
-
-.main-menu__map-translate-item[aria-checked="true"] {
-  color: var(--text-primary);
-}
-
-.main-menu__map-translate-item[aria-checked="true"]::after {
-  content: "•";
-}
-
-.main-menu__map-translate-item[data-translate-choice="original"] {
-  margin-top: calc(var(--u) * 4);
-  border-top: 1px solid rgb(var(--accent-rgb) / 0.2);
-  border-radius: 0 0 4px 4px;
 }
 
 .main-menu__map-desc {

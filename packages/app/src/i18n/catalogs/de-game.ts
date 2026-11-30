@@ -1326,9 +1326,8 @@ export const deGame = {
       translate: 'Übersetzen',
       translateAuto: 'Spielsprache',
       translateOriginal: 'Original anzeigen',
-      translateHint: 'Maschinelle Übersetzung — sie kann falsch sein.',
-      translateUnavailable:
-        'Übersetzung nicht verfügbar — die Texte zeigen das Original, bis die Verbindung wieder da ist.',
+      translateHint: 'Maschinelle Übersetzung. Sie kann falsch sein.',
+      translateUnavailable: 'Übersetzung derzeit nicht verfügbar. Die Texte zeigen das Original.',
       folio: 'Seite {n}',
       folioOf: 'Seite {n} von {count}',
       prevPage: 'Vorherige Seite',

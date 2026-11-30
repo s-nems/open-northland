@@ -92,9 +92,6 @@ function mountWindow(
       if (callback !== null) fired.push(callback.args);
     },
     takeGoalMarks: () => new Map(),
-    translateTarget: () => 'auto',
-    onTranslateTarget: () => {},
-    translateEnabled: () => true,
     onDismiss: () => undefined,
     cue: () => undefined,
   });

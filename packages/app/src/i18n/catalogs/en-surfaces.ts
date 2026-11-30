@@ -444,7 +444,7 @@ export const enSurfaces = {
       },
       mapTextTranslation: 'Translate mission texts',
       mapTextTranslationTip:
-        'Language packs are downloaded from opennorthland.org the first time. Machine translation — it can be wrong.',
+        'Language packs are downloaded from opennorthland.org the first time. Machine translation. It can be wrong.',
       keyboardScrollSpeed: 'Keyboard scroll speed',
       edgeScrollSpeed: 'Edge scroll speed',
       dragScrollSpeed: 'Mouse drag scroll speed',

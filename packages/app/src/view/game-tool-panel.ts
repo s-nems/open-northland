@@ -17,7 +17,11 @@ import type { SnapshotEntity } from '../game/snapshot/index.js';
 import type { ViewerSeat } from '../game/viewer-seat.js';
 import type { AssistantSource } from '../hud/dom/assistant-window/index.js';
 import type { DiplomacySource } from '../hud/dom/diplomacy-window/model.js';
-import type { BriefingViewTarget, BriefingVoicePlayer } from '../hud/dom/mission-book/index.js';
+import type {
+  BriefingViewTarget,
+  BriefingVoicePlayer,
+  MissionBookTranslation,
+} from '../hud/dom/mission-book/index.js';
 import type { KeyBindings } from '../hud/keybindings.js';
 import type { NetPanelSource } from '../hud/network/model.js';
 import { CATALOGUE_KINDS, type MenuBuildingEntry } from '../hud/tool-panel/building-menu.js';
@@ -48,7 +52,6 @@ import type {
 import type { ResidentsSeam } from '../hud/tool-panel/residents/seam.js';
 import type { ClientPoint } from '../hud/tool-panel/wall-demolish.js';
 import { bcp47Tag, compareLabels, currentLocale, goodName, type Locale } from '../i18n/index.js';
-import type { TranslateChoice } from '../i18n/translate/mission-translate.js';
 import type { PresentationPack } from '../presentation/pack.js';
 import type { SessionHost } from '../session/index.js';
 import { type CameraGestures, clientToScreen, screenScale } from './camera/index.js';
@@ -173,13 +176,8 @@ export interface GameToolPanelDeps {
   readonly missionHuman?: (missionId: number) => number | null;
   /** Bumped when a mission read above lands anew, which rebuilds an open mission book. */
   readonly missionAnswersVersion?: () => number;
-  /** The book's translate menu: the choice the map's texts read by now, the pick to store, and
-   *  whether the option that lets the menu stand is on (off, the menu hides). */
-  readonly missionTranslateTarget?: () => TranslateChoice;
-  readonly onMissionTranslateTarget?: (choice: TranslateChoice) => void;
-  readonly missionTranslateEnabled?: () => boolean;
-  /** The notice the book shows while the device translation is down. */
-  readonly missionTranslateNotice?: () => string | null;
+  /** How the mission book reads the map's texts in another language. */
+  readonly missionTranslation?: MissionBookTranslation;
   /** A briefing picture's URL; absent, only the shipped pictures resolve, never an installed map's. */
   readonly missionPictureUrl?: (file: string) => string;
   /** The open mission book holds the game. */
@@ -386,18 +384,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     ...(deps.missionAnswersVersion !== undefined
       ? { missionAnswersVersion: deps.missionAnswersVersion }
       : {}),
-    ...(deps.missionTranslateTarget !== undefined
-      ? { missionTranslateTarget: deps.missionTranslateTarget }
-      : {}),
-    ...(deps.onMissionTranslateTarget !== undefined
-      ? { onMissionTranslateTarget: deps.onMissionTranslateTarget }
-      : {}),
-    ...(deps.missionTranslateEnabled !== undefined
-      ? { missionTranslateEnabled: deps.missionTranslateEnabled }
-      : {}),
-    ...(deps.missionTranslateNotice !== undefined
-      ? { missionTranslateNotice: deps.missionTranslateNotice }
-      : {}),
+    ...(deps.missionTranslation !== undefined ? { missionTranslation: deps.missionTranslation } : {}),
     ...(deps.missionPictureUrl !== undefined ? { missionPictureUrl: deps.missionPictureUrl } : {}),
     ...(deps.onMissionHold !== undefined ? { onMissionHold: deps.onMissionHold } : {}),
     ...(deps.onDiplomacyHold !== undefined ? { onDiplomacyHold: deps.onDiplomacyHold } : {}),

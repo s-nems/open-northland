@@ -28,7 +28,6 @@ import { canonicalJobType } from '../../game/sandbox/index.js';
 import type { SnapshotEntity } from '../../game/snapshot/index.js';
 import type { ViewerSeat, WatchTarget } from '../../game/viewer-seat.js';
 import { messages, professionLabel } from '../../i18n/index.js';
-import type { TranslateChoice } from '../../i18n/translate/mission-translate.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import type { CameraGestures } from '../../view/camera/index.js';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
@@ -47,6 +46,7 @@ import {
   type BriefingViewTarget,
   type BriefingVoicePlayer,
   createMissionBook,
+  type MissionBookTranslation,
   type MissionHumanLookup,
   NO_MISSION,
 } from '../dom/mission-book/index.js';
@@ -285,13 +285,8 @@ export interface ToolPanelOptions {
   readonly missionHuman?: MissionHumanLookup;
   /** Bumped when a mission read above lands anew, which rebuilds an open mission book. */
   readonly missionAnswersVersion?: () => number;
-  /** The book's translate menu: the choice the map's texts read by now, the pick to store, and
-   *  whether the option that lets the menu stand is on (off, the menu hides). */
-  readonly missionTranslateTarget?: () => TranslateChoice;
-  readonly onMissionTranslateTarget?: (choice: TranslateChoice) => void;
-  readonly missionTranslateEnabled?: () => boolean;
-  /** The notice the book shows while the device translation is down. */
-  readonly missionTranslateNotice?: () => string | null;
+  /** How the mission book reads the map's texts in another language. */
+  readonly missionTranslation?: MissionBookTranslation;
   /** The open mission book holds the game. */
   readonly onMissionHold?: (held: boolean) => void;
   /** Whether a held pause stops the clock; false on a shared clock. */
@@ -616,18 +611,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
           history,
           missionHuman: opts.missionHuman ?? ((): null => null),
           answersVersion: opts.missionAnswersVersion ?? ((): number => 0),
-          ...(opts.missionTranslateTarget !== undefined
-            ? { translateTarget: opts.missionTranslateTarget }
-            : {}),
-          ...(opts.onMissionTranslateTarget !== undefined
-            ? { onTranslateTarget: opts.onMissionTranslateTarget }
-            : {}),
-          ...(opts.missionTranslateEnabled !== undefined
-            ? { translateEnabled: opts.missionTranslateEnabled }
-            : {}),
-          ...(opts.missionTranslateNotice !== undefined
-            ? { translateNotice: opts.missionTranslateNotice }
-            : {}),
+          ...(opts.missionTranslation !== undefined ? { translation: opts.missionTranslation } : {}),
           pictureUrl: opts.missionPictureUrl ?? hypertextPictureUrl,
           pauseStopsClock: opts.pauseStopsClock ?? false,
           onHold: (held) => opts.onMissionHold?.(held),

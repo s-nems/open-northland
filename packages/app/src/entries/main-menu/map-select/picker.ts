@@ -2,7 +2,7 @@ import { apiBaseUrl, playableMapSources } from '../../../content/map-source/inde
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { MAP_SCENES, SCENES } from '../../../scenes/index.js';
-import { menuMapTextReader } from '../map-text.js';
+import { menuMapTexts } from '../map-text.js';
 import { createMapDetailsCard, metaLine, narratorBadge, paintMapThumb } from './card.js';
 import { gameLogoBadge } from './game-logo.js';
 import {
@@ -105,7 +105,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   const body = document.createElement('div');
   body.className = 'main-menu__map-body';
   let repaint = (): void => undefined;
-  const mapText = menuMapTextReader(() => repaint());
+  const mapTexts = menuMapTexts(() => repaint());
   const listCol = document.createElement('div');
   listCol.className = 'main-menu__map-list-col';
   const tutorialIntro = document.createElement('div');
@@ -135,12 +135,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
 
   const previewCol = document.createElement('div');
   previewCol.className = 'main-menu__map-preview-col';
-  const card = createMapDetailsCard({
-    translateText: mapText.text,
-    translateTarget: mapText.translateChoice,
-    onTranslateTarget: mapText.setTranslateChoice,
-    translateEnabled: mapText.enabled,
-  });
+  const card = createMapDetailsCard(mapTexts);
   const primary = document.createElement('button');
   primary.type = 'button';
   primary.className = 'main-menu__primary';
@@ -207,7 +202,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     }
     const rowMeta = document.createElement('div');
     rowMeta.className = 'main-menu__map-row-meta';
-    rowMeta.textContent = item.kind === 'scene' ? (item.description ?? '') : metaLine(item);
+    rowMeta.textContent = item.kind === 'scene' ? (item.description?.text ?? '') : metaLine(item);
     text.append(rowName, rowMeta);
     button.append(thumb, text);
     // The game's logo spans both lines at the row's end.
@@ -307,9 +302,6 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
       for (const item of rowButtons.keys()) if (item.id === id) selectItem(item);
     },
     reload: loadMaps,
-    dispose: () => {
-      card.dispose();
-      mapText.dispose();
-    },
+    dispose: mapTexts.dispose,
   };
 }

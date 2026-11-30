@@ -5,17 +5,16 @@ import type {
   HypertextCallback,
   HypertextUserIcon,
 } from '@open-northland/data';
-import { LANGUAGES } from '@open-northland/data';
 import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionGoal, MissionPage } from '../../../game/map/mission-brief.js';
 import { bcp47Tag, formatMessage, isLocale, messages } from '../../../i18n/index.js';
-import type { TranslateChoice } from '../../../i18n/translate/mission-translate.js';
 import type { CameraGestures } from '../../../view/camera/index.js';
 import { navBeamRect } from '../../nav-beam.js';
 import { NOTICE_COLUMN, TOP_BAR_HEIGHT } from '../../regions.js';
 import { GLYPH } from '../icons.js';
 import { escapeHtml, setClass, setHidden } from '../parts/dom.js';
+import { type MapTextLanguageControl, mapTextLanguageMenu } from '../parts/map-text-language-menu.js';
 import { onPlaneResize, planeSize } from '../plane-size.js';
 import type { ClientRect } from '../portrait-hole.js';
 import { WINDOW_KNOT } from '../symbols.js';
@@ -58,24 +57,12 @@ export interface ShownCallback {
 }
 const TABS: readonly BookTab[] = ['brief', 'goals', 'history'];
 
-/** The translate menu's choices: the reader's own language, every game language, the map's original. */
-const TRANSLATE_CHOICES: readonly TranslateChoice[] = ['auto', ...LANGUAGES, 'original'];
-
-/** The menu's quiet note under its rows: the answers are machine-made and can be wrong. */
-const translateHint = (): string => messages().hud.missionBook.translateHint;
-
-/** One menu row per choice; each language names itself, as the settings' language list does. */
-const translateItems = (): string =>
-  TRANSLATE_CHOICES.map((choice) => {
-    const copy = messages().hud.missionBook;
-    const label =
-      choice === 'auto'
-        ? copy.translateAuto
-        : choice === 'original'
-          ? copy.translateOriginal
-          : messages().mainMenu.settings.languageNames[choice];
-    return `<button type="button" role="menuitemradio" class="on-book__translate-item" data-translate-choice="${choice}" aria-checked="false"><span>${escapeHtml(label)}</span></button>`;
-  }).join('');
+/** The book's language menu and its notice. */
+export interface MissionBookTranslation {
+  readonly language: MapTextLanguageControl;
+  /** Why the texts read as authored while the device translation is down, or null. */
+  readonly notice: () => string | null;
+}
 
 /** Where the reader stands in an open book. */
 export interface BookReading {
@@ -110,15 +97,8 @@ export interface BookWindowDeps {
   readonly takeGoalMarks: () => ReadonlyMap<string, GoalMark>;
   /** The close medallion closed the book. */
   readonly onDismiss: () => void;
-  /** The book's translate menu: the choice the map's texts read by now, the choice a menu pick
-   *  stores (the reader's language, the map's original, or a language to read in), and whether the
-   *  option that lets the menu stand is on — off, the icon hides and nothing translates. */
-  readonly translateTarget: () => TranslateChoice;
-  readonly onTranslateTarget: (choice: TranslateChoice) => void;
-  readonly translateEnabled: () => boolean;
-  /** The notice to show while the device translation is down, or null; the reader sees why the
-   *  book reads as authored instead of watching a silent retry loop. */
-  readonly translateNotice?: () => string | null;
+  /** How the map's texts read in another language; absent, the book has no language menu. */
+  readonly translation?: MissionBookTranslation;
   readonly cue: (cue: UiCue) => void;
 }
 
@@ -187,8 +167,6 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
       <div class="on-book__spread"></div>
       <div class="on-book__leaves" inert></div>
       <button type="button" class="on-medallion on-book__close" aria-label="${escapeHtml(messages().hud.shell.close)}">${GLYPH.close}</button>
-      <button type="button" class="on-book__translate" aria-label="${escapeHtml(copy.translate)}" aria-haspopup="menu" aria-expanded="false">${GLYPH.translate}</button>
-      <div class="on-book__translate-menu" role="menu" aria-label="${escapeHtml(copy.translate)}" hidden>${translateItems()}<p role="none" class="on-book__translate-hint">${escapeHtml(translateHint())}</p></div>
       <div class="on-book__translate-notice" role="status" hidden></div>
     </section>`;
   const book = scene.querySelector<HTMLElement>('.on-book');
@@ -197,8 +175,6 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   const leaves = scene.querySelector<HTMLElement>('.on-book__leaves');
   const goalCount = scene.querySelector<HTMLElement>('.on-tab__count');
   const dim = scene.querySelector<HTMLElement>('.on-book-scene__dim');
-  const translateButton = scene.querySelector<HTMLButtonElement>('.on-book__translate');
-  const translateMenu = scene.querySelector<HTMLElement>('.on-book__translate-menu');
   const translateNotice = scene.querySelector<HTMLElement>('.on-book__translate-notice');
   if (
     book === null ||
@@ -207,12 +183,21 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     leaves === null ||
     goalCount === null ||
     dim === null ||
-    translateButton === null ||
-    translateMenu === null ||
     translateNotice === null
   ) {
     throw new Error('mission book: markup');
   }
+  const languageMenu =
+    deps.translation === undefined
+      ? null
+      : mapTextLanguageMenu('on-res-select', 'on-book__language', {
+          ...deps.translation.language,
+          pick: (choice) => {
+            deps.cue('confirm');
+            deps.translation?.language.pick(choice);
+          },
+        });
+  if (languageMenu !== null) book.append(languageMenu.root);
   deps.plane.append(scene);
 
   let reading: BookReading = { tab: 'brief', chapter: 0, spread: 0, table: null, pick: 0 };
@@ -476,11 +461,8 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   };
 
   const render = (): void => {
-    // Off really means off: the icon hides while the option is off, taking its menu with it.
-    translateButton.hidden = !deps.translateEnabled();
-    if (translateButton.hidden) closeTranslateMenu();
-    // Down is said, not silent: a short note why the book reads as authored.
-    const notice = deps.translateNotice?.() ?? null;
+    languageMenu?.sync();
+    const notice = deps.translation?.notice() ?? null;
     setHidden(translateNotice, notice === null);
     translateNotice.textContent = notice ?? '';
     slots = [];
@@ -653,63 +635,15 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     if (!scene.hidden && place()) relayout();
   });
 
-  /** The translate menu's outside-pointer listener while it stands open; null while closed. */
-  let translateOutside: ((event: PointerEvent) => void) | null = null;
-  /** The menu rows carry the choice the map's texts read by, marked before the menu shows. */
-  const syncTranslateMenu = (): void => {
-    const choice = deps.translateTarget();
-    for (const item of translateMenu.querySelectorAll<HTMLElement>('[data-translate-choice]')) {
-      item.setAttribute('aria-checked', String(item.dataset.translateChoice === choice));
-    }
-  };
-  const openTranslateMenu = (): void => {
-    syncTranslateMenu();
-    setHidden(translateMenu, false);
-    translateButton.setAttribute('aria-expanded', 'true');
-    translateOutside = (event) => {
-      if (
-        event.target instanceof Node &&
-        (translateMenu.contains(event.target) || translateButton.contains(event.target))
-      ) {
-        return;
-      }
-      closeTranslateMenu();
-    };
-    document.addEventListener('pointerdown', translateOutside, true);
-  };
-  const closeTranslateMenu = (): void => {
-    if (translateOutside === null) return;
-    setHidden(translateMenu, true);
-    translateButton.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('pointerdown', translateOutside, true);
-    translateOutside = null;
-  };
-
   const onClick = (event: MouseEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
     const control = target?.closest<HTMLElement>(
-      '[data-tab], [data-turn], .on-book__close, .on-book__translate, [data-pick], [data-read], [data-jump], [data-table], [data-back], [data-go], [data-translate-choice]',
+      '[data-tab], [data-turn], .on-book__close, [data-pick], [data-read], [data-jump], [data-table], [data-back], [data-go]',
     );
     if (control === null || control === undefined || !scene.contains(control)) return;
     const data = control.dataset;
     if (data.turn !== undefined) {
       turn(data.turn === '-1' ? -1 : 1);
-      return;
-    }
-    if (data.translateChoice !== undefined) {
-      const choice = data.translateChoice;
-      if (choice === 'auto' || choice === 'original' || isLocale(choice)) {
-        closeTranslateMenu();
-        deps.cue('confirm');
-        deps.onTranslateTarget(choice);
-      }
-      return;
-    }
-    if (control.classList.contains('on-book__translate')) {
-      if (translateButton.hidden) return;
-      deps.cue('confirm');
-      if (translateMenu.hidden) openTranslateMenu();
-      else closeTranslateMenu();
       return;
     }
     deps.cue('confirm');
@@ -785,7 +719,6 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
       turning = null;
       leaves.replaceChildren();
       waiting = [];
-      closeTranslateMenu();
       setHidden(scene, true);
       voiceRows.hide();
       arrival = false;
@@ -839,7 +772,6 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     },
     dispose(): void {
       if (turning !== null) clearTimeout(turning);
-      closeTranslateMenu();
       resizes.disconnect();
       stopPlacing();
       underlay.dispose();

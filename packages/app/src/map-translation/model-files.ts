@@ -1,10 +1,9 @@
 /**
- * The pinned Firefox Translate models this app translates map texts with: the same Bergamot
- * student models Mozilla ships to Firefox Translations, pinned by uncompressed SHA-256 so a
- * download is verified before it is used. The files are not shipped with the game: the client
- * fetches each one as `<sha256>.gz` under the base URL `model-url.ts` answers, and the
- * `scripts/translate-models/build.mjs` tool — run by hand when the model list changes — downloads
- * them from the Mozilla bucket recorded here and stages the pack that server serves.
+ * The pinned Firefox Translate models map texts translate with: the Bergamot student models Mozilla
+ * ships to Firefox, pinned by uncompressed SHA-256 so a download is verified before use. The game
+ * does not ship them: the client fetches each file as `<sha256>.gz` under the base URL of
+ * `model-url.ts`. `scripts/translate-models/build.mjs`, run by hand when this list changes,
+ * downloads them from the Mozilla bucket recorded here and stages the pack the server serves.
  */
 
 /** One downloaded model file, described exactly. */

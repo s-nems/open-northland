@@ -55,13 +55,13 @@ test('downloads, verifies, caches and stages each unique gzip asset', async (t) 
 
   const first = await buildTranslationModels(options);
   assert.equal(first.fileCount, 1);
-  assert.deepEqual(await readFile(join(outputDir, file.sha256 + '.gz')), compressed);
-  assert.deepEqual(await readFile(join(cacheDir, file.sha256 + '.gz')), compressed);
+  assert.deepEqual(await readFile(join(outputDir, `${file.sha256}.gz`)), compressed);
+  assert.deepEqual(await readFile(join(cacheDir, `${file.sha256}.gz`)), compressed);
   assert.equal(downloads, 1);
 
   await buildTranslationModels(options);
   assert.equal(downloads, 1);
-  assert.deepEqual(await readFile(join(outputDir, file.sha256 + '.gz')), compressed);
+  assert.deepEqual(await readFile(join(outputDir, `${file.sha256}.gz`)), compressed);
   assert.equal(bytes.byteLength, file.bytes);
 });
 

@@ -439,7 +439,7 @@ export const plSurfaces = {
       },
       mapTextTranslation: 'Tłumacz teksty misji',
       mapTextTranslationTip:
-        'Pakiety językowe są pobierane z opennorthland.org przy pierwszej grze. Tłumaczenie maszynowe — może być błędne.',
+        'Pakiety językowe są pobierane z opennorthland.org przy pierwszej grze. Tłumaczenie maszynowe. Może być błędne.',
       keyboardScrollSpeed: 'Prędkość przewijania klawiszami',
       edgeScrollSpeed: 'Prędkość przewijania przy krawędzi',
       dragScrollSpeed: 'Prędkość przewijania przeciąganiem',

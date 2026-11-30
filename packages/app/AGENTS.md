@@ -94,6 +94,11 @@ The catalogue API is `?api=`, else `ON_API_URL`, else `DEFAULT_API_URL` in both 
 Use an explicit override for a local API (`http://127.0.0.1:8790`).
 `test/support/mock-catalogue-api.ts` serves a synthetic catalogue for browser checks.
 
+The translation models download from `?translate-models=`, else `ON_TRANSLATE_MODEL_URL`, else
+`DEFAULT_TRANSLATE_MODEL_URL`, as `<sha256>.gz` files. `npm run build:translation-models` stages
+that pack under `.cache/translate-models/pack` for a local server; a released build pins its
+hashes, so the published folder only ever gains files.
+
 `src/catalog/` is committed fallback data. `src/game/sandbox/` assembles the shared fallback
 `ContentSet`. Scenes consume that shared content and define setup only; they do not copy jobs, goods,
 buildings, or animation rules.
@@ -176,9 +181,9 @@ Group code by user-facing concern, one feature folder each:
 - `hud/`: interface models, layout, drawing, and controllers; `hud/dom/`: DOM panels, with notices,
   system and network windows grouped;
 - `scenes/<domain>/`: acceptance setups by mechanic; `scenes/` itself holds the registry and runtime;
-- `i18n/`: the locale catalogs and `i18n/translate/`, which translates a map's mission texts on the
-  device: pinned Firefox Translate (Bergamot) models, the engine worker, and the wrappers the mission
-  reader reads through;
+- `map-translation/`: machine translation of a map's own texts on the device: the pinned Firefox
+  Translate (Bergamot) models, their verified download cache, the engine worker, and the bridge the
+  mission book and the map card read through;
 - `diag/`: logging, crash reports, replay diagnostics, and performance instrumentation.
 
 Tests mirror `src/` under `test/` (`test/content/` holds the `src/content/` tests). `test/real-content/`

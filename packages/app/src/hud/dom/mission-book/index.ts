@@ -3,7 +3,6 @@ import { callbackVoice, type HypertextBook } from '@open-northland/data';
 import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionBriefingAnswer, MissionReader } from '../../../game/map/mission-brief.js';
-import type { TranslateChoice } from '../../../i18n/translate/mission-translate.js';
 import type { CameraGestures } from '../../../view/camera/index.js';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import {
@@ -12,6 +11,7 @@ import {
   type BookWindow,
   type BookWindowDeps,
   createBookWindow,
+  type MissionBookTranslation,
   type ShownCallback,
 } from './book-window.js';
 import { type BriefingViewTarget, callbackView } from './callbacks.js';
@@ -21,7 +21,7 @@ import { ShownPages } from './shown-pages.js';
 import type { MissionHumanLookup } from './user-icons.js';
 import type { BriefingVoicePlayer } from './voice-row.js';
 
-export type { BookView } from './book-window.js';
+export type { BookView, MissionBookTranslation } from './book-window.js';
 export type { BriefingViewTarget } from './callbacks.js';
 export type { MissionHumanLookup } from './user-icons.js';
 export type { BriefingVoicePlayer, BriefingVoiceState } from './voice-row.js';
@@ -46,14 +46,8 @@ export interface MissionBookDeps {
   readonly missionHuman: MissionHumanLookup;
   /** Bumped when the briefing history, the replay page or a mission human lands anew. */
   readonly answersVersion: () => number;
-  /** The book's translate menu: the choice the map's texts read by now, the pick to store, and
-   *  whether the option that lets the menu stand is on; absent, the menu reads the reader's own
-   *  language, keeps the pick and shows. */
-  readonly translateTarget?: () => TranslateChoice;
-  readonly onTranslateTarget?: (choice: TranslateChoice) => void;
-  readonly translateEnabled?: () => boolean;
-  /** The notice the book shows while the device translation is down; absent, none. */
-  readonly translateNotice?: () => string | null;
+  /** How the map's texts read in another language; absent, the book has no language menu. */
+  readonly translation?: MissionBookTranslation;
   readonly pictureUrl: (file: string) => string;
   /** Whether a held pause stops the clock; a shared clock is nobody's to hold. */
   readonly pauseStopsClock: boolean;
@@ -180,10 +174,7 @@ export function createMissionBook(deps: MissionBookDeps, parts: MissionBookParts
     history: deps.history,
     missionHuman: deps.missionHuman,
     pictureUrl: deps.pictureUrl,
-    translateTarget: deps.translateTarget ?? ((): TranslateChoice => 'auto'),
-    onTranslateTarget: deps.onTranslateTarget ?? (() => undefined),
-    translateEnabled: deps.translateEnabled ?? ((): boolean => true),
-    translateNotice: deps.translateNotice ?? ((): string | null => null),
+    ...(deps.translation !== undefined ? { translation: deps.translation } : {}),
     onShowOnMap: (target) => {
       close();
       deps.onShowOnMap(target);

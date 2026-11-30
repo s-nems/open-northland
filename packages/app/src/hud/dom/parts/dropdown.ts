@@ -33,6 +33,10 @@ export interface DropdownOptions<T extends string> {
   /** The player picked a choice; the caller shows it with `setActive` once it holds. */
   readonly onPick: (id: T) => void;
   readonly icons?: GoodIconPainter;
+  /** Trusted markup the button always shows, in place of the current choice. */
+  readonly glyph?: string;
+  /** A quiet line under the choices. */
+  readonly note?: string;
 }
 
 export interface DropdownHandle<T extends string> {
@@ -122,6 +126,12 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
   list.setAttribute('aria-label', options.label);
   list.setAttribute(FIELD_KEYS_ATTRIBUTE, '');
   root.append(button, list);
+  if (options.glyph !== undefined) button.innerHTML = options.glyph;
+  const note = options.note === undefined ? null : element('p', `${className}-note`);
+  if (note !== null) {
+    note.textContent = options.note ?? '';
+    note.setAttribute('role', 'presentation');
+  }
 
   let entries = options.entries;
   let current = options.active;
@@ -216,6 +226,7 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
         group.append(heading, ...entry.choices.map(row));
         return group;
       }),
+      ...(note === null ? [] : [note]),
     );
     setActive(current);
     if (!isOpen()) return;
@@ -226,9 +237,7 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
   // Callers re-assert the value every tick, so the button's face changes only with what it shows: a
   // replaced node under a held press would cost the player that click.
   let shownFace: DropdownChoice<T> | undefined;
-  const setActive = (id: T): void => {
-    current = id;
-    const choice = choiceOf(id);
+  const showFace = (choice: DropdownChoice<T> | undefined): void => {
     const text = button.querySelector(`.${className}-btn-label`);
     if (
       choice !== undefined &&
@@ -243,6 +252,11 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
         ...(choice === undefined ? [] : face(choice, `${className}-btn`, buttonText(choice), buttonIcons)),
       );
     }
+  };
+  const setActive = (id: T): void => {
+    current = id;
+    const choice = choiceOf(id);
+    if (options.glyph === undefined) showFace(choice);
     shownFace = choice;
     for (const [key, option] of rows) {
       const selected = String(key === id);
@@ -265,7 +279,10 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
     list.style.maxHeight = `${Math.min(list.offsetHeight, (downward ? below : above) / scale)}px`;
     const height = list.offsetHeight * scale;
     const top = downward ? anchor.bottom + LIST_GAP_PX : anchor.top - LIST_GAP_PX - height;
-    const left = Math.min(anchor.left, window.innerWidth - list.offsetWidth * scale - LIST_GAP_PX);
+    const width = list.offsetWidth * scale;
+    // A glyph is narrower than its list, which then hangs from the glyph's far edge inward.
+    const wanted = options.glyph === undefined ? anchor.left : anchor.right - width;
+    const left = Math.min(wanted, window.innerWidth - width - LIST_GAP_PX);
     list.style.top = `${Math.max(LIST_GAP_PX, top)}px`;
     list.style.left = `${Math.max(LIST_GAP_PX, left)}px`;
   };

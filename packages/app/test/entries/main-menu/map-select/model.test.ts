@@ -105,13 +105,11 @@ describe('mapItem', () => {
     };
     expect(mapItem(entry, 'eng')).toMatchObject({
       title: 'ARABIAN ISLANDS',
-      description: 'Opis',
-      descriptionText: { text: 'Opis', lang: 'pol' },
+      description: { text: 'Opis', lang: 'pol' },
     });
     expect(mapItem(entry, 'pol')).toMatchObject({
       title: 'ARABSKIE WYSPY',
-      description: 'Opis',
-      descriptionText: { text: 'Opis', lang: null },
+      description: { text: 'Opis', lang: null },
     });
   });
 

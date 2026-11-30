@@ -1,6 +1,6 @@
-import { diag } from '../../diag/index.js';
-import { completed, openDb } from '../../view/runtime/save-load/idb.js';
-import type { ModelFile } from './model-files.js';
+import { diag } from '../diag/index.js';
+import { completed, openDb } from '../view/runtime/save-load/idb.js';
+import { type ModelFile, TRANSLATE_MODELS } from './model-files.js';
 import { translateModelBaseUrl } from './model-url.js';
 
 /**
@@ -12,6 +12,28 @@ const DB_NAME = 'open-northland-translate';
 const FILES = 'files';
 
 const fileKey = (file: ModelFile): string => `${file.sha256}-${file.name}`;
+
+/** The keys of every pinned file: what the cache may hold. */
+function pinnedKeys(): ReadonlySet<string> {
+  const keys = new Set<string>();
+  for (const model of Object.values(TRANSLATE_MODELS)) {
+    for (const file of [model.model, model.shortlist, ...model.vocabs]) keys.add(fileKey(file));
+  }
+  return keys;
+}
+
+/** Stores `bytes` and drops what a changed pin left behind, so the cache never outgrows the pins. */
+function storeFile(txn: IDBTransaction, key: string, bytes: ArrayBuffer): void {
+  const store = txn.objectStore(FILES);
+  store.put(bytes, key);
+  const stored = store.getAllKeys();
+  stored.onsuccess = () => {
+    const pinned = pinnedKeys();
+    for (const held of stored.result) {
+      if (held !== key && !(typeof held === 'string' && pinned.has(held))) store.delete(held);
+    }
+  };
+}
 
 async function inDb<T>(mode: IDBTransactionMode, run: (txn: IDBTransaction) => T): Promise<T> {
   const db = await openDb(DB_NAME, (created) => {
@@ -58,9 +80,9 @@ async function decompressed(download: Promise<Response>): Promise<ArrayBuffer> {
 
 /**
  * The verified uncompressed bytes of one pinned file, from the cache or a verified download. A file
- * whose content hashes to something else never lands in the cache and never reaches the engine. The
- * cache is a pure accelerator: a store that fails to open, read or write — private browsing, quota,
- * a blocked database — acts as a miss or a dropped write, never as a failed translation.
+ * whose content hashes to something else never lands in the cache and never reaches the engine. A
+ * store that fails to open, read or write (private browsing, quota, a blocked database) acts as a
+ * miss or a dropped write, never as a failed translation.
  */
 export async function fetchModelFile(file: ModelFile): Promise<ArrayBuffer> {
   const key = fileKey(file);
@@ -80,10 +102,10 @@ export async function fetchModelFile(file: ModelFile): Promise<ArrayBuffer> {
   }
   const sha256 = await digest(bytes);
   if (sha256 !== file.sha256) {
-    throw new Error(`${file.name}: sha-256 ${sha256.slice(0, 16)}…, expected ${file.sha256.slice(0, 16)}…`);
+    throw new Error(`${file.name}: sha-256 ${sha256}, expected ${file.sha256}`);
   }
   try {
-    await inDb('readwrite', (txn) => txn.objectStore(FILES).put(bytes, key));
+    await inDb('readwrite', (txn) => storeFile(txn, key, bytes));
   } catch (error) {
     diag.warn('translate', `caching a model file failed, re-downloading next game: ${String(error)}`);
   }

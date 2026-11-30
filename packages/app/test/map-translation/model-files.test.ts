@@ -1,6 +1,7 @@
+import { LANGUAGES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { TRANSLATE_MODELS } from '../../../src/i18n/translate/model-files.js';
-import { translateRoute } from '../../../src/i18n/translate/pairs.js';
+import { TRANSLATE_MODELS } from '../../src/map-translation/model-files.js';
+import { translateRoute } from '../../src/map-translation/pairs.js';
 
 describe('TRANSLATE_MODELS', () => {
   const SHA256 = /^[0-9a-f]{64}$/;
@@ -35,17 +36,13 @@ describe('TRANSLATE_MODELS', () => {
     }
   });
 
-  it("answers every route the game's languages can ask for", () => {
-    const gameLanguages = ['pol', 'eng', 'ger', 'rus', 'ita', 'chs', 'cht'] as const;
-    // Traditional Chinese too: a map authored in it must read translated everywhere else, so the
-    // snapshot pins its outbound pair alongside the en-centred ones.
-    for (const from of ['pol', 'eng', 'ger', 'rus', 'ita', 'cht'] as const) {
-      for (const to of gameLanguages) {
-        const route = translateRoute(from, to);
-        if (route === null) continue;
-        for (const pair of route.pairs) {
-          expect(TRANSLATE_MODELS[pair], `${from} to ${to} needs ${pair}`).toBeDefined();
-        }
+  it('reaches every game language from every other, directly or over English', () => {
+    for (const from of LANGUAGES) {
+      for (const to of LANGUAGES) {
+        if (from === to) continue;
+        const pairs = translateRoute(from, to)?.pairs ?? [];
+        expect(pairs.length, `${from} to ${to}`).toBeGreaterThan(0);
+        for (const pair of pairs) expect(TRANSLATE_MODELS[pair], pair).toBeDefined();
       }
     }
   });

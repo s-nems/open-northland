@@ -103,7 +103,17 @@ When exact behavior is unknown, the implementation and its tests must identify t
 
 ## Third-party model data
 
-The on-device map-text translation models are the pinned Firefox Translations models published by Mozilla in its public Google Cloud Storage bucket. Mozilla's upstream `mozilla/translations` project states that its model files are distributed under the Mozilla Public License 2.0. The models are not shipped in the web or desktop builds: when a reader turns the map text translation on, the client downloads the one pack it needs as `<sha256>.gz` from `https://opennorthland.org/translate-models/`, verifies every file's uncompressed size and SHA-256 digest against `packages/app/src/i18n/translate/model-files.ts`, and caches it in the browser's storage. The bytes themselves are served unchanged from Mozilla's bucket. The attribution and license text are included in `packages/app/public/licenses/THIRD-PARTY-NOTICES.txt` and `MPL-2.0.txt`, which also cover the `@browsermt/bergamot-translator` WebAssembly engine the translation runs on, shipped unchanged with the bundles.
+Map text translation runs on the pinned Firefox Translations models that Mozilla publishes in its
+public Google Cloud Storage bucket. Mozilla's upstream `mozilla/translations` project states that
+its model files are distributed under the Mozilla Public License 2.0. The web and desktop builds do
+not ship the models. When a player turns map text translation on, the client downloads the files it
+needs as `<sha256>.gz` from `https://opennorthland.org/translate-models/`, which serves unmodified
+copies of Mozilla's files. It checks each file's uncompressed size and SHA-256 digest against
+`packages/app/src/map-translation/model-files.ts` and caches it in the browser's storage.
+
+The attribution and license text are in `packages/app/public/licenses/THIRD-PARTY-NOTICES.txt` and
+`MPL-2.0.txt`. They also cover the `@browsermt/bergamot-translator` WebAssembly engine, which the
+bundles ship unchanged.
 
 Upstream: https://github.com/mozilla/translations
 

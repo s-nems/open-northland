@@ -484,7 +484,7 @@ export const deSurfaces = {
       },
       mapTextTranslation: 'Missionstexte übersetzen',
       mapTextTranslationTip:
-        'Sprachpakete werden beim ersten Mal von opennorthland.org geladen. Maschinelle Übersetzung — sie kann falsch sein.',
+        'Sprachpakete werden beim ersten Mal von opennorthland.org geladen. Maschinelle Übersetzung. Sie kann falsch sein.',
       keyboardScrollSpeed: 'Scrollgeschwindigkeit per Tastatur',
       edgeScrollSpeed: 'Scrollgeschwindigkeit am Bildschirmrand',
       dragScrollSpeed: 'Scrollgeschwindigkeit beim Ziehen',

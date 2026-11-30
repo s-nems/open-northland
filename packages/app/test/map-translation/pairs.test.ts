@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readsForeign, translateRoute } from '../../../src/i18n/translate/pairs.js';
+import { readsForeign, translateRoute } from '../../src/map-translation/pairs.js';
 
 describe('translateRoute', () => {
   it('chains over English where no direct model answers', () => {
@@ -25,7 +25,7 @@ describe('translateRoute', () => {
     // A map authored in Traditional Chinese reads translated everywhere else.
     expect(translateRoute('cht', 'eng')).toEqual({ from: 'cht', to: 'eng', pairs: ['zh_hant-en'] });
     expect(translateRoute('cht', 'ger')).toEqual({ from: 'cht', to: 'ger', pairs: ['zh_hant-en', 'en-de'] });
-    // A map authored in Simplified Chinese reads translated everywhere else, too — over the pinned
+    // A map authored in Simplified Chinese reads translated everywhere else, too, over the pinned
     // zh-en model, without which such a map answered nothing in any language.
     expect(translateRoute('chs', 'eng')).toEqual({ from: 'chs', to: 'eng', pairs: ['zh-en'] });
     expect(translateRoute('chs', 'ger')).toEqual({ from: 'chs', to: 'ger', pairs: ['zh-en', 'en-de'] });
@@ -45,7 +45,7 @@ describe('readsForeign', () => {
   });
 
   it('reads the English a map falls back to as foreign in every other language', () => {
-    // English is the table nearly every map ships, so it must translate for each other reader —
+    // English is the table nearly every map ships, so it must translate for each other reader:
     // an Italian, Simplified or Traditional Chinese reader does not read it by choice after all.
     expect(readsForeign('eng', 'ita')).toBe(true);
     expect(readsForeign('eng', 'chs')).toBe(true);

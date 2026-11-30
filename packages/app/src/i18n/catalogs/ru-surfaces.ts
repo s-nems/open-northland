@@ -475,7 +475,7 @@ export const ruSurfaces = {
       },
       mapTextTranslation: 'Переводить тексты миссий',
       mapTextTranslationTip:
-        'Языковые пакеты загружаются с opennorthland.org при первой игре. Машинный перевод — он может быть неверным.',
+        'Языковые пакеты загружаются с opennorthland.org при первой игре. Машинный перевод. Он может быть неверным.',
       keyboardScrollSpeed: 'Скорость прокрутки клавишами',
       edgeScrollSpeed: 'Скорость прокрутки у края экрана',
       dragScrollSpeed: 'Скорость перетаскивания карты',

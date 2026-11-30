@@ -482,7 +482,7 @@ export const itSurfaces = {
       },
       mapTextTranslation: 'Traduci i testi delle missioni',
       mapTextTranslationTip:
-        'I pacchetti lingua vengono scaricati da opennorthland.org alla prima partita. Traduzione automatica — può essere sbagliata.',
+        'I pacchetti lingua vengono scaricati da opennorthland.org alla prima partita. Traduzione automatica. Può essere sbagliata.',
       keyboardScrollSpeed: 'Velocità di scorrimento con la tastiera',
       edgeScrollSpeed: 'Velocità di scorrimento ai bordi',
       dragScrollSpeed: 'Velocità di trascinamento col mouse',

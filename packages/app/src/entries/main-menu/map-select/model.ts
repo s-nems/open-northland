@@ -76,9 +76,8 @@ export interface MapSelectItem {
   readonly fixedColors: boolean;
   /** Mission number inside the authored tutorial campaign; absent for every other map and scene. */
   readonly tutorialStep?: number;
-  readonly description?: string;
-  /** The map's description and the language its winning text table speaks. */
-  readonly descriptionText?: LocalizedMapString;
+  /** The description and the language it reads in, which decides whether it translates. */
+  readonly description?: LocalizedMapString;
   /** The authored illustration `/maps/<id>.png` exists, or `pictureUrl` names another picture. */
   readonly picture: boolean;
   /** Where the picture shows from when not `/maps/<id>.png`: an installed map's own store, or the
@@ -112,7 +111,7 @@ export interface MapSelectMode {
 
 /** The row a map lists as, its title and description read in `lang`. */
 export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLocale()): MapSelectItem {
-  const descriptionText = localizedMapTextWithLang(entry.description, lang);
+  const description = localizedMapTextWithLang(entry.description, lang);
   const listed = entry.players?.filter((slot) => !slot.hidden) ?? [];
   // The converted mod identifies its tutorial as campaign 100. Using campaign metadata keeps the
   // menu stable when a source folder or generated id is renamed.
@@ -129,7 +128,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     relations: entry.relations ?? [],
     fixedColors: entry.fixedColors === true,
     ...(tutorialStep !== undefined ? { tutorialStep } : {}),
-    ...(descriptionText === undefined ? {} : { description: descriptionText.text, descriptionText }),
+    ...(description !== undefined ? { description } : {}),
     picture: entry.picture,
     minimap: entry.minimap,
     narration: narratedLanguages(entry.voices),
@@ -209,7 +208,7 @@ export function sceneItem(id: string, title: string, summary: string): MapSelect
     players: [],
     relations: [],
     fixedColors: false,
-    description: summary,
+    description: { text: summary, lang: null },
     picture: false,
     minimap: false,
     narration: [],

@@ -7,13 +7,8 @@ import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-se
 import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
 import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { setActiveLocale } from '../../../../src/i18n/index.js';
+import { mapTextTranslator } from '../../../../src/map-translation/engine.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
-
-// The language-menu wiring does not need a device translation engine.
-vi.mock('../../../../src/i18n/translate/service.js', () => ({
-  sharedMapTextTranslator: () => ({ translate: async (texts: readonly string[]) => texts }),
-  shutdownSharedMapTextTranslator: () => undefined,
-}));
 
 function entry(): MapsIndexEntry {
   return {
@@ -45,6 +40,9 @@ beforeEach(() => {
   );
   localStorage.clear();
   setActiveLocale('eng');
+  // The wiring needs no engine. Spies, not `vi.mock`: another file may have loaded the module first.
+  vi.spyOn(mapTextTranslator, 'translate').mockImplementation(async (texts) => texts);
+  vi.spyOn(mapTextTranslator, 'release').mockImplementation(() => undefined);
   // jsdom lays nothing out, so it has no scrolling to do.
   Element.prototype.scrollIntoView = () => undefined;
 });
@@ -80,7 +78,7 @@ it('repaints the details card when a translation lands, keeping the list and its
   const description = picker.body.querySelector<HTMLElement>('.main-menu__map-desc');
   expect(description?.textContent).toBe('Wybrzeże pełne przygód.');
 
-  picker.dispose(); // drops the card and its reader; the owner detaches the element itself
+  picker.dispose();
 });
 
 it('keeps the translate icon hidden while the option is off, from the first paint on', async () => {
@@ -98,7 +96,7 @@ it('keeps the translate icon hidden while the option is off, from the first pain
 
   // Off really means off: the icon hides before any map is read, and picking a row does not bring
   // it back.
-  const translateButton = picker.body.querySelector<HTMLButtonElement>('.main-menu__map-translate');
+  const translateButton = picker.body.querySelector<HTMLElement>('.main-menu__map-language');
   expect(translateButton).not.toBeNull();
   expect(translateButton?.hidden).toBe(true);
   const row = picker.body.querySelector<HTMLButtonElement>('.main-menu__map-row');

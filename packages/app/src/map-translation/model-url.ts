@@ -1,4 +1,4 @@
-import { apiBase } from '../../content/map-source/api.js';
+import { apiBase } from '../content/map-source/api.js';
 
 declare const __TRANSLATE_MODEL_URL__: string | null;
 

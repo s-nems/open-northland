@@ -1242,9 +1242,8 @@ export const enGame = {
       translate: 'Translate',
       translateAuto: 'Game language',
       translateOriginal: 'Show original',
-      translateHint: 'Machine translation — it can be wrong.',
-      translateUnavailable:
-        'Translation unavailable — texts show in their original language until the connection is back.',
+      translateHint: 'Machine translation. It can be wrong.',
+      translateUnavailable: 'Translation is unavailable right now. Texts show in their original language.',
       folio: 'page {n}',
       folioOf: 'page {n} of {count}',
       prevPage: 'Previous page',

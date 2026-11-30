@@ -59,7 +59,7 @@ import {
 import { setReportGameView } from '../../diag/report/view.js';
 import { settlerName } from '../../game/character-names/index.js';
 import { installPetNames, type PetNames, petNamesOf } from '../../game/character-names/pet-names.js';
-import { type MissionBriefSource, missionReader } from '../../game/map/mission-brief.js';
+import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import type { LocalizedMapString } from '../../game/map/strings.js';
 import type { ObserverSeatEntry } from '../../game/match/observer-seats.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../game/rules.js';
@@ -108,9 +108,7 @@ import {
 } from '../../hud/tool-panel/residents/projection.js';
 import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
-import { currentLocale, type Locale, mapTextLanguage, messages } from '../../i18n/index.js';
-import { createMissionTranslator } from '../../i18n/translate/mission-translate.js';
-import { sharedMapTextTranslator, shutdownSharedMapTextTranslator } from '../../i18n/translate/service.js';
+import { currentLocale, mapTextLanguage, messages } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
 import type { OffThreadTickCost, SessionHost } from '../../session/index.js';
 import { setUpdateContinuation } from '../../update/watcher.js';
@@ -165,7 +163,7 @@ import { createScriptEffects } from '../script/effects.js';
 import { createScriptMarkers } from '../script/markers.js';
 import { createScriptPresentation } from '../script/presentation.js';
 import { mountScriptTints } from '../script/tints.js';
-import { onStoredSettingsChange, patchStoredSettings, readStoredSettings } from '../settings/store.js';
+import { patchStoredSettings, readStoredSettings } from '../settings/store.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
 import { createTooltip, TOOLTIP_Z_INDEX } from '../tooltip.js';
@@ -181,6 +179,7 @@ import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
 import { createHostAnswers } from './host-answers.js';
 import { createKnowledgeSource } from './knowledge-source.js';
+import { createMissionTexts } from './mission-texts.js';
 import { orderAnswerOf } from './order-answer.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
 import { createPauseHolds } from './pause-holds.js';
@@ -673,46 +672,19 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const nationEmblemType = emblemBuildingType(host.content.buildings);
     const goodIdByType = new Map(host.content.goods.map((good) => [good.typeId, good.id]));
     const mapText = deps.mapText ?? ((): undefined => undefined);
-    // Mission texts a map ships in a language the reader does not read are translated on the device;
-    // the option edits live, the language stays the one the world booted in. Off really means off:
-    // the book's menu hides, and no stored pick from an earlier game translates anything.
-    let mapTextTranslation = storedSettings.mapTextTranslation;
-    // The mission book's translate menu chooses what its texts read in: the reader's own language,
-    // the map's original, or a language picked in the menu; it edits live too.
-    let missionBookLanguage = storedSettings.missionBookLanguage;
-    // A change of either setting retargets the bridge at once, so an open book rebuilds on the frame
-    // after the change, not only when its next text is read.
-    cleanup.push(
-      onStoredSettingsChange((settings) => {
-        mapTextTranslation = settings.mapTextTranslation;
-        missionBookLanguage = settings.missionBookLanguage;
-        missionTranslator.retarget();
-      }),
-    );
-    // The book reads by its menu's choice: the reader's own language (which the option gates), the
-    // map's original, or the picked language — none of them while the option is off.
-    const bookTarget = (): Locale | null =>
-      !mapTextTranslation || missionBookLanguage === 'original'
-        ? null
-        : missionBookLanguage === 'auto'
-          ? lang
-          : missionBookLanguage;
-    const missionTranslator = createMissionTranslator({
-      target: bookTarget,
-      enabled: () => true,
-      translator: sharedMapTextTranslator(),
-      onChange: () => undefined,
+    const missionTexts = createMissionTexts({
+      source: deps.missionBriefSource,
+      world: {
+        tick: () => host.tick,
+        status: () => host.missionStatus(),
+        outcome: () => host.matchOutcome(viewerPlayer()),
+      },
+      mapText,
+      missionText: deps.missionText,
+      language: lang,
     });
-    cleanup.push(() => {
-      missionTranslator.dispose();
-      // Leaving the game takes the engine with it; the worker, its models and its workspace go
-      // instead of surviving into the menu. The device cache answers the next load.
-      shutdownSharedMapTextTranslator();
-    });
-    // A map's strings carry their language, so the goal texts a map ships foreign translate; a
-    // scene's summary strings are the app's own and read as authored.
-    const missionTextOf =
-      deps.missionText !== undefined ? missionTranslator.textOf(deps.missionText) : mapText;
+    cleanup.push(missionTexts.dispose);
+    const mission = missionTexts.mission;
     const diplomacyRows = (): readonly DiplomacyPanelRow[] =>
       diplomacyPanelRows(diplomacyView, {
         localPlayer: viewerPlayer(),
@@ -735,23 +707,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         observer: viewer.wholeMap(),
         ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
       });
-    const mission =
-      deps.missionBriefSource === undefined
-        ? undefined
-        : missionTranslator.reader(
-            missionReader(
-              deps.missionBriefSource,
-              {
-                tick: () => host.tick,
-                status: () => host.missionStatus(),
-                outcome: () => host.matchOutcome(viewerPlayer()),
-              },
-              missionTextOf,
-              // A landed translation re-reads the goal list even while the clock is held.
-              missionTranslator.version,
-            ),
-          );
-
     // The unit controls mount after the panel and the minimap, so a note's Select and a minimap order
     // reach them through these slots.
     let selectEntity: ((id: number) => void) | null = null;
@@ -974,15 +929,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       askMissionBriefing: answers.askMissionBriefing,
       missionHuman: answers.missionHuman,
       // A landed translation rebuilds the book the way a delivered page does.
-      missionAnswersVersion: () => answers.versions.mission() + missionTranslator.version(),
-      missionTranslateTarget: () => missionBookLanguage,
-      missionTranslateEnabled: () => mapTextTranslation,
-      // Down is said, not silent: the book shows a short note until the connection is back.
-      missionTranslateNotice: () =>
-        missionTranslator.unavailable() ? messages().hud.missionBook.translateUnavailable : null,
-      onMissionTranslateTarget: (choice) => {
-        void patchStoredSettings({ missionBookLanguage: choice });
-      },
+      missionAnswersVersion: () => answers.versions.mission() + missionTexts.version(),
+      missionTranslation: missionTexts.book,
       onMissionHold: (held) => {
         if (held) pauseHolds.hold(PAUSE_HOLDER_MISSION);
         else pauseHolds.release(PAUSE_HOLDER_MISSION);

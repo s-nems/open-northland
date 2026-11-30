@@ -123,9 +123,6 @@ it('refreshes counters on an open goal page even when the mission list stays unc
     onShowOnMap: () => {},
     onCallback: () => {},
     takeGoalMarks: () => new Map(),
-    translateTarget: () => 'auto',
-    onTranslateTarget: () => {},
-    translateEnabled: () => true,
     onDismiss: () => {},
     cue: () => {},
   });

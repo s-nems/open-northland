@@ -89,9 +89,20 @@ export const COLOR_BLIND_FILTERS: readonly ColorBlindFilter[] = [
 export const CURSOR_CONFINES = ['never', 'fullscreen', 'always'] as const;
 export type CursorConfine = (typeof CURSOR_CONFINES)[number];
 
-/** What the mission book's translate menu reads a map's texts in: the reader's own language, the
- *  map's original, or one of the game's languages. */
+/** The language a map's own texts read in: the game's, the map's original, or one picked by name. */
 export type MissionBookLanguage = 'auto' | 'original' | Locale;
+
+/**
+ * The language a map's own texts translate into for a reader of `language`, or null when they stay
+ * as authored: the option is off, or the reader picked the original.
+ */
+export function mapTextTarget(
+  settings: Pick<MenuSettings, 'mapTextTranslation' | 'missionBookLanguage'>,
+  language: Locale,
+): Locale | null {
+  if (!settings.mapTextTranslation || settings.missionBookLanguage === 'original') return null;
+  return settings.missionBookLanguage === 'auto' ? language : settings.missionBookLanguage;
+}
 
 export const SCROLL_SPEED_MIN = 0.5;
 export const SCROLL_SPEED_MAX = 3;
@@ -210,13 +221,10 @@ export interface MenuSettings {
   /** Which sound banks a starting game loads: FLAC or the smaller Opus encoding. */
   readonly soundQuality: SoundQuality;
   readonly language: Locale;
-  /** Mission texts a map ships in no language the reader reads are translated on the device, with
-   *  the offline engine Firefox Translate uses. Off by default — the output is machine-made and a
-   *  map's wording can come out wrong — they keep their authored language until the reader opts in. */
+  /** Map texts in a language the reader does not read are machine-translated on the device. Off by
+   *  default: the output can be wrong, so the reader opts in. */
   readonly mapTextTranslation: boolean;
-  /** What the mission book reads a map's texts in: the reader's own language (`auto`, which the
-   *  map-text-translation option gates), the map's original, or a language picked in the book's
-   *  translate menu. */
+  /** What a map's own texts read in while the option above is on. */
   readonly missionBookLanguage: MissionBookLanguage;
   readonly keyboardScrollSpeed: number;
   readonly edgeScrollSpeed: number;
