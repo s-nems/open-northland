@@ -87,6 +87,7 @@ import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entrie
 import { groundRulesOf } from '../../../src/entries/editor/view/scene.js';
 import { buildEditorWorld, type EditorWorld } from '../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
+import { unitsAtRest, withoutEnemies } from '../../../src/entries/editor/view/world/still.js';
 import { animalsOnStoredNodes } from '../../../src/entries/editor/view/world/stored-animals.js';
 import { createTerrainOutbox } from '../../../src/entries/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
@@ -200,7 +201,8 @@ async function openSample(mapId: string): Promise<Sample> {
   return { ir, model, script: lowered.script, entities: lowered.entities };
 }
 
-/** The entities and node facts of the match an observer starts on the documents the game loads. */
+/** The entities and node facts of the match an observer starts on the documents the game loads, with no
+ *  seat an enemy of another as the editor builds it. */
 async function matchStart(mapId: string, ir: ContentIr) {
   const lowered = realLoweredScript(mapId);
   const script = lowered?.script ?? null;
@@ -208,7 +210,7 @@ async function matchStart(mapId: string, ir: ContentIr) {
   const { sim, extras } = buildMapWorldFromInputs({
     map: servedTerrain(mapId),
     ir,
-    script,
+    script: script === null ? null : withoutEnemies(script),
     entities: lowered?.entities ?? null,
     content: merge.content,
     session: mapSession(
@@ -357,10 +359,12 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const build = createEditorWorldBuilder({ ir, content: merge.content });
       const world = build({ terrain: { kind: 'whole', terrain }, script, entities });
       const match = await matchStart(mapId, ir);
-      // Every entity is the match's, but an animal stands on the node its record stores.
+      // Every entity is the match's, standing as it spawned, and an animal on the node its record stores.
       const tribes = new Map(merge.content.tribes.map((row) => [row.id, row.typeId]));
       expect(world.snapshot.entities).toEqual(
-        animalsOnStoredNodes(match.entities, entities?.animals ?? [], (species) => tribes.get(species)),
+        animalsOnStoredNodes(unitsAtRest(match.entities), entities?.animals ?? [], (species) =>
+          tribes.get(species),
+        ),
       );
       expect(world.hexes.facts).toEqual(match.facts);
     },

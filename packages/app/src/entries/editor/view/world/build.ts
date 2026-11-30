@@ -14,6 +14,7 @@ import { mapSession } from '../../../../game/match/session-url.js';
 import { num } from '../../../../game/snapshot/index.js';
 import type { WorldTerrain } from '../../../map/world.js';
 import { buildMapWorldFromInputs } from '../../../map/world-inputs.js';
+import { unitsAtRest, withoutEnemies } from './still.js';
 import { animalsOnStoredNodes } from './stored-animals.js';
 
 /** What the editor's world is built from, as a match's world is. */
@@ -64,23 +65,33 @@ export const EDITOR_WORLD_SEED = 1;
 /**
  * The world a match on the map stands in when it starts, watched by an observer with seed
  * {@link EDITOR_WORLD_SEED} and the script off, built by the match's own builder: every entity has a
- * match's id and position, so the looks the renderer picks by id are the match's, but an animal stands
- * on its stored node ({@link animalsOnStoredNodes}). The resource nodes and bushes the static layer
- * draws until they are worked leave the snapshot. `terrain` is what an earlier world of the same map,
- * IR and content gave.
+ * match's id and position, so the looks the renderer picks by id are the match's. But no seat is an enemy
+ * of another ({@link withoutEnemies}), every person and animal stands as it spawned ({@link unitsAtRest})
+ * and an animal on its stored node ({@link animalsOnStoredNodes}). The resource nodes and bushes the static
+ * layer draws until they are worked leave the snapshot. `terrain` is what an earlier world of the same
+ * map, IR and content gave.
  */
 export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerrain): BuiltEditorWorld {
   const { map, script, ir, content } = inputs;
   const params = new URLSearchParams({ player: OBSERVER_SEAT, seed: String(EDITOR_WORLD_SEED) });
   const session = mapSession(params, script === null ? [] : mapLobbySlots(script));
   const built = buildMapWorldFromInputs(
-    { map, ir, script, entities: inputs.entities, content, session, missions: false, save: null },
+    {
+      map,
+      ir,
+      script: script === null ? null : withoutEnemies(script),
+      entities: inputs.entities,
+      content,
+      session,
+      missions: false,
+      save: null,
+    },
     terrain,
   );
   const { sim, extras } = built;
   const { tick, entities: started } = sim.snapshot();
   const tribes = new Map((content?.tribes ?? []).map((row) => [row.id, row.typeId]));
-  const entities = animalsOnStoredNodes(started, inputs.entities?.animals ?? [], (species) =>
+  const entities = animalsOnStoredNodes(unitsAtRest(started), inputs.entities?.animals ?? [], (species) =>
     tribes.get(species),
   );
   const statics = new Set<number>(extras.harvestablePlacements.map(([entity]) => entity));

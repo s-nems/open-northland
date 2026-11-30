@@ -1,12 +1,13 @@
 import { MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
 import { editorTerrainOf } from '@open-northland/editor/model';
-import { entitiesWith, NODE_FACT, nodeSetIndexOf } from '@open-northland/sim';
+import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { JOB_SOLDIER_SWORD } from '../../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../../src/content/map/loader.js';
 import { buildEditorWorld } from '../../../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../../../src/entries/editor/view/world/rebuild.js';
+import { withoutEnemies } from '../../../../../src/entries/editor/view/world/still.js';
 import type { TerrainPost } from '../../../../../src/entries/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../../src/game/match/session-url.js';
@@ -66,10 +67,11 @@ const CELLS = MAP.width * MAP.height;
 /** Where the wall post of {@link MAP} stands. */
 const POST = { hx: 8, hy: 8 };
 
-it("draws every entity as a match's start has it, its id included", () => {
+it('draws every entity as the start of a match without enemies has it, its id included', () => {
   const { world } = buildEditorWorld(INPUTS);
   const session = mapSession(new URLSearchParams({ player: 'observer', seed: '1' }), mapLobbySlots(SEATS));
-  const match = buildMapWorldFromInputs({ ...INPUTS, session, missions: false, save: null });
+  const script = withoutEnemies(SEATS);
+  const match = buildMapWorldFromInputs({ ...INPUTS, script, session, missions: false, save: null });
   const statics = new Set<number>(match.extras.harvestablePlacements.map(([entity]) => entity));
   expect(statics.size).toBe(2);
   expect(world.snapshot.entities).toEqual(
@@ -160,24 +162,41 @@ it('names the resource nodes it leaves out by their good and graphic, and the bu
   expect(hexes.takerEntities[nodeSetIndexOf(hexes.taken, BUILDER.hx, BUILDER.hy)]).toBe(builder?.id);
 });
 
-it('starts two seats the map leaves unrelated at peace, so their soldiers stand', () => {
+it('stands two soldiers of seats at war still where they were placed, side by side', () => {
+  /** Two cells side by side on one row. */
+  const SIDE_BY_SIDE = [5, 7] as const;
+  const ROW = 6;
   const soldier = (player: number, hx: number) => ({
     tribe: 'viking',
     role: 'soldier_sword',
     player,
     hx,
-    hy: 6,
+    hy: ROW,
   });
-  const map = authoredMapFile();
   const script = MapScript.parse({
     players: [
       { player: 0, type: 'human', tribeId: 1, colorId: 0 },
       { player: 1, type: 'human', tribeId: 1, colorId: 1 },
     ],
+    diplomacy: [
+      { from: 0, to: 1, state: 'enemy' },
+      { from: 1, to: 0, state: 'enemy' },
+    ],
   });
-  const entities = scriptEntities({ buildings: [], humans: [soldier(0, 4), soldier(1, 6)], animals: [] });
+  const humans = SIDE_BY_SIDE.map((hx, player) => soldier(player, hx));
+  const entities = scriptEntities({ buildings: [], humans, animals: [] });
   const rows = { ...IR, jobs: [{ typeId: JOB_SOLDIER_SWORD, id: 'soldier_sword', name: 'soldier_sword' }] };
-  const { snapshot } = buildEditorWorld({ map, script, entities, ir: rows, content: null }).world;
-  expect(entitiesWith(snapshot, 'Settler')).toHaveLength(2);
-  expect(entitiesWith(snapshot, 'Engagement')).toHaveLength(0);
+  const { snapshot } = buildEditorWorld({
+    map: authoredMapFile(),
+    script,
+    entities,
+    ir: rows,
+    content: null,
+  }).world;
+  const soldiers = entitiesWith(snapshot, 'Settler');
+  for (const acting of ['Engagement', 'CurrentAtomic', 'PathFollow', 'MoveGoal', 'WalkFacing'])
+    expect(entitiesWith(snapshot, acting)).toEqual([]);
+  expect(soldiers.map((entity) => entity.components.Position)).toEqual(
+    SIDE_BY_SIDE.map((hx) => positionOfNode(hx, ROW)),
+  );
 });
