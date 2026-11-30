@@ -513,7 +513,7 @@ export const MILITARY: ArticleGroup = {
             "Solo l'arciere giusto può occupare una postazione: [[job:soldier_bow_short|Arciere con arco corto]] o [[job:soldier_bow_long|Arciere con arco lungo]]. Lo assegni come a un luogo di lavoro.",
             "Un arciere che prende un'altra arma perde la postazione.",
             'La guarnigione mangia dalle scorte della torre e dorme alla postazione. Scende a cercare cibo solo quando le scorte finiscono.',
-            "L'Assistente non toglie mai gli arcieri da una torre, nemmeno per l'equipaggiamento.",
+            "L'Assistente fa scendere gli arcieri da una torre solo per l'[[good:mead|Idromele]]. Il resto dell'equipaggiamento lo ordini tu.",
             '«Fai uscire la guarnigione» fa uscire gli arcieri dalla torre e li seleziona, così puoi dare subito un ordine. Anche un ordine di movimento toglie un arciere dalla sua postazione.',
           ],
         },

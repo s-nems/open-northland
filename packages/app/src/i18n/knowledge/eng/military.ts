@@ -503,7 +503,7 @@ export const MILITARY: ArticleGroup = {
             'Only the right archer can take a post: [[job:soldier_bow_short|Short Bow Archer]] or [[job:soldier_bow_long|Longbow Archer]]. You assign him like a workplace.',
             'An archer who takes a different weapon loses the post.',
             "The crew eats from the tower's stock and sleeps at the post. They come down for food only when the stock runs out.",
-            'The Assistant never pulls archers off a tower, not even for equipment.',
+            "The Assistant sends a tower's archers down only for [[good:mead|Mead]]. Other equipment you order for them yourself.",
             '"Release the garrison" brings the archers out of the tower and selects them, so you can give them an order right away. A move order also takes an archer off his post.',
           ],
         },

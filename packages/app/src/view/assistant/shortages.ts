@@ -20,8 +20,9 @@ import {
 
 /** How many of a seat's men a give switch would still dress: those in the switch's pool (the working
  *  trades for a tool, every grown man otherwise) with room for its good and none of its goods carried,
- *  in all and by group. Approximation of the assistant's pass, which also leaves a posted guard, a man
- *  on an errand and a rider where they are: a count that stays above zero may hold such men. */
+ *  in all and by group. Approximation of the assistant's pass, which also leaves a posted guard (for all
+ *  but mead), a man on an errand and a rider where they are: a count that stays above zero may hold such
+ *  men. */
 export interface AssistantShortage {
   readonly lacking: number;
   readonly byGroup: Readonly<Record<AssistantGrantGroup, number>>;

@@ -504,7 +504,7 @@ export const SETTLERS: ArticleGroup = {
         },
         {
           list: [
-            'Der Assistent rüstet Frauen, Kinder, [[article:heroes|Helden]] und die Turmbesatzung nicht aus.',
+            'Der Assistent rüstet Frauen, Kinder und [[article:heroes|Helden]] nicht aus. Der Turmbesatzung gibt er nur [[good:mead|Met]].',
             'Vorrat unter dem [[article:hauling|Lagerminimum]] verteilt der Assistent nicht.',
             'Er füllt leere Plätze, Eisenwerkzeug geht vor Holzwerkzeug. Mit „Holzwerkzeug ersetzen“ schickt er außerdem Berufstätige mit Holzwerkzeug nach Eisenwerkzeug: [[article:tools|Werkzeug]]. Sonst tauscht er nichts gegen Besseres.',
             'Ein Siedler hat {{amulet.slots}} Plätze für Getränke und Amulette: [[article:draughts|Getränke und Amulette]].',

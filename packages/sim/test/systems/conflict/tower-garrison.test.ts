@@ -57,6 +57,9 @@ const HEADQUARTERS_TYPE = 1;
 const FOOD_GOOD = 3;
 /** The fixture's boots (`shoes`), wearable by every man. */
 const SHOES_GOOD = 8;
+const MEAD_GOOD = 13;
+/** The fixture's small food potion, a draught of its own that takes no garrison down. */
+const POTION_GOOD = 14;
 /** Enough for a fetch across the map and the walk back up the tower. */
 const GEAR_ERRAND_TICKS = 800;
 /** The garrison bow: `maxRange 4` plain, so a target at 8 nodes is reachable only from the tower
@@ -400,11 +403,11 @@ describe('the tower garrison - where the watch sits in the drive ladder', () => 
 });
 
 describe('the tower garrison - fetching gear', () => {
-  /** A pile of shoes on the far side of the map from the tower. */
-  function shoesAt(sim: Simulation, x: number, y: number): Entity {
+  /** A pile of two units on the far side of the map from the tower. */
+  function pileAt(sim: Simulation, goodType: number, x: number, y: number): Entity {
     const e = sim.world.create();
     sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-    sim.world.add(e, Stockpile, { amounts: new Map([[SHOES_GOOD, 2]]) });
+    sim.world.add(e, Stockpile, { amounts: new Map([[goodType, 2]]) });
     sim.world.add(e, Owner, { player: HUMAN });
     return e;
   }
@@ -416,7 +419,7 @@ describe('the tower garrison - fetching gear', () => {
     const soldier = settlerAt(sim, SOLDIER_JOB, 2, 3);
     manTheTower(sim, soldier, tower);
     expect(sim.world.tryGet(soldier, Garrison)?.post).toBe(tower);
-    shoesAt(sim, 18, 3);
+    pileAt(sim, SHOES_GOOD, 18, 3);
 
     sim.enqueueSetup({ kind: 'equipGood', entity: soldier, group: 'boots', slot: 0, goodType: SHOES_GOOD });
     run(sim, GEAR_ERRAND_TICKS);
@@ -431,7 +434,7 @@ describe('the tower garrison - fetching gear', () => {
     const soldier = settlerAt(sim, SOLDIER_JOB, 2, 3);
     manTheTower(sim, soldier, tower);
     const below = settlerAt(sim, SOLDIER_JOB, 2, 5);
-    shoesAt(sim, 18, 3);
+    pileAt(sim, SHOES_GOOD, 18, 3);
 
     sim.enqueueSetup({ kind: 'setAssistantGrant', player: HUMAN, goodType: SHOES_GOOD, enabled: true });
     run(sim, GEAR_ERRAND_TICKS);
@@ -445,13 +448,32 @@ describe('the tower garrison - fetching gear', () => {
     const sim = simWithTower(SOLID_BODY);
     const tower = towerAt(sim, 6, 3);
     const soldier = settlerAt(sim, SOLDIER_JOB, 20, 3);
-    shoesAt(sim, 21, 3); // beside him as he sets out, far from the wall
+    pileAt(sim, SHOES_GOOD, 21, 3); // beside him as he sets out, far from the wall
     sim.enqueueSetup({ kind: 'setAssistantGrant', player: HUMAN, goodType: SHOES_GOOD, enabled: true });
     sim.enqueueSetup({ kind: 'assignWorker', entity: soldier, building: tower, jobPriority: [SOLDIER_JOB] });
 
     run(sim, GEAR_ERRAND_TICKS);
 
     expect(sim.world.tryGet(soldier, Equipment)?.boots ?? null).toBeNull();
+    expect(sim.world.tryGet(soldier, Garrison)?.post).toBe(tower);
+  });
+
+  it('comes down for the mead the assistant hands out and climbs back with that alone', () => {
+    const sim = simWithTower(SOLID_BODY);
+    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
+    const tower = towerAt(sim, 6, 3);
+    const soldier = settlerAt(sim, SOLDIER_JOB, 2, 3);
+    manTheTower(sim, soldier, tower);
+    expect(sim.world.tryGet(soldier, Garrison)?.post).toBe(tower);
+    for (const goodType of [MEAD_GOOD, POTION_GOOD]) {
+      pileAt(sim, goodType, 18, 3);
+      sim.enqueueSetup({ kind: 'setAssistantGrant', player: HUMAN, goodType, enabled: true });
+    }
+
+    run(sim, GEAR_ERRAND_TICKS);
+
+    const carried = sim.world.get(soldier, Equipment).misc.flatMap((held) => held?.goodType ?? []);
+    expect(carried).toEqual([MEAD_GOOD]);
     expect(sim.world.tryGet(soldier, Garrison)?.post).toBe(tower);
   });
 });

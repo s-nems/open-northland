@@ -58,10 +58,10 @@ export function releaseTowerPost(world: World, ctx: SystemContext, e: Entity): v
 }
 
 /**
- * Feed a garrison out of its own tower's larder without coming down: both towers stock food
- * (`logicstock 43 25` mead and `16 25` simple food), so only an empty post sends the garrison out to eat.
- * Returns false when the settler holds no post or its post has nothing edible. Source basis: authored, the
- * data gives the larder but not who may eat from it without leaving.
+ * Feed a garrison out of its own tower's larder without coming down: both towers stock simple food
+ * (`logicstock 16 25`), so only an empty post sends the garrison out to eat. Returns false when the settler
+ * holds no post or its post has nothing edible. Source basis: authored, the data gives the larder but not
+ * who may eat from it without leaving.
  */
 export function eatAtPost(world: World, ctx: SystemContext, e: Entity, settler: SettlerIdentity): boolean {
   const post = standsAtPost(world, e);

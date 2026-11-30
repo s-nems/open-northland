@@ -3,7 +3,6 @@ export {
   confinedJob,
   craftsmanLimitAt,
   equipErrandConfinement,
-  equipFetchLimitFor,
   jobLimitAt,
   type NavigationLimit,
   navigationLimitFor,

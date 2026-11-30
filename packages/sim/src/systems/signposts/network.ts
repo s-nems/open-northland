@@ -36,13 +36,7 @@ import {
 import { NO_COMPONENT, type NodeId, type TerrainGraph } from '../../nav/terrain/index.js';
 import { isCarrierJobRow, isDruidJob, isFighterJob, isHunterJob, isScoutJob } from '../readviews/index.js';
 import type { RankFrom } from '../spatial/walk-rank.js';
-import {
-  floodMayEnter,
-  GenerationalCache,
-  goodsSearchLimitAt,
-  type WalkReach,
-  walkReachLimitAt,
-} from './reach.js';
+import { floodMayEnter, GenerationalCache, type WalkReach, walkReachLimitAt } from './reach.js';
 
 /**
  * The per-player signpost network: which signposts stand where and which belong to one connected group,
@@ -437,26 +431,6 @@ export function equipErrandConfinement(
   const owner = ownerOf(world, e);
   if (owner === undefined) return limit ?? undefined;
   return networkLimitAt(world, terrain, owner, terrain.xOf(here), terrain.yOf(here)) ?? undefined;
-}
-
-/** Equipment uses the same terrain-limited 40-node goods search, including exempt professions. */
-export function equipFetchLimitFor(
-  world: World,
-  content: ContentSet,
-  terrain: TerrainGraph,
-  e: Entity,
-): NavigationLimit | null {
-  const owner = world.tryGet(e, Owner);
-  const p = world.tryGet(e, Position);
-  if (owner === undefined || p === undefined) return null;
-  return goodsSearchLimitAt(
-    world,
-    content,
-    terrain,
-    owner.player,
-    nodeHxOfPosition(p.x, p.y),
-    nodeHyOfPosition(p.x, p.y),
-  );
 }
 
 /** The confinement a settler of `jobType` and `player` carries standing on `(hx, hy)`, as

@@ -24,13 +24,12 @@ import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import type { SpatialGate } from '../../../nav/node-circle.js';
 import type { NodeId } from '../../../nav/terrain/index.js';
-import { towerPostFor } from '../../conflict/tower-post.js';
+import { doorstepOf, towerPostFor } from '../../conflict/tower-post.js';
 import type { SystemContext } from '../../context.js';
 import { holdsSiteClaim, isSoloSite } from '../../economy/site-claim.js';
 import { isWornAtMost } from '../../equipment/index.js';
 import { CIVILIST_JOB, isCivilianTrade } from '../../lifecycle/ageclass.js';
 import { isFighterJob, isScoutJob, mayChangeEquipment } from '../../readviews/index.js';
-import { equipFetchLimitFor } from '../../signposts/index.js';
 import { anotherSystemOwns } from '../action-owner.js';
 import { equipFetchesHeld } from '../drives/equip-fetches.js';
 import {
@@ -94,6 +93,8 @@ interface GrantSpec {
   /** The misc goods whose presence in a row already satisfies the grant besides the good itself: the
    *  drinks of the same effect, so a man with a small healing potion is not sent for the big one. */
   readonly equivalents?: ReadonlySet<number>;
+  /** Whether a tower's garrison is sent for it: mead, the draught its bearer stops to drink. */
+  readonly leavesPost: boolean;
 }
 
 export function dispatchAssistantGrants(pass: PlannerPass): void {
@@ -129,9 +130,8 @@ export function dispatchAssistantGrants(pass: PlannerPass): void {
     // A builder holding a road or wall site lands its one strike first: the claim keeps every other
     // builder off that site while he is away.
     if (holdsSoloSite(world, e)) continue;
-    // Nor does it take a tower's garrison off the wall, up there or on his way back: the wall stays manned
-    // unless the player sends him. Owner's ruling.
-    if (towerPostFor(world, ctx, e, jobType) !== null) continue;
+    // A tower's garrison leaves the wall for mead alone; the player sends him for the rest. Owner's ruling.
+    const posted = towerPostFor(world, ctx, e, jobType) !== null;
     const toolless = !toolHelpsJob(ctx.content, jobType);
     const kept = reads.keptFrom(owner, assistantGrantGroupOf(ctx.content, jobType));
 
@@ -142,6 +142,7 @@ export function dispatchAssistantGrants(pass: PlannerPass): void {
     let route: GrantRoute | undefined;
     for (let w = 0; w < wanted.length; w++) {
       const spec = wanted[w] as GrantSpec;
+      if (posted && !spec.leavesPost) continue;
       const slot = grantSlotFor(ctx.content, spec, eq, toolless, kept, upgrade);
       if (slot === null) continue;
       const underway = (heldAtStart?.get(spec.goodType) ?? 0) + stampedHere.of(owner, spec.goodType);
@@ -166,8 +167,9 @@ export function dispatchAssistantGrants(pass: PlannerPass): void {
         group: spec.category,
         slot,
         goodType: spec.goodType,
-        // A spot on a delivery walk is no place to come back to: the economy re-tasks him at the store.
-        returnTo: (world.tryGet(e, Carrying)?.amount ?? 0) > 0 ? null : here,
+        // A spot on a delivery walk is no place to come back to: the economy re-tasks him at the store. A
+        // posted man goes straight up his tower.
+        returnTo: posted || (world.tryGet(e, Carrying)?.amount ?? 0) > 0 ? null : here,
         stage: 'acquire',
         issuer: 'assistant-grant',
         queued: [],
@@ -261,8 +263,8 @@ class GrantPassReads {
   }
 }
 
-/** A settler's store-search inputs, read once per beat visit: the node he stands on, his signpost network
- *  met with the goods-search limit there, and the goals he cannot reach. */
+/** A settler's store-search inputs, read once per beat visit: the node he sets out from, the goods search
+ *  there, and the goals he cannot reach. */
 interface GrantRoute {
   readonly here: NodeId;
   readonly gate: SpatialGate | undefined;
@@ -271,12 +273,13 @@ interface GrantRoute {
 
 function grantRouteFor(pass: PlannerPass, e: Entity, owner: number): GrantRoute {
   const { world, ctx, terrain } = pass;
-  const limit = equipFetchLimitFor(world, ctx.content, terrain, e);
   const p = world.get(e, Position);
-  const here = terrain.nodeAtClamped(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y));
+  const here =
+    doorstepOf(world, terrain, e) ??
+    terrain.nodeAtClamped(nodeHxOfPosition(p.x, p.y), nodeHyOfPosition(p.x, p.y));
   return {
     here,
-    gate: pass.targets.bands.goodsGate(here, owner, limit ?? undefined),
+    gate: pass.targets.bands.goodsGate(here, owner),
     veto: unreachableGoalVeto(world, ctx, e),
   };
 }
@@ -322,6 +325,7 @@ function collectGrantSpecs(world: World, ctx: SystemContext): ReadonlyMap<number
         category: equip.category,
         ...(equivalents === null ? {} : { equivalents }),
         toolRank: toolRankOf(equip),
+        leavesPost: equip.stopsToDrink === true,
         uses: equip.uses ?? 0,
       });
     }
@@ -449,7 +453,7 @@ export interface OwedGrant {
  * The grants `e`'s owner still owes him, strongest first: each good his trade and group may take, with a
  * free slot for it (or a weaker tool, while the upgrade switch is on) and a unit of his side's stock that
  * no errand underway holds, wherever it lies. The dispatch's rules without its beat and its walk-off gates,
- * for an errand out at a store to chain its next fetch.
+ * for an errand out at a store to chain its next fetch; a tower's garrison chains none.
  */
 export function owedAssistantGrants(world: World, ctx: SystemContext, e: Entity): OwedGrant[] {
   const owner = ownerOf(world, e);

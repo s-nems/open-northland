@@ -443,7 +443,7 @@ export const SETTLERS: ArticleGroup = {
         },
         {
           list: [
-            '助手不給婦女、兒童、[[article:heroes|英雄]]和箭塔駐軍發裝備。',
+            '助手不給婦女、兒童和[[article:heroes|英雄]]發裝備。箭塔駐軍只發[[good:mead|蜂蜜酒]]。',
             '低於[[article:hauling|最低庫存]]的貨物助手不會發放。',
             '它會補空位，鐵質工具先於木質工具。開了「替換木質工具」後，它還會讓拿著木質工具的在職者去換鐵質工具：[[article:tools|工具]]。其他東西它不會換成更好的。',
             '每個居民有{{amulet.slots}}個飲品和護符欄位：[[article:draughts|飲品與護符]]。',

@@ -495,7 +495,7 @@ export const SETTLERS: ArticleGroup = {
         },
         {
           list: [
-            "The Assistant doesn't equip women, children, [[article:heroes|heroes]] or tower crews.",
+            "The Assistant doesn't equip women, children or [[article:heroes|heroes]]. A tower crew gets only [[good:mead|Mead]] from it.",
             "The Assistant doesn't hand out stock below the [[article:hauling|storage minimum]].",
             'It fills empty slots, and Iron tools come before wooden ones. With "Replace wooden ones" it also sends a worker holding a Wooden Tool for an Iron one: [[article:tools|Tools]]. It swaps nothing else for something better.',
             'A settler has {{amulet.slots}} slots for potions and amulets: [[article:draughts|Potions and Amulets]].',

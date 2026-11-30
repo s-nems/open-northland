@@ -516,7 +516,7 @@ export const SETTLERS: ArticleGroup = {
         },
         {
           list: [
-            "L'assistente non equipaggia donne, bambini, [[article:heroes|eroi]] o guarnigioni delle torri.",
+            "L'assistente non equipaggia donne, bambini o [[article:heroes|eroi]]. Alla guarnigione di una torre dà solo l'[[good:mead|Idromele]].",
             "L'assistente non distribuisce scorte al di sotto della [[article:hauling|scorta minima]].",
             "Riempie gli spazi vuoti, e gli attrezzi di ferro vengono prima di quelli di legno. Con «Sostituisci quelli di legno» manda anche un lavoratore con un attrezzo di legno a prenderne uno di ferro: [[article:tools|Attrezzi]]. Non sostituisce nient'altro con qualcosa di meglio.",
             'Un colono ha {{amulet.slots}} spazi per pozioni e amuleti: [[article:draughts|Pozioni e amuleti]].',

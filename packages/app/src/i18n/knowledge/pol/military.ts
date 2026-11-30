@@ -499,7 +499,7 @@ export const MILITARY: ArticleGroup = {
             'Na posterunek wejdzie tylko właściwy łucznik: [[job:soldier_bow_short|Łucznika z krót. łukiem]] albo [[job:soldier_bow_long|Łucznika z dł. łukiem]]. Przydzielasz go tak jak do miejsca pracy.',
             'Łucznik, który weźmie inną broń, traci posterunek.',
             'Załoga je z zapasu wieży i śpi na posterunku. Schodzi po jedzenie dopiero, gdy zapas się skończy.',
-            'Asystent nie zabiera łuczników z wieży, nawet po nowe wyposażenie.',
+            'Asystent wysyła łuczników z wieży tylko po [[good:mead|Miód Pitny]]. Inne wyposażenie zlecasz im ręcznie.',
             'Przycisk "Wyprowadź załogę" wyprowadza łuczników z wieży i zaznacza ich, żebyś od razu mógł wydać im rozkaz. Rozkaz ruchu też zdejmuje łucznika z posterunku.',
           ],
         },
