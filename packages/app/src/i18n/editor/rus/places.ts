@@ -19,16 +19,16 @@ export const places = {
   },
   addMenu: {
     point: {
-      name: 'Point',
-      hint: 'One node: a rule places, sends or turns the view there.',
+      name: 'Точка',
+      hint: 'Один узел: правило что-то в нём ставит, отправляет туда людей или переносит туда вид.',
     },
     area: {
-      name: 'Area',
-      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+      name: 'Область',
+      hint: 'Круг вокруг центра: правило проверяет, кто в нём стоит, или открывает его.',
     },
     square: {
-      name: 'Square',
-      hint: 'A square round a centre: a rule changes the weather in it.',
+      name: 'Квадрат',
+      hint: 'Квадрат вокруг центра: правило меняет в нём погоду.',
     },
   },
   unnamed: { point: 'Точка без названия', area: 'Область без названия', square: 'Квадрат без названия' },
@@ -47,13 +47,13 @@ export const places = {
     'Это место лежит за пределами карты, поэтому правила ничего в нём не найдут. Введите положение или укажите его на карте заново.',
   sizes: { area: 'Радиус', square: 'Половина стороны' },
   sizeTip:
-    'From 0. A rule reaches the hexes no farther than the size; a computer plan’s condition and a tint reach a little less.',
-  wholeMap: 'Whole map',
-  wholeMapValue: 'whole map',
+    'От 0. Правило достаёт до гексов не дальше размера; условие плана компьютера и оттенок земли достают чуть ближе.',
+  wholeMap: 'Вся карта',
+  wholeMapValue: 'вся карта',
   wholeMapTip:
-    'The place reaches every hex of the map wherever its centre lies. Switched off, it gets back the size it had.',
+    'Место охватывает каждый гекс карты, где бы ни лежал его центр. Если выключить, вернётся прежний размер.',
   centreOnly:
-    'A range of 0 holds the centre hex alone in a rule, and nothing in a computer plan’s condition. Careful: "reveal area" reveals the whole map for such an area.',
+    'Радиус 0 в правиле означает один центральный гекс, а в условии плана компьютера ничего. Осторожно: «открой область» с такой областью открывает всю карту.',
   repick: 'Указать на карте заново',
   repickBanners: {
     point: 'Укажите на карте новое место точки {name}',

@@ -80,7 +80,7 @@ export const rules = {
     areaRange: 'радиус области',
     squareHalf: 'половина стороны квадрата',
     emptyGroup: 'очистка группы',
-    groupClothing: 'clothing of a group',
+    groupClothing: 'одежда группы',
     openTribute: 'правило, назначающее дань',
     paidRule: 'правило, ждущее оплаты',
     sendingRule: 'правило, подающее сигнал',
@@ -100,7 +100,7 @@ export const rules = {
     shiftTimes: 'сдвиг времени ({count})',
     bothWays: 'в обе стороны',
     unlock: 'разблокировка',
-    equipment: 'equipment',
+    equipment: 'снаряжение',
     ending: 'как заканчивается игра',
     recipe: 'готовые правила: {name}',
     addSubMap: 'новая вложенная карта «{title}»',
@@ -164,7 +164,7 @@ export const rules = {
       goal: 'цель',
       goalTip: 'Видно в целях миссии',
       goalEmptyTip: 'Показана в целях миссии без текста: игрок ничего не увидит в книге миссии',
-      offAtStart: 'off',
+      offAtStart: 'выкл.',
       offAtStartTip: 'Выключено в начале: ждёт, пока его включит другое правило',
       skipped: 'пропущено',
       skippedTip: 'Пропущено в игре: остаётся в редакторе, в игре его нет',
@@ -391,41 +391,47 @@ export const rules = {
       unlockGood: 'Снимает запрет карты и даёт открытие: две строки скрипта',
     },
     rawCondition:
-      'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
+      'Игра не знает это условие и считает его всегда выполненным. Строка остаётся в карте без изменений, пока вы не исправите её текст.',
     rawAction:
-      'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
-    rawLine: 'script line',
+      'Игра не знает это действие и ничего с ним не делает. Строка остаётся в карте без изменений, пока вы не исправите её текст.',
+    rawLine: 'строка скрипта',
     rawNote:
-      'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
-    rawTyped: 'The editor now reads this line as a sentence.',
+      'Слова строки скрипта по порядку, через пробел; слово с пробелом внутри берётся в кавычки. Строку, которую редактор знает, он превратит в обычное предложение.',
+    rawTyped: 'Теперь редактор читает эту строку как предложение.',
     rawRefused: {
-      empty: 'Write at least one word.',
-      openQuote: 'Close every quote.',
-      tooLong: 'A line holds at most {max} words.',
+      empty: 'Введите хотя бы одно слово.',
+      openQuote: 'Закройте все кавычки.',
+      tooLong: 'В строке не больше {max} слов.',
     },
     rawKept: {
-      unknownOpcode: 'The game does not know "{opcode}", so the line stays text.',
-      nameUnresolved: 'A name in the line is not in the game data, so the line stays text.',
-      playerNotASeat: 'A player number in the line is not a seat of the map, so the line stays text.',
-      ruleOutOfScript: 'The line names a rule past the last one, so it stays text.',
-      stanceUnreadable: 'The attitude in the line is not one the game knows, so the line stays text.',
-      valueOutOfRange: 'A number in the line lies outside what its place takes, so the line stays text.',
+      unknownOpcode: 'Игра не знает «{opcode}», поэтому строка остаётся текстом.',
+      nameUnresolved: 'Какого-то названия из строки нет в данных игры, поэтому строка остаётся текстом.',
+      playerNotASeat:
+        'Номер игрока в строке не соответствует игроку этой карты, поэтому строка остаётся текстом.',
+      ruleOutOfScript: 'Строка указывает на правило после последнего, поэтому остаётся текстом.',
+      stanceUnreadable: 'Игра не знает настрой, записанный в строке, поэтому строка остаётся текстом.',
+      valueOutOfRange:
+        'Какое-то число в строке выходит за пределы того, что принимает его место, поэтому строка остаётся текстом.',
       groupOfOtherKind:
-        'A group number in the line belongs to a group of another kind, so the line stays text.',
-      noText: 'The line names a text the map lacks, so it stays text. Add the text in Texts first.',
-      noPage: 'The line names a briefing page the map lacks, so it stays text.',
-      listFull: 'The map has no room for another place, group, signal or tribute, so the line stays text.',
-      noNames: 'The game data could not be loaded, so the line stays text for now. Try again later.',
+        'Номер группы в строке принадлежит группе другого вида, поэтому строка остаётся текстом.',
+      noText:
+        'Строка указывает на текст, которого нет на карте, поэтому остаётся текстом. Сначала добавьте этот текст в «Текстах».',
+      noPage: 'Строка указывает на страницу брифинга, которой нет на карте, поэтому остаётся текстом.',
+      listFull:
+        'На карте нет места для ещё одного места, группы, сигнала или дани, поэтому строка остаётся текстом.',
+      noNames: 'Не удалось загрузить данные игры, поэтому строка пока остаётся текстом. Попробуйте позже.',
     },
-    rawFilled: 'Values its words read: {expected}, values it holds: {got}. The missing ones count as 0.',
-    rawDropped: 'Values its words read: {expected}, values it holds: {got}. The rest are left out.',
+    rawFilled:
+      'Значений, которые читают её слова: {expected}, значений в строке: {got}. Недостающие считаются равными 0.',
+    rawDropped:
+      'Значений, которые читают её слова: {expected}, значений в строке: {got}. Лишние пропускаются.',
     rawValues:
-      'The editor cannot show this line as a sentence: a value in it does not fit, such as a number out of range, a name the game data lacks or a group of another kind. The game reads it as written.',
-    notRunAction: 'The game does not run this action yet and skips it.',
+      'Редактор не может показать эту строку как предложение: какое-то значение не подходит, например число вне диапазона, название, которого нет в данных игры, или группа другого вида. Игра читает её так, как она записана.',
+    notRunAction: 'Игра пока не выполняет это действие и пропускает его.',
     notRunBlocks:
-      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+      'Игра пока не умеет проверять это условие, поэтому правило никогда не сработает: ему нужны все условия проверенными.',
     notRunUndecided:
-      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
+      'Игра пока не умеет проверять это условие и пропускает его: правило сработает, только если хватит остальных его условий.',
     repeatLine:
       'ActivateMission этого правила: редактор дописывает эту строку в конце, чтобы правило повторялось.',
     optionalTip: 'Дополнительная часть, может остаться пустой. Нажмите, чтобы добавить её в предложение.',
@@ -1004,7 +1010,7 @@ export const rules = {
       empty: 'Это правило пока ничего не делает.',
     },
     joiners: { and: ' и ', or: ' или ', list: '; ', next: '; затем ' },
-    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
+    equipment: { part: '[, снаряжение: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Один раз.',
       repeat: 'Повторяй.',
@@ -1029,7 +1035,7 @@ export const rules = {
       density: '{percent} %',
       densityClamped: '{value} (игра считает {percent} %)',
       tint: '№ {index} из палитры оттенков',
-      noTint: 'none, the ground’s own colour',
+      noTint: 'нет, собственный цвет земли',
       campaignMap: '{mission} из кампании {campaign}',
       noText: '(без текста)',
       list: ', ',

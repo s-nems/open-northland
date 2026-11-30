@@ -8,8 +8,8 @@ export const compareWords = {
   title: 'Сравнение стартов',
   subtitle: 'С чем начинает каждый игрок и что лежит вокруг его старта, в пределах {radius} гексов.',
   back: 'Назад к списку игроков',
-  radius: 'Neighbourhood radius in hexes',
-  rest: 'Seats no person can take',
+  radius: 'Радиус окрестности в гексах',
+  rest: 'Места, которые не займёт человек',
   empty: 'Пока нет игроков для сравнения.',
   player: 'Игрок',
   columns: {
@@ -56,5 +56,5 @@ export const compareWords = {
   pick: 'Показать этот старт на карте',
   position: '{hx}, {hy}',
   unitsPosition: 'старт без штаба, {hx}, {hy}',
-  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). Only the seats a person can take are compared; the rest get figures without signs, and where no person can take any seat, every seat is compared. A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
+  note: 'Знак предупреждения стоит у наименьшего значения в столбце, только если оно ниже {share} от медианы столбца (у половины игроков больше, у половины меньше). Сравниваются только места, которые может занять человек; у остальных числа без знаков, а если человек не может занять ни одного места, сравниваются все. Соперник - это враг или нейтральный игрок со штабом, в том числе без записанного настроя; союзник никогда. Это подсказка, а не ошибка: неравная карта может быть задумана так.',
 } as const satisfies EditorMessages['players']['compare'];

@@ -58,8 +58,7 @@ export const slots = {
   timeNote:
     'Минуты и секунды, например 10:00. Можно и просто секунды (600). 0 значит сразу, при ближайшей проверке правил.',
   rangeNote: 'В гексах, как их считают правила и «Позиция». От 0 до {max}.',
-  tintNote:
-    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
+  tintNote: '0 снимает оттенок: земля снова своего цвета. От 1 до {max}: оттенок из палитры.',
   picks: {
     point: 'Указать на карте новую точку',
     area: 'Указать на карте новую область',
@@ -108,20 +107,20 @@ export const slots = {
     animals: 'Указать на карте, что входит в группу',
   },
   noMember: 'Здесь нет ничего, что может войти в эту группу.',
-  jobSections: { soldiers: 'Soldiers', civilians: 'Civilians and trades', others: 'Others' },
+  jobSections: { soldiers: 'Солдаты', civilians: 'Гражданские и профессии', others: 'Остальные' },
   equipment: {
-    group: 'Reinforcements {number}',
-    newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',
+    group: 'Подкрепление {number}',
+    newGroup: 'Снаряжение получает группа, поэтому редактор добавит этих людей в новую группу {name}.',
     shared:
-      'Group {group} also takes other people (from other lines, the map or a computer plan), or other lines equip it, so equipment would reach everyone in it. Give these people a group of their own to set their equipment.',
-    separate: 'Own group',
+      'В группу {group} попадают и другие люди (из других строк, с карты или из плана компьютера), или её снаряжают другие строки, так что снаряжение получили бы все в ней. Дайте этим людям отдельную группу, чтобы задать им снаряжение.',
+    separate: 'Отдельная группа',
     separateNote:
-      'These people move to a new group {name}. Lines that name group {group} no longer reach them.',
-    others: 'It also gives: {goods}.',
-    dropOthers: 'Remove these goods',
-    convertedMark: 'no equipment',
+      'Эти люди перейдут в новую группу {name}. Строки, которые указывают группу {group}, перестанут их затрагивать.',
+    others: 'Также даёт: {goods}.',
+    dropOthers: 'Удалить эти предметы',
+    convertedMark: 'без снаряжения',
     converted:
-      'No equipment: this is a converted original map, and the game refuses lines of ours on it, such as one that equips a group.',
+      'Без снаряжения: это конвертированная оригинальная карта, и игра отвергает в ней наши строки, например «выдай группе снаряжение».',
   },
   typed: {
     done: 'Готово',

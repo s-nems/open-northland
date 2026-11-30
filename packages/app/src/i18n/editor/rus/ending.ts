@@ -44,9 +44,9 @@ export const ending = {
   soldiers: forms('{count} солдат', '{count} солдата', '{count} солдат'),
   fields: {
     amount: 'Сколько',
-    goods: 'Goods, all of them at once',
-    addGood: 'Add a good…',
-    removeGood: 'Remove {name}',
+    goods: 'Товары, все сразу',
+    addGood: 'Добавить товар…',
+    removeGood: 'Удалить: {name}',
     people: 'Кого',
     inhabitants: 'жителей',
     soldiers: 'солдат',

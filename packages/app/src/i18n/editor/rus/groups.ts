@@ -15,20 +15,20 @@ export const groups = {
   },
   addMenu: {
     people: {
-      name: 'Group of people',
-      hint: 'Rules send them on, count them or check that they live.',
+      name: 'Группа людей',
+      hint: 'Правила отправляют их дальше, считают или проверяют, живы ли они.',
     },
     buildings: {
-      name: 'Group of buildings',
-      hint: 'Rules count them, add goods to them or check that they stand.',
+      name: 'Группа зданий',
+      hint: 'Правила их считают, добавляют им товары или проверяют, стоят ли они.',
     },
     vehicles: {
-      name: 'Group of vehicles',
-      hint: 'Rules send them on or check that they are there.',
+      name: 'Группа машин',
+      hint: 'Правила отправляют их дальше или проверяют, есть ли они.',
     },
     animals: {
-      name: 'Group of animals',
-      hint: 'Rules count them or check that they live.',
+      name: 'Группа животных',
+      hint: 'Правила их считают или проверяют, живы ли они.',
     },
   },
   name: 'Название группы',
@@ -94,9 +94,9 @@ export const groups = {
       'На карте {count} членов группы останутся без группы.',
     ),
     views: forms(
-      '{count} map view in the briefings shows this group: it goes with it.',
-      '{count} map views in the briefings show this group: they go with it.',
-      '{count} map views in the briefings show this group: they go with it.',
+      '{count} вид карты в брифингах показывает эту группу: он исчезнет вместе с ней.',
+      '{count} вида карты в брифингах показывают эту группу: они исчезнут вместе с ней.',
+      '{count} видов карты в брифингах показывают эту группу: они исчезнут вместе с ней.',
     ),
     computer: 'План компьютера ({seats}) потеряет эту группу.',
   },
