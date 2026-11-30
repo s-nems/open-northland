@@ -1,3 +1,4 @@
+import type { FootprintCell } from '@open-northland/data';
 import type { GroundTable, GroupId, RuleId, Seat, TextId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
@@ -119,6 +120,9 @@ export interface ObjectsContent {
   /** The name of the landscape graphic of content index `index`, as the terrain's dictionary holds it;
    *  null for none. */
   readonly graphicName: (index: number) => string | null;
+  /** The cells a placement of the landscape graphic of content index `index` at `level` blocks or keeps
+   *  clear, as steps from its node. */
+  readonly graphicCells: (index: number, level: number) => readonly FootprintCell[];
   /** How far, in nodes, any landscape graphic's walk or build cells reach from its own node. */
   readonly landscapeReach: number;
   /** The game's name of an animal species by its slug, the slug where the content lacks it. */
@@ -514,6 +518,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     world: () => deps.map.world(),
     unitOfEntity: (id) => deps.map.unitOfEntity(id),
     graphicName: content.graphicName,
+    graphicCells: content.graphicCells,
     reach: content.landscapeReach,
   });
   const folds = createSectionFolds();
@@ -705,15 +710,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     thingOn,
     kinds,
     unitLabel: (unit) => (unit.kind === 'animal' ? content.speciesLabel(unit.species) : owned.unitName(unit)),
-    replace(cleared, name, place, placed) {
+    replace({ cleared, step: name, unit, place, placed, failed }) {
       const step = { name, stage: 'objects' } as const;
       const commit = (chosen: ErasedObjects): void => {
         if (replaceObjects(model, deps.history, scope.subMap, chosen, step, place)) placed();
+        else failed();
       };
       if (cleared.units.size === 0) {
         commit(cleared);
         return;
       }
+      // A headquarters in place of its seat's own keeps that seat's start.
+      const seat =
+        unit?.kind === 'building' && deps.choices.isHeadquarters(unit.house, unit.level) ? unit.seat : null;
       askAboutGroups({
         words: deps.words,
         scope,
@@ -721,6 +730,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         count: cleared.nodes.size + cleared.shoals.size + cleared.units.size,
         action: 'remove',
         whole: true,
+        ...(seat === null || seat === 'wild' ? {} : { keeps: new Set([seat]) }),
         isHeadquarters: deps.choices.isHeadquarters,
         scale: deps.map.scale(),
         confirmed: commit,

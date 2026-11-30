@@ -273,6 +273,33 @@ describe('the question before removing a headquarters', () => {
     expect([calls, closed]).toEqual([[], 1]);
   });
 
+  it('says no start is lost where a placement replaces the headquarters with its seat’s own, only its store', async () => {
+    const words = await loadEditorMessages('pol');
+    const calls: string[][] = [];
+    askAboutGroups({
+      words,
+      scope: scopeWithStart(),
+      objects: removing(['u8']),
+      action: 'remove',
+      whole: true,
+      keeps: new Set([0]),
+      isHeadquarters,
+      count: 1,
+      scale: 1,
+      confirmed: (what) => calls.push([...what.units]),
+      closed: () => {},
+    });
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.textContent).toContain('Zastąpić kwaterę główną razem z magazynem?');
+    expect([...(dialog?.querySelectorAll('li') ?? [])].map((line) => line.textContent)).toEqual([
+      'gracz 0 (niebieski): z magazynu kwatery głównej, którą zastępujesz, znika 8 towarów',
+    ]);
+    [...(dialog?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent === 'Usuń wszystkie')
+      ?.click();
+    expect(calls).toEqual([['u8']]);
+  });
+
   it('removes another building at once, and never asks about a moved headquarters', async () => {
     const words = await loadEditorMessages('pol');
     const calls: string[][] = [];

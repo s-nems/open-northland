@@ -351,6 +351,14 @@ export const objects = {
       few: '{line}；其仓库中的 {count} 件物资也随之消失',
       many: '{line}；其仓库中的 {count} 件物资也随之消失',
     },
+    storeGoes: {
+      one: '{player}: {count} good in the store of the headquarters you replace goes',
+      few: '{player}: {count} goods in the store of the headquarters you replace go',
+      many: '{player}: {count} goods in the store of the headquarters you replace go',
+    },
+    storeTitle: 'Replace the headquarters with its store?',
+    storeNote:
+      "The new headquarters stays the player's start, but its store is empty. Undo (Ctrl + Z) brings everything back.",
     startTitle: {
       one: '要移除大本营吗？',
       few: '要移除大本营吗？',

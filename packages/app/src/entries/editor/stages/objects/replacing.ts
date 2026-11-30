@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { type FootprintCell, footprintCellDx, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
@@ -41,6 +41,8 @@ export interface WorldThingsDeps {
   readonly unitOfEntity: (id: number) => UnitId | null;
   /** The name of the landscape graphic of content index `index`; null for none. */
   readonly graphicName: (index: number) => string | null;
+  /** The cells a placement of that graphic at `level` blocks or keeps clear, as steps from its node. */
+  readonly graphicCells: (index: number, level: number) => readonly FootprintCell[];
   /** How far, in nodes, any landscape graphic's walk or build cells reach from its own node. */
   readonly reach: number;
 }
@@ -49,8 +51,7 @@ export interface WorldThingsDeps {
  * Names what takes a node in the world the view shows as a thing of the documents: a unit's entity as that
  * unit, a chest, a pile, a field or a palisade post the world holds as an entity as the landscape object on
  * its own node, and a landscape placement or a resource node, which the world names by its graphic alone,
- * as the nearest object of that graphic within the graphics' reach. Approximation: two objects of one
- * graphic whose cells meet are told apart by that distance only.
+ * as the nearest object of that graphic within the graphics' reach whose cells at its level take the node.
  */
 export function worldThings(deps: WorldThingsDeps): ThingOn {
   const objectOn = (hx: number, hy: number): MapThing | null => {
@@ -60,15 +61,23 @@ export function worldThings(deps: WorldThingsDeps): ThingOn {
     const node = hy * width + hx;
     return terrain.lanes.objectType[node] === NO_OBJECT ? null : { kind: 'object', node };
   };
-  const nearestOf = (name: string, hx: number, hy: number): MapThing | null => {
+  /** The object of graphic `graphic` nearest node `(hx, hy)` whose cells take that node; null for none. */
+  const nearestOf = (graphic: number, hx: number, hy: number): MapThing | null => {
+    const name = deps.graphicName(graphic);
+    if (name === null) return null;
     const { terrain } = deps.scope;
+    const takes = (x: number, y: number, node: number): boolean =>
+      deps
+        .graphicCells(graphic, terrain.lanes.objectLevel[node] ?? 0)
+        .some((cell) => x + footprintCellDx(y, cell) === hx && y + cell.dy === hy);
     for (let ring = 0; ring <= deps.reach; ring++) {
       for (let y = hy - ring; y <= hy + ring; y++) {
         const edge = y === hy - ring || y === hy + ring;
         for (let x = hx - ring; x <= hx + ring; x += edge || ring === 0 ? 1 : 2 * ring) {
           const thing = objectOn(x, y);
           if (thing?.kind !== 'object') continue;
-          if (terrain.names.objects[terrain.lanes.objectType[thing.node] ?? NO_OBJECT] === name) return thing;
+          const named = terrain.names.objects[terrain.lanes.objectType[thing.node] ?? NO_OBJECT] === name;
+          if (named && takes(x, y, thing.node)) return thing;
         }
       }
     }
@@ -89,8 +98,7 @@ export function worldThings(deps: WorldThingsDeps): ThingOn {
       }
     }
     const graphic = hexNames.graphic(taker);
-    const name = graphic === null ? null : deps.graphicName(graphic);
-    return name === null ? null : nearestOf(name, hx, hy);
+    return graphic === null ? null : nearestOf(graphic, hx, hy);
   };
 }
 
@@ -116,13 +124,18 @@ export function withThing(cleared: ErasedObjects, thing: MapThing): ErasedObject
 export const clears = (cleared: ErasedObjects, thing: MapThing): boolean =>
   thing.kind === 'unit' ? cleared.units.has(thing.id) : cleared.nodes.has(thing.node);
 
-/** The units of `scope` the view shows on node `(hx, hy)`, which „Zastępuj” takes off under a landscape
- *  object; and whether a unit it does not show, a closed player's, stands there too. */
-export function unitsOnNode(
-  scope: MapScopeModel,
-  hx: number,
-  hy: number,
-): { readonly shown: readonly UnitId[]; readonly hidden: boolean } {
+/** The units the view shows on a node, which „Zastępuj” takes off under a landscape object; and whether a
+ *  unit it does not show, a closed player's, stands there too. */
+export interface UnitsOnNode {
+  readonly shown: readonly UnitId[];
+  readonly hidden: boolean;
+}
+
+/** A node no unit stands on. */
+export const NO_UNITS: UnitsOnNode = { shown: [], hidden: false };
+
+/** The units of `scope` on node `(hx, hy)`. Its cost is a pass over the units. */
+export function unitsOnNode(scope: MapScopeModel, hx: number, hy: number): UnitsOnNode {
   const shown = shownUnits(scope.script);
   const here = scope.script.units.filter((unit) => unit.hx === hx && unit.hy === hy);
   return {
@@ -161,7 +174,10 @@ export function replacedOf(
   return {
     objects: [...(over.objects ?? []), ...objects],
     shoals: (over.shoals ?? 0) + cleared.shoals.size,
-    units: [...(over.units ?? []), ...script.units.filter((unit) => cleared.units.has(unit.id))],
+    units: [
+      ...(over.units ?? []),
+      ...(cleared.units.size === 0 ? [] : script.units.filter((unit) => cleared.units.has(unit.id))),
+    ],
   };
 }
 

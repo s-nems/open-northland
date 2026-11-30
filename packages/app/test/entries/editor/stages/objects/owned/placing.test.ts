@@ -138,6 +138,11 @@ describe('„Zastępuj” for a unit', () => {
         world: () => world,
         unitOfEntity: () => null,
         graphicName: (index) => (index === beechGraphic ? 'beech 01' : null),
+        // A beech blocks its node and the next.
+        graphicCells: () => [
+          { dx: 0, dy: 0 },
+          { dx: 1, dy: 0 },
+        ],
         reach: 1,
       }),
     });

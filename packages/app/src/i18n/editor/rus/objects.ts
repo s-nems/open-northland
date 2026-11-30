@@ -375,6 +375,14 @@ export const objects = {
       few: '{line}; со штабом исчезнут {count} товара со склада',
       many: '{line}; со штабом исчезнут {count} товаров со склада',
     },
+    storeGoes: {
+      one: '{player}: {count} good in the store of the headquarters you replace goes',
+      few: '{player}: {count} goods in the store of the headquarters you replace go',
+      many: '{player}: {count} goods in the store of the headquarters you replace go',
+    },
+    storeTitle: 'Replace the headquarters with its store?',
+    storeNote:
+      "The new headquarters stays the player's start, but its store is empty. Undo (Ctrl + Z) brings everything back.",
     startTitle: {
       one: 'Удалить штаб?',
       few: 'Удалить штабы?',

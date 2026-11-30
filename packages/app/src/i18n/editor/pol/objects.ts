@@ -368,6 +368,14 @@ export const objects = {
       few: '{line}; znikają z nią {count} towary z magazynu',
       many: '{line}; znika z nią {count} towarów z magazynu',
     },
+    storeGoes: {
+      one: '{player}: z magazynu kwatery głównej, którą zastępujesz, znika {count} towar',
+      few: '{player}: z magazynu kwatery głównej, którą zastępujesz, znikają {count} towary',
+      many: '{player}: z magazynu kwatery głównej, którą zastępujesz, znika {count} towarów',
+    },
+    storeTitle: 'Zastąpić kwaterę główną razem z magazynem?',
+    storeNote:
+      'Nowa kwatera główna zostaje startem gracza, ale jej magazyn jest pusty. Cofnij (Ctrl + Z) przywraca wszystko.',
     startTitle: {
       one: 'Usunąć kwaterę główną?',
       few: 'Usunąć kwatery główne?',

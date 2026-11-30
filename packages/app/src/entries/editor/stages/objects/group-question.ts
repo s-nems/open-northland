@@ -1,4 +1,4 @@
-import type { UnitId } from '@open-northland/data/map-format';
+import type { Seat, UnitId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { erasedGroups } from '@open-northland/editor/objects';
 import {
@@ -17,6 +17,7 @@ import { seatNaming } from './owned/placing.js';
 
 /** The question's width in design px. An editor design value. */
 const DIALOG_WIDTH = 460;
+const NO_SEATS: ReadonlySet<Seat> = new Set();
 
 /** Objects a question asks about: whatever else they hold, the units by id. */
 interface HoldsUnits {
@@ -33,6 +34,9 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   readonly action: 'remove' | 'move';
   /** Whether they go all or none, as what a placement replaces: no choice of those outside the groups. */
   readonly whole?: boolean;
+  /** The seats whose start a placement replaces in the same step with a headquarters of their own: they
+   *  lose no start, only the goods of the store that goes. */
+  readonly keeps?: ReadonlySet<Seat>;
   /** Whether a building of `house` at `level` is a headquarters, a seat's start. */
   readonly isHeadquarters: HeadquartersTest;
   /** The interface scale of the editor's plane. */
@@ -65,8 +69,12 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
       sum + (group.kind === 'buildings' && traded.has(group.id) ? (group.trades?.length ?? 0) : 0),
     0,
   );
-  const starts = removing ? startsLost(scope.script, objects.units, deps.isHeadquarters) : [];
-  const others = groups.size > 0 || links > 0 || offers > 0;
+  const ended = removing ? startsLost(scope.script, objects.units, deps.isHeadquarters) : [];
+  const keeps = deps.keeps ?? NO_SEATS;
+  const starts = ended.filter(({ seat }) => !keeps.has(seat));
+  const stores = ended.filter(({ seat, goods }) => keeps.has(seat) && goods > 0);
+  const linked = groups.size > 0 || links > 0 || offers > 0;
+  const others = linked || stores.length > 0;
   if (!others && starts.length === 0) {
     deps.confirmed(objects, deps.count);
     deps.closed();
@@ -111,6 +119,12 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
   };
   lost(links, words.links);
   lost(offers, words.offers);
+  for (const { seat, goods } of stores) {
+    const line = element('li', '');
+    const player = seatText(deps.words.shell, seat, seatNaming(scope, seat));
+    write(line, formatMessage(pluralForm(goods, words.storeGoes, tag), { player, count: goods }));
+    lines.append(line);
+  }
   for (const { seat, goods } of starts) {
     const told = formatMessage(words.startLost, {
       player: seatText(deps.words.shell, seat, seatNaming(scope, seat)),
@@ -125,7 +139,10 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
     lines.append(line);
   }
   const note = element('p', 'editor-note');
-  write(note, !removing ? words.moveNote : others ? words.note : words.startNote);
+  write(
+    note,
+    !removing ? words.moveNote : linked ? words.note : starts.length > 0 ? words.startNote : words.storeNote,
+  );
   const startTitle = pluralForm(starts.length, words.startTitle, tag);
   const grouped = new Set(
     scope.script.units.flatMap((unit) =>
@@ -143,9 +160,11 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
         ? others
           ? words.mixedTitle
           : startTitle
-        : groups.size === 0
-          ? words.linksTitle
-          : words.title,
+        : groups.size > 0
+          ? words.title
+          : links > 0 || offers > 0
+            ? words.linksTitle
+            : words.storeTitle,
     ...(named ? { subtitle: words.subtitle } : {}),
     width: DIALOG_WIDTH,
     closeLabel: messages().hud.shell.close,

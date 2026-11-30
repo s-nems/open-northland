@@ -223,6 +223,7 @@ async function openedStage(
       chestReward: () => null,
       graphicLabel: () => null,
       graphicName: () => null,
+      graphicCells: () => [],
       landscapeReach: 1,
       speciesLabel: (species) => species,
       animalPicture: () => false,
@@ -1541,7 +1542,7 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  it('asks before a tree placed over the last headquarters takes it, then places and takes it off as one step', async () => {
+  it('asks before a tree placed over the last headquarters takes it, cancels to nothing, then places and takes it off as one step', async () => {
     dialogProto.showModal = function (this: HTMLDialogElement) {
       this.open = true;
     };
@@ -1576,20 +1577,45 @@ describe('placing singly and brushing with „Postaw”', () => {
     expect(buttons).not.toContain('Tylko te spoza grup');
     const node = OPEN_MEADOW.row * MEADOW_SIZE * 2 + OPEN_MEADOW.col;
     expect([model.main.script.units, model.main.terrain.lanes.objectType[node]]).toEqual([units, NO_OBJECT]);
-    [...(dialog?.querySelectorAll('button') ?? [])]
-      .find((button) => button.textContent === 'Usuń wszystkie')
-      ?.click();
+    const answer = (label: string) =>
+      [...(document.querySelectorAll('dialog[open] button') ?? [])]
+        .find((button): button is HTMLButtonElement => button.textContent === label)
+        ?.click();
+    answer('Anuluj');
+    expect([model.main.script.units, model.main.terrain.lanes.objectType[node], history.nextUndo]).toEqual([
+      units,
+      NO_OBJECT,
+      null,
+    ]);
+    seen.pick?.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
+    answer('Usuń wszystkie');
     const { names, lanes } = model.main.terrain;
-    expect([
+    const replaced = () => [
       names.objects[lanes.objectType[node] ?? NO_OBJECT],
       model.main.script.units.includes(headquarters),
-    ]).toEqual(['beech 01', false]);
+    ];
+    expect(replaced()).toEqual(['beech 01', false]);
     history.undo();
     expect([model.main.script.units, lanes.objectType[node], history.nextUndo]).toEqual([
       units,
       NO_OBJECT,
       null,
     ]);
+    history.redo();
+    expect(replaced()).toEqual(['beech 01', false]);
+    stage.dispose();
+  });
+
+  it('places an animal singly on the sub-map the view shows, the main map left alone', async () => {
+    const model = openMapModel(openedFixture().map);
+    const { stage, seen } = await openedStage(model, undefined, undefined, SUB_MAP);
+    chooseChip(stage.element, 'Zwierzęta');
+    chooseTile(stage.element, 'Jeleń');
+    key('p');
+    const animals = (subMap: typeof SUB_MAP | null) =>
+      scopeOf(model, subMap).script.units.filter((unit) => unit.kind === 'animal').length;
+    seen.pick?.picked(FREE_NODE, 0, { alt: false, clientX: FREE_NODE.col, clientY: FREE_NODE.row });
+    expect([animals(SUB_MAP), animals(null)]).toEqual([1, 0]);
     stage.dispose();
   });
 

@@ -1,4 +1,10 @@
-import type { ContentSet } from '@open-northland/data';
+import {
+  type ContentSet,
+  type FootprintCell,
+  footprintCellMaxAbsDx,
+  type LandscapeBlockArea,
+  levelBlockAreaCells,
+} from '@open-northland/data';
 import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../../content/gui/gfx.js';
@@ -87,7 +93,8 @@ export function objectsContent(
     },
     graphicLabel: (index) => labels.get(names.get(index) ?? '') ?? null,
     graphicName: (index) => names.get(index) ?? null,
-    landscapeReach: landscapeReach(ir),
+    graphicCells: graphicCells(content),
+    landscapeReach: landscapeReach(content),
     speciesLabel(species) {
       const tribe = content.tribes.find((row) => row.id === species);
       return tribe === undefined ? species : creatureName(content, tribe.typeId);
@@ -153,13 +160,41 @@ export function objectsContent(
   };
 }
 
-/** How far, in nodes, the walk or build cells of any landscape graphic of `ir` reach from its own node:
- *  a row's far end, and one more for the half-node shift of an odd row. */
-function landscapeReach(ir: ContentIr): number {
+/** The walk and build cells of a landscape graphic's rows up to `level`, as the world stamps a placement
+ *  of it. */
+const cellsUpTo = (
+  graphic: {
+    readonly walkBlockAreas: readonly LandscapeBlockArea[];
+    readonly buildBlockAreas: readonly LandscapeBlockArea[];
+  },
+  level: number,
+): FootprintCell[] => [
+  ...levelBlockAreaCells(graphic.walkBlockAreas, level),
+  ...levelBlockAreaCells(graphic.buildBlockAreas, level),
+];
+
+/** The cells a placement of the landscape graphic of content index `index` at `level` blocks or keeps
+ *  clear, each graphic and level read once. */
+function graphicCells(content: ContentSet): ObjectsContent['graphicCells'] {
+  const graphics = new Map(content.landscapeGfx.map((graphic) => [graphic.index, graphic]));
+  const read = new Map<string, readonly FootprintCell[]>();
+  return (index, level) => {
+    const key = `${index}:${level}`;
+    const held = read.get(key);
+    if (held !== undefined) return held;
+    const graphic = graphics.get(index);
+    const cells = graphic === undefined ? [] : cellsUpTo(graphic, level);
+    read.set(key, cells);
+    return cells;
+  };
+}
+
+/** How far, in nodes, the walk or build cells of any landscape graphic of `content` reach from its own
+ *  node at any level, on either parity of its row. */
+function landscapeReach(content: ContentSet): number {
   let reach = 0;
-  for (const graphic of ir.landscapeGfx ?? []) {
-    for (const [, x, y, run] of [...(graphic.walkBlockAreas ?? []), ...(graphic.buildBlockAreas ?? [])])
-      reach = Math.max(reach, Math.abs(x), Math.abs(x + run - 1), Math.abs(y));
-  }
-  return reach + 1;
+  for (const graphic of content.landscapeGfx)
+    for (const cell of cellsUpTo(graphic, Number.POSITIVE_INFINITY))
+      reach = Math.max(reach, footprintCellMaxAbsDx(cell), Math.abs(cell.dy));
+  return reach;
 }

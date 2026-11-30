@@ -59,6 +59,7 @@ import type { PersonKit } from './owned/placing-kit.js';
 import { squadPlanner } from './owned/squad.js';
 import {
   groundWalks,
+  NO_UNITS,
   NOTHING_CLEARED,
   type Replaced,
   replacedOf,
@@ -137,14 +138,9 @@ export interface PlaceToolDeps {
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** A unit by the game's name for what it is. */
   readonly unitLabel: (unit: Unit) => string;
-  /** Run `place` and take `cleared` off as one undo step named `step`, asking first where a unit goes as
-   *  „Gumka” asks; then `placed`, where it placed. */
-  readonly replace: (
-    cleared: ErasedObjects,
-    step: CatalogueText,
-    place: () => boolean,
-    placed: () => void,
-  ) => void;
+  /** Run `replacement`'s placement and take off what it clears as one undo step, asking first where a
+   *  unit goes as „Gumka” asks. */
+  readonly replace: (replacement: Replacement) => void;
   /** The keys of what the author chose besides the tool's own, as the variants'. */
   readonly keys: () => readonly ToolHint[];
   /** Alt + click took the object standing on a node. */
@@ -204,6 +200,18 @@ interface Trial {
   readonly cover: GroundCover;
   readonly cleared: ErasedObjects;
   readonly replaced: { readonly text: string; readonly warns: boolean } | null;
+}
+
+/** A click of „Postaw” with „Zastępuj”: what it takes off in the same step, named `step`; the unit of a
+ *  seat it stands, null for another kind; the placement, whether it placed; and what follows it, the
+ *  words of why it placed nothing where it did not. */
+export interface Replacement {
+  readonly cleared: ErasedObjects;
+  readonly step: CatalogueText;
+  readonly unit: NewOwnedUnit | null;
+  readonly place: () => boolean;
+  readonly placed: () => void;
+  readonly failed: () => void;
 }
 
 /** „Postaw” on the map: armed, it follows the pointer with the ghost and places on a click. */
@@ -303,12 +311,15 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const tag = bcp47Tag();
   /** The words of what a placement stands in place of: what `cleared` takes off, and `over`, what it
    *  takes off its own node. */
-  const replacedText = (cleared: ErasedObjects, over: Partial<Replaced> = {}): Trial['replaced'] =>
-    replacedWords(words, tag, replacedOf(scope, cleared, over), {
+  const replacedText = (cleared: ErasedObjects, over: Partial<Replaced> = {}): Trial['replaced'] => {
+    const none = cleared === NOTHING_CLEARED && over.objects === undefined && over.shoals === undefined;
+    if (none) return null;
+    return replacedWords(words, tag, replacedOf(scope, cleared, over), {
       kinds: deps.kinds,
       object: deps.labelOf,
       unit: deps.unitLabel,
     });
+  };
   /** A trial that places, or refuses with `refusal`, over nothing. */
   const plainTrial = (refusal: string | null, cover: GroundCover = NO_COVER): Trial => ({
     refusal,
@@ -327,6 +338,14 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** The nodes a herd of `count` placed at `at` takes. */
   const herdAt = (at: Tile, count: number): LatticeNode[] =>
     herdNodes(terrain, takenByUnits(), { hx: at.col, hy: at.row }, count, map.walkable);
+  /** The nodes a click of a herd of `count` on `at` puts its animals on as `trial` found it: over what
+   *  „Zastępuj” takes off, the first on that very node and the rest round it. */
+  const herdPlan = (at: Tile, count: number, trial: Trial): LatticeNode[] => {
+    if (trial.cleared === NOTHING_CLEARED) return herdAt(at, count);
+    const node = { hx: at.col, hy: at.row };
+    const taken = new Set([...takenByUnits(), at.row * nodeWidth + at.col]);
+    return [node, ...herdNodes(terrain, taken, node, count - 1, map.walkable)];
+  };
   /** Why a herd or a shoal is not placed, in words. */
   const unitRefusal = (refusal: HerdRefusal | ShoalRefusal): string => {
     const { refusals } = words;
@@ -442,7 +461,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (refusal !== null || !replace) return plainTrial(landscapeText(at, refusal), cover);
     const node = at.row * nodeWidth + at.col;
     if (terrain.lanes.roads[node] === IN_SET) return plainTrial(words.refusals.roadHere);
-    const standing = unitsOnNode(scope, at.col, at.row);
+    const standing = takenByUnits().has(node) ? unitsOnNode(scope, at.col, at.row) : NO_UNITS;
     if (standing.hidden) return plainTrial(words.refusals.unitHere);
     let cleared = NOTHING_CLEARED;
     for (const id of standing.shown) cleared = withThing(cleared, { kind: 'unit', id });
@@ -528,7 +547,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const shown = entry.thing === 'owned' && !offMap ? ownedTrial(at, entry, placing).shown : null;
     map.units.hover(shown?.kind === 'building' ? [shown] : null, reason !== null);
     // A herd shows each node an animal takes, and how many of the herd fit where fewer do.
-    const herd = entry.thing === 'herd' && reason === null ? herdAt(at, placing.level) : [];
+    const herd = entry.thing === 'herd' && reason === null ? herdPlan(at, placing.level, trial) : [];
     map.ghost({
       sprite: sprite?.key === key ? sprite.sprite : null,
       hx: at.col,
@@ -781,14 +800,16 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     run = null;
     map.marks.sowing(null);
   };
-  /** Place what `placing` names at `at` as `trial` found it; whether it placed anything. */
-  const placeAt = (at: Tile, placing: Placing, found: Trial): boolean => {
+  /** Place what `placing` names at `at` as `found` found it; why it placed nothing in words, null where it
+   *  placed. */
+  const placeAt = (at: Tile, placing: Placing, found: Trial): string | null => {
     const { entry, level } = placing;
     const node = { hx: at.col, hy: at.row };
     if (entry.thing === 'owned') {
       const { unit } = ownedTrial(at, entry, placing);
       const trial = unit === null ? null : deps.owned.place(unit, node, found.cleared);
-      if (trial === null || 'refusal' in trial) return false;
+      if (trial === null) return words.refusals.taken;
+      if ('refusal' in trial) return trial.refusal;
       commitDocumentEdit(model, deps.history, {
         stage: 'objects',
         subMap: scope.subMap,
@@ -804,68 +825,61 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         ],
       });
       map.units.hold(trial.placed);
-      return true;
+      return null;
     }
     if (entry.thing === 'shoal') {
       const name = { key: 'objects.steps.shoal', params: { count: level } };
       const step = { name, stage: 'objects' } as const;
       const shoal = { ...node, count: level };
-      return (
-        placeShoal(model, deps.history, scope.subMap, deps.grounds, shoal, step, deps.replaces()) === null
+      const refusal = placeShoal(
+        model,
+        deps.history,
+        scope.subMap,
+        deps.grounds,
+        shoal,
+        step,
+        deps.replaces(),
       );
+      return refusal === null ? null : unitRefusal(refusal);
     }
     if (entry.thing === 'herd') {
-      // A herd over what „Zastępuj” takes off stands its first animal on that node, the rest round it.
-      const over = found.cleared !== NOTHING_CLEARED;
-      const nodes = over
-        ? [
-            node,
-            ...herdNodes(
-              terrain,
-              new Set([...takenByUnits(), at.row * nodeWidth + at.col]),
-              node,
-              level - 1,
-              map.walkable,
-            ),
-          ]
-        : herdAt(at, level);
+      const nodes = herdPlan(at, level, found);
       // One animal is a placing like any other kind's.
       const name =
         nodes.length === 1
           ? { key: 'objects.steps.place', params: { kind: entry.label } }
           : { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
       const before = scope.script.units.length;
-      const placed =
-        placeAnimals(
-          model,
-          deps.history,
-          scope.subMap,
-          nodes.map((node) => ({ ...node, species: entry.species, seat: placing.owner ?? undefined })),
-          { name, stage: 'objects' },
-        ) === null;
+      const refusal = placeAnimals(
+        model,
+        deps.history,
+        scope.subMap,
+        nodes.map((node) => ({ ...node, species: entry.species, seat: placing.owner ?? undefined })),
+        { name, stage: 'objects' },
+      );
+      if (refusal !== null) return unitRefusal(refusal);
       // A species the world shown has no animal of shows as marks until the world built next has it.
-      if (placed) map.units.hold(scope.script.units.slice(before));
-      if (placed && nodes.length < level)
+      map.units.hold(scope.script.units.slice(before));
+      if (nodes.length < level)
         deps.toast(formatMessage(words.herdPartial, { placed: nodes.length, asked: level }));
-      return placed;
+      return null;
     }
     const step = {
       name: { key: 'objects.steps.place', params: { kind: entry.label } },
       stage: 'objects',
     } as const;
     const place = { ...node, level, owner: placing.owner };
-    return (
-      placeLandscapeObject(
-        model,
-        deps.history,
-        scope.subMap,
-        deps.grounds,
-        entry.kind,
-        place,
-        step,
-        found.cover,
-      ) === null
+    const refusal = placeLandscapeObject(
+      model,
+      deps.history,
+      scope.subMap,
+      deps.grounds,
+      entry.kind,
+      place,
+      step,
+      found.cover,
     );
+    return refusal === null ? null : landscapeText(at, refusal);
   };
   const place = (at: Tile): void => {
     const placing = deps.placing(at);
@@ -874,10 +888,13 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       refused(trial.refusal);
       return;
     }
+    /** Why the placement placed nothing, once it ran. */
+    let missed: string | null = null;
     const run = (): boolean => {
       ownEdit = true;
       try {
-        return placeAt(at, placing, trial);
+        missed = placeAt(at, placing, trial);
+        return missed === null;
       } finally {
         ownEdit = false;
       }
@@ -886,13 +903,17 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       placedAt = at;
       draw();
     };
-    const { replaced } = trial;
+    const failed = (): void => refused(missed ?? words.refusals.taken);
+    const { replaced, cleared } = trial;
     if (replaced === null) {
       if (run()) placed();
+      else failed();
       return;
     }
-    const step = { key: 'objects.steps.replace', params: { kind: placing.entry.label, old: replaced.text } };
-    deps.replace(trial.cleared, step, run, placed);
+    const { entry } = placing;
+    const unit = entry.thing === 'owned' ? ownedTrial(at, entry, placing).unit : null;
+    const step = { key: 'objects.steps.replace', params: { kind: entry.label, old: replaced.text } };
+    deps.replace({ cleared, step, unit, place: run, placed, failed });
   };
   /** A click that placed nothing says why, as the ghost said before it. */
   const refused = (reason: string): void => deps.toast(formatMessage(words.scatter.nothing, { reason }));

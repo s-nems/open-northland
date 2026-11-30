@@ -300,13 +300,13 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       );
     },
     clearing(unit, at) {
-      const shown = shownUnits(deps.scope.script);
-      const units = new Map(deps.scope.script.units.map((each) => [each.id, each]));
+      const { script } = deps.scope;
+      const shown = shownUnits(script);
       let cleared = NOTHING_CLEARED;
       /** `cleared` with `thing`, where it is one the view shows; whether it took it. */
       const take = (thing: MapThing | null): boolean => {
         if (thing === null || clears(cleared, thing)) return false;
-        const held = thing.kind === 'unit' ? units.get(thing.id) : undefined;
+        const held = thing.kind === 'unit' ? script.units.find((each) => each.id === thing.id) : undefined;
         if (thing.kind === 'unit' && (held === undefined || !shown(held))) return false;
         cleared = withThing(cleared, thing);
         return true;

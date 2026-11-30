@@ -262,12 +262,14 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       reasons: reasons.join(deps.words.shell.listJoiner),
     });
   };
-  const write = (sowing: Sowing, sown: readonly Sown[], count: number): void => {
+  /** Write what a stroke sowed; whether it wrote, else it says why not. */
+  const write = (sowing: Sowing, sown: readonly Sown[], count: number): boolean => {
     const { source } = sowing;
     const name = { key: 'objects.steps.scatter', params: { preset: source.label, count } };
     const refused = writeScatter(model, deps.history, scope.subMap, sown, { name, stage: 'objects' });
     if (refused !== null)
       deps.toast(formatMessage(scatter.nothing, { reason: scatterRefusalText(words, source, refused) }));
+    return refused === null;
   };
   const input = createBrushInput({
     canvas: map.canvas,
@@ -308,7 +310,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
                 );
               return;
             }
-            write(sowing, sown, count);
+            if (!write(sowing, sown, count)) return;
             const replaced =
               open.replaced === 0
                 ? null
