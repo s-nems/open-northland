@@ -12,7 +12,6 @@ export const addons = {
   dropsState: '已开启 · 玩家：{count}',
   modeState: '已开启 · “{map}”的模式',
   ownRulesState: '已开启 · 这张地图自己的规则',
-  oreNote: '地图默认的“矿藏”请在“玩家”阶段的“房间设置”中调整。',
   kinds: {
     siege: {
       name: '围城',

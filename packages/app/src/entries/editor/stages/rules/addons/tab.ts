@@ -63,9 +63,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   write(intro, words.intro);
   const rows = element('ul', 'editor-addons__list');
   rows.setAttribute('aria-label', words.listLabel);
-  const ore = element('p', 'editor-note');
-  write(ore, words.oreNote);
-  list.append(heading, intro, rows, ore, deps.subMaps);
+  list.append(heading, intro, rows, deps.subMaps);
 
   // The mode is the map's in the menu, which the main map holds, as it holds how the match ends.
   const listed: readonly Addon[] =

@@ -13,7 +13,6 @@ export const addons = {
   dropsState: 'on · players: {count}',
   modeState: 'on · a mode of "{map}"',
   ownRulesState: "on · this map's own rules",
-  oreNote: 'The map\'s default "Ore deposits" are set in the Players stage, under "Room settings".',
   kinds: {
     siege: {
       name: 'Siege',

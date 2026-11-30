@@ -13,8 +13,6 @@ export const addons = {
   dropsState: 'an · Spieler: {count}',
   modeState: 'an · Modus von „{map}“',
   ownRulesState: 'an · eigene Regeln dieser Karte',
-  oreNote:
-    'Die „Erzvorkommen“ der Karte stellst du im Arbeitsschritt Spieler ein, unter „Raumeinstellungen“.',
   kinds: {
     siege: {
       name: 'Belagerung',

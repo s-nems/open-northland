@@ -12,7 +12,6 @@ export const addons = {
   dropsState: '已開啟 · 玩家：{count}',
   modeState: '已開啟 · 「{map}」的模式',
   ownRulesState: '已開啟 · 這張地圖自己的規則',
-  oreNote: '地圖預設的「礦藏」請在「玩家」階段的「房間設定」中調整。',
   kinds: {
     siege: {
       name: '圍城',

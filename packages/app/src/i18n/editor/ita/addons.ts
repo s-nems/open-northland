@@ -12,7 +12,6 @@ export const addons = {
   dropsState: 'attiva · giocatori: {count}',
   modeState: 'attiva · modalità di «{map}»',
   ownRulesState: 'attiva · regole proprie di questa mappa',
-  oreNote: 'I «Giacimenti» della mappa si impostano nella fase Giocatori, in «Impostazioni della stanza».',
   kinds: {
     siege: {
       name: 'Assedio',

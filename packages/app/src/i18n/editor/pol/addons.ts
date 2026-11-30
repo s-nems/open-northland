@@ -12,7 +12,6 @@ export const addons = {
   dropsState: 'włączone · gracze: {count}',
   modeState: 'włączone · tryb mapy „{map}”',
   ownRulesState: 'włączone · własne zasady tej mapy',
-  oreNote: 'Domyślne „Złoża” mapy ustawiasz w etapie Gracze, w części „Ustawienia pokoju”.',
   kinds: {
     siege: {
       name: 'Oblężenie',
