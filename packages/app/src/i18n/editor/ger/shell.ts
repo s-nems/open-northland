@@ -184,6 +184,10 @@ export const shell = {
       tip: 'Felder, die mit einer Farbe aus der Farbtabelle des Spiels getönt sind. Die Zeichen sind ab Zoom {zoom} zu sehen',
       later: 'Die Zeichen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
+    chests: {
+      name: 'Chests',
+      tip: 'Every chest of the map, marked on the minimap with a gold box',
+    },
   },
   legendTitle: 'Legende',
   legendShow: 'Legende zeigen',
@@ -212,6 +216,7 @@ export const shell = {
     ghostRing: 'gestrichelte Linie um den Start, der gesetzt wird: Gelände, das seine Ausstattung belegt',
     gapRing:
       'dünne rote Linie: {gap} Hexfelder vom Start eines anderen Spielers, näher kann kein Start stehen',
+    chests: 'gold box on the minimap: a chest',
   },
   hexStates: {
     build: 'Gehen und Bauen',

@@ -182,6 +182,10 @@ export const shell = {
       tip: 'Клетки, окрашенные цветом из таблицы оттенков игры. Значки видны с масштаба {zoom}',
       later: 'Значки появятся с масштаба {zoom} (сейчас {now}).',
     },
+    chests: {
+      name: 'Chests',
+      tip: 'Every chest of the map, marked on the minimap with a gold box',
+    },
   },
   legendTitle: 'Легенда',
   legendShow: 'Показать легенду',
@@ -208,6 +212,7 @@ export const shell = {
     startRing: 'золотой пунктир: земля выбранного старта, которая должна остаться свободной для застройки',
     ghostRing: 'пунктир вокруг старта, который вы ставите: земля, которую займёт его набор',
     gapRing: 'тонкая красная линия: {gap} гексов от старта другого игрока, ближе старт не встанет',
+    chests: 'gold box on the minimap: a chest',
   },
   hexStates: {
     build: 'проход и застройка',

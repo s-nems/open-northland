@@ -8,6 +8,7 @@ import {
   type Viewport,
   type WorldBounds,
 } from '@open-northland/render';
+import type { WorldSnapshot } from '@open-northland/sim';
 import { diag } from '../../../diag/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
@@ -20,6 +21,12 @@ import {
   pictureBands,
   RGBA,
 } from '../../../hud/minimap/bake.js';
+import { MinimapDotPlot } from '../../../hud/minimap/dots.js';
+import {
+  DEFAULT_MINIMAP_FILTERS,
+  type MinimapFilters,
+  withAllMinimapLayers,
+} from '../../../hud/minimap/filters.js';
 import {
   type MinimapLayout,
   minimapToWorld,
@@ -27,6 +34,7 @@ import {
   viewportRectOnMinimap,
   worldToMinimap,
 } from '../../../hud/minimap/model.js';
+import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '../../../hud/minimap/stamps.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
@@ -53,6 +61,40 @@ const START_NUMBER_PX = 9;
 const START_NUMBER_FAMILY = '"Alegreya Sans", sans-serif';
 /** The large minimap's starts carry their numbers. */
 const NUMBERED_SIDE_PX = 300;
+/** The game minimap's chest layer alone, at the game's default marker size. */
+const CHESTS_ONLY: MinimapFilters = (() => {
+  const none = withAllMinimapLayers(DEFAULT_MINIMAP_FILTERS, false);
+  return { ...none, layers: { ...none.layers, chests: true } };
+})();
+const NO_JOB_ROLE = (): boolean => false;
+
+/**
+ * Stamp every chest of `snapshot` into `raster` through the game minimap's plot, as a game without fog
+ * marks them: the editor shows the whole map, so every chest the map places is one still to open.
+ * `scale` is raster px per projected world px, `pxPerMinimapPx` raster px per design px.
+ */
+function stampChests(
+  snapshot: WorldSnapshot,
+  raster: DotRaster,
+  bounds: WorldBounds,
+  scale: number,
+  pxPerMinimapPx: number,
+): void {
+  const plot = new MinimapDotPlot();
+  plot.start({
+    fog: null,
+    bounds,
+    scale,
+    filters: CHESTS_ONLY,
+    isFighterJob: NO_JOB_ROLE,
+    isHeroJob: NO_JOB_ROLE,
+    viewer: null,
+    stanceToward: () => 'neutral',
+  });
+  plot.step(snapshot, (x, y, mark, colour, part) =>
+    stampMark(raster, x, y, mark, colour, pxPerMinimapPx, MARKER_SIZE_SCALES[CHESTS_ONLY.markerSize], part),
+  );
+}
 
 /** The map cell of cell `cell` of `box`, row-major over the box. */
 function cellOfBox(terrain: SceneTerrain, box: CellBox, cell: number): number {
@@ -101,6 +143,8 @@ export interface EditorMinimap {
   showView(view: Viewport): void;
   /** The players' starts, each a disc in its colour. */
   showStarts(starts: readonly MinimapStart[]): void;
+  /** The chests of `snapshot`, marked as the game's minimap marks them; null marks none. */
+  showChests(snapshot: WorldSnapshot | null): void;
   /** The ground or its colours changed in `box`: bake the picture again from the terrain as it stands. */
   redraw(box: CellBox): void;
   /** The terrain as the game's lists show a map without a picture of its own, as it stands; null
@@ -140,7 +184,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   // The view's rectangle on a canvas of its own over the map's, so a camera move redraws only it.
   const viewCanvas = element('canvas', 'editor-minimap__view');
   viewCanvas.setAttribute('aria-hidden', 'true');
-  root.append(canvas, viewCanvas);
+  // The chests between them, stamped only when the world or the size changes.
+  const marksCanvas = element('canvas', 'editor-minimap__marks');
+  marksCanvas.setAttribute('aria-hidden', 'true');
+  root.append(canvas, marksCanvas, viewCanvas);
   const sizeButton = button('on-button editor-minimap__size');
   const shownButton = button('on-button editor-minimap__shown', GLYPH.map);
   shownButton.setAttribute('aria-label', hud.label);
@@ -148,6 +195,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
 
   const context = canvas.getContext('2d');
   const viewContext = viewCanvas.getContext('2d');
+  const marksContext = marksCanvas.getContext('2d');
   const colourOfCell = cellColourResolver(deps.cellColours, flatTileColour);
   let baker: MinimapPatchBaker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
   const previewBake = createPreviewBake(terrain.width, terrain.height, () =>
@@ -209,6 +257,19 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
   };
 
+  /** The world whose chests the map marks, null while they are not marked. */
+  let chests: WorldSnapshot | null = null;
+  const drawChests = (): void => {
+    if (marksContext === null) return;
+    const { width, height } = marksCanvas;
+    marksContext.clearRect(0, 0, width, height);
+    if (chests === null || layout === null) return;
+    const marks = marksContext.createImageData(width, height);
+    const raster = { rgba: new Uint8Array(marks.data.buffer), width, height };
+    stampChests(chests, raster, bounds, width / bounds.width, width / layout.map.w);
+    marksContext.putImageData(marks, 0, 0);
+  };
+
   /** The size button's picture of the size, and its name with the next size. */
   const showSize = (): void => {
     const { tip, sizes } = words.minimapSize;
@@ -248,9 +309,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       drawView();
       return;
     }
-    canvas.width = viewCanvas.width = pxW;
-    canvas.height = viewCanvas.height = pxH;
+    canvas.width = viewCanvas.width = marksCanvas.width = pxW;
+    canvas.height = viewCanvas.height = marksCanvas.height = pxH;
     drawView();
+    drawChests();
     bake();
   };
   /** A whole picture in place of the ground, or the rows of one over it. */
@@ -347,6 +409,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     showStarts(next) {
       starts = next;
       drawView();
+    },
+    showChests(next) {
+      chests = next;
+      drawChests();
     },
     redraw(box) {
       if (disposed) return;

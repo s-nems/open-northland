@@ -775,6 +775,13 @@
   border: 2px solid #ff8f7a;
   border-radius: 50%;
 }
+/* „Skrzynie”: the minimap's chest, a gold box wider than tall, its seam and rim dark. */
+.on-hud .editor-legend__row[data-sign="chests"] .editor-legend__sign {
+  height: 10px;
+  margin-top: 4px;
+  border: 2px solid #14110c;
+  background: linear-gradient(var(--editor-chest) 40%, #14110c 40% 60%, var(--editor-chest) 60%);
+}
 
 /* The minimap flush in the bottom right corner of the view, on the status bar and the window's edge,
    with a hairline on its two open sides; a map of another shape than the panel sits on dark ground. */
@@ -790,6 +797,7 @@
   background: var(--deep);
 }
 .on-hud .editor-minimap__map,
+.on-hud .editor-minimap__marks,
 .on-hud .editor-minimap__view {
   position: absolute;
   top: var(--map-y);
@@ -800,7 +808,7 @@
 .on-hud .editor-minimap__map {
   cursor: pointer;
 }
-.on-hud .editor-minimap__view {
+.on-hud :is(.editor-minimap__marks, .editor-minimap__view) {
   pointer-events: none;
 }
 

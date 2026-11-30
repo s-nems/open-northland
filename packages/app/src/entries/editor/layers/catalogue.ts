@@ -13,6 +13,7 @@ export const VIEW_LAYERS = [
   'owners',
   'amounts',
   'tints',
+  'chests',
 ] as const;
 export type ViewLayerId = (typeof VIEW_LAYERS)[number];
 
@@ -69,6 +70,7 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   starts: ['ring'],
   flat: ['flat'],
   seeThrough: ['seeThrough'],
+  chests: ['chests'],
 };
 
 /** „Rodzaje podłoża”'s rows once a cell of the map was fixed by hand, in place of its own. */

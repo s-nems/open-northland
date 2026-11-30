@@ -178,6 +178,10 @@ export const shell = {
       tip: '用游戏色调表中的颜色着色的地块。缩放达到 {zoom} 时显示标记',
       later: '缩放达到 {zoom} 时显示标记（当前 {now}）。',
     },
+    chests: {
+      name: 'Chests',
+      tip: 'Every chest of the map, marked on the minimap with a gold box',
+    },
   },
   legendTitle: '图例',
   legendShow: '显示图例',
@@ -204,6 +208,7 @@ export const shell = {
     startRing: '金色虚线：所选起点的地面，应留作建造用地',
     ghostRing: '正在放置的起点周围的虚线：它的配置占用的地面',
     gapRing: '红色细线：距其他玩家起点 {gap} 格，起点不能离得更近',
+    chests: 'gold box on the minimap: a chest',
   },
   hexStates: {
     build: '可通行可建造',

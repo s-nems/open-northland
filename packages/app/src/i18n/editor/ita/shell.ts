@@ -183,6 +183,10 @@ export const shell = {
       tip: 'Le caselle tinte con un colore della tabella del gioco. I segni si vedono con un ingrandimento di almeno {zoom}',
       later: 'I segni compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
+    chests: {
+      name: 'Chests',
+      tip: 'Every chest of the map, marked on the minimap with a gold box',
+    },
   },
   legendTitle: 'Legenda',
   legendShow: 'Mostra la legenda',
@@ -213,6 +217,7 @@ export const shell = {
       'linea tratteggiata attorno alla partenza che stai posando: il terreno che occuperà la sua dotazione',
     gapRing:
       'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino non può stare nessuna partenza',
+    chests: 'gold box on the minimap: a chest',
   },
   hexStates: {
     build: 'passaggio e costruzione',

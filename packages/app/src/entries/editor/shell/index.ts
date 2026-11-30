@@ -178,6 +178,8 @@ const LEFT_TO_ITS_DIALOG = { close: () => undefined };
 const STARTS_LAYER: ViewLayerId = 'starts';
 /** The layer of the game's see-through view, which its key switches. */
 const SEE_THROUGH_LAYER: ViewLayerId = 'seeThrough';
+/** The layer that marks the map's chests on the minimap, „Skrzynie”. */
+const CHESTS_LAYER: ViewLayerId = 'chests';
 /** The stages without a tool of their own, whose click on an object or a unit opens Obiekty with it. */
 const JUMPING_STAGES: ReadonlySet<StageId> = new Set<StageId>(['players', 'rules', 'texts', 'check']);
 
@@ -811,6 +813,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       })),
     );
   }
+  /** The world's chests on the minimap while „Skrzynie” is on. */
+  function showMinimapChests(): void {
+    minimap.showChests(viewBar.isOn(CHESTS_LAYER) ? deps.world().snapshot : null);
+  }
   /** What reads the world's entities and starts follows the world drawn. */
   function followWorld(): void {
     layers.changed('world');
@@ -1182,7 +1188,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     frame: frame.element,
     view: frame.view,
     heights: () => layers.heights,
-    onLayer: (layer, on) => layers.set(layer, on),
+    onLayer: (layer, on) => {
+      layers.set(layer, on);
+      if (layer === CHESTS_LAYER) showMinimapChests();
+    },
     seeThroughKey,
     wheelSizes: readStoredSettings().editorWheelSizes,
     onWheel: (sizes) => {
@@ -1745,6 +1754,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     worldShown() {
       status.setWorldStale(false);
       followWorld();
+      // A world built anew is where a chest placed or taken away shows; drawn units move none.
+      showMinimapChests();
     },
     unitsShown: followWorld,
     play: () => play.start(),

@@ -35,4 +35,8 @@ export const LAYER_GLYPH: Readonly<Record<ViewLayerId, string>> = {
   tints: glyph(
     '<circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="15" r="5"/>',
   ),
+  /* A chest with a rounded lid and its lock on the seam. */
+  chests: glyph(
+    '<path d="M3 11h18v9H3ZM3 11V8.5A4 4 0 0 1 7 4.5h10a4 4 0 0 1 4 4V11"/><path fill="currentColor" d="M10 9.5h4v4h-4Z"/>',
+  ),
 };
