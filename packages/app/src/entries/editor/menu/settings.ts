@@ -80,8 +80,9 @@ const EDITOR_RESTORES: ReadonlySet<keyof MenuSettings> = new Set<keyof MenuSetti
 
 /**
  * What the game's settings page leaves out in the editor: the sound, which the editor plays outside the
- * game's mixer, the game's keys, and the rows of a match alone: its units' selection and hints, the
- * camera's drag the editor grabs by, its notices and debug tools.
+ * game's mixer, the game's keys, the machine translation of a map's texts, which the editor shows as
+ * the author wrote them, and the rows of a match alone: its units' selection and hints, the camera's
+ * drag the editor grabs by, its notices and debug tools.
  */
 export function editorSettingsSubset(note: () => string): SettingsSubset {
   return {
@@ -103,6 +104,7 @@ export function editorSettingsSubset(note: () => string): SettingsSubset {
       'notice-adult-man',
       'notice-adult-woman',
       'debug-tools',
+      'map-text-translation',
     ]),
     restores: EDITOR_RESTORES,
     note,
