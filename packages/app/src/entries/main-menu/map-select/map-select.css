@@ -516,7 +516,8 @@
 .main-menu__map-translate-list {
   position: fixed;
   inset: auto;
-  margin: 0;
+  /* With the dropdown's own 4px, the list hangs six units under the glyph. */
+  margin: calc(var(--u) * 6 - 4px) 0 0;
   box-sizing: border-box;
   min-width: calc(var(--u) * 230);
   max-height: calc(var(--u) * 430);

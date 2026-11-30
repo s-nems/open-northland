@@ -5714,7 +5714,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-book__translate-list {
   position: fixed;
   inset: auto;
-  margin: 0;
+  /* The list reaches a little past the glyph, toward the book's edge. */
+  margin: 0 0 0 10px;
   box-sizing: border-box;
   min-width: 172px;
   max-height: 320px;
