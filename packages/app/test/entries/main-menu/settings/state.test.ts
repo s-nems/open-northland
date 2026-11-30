@@ -76,6 +76,7 @@ describe('parseStoredSettings', () => {
           roads: true,
           signposts: true,
           selection: false,
+          chests: true,
         },
         scope: 'hostile',
         ground: 'muted',
