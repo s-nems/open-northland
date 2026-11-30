@@ -8,8 +8,8 @@ export const compareWords = {
   title: 'Starts vergleichen',
   subtitle: 'Womit jeder Spieler beginnt und was im Umkreis von {radius} Hexfeldern um seinen Start liegt.',
   back: 'Zurück zur Spielerliste',
-  radius: 'Neighbourhood radius in hexes',
-  rest: 'Seats no person can take',
+  radius: 'Radius der Umgebung in Hexfeldern',
+  rest: 'Plätze, die kein Mensch übernehmen kann',
   empty: 'Es gibt noch keine Spieler zum Vergleichen.',
   player: 'Spieler',
   columns: {
@@ -56,5 +56,5 @@ export const compareWords = {
   pick: 'Diesen Start auf der Karte zeigen',
   position: '{hx}, {hy}',
   unitsPosition: 'Start ohne Hauptquartier, {hx}, {hy}',
-  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). Only the seats a person can take are compared; the rest get figures without signs, and where no person can take any seat, every seat is compared. A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
+  note: 'Das Warnzeichen markiert den niedrigsten Wert einer Spalte nur, wenn er unter {share} des mittleren Werts der Spalte liegt (die Hälfte der Spieler hat mehr, die Hälfte weniger). Verglichen werden nur die Plätze, die ein Mensch übernehmen kann; die übrigen bekommen Zahlen ohne Zeichen, und wo kein Mensch einen Platz übernehmen kann, werden alle Plätze verglichen. Ein Rivale ist ein Feind oder ein neutraler Spieler mit Hauptquartier, auch einer ohne gespeichertes Verhältnis; nie ein Verbündeter. Das ist ein Hinweis, kein Fehler: Eine ungleiche Karte kann gewollt sein.',
 } as const satisfies EditorMessages['players']['compare'];

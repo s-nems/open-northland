@@ -47,9 +47,9 @@ export const ending = {
   soldiers: counted('{count} Soldaten', '{count} Soldaten'),
   fields: {
     amount: 'Wie viele',
-    goods: 'Goods, all of them at once',
-    addGood: 'Add a good…',
-    removeGood: 'Remove {name}',
+    goods: 'Waren, alle zugleich',
+    addGood: 'Ware hinzufügen…',
+    removeGood: 'Entfernen: {name}',
     people: 'Wen',
     inhabitants: 'Einwohner',
     soldiers: 'Soldaten',

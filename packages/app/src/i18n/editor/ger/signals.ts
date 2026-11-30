@@ -10,12 +10,12 @@ export const signals = {
   noSignals: 'Die Karte hat noch keine Signale.',
   addMenu: {
     tribute: {
-      name: 'Tribute',
-      hint: 'A payment in goods a player makes in the diplomacy window.',
+      name: 'Tribut',
+      hint: 'Eine Zahlung in Waren, die ein Spieler im Diplomatiefenster leistet.',
     },
     signal: {
       name: 'Signal',
-      hint: 'A sign to a computer player, which its plan waits for.',
+      hint: 'Ein Zeichen an einen Computerspieler, auf das sein Plan wartet.',
     },
   },
   asks: '{amount} × {good}',

@@ -21,16 +21,16 @@ export const places = {
   },
   addMenu: {
     point: {
-      name: 'Point',
-      hint: 'One node: a rule places, sends or turns the view there.',
+      name: 'Punkt',
+      hint: 'Ein Hexfeld: Eine Regel setzt dort etwas, schickt Leute dorthin oder bewegt die Ansicht dorthin.',
     },
     area: {
-      name: 'Area',
-      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+      name: 'Gebiet',
+      hint: 'Ein Kreis um einen Mittelpunkt: Eine Regel prüft, wer darin steht, oder deckt ihn auf.',
     },
     square: {
-      name: 'Square',
-      hint: 'A square round a centre: a rule changes the weather in it.',
+      name: 'Quadrat',
+      hint: 'Ein Quadrat um einen Mittelpunkt: Eine Regel ändert darin das Wetter.',
     },
   },
   unnamed: { point: 'Punkt ohne Namen', area: 'Gebiet ohne Namen', square: 'Quadrat ohne Namen' },
@@ -49,13 +49,13 @@ export const places = {
     'Dieser Ort liegt außerhalb der Karte, also finden die Regeln darin nichts. Gib die Position ein oder wähle ihn neu auf der Karte.',
   sizes: { area: 'Reichweite', square: 'Halbe Seite' },
   sizeTip:
-    'From 0. A rule reaches the hexes no farther than the size; a computer plan’s condition and a tint reach a little less.',
-  wholeMap: 'Whole map',
-  wholeMapValue: 'whole map',
+    'Ab 0. Eine Regel erreicht die Hexfelder nicht weiter als die Größe; die Bedingung eines Computerplans und eine Tönung reichen etwas weniger weit.',
+  wholeMap: 'Ganze Karte',
+  wholeMapValue: 'ganze Karte',
   wholeMapTip:
-    'The place reaches every hex of the map wherever its centre lies. Switched off, it gets back the size it had.',
+    'Der Ort erreicht jedes Hexfeld der Karte, wo auch immer sein Mittelpunkt liegt. Ausgeschaltet bekommt er seine frühere Größe zurück.',
   centreOnly:
-    'A range of 0 holds the centre hex alone in a rule, and nothing in a computer plan’s condition. Careful: "reveal area" reveals the whole map for such an area.',
+    'Eine Reichweite von 0 umfasst in einer Regel nur das mittlere Hexfeld und in der Bedingung eines Computerplans nichts. Vorsicht: „decke das Gebiet auf“ deckt bei einem solchen Gebiet die ganze Karte auf.',
   repick: 'Neu auf der Karte wählen',
   repickBanners: {
     point: 'Wähle auf der Karte die neue Stelle des Punkts {name}',

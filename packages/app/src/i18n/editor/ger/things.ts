@@ -5,8 +5,8 @@ export const things = {
   searchLabel: 'In der Liste suchen',
   searchTip:
     'Sucht in den Namen und in dem, was eine Zeile unter dem Namen sagt: wo es liegt, wie viele die Karte hat, seine Nummer.',
-  add: 'Add',
-  addTip: 'Choose what to add',
+  add: 'Hinzufügen',
+  addTip: 'Wählen, was hinzukommt',
   noMatch: 'Nichts passt zur Suche.',
   noRules: 'keine Regeln',
   nameEmpty: 'Der Name darf nicht leer sein.',

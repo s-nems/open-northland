@@ -8,7 +8,7 @@ export const deRefusedMap = {
   openInEditor: 'Im Editor öffnen',
   cannotPlay: 'Das Spiel lädt diese Karte nicht',
   reasons: {
-    assetTooLarge: 'Eines der Bilder oder Tonaufnahmen der Karte ist zu groß.',
+    assetTooLarge: 'Eines der Bilder oder eine der Tonaufnahmen der Karte ist zu groß.',
     tooLarge: 'Die Karte ist zu groß, als dass das Spiel sie laden könnte.',
     missingFiles: 'Ein Teil der Kartendateien fehlt.',
     damaged: 'Die Kartendateien sind beschädigt.',
@@ -62,12 +62,13 @@ export const deRefusedMap = {
     missingHouseLevel:
       'Die Karte verwendet das Gebäude „{name}“ auf Stufe {level}, die diese Spielversion nicht hat.',
     unfitEquipment:
-      'Eine Person mit dem Beruf „{job}“ hat „{good}“, das dieser Beruf an dieser Stelle nicht tragen kann.',
-    unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
+      'Eine Person mit dem Beruf „{job}“ trägt „{good}“, das dieser Beruf an dieser Stelle nicht tragen kann.',
+    unfitBody:
+      'Ein Kind („{job}“) hat eigene Lebenspunkte oder eine eigene Größe, aber ein Kind hat die seines Alters.',
     notEquipment: 'Eine Regel gibt Leuten „{good}“, das in keinen Platz ihrer Ausrüstung passt.',
     offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
-    unlistedModuleSeat: 'Ein Zusatz der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
-    pageTextTooLong: 'Der Text einer Briefing-Seite ist zu lang.',
+    unlistedModuleSeat: 'Eine Spielmechanik der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
+    pageTextTooLong: 'Der Text einer Einleitungsseite ist zu lang.',
     assets: 'Ein Bild oder eine Tonaufnahme der Karte fehlt oder ist beschädigt.',
     noPersonSeat: 'Die Karte hat keinen Spieler, den ein Mensch spielen kann.',
     seatWithoutUnit: 'Spieler {seat} ({name}) hat keine einzige Einheit.',
@@ -75,6 +76,6 @@ export const deRefusedMap = {
     editorSeatWithoutUnit: 'Spieler „{name}“ (im Editor: Spieler {seat}) hat keine einzige Einheit.',
     unnamedEditorSeatWithoutUnit: 'Im Editor hat Spieler {seat} keine einzige Einheit.',
     editorUnlistedModuleSeat:
-      'Ein Zusatz der Karte nennt einen Spieler, den es auf der Karte nicht gibt (im Editor: Spieler {seat}).',
+      'Eine Spielmechanik der Karte nennt einen Spieler, den es auf der Karte nicht gibt (im Editor: Spieler {seat}).',
   },
 } as const;

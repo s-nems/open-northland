@@ -66,7 +66,7 @@ export const rules = {
     areaRange: 'Reichweite des Gebiets',
     squareHalf: 'halbe Seite des Quadrats',
     emptyGroup: 'Gruppe leeren',
-    groupClothing: 'clothing of a group',
+    groupClothing: 'Kleidung einer Gruppe',
     openTribute: 'Eröffnungsregel eines Tributs',
     paidRule: 'Regel, die auf die Zahlung wartet',
     sendingRule: 'Regel, die ein Signal sendet',
@@ -86,7 +86,7 @@ export const rules = {
     shiftTimes: 'Zeiten verschieben ({count})',
     bothWays: 'in beide Richtungen',
     unlock: 'freischalten',
-    equipment: 'equipment',
+    equipment: 'Ausrüstung',
     ending: 'wie das Spiel endet',
     recipe: 'fertige Regeln: {name}',
     addSubMap: 'neue Unterkarte „{title}“',
@@ -149,7 +149,7 @@ export const rules = {
       goal: 'Ziel',
       goalTip: 'Steht in den Missionszielen',
       goalEmptyTip: 'In den Missionszielen ohne Text gezeigt: Der Spieler sieht davon nichts im Missionsbuch',
-      offAtStart: 'off',
+      offAtStart: 'aus',
       offAtStartTip: 'Zu Beginn ausgeschaltet: wartet, bis eine andere Regel sie einschaltet',
       skipped: 'ausgelassen',
       skippedTip: 'Im Spiel ausgelassen: bleibt im Editor, das Spiel hat sie nicht',
@@ -362,41 +362,48 @@ export const rules = {
       unlockGood: 'Hebt das Kartenverbot auf und gibt die Entdeckung: zwei Zeilen des Skripts',
     },
     rawCondition:
-      'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
+      'Das Spiel kennt diese Bedingung nicht und liest sie als eine, die immer erfüllt ist. Die Zeile bleibt unverändert in der Karte, bis du ihren Text änderst.',
     rawAction:
-      'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
-    rawLine: 'script line',
+      'Das Spiel kennt diese Aktion nicht und tut nichts damit. Die Zeile bleibt unverändert in der Karte, bis du ihren Text änderst.',
+    rawLine: 'Skriptzeile',
     rawNote:
-      'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
-    rawTyped: 'The editor now reads this line as a sentence.',
+      'Die Wörter der Skriptzeile der Reihe nach, durch Leerzeichen getrennt; ein Wort mit Leerzeichen kommt in Anführungszeichen. Eine Zeile, die der Editor kennt, wird zu einem gewöhnlichen Satz.',
+    rawTyped: 'Der Editor liest diese Zeile jetzt als Satz.',
     rawRefused: {
-      empty: 'Write at least one word.',
-      openQuote: 'Close every quote.',
-      tooLong: 'A line holds at most {max} words.',
+      empty: 'Schreibe mindestens ein Wort.',
+      openQuote: 'Schließe jedes Anführungszeichen.',
+      tooLong: 'Eine Zeile fasst höchstens {max} Wörter.',
     },
     rawKept: {
-      unknownOpcode: 'The game does not know "{opcode}", so the line stays text.',
-      nameUnresolved: 'A name in the line is not in the game data, so the line stays text.',
-      playerNotASeat: 'A player number in the line is not a seat of the map, so the line stays text.',
-      ruleOutOfScript: 'The line names a rule past the last one, so it stays text.',
-      stanceUnreadable: 'The attitude in the line is not one the game knows, so the line stays text.',
-      valueOutOfRange: 'A number in the line lies outside what its place takes, so the line stays text.',
+      unknownOpcode: 'Das Spiel kennt „{opcode}“ nicht, daher bleibt die Zeile Text.',
+      nameUnresolved: 'Ein Name in der Zeile steht nicht in den Spieldaten, daher bleibt die Zeile Text.',
+      playerNotASeat:
+        'Eine Spielernummer in der Zeile ist kein Spieler dieser Karte, daher bleibt die Zeile Text.',
+      ruleOutOfScript: 'Die Zeile nennt eine Regel hinter der letzten, daher bleibt sie Text.',
+      stanceUnreadable: 'Das Spiel kennt das Verhältnis in der Zeile nicht, daher bleibt die Zeile Text.',
+      valueOutOfRange:
+        'Eine Zahl in der Zeile liegt außerhalb dessen, was ihre Stelle annimmt, daher bleibt die Zeile Text.',
       groupOfOtherKind:
-        'A group number in the line belongs to a group of another kind, so the line stays text.',
-      noText: 'The line names a text the map lacks, so it stays text. Add the text in Texts first.',
-      noPage: 'The line names a briefing page the map lacks, so it stays text.',
-      listFull: 'The map has no room for another place, group, signal or tribute, so the line stays text.',
-      noNames: 'The game data could not be loaded, so the line stays text for now. Try again later.',
+        'Eine Gruppennummer in der Zeile gehört zu einer Gruppe anderer Art, daher bleibt die Zeile Text.',
+      noText:
+        'Die Zeile nennt einen Text, den die Karte nicht hat, daher bleibt sie Text. Füge den Text zuerst im Arbeitsschritt Texte und Dateien hinzu.',
+      noPage: 'Die Zeile nennt eine Einleitungsseite, die die Karte nicht hat, daher bleibt sie Text.',
+      listFull:
+        'Die Karte hat keinen Platz für einen weiteren Ort, eine Gruppe, ein Signal oder einen Tribut, daher bleibt die Zeile Text.',
+      noNames:
+        'Die Spieldaten ließen sich nicht laden, daher bleibt die Zeile vorerst Text. Versuche es später erneut.',
     },
-    rawFilled: 'Values its words read: {expected}, values it holds: {got}. The missing ones count as 0.',
-    rawDropped: 'Values its words read: {expected}, values it holds: {got}. The rest are left out.',
+    rawFilled:
+      'Werte, die ihre Wörter lesen: {expected}, Werte in der Zeile: {got}. Die fehlenden zählen als 0.',
+    rawDropped:
+      'Werte, die ihre Wörter lesen: {expected}, Werte in der Zeile: {got}. Der Rest wird ausgelassen.',
     rawValues:
-      'The editor cannot show this line as a sentence: a value in it does not fit, such as a number out of range, a name the game data lacks or a group of another kind. The game reads it as written.',
-    notRunAction: 'The game does not run this action yet and skips it.',
+      'Der Editor kann diese Zeile nicht als Satz zeigen: Ein Wert darin passt nicht, etwa eine Zahl außerhalb des Bereichs, ein Name, den die Spieldaten nicht kennen, oder eine Gruppe anderer Art. Das Spiel liest sie so, wie sie geschrieben ist.',
+    notRunAction: 'Das Spiel führt diese Aktion noch nicht aus und überspringt sie.',
     notRunBlocks:
-      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+      'Das Spiel kann diese Bedingung noch nicht prüfen, daher löst diese Regel nie aus: Sie braucht jede Bedingung entschieden.',
     notRunUndecided:
-      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
+      'Das Spiel kann diese Bedingung noch nicht prüfen und lässt sie aus: Die Regel löst nur aus, wenn ihre übrigen Bedingungen ohne sie genügen.',
     repeatLine:
       'ActivateMission dieser Regel: Der Editor schreibt diese Zeile ans Ende, damit sich die Regel wiederholt.',
     optionalTip: 'Ein zusätzlicher Teil, der leer bleiben kann. Klicken, um ihn in den Satz aufzunehmen.',
@@ -974,7 +981,7 @@ export const rules = {
       empty: 'Diese Regel bewirkt noch nichts.',
     },
     joiners: { and: ' und ', or: ' oder ', list: '; ', next: '; danach ' },
-    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
+    equipment: { part: '[, Ausrüstung: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Einmal.',
       repeat: 'Wiederholen.',
@@ -999,7 +1006,7 @@ export const rules = {
       density: '{percent} %',
       densityClamped: '{value} (das Spiel rechnet {percent} %)',
       tint: 'Nr. {index} der Farbpalette',
-      noTint: 'none, the ground’s own colour',
+      noTint: 'keine, die eigene Farbe des Bodens',
       campaignMap: '{mission} aus Kampagne {campaign}',
       noText: '(kein Text)',
       list: ', ',

@@ -59,7 +59,7 @@ export const slots = {
     'Minuten und Sekunden, zum Beispiel 10:00. Reine Sekunden (600) gehen auch. 0 heißt sofort, bei der nächsten Prüfung der Regeln.',
   rangeNote: 'In Hexfeldern, wie die Regeln und „Position“ zählen. Von 0 bis {max}.',
   tintNote:
-    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
+    '0 nimmt die Tönung weg: Der Boden zeigt wieder seine eigene Farbe. 1 bis {max}: eine Farbe der Palette.',
   picks: {
     point: 'Neuen Punkt auf der Karte wählen',
     area: 'Neues Gebiet auf der Karte wählen',
@@ -108,20 +108,21 @@ export const slots = {
     animals: 'Auf der Karte wählen, was zur Gruppe gehört',
   },
   noMember: 'Hier steht nichts, was diese Gruppe aufnehmen kann.',
-  jobSections: { soldiers: 'Soldiers', civilians: 'Civilians and trades', others: 'Others' },
+  jobSections: { soldiers: 'Soldaten', civilians: 'Zivilisten und Berufe', others: 'Übrige' },
   equipment: {
-    group: 'Reinforcements {number}',
-    newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',
+    group: 'Verstärkung {number}',
+    newGroup:
+      'Die Ausrüstung bekommt eine Gruppe, daher setzt der Editor diese Leute in eine neue Gruppe {name}.',
     shared:
-      'Group {group} also takes other people (from other lines, the map or a computer plan), or other lines equip it, so equipment would reach everyone in it. Give these people a group of their own to set their equipment.',
-    separate: 'Own group',
+      'In Gruppe {group} kommen auch andere Leute (aus anderen Zeilen, der Karte oder einem Computerplan), oder andere Zeilen rüsten sie aus, sodass die Ausrüstung alle darin erreichen würde. Gib diesen Leuten eine eigene Gruppe, um ihre Ausrüstung festzulegen.',
+    separate: 'Eigene Gruppe',
     separateNote:
-      'These people move to a new group {name}. Lines that name group {group} no longer reach them.',
-    others: 'It also gives: {goods}.',
-    dropOthers: 'Remove these goods',
-    convertedMark: 'no equipment',
+      'Diese Leute wechseln in eine neue Gruppe {name}. Zeilen, die Gruppe {group} nennen, erreichen sie nicht mehr.',
+    others: 'Sie gibt außerdem: {goods}.',
+    dropOthers: 'Diese Waren entfernen',
+    convertedMark: 'ohne Ausrüstung',
     converted:
-      'No equipment: this is a converted original map, and the game refuses lines of ours on it, such as one that equips a group.',
+      'Ohne Ausrüstung: Das ist eine umgewandelte Originalkarte, und das Spiel lehnt auf ihr unsere eigenen Zeilen ab, etwa eine, die eine Gruppe ausrüstet.',
   },
   typed: {
     done: 'Fertig',

@@ -316,7 +316,7 @@ export const recipes = {
     addArming: 'Gegenstand geben',
     removeArming: 'Wegnehmen: {name}',
     armingNote:
-      'Each man of this troop gets these items as soon as he comes, and the armed troop then marches in a group of its own. A weapon changes a soldier’s class, as in the game.',
+      'Jeder Mann dieses Trupps bekommt diese Gegenstände, sobald er erscheint, und der ausgerüstete Trupp marschiert dann in einer eigenen Gruppe. Eine Waffe ändert die Klasse eines Soldaten, wie im Spiel.',
     armedGroup: 'Welle: {job}',
     parts: {
       attacker: 'wer angreift',

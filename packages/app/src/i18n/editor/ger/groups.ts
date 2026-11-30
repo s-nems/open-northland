@@ -25,20 +25,20 @@ export const groups = {
   },
   addMenu: {
     people: {
-      name: 'Group of people',
-      hint: 'Rules send them on, count them or check that they live.',
+      name: 'Gruppe von Leuten',
+      hint: 'Regeln schicken sie los, zählen sie oder prüfen, ob sie leben.',
     },
     buildings: {
-      name: 'Group of buildings',
-      hint: 'Rules count them, add goods to them or check that they stand.',
+      name: 'Gebäudegruppe',
+      hint: 'Regeln zählen sie, geben ihnen Waren oder prüfen, ob sie stehen.',
     },
     vehicles: {
-      name: 'Group of vehicles',
-      hint: 'Rules send them on or check that they are there.',
+      name: 'Fahrzeuggruppe',
+      hint: 'Regeln schicken sie los oder prüfen, ob sie da sind.',
     },
     animals: {
-      name: 'Group of animals',
-      hint: 'Rules count them or check that they live.',
+      name: 'Tiergruppe',
+      hint: 'Regeln zählen sie oder prüfen, ob sie leben.',
     },
   },
   name: 'Name der Gruppe',
@@ -95,8 +95,8 @@ export const groups = {
       '{count} Mitglieder auf der Karte bleiben ohne Gruppe.',
     ),
     views: counted(
-      '{count} map view in the briefings shows this group: it goes with it.',
-      '{count} map views in the briefings show this group: they go with it.',
+      '{count} Kartenansicht in den Einleitungen zeigt diese Gruppe: Sie verschwindet mit ihr.',
+      '{count} Kartenansichten in den Einleitungen zeigen diese Gruppe: Sie verschwinden mit ihr.',
     ),
     computer: 'Der Computerplan ({seats}) verliert diese Gruppe.',
   },
