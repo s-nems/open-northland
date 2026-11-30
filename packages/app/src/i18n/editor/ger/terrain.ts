@@ -170,7 +170,7 @@ export const terrain = {
     pickGround: 'nimmt den Boden',
     pickHeight: 'nimmt die Höhe',
     brushSize: 'Pinselgröße',
-    pickTint: 'picks the tint and the ground it is shown on',
+    pickTint: 'nimmt die Tönung und den Boden der Vorschau',
     untint: 'nimmt die Tönung weg',
     removeRoad: 'entfernt die Straße',
     roadWidth: 'Straßenbreite',
@@ -200,16 +200,16 @@ export const terrain = {
     none: 'Ohne Tönung',
     noneTip: 'Der Pinsel nimmt die Tönung weg: Der Boden bekommt seine eigene Farbe zurück',
     swatch: '{effect} (Tönung {entry})',
-    sample: 'Shown on ground:',
+    sample: 'Vorschau auf Boden:',
     sampleTip:
-      'A tint multiplies the colour of the ground, so the same tint looks different on grass and on water. Here you choose the ground the palette shows the tints on. Any tint can be painted over any ground. Alt + click on the map takes the tint and the ground under the cursor',
-    sampleGround: 'Show the tints on ground: {ground}',
+      'Eine Tönung wird mit der Farbe des Bodens multipliziert, deshalb sieht dieselbe Tönung auf Gras anders aus als auf Wasser. Hier wählst du den Boden, auf dem die Palette die Tönungen zeigt. Malen kannst du jede Tönung auf jedem Boden. Alt + Klick auf die Karte nimmt Tönung und Boden unter dem Zeiger',
+    sampleGround: 'Tönungen auf diesem Boden zeigen: {ground}',
     recentEmpty: 'Hier erscheinen die Tönungen, mit denen du malst.',
     unavailable: 'Die Farbtabelle des Spiels ist nicht verfügbar, also gibt es nichts zu malen.',
     landOnly: 'Nur Land',
     landOnlyTip:
       'Wasser unter dem Pinsel behält seine Tönung: Der Pinsel tönt nur Felder, deren Eckpunkt auf Land liegt',
-    noTint: 'This cell has no tint, so the chosen tint stays.',
+    noTint: 'Dieses Feld hat keine Tönung, also bleibt die gewählte Tönung.',
     effect: '{light}, {hue}',
     groups: {
       darker: 'Dunkler',
@@ -552,7 +552,7 @@ export const terrain = {
         signpost: 'Wegweiser',
       },
       categories: {
-        plants: 'plants',
+        plants: 'Pflanzen',
         rocks: 'Felsen',
         deposits: 'Vorkommen',
         animals: 'Tiere',

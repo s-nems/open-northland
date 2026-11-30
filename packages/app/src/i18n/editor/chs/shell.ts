@@ -170,8 +170,8 @@ export const shell = {
       tip: '平面视图：只显示地面种类，不带阴影和色调',
     },
     seeThrough: {
-      name: 'See through buildings and trees',
-      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+      name: '半透明的建筑和树木',
+      tip: '建筑、树木和其他高大物体像游戏中一样半透明，可以看到它们后面的地面和单位。它们仍可选中和删除',
     },
     tints: {
       name: '色调',
@@ -179,8 +179,8 @@ export const shell = {
       later: '缩放达到 {zoom} 时显示标记（当前 {now}）。',
     },
     chests: {
-      name: 'Chests',
-      tip: 'Every chest of the map, marked on the minimap with a gold box',
+      name: '箱子',
+      tip: '地图上的每个箱子都在小地图上标为金色小箱子',
     },
   },
   legendTitle: '图例',
@@ -192,7 +192,7 @@ export const shell = {
     heightsFlat: '各处高度均为 {low}。',
     amounts: '矿藏旁的数字：其中有多少资源',
     flat: '以平涂颜色显示地面，不带阴影和色调。',
-    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
+    seeThrough: '建筑和树木半透明；仍可选中和删除。',
     picked: '圆点：手动修正过的地块',
     build: '绿色：可通行可建造',
     walk: '带斜线的黄色：只能通行，不能在此建造',
@@ -208,7 +208,7 @@ export const shell = {
     startRing: '金色虚线：所选起点的地面，应留作建造用地',
     ghostRing: '正在放置的起点周围的虚线：它的配置占用的地面',
     gapRing: '红色细线：距其他玩家起点 {gap} 格，起点不能离得更近',
-    chests: 'gold box on the minimap: a chest',
+    chests: '小地图上的金色小箱子：箱子',
   },
   hexStates: {
     build: '可通行可建造',

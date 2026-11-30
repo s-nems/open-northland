@@ -170,7 +170,7 @@ export const terrain = {
     pickGround: 'берёт почву',
     pickHeight: 'берёт высоту',
     brushSize: 'размер кисти',
-    pickTint: 'picks the tint and the ground it is shown on',
+    pickTint: 'берёт оттенок и почву предпросмотра',
     untint: 'снимает оттенок',
     removeRoad: 'убирает дорогу',
     roadWidth: 'ширина дороги',
@@ -200,16 +200,16 @@ export const terrain = {
     none: 'Без оттенка',
     noneTip: 'Кисть снимает оттенок: почва возвращается к своему цвету',
     swatch: '{effect} (оттенок {entry})',
-    sample: 'Shown on ground:',
+    sample: 'Предпросмотр на почве:',
     sampleTip:
-      'A tint multiplies the colour of the ground, so the same tint looks different on grass and on water. Here you choose the ground the palette shows the tints on. Any tint can be painted over any ground. Alt + click on the map takes the tint and the ground under the cursor',
-    sampleGround: 'Show the tints on ground: {ground}',
+      'Оттенок умножает цвет почвы, поэтому один и тот же оттенок выглядит по-разному на траве и на воде. Здесь вы выбираете почву, на которой палитра показывает оттенки. Рисовать можно любым оттенком по любой почве. Alt + щелчок по карте берёт оттенок и почву под курсором',
+    sampleGround: 'Показать оттенки на почве: {ground}',
     recentEmpty: 'Здесь появятся оттенки, которыми вы рисуете.',
     unavailable: 'Таблица оттенков игры недоступна, поэтому рисовать нечем.',
     landOnly: 'Только суша',
     landOnlyTip:
       'Вода под кистью сохраняет свой оттенок: кисть окрашивает только клетки, вершина которых лежит на суше',
-    noTint: 'This cell has no tint, so the chosen tint stays.',
+    noTint: 'У этой клетки нет оттенка, поэтому выбранный оттенок остаётся.',
     effect: '{light}, {hue}',
     groups: {
       darker: 'Темнее',
@@ -548,7 +548,7 @@ export const terrain = {
         signpost: 'знаки',
       },
       categories: {
-        plants: 'plants',
+        plants: 'растения',
         rocks: 'скалы',
         deposits: 'залежи',
         animals: 'животные',

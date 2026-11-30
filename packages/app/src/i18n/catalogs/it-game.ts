@@ -56,7 +56,7 @@ export const itGame = {
         animals: 'Animali',
         roads: 'Strade',
         signposts: 'Cartelli e bandierine',
-        chests: 'Chests',
+        chests: 'Casse',
         selection: 'Unità selezionate',
       },
       layerTips: {
@@ -68,7 +68,7 @@ export const itGame = {
         animals: 'Animali selvatici e bestiame, come puntini chiari.',
         roads: 'Strade posate e, in una tonalità più scura, cantieri stradali ancora da costruire.',
         signposts: 'Cartelli indicatori e bandierine di lavoro degli estrattori.',
-        chests: 'Unopened chests on ground you have explored, as gold boxes.',
+        chests: 'Casse non aperte sul terreno esplorato, come cassette dorate.',
         selection: 'Un leggero alone di luce intorno ai coloni e ai veicoli selezionati.',
       },
       scope: 'Proprietari',

@@ -176,8 +176,8 @@ export const shell = {
       tip: 'Eine flache Ansicht: nur die Arten des Bodens, ohne Schatten und Tönung',
     },
     seeThrough: {
-      name: 'See through buildings and trees',
-      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+      name: 'Durchsichtige Gebäude und Bäume',
+      tip: 'Gebäude, Bäume und andere hohe Objekte werden wie im Spiel durchsichtig, sodass Boden und Einheiten dahinter zu sehen sind. Du kannst sie weiterhin auswählen und löschen',
     },
     tints: {
       name: 'Tönungen',
@@ -185,8 +185,8 @@ export const shell = {
       later: 'Die Zeichen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     chests: {
-      name: 'Chests',
-      tip: 'Every chest of the map, marked on the minimap with a gold box',
+      name: 'Kisten',
+      tip: 'Jede Kiste der Karte, auf der Minikarte als goldenes Kästchen markiert',
     },
   },
   legendTitle: 'Legende',
@@ -198,7 +198,7 @@ export const shell = {
     heightsFlat: 'Überall Höhe {low}.',
     amounts: 'Zahl neben einem Vorkommen: wie viel es enthält',
     flat: 'Der Boden in flachen Farben, ohne Schatten und Tönung.',
-    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
+    seeThrough: 'Gebäude und Bäume sind durchsichtig; du kannst sie weiterhin auswählen und löschen.',
     picked: 'Punkt: ein von Hand korrigiertes Feld',
     build: 'grün: Gehen und Bauen',
     walk: 'gelb mit Strich: nur Gehen, hier kann kein Gebäude stehen',
@@ -216,7 +216,7 @@ export const shell = {
     ghostRing: 'gestrichelte Linie um den Start, der gesetzt wird: Gelände, das seine Ausstattung belegt',
     gapRing:
       'dünne rote Linie: {gap} Hexfelder vom Start eines anderen Spielers, näher kann kein Start stehen',
-    chests: 'gold box on the minimap: a chest',
+    chests: 'goldenes Kästchen auf der Minikarte: eine Kiste',
   },
   hexStates: {
     build: 'Gehen und Bauen',

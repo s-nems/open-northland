@@ -33,7 +33,8 @@ export const help = {
     minimap: 'springt dorthin',
     showPlace: 'bewegt die Ansicht dorthin und markiert den Ort kurz',
     flat: 'flache Bodenansicht',
-    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
+    seeThrough:
+      'Gebäude und Bäume werden wie im Spiel durchsichtig (außer in einem Feld, einer Liste oder einem Fenster)',
     grid: 'Raster ein, aus',
     foldPanel:
       'klappt das Panel des Arbeitsschritts ein, damit die Karte die ganze Breite nutzt; ein zweiter Klick zeigt es wieder',
@@ -62,7 +63,7 @@ export const help = {
     turn: 'dreht um 180°, um 90°',
     remove: 'löscht die gewählten Objekte',
     allRules: 'wählt alle Regeln der Liste',
-    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
+    duplicateRules: 'dupliziert die Regel oder die Auswahl, die Kopien stehen unter den Originalen',
     pickRules: 'wählt mehrere Regeln, einen Bereich davon',
     stepRules: 'nimmt die überquerten Regeln in die Auswahl auf',
     dragRules:

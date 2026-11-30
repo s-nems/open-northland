@@ -33,7 +33,7 @@ export const help = {
     minimap: 'переносит туда вид',
     showPlace: 'переносит туда вид и ненадолго отмечает место',
     flat: 'плоский вид почвы',
-    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
+    seeThrough: 'здания и деревья просвечивают, как в игре (вне поля, списка и окна)',
     grid: 'сетка вкл., выкл.',
     foldPanel: 'скрывает панель этапа, и карта занимает всю ширину; второй щелчок показывает её',
     cleanView:
@@ -61,7 +61,7 @@ export const help = {
     turn: 'поворачивает на 180°, на 90°',
     remove: 'удаляет выделенные объекты',
     allRules: 'выделяет все правила из списка',
-    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
+    duplicateRules: 'дублирует правило или выделенные, копии встают под оригиналами',
     pickRules: 'выделяет несколько правил, их диапазон',
     stepRules: 'добавляет пройденные правила в выделение',
     dragRules:

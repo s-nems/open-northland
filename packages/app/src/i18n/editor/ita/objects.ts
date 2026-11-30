@@ -21,8 +21,8 @@ export const objects = {
     label: 'Cosa posi',
     plants: {
       label: 'Piante',
-      tip: 'Trees, bushes, mushrooms, herbs, grain and beehives, and the meadow’s grass, flowers and swamps.',
-      words: 'albero bosco legno cespuglio pianta',
+      tip: 'Alberi, cespugli, funghi, erbe, grano e alveari, oltre a erba, fiori e paludi.',
+      words: 'pianta albero bosco legno cespuglio fungo erba grano fiore',
     },
     rocks: { label: 'Rocce', tip: 'Rocce che danno pietra.', words: 'roccia pietra cava' },
     deposits: {
@@ -144,7 +144,7 @@ export const objects = {
   count: {
     line: 'Sulla mappa: {list}.',
     separator: ', ',
-    plants: { one: '{count} plant', few: '{count} plants', many: '{count} plants' },
+    plants: { one: '{count} pianta', few: '{count} piante', many: '{count} piante' },
     rocks: { one: '{count} roccia', few: '{count} rocce', many: '{count} rocce' },
     deposits: { one: '{count} giacimento', few: '{count} giacimenti', many: '{count} giacimenti' },
     animals: { one: '{count} animale', few: '{count} animali', many: '{count} animali' },
@@ -634,10 +634,10 @@ export const objects = {
   },
   groups: {
     trees: 'Alberi',
-    bushes: 'Bushes',
-    mushrooms: 'Mushrooms',
-    crops: 'Herbs, grain and beehives',
-    meadow: 'Grass, flowers and swamps',
+    bushes: 'Cespugli',
+    mushrooms: 'Funghi',
+    crops: 'Erbe, grano e alveari',
+    meadow: 'Erba, fiori e paludi',
     gathered: 'Raccolti ed estratti',
     dungeon: 'Segrete e grotte',
     bridges: 'Ponti e approdi',
@@ -741,9 +741,9 @@ export const objects = {
       'Appartiene al giocatore: il suo allevatore lo accoglie, e fino ad allora pascola vicino ai suoi edifici. Un esploratore nemico può rubarlo.',
     ownedBeast:
       'Appartiene al giocatore: i cacciatori non gli danno la caccia, e se sa combattere, combatte contro i suoi nemici.',
-    replace: 'Replace',
+    replace: 'Sostituisci',
     replaceTip:
-      'A click where a plant, rock, decoration or effect stands puts the new object in its place, as one undo step. Other objects, buildings and people stay.',
+      'Un clic dove si trova una pianta, una roccia, una decorazione o un effetto posa il nuovo oggetto al suo posto, in un solo passo da annullare. Gli altri oggetti, gli edifici e le persone restano dove sono.',
   },
   refusals: {
     outsideMap: 'fuori dalla mappa',
@@ -781,7 +781,7 @@ export const objects = {
     brushSize: 'dimensione del pennello',
     cancelsStroke: 'interrompe il tratto',
     places: 'posa: {kind}',
-    placesOver: 'places: {kind} instead of: {thing}',
+    placesOver: 'posa: {kind} al posto di: {thing}',
     refused: 'non posa niente: {reason}',
     takes: 'prende il tipo',
     squad: 'trascina: posa una squadra in file',
@@ -1314,7 +1314,7 @@ export const objects = {
   },
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
-  replaces: 'replaces: {thing}',
+  replaces: 'sostituisce: {thing}',
   runPartial: 'Posati {placed} pali su {asked}: {reason}.',
   picked: 'Preso dalla mappa: {kind}.',
   nothingToPick: "Qui non c'è nessun oggetto da prendere.",
@@ -1323,7 +1323,7 @@ export const objects = {
     species: 'specie: {kind}',
     scatter: 'spargimento: {preset} ({count})',
     place: 'posa: {kind}',
-    replace: 'replacing: {old} → {kind}',
+    replace: 'sostituzione: {old} → {kind}',
     herd: 'branco: {kind} ({count})',
     squad: 'squadra: {kind} ({count})',
     run: 'tratto: {kind} ({count})',

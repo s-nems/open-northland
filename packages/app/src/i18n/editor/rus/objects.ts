@@ -21,8 +21,8 @@ export const objects = {
     label: 'Что ставить',
     plants: {
       label: 'Растения',
-      tip: 'Trees, bushes, mushrooms, herbs, grain and beehives, and the meadow’s grass, flowers and swamps.',
-      words: 'дерево лес древесина куст растение',
+      tip: 'Деревья, кусты, грибы, травы, пшеница и борти, а также луговая трава, цветы и болота.',
+      words: 'растение дерево лес древесина куст гриб трава пшеница цветок',
     },
     rocks: { label: 'Скалы', tip: 'Скалы, из которых добывают камень.', words: 'скала камень каменоломня' },
     deposits: {
@@ -135,7 +135,7 @@ export const objects = {
   count: {
     line: 'На карте: {list}.',
     separator: ', ',
-    plants: { one: '{count} plant', few: '{count} plants', many: '{count} plants' },
+    plants: { one: '{count} растение', few: '{count} растения', many: '{count} растений' },
     rocks: { one: '{count} скала', few: '{count} скалы', many: '{count} скал' },
     deposits: { one: '{count} залежь', few: '{count} залежи', many: '{count} залежей' },
     animals: { one: '{count} животное', few: '{count} животных', many: '{count} животных' },
@@ -626,10 +626,10 @@ export const objects = {
   },
   groups: {
     trees: 'Деревья',
-    bushes: 'Bushes',
-    mushrooms: 'Mushrooms',
-    crops: 'Herbs, grain and beehives',
-    meadow: 'Grass, flowers and swamps',
+    bushes: 'Кусты',
+    mushrooms: 'Грибы',
+    crops: 'Травы, пшеница и борти',
+    meadow: 'Трава, цветы и болота',
     gathered: 'Собранное и добытое',
     dungeon: 'Подземелья и пещеры',
     bridges: 'Мосты и пристани',
@@ -730,9 +730,9 @@ export const objects = {
       'Принадлежит игроку: его животновод заберёт животное к себе, а до тех пор оно пасётся у его зданий. Разведчик врага может его украсть.',
     ownedBeast:
       'Принадлежит игроку: охотники на него не охотятся, а если оно умеет сражаться, то сражается с его врагами.',
-    replace: 'Replace',
+    replace: 'Заменять',
     replaceTip:
-      'A click where a plant, rock, decoration or effect stands puts the new object in its place, as one undo step. Other objects, buildings and people stay.',
+      'Щелчок там, где стоит растение, скала, украшение или эффект, ставит новый объект на его место, одним шагом отмены. Другие объекты, здания и людей не трогает.',
   },
   refusals: {
     outsideMap: 'за пределами карты',
@@ -770,7 +770,7 @@ export const objects = {
     brushSize: 'размер кисти',
     cancelsStroke: 'прерывает мазок',
     places: 'ставит: {kind}',
-    placesOver: 'places: {kind} instead of: {thing}',
+    placesOver: 'ставит: {kind} вместо: {thing}',
     refused: 'ничего не ставит: {reason}',
     takes: 'берёт вид',
     squad: 'перетаскивание ставит отряд в шеренгах',
@@ -1293,7 +1293,7 @@ export const objects = {
   },
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
-  replaces: 'replaces: {thing}',
+  replaces: 'заменит: {thing}',
   runPartial: 'Поставлено {placed} из {asked} столбов: {reason}.',
   picked: 'Взято с карты: {kind}.',
   nothingToPick: 'Здесь нет объекта, который можно взять.',
@@ -1302,7 +1302,7 @@ export const objects = {
     species: 'вид: {kind}',
     scatter: 'рассыпание: {preset} ({count})',
     place: 'установка: {kind}',
-    replace: 'replacing: {old} → {kind}',
+    replace: 'замена: {old} → {kind}',
     herd: 'стадо: {kind} ({count})',
     squad: 'отряд: {kind} ({count})',
     run: 'линия: {kind} ({count})',

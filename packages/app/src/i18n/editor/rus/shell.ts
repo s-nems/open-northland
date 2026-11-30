@@ -174,8 +174,8 @@ export const shell = {
       tip: 'Плоский вид: только виды почвы, без теней и оттенков',
     },
     seeThrough: {
-      name: 'See through buildings and trees',
-      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+      name: 'Прозрачные здания и деревья',
+      tip: 'Здания, деревья и другие высокие объекты просвечивают, как в игре, и за ними видна почва и юниты. Их по-прежнему можно выделять и удалять',
     },
     tints: {
       name: 'Оттенки',
@@ -183,8 +183,8 @@ export const shell = {
       later: 'Значки появятся с масштаба {zoom} (сейчас {now}).',
     },
     chests: {
-      name: 'Chests',
-      tip: 'Every chest of the map, marked on the minimap with a gold box',
+      name: 'Сундуки',
+      tip: 'Каждый сундук карты отмечен на мини-карте золотым сундучком',
     },
   },
   legendTitle: 'Легенда',
@@ -196,7 +196,7 @@ export const shell = {
     heightsFlat: 'Высота везде {low}.',
     amounts: 'число у залежи: сколько в ней ресурса',
     flat: 'Почва плоскими цветами, без теней и оттенков.',
-    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
+    seeThrough: 'Здания и деревья просвечивают; их по-прежнему можно выделять и удалять.',
     picked: 'точка: клетка, исправленная вручную',
     build: 'зелёный: проход и застройка',
     walk: 'жёлтый с чертой: только проход, здание здесь не встанет',
@@ -212,7 +212,7 @@ export const shell = {
     startRing: 'золотой пунктир: земля выбранного старта, которая должна остаться свободной для застройки',
     ghostRing: 'пунктир вокруг старта, который вы ставите: земля, которую займёт его набор',
     gapRing: 'тонкая красная линия: {gap} гексов от старта другого игрока, ближе старт не встанет',
-    chests: 'gold box on the minimap: a chest',
+    chests: 'золотой сундучок на мини-карте: сундук',
   },
   hexStates: {
     build: 'проход и застройка',

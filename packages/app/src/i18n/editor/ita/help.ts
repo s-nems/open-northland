@@ -33,7 +33,8 @@ export const help = {
     minimap: 'sposta lì la vista',
     showPlace: 'sposta lì la vista e segna il luogo per un momento',
     flat: 'vista piatta del suolo',
-    seeThrough: 'buildings and trees show through as in the game (outside a field, a list or a dialog)',
+    seeThrough:
+      'edifici e alberi diventano trasparenti come nel gioco (fuori da un campo, un elenco o una finestra)',
     grid: 'griglia sì, no',
     foldPanel:
       'nasconde il pannello della fase e la mappa occupa tutta la larghezza; un secondo clic lo mostra',
@@ -62,7 +63,7 @@ export const help = {
     turn: 'ruota di 180°, di 90°',
     remove: 'elimina gli oggetti selezionati',
     allRules: "seleziona tutte le regole dell'elenco",
-    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
+    duplicateRules: 'duplica la regola o la selezione, le copie vanno sotto gli originali',
     pickRules: 'seleziona più regole, un intervallo',
     stepRules: 'aggiunge alla selezione le regole attraversate',
     dragRules:

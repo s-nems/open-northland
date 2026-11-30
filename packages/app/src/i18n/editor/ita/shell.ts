@@ -175,8 +175,8 @@ export const shell = {
       tip: 'Una vista piatta: solo i tipi di suolo, senza ombre né tinte',
     },
     seeThrough: {
-      name: 'See through buildings and trees',
-      tip: 'Buildings, trees and other tall objects show through as in the game, so the ground and the units behind them show. You can still select and erase them',
+      name: 'Edifici e alberi trasparenti',
+      tip: 'Edifici, alberi e altri oggetti alti diventano trasparenti come nel gioco, così si vedono il suolo e le unità dietro di loro. Si possono ancora selezionare ed eliminare',
     },
     tints: {
       name: 'Tinte',
@@ -184,8 +184,8 @@ export const shell = {
       later: 'I segni compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     chests: {
-      name: 'Chests',
-      tip: 'Every chest of the map, marked on the minimap with a gold box',
+      name: 'Casse',
+      tip: 'Ogni cassa della mappa, segnata sulla minimappa con una cassetta dorata',
     },
   },
   legendTitle: 'Legenda',
@@ -197,7 +197,7 @@ export const shell = {
     heightsFlat: 'Altezza {low} ovunque.',
     amounts: 'numero accanto a un giacimento: quanto contiene',
     flat: 'Il suolo in colori piatti, senza ombre né tinte.',
-    seeThrough: 'Buildings and trees show through; you can still select and erase them.',
+    seeThrough: 'Edifici e alberi trasparenti; si possono ancora selezionare ed eliminare.',
     picked: 'punto: una casella ritoccata a mano',
     build: 'verde: passaggio e costruzione',
     walk: 'giallo con una barra: solo passaggio, qui non può sorgere un edificio',
@@ -217,7 +217,7 @@ export const shell = {
       'linea tratteggiata attorno alla partenza che stai posando: il terreno che occuperà la sua dotazione',
     gapRing:
       'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino non può stare nessuna partenza',
-    chests: 'gold box on the minimap: a chest',
+    chests: 'cassetta dorata sulla minimappa: una cassa',
   },
   hexStates: {
     build: 'passaggio e costruzione',
