@@ -21,6 +21,7 @@ function entry(name: string, category: LandscapeKind['category'], level: LevelFi
       category,
       ground: { anywhere: false, land: true, water: false },
       ownable: false,
+      grows: category === 'plants',
       highest: 6,
       states: 6,
     },
@@ -42,8 +43,8 @@ describe('what the comparison makes of the Obiekty catalogue', () => {
     const rock = entry('rock 01', 'rocks', { kind: 'amount', good: 'Kamień', goodId: 'stone' });
     const measure = objectMeasure(
       [
-        entry('tree 01', 'trees', { kind: 'growth' }),
-        entry('mushrooms 01', 'trees', { kind: 'growth' }),
+        entry('tree 01', 'plants', { kind: 'growth' }),
+        entry('mushrooms 01', 'plants', { kind: 'growth' }),
         rock,
         entry('iron 01', 'deposits', { kind: 'amount', good: 'Żelazo', goodId: 'iron' }),
         entry('boulder 01', 'rocks', { kind: 'size' }),

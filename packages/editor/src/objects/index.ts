@@ -58,7 +58,7 @@ export {
   unmarry,
 } from './family.js';
 export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
-export { type BuildingAt, type FreeNodes, freeNodes, type NodeTaker } from './free.js';
+export { type BuildingAt, type FreeNodes, freeNodes, freeOver, type NodeTaker } from './free.js';
 export {
   type AnimalStands,
   HERD_SIZE,
@@ -88,6 +88,7 @@ export {
   type ObjectCategory,
   placeLandscapeObject,
   placeLandscapeObjects,
+  replacedKinds,
   unitCategory,
 } from './landscape.js';
 export {

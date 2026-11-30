@@ -108,6 +108,9 @@ export interface PlaceToolDeps {
   readonly linePosts: ReadonlySet<string>;
   /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */
   readonly wallCover: GroundCover;
+  /** The kinds a landscape object placed singly takes off its node, by name: what „Zastępuj” replaces
+   *  while it is on, else none. */
+  readonly replaces: () => GroundCover;
   /** The keys of what the author chose besides the tool's own, as the variants'. */
   readonly keys: () => readonly ToolHint[];
   /** Alt + click took the object standing on a node. */
@@ -239,9 +242,39 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** The hint of what a drag of `entry` lays, null for a kind a drag lays nothing more of. */
   const dragKeyOf = (entry: CatalogueEntry): ToolHint | null =>
     isPerson(entry) ? squadKey : runsAsLine(entry) ? runKey : null;
-  /** What an object of `entry` stands over and takes off its node: a post the ground cover, as the game
-   *  clears it under a wall; anything else nothing. */
-  const coverOf = (entry: CatalogueEntry): GroundCover => (runsAsLine(entry) ? deps.wallCover : NO_COVER);
+  /** The landscape object standing on node `at`: its graphic's name, level and owner; null for none. */
+  const objectAt = (
+    at: Tile,
+  ): { readonly name: string; readonly level: number; readonly owner: number } | null => {
+    if (at.col < 0 || at.row < 0 || at.col >= nodeWidth || at.row >= nodeHeight) return null;
+    const node = at.row * nodeWidth + at.col;
+    const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
+    if (name === undefined) return null;
+    const level = terrain.lanes.objectLevel[node] ?? 0;
+    return { name, level, owner: terrain.lanes.objectOwner[node] ?? NO_OWNER };
+  };
+  /** What a placing of `entry` on node `at` stands over and takes off its node: a post the ground cover,
+   *  as the game clears it under a wall; another kind what „Zastępuj” replaces, unless the very same
+   *  object stands there already; anything else nothing. */
+  const coverOf = (entry: CatalogueEntry, at: Tile, placing: Placing): GroundCover => {
+    if (entry.thing !== 'landscape') return NO_COVER;
+    if (deps.linePosts.has(entry.kind.name)) return deps.wallCover;
+    const held = objectAt(at);
+    const same =
+      held !== null &&
+      held.name === entry.kind.name &&
+      held.level === placing.level &&
+      held.owner === (placing.owner ?? NO_OWNER);
+    return same ? NO_COVER : deps.replaces();
+  };
+  /** The label of the landscape object a click of `placing` on `at` replaces; null where it replaces
+   *  none, or places nothing. */
+  const replacedAt = (at: Tile, placing: Placing): string | null => {
+    const { entry } = placing;
+    if (entry.thing !== 'landscape' || runsAsLine(entry) || refusalAt(at, placing) !== null) return null;
+    const held = objectAt(at);
+    return held === null ? null : deps.labelOf(held.name);
+  };
 
   /** The nodes the units stand on, read again once the script changed. */
   let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;
@@ -327,7 +360,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       return herdAt(at, placing.level).length === 0 ? unitRefusal('noRoom') : null;
     }
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
-    return landscapeText(at, landscapeRefusal(terrain, deps.grounds, entry.kind, place, coverOf(entry)));
+    const cover = coverOf(entry, at, placing);
+    return landscapeText(at, landscapeRefusal(terrain, deps.grounds, entry.kind, place, cover));
   };
   /** The words of a landscape object's `refusal` on node `at`, naming what stands there, and where the
    *  node takes the object, what of a building, a unit or the road holds it; null where it places. */
@@ -384,7 +418,12 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const { at, offMap } = hover;
     const reason = offMap ? words.refusals.outsideMap : refusalAt(at, placing);
     const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
-    tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText), dragKey);
+    const replaced = offMap ? null : replacedAt(at, placing);
+    const placesHere =
+      replaced === null
+        ? placesText
+        : formatMessage(words.mouse.placesOver, { kind: placing.entry.label, thing: replaced });
+    tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesHere), dragKey);
     const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
     if (overPlaced || altHeld || offMap) map.units.hover(null, false);
     if (overPlaced || altHeld) {
@@ -410,7 +449,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
             }
           : deps.amount(placing),
       refusal: reason,
-      note: null,
+      note: replaced === null ? null : formatMessage(words.replaces, { thing: replaced }),
     });
   };
   /** The people a drag from `laid.from` to `laid.to` lays, or why none: the person `placing` names, and
@@ -701,10 +740,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         deps.toast(formatMessage(words.herdPartial, { placed: nodes.length, asked: level }));
       return placed;
     }
-    const step = {
-      name: { key: 'objects.steps.place', params: { kind: entry.label } },
-      stage: 'objects',
-    } as const;
+    const replaced = replacedAt(at, placing);
+    const name =
+      replaced === null
+        ? { key: 'objects.steps.place', params: { kind: entry.label } }
+        : { key: 'objects.steps.replace', params: { kind: entry.label, old: replaced } };
     const place = { ...node, level, owner: placing.owner };
     return (
       placeLandscapeObject(
@@ -714,8 +754,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         deps.grounds,
         entry.kind,
         place,
-        step,
-        coverOf(entry),
+        { name, stage: 'objects' },
+        coverOf(entry, at, placing),
       ) === null
     );
   };

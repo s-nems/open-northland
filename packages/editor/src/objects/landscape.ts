@@ -19,7 +19,7 @@ import { groundKindAt, nodeIndex, onLattice } from './nodes.js';
 
 /** The categories of the Objects stage's catalogue, in the order of their chips. */
 export const OBJECT_CATEGORIES = [
-  'trees',
+  'plants',
   'rocks',
   'deposits',
   'animals',
@@ -55,24 +55,35 @@ export const unitCategory = (kind: keyof typeof UNIT_CATEGORY): ObjectCategory =
  *  takes. */
 export type CategoryFilter = 'all' | ObjectCategory;
 
-/** The IR kinds (`landscapetypes.ini` slugs) a category other than „Inne” takes. Editor design values:
- *  „Drzewa” holds the standing trees, bushes, mushrooms, herbs, wild bees and growing wheat, the things
- *  gatherers take, not the felling stages. */
+/** The IR kinds (`landscapetypes.ini` slugs) of the plants that grow in stages, which gatherers take:
+ *  the standing trees, bushes, mushrooms, herbs, wild bees and growing wheat, not the felling stages.
+ *  „Rośliny” holds them. Editor design values. */
+const GROWING_KINDS: ReadonlySet<string> = new Set([
+  'tree',
+  'bush',
+  'bush_naked',
+  'bush_flowering',
+  'bush_with_fruits',
+  'mushroommine',
+  'herbmine',
+  'honeymine',
+  'wheat_growing',
+]);
+
+/** The IR kinds „Skały” and „Złoża” take. */
 const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {
-  tree: 'trees',
-  bush: 'trees',
-  bush_naked: 'trees',
-  bush_flowering: 'trees',
-  bush_with_fruits: 'trees',
-  mushroommine: 'trees',
-  herbmine: 'trees',
-  honeymine: 'trees',
-  wheat_growing: 'trees',
   rock: 'rocks',
   iron_mine: 'deposits',
   gold_mine: 'deposits',
   mud_mine: 'deposits',
 };
+
+/** The edit groups of the meadow's plants, by the start of the group's name: grass, reeds, ferns,
+ *  flowers and a blooming herb, which stand for their looks alone. */
+const MEADOW_EDIT_GROUP = 'meadows';
+/** The plants of mixed edit groups, by the start of their graphic's name: swamps, water lilies and tree
+ *  stumps. Editor design values. */
+const PLANT_NAMES: readonly string[] = ['swamp ', 'waterlily ', 'tree debris '];
 
 /** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke. Of them a
  *  still picture, one bob that does not loop as the crystals of the eighth wonder, is an object. */
@@ -97,11 +108,16 @@ const DECOR_EDIT_GROUPS: readonly string[] = [
   'houses vikings',
 ];
 
-/** The category of a graphic none of the categories of its logic type takes: a wall or a gate a player
- *  may own under „Palisady”, a chest, a decoration, else „Inne”. */
-function sceneryCategory(ownable: boolean, editGroups: readonly string[]): ObjectCategory {
+/** The category of graphic `name` none of the categories of its logic type takes: a wall or a gate a
+ *  player may own under „Palisady”, a chest, a plant of the meadow or the swamp, a decoration, else
+ *  „Inne”. */
+function sceneryCategory(name: string, ownable: boolean, editGroups: readonly string[]): ObjectCategory {
   if (ownable) return 'walls';
   if (editGroups.includes(CHEST_EDIT_GROUP)) return 'chests';
+  const plant =
+    editGroups.some((group) => group.startsWith(MEADOW_EDIT_GROUP)) ||
+    PLANT_NAMES.some((prefix) => name.startsWith(prefix));
+  if (plant) return 'plants';
   const decor = editGroups.some((group) => DECOR_EDIT_GROUPS.some((prefix) => group.startsWith(prefix)));
   return decor ? 'decor' : 'other';
 }
@@ -164,6 +180,8 @@ export interface LandscapeKind {
   readonly ground: LandscapeGround;
   /** Whether a placed one may have an owner: the walls and gates. */
   readonly ownable: boolean;
+  /** Whether its levels are the stages a plant grows through, as a tree's, a bush's or wheat's. */
+  readonly grows: boolean;
   /** The highest level it takes, the lower of the graphic's and its logic type's maximum valency; a
    *  placement holds 1 to this. The full-grown or full state, which a placement takes by default. */
   readonly highest: number;
@@ -198,12 +216,15 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
     const editGroups = graphic.editGroups ?? [];
     const effect = editGroups.some((group) => EFFECT_EDIT_GROUPS.has(group)) && moves(graphic);
     const ownable = type?.playerIdAllowed === true;
+    const grows = GROWING_KINDS.has(type?.id ?? '');
     kinds.set(editName, {
       name: editName,
       category: effect
         ? 'effects'
-        : (CATEGORY_OF_KIND[type?.id ?? ''] ??
-          (goods.has(graphic.logicType) ? 'goods' : sceneryCategory(ownable, editGroups))),
+        : grows
+          ? 'plants'
+          : (CATEGORY_OF_KIND[type?.id ?? ''] ??
+            (goods.has(graphic.logicType) ? 'goods' : sceneryCategory(editName, ownable, editGroups))),
       ground:
         type === undefined
           ? ANY_GROUND
@@ -213,6 +234,7 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
               water: type.allowedOnWater === true,
             },
       ownable,
+      grows,
       highest: Math.max(1, Math.min(graphic.maxValency ?? ofType, ofType)),
       states: graphic.frames?.length ?? 0,
     });
@@ -252,6 +274,19 @@ export type GroundCover = ReadonlySet<string>;
 
 /** What an object stands over where it takes its node alone: nothing. */
 export const NO_COVER: GroundCover = new Set();
+
+/** The categories whose objects a new landscape object may replace on its node: plants, rocks,
+ *  decorations and effects, which stand for the scenery. A deposit, a good, a chest, a palisade and „Inne”
+ *  (stages of work, dungeon pieces, bridges, blocks and markers) each serve the game, so they stay. Editor
+ *  design values. */
+const REPLACED_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(['plants', 'rocks', 'decor', 'effects']);
+
+/** The kinds of `kinds` a new landscape object may replace on its node, by name. */
+export function replacedKinds(kinds: Iterable<LandscapeKind>): GroundCover {
+  const names = new Set<string>();
+  for (const kind of kinds) if (REPLACED_CATEGORIES.has(kind.category)) names.add(kind.name);
+  return names;
+}
 
 /**
  * Why a placement places nothing: the node lies off the map or holds an object, the node's ground is

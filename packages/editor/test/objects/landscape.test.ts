@@ -11,6 +11,7 @@ import {
   landscapeRefusals,
   placeLandscapeObject,
   placeLandscapeObjects,
+  replacedKinds,
 } from '../../src/objects/index.js';
 import { HEIGHT, OBJECT_TYPES, openedFixture, WIDTH } from '../fixtures/map.js';
 
@@ -95,21 +96,33 @@ function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
 }
 
 describe('landscape kinds', () => {
-  it('sorts each graphic into a category by its IR kind, a good by its landscape type, a wall a player owns by its logic row, and the moving effects, the chests and the decorations by their edit group', () => {
+  it('sorts each graphic into a category by its IR kind, a good by its landscape type, a wall a player owns by its logic row, and the moving effects, the chests, the meadow’s plants and the decorations by their edit group', () => {
     const names = ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'crystal 01', 'flowers 01'];
     const rest = ['chest open', 'ruin 01', 'brick pile 01', 'lost 01'];
     expect([...names, ...rest].map((name) => kind(name).category)).toEqual([
-      'trees',
+      'plants',
       'rocks',
       'deposits',
       'walls',
       'effects',
       'other',
-      'other',
+      'plants',
       'chests',
       'decor',
       'goods',
       'other',
+    ]);
+    // Of the plants only a tree's levels are its growth; the flowers stand for their looks alone.
+    expect([kind('tree 01').grows, kind('flowers 01').grows]).toEqual([true, false]);
+  });
+
+  it('lets a new object replace the scenery alone: plants, rocks, decorations and effects', () => {
+    expect([...replacedKinds(KINDS.values())].sort()).toEqual([
+      'flowers 01',
+      'fx fog',
+      'rock 01',
+      'ruin 01',
+      'tree 01',
     ]);
   });
 

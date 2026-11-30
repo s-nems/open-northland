@@ -18,6 +18,7 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { findsWords } from '../../../../hud/dom/parts/name-search.js';
+import { createSwitch, type Switch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNumberField } from '../../controls/number-field.js';
@@ -49,6 +50,8 @@ export interface PlaceOptionsDeps {
   readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
   readonly onLevel: (level: number) => void;
   readonly onOwner: (owner: number | null) => void;
+  /** The author switched „Zastępuj”, which only placing offers. */
+  readonly onReplace?: (on: boolean) => void;
   /** The ways to Gracze a unit's owner offers: „Postaw start” of a player without units and the stage
    *  itself; the properties of a placed object offer none. */
   readonly starts?: {
@@ -63,9 +66,27 @@ export interface PlaceOptions {
   readonly element: HTMLElement;
   /** The owner's row, which a caller may lay elsewhere than in `element`; `show` hides it as there. */
   readonly owner: HTMLElement;
+  /** „Zastępuj”'s row, which holds for a preset too, so it stands out of `element`. */
+  readonly replace: HTMLElement;
   /** Show the options of `entry` at `level` and `owner`; with `placing` a herd shows no size, which is
    *  the brush's. */
   show(entry: CatalogueEntry, level: number, owner: number | null, placing: boolean): void;
+  /** Show „Zastępuj” as `on` says, or hide it with null for a choice that replaces nothing. */
+  showReplace(on: boolean | null): void;
+}
+
+/** A switch with its caption after it, as the options of „Postaw” lay each. */
+export function optionSwitch(
+  label: string,
+  tip: string,
+  toggle: (on: boolean) => void,
+): { readonly row: HTMLElement; readonly control: Switch } {
+  const row = element('label', 'editor-objects__all');
+  const caption = element('span', 'editor-objects__caption');
+  write(caption, label);
+  const control = createSwitch(label, tip, toggle);
+  row.append(control.element, caption);
+  return { row, control };
 }
 
 /** The key of the condition's field, which the keyboard finds again once the options are drawn anew. */
@@ -173,6 +194,8 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     return { row, field };
   })();
   root.append(ownerRow, levelRow, condition.row, herd.row, shoal.row);
+  const replace = optionSwitch(words.options.replace, words.options.replaceTip, (on) => deps.onReplace?.(on));
+  setHidden(replace.row, true);
 
   /** Each chip made so far by the seat it picks, null for „niczyje”: a chip stays while its player does,
    *  so the one the author pressed keeps the keyboard. */
@@ -251,6 +274,11 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   return {
     element: root,
     owner: ownerRow,
+    replace: replace.row,
+    showReplace(on) {
+      setHidden(replace.row, on === null);
+      if (on !== null) replace.control.update(on, true);
+    },
     show(entry, level, owner, placing) {
       // Single placing puts one animal; a herd's size is the brush's.
       setHidden(herd.row, entry.thing !== 'herd' || placing);

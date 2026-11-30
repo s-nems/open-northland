@@ -189,9 +189,13 @@ const WORDS = {
     other: { label: 'Inne', words: 'inne kwiaty' },
   },
   groups: {
+    trees: 'Drzewa',
+    bushes: 'Krzaki',
+    mushrooms: 'Grzyby',
+    crops: 'Zioła, zboże i barcie',
+    meadow: 'Trawy, kwiaty i bagna',
     gathered: 'Zebrane i wydobyte',
     dungeon: 'Lochy i jaskinie',
-    plants: 'Roślinność',
     bridges: 'Mosty i przystanie',
     rest: 'Pozostałe',
     ruins: 'Ruiny i gruz',
@@ -288,7 +292,7 @@ describe('the objects catalogue', () => {
     expect([defaultLevel(wall), wall.kind.highest, wall.kind.ownable]).toEqual([100, 100, true]);
   });
 
-  it('puts the goods apart and „Inne” in its parts, marks the rarely placed and orders the rocks by size', () => {
+  it('puts the goods apart and „Rośliny” and „Inne” in their parts, marks the rarely placed and orders the rocks by size', () => {
     const named = catalogue();
     expect(
       [
@@ -302,7 +306,17 @@ describe('the objects catalogue', () => {
         'skeleton 01',
         'beech 01',
       ].map((name) => named.get(name)?.group),
-    ).toEqual([null, null, null, 'dungeon', 'plants', 'ruins', 'rest', 'rest', null]);
+    ).toEqual([null, null, null, 'dungeon', 'meadow', 'ruins', 'rest', 'rest', 'trees']);
+    // The meadow's grass is a plant; the felling stage stays in „Inne”.
+    expect(
+      ['grass 01', 'beech 01 falling'].map((name) => [
+        named.get(name)?.kind.category,
+        named.get(name)?.group,
+      ]),
+    ).toEqual([
+      ['plants', 'meadow'],
+      ['other', 'rest'],
+    ]);
     // A good's piles are „Towary” by the good's landscape type; the chests, the decorations and what a
     // player may own stand apart from „Inne” too.
     expect(

@@ -4,7 +4,7 @@ import { GROUND_WATER } from '@open-northland/data';
 import { groundLatticeOf, groundTable } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
-import { freeNodes, landscapeKinds } from '@open-northland/editor/objects';
+import { freeNodes, type GroundCover, landscapeKinds, NO_COVER } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
@@ -83,8 +83,8 @@ const NO_OWNED: OwnedPlacing = {
   refusalText: () => 'none',
 };
 
-/** The tool over the fixture placing `placed` at `level`, arming `arm` (by default a stand-in that keeps
- *  the pick). */
+/** The tool over the fixture placing `placed` at `level` over the kinds of `replaces`, arming `arm` (by
+ *  default a stand-in that keeps the pick). */
 async function toolOver(
   arm?: (pick: MapPick) => void,
   release?: () => void,
@@ -94,6 +94,7 @@ async function toolOver(
     readonly owner?: number;
     readonly refusal?: string;
   },
+  replaces: GroundCover = NO_COVER,
 ) {
   if (ROCK === undefined) throw new Error('no rock kind');
   const words = (await loadEditorMessages('pol')).objects;
@@ -190,6 +191,7 @@ async function toolOver(
     }),
     linePosts: new Set(['wall 01']),
     wallCover: new Set([COVER]),
+    replaces: () => replaces,
     keys: () => [{ inputs: [{ key: 'R' }], does: 'następny wariant' }],
     took: (taken) => seen.took.push(taken),
     putDown: () => {
@@ -199,8 +201,8 @@ async function toolOver(
   return { tool, model, history, seen };
 }
 
-async function armedTool(placed?: Parameters<typeof toolOver>[2]) {
-  const opened = await toolOver(undefined, undefined, placed);
+async function armedTool(placed?: Parameters<typeof toolOver>[2], replaces?: GroundCover) {
+  const opened = await toolOver(undefined, undefined, placed, replaces);
   opened.tool.arm();
   const { pick } = opened.seen;
   if (pick === null) throw new Error('the tool armed nothing');
@@ -250,6 +252,38 @@ describe('the place tool', () => {
       NO_OBJECT,
       null,
       null,
+    ]);
+  });
+
+  it('places over the scenery it replaces as one undo step, saying so first, and over nothing else', async () => {
+    const { model, history, pick, seen } = await armedTool(undefined, new Set(['tree 01', 'rock 01']));
+    pick.hovering?.(TREE_NODE, false);
+    expect([seen.ghosts.at(-1)?.refusal, seen.ghosts.at(-1)?.note, seen.hints.at(-1)]).toEqual([
+      null,
+      'zastąpi: Drzewo 1',
+      'stawia: Skała zamiast: Drzewo 1',
+    ]);
+    // What it does not replace still takes its node, as a unit, a building and the road do.
+    pick.hovering?.(COVER_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('zajęte: stone 01');
+    pick.hovering?.(TREE_NODE, false);
+    pick.picked(TREE_NODE, 0, CLICK);
+    const { lanes, names } = model.main.terrain;
+    const tree = TREE_NODE.col;
+    expect([names.objects[lanes.objectType[tree] ?? NO_OBJECT], lanes.objectLevel[tree]]).toEqual([
+      'rock 01',
+      4,
+    ]);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'objects.steps.replace',
+      params: { kind: 'Skała', old: 'Drzewo 1' },
+    });
+    // The very same object again changes nothing.
+    expect(seen.hints.at(-1)).toBe('nic nie stawia: zajęte: rock 01');
+    history.undo();
+    expect([names.objects[lanes.objectType[tree] ?? NO_OBJECT], lanes.objectLevel[tree]]).toEqual([
+      'tree 01',
+      3,
     ]);
   });
 

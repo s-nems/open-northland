@@ -11,7 +11,7 @@ import {
   pictureOf,
   rarelyPlaced,
 } from './catalogue.js';
-import { DECOR_GROUPS, OTHER_GROUPS } from './groups.js';
+import { DECOR_GROUPS, type KindGroup, OTHER_GROUPS, PLANT_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
 import type { PresetEntry } from './presets.js';
 import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';
@@ -59,11 +59,11 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets under „Mieszanki”
- * before its single kinds, „Inne” and „Ozdoby” under their headings, „Budynki” with the wonders apart,
- * „Ludzie” in its parts: the soldiers, the life stages, the other trades, the heroes of the people `nation`
- * names and of the others, and the monsters; what an author rarely places last under „Etapy i znaczniki”;
- * each tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a preset
- * while the brush is chosen, else a single kind.
+ * before its single kinds, „Rośliny” in its parts after them, „Inne” and „Ozdoby” under their headings,
+ * „Budynki” with the wonders apart, „Ludzie” in its parts: the soldiers, the life stages, the other
+ * trades, the heroes of the people `nation` names and of the others, and the monsters; what an author
+ * rarely places last under „Etapy i znaczniki”; each tile's look. A chip leads to the first entry that
+ * keeps the way of placing `brushing` says: a preset while the brush is chosen, else a single kind.
  */
 export function placePickerKinds(
   words: EditorMessages['objects'],
@@ -83,14 +83,16 @@ export function placePickerKinds(
       const ordinary = kinds.filter((entry) => !rarelyPlaced(entry));
       // What an author rarely places stands last in its category, under a heading of its own.
       const markers = [{ heading: words.markers, entries: kinds.filter(rarelyPlaced) }];
+      const parts = (groups: readonly KindGroup[]) =>
+        groups.map((group) => ({
+          heading: words.groups[group],
+          entries: ordinary.filter((entry) => entry.thing === 'landscape' && entry.group === group),
+        }));
+      const presets = entries.filter((entry) => entry.thing === 'preset');
+      if (category === 'plants')
+        return [{ heading: words.mixes, entries: presets }, ...parts(PLANT_GROUPS), ...markers];
       if (category === 'other' || category === 'decor')
-        return [
-          ...(category === 'other' ? OTHER_GROUPS : DECOR_GROUPS).map((group) => ({
-            heading: words.groups[group],
-            entries: ordinary.filter((entry) => entry.thing === 'landscape' && entry.group === group),
-          })),
-          ...markers,
-        ];
+        return [...parts(category === 'other' ? OTHER_GROUPS : DECOR_GROUPS), ...markers];
       const part = (group: OwnedGroup | null) => ordinary.filter((entry) => groupOf(entry) === group);
       if (category === 'people') {
         const heroes = part('hero');
@@ -109,7 +111,6 @@ export function placePickerKinds(
           { heading: null, entries: part(null) },
           { heading: words.wonders, entries: part('wonder') },
         ];
-      const presets = entries.filter((entry) => entry.thing === 'preset');
       if (presets.length === 0) return [{ heading: null, entries: ordinary }, ...markers];
       return [
         { heading: words.mixes, entries: presets },

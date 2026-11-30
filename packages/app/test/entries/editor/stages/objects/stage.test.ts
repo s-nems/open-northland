@@ -171,7 +171,7 @@ async function openedStage(
           label: 'Buk 1',
           gameName: null,
           level: { kind: 'growth' },
-          group: null,
+          group: 'trees',
           rarelyPlaced: false,
           size: null,
           bodyCells: 0,
@@ -185,7 +185,7 @@ async function openedStage(
           label: 'Buk 2',
           gameName: null,
           level: { kind: 'growth' },
-          group: null,
+          group: 'trees',
           rarelyPlaced: false,
           size: null,
           bodyCells: 0,
@@ -520,7 +520,7 @@ describe('the Objects stage', () => {
     chooseChip(stage.element, 'Palisady');
     chooseTile(stage.element, 'Palisada');
     expect(ownersShown(stage.element)).toEqual(['niczyje', '0', '1']);
-    chooseChip(stage.element, 'Drzewa');
+    chooseChip(stage.element, 'Rośliny');
     chooseTile(stage.element, 'Buk 1');
     expect(ownersShown(stage.element)).toBeNull();
     stage.dispose();
@@ -986,7 +986,7 @@ describe('the Objects stage', () => {
     edit.addFish({ hx: 5, hy: 3, count: 2 });
     edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
     expect(seen.shoals.at(-1)).toBe(2);
-    chip('Drzewa')?.click();
+    chip('Rośliny')?.click();
     expect(seen.shoals.at(-1)).toBeNull();
     chip('Ławice ryb')?.click();
     stage.left();
@@ -1058,7 +1058,7 @@ describe('the Objects stage', () => {
     expect([pressedTool(), catalogueShown()]).toEqual(['Wskaźnik', true]);
     chooseChip(stage.element, 'Palisady');
     expect([pressedTool(), seen.pick, chosenTile()]).toEqual(['Wskaźnik', null, 'Palisada']);
-    chooseChip(stage.element, 'Drzewa');
+    chooseChip(stage.element, 'Rośliny');
     [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tile')]
       .find((tile) => tile.textContent === 'Buk 2')
       ?.click();
@@ -1111,18 +1111,18 @@ describe('the Objects stage', () => {
       stage.element.querySelector('.editor-objects__tile[aria-selected="true"] .editor-objects__label')
         ?.textContent;
     chooseChip(stage.element, 'Skały');
-    chooseChip(stage.element, 'Drzewa');
-    // Listed first, the falling tree is still no category's default; the mixes lead the single kinds.
-    const singles = listed().slice(listed().indexOf('Pojedyncze rodzaje'));
+    chooseChip(stage.element, 'Rośliny');
+    // Listed first, the falling tree is still no category's default; the mixes lead the trees.
+    const singles = listed().slice(listed().indexOf('Drzewa'));
     expect([singles, chosen()]).toEqual([
-      ['Pojedyncze rodzaje', 'Buk 1', 'Buk 2', 'Etapy i znaczniki', 'Buk padający'],
+      ['Drzewa', 'Buk 1', 'Buk 2', 'Etapy i znaczniki', 'Buk padający'],
       'Buk 1',
     ]);
     const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
     if (search === null) throw new Error('no search');
     search.value = 'buk';
     search.dispatchEvent(new Event('input'));
-    expect(listed()).toEqual(['Drzewa', 'Gaj bukowy', 'Buk 1', 'Buk 2', 'Buk padający']);
+    expect(listed()).toEqual(['Rośliny', 'Gaj bukowy', 'Buk 1', 'Buk 2', 'Buk padający']);
     stage.dispose();
   });
 
@@ -1148,7 +1148,7 @@ describe('the Objects stage', () => {
     };
     chooseChip(stage.element, 'Ludzie');
     type('pa');
-    expect([pressed(), listed()]).toEqual(['Wszystko', ['Drzewa', 'Gaj palmowy', 'Palisady', 'Palisada']]);
+    expect([pressed(), listed()]).toEqual(['Wszystko', ['Rośliny', 'Gaj palmowy', 'Palisady', 'Palisada']]);
     expect(faded()).not.toContain('Palisady');
     expect(faded()).toContain('Ludzie');
     // Emptied, the search gives back the chip its first letter left.
@@ -1416,7 +1416,7 @@ describe('placing singly and brushing with „Postaw”', () => {
       .find((chip) => chip.textContent === 'Ludzie')
       ?.click();
     expect([modeShown(stage.element), seen.toasts.length]).toEqual(['Pojedynczo', toasts]);
-    chooseChip(stage.element, 'Drzewa');
+    chooseChip(stage.element, 'Rośliny');
     chooseTile(stage.element, 'Buk 1');
     expect(modeShown(stage.element)).toBe('Pędzlem');
     stage.dispose();

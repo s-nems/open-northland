@@ -548,7 +548,7 @@ export const terrain = {
         signpost: 'знаки',
       },
       categories: {
-        trees: 'деревья',
+        plants: 'plants',
         rocks: 'скалы',
         deposits: 'залежи',
         animals: 'животные',

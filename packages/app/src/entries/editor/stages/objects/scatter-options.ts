@@ -1,12 +1,12 @@
 import { DENSITY, type ScatterOptions } from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createSlider } from '../../controls/slider.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import type { BrushSource } from './brush.js';
+import { optionSwitch } from './options.js';
 
 /** The steps of „Gęstość” each word names: 1 and 2 „rzadko”, 3 „średnio”, 4 and 5
  *  „gęsto”. */
@@ -34,20 +34,14 @@ export function createScatterOptions(
   const density = createSlider(scatter.density, scatter.densityTip, { ...DENSITY, step: 1 }, (value) =>
     onChange({ density: value }),
   );
-  const switchRow = (label: string, tip: string, toggle: (on: boolean) => void) => {
-    const row = element('label', 'editor-objects__all');
-    const caption = element('span', 'editor-objects__caption');
-    write(caption, label);
-    const control = createSwitch(label, tip, toggle);
-    row.append(control.element, caption);
-    return { row, control };
-  };
   // „Gęstość” says its word beside its number, which takes a wider column.
   density.element.classList.add('editor-objects__worded');
-  const onlyWhere = switchRow(scatter.onlyWhere, scatter.onlyWhereTip, (on) =>
+  const onlyWhere = optionSwitch(scatter.onlyWhere, scatter.onlyWhereTip, (on) =>
     onChange({ onlyWhereItGrows: on }),
   );
-  const mixedAges = switchRow(scatter.mixedAges, scatter.mixedAgesTip, (on) => onChange({ mixedAges: on }));
+  const mixedAges = optionSwitch(scatter.mixedAges, scatter.mixedAgesTip, (on) =>
+    onChange({ mixedAges: on }),
+  );
   // „Skład” leads its chips on their line, so the options stay low enough for the catalogue.
   const mix = element('div', 'editor-objects__chips editor-objects__mix');
   mix.setAttribute('role', 'toolbar');

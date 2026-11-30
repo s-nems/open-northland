@@ -21,10 +21,11 @@ const kind = (name: string, category: LandscapeKind['category']): LandscapeKind 
   category,
   ground: { anywhere: true, land: true, water: true },
   ownable: false,
+  grows: false,
   highest: 1,
   states: 1,
 });
-const KINDS = new Map([['tree', kind('tree', 'trees')]]);
+const KINDS = new Map([['tree', kind('tree', 'plants')]]);
 /** A unit a seat owns counts under its kind and its trade. */
 const OWNED: OwnedKindOf = (unit) => (unit.kind === 'person' ? `person:${unit.job}` : unit.kind);
 
@@ -72,7 +73,7 @@ describe('the census of the map', () => {
   it('counts each category, animals by head, and leaves out what a closed seat owns', () => {
     const census = createObjectCounts(opened().main, KINDS, OWNED).census();
     expect(Object.fromEntries(census.categories)).toEqual({
-      trees: 2,
+      plants: 2,
       other: 1,
       fish: 1,
       animals: 3,
@@ -123,7 +124,7 @@ describe('the census of the map', () => {
     const told = model.listen((change) => {
       if (change.kind === 'nodes' && change.lane === 'objectType') counts.changed(change.box);
     });
-    const trees = () => counts.census().categories.get('trees');
+    const trees = () => counts.census().categories.get('plants');
     const plant = (rows: readonly number[]) => {
       const edit = model.editTerrain(null);
       const tree = edit.nameIndex('objects', 'tree');
@@ -147,7 +148,7 @@ describe('the census of the map', () => {
   it('counts anew once a resize puts another terrain in place, and once its undo puts the old one back', () => {
     const model = opened();
     const counts = createObjectCounts(model.main, KINDS, OWNED);
-    const trees = () => counts.census().categories.get('trees');
+    const trees = () => counts.census().categories.get('plants');
     expect(trees()).toBe(2);
     // Half the width, kept on the west: the tree at node (9, 1) is cut off.
     const frame = { width: WIDTH / 2, height: HEIGHT, west: 0, north: 0 };

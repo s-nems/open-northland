@@ -552,7 +552,7 @@ export const terrain = {
         signpost: 'Wegweiser',
       },
       categories: {
-        trees: 'Bäume',
+        plants: 'plants',
         rocks: 'Felsen',
         deposits: 'Vorkommen',
         animals: 'Tiere',

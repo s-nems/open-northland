@@ -531,7 +531,7 @@ export const terrain = {
         signpost: '路标',
       },
       categories: {
-        trees: '树木',
+        plants: 'plants',
         rocks: '岩石',
         deposits: '矿藏',
         animals: '动物',

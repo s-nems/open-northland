@@ -518,7 +518,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const placements = createHistory();
       const kinds = [...landscapeKinds(merge.content).values()];
       const absent = (kind: LandscapeKind) => !terrain.names.objects.includes(kind.name);
-      const tree = kinds.find((kind) => kind.category === 'trees' && absent(kind));
+      const tree = kinds.find((kind) => kind.grows && absent(kind));
       const wall = kinds.find((kind) => kind.ownable);
       if (tree === undefined || wall === undefined) throw new Error('the content has no tree or wall');
       const nodeWidth = width * HALF_CELLS_PER_CELL;

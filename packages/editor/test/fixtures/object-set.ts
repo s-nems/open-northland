@@ -35,9 +35,10 @@ export const GROUNDS = groundTable({
 });
 const kind = (name: string, ownableKind = false): LandscapeKind => ({
   name,
-  category: ownableKind ? 'other' : 'trees',
+  category: ownableKind ? 'other' : 'plants',
   ground: { anywhere: false, land: true, water: false },
   ownable: ownableKind,
+  grows: !ownableKind,
   highest: 3,
   states: 3,
 });

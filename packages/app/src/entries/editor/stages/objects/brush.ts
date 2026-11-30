@@ -42,7 +42,7 @@ export function presetBrush(
     grows: presetGrows(preset, kinds),
     counted: (count, tag) => formatMessage(pluralForm(count, own.count, tag), { count }),
     notOn: (where) =>
-      formatMessage(preset.category === 'trees' ? scatter.grows : scatter.lies, {
+      formatMessage(preset.category === 'plants' ? scatter.grows : scatter.lies, {
         things: own.things,
         where,
       }),
@@ -91,10 +91,10 @@ export function kindBrush(
         sowing,
         parts: [thing],
         habitat,
-        grows: kind.category === 'trees' && kind.highest > 1,
+        grows: kind.grows && kind.highest > 1,
         counted: (count, tag) => formatMessage(pluralForm(count, words.count[kind.category], tag), { count }),
         notOn: (where) =>
-          formatMessage(kind.category === 'trees' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
+          formatMessage(kind.category === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
       };
     }
   }

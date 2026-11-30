@@ -92,7 +92,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   const { categoryOf, rarelyPlaced } = kinds;
   const root = element('div', 'editor-objects__picker');
   /** What the chips show: every category or one. */
-  let filter: CategoryFilter = 'trees';
+  let filter: CategoryFilter = 'plants';
   /** The chip a search's first letter left for „Wszystko”, which an emptied search gives back; null while
    *  no search runs or the author pressed a chip in it. */
   let beforeSearch: CategoryFilter | null = null;

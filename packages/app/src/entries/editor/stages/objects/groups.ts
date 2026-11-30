@@ -1,9 +1,43 @@
+/** The parts „Rośliny” shows apart, in their order. */
+export const PLANT_GROUPS = ['trees', 'bushes', 'mushrooms', 'crops', 'meadow'] as const;
 /** The parts „Inne” shows apart, in their order. */
-export const OTHER_GROUPS = ['gathered', 'dungeon', 'plants', 'bridges', 'rest'] as const;
+export const OTHER_GROUPS = ['gathered', 'dungeon', 'bridges', 'rest'] as const;
 /** The parts „Ozdoby” shows apart, in their order. */
 export const DECOR_GROUPS = ['ruins', 'wrecks', 'figures', 'ornaments'] as const;
-/** A part of „Inne” or of „Ozdoby”. */
-export type OtherGroup = (typeof OTHER_GROUPS)[number] | (typeof DECOR_GROUPS)[number];
+/** A part of „Rośliny”, „Inne” or „Ozdoby”. */
+export type KindGroup =
+  | (typeof PLANT_GROUPS)[number]
+  | (typeof OTHER_GROUPS)[number]
+  | (typeof DECOR_GROUPS)[number];
+type PlantGroup = (typeof PLANT_GROUPS)[number];
+type SceneryGroup = Exclude<KindGroup, PlantGroup>;
+
+/** The parts of „Rośliny” by the IR kind (`landscapetypes.ini` slug): the trees, the bushes in each look,
+ *  the mushrooms, and the herbs, wild bees and wheat a gatherer takes. */
+const PLANT_GROUP_OF_KIND: Readonly<Record<string, PlantGroup>> = {
+  tree: 'trees',
+  bush: 'bushes',
+  bush_naked: 'bushes',
+  bush_flowering: 'bushes',
+  bush_with_fruits: 'bushes',
+  mushroommine: 'mushrooms',
+  herbmine: 'crops',
+  honeymine: 'crops',
+  wheat_growing: 'crops',
+};
+
+/** The families of „Rośliny” listed among the trees, though no tree: the stumps. Editor design values. */
+const PLANT_FAMILY_GROUPS: Readonly<Record<string, PlantGroup>> = {
+  'tree debris big': 'trees',
+  'tree debris medium': 'trees',
+  'tree debris small': 'trees',
+};
+
+/** The part of „Rośliny” a plant shows in by its IR kind and its family: the meadow's grass, flowers and
+ *  swamps where neither names another. */
+export function plantGroupOf(kind: string, family: string): PlantGroup {
+  return PLANT_GROUP_OF_KIND[kind] ?? PLANT_FAMILY_GROUPS[family] ?? 'meadow';
+}
 
 /** What a graphic of „Inne” or „Ozdoby” is, as the catalogue reads it. */
 export interface OtherGraphic {
@@ -15,8 +49,7 @@ export interface OtherGraphic {
 }
 
 /** The content's edit groups that make a part, by the start of the group's name. */
-const EDIT_GROUP_PARTS: readonly (readonly [prefix: string, part: OtherGroup])[] = [
-  ['meadows', 'plants'],
+const EDIT_GROUP_PARTS: readonly (readonly [prefix: string, part: SceneryGroup])[] = [
   ['misc_bridges', 'bridges'],
   ['misc_harbour', 'bridges'],
   ['misc_dungeon', 'dungeon'],
@@ -31,18 +64,13 @@ const EDIT_GROUP_PARTS: readonly (readonly [prefix: string, part: OtherGroup])[]
 ];
 
 /** Families of the parts of „Inne” that sit in mixed edit groups. Editor design values. */
-const FAMILY_PARTS: Readonly<Record<string, OtherGroup>> = {
+const FAMILY_PARTS: Readonly<Record<string, SceneryGroup>> = {
   'ice bridge': 'bridges',
-  swamp: 'plants',
-  waterlily: 'plants',
-  'tree debris big': 'plants',
-  'tree debris medium': 'plants',
-  'tree debris small': 'plants',
 };
 
 /** The part of „Inne” or „Ozdoby” a graphic shows in: gathered pieces first, then the part its family or
  *  edit group names, and the rest of its category. */
-export function otherGroupOf(graphic: OtherGraphic, decor: boolean): OtherGroup {
+export function otherGroupOf(graphic: OtherGraphic, decor: boolean): SceneryGroup {
   if (graphic.gathered) return 'gathered';
   const byFamily = FAMILY_PARTS[graphic.family];
   if (byFamily !== undefined) return byFamily;

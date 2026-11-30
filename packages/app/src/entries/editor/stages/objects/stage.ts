@@ -4,9 +4,12 @@ import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
   freeNodes,
+  freeOver,
   HERD_SIZE,
   type LandscapeKind,
   type LatticeNode,
+  NO_COVER,
+  replacedKinds,
   type ScatterContent,
   type ScatterRefusal,
   setSize,
@@ -226,7 +229,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const amounts = depositAmounts(scope.terrain, catalogue);
   const root = element('div', 'editor-stage__body editor-objects');
   const first =
-    catalogue.find((entry) => categoryOf(entry) === 'trees' && !rarelyPlaced(entry)) ?? catalogue[0];
+    catalogue.find((entry) => categoryOf(entry) === 'plants' && !rarelyPlaced(entry)) ?? catalogue[0];
   if (first === undefined)
     return {
       element: root,
@@ -273,6 +276,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let owner: number | null = null;
   let unitOwner: number | null = null;
   let herdOwner: number | null = null;
+  /** „Zastępuj”: whether a landscape object placed singly replaces the scenery standing on its node. */
+  let replace = true;
   // A closed player is not in the match, so a unit or a herd given to one would vanish from the view at once.
   const openSeats = (): number[] =>
     scope.script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat]));
@@ -374,6 +379,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         followOwner();
       } else if (chosen.thing === 'herd') herdOwner = next;
       else owner = next;
+      show();
+    },
+    onReplace(on) {
+      replace = on;
       show();
     },
     starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
@@ -494,6 +503,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     free,
     stands: deps.map.walkable,
   };
+  /** What „Zastępuj” replaces, and what a preset's variants read while it is on: a node whose object it
+   *  replaces counts free. */
+  const replaceable = replacedKinds(kinds.values());
+  const replacingContent: ScatterContent = { ...sowingContent, free: freeOver(free, scope, replaceable) };
   const folds = createSectionFolds();
   const ownedUnits = createOwnedUnits({
     words: deps.words,
@@ -551,7 +564,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const variantsAt = (at: Tile | null): readonly CatalogueEntry[] | ScatterRefusal => {
     if (chosen.thing !== 'preset') return familyOf(chosen);
     return presetVariantsAt(
-      { scope, content: sowingContent, byName, herds: herdEntries, shoal: shoalEntry },
+      {
+        scope,
+        content: replace ? replacingContent : sowingContent,
+        byName,
+        herds: herdEntries,
+        shoal: shoalEntry,
+      },
       chosen,
       scatter.placingOptionsOf(brush),
       at === null ? null : { hx: at.col, hy: at.row },
@@ -678,6 +697,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     placing: placingAt,
     linePosts: content.linePosts,
     wallCover: content.wallCover,
+    replaces: () => (replace ? replaceable : NO_COVER),
     keys: variantKeys,
     took(taken) {
       const entry = takenEntry(taken);
@@ -742,6 +762,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     shelf,
     variantLine,
     options.element,
+    options.replace,
     eraseOptions.element,
     scatter.options,
   );
@@ -759,6 +780,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
             entry.tribe === taken.tribe
           : entry.thing === 'shoal',
     );
+  }
+  /** Whether placing `choice` singly puts landscape objects, which „Zastępuj” may place over the scenery:
+   *  a preset of them, or a landscape kind but the palisade's posts, whose run routes round what stands. */
+  function replaces(choice: PlaceChoice): boolean {
+    if (choice.thing === 'preset') return choice.preset.sows === 'landscape';
+    return choice.thing === 'landscape' && !content.linePosts.has(choice.kind.name);
   }
   /** The tools, the catalogue and the options as the author's choices stand. */
   function show(): void {
@@ -799,6 +826,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     );
     syncModeKeys();
     if (kind !== null) options.show(kind, levelOf(kind), ownerFor(kind), single);
+    options.showReplace(single && replaces(chosen) ? replace : null);
     ownedUnits.placingKit.show(single ? kind : null);
     // The owner stands over the tiles, out of the options' block, and goes with the options.
     if (options.element.hidden) setHidden(options.owner, true);

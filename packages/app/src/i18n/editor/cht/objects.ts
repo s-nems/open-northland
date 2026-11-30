@@ -18,7 +18,11 @@ export const objects = {
   },
   categories: {
     label: '放置什麼',
-    trees: { label: '樹木', tip: '樹木、灌木、蘑菇和草藥。', words: '樹 樹木 森林 木頭 灌木 植物' },
+    plants: {
+      label: '植物',
+      tip: 'Trees, bushes, mushrooms, herbs, grain and beehives, and the meadow’s grass, flowers and swamps.',
+      words: '樹 樹木 森林 木頭 灌木 植物',
+    },
     rocks: { label: '岩石', tip: '能採出毛石的岩石。', words: '岩石 石頭 毛石 採石場' },
     deposits: { label: '礦藏', tip: '鐵礦、金礦和黏土礦。', words: '礦藏 礦石 礦 資源' },
     animals: { label: '動物', tip: '成群的動物。', words: '動物 獸群 獵物' },
@@ -41,7 +45,7 @@ export const objects = {
     },
     other: {
       label: '其他',
-      tip: '植物、橋梁、地牢和洞穴、採集所得、障礙和標記。',
+      tip: '橋梁、地牢和洞穴、採集所得、障礙和標記。',
       words: '其他',
     },
     walls: {
@@ -118,7 +122,7 @@ export const objects = {
   count: {
     line: '地圖上：{list}。',
     separator: '、',
-    trees: { one: '{count} 棵樹', few: '{count} 棵樹', many: '{count} 棵樹' },
+    plants: { one: '{count} plant', few: '{count} plants', many: '{count} plants' },
     rocks: { one: '{count} 塊岩石', few: '{count} 塊岩石', many: '{count} 塊岩石' },
     deposits: { one: '{count} 處礦藏', few: '{count} 處礦藏', many: '{count} 處礦藏' },
     animals: { one: '{count} 隻動物', few: '{count} 隻動物', many: '{count} 隻動物' },
@@ -597,9 +601,13 @@ export const objects = {
     },
   },
   groups: {
+    trees: '樹木',
+    bushes: 'Bushes',
+    mushrooms: 'Mushrooms',
+    crops: 'Herbs, grain and beehives',
+    meadow: 'Grass, flowers and swamps',
     gathered: '採集與開採所得',
     dungeon: '地牢和洞穴',
-    plants: '植物',
     bridges: '橋梁和碼頭',
     rest: '其他',
     ruins: '廢墟和碎石',
@@ -695,6 +703,9 @@ export const objects = {
     ownedLivestock:
       '屬於該玩家：他的畜牧工會把它收進來，在此之前它在他的建築旁吃草。敵方偵察兵可以把它偷走。',
     ownedBeast: '屬於該玩家：獵人不會獵殺它；如果它能戰鬥，就會與他的敵人作戰。',
+    replace: 'Replace',
+    replaceTip:
+      'A click where a plant, rock, decoration or effect stands puts the new object in its place, as one undo step. Other objects, buildings and people stay.',
   },
   refusals: {
     outsideMap: '在地圖外',
@@ -732,6 +743,7 @@ export const objects = {
     brushSize: '畫筆大小',
     cancelsStroke: '中止這一筆',
     places: '放置：{kind}',
+    placesOver: 'places: {kind} instead of: {thing}',
     refused: '什麼也不放：{reason}',
     takes: '取用種類',
     squad: '拖曳：放下列隊的小隊',
@@ -1237,6 +1249,7 @@ export const objects = {
   },
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
+  replaces: 'replaces: {thing}',
   runPartial: '只放下了 {asked} 根立柱中的 {placed} 根：{reason}。',
   picked: '已從地圖取用：{kind}。',
   nothingToPick: '這裡沒有可取用的物件。',
@@ -1245,6 +1258,7 @@ export const objects = {
     species: '物種：{kind}',
     scatter: '散布：{preset}（{count}）',
     place: '放置：{kind}',
+    replace: 'replacing: {old} → {kind}',
     herd: '獸群：{kind}（{count}）',
     squad: '小隊：{kind}（{count}）',
     run: '整段：{kind}（{count}）',

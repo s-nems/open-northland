@@ -82,8 +82,6 @@ const START_SHIFT = { hx: 4, hy: 0 } as const;
 /** The name and the text the journey writes. */
 const JOURNEY_LABEL = 'Reguła z podróży';
 const JOURNEY_TEXT = 'Tekst z podróży';
-/** The landscape category the journey's placed object is of. */
-const TREES = 'trees';
 const STEP: CatalogueText = { key: 'journey', params: {} };
 
 /** What the editor reads of the content to make the journey's edits. */
@@ -224,7 +222,7 @@ export function makeJourneyEdits(
   stampMiddle(model, history, null, rules, { kind: 'tint', entry: tint, landOnly: false });
   const boxes: NodeBox[] = [stampBox];
 
-  const tree = [...kinds.values()].find((kind) => kind.category === TREES && kind.ground.land);
+  const tree = [...kinds.values()].find((kind) => kind.grows && kind.ground.land);
   const at = tree === undefined ? null : treeNode(terrain, rules, tree);
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   let placed: number | null = null;

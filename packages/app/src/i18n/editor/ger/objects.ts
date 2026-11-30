@@ -19,9 +19,9 @@ export const objects = {
   },
   categories: {
     label: 'Was du setzt',
-    trees: {
-      label: 'Bäume',
-      tip: 'Bäume, Büsche, Pilze und Kräuter.',
+    plants: {
+      label: 'Pflanzen',
+      tip: 'Trees, bushes, mushrooms, herbs, grain and beehives, and the meadow’s grass, flowers and swamps.',
       words: 'baum wald holz busch strauch pflanze',
     },
     rocks: { label: 'Felsen', tip: 'Felsen, die Stein geben.', words: 'fels felsen stein steinbruch' },
@@ -54,7 +54,7 @@ export const objects = {
     },
     other: {
       label: 'Andere',
-      tip: 'Pflanzen, Brücken, Verliese und Höhlen, Gesammeltes, Sperren und Markierungen.',
+      tip: 'Brücken, Verliese und Höhlen, Gesammeltes, Sperren und Markierungen.',
       words: 'andere',
     },
     walls: {
@@ -140,7 +140,7 @@ export const objects = {
   count: {
     line: 'Auf der Karte: {list}.',
     separator: ', ',
-    trees: { one: '{count} Baum', few: '{count} Bäume', many: '{count} Bäume' },
+    plants: { one: '{count} plant', few: '{count} plants', many: '{count} plants' },
     rocks: { one: '{count} Felsen', few: '{count} Felsen', many: '{count} Felsen' },
     deposits: { one: '{count} Vorkommen', few: '{count} Vorkommen', many: '{count} Vorkommen' },
     animals: { one: '{count} Tier', few: '{count} Tiere', many: '{count} Tiere' },
@@ -626,9 +626,13 @@ export const objects = {
     },
   },
   groups: {
+    trees: 'Bäume',
+    bushes: 'Bushes',
+    mushrooms: 'Mushrooms',
+    crops: 'Herbs, grain and beehives',
+    meadow: 'Grass, flowers and swamps',
     gathered: 'Gesammelt und abgebaut',
     dungeon: 'Verliese und Höhlen',
-    plants: 'Pflanzen',
     bridges: 'Brücken und Anleger',
     rest: 'Sonstiges',
     ruins: 'Ruinen und Schutt',
@@ -731,6 +735,9 @@ export const objects = {
       'Gehört dem Spieler: Sein Viehzüchter nimmt es auf, und bis dahin weidet es bei seinen Gebäuden. Ein feindlicher Kundschafter kann es stehlen.',
     ownedBeast:
       'Gehört dem Spieler: Jäger lassen es in Ruhe, und wenn es kämpfen kann, kämpft es gegen seine Feinde.',
+    replace: 'Replace',
+    replaceTip:
+      'A click where a plant, rock, decoration or effect stands puts the new object in its place, as one undo step. Other objects, buildings and people stay.',
   },
   refusals: {
     outsideMap: 'außerhalb der Karte',
@@ -768,6 +775,7 @@ export const objects = {
     brushSize: 'Pinselgröße',
     cancelsStroke: 'bricht den Strich ab',
     places: 'setzt: {kind}',
+    placesOver: 'places: {kind} instead of: {thing}',
     refused: 'setzt nichts: {reason}',
     takes: 'übernimmt die Art',
     squad: 'ziehen: setzt einen Trupp in Reihen',
@@ -1306,6 +1314,7 @@ export const objects = {
   },
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
+  replaces: 'replaces: {thing}',
   runPartial: '{placed} von {asked} Pfosten gesetzt: {reason}.',
   picked: 'Von der Karte übernommen: {kind}.',
   nothingToPick: 'Hier steht kein Objekt zum Übernehmen.',
@@ -1314,6 +1323,7 @@ export const objects = {
     species: 'Tierart: {kind}',
     scatter: 'Streuen: {preset} ({count})',
     place: 'Setzen: {kind}',
+    replace: 'replacing: {old} → {kind}',
     herd: 'Herde: {kind} ({count})',
     squad: 'Trupp: {kind} ({count})',
     run: 'Linie: {kind} ({count})',

@@ -85,9 +85,10 @@ const KINDS = new Map<string, LandscapeKind>(
     name,
     {
       name,
-      category: 'trees',
+      category: 'plants',
       ground: { anywhere: false, land: true, water: false },
       ownable: false,
+      grows: true,
       highest: 3,
       states: 3,
     },
@@ -405,6 +406,7 @@ const LONE: LandscapeKind = {
   category: 'other',
   ground: { anywhere: false, land: true, water: false },
   ownable: false,
+  grows: false,
   highest: 1,
   states: 1,
 };

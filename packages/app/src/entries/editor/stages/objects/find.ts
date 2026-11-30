@@ -18,7 +18,7 @@ import type { NodeRange } from '../../layers/range.js';
 import type { ObjectsMap } from './map.js';
 
 /** The categories the count line names on a map that holds nothing. */
-const EMPTY_MAP_CATEGORIES: readonly ObjectCategory[] = ['trees', 'deposits', 'animals'];
+const EMPTY_MAP_CATEGORIES: readonly ObjectCategory[] = ['plants', 'deposits', 'animals'];
 /** The categories of units, which a change of the script moves. */
 const UNIT_CATEGORIES: ReadonlySet<ObjectCategory> = new Set([
   'animals',

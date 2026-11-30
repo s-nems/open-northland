@@ -543,7 +543,7 @@ export const terrain = {
         signpost: 'signposts',
       },
       categories: {
-        trees: 'trees',
+        plants: 'plants',
         rocks: 'rocks',
         deposits: 'deposits',
         animals: 'animals',

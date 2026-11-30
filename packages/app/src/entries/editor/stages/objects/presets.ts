@@ -62,9 +62,10 @@ export function presetEntries(
 export function presetGrows(sowing: Sowing, kinds: ReadonlyMap<string, LandscapeKind>): boolean {
   return (
     sowing.sows === 'landscape' &&
-    sowing.category === 'trees' &&
     sowing.parts.some((part) =>
-      Object.values(part.kinds).some((names) => names.some((name) => (kinds.get(name)?.highest ?? 1) > 1)),
+      Object.values(part.kinds).some((names) =>
+        names.some((name) => kinds.get(name)?.grows === true && (kinds.get(name)?.highest ?? 1) > 1),
+      ),
     )
   );
 }

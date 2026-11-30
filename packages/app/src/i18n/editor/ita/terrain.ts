@@ -551,7 +551,7 @@ export const terrain = {
         signpost: 'cartelli indicatori',
       },
       categories: {
-        trees: 'alberi',
+        plants: 'plants',
         rocks: 'rocce',
         deposits: 'giacimenti',
         animals: 'animali',

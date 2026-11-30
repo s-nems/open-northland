@@ -31,7 +31,7 @@ import {
   creatureName,
   resourceName,
 } from '../../../../view/unit-controls/action-hint/nature-name.js';
-import { displacementSetsOf, hiddenGraphic, type OtherGroup, otherGroupOf } from './groups.js';
+import { displacementSetsOf, hiddenGraphic, type KindGroup, otherGroupOf, plantGroupOf } from './groups.js';
 import { type FamilyWords, familyLabels, familyOf, familySynonyms, familyWordOf } from './names.js';
 
 /**
@@ -66,8 +66,8 @@ export interface LandscapeEntry {
   /** The game's name of what the graphic is, null where the game names it nowhere. */
   readonly gameName: string | null;
   readonly level: LevelField;
-  /** The part of „Inne” or „Ozdoby” it shows in; null in the other categories. */
-  readonly group: OtherGroup | null;
+  /** The part of „Rośliny”, „Inne” or „Ozdoby” it shows in; null in the other categories. */
+  readonly group: KindGroup | null;
   /** Where it stands in „Palisady”; null for the other kinds. */
   readonly wall: WallPlace | null;
   /** One an author rarely places, listed last in its category under „Etapy i znaczniki”. */
@@ -230,8 +230,9 @@ export interface PalisadeWords {
 /** The words the catalogue names and finds its kinds by. */
 export interface CatalogueWords {
   readonly categories: Readonly<Record<ObjectCategory, CategoryWords>>;
-  /** The headings of the parts of „Inne” and „Ozdoby”, which search finds a part's kinds by too. */
-  readonly groups: Readonly<Record<OtherGroup, string>>;
+  /** The headings of the parts of „Rośliny”, „Inne” and „Ozdoby”, which search finds a part's kinds by
+   *  too. */
+  readonly groups: Readonly<Record<KindGroup, string>>;
   readonly palisades: PalisadeWords;
   /** The headings of the parts of „Budynki” and „Ludzie”, which search finds their kinds by too. */
   readonly soldiers: string;
@@ -290,6 +291,7 @@ export function objectCatalogue(
     ]),
   );
   const goodType = new Map(content.goods.map((good) => [good.id, good.typeId]));
+  const logicKinds = new Map(content.landscape.map((row) => [row.typeId, row.id]));
   const displacementSets = displacementSetsOf(content.landscapeGfx);
   const chestHighest = highestChestContents();
   const hud = messages().hud;
@@ -339,20 +341,22 @@ export function objectCatalogue(
               ? { kind: 'pile' }
               : (kind.category === 'rocks' || kind.category === 'deposits') && harvest !== undefined
                 ? { kind: 'amount', good: goodLabel(content, harvest), goodId: harvestId ?? '' }
-                : kind.category === 'trees' || harvest !== undefined
+                : kind.grows || harvest !== undefined
                   ? { kind: 'growth' }
                   : { kind: 'size' };
-    const group: OtherGroup | null =
-      kind.category !== 'other' && kind.category !== 'decor'
-        ? null
-        : otherGroupOf(
-            {
-              gathered: stages.has(graphic?.index ?? -1),
-              editGroups: graphic?.editGroups ?? [],
-              family: familyOf(kind.name),
-            },
-            kind.category === 'decor',
-          );
+    const group: KindGroup | null =
+      kind.category === 'plants'
+        ? plantGroupOf(logicKinds.get(logicType) ?? '', familyOf(kind.name))
+        : kind.category !== 'other' && kind.category !== 'decor'
+          ? null
+          : otherGroupOf(
+              {
+                gathered: stages.has(graphic?.index ?? -1),
+                editGroups: graphic?.editGroups ?? [],
+                family: familyOf(kind.name),
+              },
+              kind.category === 'decor',
+            );
     const bodyCells = fullStateBlockAreaCells(graphic?.walkBlockAreas).length;
     return {
       wall: wall === undefined ? null : wallPlace(kind.name, wall.logicId),

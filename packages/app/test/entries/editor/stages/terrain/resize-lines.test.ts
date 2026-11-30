@@ -68,7 +68,7 @@ describe('the lines of a resize', () => {
       {
         words,
         script,
-        categoryOf: (name) => (name === 'stone 01' ? 'rocks' : 'trees'),
+        categoryOf: (name) => (name === 'stone 01' ? 'rocks' : 'plants'),
         isHeadquarters: (house) => house === 'viking hq',
       },
       lost,
@@ -83,7 +83,7 @@ describe('the lines of a resize', () => {
       'oblężenie: wyłączy się, bo jego twierdza albo każdy cel leży w uciętej części, a na razie nie da się go włączyć z powrotem',
       '3 przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
       'obszary pogody przycięte do nowej mapy: 1',
-      'drzewa: 5',
+      'rośliny: 5',
       'skały: 4',
       'mury i bramy: 1',
     ]);
@@ -105,7 +105,7 @@ describe('the lines of a resize', () => {
     if (point === undefined) throw new Error('the fixture has places');
     const { label: _, ...unnamed } = point;
     const lines = lostLines(
-      { words, script, categoryOf: () => 'trees', isHeadquarters: () => false },
+      { words, script, categoryOf: () => 'plants', isHeadquarters: () => false },
       {
         ...NOTHING,
         objects: new Map([['tree 01', 17_591]]),
@@ -114,7 +114,7 @@ describe('the lines of a resize', () => {
     );
     expect(lines).toEqual([
       `punkt bez nazwy na ${point.hx}, ${point.hy}: żadna reguła go nie używa`,
-      'drzewa: 17\u00a0591',
+      'rośliny: 17\u00a0591',
     ]);
   });
 

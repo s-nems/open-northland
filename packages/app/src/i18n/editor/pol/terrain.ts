@@ -545,7 +545,7 @@ export const terrain = {
         signpost: 'drogowskazy',
       },
       categories: {
-        trees: 'drzewa',
+        plants: 'rośliny',
         rocks: 'skały',
         deposits: 'złoża',
         animals: 'zwierzęta',

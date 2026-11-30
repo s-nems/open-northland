@@ -219,7 +219,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'forest',
     sows: 'landscape',
-    category: 'trees',
+    category: 'plants',
     parts: [
       { weight: LEADS, kinds: BEECHES },
       { weight: FILLS, kinds: { meadow: numbered('walnut #', 1, 3), snow: ['walnut snow 01'] } },
@@ -233,7 +233,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'conifers',
     sows: 'landscape',
-    category: 'trees',
+    category: 'plants',
     parts: [
       { weight: LEADS, kinds: FIRS },
       { weight: LEADS, kinds: { meadow: numbered('pine #', 1, 2), snow: numbered('snow pine #', 1, 2) } },
@@ -246,7 +246,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'beeches',
     sows: 'landscape',
-    category: 'trees',
+    category: 'plants',
     parts: [
       { weight: NEARLY_ALL, kinds: BEECHES },
       { weight: SELDOM, kinds: BUSHES },
@@ -258,7 +258,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'palms',
     sows: 'landscape',
-    category: 'trees',
+    category: 'plants',
     parts: [{ weight: LEADS, kinds: { meadow: numbered('palm #', 1, 4), desert: numbered('palm #', 1, 4) } }],
     share: PALM_SHARE,
     clumping: GROVE_CLUMPING,
@@ -267,7 +267,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'mushrooms',
     sows: 'landscape',
-    category: 'trees',
+    category: 'plants',
     parts: [
       {
         weight: NEARLY_ALL,
@@ -283,7 +283,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
   {
     id: 'herbs',
     sows: 'landscape',
-    category: 'trees',
+    category: 'plants',
     parts: [
       { weight: LEADS, kinds: { meadow: ['herb mine 01'], desertStone: ['herb mine 01'] }, word: 'herbs' },
       { weight: SELDOM, kinds: { meadow: ['herb 01'] }, word: 'bloom' },

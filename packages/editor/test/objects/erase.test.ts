@@ -15,11 +15,12 @@ const kind = (name: string, category: LandscapeKind['category']): LandscapeKind 
   category,
   ground: { anywhere: false, land: true, water: false },
   ownable: false,
+  grows: category === 'plants',
   highest: 1,
   states: 1,
 });
 const KINDS = new Map([
-  ['tree', kind('tree', 'trees')],
+  ['tree', kind('tree', 'plants')],
   ['rock', kind('rock', 'rocks')],
 ]);
 /** No building stands on a node of the world. */
@@ -79,7 +80,7 @@ describe('the eraser', () => {
     const model = opened();
     const history = createHistory();
     const covered = brushNodes(model.main.terrain, { hx: 10, hy: 10 }, 3);
-    const trees = eraserMarks(model.main, KINDS, 'trees', NO_BUILDING);
+    const trees = eraserMarks(model.main, KINDS, 'plants', NO_BUILDING);
     trees.mark(covered);
     expect([[...trees.marked.nodes], trees.marked.shoals.size, trees.marked.units.size]).toEqual([
       [node(10, 10)],

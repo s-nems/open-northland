@@ -19,10 +19,10 @@ export const objects = {
   },
   categories: {
     label: 'Co stawiasz',
-    trees: {
-      label: 'Drzewa',
-      tip: 'Drzewa, krzaki, grzyby i zioła.',
-      words: 'drzewo las krzak krzew roślina',
+    plants: {
+      label: 'Rośliny',
+      tip: 'Drzewa, krzaki, grzyby, zioła, zboże i barcie, a do tego trawy, kwiaty i bagna.',
+      words: 'roślina drzewo las krzak krzew grzyb zioło trawa kwiat',
     },
     rocks: { label: 'Skały', tip: 'Skały, z których jest kamień.', words: 'skała kamień kamieniołom' },
     deposits: {
@@ -54,7 +54,7 @@ export const objects = {
     },
     other: {
       label: 'Inne',
-      tip: 'Rośliny, mosty, lochy i jaskinie, urobek, blokady i znaczniki.',
+      tip: 'Mosty, lochy i jaskinie, urobek, blokady i znaczniki.',
       words: 'inne',
     },
     walls: {
@@ -129,7 +129,7 @@ export const objects = {
   count: {
     line: 'Na mapie: {list}.',
     separator: ', ',
-    trees: { one: '{count} drzewo', few: '{count} drzewa', many: '{count} drzew' },
+    plants: { one: '{count} roślina', few: '{count} rośliny', many: '{count} roślin' },
     rocks: { one: '{count} skała', few: '{count} skały', many: '{count} skał' },
     deposits: { one: '{count} złoże', few: '{count} złoża', many: '{count} złóż' },
     animals: { one: '{count} zwierzę', few: '{count} zwierzęta', many: '{count} zwierząt' },
@@ -618,9 +618,13 @@ export const objects = {
     },
   },
   groups: {
+    trees: 'Drzewa',
+    bushes: 'Krzaki',
+    mushrooms: 'Grzyby',
+    crops: 'Zioła, zboże i barcie',
+    meadow: 'Trawy, kwiaty i bagna',
     gathered: 'Zebrane i wydobyte',
     dungeon: 'Lochy i jaskinie',
-    plants: 'Roślinność',
     bridges: 'Mosty i przystanie',
     rest: 'Pozostałe',
     ruins: 'Ruiny i gruz',
@@ -716,6 +720,9 @@ export const objects = {
     ownedLivestock:
       'Należy do gracza: przygarnie je jego hodowca, a do tego czasu pasie się przy jego budynkach. Zwiadowca wroga może je ukraść.',
     ownedBeast: 'Należy do gracza: myśliwi na nie nie polują, a jeśli umie walczyć, walczy z jego wrogami.',
+    replace: 'Zastępuj',
+    replaceTip:
+      'Kliknięcie tam, gdzie stoi roślina, skała, ozdoba albo efekt, stawia nowy obiekt w jego miejsce, w jednym kroku cofania. Innych obiektów, budynków ani ludzi nie rusza.',
   },
   refusals: {
     outsideMap: 'poza mapą',
@@ -753,6 +760,7 @@ export const objects = {
     brushSize: 'rozmiar pędzla',
     cancelsStroke: 'przerywa pociągnięcie',
     places: 'stawia: {kind}',
+    placesOver: 'stawia: {kind} zamiast: {thing}',
     refused: 'nic nie stawia: {reason}',
     takes: 'pobiera rodzaj',
     squad: 'przeciągnięty stawia oddział w szeregach',
@@ -1276,6 +1284,7 @@ export const objects = {
   },
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
+  replaces: 'zastąpi: {thing}',
   runPartial: 'Postawiono {placed} z {asked} pali: {reason}.',
   picked: 'Pobrano z mapy: {kind}.',
   nothingToPick: 'Tu nie stoi żaden obiekt do pobrania.',
@@ -1284,6 +1293,7 @@ export const objects = {
     species: 'gatunek: {kind}',
     scatter: 'rozsianie: {preset} ({count})',
     place: 'postawienie: {kind}',
+    replace: 'zamiana: {old} → {kind}',
     herd: 'stado: {kind} ({count})',
     squad: 'oddział: {kind} ({count})',
     run: 'ciąg: {kind} ({count})',

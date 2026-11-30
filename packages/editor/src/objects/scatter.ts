@@ -451,7 +451,7 @@ function landscapeStamper(
     const kinds = part === undefined ? [] : spots.kindsFor(part, ground);
     const kind = kinds[Math.floor(random() * kinds.length)];
     if (kind === undefined) return false;
-    const grows = options.mixedAges && sowing.category === 'trees' && kind.highest > 1;
+    const grows = options.mixedAges && kind.grows && kind.highest > 1;
     const level = grows ? 1 + Math.floor(random() * kind.highest) : kind.highest;
     sown.push({
       thing: 'landscape',

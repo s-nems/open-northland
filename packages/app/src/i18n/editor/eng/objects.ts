@@ -17,10 +17,10 @@ export const objects = {
   },
   categories: {
     label: 'What you place',
-    trees: {
-      label: 'Trees',
-      tip: 'Trees, bushes, mushrooms and herbs.',
-      words: 'tree forest wood bush plant',
+    plants: {
+      label: '%s',
+      tip: 'Trees, bushes, mushrooms, herbs, grain and beehives, and the meadow’s grass, flowers and swamps.',
+      words: 'plant tree forest wood bush mushroom herb grass flower',
     },
     rocks: { label: 'Rocks', tip: 'Rocks that give stone.', words: 'rock stone quarry' },
     deposits: {
@@ -52,7 +52,7 @@ export const objects = {
     },
     other: {
       label: 'Other',
-      tip: 'Plants, bridges, dungeons and caves, gathered pieces, blockers and markers.',
+      tip: 'Bridges, dungeons and caves, gathered pieces, blockers and markers.',
       words: 'other',
     },
     walls: {
@@ -131,7 +131,7 @@ export const objects = {
   count: {
     line: 'Map: {list}.',
     separator: ', ',
-    trees: { one: '{count} tree', few: '{count} trees', many: '{count} trees' },
+    plants: { one: '{count} plant', few: '{count} plants', many: '{count} plants' },
     rocks: { one: '{count} rock', few: '{count} rocks', many: '{count} rocks' },
     deposits: { one: '{count} deposit', few: '{count} deposits', many: '{count} deposits' },
     animals: { one: '{count} animal', few: '{count} animals', many: '{count} animals' },
@@ -612,9 +612,13 @@ export const objects = {
     },
   },
   groups: {
+    trees: 'Trees',
+    bushes: 'Bushes',
+    mushrooms: 'Mushrooms',
+    crops: 'Herbs, grain and beehives',
+    meadow: 'Grass, flowers and swamps',
     gathered: 'Gathered and mined',
     dungeon: 'Dungeons and caves',
-    plants: 'Plants',
     bridges: 'Bridges and harbours',
     rest: 'Other',
     ruins: 'Ruins and rubble',
@@ -713,6 +717,9 @@ export const objects = {
     ownedLivestock:
       'Belongs to the player: his breeder takes it in, and until then it grazes by his buildings. An enemy scout can steal it.',
     ownedBeast: 'Belongs to the player: hunters leave it alone, and if it can fight, it fights his enemies.',
+    replace: 'Replace',
+    replaceTip:
+      'A click where a plant, rock, decoration or effect stands puts the new object in its place, as one undo step. Other objects, buildings and people stay.',
   },
   refusals: {
     outsideMap: 'off the map',
@@ -750,6 +757,7 @@ export const objects = {
     brushSize: 'brush size',
     cancelsStroke: 'stops the stroke',
     places: 'places: {kind}',
+    placesOver: 'places: {kind} instead of: {thing}',
     refused: 'places nothing: {reason}',
     takes: 'takes the kind',
     squad: 'drag: lays a squad in ranks',
@@ -1275,6 +1283,7 @@ export const objects = {
   },
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
+  replaces: 'replaces: {thing}',
   runPartial: 'Placed {placed} of {asked} posts: {reason}.',
   picked: 'Taken from the map: {kind}.',
   nothingToPick: 'No object stands here to take.',
@@ -1283,6 +1292,7 @@ export const objects = {
     species: 'species: {kind}',
     scatter: 'scattering: {preset} ({count})',
     place: 'placing: {kind}',
+    replace: 'replacing: {old} → {kind}',
     herd: 'herd: {kind} ({count})',
     squad: 'squad: {kind} ({count})',
     run: 'run: {kind} ({count})',

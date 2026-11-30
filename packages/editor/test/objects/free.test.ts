@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { IN_SET, movedTerrain } from '../../src/model/index.js';
-import { freeNodes } from '../../src/objects/index.js';
+import { freeNodes, freeOver } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 const SIZE = 8;
@@ -30,6 +30,15 @@ describe('the nodes free for a landscape object', () => {
     const free = freeNodes(model.main, (x, y) => x === AT.building[0] && y === AT.building[1]);
     expect(Object.values(AT).map(([x, y]) => free.takerAt(x, y))).toEqual([
       'object',
+      'unit',
+      'building',
+      'road',
+      null,
+    ]);
+    // An object that replaces the tree finds its node free; a unit, the walls and the road stay.
+    const over = freeOver(free, model.main, new Set(['tree']));
+    expect(Object.values(AT).map(([x, y]) => over.takerAt(x, y))).toEqual([
+      null,
       'unit',
       'building',
       'road',
