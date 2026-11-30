@@ -1,4 +1,5 @@
-import { components, type WorldSnapshot } from '@open-northland/sim';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { JOB_CARRIER, JOB_COLLECTOR, JOB_POTTER } from '../../../../src/catalog/jobs.js';
 import { createMessageFeed, MESSAGE_LIFETIME_TICKS } from '../../../../src/hud/tool-panel/messages/feed.js';
@@ -25,7 +26,7 @@ const AT = { hx: 4, hy: 4 };
 
 const silenced = (e: Ent): Ent => ({
   ...e,
-  components: { ...e.components, MissionBehaviour: { flags: components.MISSION_BEHAVIOUR.NO_MESSAGES } },
+  components: { ...e.components, MissionBehaviour: { flags: MISSION_BEHAVIOUR.NO_MESSAGES } },
 });
 const world = (tick = TICK): WorldSnapshot =>
   snapshotOf(
