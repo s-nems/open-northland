@@ -157,7 +157,8 @@ export const DUPLICATE_LETTER = 'd';
 /** The duplicate shortcut as the keyboard prints it, which the tips name. */
 export const DUPLICATE_KEYS = `Ctrl + ${DUPLICATE_LETTER.toUpperCase()}`;
 
-const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.folder}` : `r ${item.rule}`);
+const ruleKey = (rule: RuleId): string => `r ${rule}`;
+const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.folder}` : ruleKey(item.rule));
 const isFolder = (item: ListItem): boolean => item.kind === 'folder';
 
 /**
@@ -682,7 +683,7 @@ export function createRuleList(
       const key = control instanceof HTMLElement ? control.dataset.key : undefined;
       return key === undefined ? null : (layout.items[places.get(key) ?? -1] ?? null);
     },
-    rowTop: (id) => layout.tops[places.get(`r ${id}`) ?? -1],
+    rowTop: (id) => layout.tops[places.get(ruleKey(id)) ?? -1],
     rowHeight: heights.rule,
     lineDrop: (id) => events.lineDrop(id),
     takeLine: (id) => events.takeLine(id),

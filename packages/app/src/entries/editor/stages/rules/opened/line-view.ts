@@ -114,6 +114,10 @@ interface DrawnLine {
   readonly controls: readonly HTMLElement[];
 }
 
+const DELETE_KEY = 'Delete';
+/** The keys that move a line one place, as `aria-keyshortcuts` names them. */
+const MOVE_SHORTCUTS = 'Alt+ArrowUp Alt+ArrowDown';
+
 /** A field of a list's entry, `slots.2`, and the list's own field it stands in. */
 const LIST_ENTRY = /\.\d+$/;
 
@@ -275,15 +279,17 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   remove.addEventListener('click', () => actions.remove(view));
   tools.append(remove);
   const start = element('span', 'editor-rule__start');
+  const fixed = deps.handle.fixed?.(view) === true;
   // A line that does not move keeps the grip's room, so the numbers stand in one column.
   start.append(
-    deps.handle.fixed?.(view) === true
-      ? element('span', `${GRIP_CLASS} ${GRIP_CLASS}--none`)
-      : drawGrip(deps.handle.label),
+    fixed ? element('span', `${GRIP_CLASS} ${GRIP_CLASS}--none`) : drawGrip(deps.handle.label),
     count,
   );
   item.append(start, body, tools);
-  return { view, item, controls: [...item.querySelectorAll<HTMLElement>('[data-focus]')] };
+  const controls = [...item.querySelectorAll<HTMLElement>('[data-focus]')];
+  // The grip is for the pointer: each control of a line that moves names the keys that move it.
+  if (!fixed) for (const each of controls) each.setAttribute('aria-keyshortcuts', MOVE_SHORTCUTS);
+  return { view, item, controls };
 }
 
 /** The grip a line is dragged by: for the pointer alone, as the keyboard moves the line with Alt. */
@@ -376,7 +382,6 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
   ]);
 }
 
-const DELETE_KEY = 'Delete';
 /** With Alt, the keys that move a line one place. */
 const MOVE_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 

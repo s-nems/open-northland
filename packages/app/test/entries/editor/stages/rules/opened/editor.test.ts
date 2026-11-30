@@ -28,33 +28,47 @@ const control = (key_: string) =>
 const moveUp = (line: string) => key(control(`${line}:remove`) as Element, { key: 'ArrowUp', altKey: true });
 /** The height jsdom lays every line out at, one under another. */
 const LINE_PX = 40;
-/** Drag the grip of line `from` over `target` at `clientY` and let it go there, as a mouse does. */
-function dragGrip(from: string, target: Element, clientY: number): void {
-  const grip = document.querySelector(`[data-line="${from}:line"] .editor-rule__grip[draggable="true"]`);
-  if (grip === null) throw new Error(`no grip on ${from}`);
-  const types: string[] = [];
+/** Fire drag event `type` at `node`, the pointer at `clientY`, carrying data of `types`. */
+function fireDrag(node: Element, type: string, clientY: number, types: string[]): void {
   const transfer = {
     types,
     dropEffect: 'none',
     effectAllowed: 'none',
-    setData: (type: string) => types.push(type),
+    setData: (kind: string) => types.push(kind),
     setDragImage() {},
   };
-  const fire = (node: Element, type: string) => {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY });
-    Object.defineProperty(event, 'dataTransfer', { value: transfer });
-    node.dispatchEvent(event);
-  };
-  fire(grip, 'dragstart');
-  fire(target, 'dragover');
-  fire(target, 'drop');
-  fire(grip, 'dragend');
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY });
+  Object.defineProperty(event, 'dataTransfer', { value: transfer });
+  node.dispatchEvent(event);
 }
-/** Drag the grip of line `from` and let it go over the lower half of line `over`. */
-function dragLine(from: string, over: string): void {
+/** Drag the grip of line `from` over each of `passing`, then over `target` at `clientY`, and let it
+ *  go there, as a mouse does; the drag's data types. */
+function dragGrip(
+  from: string,
+  target: Element,
+  clientY: number,
+  passing: readonly (readonly [Element, number])[] = [],
+): string[] {
+  const grip = document.querySelector(`[data-line="${from}:line"] .editor-rule__grip[draggable="true"]`);
+  if (grip === null) throw new Error(`no grip on ${from}`);
+  const types: string[] = [];
+  fireDrag(grip, 'dragstart', 0, types);
+  for (const [over, y] of passing) fireDrag(over, 'dragover', y, types);
+  fireDrag(target, 'dragover', clientY, types);
+  fireDrag(target, 'drop', clientY, types);
+  // A drop another list takes draws the line anew, so the grip that hears the end has left the page.
+  fireDrag(grip, 'dragend', clientY, types);
+  return types;
+}
+/** Lay the opened rule's lines out one under another, as jsdom does not. */
+function layLines(): void {
   const items = [...document.querySelectorAll<HTMLElement>('.editor-rule__line')];
   for (const [at, item] of items.entries())
     item.getBoundingClientRect = () => new DOMRect(0, at * LINE_PX, LINE_PX, LINE_PX);
+}
+/** Drag the grip of line `from` and let it go over the lower half of line `over`. */
+function dragLine(from: string, over: string): void {
+  layLines();
   const target = document.querySelector(`[data-line="${over}:line"]`);
   if (target === null) throw new Error(`no line ${over}`);
   dragGrip(from, target, target.getBoundingClientRect().top + (LINE_PX * 3) / 4);
@@ -200,8 +214,9 @@ describe('the opened rule', () => {
     expect(rulesOf(model)[0]?.actions).toHaveLength(3);
     expect(rulesOf(model)[3]?.actions).toHaveLength(1);
     expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
-    // The rule the line is in, and a pause that paces its rule, take no drop.
+    // The rule the line is in takes no drop; a condition joins a repeating rule before its pause.
     dragGrip('actions:1', ruleRow(1), 0);
+    expect(rulesOf(model)[0]?.actions).toHaveLength(3);
     click(ruleRow(2));
     dragGrip('conditions:0', ruleRow(3), 0);
     expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual([
@@ -209,7 +224,55 @@ describe('the opened rule', () => {
       'FindPosByHumans',
       'TimeGone',
     ]);
-    expect(rulesOf(model)[0]?.actions).toHaveLength(3);
+  });
+
+  it('refuses to move the time that paces a repeating rule to another rule, saying why on the row', async () => {
+    const base = rulesScript();
+    // Rule #3 repeats every 30 s while player 2 is out of the game: its interval is its first line.
+    const paced = { op: 'TimeGone', seconds: 30 } as const;
+    const script = {
+      ...base,
+      folders: base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r3' ? { ...rule, conditions: [paced, ...rule.conditions.slice(0, 1)] } : rule,
+        ),
+      })),
+    };
+    const { model, words } = await openRulesStage(script);
+    click(ruleRow(3));
+    const types = dragGrip('conditions:0', ruleRow(1), 0);
+    expect(rulesOf(model)[2]?.conditions[0]).toEqual(paced);
+    expect(rulesOf(model)[0]?.conditions).toEqual([{ op: 'True' }]);
+    // Over the row before the release: the row refuses and the note says why.
+    const grip = document.querySelector(
+      '[data-line="conditions:0:line"] .editor-rule__grip[draggable="true"]',
+    );
+    if (grip === null) throw new Error('no grip on the interval');
+    fireDrag(grip, 'dragstart', 0, []);
+    fireDrag(ruleRow(1), 'dragover', 0, types);
+    expect(ruleRow(1).closest<HTMLElement>('li')?.dataset.lineDrop).toBe('refuses');
+    expect(document.querySelector('.editor-rules__line-note')?.textContent).toBe(
+      words.rules.list.lineDrop.pace,
+    );
+    fireDrag(grip, 'dragend', 0, types);
+    expect(document.querySelectorAll('[data-line-drop]')).toHaveLength(0);
+  });
+
+  it('ends the drag of a line another rule took: no insertion line stays, and no line is carried', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(1));
+    layLines();
+    const over = document.querySelector('[data-line="actions:2:line"]');
+    if (over === null) throw new Error('no third action');
+    const types = dragGrip('actions:0', ruleRow(4), 0, [[over, LINE_PX * 4]]);
+    expect(rulesOf(model)[3]?.actions).toHaveLength(2);
+    expect(document.querySelectorAll('.editor-rule [data-drop], .editor-rule [data-dragged]')).toHaveLength(
+      0,
+    );
+    // With no line carried, a rule row lights up for nothing.
+    fireDrag(ruleRow(2), 'dragover', 0, types);
+    expect(document.querySelectorAll('[data-line-drop]')).toHaveLength(0);
   });
 
   it('drops a condition dragged by its grip where it is let go, as one step', async () => {

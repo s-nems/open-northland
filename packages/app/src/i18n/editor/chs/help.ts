@@ -83,7 +83,7 @@ export const help = {
     shiftPlanLine: '移动电脑计划中的条件或任务',
     shiftRuleLine: 'moves a condition or an action of the opened rule one place',
     dragRuleLine:
-      'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its lines',
+      'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
   },
   how: '工作方式',
   notes: {

@@ -182,6 +182,7 @@ export const rules = {
     number: '#{number}',
     lineDrop: {
       conditions: 'To the end of the conditions of rule {rule}',
+      conditionsBeforePause: 'To the end of the conditions of rule {rule}, before its pause',
       actions: 'To the end of the actions of rule {rule}',
       sameRule: 'This line is already in this rule.',
       listFull: 'Rule {rule} already holds as many lines as it can.',

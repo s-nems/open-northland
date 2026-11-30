@@ -73,6 +73,10 @@ export const isTime = (line: GoalLine): boolean => holdsTime([line]);
  *  hold. */
 export const pausable = (rule: Rule): boolean => rule.repeat === true && rule.require === 'all';
 
+/** Whether `rule` holds a pause the editor keeps last, before which a condition added or moved in
+ *  goes. */
+export const pausedLast = (rule: Rule): boolean => pausable(rule) && repeatTimes(rule).pause !== undefined;
+
 /**
  * The index of the pause the editor writes, where it stands as the editor wrote it: the last condition,
  * a `TimeGone` of the default time, read as the pause or alone (a rule with no other condition gets it

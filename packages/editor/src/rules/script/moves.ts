@@ -5,7 +5,7 @@ import {
   type ScriptDocument,
 } from '@open-northland/data/map-format';
 import { ruleStep, type ScriptEdit } from './edit.js';
-import { moveAction, withAdded, withoutLine } from './lines.js';
+import { type ListedLine, moveAction, withAdded, withoutLine } from './lines.js';
 import { ownGroups } from './people.js';
 import { pausable, repeatTimes, takesNoSecondTime } from './repeat.js';
 import { removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
@@ -14,8 +14,9 @@ import { actionRowAt, actionRows } from './shortcuts.js';
 /**
  * The conditions of `rule` with line `from` moved to place `to`, counted without it; null where that
  * changes nothing or would change which time paces a repeating rule: its pause stays the last
- * condition and its interval never becomes one. The game checks every condition in order, so the
- * order reaches the game where a condition marks what a later one reads.
+ * condition and its interval never becomes one. The sim checks the conditions in order, and one that
+ * counts people, vehicles or houses gives them its group number, so the order reaches the game where a
+ * later condition reads that group.
  */
 export function movedConditions(rule: Rule, from: number, to: number): Rule['conditions'] | null {
   const moved = rule.conditions[from];
@@ -69,29 +70,28 @@ export function moveActionRow(
 
 /**
  * Why a line does not move to another rule. `sameRule`: it is already there. `listFull`: the other
- * rule's list holds as many lines as a list can. `pace`: the line is a time condition, and the move
- * would change how often a repeating rule fires, the one it leaves or the one it joins.
+ * rule's list holds as many lines as a list can. `pace`: the move would change how a repeating rule
+ * is paced: the line is the time that paces the rule it leaves, or in the rule it joins a time would
+ * take the place of the pause the editor wrote, or a `TimeGone` would be a second interval. A time
+ * joining a repeating rule that nothing paces becomes its interval, as adding it there does.
  */
 export type LineTransferRefusal = 'sameRule' | 'listFull' | 'pace';
 
-/** A line moved to another rule, the place it landed at there, or why the script stayed as it was. */
-export type LineTransfer = ScriptEdit & {
-  readonly at: number;
-  readonly refused: LineTransferRefusal | null;
-};
+/** A line moved to another rule, or why the script stayed as it was. */
+export type LineTransfer = ScriptEdit & { readonly refused: LineTransferRefusal | null };
 
-type LineList = 'conditions' | 'actions';
+type LineList = ListedLine['list'];
 
 const TRANSFERRED = { conditions: 'conditionToRule', actions: 'actionToRule' } as const;
 
-/** Rules `from` and `to` as the move of line `index` of `list` leaves them, and where it landed. */
+/** Rules `from` and `to` as the move of line `index` of `list` leaves them. */
 function transferred(
   script: ScriptDocument,
   from: RuleId,
   list: LineList,
   index: number,
   to: RuleId,
-): { readonly source: Rule; readonly target: Rule; readonly at: number } | LineTransferRefusal {
+): { readonly source: Rule; readonly target: Rule } | LineTransferRefusal {
   if (from === to) return 'sameRule';
   const source = ruleOf(script, from);
   const target = ruleOf(script, to);
@@ -103,7 +103,6 @@ function transferred(
     return {
       source: left,
       target: { ...target, actions: [...target.actions, ...moved] },
-      at: target.actions.length,
     };
   }
   const line = source.conditions[index];
@@ -113,7 +112,7 @@ function transferred(
   const left = withoutLine(script, source, list, index);
   const added = withAdded(target, { list, line });
   if (left.pause !== null || added.pause !== null) return 'pace';
-  return { source: left.rule, target: added.rule, at: added.rule.conditions.indexOf(line) };
+  return { source: left.rule, target: added.rule };
 }
 
 /** Why line `index` of `list` in rule `from` does not move to rule `to`; null where it does. */
@@ -142,11 +141,11 @@ export function moveLineToRule(
 ): LineTransfer {
   const step = ruleStep(TRANSFERRED[list]);
   const outcome = transferred(script, from, list, index, to);
-  if (typeof outcome === 'string') return { ...ruleEdit(script, script, step), at: index, refused: outcome };
+  if (typeof outcome === 'string') return { ...ruleEdit(script, script, step), refused: outcome };
   const next = withRule(
     withRule(script, from, () => outcome.source),
     to,
     () => outcome.target,
   );
-  return { ...ruleEdit(script, next, step), at: outcome.at, refused: null };
+  return { ...ruleEdit(script, next, step), refused: null };
 }

@@ -90,7 +90,7 @@ export const help = {
     shiftPlanLine: 'verschiebt eine Bedingung oder Aufgabe des Computerplans',
     shiftRuleLine: 'moves a condition or an action of the opened rule one place',
     dragRuleLine:
-      'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its lines',
+      'reorders a condition or an action of the opened rule by its grip; dropped on a rule in the list, it moves to the end of its conditions or actions, a condition before its pause',
   },
   how: 'So funktioniert es',
   notes: {

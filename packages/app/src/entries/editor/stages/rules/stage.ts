@@ -28,6 +28,7 @@ import {
   moveLineToRule,
   moveRules,
   outOfPlay as outOfPlayIn,
+  pausedLast,
   type Referent,
   readEnding,
   replaceInRules,
@@ -1041,9 +1042,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     const refused = lineTransferRefused(script(), line.rule, line.list, line.index, id);
     const rule = ruleTitle(id);
     const drops = list.lineDrop;
-    return refused === null
-      ? { takes: true, text: formatMessage(drops[line.list], { rule }) }
-      : { takes: false, text: formatMessage(drops[refused], { rule }) };
+    if (refused !== null) return { takes: false, text: formatMessage(drops[refused], { rule }) };
+    const target = index.rule(id)?.rule;
+    const beforePause = line.list === 'conditions' && target !== undefined && pausedLast(target);
+    return {
+      takes: true,
+      text: formatMessage(beforePause ? drops.conditionsBeforePause : drops[line.list], { rule }),
+    };
   }
   /** „#12”: rule `id`'s number in run order. */
   function runNumber(id: RuleId): string {

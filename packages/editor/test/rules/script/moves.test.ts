@@ -1,9 +1,9 @@
 import {
   type GoalLine,
   MAX_LIST_ENTRIES,
-  type ResultLine,
+  ResultLine,
   type Rule,
-  type ScriptDocument,
+  ScriptDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
@@ -23,7 +23,7 @@ const died: GoalLine = { op: 'PlayerDied', player: 2 };
 const always: GoalLine = { op: 'True' };
 const pause: GoalLine = { op: 'TimeGone', seconds: 60 };
 const won: ResultLine = { op: 'MissionWon', player: 0 };
-const people: ResultLine = {
+const people = ResultLine.parse({
   op: 'SetHumanX',
   player: 0,
   tribe: 'viking',
@@ -32,8 +32,8 @@ const people: ResultLine = {
   people: 'g9',
   amount: 10,
   behaviour: 0,
-} as ResultLine;
-const mead = { op: 'EquipHumans', people: 'g9', good: 'mead' } as ResultLine;
+});
+const mead = ResultLine.parse({ op: 'EquipHumans', people: 'g9', good: 'mead' });
 
 /** A repeating rule whose every condition must hold, with `conditions`. */
 const repeating = (conditions: readonly GoalLine[]): Rule => ({
@@ -83,8 +83,11 @@ describe('moving a condition within its rule', () => {
 /** Rule `r4` running `actions`, group `g9` given by its people line alone. */
 function withActions(actions: readonly ResultLine[]): ScriptDocument {
   const script = rulesScript();
-  const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
-  return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
+  const grouped = ScriptDocument.parse({
+    ...script,
+    groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }],
+  });
+  return withRule(grouped, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
 }
 
 describe('moving an action row within its rule', () => {
@@ -118,7 +121,6 @@ describe('moving a line to another rule', () => {
     const edit = moveLineToRule(model.main.script, 'r4', 'actions', 0, 'r1');
     expect(edit.refused).toBe(null);
     expect(edit.step.key).toBe('rules.steps.actionToRule');
-    expect(edit.at).toBe(3);
     expect(ops(ruleOf(edit.script, 'r4').actions)).toEqual(['MissionWon']);
     expect(ops(ruleOf(edit.script, 'r1').actions)).toEqual([
       'PlayCutscene',
@@ -139,7 +141,17 @@ describe('moving a line to another rule', () => {
     expect(edit.step.key).toBe('rules.steps.conditionToRule');
     expect(ruleOf(edit.script, 'r4').conditions).toEqual([]);
     expect(ops(ruleOf(edit.script, 'r3').conditions)).toEqual(['PlayerDied', 'IsMissionDone', 'TimeGone']);
-    expect(edit.at).toBe(1);
+  });
+
+  it('makes a time the interval of a repeating rule nothing paced, as adding it there does', () => {
+    const script = withRule(
+      withRule(rulesScript(), 'r4', (rule) => ({ ...rule, conditions: [pause] })),
+      'r1',
+      (rule) => ({ ...rule, repeat: true }),
+    );
+    const edit = moveLineToRule(script, 'r4', 'conditions', 0, 'r1');
+    expect(edit.refused).toBe(null);
+    expect(ops(ruleOf(edit.script, 'r1').conditions)).toEqual(['TimeGone', 'True']);
   });
 
   it('refuses the rule it is in, a full list, and a time that would change how often a rule repeats', () => {

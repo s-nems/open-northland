@@ -298,6 +298,7 @@ export {
   addPause,
   type PacedEdit,
   type PauseChange,
+  pausedLast,
   type RepeatTimes,
   repeatTimes,
   setRepeat,

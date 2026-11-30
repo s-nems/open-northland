@@ -88,13 +88,20 @@ export function followLineDrag(list: HTMLElement, deps: LineDragDeps): void {
     scrollFrame = null;
     showDrop(null);
   };
-  /** The pointer over the whole window while a drag lasts, so the edges scroll even off the list. */
+  /**
+   * The pointer over the whole window while a drag lasts: the edges of the box the list scrolls in
+   * scroll it, a pointer off the list shows no insertion line, and a drop anywhere ends the drag. A
+   * drop another list takes may draw this list anew, so the dragged line's own end never comes; the
+   * document hears the drop after that list did.
+   */
   const watch = (): void => {
+    watching?.abort();
     watching = new AbortController();
     const { signal } = watching;
     document.addEventListener(
       'dragover',
       (event) => {
+        if (!(event.target instanceof Node && list.contains(event.target))) showDrop(null);
         // Only a pointer over the box scrolls it: one over the rule list beside it scrolls that list.
         const box = scroller?.getBoundingClientRect();
         const over = box !== undefined && event.clientX >= box.left && event.clientX <= box.right;
@@ -103,6 +110,7 @@ export function followLineDrag(list: HTMLElement, deps: LineDragDeps): void {
       },
       { signal },
     );
+    document.addEventListener('drop', end, { signal });
     document.addEventListener(
       'dragleave',
       (event) => {
@@ -123,7 +131,7 @@ export function followLineDrag(list: HTMLElement, deps: LineDragDeps): void {
     dataTransfer.setDragImage(item, 0, 0);
     deps.carry?.(items().indexOf(item));
     scroller = scrollerOf(list);
-    if (scroller !== null) watch();
+    watch();
   });
   list.addEventListener('dragover', (event) => {
     if (dragged === null) return;

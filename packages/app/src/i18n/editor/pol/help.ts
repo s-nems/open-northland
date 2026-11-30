@@ -86,7 +86,7 @@ export const help = {
     shiftPlanLine: 'przestawia warunek lub zadanie planu komputera',
     shiftRuleLine: 'przesuwa warunek lub skutek otwartej reguły o jedno miejsce',
     dragRuleLine:
-      'przestawia warunek lub skutek otwartej reguły za jego uchwyt; upuszczony na regule z listy przechodzi na koniec jej linii',
+      'przestawia warunek lub skutek otwartej reguły za jego uchwyt; upuszczony na regule z listy przechodzi na koniec jej warunków lub skutków, warunek przed jej przerwą',
   },
   how: 'Jak to działa',
   notes: {
