@@ -21,16 +21,16 @@ export const places = {
   },
   addMenu: {
     point: {
-      name: 'Point',
-      hint: 'One node: a rule places, sends or turns the view there.',
+      name: 'Punto',
+      hint: 'Un nodo: una regola vi posa qualcosa, vi manda persone o vi sposta la vista.',
     },
     area: {
       name: 'Area',
-      hint: 'A circle round a centre: a rule checks who stands in it, or uncovers it.',
+      hint: 'Un cerchio attorno a un centro: una regola controlla chi vi si trova, oppure lo rivela.',
     },
     square: {
-      name: 'Square',
-      hint: 'A square round a centre: a rule changes the weather in it.',
+      name: 'Quadrato',
+      hint: 'Un quadrato attorno a un centro: una regola vi cambia il meteo.',
     },
   },
   unnamed: { point: 'Punto senza nome', area: 'Area senza nome', square: 'Quadrato senza nome' },
@@ -49,13 +49,13 @@ export const places = {
     'Questo luogo è fuori dalla mappa, quindi le regole non vi trovano nulla. Scrivi la posizione o indicalo di nuovo sulla mappa.',
   sizes: { area: 'Raggio', square: 'Mezzo lato' },
   sizeTip:
-    'From 0. A rule reaches the hexes no farther than the size; a computer plan’s condition and a tint reach a little less.',
-  wholeMap: 'Whole map',
-  wholeMapValue: 'whole map',
+    "Da 0. Una regola raggiunge gli esagoni fino alla dimensione; la condizione di un piano del computer e la tinta del suolo arrivano un po' meno lontano.",
+  wholeMap: 'Tutta la mappa',
+  wholeMapValue: 'tutta la mappa',
   wholeMapTip:
-    'The place reaches every hex of the map wherever its centre lies. Switched off, it gets back the size it had.',
+    'Il luogo raggiunge ogni esagono della mappa, ovunque si trovi il suo centro. Se lo disattivi, torna alla dimensione che aveva.',
   centreOnly:
-    'A range of 0 holds the centre hex alone in a rule, and nothing in a computer plan’s condition. Careful: "reveal area" reveals the whole map for such an area.',
+    "Un raggio di 0 in una regola comprende solo l'esagono centrale, e nella condizione di un piano del computer niente. Attenzione: «rivela l'area» con un'area così rivela tutta la mappa.",
   repick: 'Indica di nuovo sulla mappa',
   repickBanners: {
     point: 'Indica sulla mappa il nuovo posto del punto {name}',

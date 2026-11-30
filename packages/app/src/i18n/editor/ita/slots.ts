@@ -58,8 +58,7 @@ export const slots = {
   timeNote:
     'Minuti e secondi, per esempio 10:00. Vanno bene anche i soli secondi (600). 0 vuol dire subito, al prossimo controllo delle regole.',
   rangeNote: 'In esagoni, come li contano le regole e «Posizione». Da 0 a {max}.',
-  tintNote:
-    '0 takes the tint off: the ground shows its own colour again. 1 to {max}: a colour of the palette.',
+  tintNote: '0 toglie la tinta: il suolo torna al suo colore. Da 1 a {max}: un colore della tavolozza.',
   picks: {
     point: 'Indica sulla mappa un nuovo punto',
     area: 'Indica sulla mappa una nuova area',
@@ -112,20 +111,21 @@ export const slots = {
     animals: 'Indica sulla mappa cosa fa parte del gruppo',
   },
   noMember: "Qui non c'è niente che questo gruppo possa accogliere.",
-  jobSections: { soldiers: 'Soldiers', civilians: 'Civilians and trades', others: 'Others' },
+  jobSections: { soldiers: 'Soldati', civilians: 'Civili e professioni', others: 'Altri' },
   equipment: {
-    group: 'Reinforcements {number}',
-    newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',
+    group: 'Rinforzi {number}',
+    newGroup:
+      "L'equipaggiamento lo riceve un gruppo, quindi l'editor mette queste persone in un nuovo gruppo {name}.",
     shared:
-      'Group {group} also takes other people (from other lines, the map or a computer plan), or other lines equip it, so equipment would reach everyone in it. Give these people a group of their own to set their equipment.',
-    separate: 'Own group',
+      "Nel gruppo {group} finiscono anche altre persone (da altre righe, dalla mappa o dal piano del computer), oppure altre righe lo equipaggiano, quindi l'equipaggiamento lo riceverebbero tutti i suoi membri. Dai a queste persone un gruppo a parte per impostarne l'equipaggiamento.",
+    separate: 'Gruppo a parte',
     separateNote:
-      'These people move to a new group {name}. Lines that name group {group} no longer reach them.',
-    others: 'It also gives: {goods}.',
-    dropOthers: 'Remove these goods',
-    convertedMark: 'no equipment',
+      'Queste persone passano a un nuovo gruppo {name}. Le righe che indicano il gruppo {group} non le comprendono più.',
+    others: 'Dà anche: {goods}.',
+    dropOthers: 'Rimuovi questi oggetti',
+    convertedMark: 'senza equipaggiamento',
     converted:
-      'No equipment: this is a converted original map, and the game refuses lines of ours on it, such as one that equips a group.',
+      'Senza equipaggiamento: questa è una mappa originale convertita, e su di essa il gioco rifiuta le nostre righe, come «equipaggia il gruppo».',
   },
   typed: {
     done: 'Fatto',

@@ -66,7 +66,7 @@ export const rules = {
     areaRange: "raggio di un'area",
     squareHalf: 'mezzo lato di un quadrato',
     emptyGroup: 'svuotamento di un gruppo',
-    groupClothing: 'clothing of a group',
+    groupClothing: 'abiti di un gruppo',
     openTribute: 'regola che apre un tributo',
     paidRule: 'regola che aspetta il pagamento',
     sendingRule: 'regola che invia un segnale',
@@ -86,7 +86,7 @@ export const rules = {
     shiftTimes: 'spostamento dei tempi ({count})',
     bothWays: 'in entrambi i sensi',
     unlock: 'sblocca',
-    equipment: 'equipment',
+    equipment: 'equipaggiamento',
     ending: 'come finisce la partita',
     recipe: 'regole pronte: {name}',
     addSubMap: 'nuova sottomappa «{title}»',
@@ -149,7 +149,7 @@ export const rules = {
       goalTip: 'Si vede negli obiettivi della missione',
       goalEmptyTip:
         'Mostrata negli obiettivi della missione senza testo: il giocatore non ne vede nulla nel libro delle missioni',
-      offAtStart: 'off',
+      offAtStart: 'spenta',
       offAtStartTip: "Spenta all'inizio: aspetta che un'altra regola la attivi",
       skipped: 'esclusa',
       skippedTip: "Esclusa dalla partita: resta nell'editor, ma in partita non c'è",
@@ -364,41 +364,49 @@ export const rules = {
       unlockGood: 'Toglie il divieto della mappa e dà la scoperta: due righe dello script',
     },
     rawCondition:
-      'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
+      "Il gioco non conosce questa condizione e la considera sempre soddisfatta. La riga resta nella mappa così com'è finché non ne correggi il testo.",
     rawAction:
-      'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
-    rawLine: 'script line',
+      "Il gioco non conosce questa azione e non ne fa nulla. La riga resta nella mappa così com'è finché non ne correggi il testo.",
+    rawLine: 'riga dello script',
     rawNote:
-      'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
-    rawTyped: 'The editor now reads this line as a sentence.',
+      "Le parole della riga dello script in ordine, separate da spazi; una parola con uno spazio dentro va tra virgolette. Una riga che l'editor conosce diventa una frase normale.",
+    rawTyped: "Ora l'editor legge questa riga come una frase.",
     rawRefused: {
-      empty: 'Write at least one word.',
-      openQuote: 'Close every quote.',
-      tooLong: 'A line holds at most {max} words.',
+      empty: 'Scrivi almeno una parola.',
+      openQuote: 'Chiudi tutte le virgolette.',
+      tooLong: 'Una riga contiene al massimo {max} parole.',
     },
     rawKept: {
-      unknownOpcode: 'The game does not know "{opcode}", so the line stays text.',
-      nameUnresolved: 'A name in the line is not in the game data, so the line stays text.',
-      playerNotASeat: 'A player number in the line is not a seat of the map, so the line stays text.',
-      ruleOutOfScript: 'The line names a rule past the last one, so it stays text.',
-      stanceUnreadable: 'The attitude in the line is not one the game knows, so the line stays text.',
-      valueOutOfRange: 'A number in the line lies outside what its place takes, so the line stays text.',
+      unknownOpcode: 'Il gioco non conosce «{opcode}», quindi la riga resta testo.',
+      nameUnresolved: 'Un nome nella riga non è nei dati del gioco, quindi la riga resta testo.',
+      playerNotASeat:
+        'Un numero di giocatore nella riga non è un giocatore di questa mappa, quindi la riga resta testo.',
+      ruleOutOfScript: "La riga indica una regola dopo l'ultima, quindi resta testo.",
+      stanceUnreadable:
+        "Il gioco non conosce l'atteggiamento scritto nella riga, quindi la riga resta testo.",
+      valueOutOfRange:
+        'Un numero nella riga esce da ciò che il suo posto accetta, quindi la riga resta testo.',
       groupOfOtherKind:
-        'A group number in the line belongs to a group of another kind, so the line stays text.',
-      noText: 'The line names a text the map lacks, so it stays text. Add the text in Texts first.',
-      noPage: 'The line names a briefing page the map lacks, so it stays text.',
-      listFull: 'The map has no room for another place, group, signal or tribute, so the line stays text.',
-      noNames: 'The game data could not be loaded, so the line stays text for now. Try again later.',
+        'Un numero di gruppo nella riga appartiene a un gruppo di un altro tipo, quindi la riga resta testo.',
+      noText:
+        'La riga indica un testo che la mappa non ha, quindi resta testo. Prima aggiungi il testo in Testi e file.',
+      noPage: 'La riga indica una pagina del briefing che la mappa non ha, quindi resta testo.',
+      listFull:
+        'La mappa non ha posto per un altro luogo, gruppo, segnale o tributo, quindi la riga resta testo.',
+      noNames:
+        'Non è stato possibile caricare i dati del gioco, quindi per ora la riga resta testo. Riprova più tardi.',
     },
-    rawFilled: 'Values its words read: {expected}, values it holds: {got}. The missing ones count as 0.',
-    rawDropped: 'Values its words read: {expected}, values it holds: {got}. The rest are left out.',
+    rawFilled:
+      'Valori che leggono le sue parole: {expected}, valori nella riga: {got}. Quelli mancanti contano come 0.',
+    rawDropped:
+      'Valori che leggono le sue parole: {expected}, valori nella riga: {got}. Quelli in più vengono tralasciati.',
     rawValues:
-      'The editor cannot show this line as a sentence: a value in it does not fit, such as a number out of range, a name the game data lacks or a group of another kind. The game reads it as written.',
-    notRunAction: 'The game does not run this action yet and skips it.',
+      "L'editor non riesce a mostrare questa riga come una frase: un valore non va bene, per esempio un numero fuori intervallo, un nome che non è nei dati del gioco o un gruppo di un altro tipo. Il gioco la legge così com'è scritta.",
+    notRunAction: 'Il gioco non esegue ancora questa azione e la salta.',
     notRunBlocks:
-      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
+      'Il gioco non sa ancora verificare questa condizione, quindi questa regola non scatta mai: le servono tutte le condizioni decise.',
     notRunUndecided:
-      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
+      'Il gioco non sa ancora verificare questa condizione e la salta: la regola scatta solo se le bastano le altre condizioni.',
     repeatLine:
       "ActivateMission di questa regola: l'editor scrive questa riga in fondo, perché la regola si ripeta.",
     optionalTip: 'Una parte aggiuntiva, che può restare vuota. Fai clic per aggiungerla alla frase.',
@@ -982,7 +990,7 @@ export const rules = {
       empty: 'Questa regola non fa ancora nulla.',
     },
     joiners: { and: ' e ', or: ' o ', list: '; ', next: '; poi ' },
-    equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
+    equipment: { part: '[, equipaggiamento: {equipment}]', counted: '{amount} × {good}' },
     endings: {
       once: 'Una sola volta.',
       repeat: 'Ripeti.',
@@ -1007,7 +1015,7 @@ export const rules = {
       density: '{percent}%',
       densityClamped: '{value} (il gioco conta {percent}%)',
       tint: 'n. {index} della tavolozza delle tinte',
-      noTint: 'none, the ground’s own colour',
+      noTint: 'nessuna, il colore proprio del suolo',
       campaignMap: '{mission} della campagna {campaign}',
       noText: '(nessun testo)',
       list: ', ',

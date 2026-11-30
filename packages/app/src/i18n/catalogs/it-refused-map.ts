@@ -3,8 +3,8 @@ export const itRefusedMap = {
   newerTag: 'da una versione più recente del gioco',
   title: 'Il gioco non caricherà questa mappa.',
   newerTitle: 'Su questa mappa non si può ancora giocare.',
-  draftNote: 'È una bozza dell’editor di mappe: correggila lì e tornerà nell’elenco come una mappa normale.',
-  openInEditor: 'Apri nell’editor',
+  draftNote: "È una bozza dell'editor di mappe: correggila lì e tornerà nell'elenco come una mappa normale.",
+  openInEditor: "Apri nell'editor",
   cannotPlay: 'Il gioco non caricherà questa mappa',
   reasons: {
     assetTooLarge: 'Una delle immagini o registrazioni della mappa è troppo grande.',
@@ -28,8 +28,8 @@ export const itRefusedMap = {
         many: 'La mappa usa animali che questa versione del gioco non ha: {names}.',
       },
       job: {
-        one: 'La mappa usa un mestiere che questa versione del gioco non ha: {names}.',
-        many: 'La mappa usa mestieri che questa versione del gioco non ha: {names}.',
+        one: 'La mappa usa una professione che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa professioni che questa versione del gioco non ha: {names}.',
       },
       good: {
         one: 'La mappa usa una merce che questa versione del gioco non ha: {names}.',
@@ -59,21 +59,22 @@ export const itRefusedMap = {
     name: '«{name}»',
     moreNames: '{names} e altri {count}',
     missingHouseLevel:
-      'La mappa usa l’edificio «{name}» al livello {level}, che questa versione del gioco non ha.',
+      "La mappa usa l'edificio «{name}» al livello {level}, che questa versione del gioco non ha.",
     unfitEquipment:
-      'Una persona con la professione «{job}» ha «{good}», che questa professione non può portare in quel posto.',
-    unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
+      "Una persona con la professione «{job}» ha «{good}», che questa professione non può portare in quel posto dell'equipaggiamento.",
+    unfitBody:
+      'Un bambino («{job}») ha punti di salute o una dimensione propri, ma un bambino ha quelli della sua età.',
     notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
-    unlistedModuleSeat: 'Un’aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c’è.',
+    unlistedModuleSeat: "Un'aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c'è.",
     pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',
-    assets: 'Un’immagine o una registrazione della mappa manca o è danneggiata.',
-    noPersonSeat: 'La mappa non ha un giocatore che una persona possa usare.',
+    assets: "Un'immagine o una registrazione della mappa manca o è danneggiata.",
+    noPersonSeat: "Sulla mappa non c'è nessun giocatore che una persona possa controllare.",
     seatWithoutUnit: 'Il giocatore {seat} ({name}) non ha nessuna unità.',
     unnamedSeatWithoutUnit: 'Il giocatore {seat} non ha nessuna unità.',
-    editorSeatWithoutUnit: 'Il giocatore «{name}» (nell’editor: giocatore {seat}) non ha nessuna unità.',
-    unnamedEditorSeatWithoutUnit: 'Nell’editor il giocatore {seat} non ha nessuna unità.',
+    editorSeatWithoutUnit: "Il giocatore «{name}» (nell'editor: giocatore {seat}) non ha nessuna unità.",
+    unnamedEditorSeatWithoutUnit: "Nell'editor il giocatore {seat} non ha nessuna unità.",
     editorUnlistedModuleSeat:
-      'Un’aggiunta della mappa indica un giocatore che sulla mappa non c’è (nell’editor: giocatore {seat}).',
+      "Un'aggiunta della mappa indica un giocatore che sulla mappa non c'è (nell'editor: giocatore {seat}).",
   },
 } as const;
