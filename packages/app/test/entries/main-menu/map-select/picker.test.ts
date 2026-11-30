@@ -96,19 +96,19 @@ it('keeps the translate icon hidden while the option is off, from the first pain
 
   // Off really means off: the icon hides before any map is read, and picking a row does not bring
   // it back.
-  const translateButton = picker.body.querySelector<HTMLElement>('.main-menu__map-language');
-  expect(translateButton).not.toBeNull();
-  expect(translateButton?.hidden).toBe(true);
+  const languageMenu = picker.body.querySelector<HTMLElement>('.main-menu__map-language');
+  expect(languageMenu).not.toBeNull();
+  expect(languageMenu?.hidden).toBe(true);
   const row = picker.body.querySelector<HTMLButtonElement>('.main-menu__map-row');
   if (row === null) throw new Error('the picker list is empty');
   row.click();
-  expect(translateButton?.hidden).toBe(true);
+  expect(languageMenu?.hidden).toBe(true);
 
   // Turning the option on brings the icon back without a remount.
   await updateSettings({ mapTextTranslation: true });
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(translateButton?.hidden).toBe(false);
+  expect(languageMenu?.hidden).toBe(false);
 
   picker.dispose();
 });

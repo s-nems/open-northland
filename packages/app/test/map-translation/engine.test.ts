@@ -219,6 +219,22 @@ describe('createMapTextTranslator', () => {
     expect(FakeWorker.instances).toHaveLength(1);
   });
 
+  it('rejects the batch when no worker can start, and stays usable', async () => {
+    vi.stubGlobal(
+      'Worker',
+      class {
+        constructor() {
+          throw new Error('no workers here');
+        }
+      },
+    );
+    const translator = createMapTextTranslator();
+    await expect(translator.translate(['Hello.'], 'eng', 'ger')).rejects.toThrow('no workers here');
+    vi.stubGlobal('Worker', FakeWorker);
+    expect(await translator.translate(['Hello.'], 'eng', 'ger')).toEqual(['<Hello.>']);
+    translator.release();
+  });
+
   it('rejects a pair no pinned model answers without starting the engine', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     const translator = createMapTextTranslator();

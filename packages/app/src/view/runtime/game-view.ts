@@ -930,7 +930,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       missionHuman: answers.missionHuman,
       // A landed translation rebuilds the book the way a delivered page does.
       missionAnswersVersion: () => answers.versions.mission() + missionTexts.version(),
-      missionTranslation: missionTexts.book,
+      ...(missionTexts.book !== undefined ? { missionTranslation: missionTexts.book } : {}),
       onMissionHold: (held) => {
         if (held) pauseHolds.hold(PAUSE_HOLDER_MISSION);
         else pauseHolds.release(PAUSE_HOLDER_MISSION);

@@ -230,15 +230,28 @@ describe('createMissionTranslator', () => {
   it('counts the batches one dead engine rejects together as one failure', async () => {
     vi.useFakeTimers();
     const { translator, asked, failing } = stubTranslator();
-    const bridge = bridgeOf(translator);
+    const onChange = vi.fn();
+    const bridge = bridgeOf(translator, { onChange });
     failing.on = true;
     bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
     bridge.text({ text: 'Castle', lang: 'eng' });
     await landed();
     expect(asked).toHaveLength(2);
-    failing.on = false;
-    bridge.text({ text: 'Castle', lang: 'eng' });
-    await vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0] ?? 0);
+    expect(onChange).toHaveBeenCalledOnce();
+    bridge.dispose();
+  });
+
+  it('ignores a failure for a target the reader already left', async () => {
+    vi.useFakeTimers();
+    const { translator, failing } = stubTranslator();
+    let target: Locale | null = 'ger';
+    const bridge = bridgeOf(translator, { target: () => target });
+    failing.on = true;
+    bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
+    await Promise.resolve();
+    target = null;
+    bridge.retarget();
+    await landed();
     expect(bridge.unavailable()).toBe(false);
     bridge.dispose();
   });

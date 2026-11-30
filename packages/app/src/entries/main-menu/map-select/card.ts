@@ -238,12 +238,17 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
       seats.hidden = !showSeats;
       const authored = item.description;
       const hasDescription = authored !== undefined && authored.text.trim() !== '';
-      description.textContent = hasDescription ? (translation?.text(authored) ?? authored.text) : '';
+      // A scene's summary is the app's own text, already in the reader's language.
+      const translates = hasDescription && item.kind !== 'scene';
+      description.textContent = !hasDescription
+        ? ''
+        : translates
+          ? (translation?.text(authored) ?? authored.text)
+          : authored.text;
       description.hidden = !hasDescription;
       if (languageMenu !== null) {
         languageMenu.sync();
-        // Nothing to translate: no menu.
-        if (!hasDescription) languageMenu.root.hidden = true;
+        if (!translates) languageMenu.root.hidden = true;
       }
       showPreview(item, defaultMapPreview(item));
     },

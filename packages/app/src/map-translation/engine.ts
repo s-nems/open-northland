@@ -50,7 +50,8 @@ interface Session {
   /** The pairs in the engine, least recently used first. */
   readonly loaded: string[];
   ready: Promise<unknown> | null;
-  closed: boolean;
+  /** Why the session closed; null while it runs. */
+  closed: Error | null;
 }
 
 interface Job {
@@ -92,8 +93,8 @@ export function createMapTextTranslator(options: MapTextTranslatorOptions = {}):
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
   const close = (closing: Session, why: Error): void => {
-    if (closing.closed) return;
-    closing.closed = true;
+    if (closing.closed !== null) return;
+    closing.closed = why;
     closing.worker.terminate();
     for (const call of closing.calls.values()) call.reject(why);
     closing.calls.clear();
@@ -102,7 +103,7 @@ export function createMapTextTranslator(options: MapTextTranslatorOptions = {}):
 
   const open = (): Session => {
     const worker = new Worker(new URL('./bergamot-worker.ts', import.meta.url));
-    const opened: Session = { worker, calls: new Map(), loaded: [], ready: null, closed: false };
+    const opened: Session = { worker, calls: new Map(), loaded: [], ready: null, closed: null };
     worker.addEventListener('message', ({ data }: MessageEvent) => {
       const reply = data as { id: number; result?: unknown; error?: { message?: string } };
       const call = opened.calls.get(reply.id);
@@ -123,7 +124,7 @@ export function createMapTextTranslator(options: MapTextTranslatorOptions = {}):
     args: unknown[],
     transfer: Transferable[] = [],
   ): Promise<unknown> => {
-    if (on.closed) return Promise.reject(new Error('bergamot worker closed'));
+    if (on.closed !== null) return Promise.reject(on.closed);
     const id = ++callSerial;
     return new Promise((resolve, reject) => {
       on.calls.set(id, { resolve, reject });
@@ -139,8 +140,7 @@ export function createMapTextTranslator(options: MapTextTranslatorOptions = {}):
     return on.ready;
   };
 
-  /** Loads the route's models, freeing the least recently used others first. Every file is in hand
-   *  before the engine changes, so a failed download leaves the loaded models alone. */
+  /** Loads the route's models, freeing the least recently used others first. */
   const loadRoute = async (on: Session, route: TranslateRoute): Promise<void> => {
     const missing = route.pairs.filter((pair) => !on.loaded.includes(pair));
     const files = await Promise.all(
@@ -204,17 +204,16 @@ export function createMapTextTranslator(options: MapTextTranslatorOptions = {}):
     running = true;
     stopIdleTimer();
     for (let job = queue[0]; job !== undefined; job = queue[0]) {
-      session ??= open();
-      const on = session;
       try {
-        const texts = await run(on, job);
+        session ??= open();
+        const texts = await run(session, job);
         queue.shift();
         job.resolve(texts);
       } catch (cause) {
         const error = errorOf(cause);
         diag.warn('translate', `translating ${job.route.from} to ${job.route.to} failed: ${error.message}`);
         // The engine's state is unknown after a failed call; the next batch starts a fresh worker.
-        close(on, error);
+        if (session !== null) close(session, error);
         for (const failed of queue.splice(0)) failed.reject(error);
       }
     }

@@ -125,11 +125,10 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
   };
 
   const flush = (): void => {
-    if (disposed || unavailable || queued.size === 0) return;
     const to = targetOf();
     const batch = [...queued];
     queued.clear();
-    if (to === null) return;
+    if (disposed || unavailable || to === null) return;
     // One engine call per source language: a map's goal strings may read in another than its pages.
     for (const from of new Set(batch.map(([, entry]) => entry.from))) {
       const entries = batch.filter(([, entry]) => entry.from === from);
@@ -150,11 +149,14 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
             }
             if (disposed) return;
             failures = 0;
+            stopRetry();
+            unavailable = false;
             changed();
           },
           () => {
             for (const [key] of entries) inflight.delete(key);
-            if (!disposed) failed();
+            // A failure for a target the reader already left says nothing about the one they read now.
+            if (!disposed && to === served) failed();
           },
         );
     }

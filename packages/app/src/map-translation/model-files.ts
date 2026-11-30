@@ -29,7 +29,7 @@ export interface BergamotModel {
 }
 
 /** `de` → `en`. */
-export const MODEL_DE_EN: BergamotModel = {
+const MODEL_DE_EN: BergamotModel = {
   id: 'de-en',
   model: {
     bytes: 31561787,
@@ -54,7 +54,7 @@ export const MODEL_DE_EN: BergamotModel = {
 };
 
 /** `en` → `de`. */
-export const MODEL_EN_DE: BergamotModel = {
+const MODEL_EN_DE: BergamotModel = {
   id: 'en-de',
   model: {
     bytes: 31561787,
@@ -79,7 +79,7 @@ export const MODEL_EN_DE: BergamotModel = {
 };
 
 /** `en` → `it`. */
-export const MODEL_EN_IT: BergamotModel = {
+const MODEL_EN_IT: BergamotModel = {
   id: 'en-it',
   model: {
     bytes: 31561787,
@@ -104,7 +104,7 @@ export const MODEL_EN_IT: BergamotModel = {
 };
 
 /** `en` → `pl`. */
-export const MODEL_EN_PL: BergamotModel = {
+const MODEL_EN_PL: BergamotModel = {
   id: 'en-pl',
   model: {
     bytes: 31561787,
@@ -129,7 +129,7 @@ export const MODEL_EN_PL: BergamotModel = {
 };
 
 /** `en` → `ru`. */
-export const MODEL_EN_RU: BergamotModel = {
+const MODEL_EN_RU: BergamotModel = {
   id: 'en-ru',
   model: {
     bytes: 42992955,
@@ -154,7 +154,7 @@ export const MODEL_EN_RU: BergamotModel = {
 };
 
 /** `en` → `zh`. */
-export const MODEL_EN_ZH: BergamotModel = {
+const MODEL_EN_ZH: BergamotModel = {
   id: 'en-zh',
   model: {
     bytes: 43849787,
@@ -185,7 +185,7 @@ export const MODEL_EN_ZH: BergamotModel = {
 };
 
 /** `en` → `zh_hant`. */
-export const MODEL_EN_ZH_HANT: BergamotModel = {
+const MODEL_EN_ZH_HANT: BergamotModel = {
   id: 'en-zh_hant',
   model: {
     bytes: 43849787,
@@ -216,7 +216,7 @@ export const MODEL_EN_ZH_HANT: BergamotModel = {
 };
 
 /** `it` → `en`. */
-export const MODEL_IT_EN: BergamotModel = {
+const MODEL_IT_EN: BergamotModel = {
   id: 'it-en',
   model: {
     bytes: 31561787,
@@ -241,7 +241,7 @@ export const MODEL_IT_EN: BergamotModel = {
 };
 
 /** `pl` → `en`. */
-export const MODEL_PL_EN: BergamotModel = {
+const MODEL_PL_EN: BergamotModel = {
   id: 'pl-en',
   model: {
     bytes: 31561787,
@@ -266,7 +266,7 @@ export const MODEL_PL_EN: BergamotModel = {
 };
 
 /** `ru` → `en`. */
-export const MODEL_RU_EN: BergamotModel = {
+const MODEL_RU_EN: BergamotModel = {
   id: 'ru-en',
   model: {
     bytes: 31561787,
@@ -291,7 +291,7 @@ export const MODEL_RU_EN: BergamotModel = {
 };
 
 /** `zh` → `en`. */
-export const MODEL_ZH_EN: BergamotModel = {
+const MODEL_ZH_EN: BergamotModel = {
   id: 'zh-en',
   model: {
     bytes: 59504955,
@@ -316,7 +316,7 @@ export const MODEL_ZH_EN: BergamotModel = {
 };
 
 /** `zh_hant` → `en`. */
-export const MODEL_ZH_HANT_EN: BergamotModel = {
+const MODEL_ZH_HANT_EN: BergamotModel = {
   id: 'zh_hant-en',
   model: {
     bytes: 43849787,
