@@ -170,7 +170,7 @@ export const terrain = {
     pickGround: 'prende il suolo',
     pickHeight: "prende l'altezza",
     brushSize: 'dimensione del pennello',
-    pickTint: 'prende la tinta',
+    pickTint: 'picks the tint and the ground it is shown on',
     untint: 'toglie la tinta',
     removeRoad: 'toglie la strada',
     roadWidth: 'larghezza della strada',
@@ -200,13 +200,16 @@ export const terrain = {
     none: 'Senza tinta',
     noneTip: 'Il pennello toglie la tinta: il suolo torna al suo colore',
     swatch: '{effect} (tinta {entry})',
-    count: '{count} colori diversi della tabella del gioco, mostrati sul suolo sotto il puntatore: {ground}.',
+    sample: 'Shown on ground:',
+    sampleTip:
+      'A tint multiplies the colour of the ground, so the same tint looks different on grass and on water. Here you choose the ground the palette shows the tints on. Any tint can be painted over any ground. Alt + click on the map takes the tint and the ground under the cursor',
+    sampleGround: 'Show the tints on ground: {ground}',
     recentEmpty: 'Qui compariranno le tinte con cui dipingi.',
     unavailable: "La tabella dei colori del gioco non è disponibile, quindi non c'è nulla con cui dipingere.",
     landOnly: 'Solo terra',
     landOnlyTip:
       "L'acqua sotto il pennello mantiene la sua tinta: il pennello tinge solo le caselle il cui vertice sta sulla terra",
-    noTint: 'Questa casella non ha tinta, quindi è stato scelto «Senza tinta».',
+    noTint: 'This cell has no tint, so the chosen tint stays.',
     effect: '{light}, {hue}',
     groups: {
       darker: 'Più scure',

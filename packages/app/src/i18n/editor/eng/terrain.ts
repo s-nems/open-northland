@@ -169,7 +169,7 @@ export const terrain = {
     pickGround: 'picks the ground',
     pickHeight: 'picks the height',
     brushSize: 'brush size',
-    pickTint: 'picks the tint',
+    pickTint: 'picks the tint and the ground it is shown on',
     untint: 'takes the tint off',
     removeRoad: 'removes the road',
     roadWidth: 'road width',
@@ -199,13 +199,16 @@ export const terrain = {
     none: 'No tint',
     noneTip: 'The brush takes the tint off: the ground goes back to its own colour',
     swatch: '{effect} (tint {entry})',
-    count: "{count} different colours of the game's table, shown on the ground under the pointer: {ground}.",
+    sample: 'Shown on ground:',
+    sampleTip:
+      'A tint multiplies the colour of the ground, so the same tint looks different on grass and on water. Here you choose the ground the palette shows the tints on. Any tint can be painted over any ground. Alt + click on the map takes the tint and the ground under the cursor',
+    sampleGround: 'Show the tints on ground: {ground}',
     recentEmpty: 'The tints you paint with will show here.',
     unavailable: "The game's colour table is not available, so there is nothing to paint with.",
     landOnly: 'Land only',
     landOnlyTip:
       'Water under the brush keeps its tint: the brush tints only the fields whose vertex lies on land',
-    noTint: 'This cell has no tint, so "No tint" is chosen.',
+    noTint: 'This cell has no tint, so the chosen tint stays.',
     effect: '{light}, {hue}',
     groups: {
       darker: 'Darker',

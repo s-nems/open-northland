@@ -171,7 +171,7 @@ export const terrain = {
     pickGround: 'pobiera podłoże',
     pickHeight: 'pobiera wysokość',
     brushSize: 'rozmiar pędzla',
-    pickTint: 'pobiera barwę',
+    pickTint: 'pobiera barwę i podłoże podglądu',
     untint: 'zdejmuje barwę',
     removeRoad: 'usuwa drogę',
     roadWidth: 'szerokość drogi',
@@ -201,13 +201,16 @@ export const terrain = {
     none: 'Bez barwy',
     noneTip: 'Pędzel zdejmuje barwę: podłoże wraca do swojego koloru',
     swatch: '{effect} (barwa {entry})',
-    count: '{count} różnych barw z tabeli gry, pokazanych na podłożu pod kursorem: {ground}.',
+    sample: 'Podgląd na podłożu:',
+    sampleTip:
+      'Barwa mnoży kolor podłoża, więc ta sama barwa wygląda inaczej na trawie, a inaczej na wodzie. Tu wybierasz podłoże, na którym paleta pokazuje barwy. Malować można każdą barwą po każdym podłożu. Alt + kliknięcie na mapie bierze barwę i podłoże spod kursora',
+    sampleGround: 'Pokaż barwy na podłożu: {ground}',
     recentEmpty: 'Tu pojawią się barwy, którymi malujesz.',
     unavailable: 'Tabela barw gry jest niedostępna, więc nie ma czym malować.',
     landOnly: 'Tylko ląd',
     landOnlyTip:
       'Woda pod pędzlem zachowuje swoją barwę: pędzel barwi tylko pola, których wierzchołek leży na lądzie',
-    noTint: 'To pole nie ma barwy, więc wybrano „Bez barwy”.',
+    noTint: 'To pole nie ma barwy, więc wybrana barwa zostaje.',
     effect: '{light}, {hue}',
     groups: {
       darker: 'Ciemniejsze',

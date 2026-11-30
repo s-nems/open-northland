@@ -12,10 +12,15 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { tintedSample, tintMultipliers } from '../../layers/tints.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
-import { RECENT_GROUNDS } from './palette.js';
+import { walkStripWithArrows } from '../../shell/strip-keys.js';
+import type { GroundSwatch } from '../../view/ground-swatches.js';
+import { groundName } from './options.js';
+import { paintSwatch, RECENT_GROUNDS } from './palette.js';
 
 /** The swatches a row of the palette holds. An editor design value. */
 const TINT_COLUMNS = 10;
+/** The colour a tint swatch is multiplied over where the map's pages give its ground none: a meadow's. */
+const FALLBACK_SAMPLE = 0x6f9a48;
 /** How far a tint's mean multiplier strays from neutral before it counts as darker or brighter, and how
  *  far its channels stray from each other before it has a hue. Editor design values. */
 const LIGHT_STEP = 0.04;
@@ -135,10 +140,21 @@ export function withRecentTint(recent: readonly number[], entry: number): readon
   return [entry, ...recent.filter((other) => other !== entry)].slice(0, RECENT_GROUNDS);
 }
 
-/** The ground the swatches are shown on: its colour and its name. */
-export interface TintSample {
-  readonly colour: number;
-  readonly ground: string;
+/**
+ * The grounds „Podgląd na podłożu” offers: the first of `common`, the map's grounds from the commonest,
+ * as many as one row holds, with `shown` in the last place where it is not among them.
+ */
+export function sampleGrounds(common: readonly string[], shown: string): readonly string[] {
+  const offered = common.slice(0, TINT_COLUMNS);
+  if (offered.includes(shown)) return offered;
+  return [...offered.slice(0, TINT_COLUMNS - 1), shown];
+}
+
+export interface TintPaletteEvents {
+  /** Paint with the table's `entry`. */
+  pick(entry: number): void;
+  /** Show the swatches on the ground `material`. */
+  showOn(material: string): void;
 }
 
 export interface TintPalette {
@@ -147,21 +163,25 @@ export interface TintPalette {
   show(chosen: number, recent: readonly number[]): void;
   /** The game's colour table, null when the content has none. */
   setTable(palette: readonly number[] | null): void;
-  /** The ground each swatch is multiplied over, as the game multiplies the lit ground. */
-  setSample(sample: TintSample): void;
+  /** Each ground's colour and texture, as the map's pages give them. */
+  setSwatches(swatches: ReadonlyMap<string, GroundSwatch>): void;
+  /** Multiply each swatch over the ground `material`, as the game multiplies the lit ground, and offer
+   *  it among `common`, the map's grounds from the commonest. Only this changes the swatches' ground. */
+  showOn(material: string, common: readonly string[]): void;
   /** The entry the palette offers first, `NO_TINT` before the table is read. */
   first(): number;
 }
 
 /**
- * The palette of „Barwa”: the tints painted with last, „Bez barwy”, and a swatch per
- * colour of the game's table in groups by what it does, each its colour multiplied over the ground
- * under the pointer, named by what it does with the entry in its tooltip. The swatches are one tab stop
- * walked with the arrows.
+ * The palette of „Barwa”: the tints painted with last, „Bez barwy”, the ground the swatches are shown
+ * on with the map's grounds to change it, and a swatch per colour of the game's table in groups by what
+ * it does, each its colour multiplied over that ground, named by what it does with the entry in its
+ * tooltip. The table is one for every ground, so the ground changes how a swatch looks and never which
+ * swatches there are. The swatches are one tab stop walked with the arrows, the grounds another.
  */
 export function createTintPalette(
   words: EditorMessages['terrain'],
-  pick: (entry: number) => void,
+  { pick, showOn }: TintPaletteEvents,
 ): TintPalette {
   const own = words.tint;
   const root = element('div', 'editor-palette editor-tints');
@@ -176,15 +196,28 @@ export function createTintPalette(
   setTip(none, own.noneTip);
   none.addEventListener('click', () => pick(NO_TINT));
   recentLine.append(recentLabel, recentRow, recentEmpty, none);
+  const sampleLine = element('div', 'editor-tints__sample');
+  const sampleLabel = element('h4', 'editor-terrain__label');
+  write(sampleLabel, own.sample);
+  const sampleName = element('strong', 'editor-tints__shown');
+  sampleLine.append(sampleLabel, sampleName);
+  setTip(sampleLine, own.sampleTip);
+  const sampleRow = element('div', 'editor-palette__swatches editor-tints__grid editor-tints__grounds');
+  sampleRow.setAttribute('role', 'group');
+  sampleRow.setAttribute('aria-label', own.sample);
+  const syncSampleKeys = walkStripWithArrows(sampleRow);
   const list = element('div', 'editor-tints__groups');
   list.setAttribute('role', 'toolbar');
   list.setAttribute('aria-label', own.palette);
   const note = element('p', 'editor-note editor-tints__note');
-  root.append(recentLine, list, note);
+  root.append(recentLine, sampleLine, sampleRow, list, note);
 
   let colours: readonly number[] = [];
   let offered: readonly { readonly entry: number; readonly effect: TintEffect }[] = [];
-  let sample: TintSample = { colour: 0, ground: '' };
+  let grounds: ReadonlyMap<string, GroundSwatch> = new Map();
+  let shown = '';
+  let offeredGrounds: readonly string[] = [];
+  const sampleColour = (): number => grounds.get(shown)?.colour ?? FALLBACK_SAMPLE;
   let chosen = NO_TINT;
   let recent: readonly number[] = [];
   const labelOf = (entry: number): string => tintName(own, colours[entry] ?? 0, entry);
@@ -192,7 +225,7 @@ export function createTintPalette(
     const entry = Number(swatch.dataset.tint);
     const chip = swatch.firstElementChild;
     if (chip instanceof HTMLElement)
-      setColourVar(chip, '--editor-ground', tintedSample(sample.colour, colours[entry] ?? 0));
+      setColourVar(chip, '--editor-ground', tintedSample(sampleColour(), colours[entry] ?? 0));
   };
   const swatchOf = (entry: number): HTMLButtonElement => {
     const swatch = button('editor-swatch editor-swatch--tint');
@@ -207,9 +240,27 @@ export function createTintPalette(
     swatch.addEventListener('click', () => pick(entry));
     return swatch;
   };
+  const groundChip = (material: string): HTMLButtonElement => {
+    const chip = button('editor-swatch editor-swatch--tint');
+    chip.dataset.ground = material;
+    const label = formatMessage(own.sampleGround, { ground: groundName(words, material) });
+    chip.setAttribute('aria-label', label);
+    setTip(chip, label);
+    chip.append(element('i', 'editor-swatch__chip'));
+    chip.addEventListener('click', () => showOn(material));
+    return chip;
+  };
+  /** The grounds' row and every swatch, on the shown ground. */
+  const drawSample = (): void => {
+    write(sampleName, groundName(words, shown));
+    for (const chip of sampleRow.querySelectorAll<HTMLButtonElement>('button'))
+      paintSwatch(chip, grounds, shown);
+    syncSampleKeys();
+    for (const swatch of root.querySelectorAll<HTMLElement>('[data-tint]')) paint(swatch);
+  };
   const writeNote = (): void => {
-    if (colours.length === 0) write(note, own.unavailable);
-    else write(note, formatMessage(own.count, { count: offered.length, ground: sample.ground }));
+    write(note, own.unavailable);
+    setHidden(note, colours.length > 0);
   };
   const draw = (): void => {
     const held =
@@ -240,8 +291,7 @@ export function createTintPalette(
   /** The keyboard enters the swatches at the chosen one, else at the first. */
   const enter = (): void => {
     const held = document.activeElement;
-    if (held instanceof HTMLElement && held.classList.contains('editor-swatch') && root.contains(held))
-      return;
+    if (held instanceof HTMLElement && held.dataset.tint !== undefined && root.contains(held)) return;
     const all = lines().flat();
     const door = all.find((tile) => tile.dataset.tint === String(chosen)) ?? all[0];
     for (const tile of all) tile.tabIndex = tile === door ? 0 : -1;
@@ -296,11 +346,17 @@ export function createTintPalette(
       writeNote();
       draw();
     },
-    setSample(next) {
-      if (next.colour === sample.colour && next.ground === sample.ground) return;
-      sample = next;
-      for (const swatch of root.querySelectorAll<HTMLElement>('.editor-swatch')) paint(swatch);
-      writeNote();
+    setSwatches(next) {
+      grounds = next;
+      drawSample();
+    },
+    showOn(material, common) {
+      shown = material;
+      const offer = sampleGrounds(common, material);
+      // The row is made again only for other grounds, so one the keyboard walks keeps the focus.
+      if (offer.join() !== offeredGrounds.join()) sampleRow.replaceChildren(...offer.map(groundChip));
+      offeredGrounds = offer;
+      drawSample();
     },
     first: () => offered[0]?.entry ?? NO_TINT,
   };

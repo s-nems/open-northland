@@ -170,7 +170,7 @@ export const terrain = {
     pickGround: 'nimmt den Boden',
     pickHeight: 'nimmt die Höhe',
     brushSize: 'Pinselgröße',
-    pickTint: 'nimmt die Tönung',
+    pickTint: 'picks the tint and the ground it is shown on',
     untint: 'nimmt die Tönung weg',
     removeRoad: 'entfernt die Straße',
     roadWidth: 'Straßenbreite',
@@ -200,14 +200,16 @@ export const terrain = {
     none: 'Ohne Tönung',
     noneTip: 'Der Pinsel nimmt die Tönung weg: Der Boden bekommt seine eigene Farbe zurück',
     swatch: '{effect} (Tönung {entry})',
-    count:
-      '{count} verschiedene Farben aus der Tabelle des Spiels, gezeigt auf dem Boden unter dem Zeiger: {ground}.',
+    sample: 'Shown on ground:',
+    sampleTip:
+      'A tint multiplies the colour of the ground, so the same tint looks different on grass and on water. Here you choose the ground the palette shows the tints on. Any tint can be painted over any ground. Alt + click on the map takes the tint and the ground under the cursor',
+    sampleGround: 'Show the tints on ground: {ground}',
     recentEmpty: 'Hier erscheinen die Tönungen, mit denen du malst.',
     unavailable: 'Die Farbtabelle des Spiels ist nicht verfügbar, also gibt es nichts zu malen.',
     landOnly: 'Nur Land',
     landOnlyTip:
       'Wasser unter dem Pinsel behält seine Tönung: Der Pinsel tönt nur Felder, deren Eckpunkt auf Land liegt',
-    noTint: 'Dieses Feld hat keine Tönung, also wurde „Ohne Tönung“ gewählt.',
+    noTint: 'This cell has no tint, so the chosen tint stays.',
     effect: '{light}, {hue}',
     groups: {
       darker: 'Dunkler',

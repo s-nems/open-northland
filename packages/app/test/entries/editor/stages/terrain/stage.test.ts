@@ -546,7 +546,7 @@ describe('the Terrain stage', () => {
     key('c');
     expect(chosenTool()).toBe('tint');
     // One swatch a colour: 7 repeats 5, and the neutral entries have none.
-    const swatches = [...view.element.querySelectorAll<HTMLElement>('.editor-tints__grid .editor-swatch')];
+    const swatches = [...view.element.querySelectorAll<HTMLElement>('.editor-tints__groups .editor-swatch')];
     expect(swatches.map((swatch) => swatch.dataset.tint)).toEqual([String(DARK), String(TORCH)]);
     swatches[1]?.click();
     click(4, 4);
@@ -558,17 +558,20 @@ describe('the Terrain stage', () => {
     expect(stepName()).toBe('zdjęcie barwy');
   });
 
-  it("takes with Alt the swatch of a cell's colour, and says when the cell has none", async () => {
+  it("takes with Alt the swatch of a cell's colour, and keeps the chosen one where the cell has none", async () => {
     const { view, model, key, click, seen } = await stage();
     const edit = model.editTerrain(null);
     edit.set('tints', 3 * WIDTH + 3, DARK_AGAIN);
     edit.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
     key('c');
-    click(3, 3, { altKey: true });
-    const chosen = view.element.querySelector<HTMLElement>('.editor-tints__grid [aria-pressed="true"]');
-    expect(chosen?.dataset.tint).toBe(String(DARK));
+    const chosen = () =>
+      view.element.querySelector<HTMLElement>('.editor-tints__groups [aria-pressed="true"]')?.dataset.tint;
+    view.element.querySelector<HTMLElement>(`.editor-tints__groups [data-tint="${TORCH}"]`)?.click();
     click(6, 6, { altKey: true });
-    expect(seen.said).toEqual(['To pole nie ma barwy, więc wybrano „Bez barwy”.']);
+    expect(chosen()).toBe(String(TORCH));
+    expect(seen.said).toEqual(['To pole nie ma barwy, więc wybrana barwa zostaje.']);
+    click(3, 3, { altKey: true });
+    expect(chosen()).toBe(String(DARK));
   });
 
   it('lays „Droga” on the nodes it passes, skips the water and says so, and widens with ]', async () => {
@@ -867,20 +870,38 @@ describe('the Terrain stage', () => {
     });
   });
 
-  it('arms „Barwa” on the first tint, shows the swatches on the ground under the pointer, and says where none is to take off', async () => {
+  it('arms „Barwa” on the first tint and says where none is to take off', async () => {
     const { view, key, seen } = await stage();
     key('c');
     expect(
-      view.element.querySelector<HTMLElement>('.editor-tints__grid [aria-pressed="true"]')?.dataset.tint,
+      view.element.querySelector<HTMLElement>('.editor-tints__groups [aria-pressed="true"]')?.dataset.tint,
     ).toBe(String(DARK));
-    const note = () => view.element.querySelector('.editor-tints__note')?.textContent ?? '';
-    expect(note()).toContain('Łąka');
-    // The pond's vertex, of the cell (9, 9) on an odd row.
-    view.hover({ col: 19, row: 18 });
-    expect(note()).toContain('Płytka woda');
     view.element.querySelector<HTMLElement>('.editor-tints__none')?.click();
     view.hover({ col: 8, row: 8 });
     expect(seen.mouse?.left).toBe('to pole nie ma barwy');
+  });
+
+  it('shows the tints on the ground the author chose, whatever the pointer passes over', async () => {
+    const { view, key, click } = await stage();
+    key('c');
+    const shown = () => view.element.querySelector('.editor-tints__shown')?.textContent;
+    const offered = () =>
+      [...view.element.querySelectorAll<HTMLElement>('.editor-tints__grounds button')].map(
+        (chip) => chip.dataset.ground,
+      );
+    // The map's grounds from the commonest: the meadow, then the pond.
+    expect(offered()).toEqual(['meadow green', 'water shallow']);
+    expect(shown()).toBe('Łąka');
+    // The pond's vertex, of the cell (9, 9) on an odd row.
+    view.hover({ col: 19, row: 18 });
+    expect(shown()).toBe('Łąka');
+    view.element.querySelector<HTMLElement>('.editor-tints__grounds [data-ground="water shallow"]')?.click();
+    expect(shown()).toBe('Płytka woda');
+    view.hover({ col: 8, row: 8 });
+    click(4, 4);
+    expect(shown()).toBe('Płytka woda');
+    click(4, 4, { altKey: true });
+    expect(shown()).toBe('Łąka');
   });
 
   it('says when a stroke under „Tylko ląd” tinted nothing', async () => {

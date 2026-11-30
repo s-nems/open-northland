@@ -170,7 +170,7 @@ export const terrain = {
     pickGround: 'берёт почву',
     pickHeight: 'берёт высоту',
     brushSize: 'размер кисти',
-    pickTint: 'берёт оттенок',
+    pickTint: 'picks the tint and the ground it is shown on',
     untint: 'снимает оттенок',
     removeRoad: 'убирает дорогу',
     roadWidth: 'ширина дороги',
@@ -200,13 +200,16 @@ export const terrain = {
     none: 'Без оттенка',
     noneTip: 'Кисть снимает оттенок: почва возвращается к своему цвету',
     swatch: '{effect} (оттенок {entry})',
-    count: '{count} разных оттенков из таблицы игры, показанных на почве под курсором: {ground}.',
+    sample: 'Shown on ground:',
+    sampleTip:
+      'A tint multiplies the colour of the ground, so the same tint looks different on grass and on water. Here you choose the ground the palette shows the tints on. Any tint can be painted over any ground. Alt + click on the map takes the tint and the ground under the cursor',
+    sampleGround: 'Show the tints on ground: {ground}',
     recentEmpty: 'Здесь появятся оттенки, которыми вы рисуете.',
     unavailable: 'Таблица оттенков игры недоступна, поэтому рисовать нечем.',
     landOnly: 'Только суша',
     landOnlyTip:
       'Вода под кистью сохраняет свой оттенок: кисть окрашивает только клетки, вершина которых лежит на суше',
-    noTint: 'У этой клетки нет оттенка, поэтому выбрано «Без оттенка».',
+    noTint: 'This cell has no tint, so the chosen tint stays.',
     effect: '{light}, {hue}',
     groups: {
       darker: 'Темнее',

@@ -183,8 +183,6 @@ const ALT_KEY = 'Alt';
 const PASTE_LETTER = 'v';
 const ESC_KEY = 'Esc';
 const ENTER_KEY = 'Enter';
-/** The colour a tint swatch is multiplied over where the map's pages give its ground none: a meadow's. */
-const FALLBACK_TINT_SAMPLE = 0x6f9a48;
 
 export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const { model, scope, history, rules, map } = deps;
@@ -244,38 +242,42 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     waterTool: waters.length === 0 ? null : { names: waters, open: () => choose({ tool: 'water' }) },
     leave: () => tools.focus(options.tool),
   });
-  const tints = createTintPalette(words, (tint) => choose({ tint }));
-  let swatchesOf: ReadonlyMap<string, GroundSwatch> = new Map();
-  /** The material the tint swatches are shown on: the map's commonest until the pointer is on the map,
-   *  then the one under it. */
-  let sampled: string | null = null;
-  const sampleOn = (material: string): void => {
-    if (material === sampled) return;
-    sampled = material;
-    const colour = swatchesOf.get(material)?.colour ?? FALLBACK_TINT_SAMPLE;
-    tints.setSample({ colour, ground: groundName(words, material) });
-  };
+  const tints = createTintPalette(words, {
+    pick: (tint) => choose({ tint }),
+    showOn: (material) => showTintsOn(material),
+  });
+  /** The grounds a tool paints: the ones the tint swatches can be shown on. */
+  const painted: ReadonlySet<string> = new Set([...grounds, ...waters]);
+  /** The map's painted grounds from the commonest, counted when „Barwa” is taken up. */
+  let commonGrounds = paintedByCount();
+  /** Show the tint swatches on `material`: the author's choice alone, never the pointer's place. */
+  let tintsShownOn = commonGrounds[0] ?? grounds[0] ?? '';
+  function showTintsOn(material: string): void {
+    if (!painted.has(material)) return;
+    tintsShownOn = material;
+    tints.showOn(material, commonGrounds);
+  }
+  showTintsOn(tintsShownOn);
   void Promise.all([deps.swatches, deps.tintTable]).then(([swatches, table]) => {
     palette.setSwatches(swatches);
     waterKind.setSwatches(swatches);
-    swatchesOf = swatches;
+    tints.setSwatches(swatches);
     tintTable = table;
     tints.setTable(table);
-    sampleOn(commonestMaterial());
     // „Barwa” arms on a tint, so its first stroke paints.
     if (options.tint === NO_TINT && recentTints.length === 0) {
       options = { ...options, tint: tints.first() };
       show();
     }
   });
-  /** The material most of the map's vertices hold, read once. */
-  function commonestMaterial(): string {
+  function paintedByCount(): readonly string[] {
     const counts = new Uint32Array(terrain.names.materials.length);
     for (const material of terrain.lanes.materials) counts[material] = (counts[material] ?? 0) + 1;
-    let most = 0;
-    for (let material = 0; material < counts.length; material++)
-      if ((counts[material] ?? 0) > (counts[most] ?? 0)) most = material;
-    return terrain.names.materials[most] ?? '';
+    return terrain.names.materials
+      .map((name, material) => ({ name, count: counts[material] ?? 0 }))
+      .filter(({ name, count }) => count > 0 && painted.has(name))
+      .sort((a, b) => b.count - a.count)
+      .map(({ name }) => name);
   }
 
   const waterKind = createWaterKinds(words, waters, playOf, (water) => choose({ water }));
@@ -627,13 +629,19 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     if (stroking) return;
     const before = options;
     options = { ...options, ...next };
+    // The grounds painted since „Barwa” was last held join the ones it offers.
+    if (options.tool === 'tint' && before.tool !== 'tint') {
+      commonGrounds = paintedByCount();
+      showTintsOn(tintsShownOn);
+    }
     if (before.size !== options.size || before.shape !== options.shape)
       footprint = brushFootprint(brushOf(options), terrain.width, terrain.height);
     quiet();
     show();
   }
 
-  /** Alt + click: take from the vertex the ground the hex line names there, its tint or its height. */
+  /** Alt + click: take from the vertex the ground the hex line names there, its tint with that ground
+   *  to show the swatches on, or its height. */
   const pick = (node: Tile): void => {
     const { tool } = options;
     if (!isBrushTool(tool)) {
@@ -642,6 +650,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     }
     const at = vertexOf(node);
     const cell = at.row * terrain.width + at.column;
+    const material =
+      map.materialAt({ col: 2 * at.column + (at.row & 1), row: 2 * at.row }) ??
+      terrain.names.materials[terrain.lanes.materials[cell] ?? 0] ??
+      '';
     if (TOOL_PICKS[tool] === 'height') {
       choose({ height: terrain.lanes.elevation[cell] ?? options.height });
       return;
@@ -649,14 +661,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     if (TOOL_PICKS[tool] === 'tint') {
       const entry =
         tintTable === null ? NO_TINT : swatchEntryOf(tintTable, terrain.lanes.tints[cell] ?? NO_TINT);
-      choose({ tint: entry });
+      showTintsOn(material);
+      // A cell without a tint gives its ground alone: the tint the author holds stays.
       if (entry === NO_TINT) say(words.tint.noTint);
+      else choose({ tint: entry });
       return;
     }
-    const material =
-      map.materialAt({ col: 2 * at.column + (at.row & 1), row: 2 * at.row }) ??
-      terrain.names.materials[terrain.lanes.materials[cell] ?? 0] ??
-      '';
     const paintedBy = rules.materials[rules.rankOf(material)]?.tool ?? null;
     if (paintedBy === 'ground') choose({ tool: 'ground', ground: material });
     else if (paintedBy === 'water') choose({ tool: 'water', water: material });
@@ -847,12 +857,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       drawOutline();
       // The camera moved the map under a still pointer.
       fix.follow();
-      if (node === null || !open || options.tool !== 'tint') return;
-      const at = vertexOf(node);
-      sampleOn(
-        terrain.names.materials[terrain.lanes.materials[at.row * terrain.width + at.column] ?? 0] ?? '',
-      );
-      if (options.tint === NO_TINT) map.setMouse(mouseOf());
+      if (node !== null && open && options.tool === 'tint' && options.tint === NO_TINT)
+        map.setMouse(mouseOf());
     },
     armedChanged() {
       drawOutline();

@@ -252,8 +252,8 @@
 /* The groups of swatches take the panel's free height and scroll under „Ostatnie” and „Bez barwy”; at
    their least the brush's shape still shows at 768 px. */
 .on-hud .editor-tints {
-  flex: 1 1 265px;
-  min-height: 265px;
+  flex: 1 1 255px;
+  min-height: 255px;
 }
 .on-hud .editor-tints__groups {
   flex: 1;
@@ -264,6 +264,28 @@
   overflow-y: auto;
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
+}
+/* The ground the swatches are shown on: its name beside the label, the map's grounds under it. */
+.on-hud .editor-tints__sample {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-tints__sample .editor-terrain__label {
+  margin: 0;
+}
+.on-hud .editor-tints__shown {
+  overflow: hidden;
+  color: var(--text-hi);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-tints__grounds {
+  flex-shrink: 0;
+  margin-bottom: 4px;
 }
 .on-hud .editor-tints__group .editor-terrain__label {
   margin: 6px 0 4px;
