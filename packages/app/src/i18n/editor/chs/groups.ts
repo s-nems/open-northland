@@ -15,20 +15,20 @@ export const groups = {
   },
   addMenu: {
     people: {
-      name: 'Group of people',
-      hint: 'Rules send them on, count them or check that they live.',
+      name: '人员群组',
+      hint: '规则派遣他们、清点他们，或检查他们是否还活着。',
     },
     buildings: {
-      name: 'Group of buildings',
-      hint: 'Rules count them, add goods to them or check that they stand.',
+      name: '建筑群组',
+      hint: '规则清点它们、向它们添加物资，或检查它们是否还在。',
     },
     vehicles: {
-      name: 'Group of vehicles',
-      hint: 'Rules send them on or check that they are there.',
+      name: '载具群组',
+      hint: '规则派遣它们，或检查它们是否还在。',
     },
     animals: {
-      name: 'Group of animals',
-      hint: 'Rules count them or check that they live.',
+      name: '动物群组',
+      hint: '规则清点它们，或检查它们是否还活着。',
     },
   },
   name: '群组名称',
@@ -77,7 +77,7 @@ export const groups = {
     deleted: '已删除群组 {name}。',
     lines: anyCount('规则中有 {count} 行使用它。'),
     members: anyCount('地图上的 {count} 个成员将不再属于任何群组。'),
-    views: anyCount('{count} map views in the briefings show this group: they go with it.'),
+    views: anyCount('简报中有 {count} 个地图视图显示这个群组：它们会随之消失。'),
     computer: '电脑计划（{seats}）将失去这个群组。',
   },
 } as const satisfies EditorMessages['rules']['groups'];

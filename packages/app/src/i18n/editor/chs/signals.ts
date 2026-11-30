@@ -9,12 +9,12 @@ export const signals = {
   noSignals: '地图还没有信号。',
   addMenu: {
     tribute: {
-      name: 'Tribute',
-      hint: 'A payment in goods a player makes in the diplomacy window.',
+      name: '贡品',
+      hint: '玩家在外交窗口中用物资支付的款项。',
     },
     signal: {
-      name: 'Signal',
-      hint: 'A sign to a computer player, which its plan waits for.',
+      name: '信号',
+      hint: '发给电脑玩家的信号，它的计划会等待这个信号。',
     },
   },
   asks: '{amount} × {good}',

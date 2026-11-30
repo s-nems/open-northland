@@ -194,9 +194,9 @@ export const chsMapCatalogue = {
     notListed: '已不在地图库中',
     fromEditor: '来自编辑器',
     unreadable: {
-      one: '本版本游戏无法读取 {count} 张已存储的地图。游戏会保留它们。',
-      few: '本版本游戏无法读取 {count} 张已存储的地图。游戏会保留它们。',
-      many: '本版本游戏无法读取 {count} 张已存储的地图。游戏会保留它们。',
+      one: '本版本游戏无法读取 {count} 张已存储的地图。游戏不会删除它们。',
+      few: '本版本游戏无法读取 {count} 张已存储的地图。游戏不会删除它们。',
+      many: '本版本游戏无法读取 {count} 张已存储的地图。游戏不会删除它们。',
     },
     unreadableInLibrary: '你可以在编辑器的“我的地图”中用“保存到文件”保存它们的文件。',
     showUnreadable: '显示文件夹',
