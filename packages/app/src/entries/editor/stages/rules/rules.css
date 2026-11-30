@@ -343,6 +343,36 @@
   box-shadow: inset 0 0 0 2px var(--bronze-hi);
   filter: brightness(1.25);
 }
+/* A rule a dragged line of the opened rule is over: lit where it takes the line, dashed where not;
+   the note beside it says where the line lands or why it does not. */
+.on-hud .editor-rules__line[data-line-drop="takes"] {
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px var(--bronze-hi);
+  background: #ffffff1a;
+}
+.on-hud .editor-rules__line[data-line-drop="refuses"] {
+  z-index: 1;
+  outline: 2px dashed var(--warning);
+  outline-offset: -2px;
+}
+.on-hud .editor-rules__line-note {
+  position: absolute;
+  right: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 4px 10px;
+  border: 1px solid var(--bronze-hi);
+  border-radius: 3px;
+  background: #1b2823;
+  box-shadow: 0 3px 8px #0009;
+  color: var(--text-hi);
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.on-hud .editor-rules__line-note[data-takes="false"] {
+  border-color: var(--warning);
+}
 
 /* ---------- a rule: its number, its name, its marks and the glyphs of its kind, on one line ---------- */
 .on-hud .editor-rules__row {

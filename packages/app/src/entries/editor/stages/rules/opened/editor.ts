@@ -70,6 +70,16 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly equipment: EquipmentLines;
   /** A passing note at the bottom of the window. */
   readonly toast: (text: string) => void;
+  /** Hears of the line of the drawn rule a drag carries, which the rule list may take, and of null
+   *  once the drag ended. */
+  readonly carry: (line: CarriedLine | null) => void;
+}
+
+/** A line of a rule, carried by a drag. */
+export interface CarriedLine {
+  readonly rule: RuleId;
+  readonly list: LineList;
+  readonly index: number;
 }
 
 export interface RuleEditor {
@@ -260,6 +270,10 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       },
       // The pause the editor writes stays the last condition.
       fixed: (line: LineView) => line.pause,
+      carry(line: LineView | null) {
+        const rule = drawn?.id;
+        deps.carry(line === null || rule === undefined ? null : { rule, list: line.list, index: line.index });
+      },
     },
     follow: {
       label: words.rules.slots.openPage,

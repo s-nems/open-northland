@@ -84,7 +84,9 @@ export const help = {
     intoPlayer: 'przechodzi do tego, co wybrane na liście',
     backToPlayers: 'wraca do listy graczy',
     shiftPlanLine: 'przestawia warunek lub zadanie planu komputera',
-    shiftRuleLine: 'przestawia warunek lub skutek otwartej reguły, także przeciągnięty za uchwyt',
+    shiftRuleLine: 'przesuwa warunek lub skutek otwartej reguły o jedno miejsce',
+    dragRuleLine:
+      'przestawia warunek lub skutek otwartej reguły za jego uchwyt; upuszczony na regule z listy przechodzi na koniec jej linii',
   },
   how: 'Jak to działa',
   notes: {

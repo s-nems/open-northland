@@ -24,6 +24,8 @@ import {
   duplicateRules,
   hasEmptyField,
   labelTaken,
+  lineTransferRefused,
+  moveLineToRule,
   moveRules,
   outOfPlay as outOfPlayIn,
   type Referent,
@@ -73,8 +75,10 @@ import { createFolderActions } from './folders.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, DUPLICATE_LETTER, type RowPick } from './list.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
+import type { LineDropView } from './moving/line-drops.js';
 import { type DropPlace, moveEdit, stepPlace } from './moving/place.js';
 import { createRuleColumn } from './opened/column.js';
+import type { CarriedLine } from './opened/editor.js';
 import type { LineList } from './opened/lines.js';
 import {
   declaresVerdict,
@@ -238,6 +242,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     uses: uses?.referent ?? null,
   });
   const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, edit);
+  /** The line of the opened rule a drag carries, which a rule of the list may take. */
+  let carried: CarriedLine | null = null;
   const bulkSteps = createBulkSteps();
   /** The rule each text was last written from in the opened rule. */
   const writtenFrom = new Map<string, RuleId>();
@@ -367,6 +373,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     select: (id) => selectRule(id),
     duplicate: (id) => duplicate([id]),
     delete: (id) => askToDelete([id]),
+    carry(line) {
+      carried = line;
+    },
     outOfPlay,
     openStage: deps.openStage,
     openPage: deps.openPage,
@@ -616,6 +625,19 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         if (place !== null) moveTo(ids, place, id);
       },
       dropsBetween: () => !filtering(),
+      lineDrop: (id) => (carried === null ? null : lineDropOf(carried, id)),
+      takeLine(id) {
+        const held = carried;
+        if (held === null) return;
+        const edit = moveLineToRule(script(), held.rule, held.list, held.index, id);
+        if (edit.refused !== null) return;
+        // The opened rule stays open: the author is sorting its lines out.
+        commit(edit);
+        deps.toast(formatMessage(list.lineMoved[held.list], { rule: ruleTitle(id) }), {
+          label: words.shell.undo,
+          run: deps.undo,
+        });
+      },
     },
   );
   const folders = createFolderActions({
@@ -1009,6 +1031,20 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       run: deps.undo,
     });
   }
+  /** „#12 Fala”: rule `id`'s number in run order and its name. */
+  function ruleTitle(id: RuleId): string {
+    const label = index.rule(id)?.rule.label;
+    return label === undefined ? runNumber(id) : `${runNumber(id)} ${label}`;
+  }
+  /** Where line `line` lands on rule `id`, or why it does not. */
+  function lineDropOf(line: CarriedLine, id: RuleId): LineDropView {
+    const refused = lineTransferRefused(script(), line.rule, line.list, line.index, id);
+    const rule = ruleTitle(id);
+    const drops = list.lineDrop;
+    return refused === null
+      ? { takes: true, text: formatMessage(drops[line.list], { rule }) }
+      : { takes: false, text: formatMessage(drops[refused], { rule }) };
+  }
   /** „#12”: rule `id`'s number in run order. */
   function runNumber(id: RuleId): string {
     return formatMessage(list.number, { number: (index.rule(id)?.run ?? 0) + 1 });
@@ -1223,7 +1259,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         selectAgain(picks);
         return;
       }
-      const changed = changedByStep(before, scope, index, (text) => writtenFrom.get(text));
+      const changed = changedByStep(before, scope, index, (text) => writtenFrom.get(text), selected);
       // The tab open answers first, so a step it changed lands where the author is.
       const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
       for (const [own, thingTab] of order)

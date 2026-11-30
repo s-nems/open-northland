@@ -1,8 +1,13 @@
-import type { Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import {
+  MAX_LIST_ENTRIES,
+  type Rule,
+  type RuleId,
+  type ScriptDocument,
+} from '@open-northland/data/map-format';
 import { ruleStep, type ScriptEdit } from './edit.js';
-import { moveAction } from './lines.js';
+import { moveAction, withAdded, withoutLine } from './lines.js';
 import { ownGroups } from './people.js';
-import { pausable, repeatTimes } from './repeat.js';
+import { pausable, repeatTimes, takesNoSecondTime } from './repeat.js';
 import { removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
 import { actionRowAt, actionRows } from './shortcuts.js';
 
@@ -60,4 +65,88 @@ export function moveActionRow(
   const rest = [...actions.slice(0, from), ...actions.slice(from + count)];
   const to = actionRows(rest, own)[place]?.index ?? rest.length;
   return to === from ? null : { ...moveAction(script, id, from, to), at: to };
+}
+
+/**
+ * Why a line does not move to another rule. `sameRule`: it is already there. `listFull`: the other
+ * rule's list holds as many lines as a list can. `pace`: the line is a time condition, and the move
+ * would change how often a repeating rule fires, the one it leaves or the one it joins.
+ */
+export type LineTransferRefusal = 'sameRule' | 'listFull' | 'pace';
+
+/** A line moved to another rule, the place it landed at there, or why the script stayed as it was. */
+export type LineTransfer = ScriptEdit & {
+  readonly at: number;
+  readonly refused: LineTransferRefusal | null;
+};
+
+type LineList = 'conditions' | 'actions';
+
+const TRANSFERRED = { conditions: 'conditionToRule', actions: 'actionToRule' } as const;
+
+/** Rules `from` and `to` as the move of line `index` of `list` leaves them, and where it landed. */
+function transferred(
+  script: ScriptDocument,
+  from: RuleId,
+  list: LineList,
+  index: number,
+  to: RuleId,
+): { readonly source: Rule; readonly target: Rule; readonly at: number } | LineTransferRefusal {
+  if (from === to) return 'sameRule';
+  const source = ruleOf(script, from);
+  const target = ruleOf(script, to);
+  if (list === 'actions') {
+    const { count } = actionRowAt(source.actions, index, ownGroups(script));
+    if (target.actions.length + count > MAX_LIST_ENTRIES) return 'listFull';
+    const moved = source.actions.slice(index, index + count);
+    const left = withoutLine(script, source, list, index).rule;
+    return {
+      source: left,
+      target: { ...target, actions: [...target.actions, ...moved] },
+      at: target.actions.length,
+    };
+  }
+  const line = source.conditions[index];
+  if (line === undefined) throw new RangeError(`rules: no condition ${index} in ${from}`);
+  if (target.conditions.length >= MAX_LIST_ENTRIES) return 'listFull';
+  if (line.op === 'TimeGone' && takesNoSecondTime(target)) return 'pace';
+  const left = withoutLine(script, source, list, index);
+  const added = withAdded(target, { list, line });
+  if (left.pause !== null || added.pause !== null) return 'pace';
+  return { source: left.rule, target: added.rule, at: added.rule.conditions.indexOf(line) };
+}
+
+/** Why line `index` of `list` in rule `from` does not move to rule `to`; null where it does. */
+export function lineTransferRefused(
+  script: ScriptDocument,
+  from: RuleId,
+  list: LineList,
+  index: number,
+  to: RuleId,
+): LineTransferRefusal | null {
+  const outcome = transferred(script, from, list, index, to);
+  return typeof outcome === 'string' ? outcome : null;
+}
+
+/**
+ * Line `index` of `list` in rule `from` moved to rule `to` as one step: a condition joins the end of
+ * its conditions, before the pause the editor keeps last, and an action row, whole, the end of its
+ * actions.
+ */
+export function moveLineToRule(
+  script: ScriptDocument,
+  from: RuleId,
+  list: LineList,
+  index: number,
+  to: RuleId,
+): LineTransfer {
+  const step = ruleStep(TRANSFERRED[list]);
+  const outcome = transferred(script, from, list, index, to);
+  if (typeof outcome === 'string') return { ...ruleEdit(script, script, step), at: index, refused: outcome };
+  const next = withRule(
+    withRule(script, from, () => outcome.source),
+    to,
+    () => outcome.target,
+  );
+  return { ...ruleEdit(script, next, step), at: outcome.at, refused: null };
 }

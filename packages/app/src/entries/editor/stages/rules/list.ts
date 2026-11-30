@@ -27,6 +27,7 @@ import {
   stuckHeading,
 } from './layout.js';
 import { createRowDrag } from './moving/drag.js';
+import { followLineDrops, type LineAim, type LineDropView } from './moving/line-drops.js';
 import type { DropPlace } from './moving/place.js';
 import type { ShortForm, ShortPiece } from './short.js';
 
@@ -119,6 +120,10 @@ export interface RuleListEvents {
   step(id: RuleId, by: 1 | -1): void;
   /** Whether dragged rules may land between two rows; a filtered list takes them on a heading only. */
   dropsBetween(): boolean;
+  /** What rule `id` does with the line of the opened rule a drag carries; null while none is carried. */
+  lineDrop(id: RuleId): LineDropView | null;
+  /** The carried line dropped on rule `id`, which takes it. */
+  takeLine(id: RuleId): void;
 }
 
 export interface RuleList {
@@ -204,6 +209,8 @@ export function createRuleList(
   /** The rules a drag carries, and the heading it would drop them on. */
   let dragged: ReadonlySet<RuleId> = new Set();
   let dropHeading: FolderId | null = null;
+  /** The rule a dragged line of the opened rule is over, and what it says. */
+  let lineAim: LineAim | null = null;
 
   setStyleVar(root, '--editor-rules-row', `${heights.rule}px`);
   setStyleVar(root, '--editor-rules-folder', `${heights.folder}px`);
@@ -467,10 +474,14 @@ export function createRuleList(
     return line;
   }
 
-  /** Line `line` of `item` marked as a drag's rule or as the heading it would drop on. */
+  /** Line `line` of `item` marked as a drag's rule or as the heading it would drop on, or as the rule a
+   *  dragged line is over. */
   function markDrag(line: HTMLLIElement, item: ListItem): void {
     line.toggleAttribute('data-dragged', item.kind === 'rule' && dragged.has(item.rule));
     line.toggleAttribute('data-drop', item.kind === 'folder' && item.folder === dropHeading);
+    const aimed = item.kind === 'rule' && lineAim?.rule === item.rule ? lineAim.view : null;
+    if (aimed === null) delete line.dataset.lineDrop;
+    else line.dataset.lineDrop = aimed.takes ? 'takes' : 'refuses';
   }
 
   /** The stuck copy of the heading over the top line: drawn anew only when its folder or the layout
@@ -662,6 +673,29 @@ export function createRuleList(
     drop: (ids, place) => events.move(ids, place),
   });
 
+  const lineDrops = followLineDrops({
+    view: root,
+    scroller,
+    itemAt(target) {
+      const control =
+        target instanceof Element ? target.closest('.editor-rules__line')?.firstElementChild : null;
+      const key = control instanceof HTMLElement ? control.dataset.key : undefined;
+      return key === undefined ? null : (layout.items[places.get(key) ?? -1] ?? null);
+    },
+    rowTop: (id) => layout.tops[places.get(`r ${id}`) ?? -1],
+    rowHeight: heights.rule,
+    lineDrop: (id) => events.lineDrop(id),
+    takeLine: (id) => events.takeLine(id),
+    unfold: (folder) => events.folder(folder, true),
+    mark(aim) {
+      lineAim = aim;
+      for (const [key, { line }] of drawnLines) {
+        const item = layout.items[places.get(key) ?? -1];
+        if (item !== undefined) markDrag(line, item);
+      }
+    },
+  });
+
   return {
     element: root,
     show(items, fit) {
@@ -694,6 +728,7 @@ export function createRuleList(
     },
     dispose() {
       drag.dispose();
+      lineDrops.dispose();
       resize.disconnect();
     },
   };

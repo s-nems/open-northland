@@ -57,24 +57,29 @@ export function createBulkSteps() {
 }
 
 /** What a step changed between `before` and the documents in place: the first rule whose object
- *  changed, else the first rule that names a text whose record changed. */
+ *  changed, the opened rule `open` first, as a line moved to another rule changes two, else the first
+ *  rule that names a text whose record changed. */
 export function changedByStep(
   before: RuleDocuments,
   scope: RuleDocuments,
   index: ScriptIndex,
   writtenFrom: (text: string) => RuleId | undefined,
+  open: RuleId | null = null,
 ): RuleChange | null {
   return (
-    changedRule(before.script, scope.script) ?? changedText(before.strings, scope.strings, index, writtenFrom)
+    changedRule(before.script, scope.script, open) ??
+    changedText(before.strings, scope.strings, index, writtenFrom)
   );
 }
 
 /** The first rule of `now` that is not the object it was in `before`, and where: its first line that
  *  is not, a line that went naming the line before it, else the objective's text or switch, else none.
  *  The documents share what an edit left unchanged. */
-function changedRule(before: ScriptDocument, now: ScriptDocument): RuleChange | null {
+function changedRule(before: ScriptDocument, now: ScriptDocument, open: RuleId | null): RuleChange | null {
   const was = new Map(before.folders.flatMap((folder) => folder.rules.map((rule) => [rule.id, rule])));
-  for (const rule of now.folders.flatMap((folder) => folder.rules)) {
+  const rules = now.folders.flatMap((folder) => folder.rules);
+  const opened = rules.filter((rule) => rule.id === open);
+  for (const rule of [...opened, ...rules]) {
     const held = was.get(rule.id);
     if (held === rule) continue;
     const tables: readonly LineTable[] = [

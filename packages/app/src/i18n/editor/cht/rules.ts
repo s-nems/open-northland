@@ -44,6 +44,8 @@ export const rules = {
     duplicateAction: '複製動作',
     moveAction: '動作順序',
     moveCondition: 'order of conditions',
+    conditionToRule: 'moving a condition to another rule',
+    actionToRule: 'moving an action to another rule',
     newFolder: '新建資料夾',
     folderLabel: '資料夾名稱',
     deletePlace: '刪除地點',
@@ -145,6 +147,17 @@ export const rules = {
     },
     folderWarned: '有提示的規則：{count}',
     number: '#{number}',
+    lineDrop: {
+      conditions: 'To the end of the conditions of rule {rule}',
+      actions: 'To the end of the actions of rule {rule}',
+      sameRule: 'This line is already in this rule.',
+      listFull: 'Rule {rule} already holds as many lines as it can.',
+      pace: 'This time sets how often a rule repeats, so it stays where it is.',
+    },
+    lineMoved: {
+      conditions: 'Moved the condition to rule {rule}.',
+      actions: 'Moved the action to rule {rule}.',
+    },
     more: '+{count}',
     arrow: '→',
     tags: {
@@ -320,7 +333,7 @@ export const rules = {
     actions: '動作',
     inOrder: '遊戲按順序執行它們：',
     addAction: '新增動作',
-    handle: 'Drag to reorder (Alt + ↑ / ↓)',
+    handle: 'Drag to reorder, or onto a rule in the list to move it there (Alt + ↑ / ↓)',
     timeStays:
       'The repeat time keeps its place: the pause always stands last, and the interval never becomes the pause.',
     shortcuts: {

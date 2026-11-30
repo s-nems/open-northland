@@ -28,16 +28,18 @@ const control = (key_: string) =>
 const moveUp = (line: string) => key(control(`${line}:remove`) as Element, { key: 'ArrowUp', altKey: true });
 /** The height jsdom lays every line out at, one under another. */
 const LINE_PX = 40;
-/** Drag the grip of line `from` and let it go over the lower half of line `over`, as a mouse does. */
-function dragLine(from: string, over: string): void {
-  const items = [...document.querySelectorAll<HTMLElement>('.editor-rule__line')];
-  for (const [at, item] of items.entries())
-    item.getBoundingClientRect = () => new DOMRect(0, at * LINE_PX, LINE_PX, LINE_PX);
+/** Drag the grip of line `from` over `target` at `clientY` and let it go there, as a mouse does. */
+function dragGrip(from: string, target: Element, clientY: number): void {
   const grip = document.querySelector(`[data-line="${from}:line"] .editor-rule__grip[draggable="true"]`);
-  const target = document.querySelector(`[data-line="${over}:line"]`);
-  if (grip === null || target === null) throw new Error(`no grip on ${from} or no line ${over}`);
-  const clientY = target.getBoundingClientRect().top + (LINE_PX * 3) / 4;
-  const transfer = { setData() {}, setDragImage() {}, effectAllowed: 'none' };
+  if (grip === null) throw new Error(`no grip on ${from}`);
+  const types: string[] = [];
+  const transfer = {
+    types,
+    dropEffect: 'none',
+    effectAllowed: 'none',
+    setData: (type: string) => types.push(type),
+    setDragImage() {},
+  };
   const fire = (node: Element, type: string) => {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY });
     Object.defineProperty(event, 'dataTransfer', { value: transfer });
@@ -47,6 +49,15 @@ function dragLine(from: string, over: string): void {
   fire(target, 'dragover');
   fire(target, 'drop');
   fire(grip, 'dragend');
+}
+/** Drag the grip of line `from` and let it go over the lower half of line `over`. */
+function dragLine(from: string, over: string): void {
+  const items = [...document.querySelectorAll<HTMLElement>('.editor-rule__line')];
+  for (const [at, item] of items.entries())
+    item.getBoundingClientRect = () => new DOMRect(0, at * LINE_PX, LINE_PX, LINE_PX);
+  const target = document.querySelector(`[data-line="${over}:line"]`);
+  if (target === null) throw new Error(`no line ${over}`);
+  dragGrip(from, target, target.getBoundingClientRect().top + (LINE_PX * 3) / 4);
 }
 
 vi.mock('../../../../../../src/entries/editor/stages/rules/slots/raw-names.js', () => ({
@@ -172,6 +183,33 @@ describe('the opened rule', () => {
     expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual(['PlayerDied', 'TimeGone']);
     expect(toasts.at(-1)).toBe(words.rules.opened.timeStays);
     expect(history.nextUndo).toBe(null);
+  });
+
+  it('moves a line dropped on a rule of the list to the end of that rule, the opened rule staying open', async () => {
+    const { model, history, toasts, stage } = await openRulesStage();
+    click(ruleRow(1));
+    dragGrip('actions:1', ruleRow(4), 0);
+    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual(['PlayCutscene', 'ActivateMission']);
+    expect(rulesOf(model)[3]?.actions.map((line) => line.op)).toEqual(['MissionWon', 'ExploreArea']);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.actionToRule');
+    expect(toasts.at(-1)).toBe('Przeniesiono skutek do reguły #4.');
+    expect(lines('actions')).toHaveLength(2);
+    expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
+    history.undo();
+    stage.travelled();
+    expect(rulesOf(model)[0]?.actions).toHaveLength(3);
+    expect(rulesOf(model)[3]?.actions).toHaveLength(1);
+    expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
+    // The rule the line is in, and a pause that paces its rule, take no drop.
+    dragGrip('actions:1', ruleRow(1), 0);
+    click(ruleRow(2));
+    dragGrip('conditions:0', ruleRow(3), 0);
+    expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual([
+      'PlayerDied',
+      'FindPosByHumans',
+      'TimeGone',
+    ]);
+    expect(rulesOf(model)[0]?.actions).toHaveLength(3);
   });
 
   it('drops a condition dragged by its grip where it is let go, as one step', async () => {

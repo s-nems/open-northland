@@ -61,6 +61,8 @@ export const rules = {
     duplicateAction: 'дублирование действия',
     moveAction: 'порядок действий',
     moveCondition: 'order of conditions',
+    conditionToRule: 'moving a condition to another rule',
+    actionToRule: 'moving an action to another rule',
     newFolder: 'новая папка',
     folderLabel: 'название папки',
     deletePlace: 'удаление места',
@@ -178,6 +180,17 @@ export const rules = {
     },
     folderWarned: 'Правила с замечаниями: {count}',
     number: '#{number}',
+    lineDrop: {
+      conditions: 'To the end of the conditions of rule {rule}',
+      actions: 'To the end of the actions of rule {rule}',
+      sameRule: 'This line is already in this rule.',
+      listFull: 'Rule {rule} already holds as many lines as it can.',
+      pace: 'This time sets how often a rule repeats, so it stays where it is.',
+    },
+    lineMoved: {
+      conditions: 'Moved the condition to rule {rule}.',
+      actions: 'Moved the action to rule {rule}.',
+    },
     more: '+{count}',
     arrow: '→',
     tags: {
@@ -403,7 +416,7 @@ export const rules = {
     actions: 'Действия',
     inOrder: 'Игра выполняет их по порядку:',
     addAction: 'Добавить действие',
-    handle: 'Drag to reorder (Alt + ↑ / ↓)',
+    handle: 'Drag to reorder, or onto a rule in the list to move it there (Alt + ↑ / ↓)',
     timeStays:
       'The repeat time keeps its place: the pause always stands last, and the interval never becomes the pause.',
     shortcuts: {

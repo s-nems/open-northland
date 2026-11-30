@@ -2,6 +2,9 @@ import { edgeScrollStep } from '../moving/auto.js';
 
 /** The class of the grip a line is dragged by. */
 export const GRIP_CLASS = 'editor-rule__grip';
+/** The type of a dragged line's data, by which another list tells a line apart from a rule's row or
+ *  a file. */
+export const LINE_DRAG_TYPE = 'application/x-open-northland-line';
 
 export interface LineDragDeps {
   /** The lines of the list, in order. */
@@ -10,6 +13,9 @@ export interface LineDragDeps {
    *  insertion line and drops nothing. */
   readonly fits: (from: number, to: number) => boolean;
   readonly drop: (from: number, to: number) => void;
+  /** Hears of line `from` a drag carries, which a drop outside the list may take, and of null once
+   *  the drag ended. */
+  readonly carry?: (from: number | null) => void;
 }
 
 const SCROLLING = new Set(['auto', 'scroll']);
@@ -70,7 +76,10 @@ export function followLineDrag(list: HTMLElement, deps: LineDragDeps): void {
     scrollFrame = requestAnimationFrame(edgeScroll);
   };
   const end = (): void => {
-    if (dragged !== null) delete dragged.dataset.dragged;
+    if (dragged !== null) {
+      delete dragged.dataset.dragged;
+      deps.carry?.(null);
+    }
     dragged = null;
     pointerY = null;
     watching?.abort();
@@ -86,8 +95,11 @@ export function followLineDrag(list: HTMLElement, deps: LineDragDeps): void {
     document.addEventListener(
       'dragover',
       (event) => {
-        pointerY = event.clientY;
-        if (scrollFrame === null) scrollFrame = requestAnimationFrame(edgeScroll);
+        // Only a pointer over the box scrolls it: one over the rule list beside it scrolls that list.
+        const box = scroller?.getBoundingClientRect();
+        const over = box !== undefined && event.clientX >= box.left && event.clientX <= box.right;
+        pointerY = over ? event.clientY : null;
+        if (over && scrollFrame === null) scrollFrame = requestAnimationFrame(edgeScroll);
       },
       { signal },
     );
@@ -106,9 +118,10 @@ export function followLineDrag(list: HTMLElement, deps: LineDragDeps): void {
     if (item === undefined) return;
     dragged = item;
     item.dataset.dragged = '';
-    dataTransfer.setData('text/plain', '');
+    dataTransfer.setData(LINE_DRAG_TYPE, '');
     dataTransfer.effectAllowed = 'move';
     dataTransfer.setDragImage(item, 0, 0);
+    deps.carry?.(items().indexOf(item));
     scroller = scrollerOf(list);
     if (scroller !== null) watch();
   });

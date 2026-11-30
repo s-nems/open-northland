@@ -64,6 +64,8 @@ async function listOf(view: RuleRowView) {
       move: () => {},
       step: () => {},
       dropsBetween: () => true,
+      lineDrop: () => null,
+      takeLine: () => {},
     },
   );
   document.body.append(list.element);

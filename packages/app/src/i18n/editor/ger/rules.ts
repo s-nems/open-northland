@@ -47,6 +47,8 @@ export const rules = {
     duplicateAction: 'Aktion duplizieren',
     moveAction: 'Reihenfolge der Aktionen',
     moveCondition: 'order of conditions',
+    conditionToRule: 'moving a condition to another rule',
+    actionToRule: 'moving an action to another rule',
     newFolder: 'neuer Ordner',
     folderLabel: 'Name des Ordners',
     deletePlace: 'Ort löschen',
@@ -161,6 +163,17 @@ export const rules = {
     },
     folderWarned: 'Regeln mit Hinweisen: {count}',
     number: '#{number}',
+    lineDrop: {
+      conditions: 'To the end of the conditions of rule {rule}',
+      actions: 'To the end of the actions of rule {rule}',
+      sameRule: 'This line is already in this rule.',
+      listFull: 'Rule {rule} already holds as many lines as it can.',
+      pace: 'This time sets how often a rule repeats, so it stays where it is.',
+    },
+    lineMoved: {
+      conditions: 'Moved the condition to rule {rule}.',
+      actions: 'Moved the action to rule {rule}.',
+    },
     more: '+{count}',
     arrow: '→',
     tags: {
@@ -374,7 +387,7 @@ export const rules = {
     actions: 'Aktionen',
     inOrder: 'Das Spiel führt sie der Reihe nach aus:',
     addAction: 'Aktion hinzufügen',
-    handle: 'Drag to reorder (Alt + ↑ / ↓)',
+    handle: 'Drag to reorder, or onto a rule in the list to move it there (Alt + ↑ / ↓)',
     timeStays:
       'The repeat time keeps its place: the pause always stands last, and the interval never becomes the pause.',
     shortcuts: {

@@ -1,8 +1,23 @@
-import type { GoalLine, ResultLine, Rule, ScriptDocument } from '@open-northland/data/map-format';
+import {
+  type GoalLine,
+  MAX_LIST_ENTRIES,
+  type ResultLine,
+  type Rule,
+  type ScriptDocument,
+} from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { moveActionRow, moveCondition, movedConditions } from '../../../src/rules/script/moves.js';
+import { createHistory } from '../../../src/history/index.js';
+import { saveDocuments } from '../../../src/io/index.js';
+import { commitScriptEdit } from '../../../src/rules/script/edit.js';
+import {
+  lineTransferRefused,
+  moveActionRow,
+  moveCondition,
+  movedConditions,
+  moveLineToRule,
+} from '../../../src/rules/script/moves.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
-import { rulesScript } from '../../fixtures/rules.js';
+import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 
 const died: GoalLine = { op: 'PlayerDied', player: 2 };
 const always: GoalLine = { op: 'True' };
@@ -65,14 +80,14 @@ describe('moving a condition within its rule', () => {
   });
 });
 
-describe('moving an action row within its rule', () => {
-  /** Rule `r4` running `actions`, group `g9` given by its people line alone. */
-  const withActions = (actions: readonly ResultLine[]): ScriptDocument => {
-    const script = rulesScript();
-    const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
-    return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
-  };
+/** Rule `r4` running `actions`, group `g9` given by its people line alone. */
+function withActions(actions: readonly ResultLine[]): ScriptDocument {
+  const script = rulesScript();
+  const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
+  return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
+}
 
+describe('moving an action row within its rule', () => {
   it('moves people with their equipment whole, to a place among the other rows', () => {
     const script = withActions([people, mead, won]);
     const down = moveActionRow(script, 'r4', 0, 1);
@@ -90,5 +105,57 @@ describe('moving an action row within its rule', () => {
     ]);
     expect(up?.at).toBe(0);
     expect(moveActionRow(script, 'r4', 0, 0)).toBe(null);
+  });
+});
+
+const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
+
+describe('moving a line to another rule', () => {
+  it('moves an action row whole to the end of the other rule, as one step an undo takes back exactly', () => {
+    const script = withActions([people, mead, won]);
+    const { model, stored } = openWithScript(script);
+    const history = createHistory();
+    const edit = moveLineToRule(model.main.script, 'r4', 'actions', 0, 'r1');
+    expect(edit.refused).toBe(null);
+    expect(edit.step.key).toBe('rules.steps.actionToRule');
+    expect(edit.at).toBe(3);
+    expect(ops(ruleOf(edit.script, 'r4').actions)).toEqual(['MissionWon']);
+    expect(ops(ruleOf(edit.script, 'r1').actions)).toEqual([
+      'PlayCutscene',
+      'ExploreArea',
+      'ActivateMission',
+      'SetHumanX',
+      'EquipHumans',
+    ]);
+    commitScriptEdit(model, history, edit);
+    expect(model.main.script).toBe(edit.script);
+    history.undo();
+    expect(model.main.script).toBe(script);
+    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+  });
+
+  it('puts a condition before the pause the other rule keeps last', () => {
+    const edit = moveLineToRule(rulesScript(), 'r4', 'conditions', 0, 'r3');
+    expect(edit.step.key).toBe('rules.steps.conditionToRule');
+    expect(ruleOf(edit.script, 'r4').conditions).toEqual([]);
+    expect(ops(ruleOf(edit.script, 'r3').conditions)).toEqual(['PlayerDied', 'IsMissionDone', 'TimeGone']);
+    expect(edit.at).toBe(1);
+  });
+
+  it('refuses the rule it is in, a full list, and a time that would change how often a rule repeats', () => {
+    const script = rulesScript();
+    expect(lineTransferRefused(script, 'r4', 'conditions', 0, 'r4')).toBe('sameRule');
+    // The pause of a repeating rule leaves it unpaced; a time joins a repeating rule as its pause.
+    expect(lineTransferRefused(script, 'r3', 'conditions', 1, 'r4')).toBe('pace');
+    const timed = withRule(script, 'r4', (rule) => ({ ...rule, conditions: [pause] }));
+    expect(lineTransferRefused(timed, 'r4', 'conditions', 0, 'r3')).toBe('pace');
+    expect(lineTransferRefused(timed, 'r4', 'conditions', 0, 'r1')).toBe(null);
+    const full = withRule(script, 'r1', (rule) => ({
+      ...rule,
+      actions: Array.from({ length: MAX_LIST_ENTRIES }, () => won),
+    }));
+    expect(lineTransferRefused(full, 'r4', 'actions', 0, 'r1')).toBe('listFull');
+    const refused = moveLineToRule(full, 'r4', 'actions', 0, 'r1');
+    expect(refused.script).toBe(full);
   });
 });

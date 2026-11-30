@@ -61,6 +61,8 @@ export const rules = {
     duplicateAction: 'zduplikowanie skutku',
     moveAction: 'kolejność skutków',
     moveCondition: 'kolejność warunków',
+    conditionToRule: 'przeniesienie warunku do innej reguły',
+    actionToRule: 'przeniesienie skutku do innej reguły',
     newFolder: 'nowy folder',
     folderLabel: 'nazwa folderu',
     deletePlace: 'usunięcie miejsca',
@@ -179,6 +181,17 @@ export const rules = {
     },
     folderWarned: 'Reguły z uwagami: {count}',
     number: '#{number}',
+    lineDrop: {
+      conditions: 'Na koniec warunków reguły {rule}',
+      actions: 'Na koniec skutków reguły {rule}',
+      sameRule: 'Ta linia już jest w tej regule.',
+      listFull: 'Reguła {rule} ma już tyle linii, ile może mieć.',
+      pace: 'Ten czas wyznacza, jak często powtarza się reguła, więc zostaje na miejscu.',
+    },
+    lineMoved: {
+      conditions: 'Przeniesiono warunek do reguły {rule}.',
+      actions: 'Przeniesiono skutek do reguły {rule}.',
+    },
     more: '+{count}',
     arrow: '→',
     tags: {
@@ -397,7 +410,7 @@ export const rules = {
     actions: 'Skutki',
     inOrder: 'Gra wykonuje je po kolei:',
     addAction: 'Dodaj skutek',
-    handle: 'Przeciągnij, by przestawić (Alt + ↑ / ↓)',
+    handle: 'Przeciągnij, by przestawić, albo na regułę z listy, by ją tam przenieść (Alt + ↑ / ↓)',
     timeStays:
       'Czas powtarzania zostaje na miejscu: przerwa stoi zawsze ostatnia, a odstęp nigdy nie staje się przerwą.',
     shortcuts: {

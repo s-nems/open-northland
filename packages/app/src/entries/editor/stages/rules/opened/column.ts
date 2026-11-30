@@ -38,7 +38,7 @@ import { openPicker, type Picker } from '../picker/picker.js';
 import { GAP, type RuleReading } from '../reading.js';
 import { holdsEquipment } from '../slots/equipment.js';
 import { createSlotMenus } from '../slots/menu.js';
-import { createRuleEditor } from './editor.js';
+import { type CarriedLine, createRuleEditor } from './editor.js';
 import type { LineList } from './lines.js';
 
 /** The language the picker's search also matches, beside the author's. */
@@ -79,6 +79,8 @@ export interface RuleColumnDeps {
   readonly duplicate: (id: RuleId) => void;
   /** Ask about deleting rule `id`. */
   readonly delete: (id: RuleId) => void;
+  /** Hears of the line of the opened rule a drag carries, and of null once the drag ended. */
+  readonly carry: (line: CarriedLine | null) => void;
   /** Whether `rule` is off at the start and nothing brings it into play (`outOfPlay`). */
   readonly outOfPlay: (rule: Rule) => boolean;
   /** Open another stage of the editor. */
@@ -183,6 +185,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     commitPaced,
     select: deps.select,
     duplicate: deps.duplicate,
+    carry: deps.carry,
     delete: deps.delete,
     pick: (id, list) => openRulePicker(id, list, ''),
     openSlot: (target) => slots.open(target),

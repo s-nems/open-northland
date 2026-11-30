@@ -82,6 +82,8 @@ export interface LineDeps {
     drop(line: LineView, to: number): void;
     fits?(line: LineView, to: number): boolean;
     fixed?(line: LineView): boolean;
+    /** Hears of the line a drag carries, which another list may take, and of null once it ended. */
+    carry?(line: LineView | null): void;
   };
   /** The tool that copies a line right below it, named `label`; `refused` gives why a line has no copy,
    *  shown in place of the name on a line whose tool stays off. A list without it shows none. */
@@ -435,6 +437,7 @@ export function createLineList(deps: LineDeps): LineListView {
       const line = order[from];
       if (line !== undefined) handle.drop(line.view, to);
     },
+    carry: (from) => handle.carry?.(from === null ? null : (order[from]?.view ?? null)),
   });
   return {
     element: list,

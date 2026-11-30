@@ -37,6 +37,8 @@ export type RuleStep =
   | 'duplicateAction'
   | 'moveAction'
   | 'moveCondition'
+  | 'conditionToRule'
+  | 'actionToRule'
   | 'newFolder'
   | 'folderLabel'
   | 'removeFolder'

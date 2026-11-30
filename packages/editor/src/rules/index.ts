@@ -248,10 +248,14 @@ export {
   setShortcut,
 } from './script/lines.js';
 export {
+  type LineTransfer,
+  type LineTransferRefusal,
+  lineTransferRefused,
   type MovedLine,
   moveActionRow,
   moveCondition,
   movedConditions,
+  moveLineToRule,
 } from './script/moves.js';
 export {
   COUNT_FIELD,

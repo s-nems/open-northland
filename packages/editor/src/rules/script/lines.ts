@@ -120,7 +120,8 @@ export function addLine(script: ScriptDocument, id: RuleId, added: ListedLine): 
   return { ...pacedEdit(script, id, step, withAdded(rule, added)), refused: null };
 }
 
-function withAdded(rule: Rule, added: ListedLine): Paced {
+/** `rule` with `added` written where {@link addLine} writes it, and how that changed its pace. */
+export function withAdded(rule: Rule, added: ListedLine): Paced {
   if (added.list === 'actions') {
     const actions = inserted(rule.actions, rule.actions.length, added.line, MAX_LIST_ENTRIES);
     return { rule: { ...rule, actions }, pause: null };
@@ -193,7 +194,13 @@ export function deleteLine(
   return pacedEdit(script, id, DELETED[list], withoutLine(script, ruleOf(script, id), list, index));
 }
 
-function withoutLine(script: ScriptDocument, rule: Rule, list: ListedLine['list'], index: number): Paced {
+/** `rule` without line `index` of `list` as {@link deleteLine} leaves it, and how that changed its pace. */
+export function withoutLine(
+  script: ScriptDocument,
+  rule: Rule,
+  list: ListedLine['list'],
+  index: number,
+): Paced {
   if (list === 'actions') {
     const { count } = actionRowAt(rule.actions, index, ownGroups(script));
     const actions = [...rule.actions.slice(0, index), ...rule.actions.slice(index + count)];
