@@ -43,11 +43,10 @@ afterEach(() => {
 });
 
 describe('the picker', () => {
-  it('opens on the most used entries with the search taking the keys, the chosen one filled in beside', async () => {
+  it('opens on the most used entries, each its sentence alone, the chosen one filled in beside', async () => {
     await openRulesStage();
     click(ruleRow(4));
     click(addButton('actions'));
-    expect(document.activeElement).toBe(field());
     expect(entries()[0]).toBe('włącz regułę …');
     expect(document.querySelector('.editor-picker__about .editor-picker__example')?.textContent).toBe(
       'np. włącz regułę „Fala 1”',

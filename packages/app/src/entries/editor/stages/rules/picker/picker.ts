@@ -21,8 +21,8 @@ import { optionalLabel, sentenceNodes } from '../sentence-view.js';
 import { type PickerTable, type Shelf, shelvesOf } from './shelves.js';
 import './picker.css';
 
-/** Design px of the picker's widest; a narrower screen keeps the dialog's own margin. */
-const PICKER_WIDTH = 1280;
+/** Design px of the picker's width, an editor design value (a wide dialog). */
+const PICKER_WIDTH = 1040;
 /** The script's own words for a line of each table. */
 const SCRIPT_KEYWORDS = { goals: 'goal', results: 'result' } as const satisfies Record<PickerTable, string>;
 const OTHER_TABLE = { goals: 'results', results: 'goals' } as const satisfies Record<
@@ -66,10 +66,9 @@ const hasOptional = (entry: CatalogueEntry, context: SentenceContext): boolean =
 /**
  * The picker of a new condition or action: the search on top, the shelves on the left
  * („Najczęstsze”, the categories, „Wszystkie”), the entries in the middle, each its sentence with gaps
- * alone, and on the right what the chosen one is with one filled example. The search takes the keys on
- * opening; the arrows move the choice, Enter or a double click adds it, and typing reaches the search
- * wherever the focus rests. Where a rule repeats on an interval, `TimeGone` leads to that interval
- * instead of adding a second one.
+ * alone, and on the right what the chosen one is with one filled example. The arrows move the choice,
+ * Enter or a double click adds it; typing reaches the search wherever the focus rests. Where a rule
+ * repeats on an interval, `TimeGone` leads to that interval instead of adding a second one.
  */
 export function openPicker(deps: PickerDeps): Picker {
   const { words, table, context } = deps;
@@ -391,8 +390,5 @@ export function openPicker(deps: PickerDeps): Picker {
     search.setSelectionRange(search.value.length, search.value.length);
   });
   render();
-  // The picker opens to be searched: the field takes the keyboard, the arrows still walk the entries.
-  search.focus();
-  search.setSelectionRange(search.value.length, search.value.length);
   return { close: dialog.close };
 }

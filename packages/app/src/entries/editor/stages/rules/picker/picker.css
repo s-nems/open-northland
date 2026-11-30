@@ -7,11 +7,10 @@
 }
 .on-hud .editor-picker__columns {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 340px;
+  grid-template-columns: 230px minmax(0, 1fr) 280px;
   gap: 10px;
-  /* The columns take the screen's height but the dialog's head, search, note and foot, so the dialog
-     stands whole on any screen. */
-  height: min(640px, calc(100vh / var(--hud-scale) - 280px));
+  /* The dialog stands whole in a window of the editor's least height. */
+  height: min(430px, calc(100vh / var(--hud-scale) - 330px));
 }
 .on-hud .editor-picker__columns > * {
   margin: 0;
@@ -99,7 +98,7 @@
 }
 /* What the chosen entry is: its sentence, one filled example, then where it sits. */
 .on-hud .editor-picker__about {
-  padding: 10px 12px;
+  padding: 8px 10px;
 }
 .on-hud .editor-picker__name {
   margin: 0 0 8px;
@@ -132,7 +131,7 @@
 }
 /* With no entry to describe, the entries take the description's room. */
 .on-hud .editor-picker__columns[data-about="false"] {
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 230px minmax(0, 1fr);
 }
 .on-hud .editor-picker__columns[data-about="false"] .editor-picker__about {
   display: none;
