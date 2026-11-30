@@ -7,10 +7,11 @@
 }
 .on-hud .editor-picker__columns {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) 280px;
+  grid-template-columns: 240px minmax(0, 1fr) 340px;
   gap: 10px;
-  /* The dialog stands whole in a window of the editor's least height. */
-  height: min(430px, calc(100vh / var(--hud-scale) - 330px));
+  /* The columns take the screen's height but the dialog's head, search, note and foot, so the dialog
+     stands whole on any screen. */
+  height: min(640px, calc(100vh / var(--hud-scale) - 280px));
 }
 .on-hud .editor-picker__columns > * {
   margin: 0;
@@ -55,9 +56,16 @@
   color: var(--bronze-hi);
   font-weight: 700;
 }
-/* An entry: the sentence with its gaps, then one filled example. */
+/* An entry: its sentence with gaps alone, every second row a shade lighter so the rows stay apart. */
 .on-hud .editor-picker__entry {
   display: block;
+  padding: 6px 10px;
+}
+.on-hud .editor-picker__entries > li:nth-child(even) .editor-picker__entry:not([aria-pressed="true"]) {
+  background: #ffffff0b;
+}
+.on-hud .editor-picker__entries > li .editor-picker__entry:not([aria-pressed="true"]):hover {
+  background: #ffffff1c;
 }
 .on-hud .editor-picker__line {
   display: block;
@@ -76,13 +84,6 @@
   min-height: 0;
   font-weight: 400;
 }
-.on-hud .editor-picker__example {
-  display: block;
-  margin-top: 1px;
-  color: #ddd3bb;
-  font-size: 12.5px;
-  font-style: italic;
-}
 .on-hud .editor-picker__none {
   display: grid;
   gap: 8px;
@@ -96,11 +97,19 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* What the chosen entry is: its sentence, one filled example, then where it sits. */
 .on-hud .editor-picker__about {
-  padding: 8px 10px;
+  padding: 10px 12px;
 }
-.on-hud .editor-picker__about .editor-rule__sentence {
+.on-hud .editor-picker__name {
+  margin: 0 0 8px;
+  color: var(--text-hi);
+  font-size: 15px;
+  font-weight: 700;
+}
+.on-hud .editor-picker__about .editor-picker__example {
   margin-top: 0;
+  font-style: italic;
 }
 .on-hud .editor-picker__about dl {
   display: grid;
@@ -123,7 +132,7 @@
 }
 /* With no entry to describe, the entries take the description's room. */
 .on-hud .editor-picker__columns[data-about="false"] {
-  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
 }
 .on-hud .editor-picker__columns[data-about="false"] .editor-picker__about {
   display: none;

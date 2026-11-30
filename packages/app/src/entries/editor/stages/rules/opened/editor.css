@@ -424,6 +424,22 @@
   align-items: center;
   gap: 6px 12px;
 }
+/* „Dodaj warunek” and „Dodaj skutek” stand where the next line goes, as wide as a line, so the way
+   to add one is the first thing under the list. */
+.on-hud.editor .on-button.editor-rule__addline {
+  flex: 1 1 260px;
+  justify-content: flex-start;
+  min-height: 42px;
+  padding: 6px 12px;
+  color: var(--bronze-hi);
+  font-size: 14px;
+  font-weight: 700;
+}
+.on-hud .editor-rule__addline .on-glyph {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+}
 /* ---------- „Cele misji” and „Powiązania” ---------- */
 .on-hud .editor-rule__goal {
   justify-content: space-between;

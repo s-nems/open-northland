@@ -223,7 +223,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     },
   };
   const addButton = (list: LineList, text: string): HTMLButtonElement => {
-    const control = button('on-button', GLYPH.plus);
+    const control = button('on-button editor-rule__addline', GLYPH.plus);
     control.dataset.focus = `${list}:add`;
     control.append(text);
     control.addEventListener('click', () => {
