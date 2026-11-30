@@ -35,6 +35,8 @@ const UNKNOWN_PLAYER_DOT_COLOUR = 0xffffff;
 export const ANIMAL_DOT_COLOUR = 0xd8c595;
 /** Ordered road sites, a shade darker than the laid roads of `road-layer.ts`. */
 export const ROAD_SITE_DOT_COLOUR = 0x9a8a6a;
+/** Unopened chests in treasure gold. The chest layer is a project addition. */
+export const CHEST_DOT_COLOUR = 0xffc02e;
 
 export interface MinimapDotContext {
   readonly fog: FogView | null;
@@ -54,6 +56,9 @@ export interface MinimapDotContext {
   readonly playerColourOf?: ((player: number) => number) | undefined;
   /** The selected entities; a selected settler or vehicle wears a halo. Empty while the layer is off. */
   readonly selected?: ReadonlySet<number> | undefined;
+  /** Whether a remembered chest's `[GfxLandscape]` record is a closed chest's: an opened chest stands as
+   *  its open record. Absent, no remembered chest plots. */
+  readonly isClosedChestGraphic?: ((gfxIndex: number) => boolean) | undefined;
 }
 
 const NO_SELECTION: ReadonlySet<number> = new Set();
@@ -145,7 +150,7 @@ export function scopeAdmits(
 
 /** The components whose carriers the plot reads. Held as ids: the plot runs a few times a second, so it
  *  resolves its entities then rather than keeping their objects current every delta. */
-const PLOTTED = ['Building', 'Settler', 'Signpost', 'WorkFlag', 'HaulFlag', 'RoadSite'] as const;
+const PLOTTED = ['Building', 'Settler', 'Signpost', 'WorkFlag', 'HaulFlag', 'RoadSite', 'Chest'] as const;
 
 /** The component indexes the plot reads, for the frame's index registry. */
 export function readMinimapIndexes(snapshot: WorldSnapshot): void {
@@ -164,6 +169,8 @@ const WALKS = [
   'settlers',
   'vehicleMemory',
   'vehicles',
+  'chestMemory',
+  'chests',
 ] as const;
 type Walk = (typeof WALKS)[number];
 /** One stage of a plot: a carrier walk, one part of a held group sent to the sink, or the end of a layer,
@@ -183,10 +190,12 @@ const ENDS_LAYER: Readonly<Record<Walk, boolean>> = {
   settlers: true,
   vehicleMemory: false,
   vehicles: true,
+  chestMemory: false,
+  chests: true,
 };
 
 /** The walks over the remembered statics, and the ghost kind each plots. */
-const MEMORY_KIND = { buildingMemory: 'building', vehicleMemory: 'vehicle' } as const;
+const MEMORY_KIND = { buildingMemory: 'building', vehicleMemory: 'vehicle', chestMemory: 'chest' } as const;
 type MemoryWalk = keyof typeof MEMORY_KIND;
 
 function isMemoryWalk(walk: Walk): walk is MemoryWalk {
@@ -207,10 +216,10 @@ function firstIdFrom(ids: readonly number[], id: number): number {
 
 /**
  * Plots the enabled layers in the ground raster's px, bottom to top: road sites, signposts and flags,
- * buildings, animals and people, vehicles. Each layer walks only its own component index, and buildings
- * and vehicles also the world view's memory of them on explored ground, so a plot costs the plotted
- * entities, never the whole entity list. Laid roads are the road layer's. Within a layer
- * soldiers stamp after civilians, and a layer's rims all go under its fills, so a crowd reads as one
+ * buildings, animals and people, vehicles, unopened chests. Each layer walks only its own component
+ * index, and buildings, vehicles and chests also the world view's memory of them on explored ground, so
+ * a plot costs the plotted entities, never the whole entity list. Laid roads are the road layer's. Within
+ * a layer soldiers stamp after civilians, and a layer's rims all go under its fills, so a crowd reads as one
  * rimmed blob while a later layer's rims still part it from the one below. Hostile owners' markers leave
  * the layers and stamp after all of them, rims then fills, so an intruder keeps its own rim on top of the
  * viewer's crowd, buildings and vehicles instead of melting into them. Selected settlers and vehicles
@@ -349,6 +358,9 @@ export class MinimapDotPlot {
       case 'vehicleMemory':
       case 'vehicles':
         return layers.vehicles;
+      case 'chestMemory':
+      case 'chests':
+        return layers.chests;
     }
   }
 
@@ -451,6 +463,10 @@ export class MinimapDotPlot {
           this.owned(ctx, e, owner, 'vehicle', this.colourOf(ctx, owner));
         return;
       }
+      case 'chests':
+        // A chest has no owner, so no scope; an opened one leaves the index at once.
+        this.place(ctx, e, 'chest', CHEST_DOT_COLOUR, this.plain);
+        return;
     }
   }
 
@@ -460,6 +476,12 @@ export class MinimapDotPlot {
 
   /** A remembered static stands on explored ground, where no live marker plots, so it skips the fog. */
   private visitMemory(ctx: MinimapDotContext, ghost: FogGhost): void {
+    if (ghost.kind === 'chest') {
+      // Remembered as last seen: a chest opened out of sight still shows until the viewer sees it again.
+      if (ghost.gfxIndex !== undefined && ctx.isClosedChestGraphic?.(ghost.gfxIndex) === true)
+        this.hold(ctx, ghost.tileX, ghost.tileY, 'chest', CHEST_DOT_COLOUR, this.plain);
+      return;
+    }
     const owner = ghost.owner;
     if (owner === undefined || !this.admits(ctx, owner)) return;
     const mark = ghost.kind === 'vehicle' ? 'vehicle' : 'building';
@@ -574,4 +596,5 @@ const CARRIER: Readonly<Record<Exclude<Walk, 'vehicles' | MemoryWalk>, (typeof P
   postFlags: 'HaulFlag',
   buildings: 'Building',
   settlers: 'Settler',
+  chests: 'Chest',
 };

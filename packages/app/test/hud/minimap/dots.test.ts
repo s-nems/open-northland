@@ -8,6 +8,7 @@ import { type DiplomacyState, FOG_MODE, FOG_STATE, type FogView, fx } from '@ope
 import { describe, expect, it } from 'vitest';
 import {
   ANIMAL_DOT_COLOUR,
+  CHEST_DOT_COLOUR,
   type MinimapDotContext,
   MinimapDotPlot,
   ROAD_SITE_DOT_COLOUR,
@@ -122,6 +123,10 @@ function roadSite(id: number, player: number, x: number, y: number): Ent {
   return { id, components: { RoadSite: {}, Owner: { player }, ...at(x, y) } };
 }
 
+function chest(id: number, x: number, y: number): Ent {
+  return { id, components: { Chest: { kind: 'wooden', contents: 0 }, ...at(x, y) } };
+}
+
 const colour = (player: number): number => MINIMAP_PLAYER_COLOURS[player] ?? 0;
 
 /** A FogView whose state is decided per cell (missing cells read as EXPLORED). */
@@ -228,6 +233,7 @@ describe('forEachMinimapDot', () => {
       roadSite(6, 0, 5, 6),
       { id: 7, components: { Signpost: {}, Owner: { player: 0 }, ...at(6, 6) } },
       person(8, 0, 7, 7, HERO_JOB),
+      chest(9, 7, 6),
     ];
     // The selection layer only haloes markers the other layers plot.
     const markOf: Readonly<Record<Exclude<MinimapLayer, 'selection'>, MinimapMark>> = {
@@ -239,6 +245,7 @@ describe('forEachMinimapDot', () => {
       animals: 'animal',
       roads: 'roadSite',
       signposts: 'signpost',
+      chests: 'chest',
     };
     for (const [layer, mark] of Object.entries(markOf) as [MinimapLayer, MinimapMark][]) {
       const without = {
@@ -287,6 +294,45 @@ describe('forEachMinimapDot', () => {
     ]);
     expect(dotsOf([], { fog, memory, filters: only('buildings', 'friendly') })).toEqual([]);
     expect(dotsOf([], { fog: null, memory })).toEqual([]); // fog off: no memory, the live world shows
+  });
+
+  it('plots the unopened chests the viewer sees and the closed ones it remembers, never one under the fog', () => {
+    const CLOSED_GRAPHIC = 845;
+    const OPEN_GRAPHIC = 846;
+    const opened = (id: number, x: number, y: number): Ent => ({
+      id,
+      components: { OpenedChest: { gfxIndex: OPEN_GRAPHIC }, ...at(x, y) },
+    });
+    // Visible west of column 4, explored to the north-east, unexplored to the south-east.
+    const fog = fogWhere((cellX, cellY) =>
+      cellX < 4 ? FOG_STATE.VISIBLE : cellY < 4 ? FOG_STATE.EXPLORED : FOG_STATE.UNEXPLORED,
+    );
+    const remembered: FogGhost[] = [
+      { ref: 5, kind: 'chest', tileX: 5, tileY: 2, gfxIndex: CLOSED_GRAPHIC },
+      { ref: 6, kind: 'chest', tileX: 7, tileY: 2, gfxIndex: OPEN_GRAPHIC },
+    ];
+    const memory: RememberedMarkers = {
+      markers: (out) => {
+        out.push(...remembered);
+        return out;
+      },
+    };
+    const chests = {
+      fog,
+      memory,
+      filters: only('chests', 'mine'),
+      isClosedChestGraphic: (gfxIndex: number) => gfxIndex === CLOSED_GRAPHIC,
+    };
+    const world = [chest(1, 2, 2), chest(2, 6, 2), chest(3, 6, 6), opened(4, 1, 1)];
+    expect(dotsOf(world, chests)).toEqual([
+      { ...pxAt(5, 2), mark: 'chest', colour: CHEST_DOT_COLOUR },
+      { ...pxAt(2, 2), mark: 'chest', colour: CHEST_DOT_COLOUR },
+    ]);
+    // Opened in sight, the chest leaves the next plot.
+    expect(dotsOf([opened(1, 2, 2)], chests)).toEqual([
+      { ...pxAt(5, 2), mark: 'chest', colour: CHEST_DOT_COLOUR },
+    ]);
+    expect(dotsOf(world, { ...chests, filters: only('buildings') })).toEqual([]);
   });
 
   it('remaps the swatch through playerColourOf and wraps the raw player index modulo the table', () => {

@@ -53,6 +53,7 @@ export const chsGame = {
         animals: '动物',
         roads: '道路',
         signposts: '路标与旗帜',
+        chests: 'Chests',
         selection: '选中的单位',
       },
       layerTips: {
@@ -64,6 +65,7 @@ export const chsGame = {
         animals: '野生动物与牲畜，显示为浅色圆点。',
         roads: '已铺设的道路；尚待修建的道路工地颜色较深。',
         signposts: '路标与采集者的工作旗帜。',
+        chests: 'Unopened chests on ground you have explored, as gold boxes.',
         selection: '选中的居民和载具周围的淡色光圈。',
       },
       scope: '归属',

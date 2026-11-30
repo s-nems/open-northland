@@ -22,7 +22,7 @@ describe('minimap filters', () => {
 
   it('survive a reload through the stored settings', () => {
     const chosen = {
-      ...toggleMinimapLayer(DEFAULT_MINIMAP_FILTERS, 'soldiers'),
+      ...toggleMinimapLayer(toggleMinimapLayer(DEFAULT_MINIMAP_FILTERS, 'soldiers'), 'chests'),
       scope: 'hostile' as const,
       ground: 'dark' as const,
       markerSize: 'large' as const,

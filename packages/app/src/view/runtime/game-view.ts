@@ -46,6 +46,7 @@ import { pickerEntries } from '../../catalog/professions.js';
 import { emblemBuildingType } from '../../content/building-gfx/emblems.js';
 import { loadGuiArt } from '../../content/gui/art.js';
 import { loadPlayerPaletteLut } from '../../content/gui/player-palettes.js';
+import { closedChestGraphics } from '../../content/map/resources.js';
 import { type BriefingVoiceLoader, briefingVoicePlayer } from '../../content/map-source/briefing-voices.js';
 import type { FellingClips } from '../../content/object-gfx/felling-clips.js';
 import { hasDebugFlag } from '../../diag/debug-flags.js';
@@ -1205,6 +1206,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       () => [...(unitSelection?.selectedIds() ?? [])],
     );
     cleanup.push(() => mapOverlay.dispose());
+    const closedChests = closedChestGraphics(host.content);
     minimap = await mountMinimap({
       overlays: mapOverlayState,
       plane: hudDom.element,
@@ -1221,6 +1223,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onSizeChange: (minimapSize) => patchStoredSettings({ minimapSize }),
       isFighterJob: (jobType) => systems.isFighterJob(host.content, jobType),
       isHeroJob: (jobType) => systems.isHeroJob(host.content, jobType),
+      isClosedChestGraphic: (gfxIndex) => closedChests.has(gfxIndex),
       fogMemory: deps.renderer.fogMemory,
       roads: deps.renderer.seenRoadNetwork,
       viewer: () => viewer.seat(),

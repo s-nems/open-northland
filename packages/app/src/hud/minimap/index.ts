@@ -84,7 +84,9 @@ export interface MinimapOptions {
   readonly onSizeChange?: ((size: MinimapSize) => void) | undefined;
   readonly isFighterJob: (jobType: number) => boolean;
   readonly isHeroJob: (jobType: number) => boolean;
-  /** The world view's remembered buildings and vehicles on explored ground. */
+  /** Whether a remembered chest's `[GfxLandscape]` record is a closed chest's. */
+  readonly isClosedChestGraphic: (gfxIndex: number) => boolean;
+  /** The world view's remembered buildings, vehicles and chests on explored ground. */
   readonly fogMemory?: RememberedMarkers | undefined;
   /** The road network as the world view draws it. */
   readonly roads: SeenRoadNetwork;
@@ -509,6 +511,7 @@ function mountMinimapView(
           filters,
           isFighterJob: opts.isFighterJob,
           isHeroJob: opts.isHeroJob,
+          isClosedChestGraphic: opts.isClosedChestGraphic,
           viewer,
           stanceToward: opts.stanceToward,
           playerColourOf: opts.playerColourOf,

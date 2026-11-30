@@ -56,6 +56,7 @@ export const plGame = {
         animals: 'Zwierzęta',
         roads: 'Drogi',
         signposts: 'Drogowskazy i flagi',
+        chests: 'Skrzynie',
         selection: 'Zaznaczone jednostki',
       },
       layerTips: {
@@ -67,6 +68,7 @@ export const plGame = {
         animals: 'Dzikie zwierzęta i zwierzęta hodowlane jako jasne kropki.',
         roads: 'Ułożone drogi, a ciemniejszym odcieniem odcinki jeszcze do zbudowania.',
         signposts: 'Drogowskazy i flagi robocze zbieraczy.',
+        chests: 'Nieotwarte skrzynie na odkrytym terenie jako złote skrzynki.',
         selection: 'Delikatna jasna obwódka wokół zaznaczonych osadników i wehikułów.',
       },
       scope: 'Właściciele',

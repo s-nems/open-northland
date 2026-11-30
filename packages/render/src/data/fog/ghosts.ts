@@ -80,9 +80,9 @@ export interface FogGhostMemory {
   readonly reconSeeded: boolean;
 }
 
-/** The remembered buildings and vehicles, the statics the minimap marks. */
+/** The remembered buildings, vehicles and chests, the statics the minimap marks. */
 export interface RememberedMarkers {
-  /** The drawable remembered buildings and vehicles, appended to `out` in arbitrary order. */
+  /** The drawable remembered buildings, vehicles and chests, appended to `out` in arbitrary order. */
   markers(out: FogGhost[]): FogGhost[];
 }
 
@@ -524,7 +524,8 @@ export class FogGhostStore implements GhostSource, RememberedMarkers, Remembered
     if (cell === OFF_MASK || this.states[cell] === FOG_STATE.VISIBLE) return;
     const record: GhostRecord = { ghost, cell, layer };
     this.records.set(ghost.ref, record);
-    if (ghost.kind === 'building' || ghost.kind === 'vehicle') this.markerRefs.add(ghost.ref);
+    if (ghost.kind === 'building' || ghost.kind === 'vehicle' || ghost.kind === 'chest')
+      this.markerRefs.add(ghost.ref);
     if (ghost.plot !== undefined || ghost.sign !== undefined) this.siteRefs.add(ghost.ref);
     this.buckets.set(ghost.ref, record, ghost.tileX, ghost.tileY);
     let refs = this.refsByCell.get(cell);

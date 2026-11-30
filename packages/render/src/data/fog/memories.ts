@@ -70,8 +70,8 @@ export class FogMemories implements SeenRoadNetwork {
   /** Whether other seats' views were given beside the drawn one. */
   private watching = false;
 
-  /** The drawn memory's remembered buildings and vehicles, for the minimap to show what the world
-   *  shows: the same object across switches. */
+  /** The drawn memory's remembered markers, for the minimap to show what the world shows: the same
+   *  object across switches. */
   readonly markers: RememberedMarkers = {
     markers: (out) => this.drawn?.ghosts.markers(out) ?? out,
   };

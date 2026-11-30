@@ -633,8 +633,7 @@ export class WorldRenderer {
     this.fog.knowStartBuildings();
   }
 
-  /** The remembered buildings and vehicles drawn on explored ground, for the minimap to show what the
-   *  world shows. */
+  /** The remembered markers drawn on explored ground, for the minimap to show what the world shows. */
   get fogMemory(): RememberedMarkers {
     return this.fog.markers;
   }

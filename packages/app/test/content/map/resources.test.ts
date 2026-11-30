@@ -7,7 +7,11 @@ import {
   STONE_DEPOSIT_UNITS,
 } from '../../../src/catalog/mining.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { harvestGoodByObjectName, mapResourceSpawns } from '../../../src/content/map/resources.js';
+import {
+  closedChestGraphics,
+  harvestGoodByObjectName,
+  mapResourceSpawns,
+} from '../../../src/content/map/resources.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import {
   authoredDepositUnits,
@@ -56,6 +60,25 @@ function fixtureIr(): ContentIr {
 }
 
 const GATHERABLE = new Set(['wood', 'stone', 'mud', 'iron', 'gold', 'mushroom']);
+
+describe('closedChestGraphics', () => {
+  it("takes the records of a chest's landscape type, never an open chest's or another object's", () => {
+    const CHEST_TYPE = 85;
+    const VOID_TYPE = 1;
+    const closed = closedChestGraphics({
+      landscape: [
+        { typeId: CHEST_TYPE, id: 'chest_wooden' },
+        { typeId: VOID_TYPE, id: 'void' },
+      ],
+      landscapeGfx: [
+        { index: 845, logicType: CHEST_TYPE },
+        { index: 846, logicType: VOID_TYPE },
+        { index: 100, logicType: 4 },
+      ],
+    });
+    expect([...closed]).toEqual([845]);
+  });
+});
 
 describe('harvestGoodByObjectName - the IR reverse lookup (object name → good)', () => {
   it('maps every harvest-stage object variant to its good + OWN gfx record, and leaves decor unmapped', () => {

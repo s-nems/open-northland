@@ -12,7 +12,8 @@ export type MinimapMark =
   | 'animal'
   | 'road'
   | 'roadSite'
-  | 'signpost';
+  | 'signpost'
+  | 'chest';
 
 /** The retained RGBA dot buffer, `width × height` raster px, row-major, 4 bytes per px. */
 export interface DotRaster {
@@ -34,6 +35,12 @@ const SIGNPOST_HALF_H = 1.25;
 const HERO_RADIUS = 2;
 const HERO_RING = 1;
 const HERO_RING_COLOUR = 0xffd84a;
+/** A chest is a box wider than tall, its lid parted from its body by a dark seam, so it reads apart from
+ *  the square buildings whatever colour a player wears. Authored. */
+const CHEST_HALF_W = 2.25;
+const CHEST_HALF_H = 1.75;
+/** The seam is as thick as a rim and, like it, does not grow with the marker size. */
+const CHEST_SEAM = 1;
 /** The marker size choice as a factor on the authored extents. Approximations. */
 export const MARKER_SIZE_SCALES: Readonly<Record<MinimapMarkerSize, number>> = {
   small: 0.75,
@@ -142,6 +149,18 @@ export function stampMark(
       if (fills) stampRect(raster, cx, cy, halfW, halfH, colour);
       return;
     }
+    case 'chest': {
+      const halfW = sizePx(CHEST_HALF_W, markerScale, pxPerMinimapPx);
+      const halfH = sizePx(CHEST_HALF_H, markerScale, pxPerMinimapPx);
+      if (rims) stampRect(raster, cx, cy, halfW + rim, halfH + rim, MARKER_RIM_COLOUR);
+      if (!fills) return;
+      stampRect(raster, cx, cy, halfW, halfH, colour);
+      // Whole raster rows, at least a screen px of them, so a map drawn smaller than its raster still
+      // samples the seam.
+      const seam = Math.max(MIN_RIM_PX, Math.ceil(CHEST_SEAM * pxPerMinimapPx));
+      stampRect(raster, cx, cy, halfW, seam / 2, MARKER_RIM_COLOUR);
+      return;
+    }
   }
 }
 
@@ -180,6 +199,7 @@ function stampHalo(
     case 'animal':
     case 'road':
     case 'signpost':
+    case 'chest':
       return;
   }
 }

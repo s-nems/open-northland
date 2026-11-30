@@ -62,6 +62,7 @@ export const ruGame = {
         animals: 'Животные',
         roads: 'Дороги',
         signposts: 'Знаки и флажки',
+        chests: 'Chests',
         selection: 'Выбранные отряды',
       },
       layerTips: {
@@ -73,6 +74,7 @@ export const ruGame = {
         animals: 'Дикие животные и скот отмечены светлыми точками.',
         roads: 'Готовые дороги и более тёмные участки строящихся дорог.',
         signposts: 'Знаки и рабочие флажки добытчиков.',
+        chests: 'Unopened chests on ground you have explored, as gold boxes.',
         selection: 'Тонкий светлый ореол вокруг выбранных поселенцев и машин.',
       },
       scope: 'Владельцы',

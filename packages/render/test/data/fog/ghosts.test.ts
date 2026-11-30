@@ -168,6 +168,8 @@ describe('FogGhostStore', () => {
     expect(seeded.map((g) => g.ref)).toEqual([2, 3, 5]);
     expect(seeded.every((g) => g.kind !== 'building')).toBe(true);
     expect(seeded.find((g) => g.ref === 5)).toMatchObject({ kind: 'chest', gfxIndex: 845 });
+    // The minimap marks the remembered chest, never the tree or the stump beside it.
+    expect(store.markers([]).map((g) => g.ref)).toEqual([5]);
     // The seed is start-of-stretch knowledge, so a later spawn is not seeded retroactively, and the
     // stretch spans both RECON modes: no memory changes, so the version holds.
     const version = store.version;

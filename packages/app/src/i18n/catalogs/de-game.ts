@@ -62,6 +62,7 @@ export const deGame = {
         animals: 'Tiere',
         roads: 'Straßen',
         signposts: 'Wegweiser und Fahnen',
+        chests: 'Chests',
         selection: 'Ausgewählte Einheiten',
       },
       layerTips: {
@@ -73,6 +74,7 @@ export const deGame = {
         animals: 'Wild- und Nutztiere als helle Punkte.',
         roads: 'Fertige Straßen und dunkler dargestellte Straßenbaustellen.',
         signposts: 'Wegweiser und Arbeitsfahnen der Abbauer.',
+        chests: 'Unopened chests on ground you have explored, as gold boxes.',
         selection: 'Ein dezenter heller Rand um die ausgewählten Siedler und Fahrzeuge.',
       },
       scope: 'Besitzer',

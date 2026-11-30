@@ -209,9 +209,15 @@ export function mapBerryBushSpawns(objects: TerrainObjects, ir: ContentIr): MapB
   return out;
 }
 
+/** The landscape tables a chest's records join through, as the IR and the content set both hold them. */
+interface ChestTables {
+  readonly landscape?: readonly { readonly typeId?: number | undefined; readonly id?: string | undefined }[];
+  readonly landscapeGfx?: readonly { readonly index: number; readonly logicType: number }[];
+}
+
 /** The chest kind of each `[GfxLandscape].logicType`, through the landscape slugs the sim names the two
  *  chest kinds by. Degrades to empty on an `ir.json` without the landscape table. */
-export function chestKindByLogicType(ir: ContentIr): ReadonlyMap<number, ChestKind> {
+export function chestKindByLogicType(ir: Pick<ChestTables, 'landscape'>): ReadonlyMap<number, ChestKind> {
   const out = new Map<number, ChestKind>();
   for (const row of ir.landscape ?? []) {
     if (row.typeId === undefined) continue;
@@ -220,6 +226,13 @@ export function chestKindByLogicType(ir: ContentIr): ReadonlyMap<number, ChestKi
     }
   }
   return out;
+}
+
+/** The `[GfxLandscape]` records a closed chest stands as, those of a chest's landscape type; an opened
+ *  chest stands as its `... open` record, of another type. */
+export function closedChestGraphics(content: ChestTables): ReadonlySet<number> {
+  const kinds = chestKindByLogicType(content);
+  return new Set((content.landscapeGfx ?? []).filter((g) => kinds.has(g.logicType)).map((g) => g.index));
 }
 
 /** One chest a decoded map defines: its record index and kind at half-cell `(hx, hy)`, the chest type its

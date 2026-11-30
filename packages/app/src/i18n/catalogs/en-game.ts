@@ -55,6 +55,7 @@ export const enGame = {
         animals: 'Animals',
         roads: 'Roads',
         signposts: 'Signposts and flags',
+        chests: 'Chests',
         selection: 'Selected units',
       },
       layerTips: {
@@ -66,6 +67,7 @@ export const enGame = {
         animals: 'Wild animals and livestock, as pale dots.',
         roads: 'Laid roads, and road sites still to be built in a darker shade.',
         signposts: 'Signposts and the work flags of extractors.',
+        chests: 'Unopened chests on ground you have explored, as gold boxes.',
         selection: 'A faint light halo around the selected settlers and vehicles.',
       },
       scope: 'Owners',
