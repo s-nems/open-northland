@@ -64,7 +64,7 @@ describe("the plan's lines", () => {
     const uses = range?.marks.find((mark) => mark.key === 'uses');
     expect(uses).toMatchObject({ text: '3 użycia', tone: 'plain' });
     uses?.go?.(FROM);
-    expect(several.users).toHaveBeenCalledWith(0, FROM);
+    expect(several.users).toHaveBeenCalledWith(0);
     expect(several.user).not.toHaveBeenCalled();
 
     const one = links();

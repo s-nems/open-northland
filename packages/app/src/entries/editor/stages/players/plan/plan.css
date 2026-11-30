@@ -15,21 +15,29 @@
   color: var(--muted);
   font-size: 12.5px;
 }
-/* A list's head: its one line of help, and the button that adds a line, on the right. */
-.on-hud .editor-plan__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px 12px;
-  margin-bottom: 8px;
+.on-hud .editor-plan__hint {
+  margin: 0 0 8px;
 }
-.on-hud .editor-plan__head .editor-note {
-  flex: 1 1 180px;
+/* Under a list, where its next line goes, the button that adds one. A long list keeps it in view at the
+   column's foot, flush with its edges past the column's padding (14px 18px). */
+.on-hud .editor-plan__add {
+  position: sticky;
+  bottom: -14px;
+  z-index: 2;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 8px -18px 0;
+  padding: 8px 18px 14px;
+  background: var(--deep);
+  box-shadow: 0 -6px 8px -6px #0009;
+}
+.on-hud .editor-plan__add .editor-fieldnote {
   margin: 0;
 }
-.on-hud .editor-plan__head .on-button {
-  flex-shrink: 0;
+/* The column keeps a line the keyboard lands on clear of that foot, about its height. */
+.on-hud .editor-players__detailbody:has(> .editor-players__pane:not([hidden]) .editor-plan__add) {
+  scroll-padding-bottom: 72px;
 }
 /* A plan's line is read in a narrow column: its slots stand closer than a rule's. Editor design values. */
 .on-hud .editor-plan .editor-rule__words {
@@ -43,15 +51,9 @@
   width: 24px;
   height: 24px;
 }
-/* A part a line leaves out, as a new person's tribe, is offered quietly. */
+/* A part a line leaves out, as a new person's tribe, is a chip as high as the slots beside it. */
 .on-hud .editor-plan .editor-option:not(.editor-option--flip) {
   min-height: 24px;
-  border-color: #fff3;
-  font-size: 12px;
-  opacity: 0.7;
-}
-.on-hud .editor-plan .editor-option:is(:hover, :focus-visible) {
-  opacity: 1;
 }
 /* A condition is called by its name, not by its place in the list: it shows no number, and its name
    reads as the line's title. */
@@ -126,4 +128,87 @@
     Menlo,
     monospace;
   overflow-wrap: anywhere;
+}
+
+/* ---------- a choice of the plan in a window of its own (window.ts) ---------- */
+/* The window grows with its list up to the screen's height; past that only the list scrolls, its
+   search, title and buttons in view. */
+.on-hud .editor-plan-window > .on-window__body {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+}
+.on-hud .editor-plan-window .editor-choices {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.on-hud .editor-plan-window .editor-choices__search {
+  min-height: var(--editor-min-target);
+}
+/* The rows stand as a table, so the names and what is said beside them line up: the tick, a seat's
+   colour, the name, at most 45% of the row, and the rest. A name with nothing beside it takes the
+   whole row. Editor design values. */
+.on-hud .editor-plan-window .editor-choices > .editor-choices__list {
+  flex: 0 1 auto;
+  grid-template-columns: [tick] auto [swatch] auto [name] fit-content(45%) [said] minmax(0, 1fr);
+  column-gap: 0;
+  max-height: none;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.on-hud .editor-plan-window .editor-choices__list > li:not(.editor-choices__section) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.on-hud .editor-plan-window .editor-choices__list > .editor-choices__section {
+  grid-column: 1 / -1;
+}
+.on-hud .editor-plan-window .editor-choices__entry {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 15px;
+}
+.on-hud .editor-plan-window .editor-choices__entry > .editor-choices__swatch {
+  grid-column: swatch;
+  margin-right: 8px;
+}
+.on-hud .editor-plan-window .editor-choices__entry > span {
+  grid-column: name;
+  padding-right: 16px;
+}
+.on-hud .editor-plan-window .editor-choices__entry > span:last-child {
+  grid-column: name / -1;
+}
+.on-hud
+  .editor-plan-window
+  .editor-choices__list
+  > li:nth-child(even)
+  .editor-choices__entry:not([aria-pressed="true"]) {
+  background: #ffffff0b;
+}
+.on-hud .editor-plan-window .editor-choices__entry:not([aria-pressed="true"]):hover {
+  background: #ffffff1c;
+}
+/* Every row keeps the tick's room, so the names stand in one column whichever row is chosen. */
+.on-hud .editor-plan-window .editor-choices__entry:not([aria-pressed="true"])::before {
+  content: "";
+}
+.on-hud .editor-plan-window .editor-choices__entry::before {
+  grid-column: tick;
+  width: 1em;
+  margin-right: 6px;
+}
+.on-hud .editor-plan-window .editor-choices__entry > small {
+  grid-column: said;
+  margin-left: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+}
+.on-hud .editor-plan-window .editor-dialog__foot {
+  margin-top: 10px;
 }

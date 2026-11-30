@@ -45,9 +45,9 @@ import { button, element, setHidden, write } from '../../../../../hud/dom/parts/
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
 import { nodeBounds } from '../../../../../view/picking.js';
+import type { EditorDialog } from '../../../shell/dialog.js';
 import { createFlash } from '../../../shell/flash.js';
 import { createNote } from '../../../shell/note.js';
-import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../../rules/addons/choices.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../rules/map-marks.js';
 import {
@@ -76,6 +76,7 @@ import {
 } from './rows.js';
 import { createPlanSlots } from './slots.js';
 import { createSwitches, SWITCH_CONTROL_KEYS } from './switches.js';
+import { openPlanWindow } from './window.js';
 import './plan.css';
 
 /** The seconds between two checks of a range condition: the game's turns between scans, each a round
@@ -405,8 +406,14 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       },
     });
   };
-  /** The list of the lines that use a condition, open from its mark. */
-  let listing: Popover | null = null;
+  /** The window of the lines that use a condition, open from its mark. */
+  let listing: EditorDialog | null = null;
+  /** Close the uses' window for a pick, which hands the keyboard on itself. */
+  const closeListing = (): void => {
+    const open = listing;
+    listing = null;
+    open?.close();
+  };
   /** What leads from condition `index` to the rows that use it: its mark's key and its own name. */
   const usesOf = (index: number, current: ComputerSeat) => {
     const row = current.conditions[index];
@@ -439,8 +446,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       );
     },
     user: goToUser,
-    users(index, from) {
-      listing?.dispose();
+    users(index) {
+      closeListing();
       const current = plan();
       const uses = usesOf(index, current);
       if (uses === null) return;
@@ -461,25 +468,30 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         detail: sentenceOf(user),
         chosen: false,
         pick: () => {
-          listing?.close();
+          closeListing();
           goToUser(index, user);
         },
       }));
-      const popover = createPopover(deps.frame(), from, 'editor-slot-menu', own.usersTitle, {
-        host: openPane(),
-        within: openPane,
+      listing = openPlanWindow({
+        title: own.usersTitle,
+        subtitle: `${uses.name}: ${sentenceOf({ list: 'conditions', index })}`,
+        wide: true,
+        list: choiceList(entries, words.rules.slots, own.usersTitle),
+        buttons: [],
+        scale: deps.scale(),
+        closeLabel: hud.shell.close,
+        closed: () => {
+          if (listing === null) return;
+          listing = null;
+          focusControl(uses.from);
+        },
       });
-      listing = popover;
-      const heading = element('h3', 'on-section');
-      write(heading, own.usersTitle);
-      popover.body.append(heading, choiceList(entries, words.rules.slots, own.usersTitle));
-      popover.toggle();
-      popover.body.querySelector<HTMLElement>('input, button')?.focus();
     },
   };
 
   // ---------- adding a line ----------
-  let adding: Popover | null = null;
+  let adding: EditorDialog | null = null;
+  const addKey = (list: LineList): string => (list === 'conditions' ? KEYS.addCondition : KEYS.addTask);
   const defaults = (): RowDefaults => {
     const { script } = ctx.scope;
     const seat = shown ?? 0;
@@ -488,9 +500,9 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     const job = deps.choices.soldiers[0]?.slug ?? deps.choices.jobs[0]?.slug ?? '';
     return { seat, other, tribe, job, ticksPerSecond: TICKS_PER_SECOND };
   };
-  /** The picker of a new condition or task: each kind by its name and an example of its sentence. */
-  function openAdding(list: LineList, anchor: HTMLButtonElement): void {
-    adding?.dispose();
+  /** The window that adds a condition or a task: each kind by its name beside an example of its
+   *  sentence. */
+  function openAdding(list: LineList): void {
     const current = plan();
     const made = defaults();
     const named = names();
@@ -507,30 +519,38 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         : sentenceText(planConditionSentence(row, current.seat, reading.context, named), GAP);
     };
     const kinds: readonly (ConditionKind | TaskKind)[] = list === 'conditions' ? CONDITION_KINDS : TASK_KINDS;
-    const label = list === 'conditions' ? own.conditions.pickTitle : own.tasks.pickTitle;
-    const popover = createPopover(deps.frame(), anchor, 'editor-slot-menu', label, {
-      host: openPane(),
-      within: openPane,
-    });
-    adding = popover;
-    const heading = element('h3', 'on-section');
-    write(heading, label);
+    const listWords = list === 'conditions' ? own.conditions : own.tasks;
     const kindName = (kind: ConditionKind | TaskKind): string =>
       list === 'conditions' ? own.conditions.kinds[kind as ConditionKind] : own.tasks.kinds[kind as TaskKind];
     const entries = kinds.map((kind) => ({
       label: kindName(kind),
-      detail: example(kind),
+      detail: formatMessage(words.rules.picker.example, { example: example(kind) }),
       chosen: false,
       pick: () => add(list, kind),
     }));
-    popover.body.append(heading, choiceList(entries, words.rules.slots, label));
-    popover.toggle();
-    popover.body.querySelector<HTMLElement>('input, button')?.focus();
+    adding = openPlanWindow({
+      title: listWords.pickTitle,
+      subtitle: listWords.hint,
+      wide: true,
+      list: choiceList(entries, words.rules.slots, listWords.pickTitle),
+      buttons: [],
+      scale: deps.scale(),
+      closeLabel: hud.shell.close,
+      closed: () => {
+        if (adding === null) return;
+        adding = null;
+        focusControl(addKey(list));
+      },
+    });
   }
-  function add(list: LineList, kind: ConditionKind | TaskKind): void {
-    adding?.close();
-    adding?.dispose();
+  /** Close the window that adds a line, for a pick, which hands the keyboard on itself. */
+  const closeAdding = (): void => {
+    const open = adding;
     adding = null;
+    open?.close();
+  };
+  function add(list: LineList, kind: ConditionKind | TaskKind): void {
+    closeAdding();
     const current = plan();
     const change =
       list === 'conditions'
@@ -538,28 +558,29 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         : addTask(current, kind as TaskKind, defaults());
     if (!('plan' in change)) {
       notes[list].say(refusalOf(change));
-      focusControl(list === 'conditions' ? KEYS.addCondition : KEYS.addTask);
+      focusControl(addKey(list));
       return;
     }
     const at = (list === 'conditions' ? change.plan.conditions : change.plan.tasks).length - 1;
     commit(change.plan, list === 'conditions' ? 'conditionAdd' : 'taskAdd', at);
     focusLine(list, at, true);
   }
-  const addButton = (list: LineList, text: string, key: string): HTMLButtonElement => {
-    const control = button('on-button', GLYPH.plus);
+  /** Under a list, where its next line goes: what the list refused, and the button that adds a line, as
+   *  „Dodaj gracza” adds a player, which stays in view while the list runs past the column. */
+  const addRow = (list: LineList, text: string): HTMLElement => {
+    const row = element('div', 'editor-plan__add');
+    const control = button('on-button on-button--primary', GLYPH.plus);
     control.append(text);
-    control.dataset.focus = key;
-    control.addEventListener('click', () => openAdding(list, control));
-    return control;
+    control.dataset.focus = addKey(list);
+    control.addEventListener('click', () => openAdding(list));
+    row.append(notes[list].element, control);
+    return row;
   };
-
-  /** A list's head: the one line an author needs about it, and the button that adds a line. */
-  const listHead = (hint: string, add: HTMLButtonElement): HTMLElement => {
-    const head = element('header', 'editor-plan__head');
-    const line = element('p', 'editor-note');
+  /** The one line an author needs about a list, over it. */
+  const hintLine = (hint: string): HTMLElement => {
+    const line = element('p', 'editor-note editor-plan__hint');
     write(line, hint);
-    head.append(line, add);
-    return head;
+    return line;
   };
   const conditionsEmpty = element('p', 'editor-note');
   write(conditionsEmpty, own.conditions.empty);
@@ -574,17 +595,17 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   kept.append(keptTitle, keptNote, keptList);
 
   panes.conditions.append(
-    listHead(own.conditions.hint, addButton('conditions', own.conditions.add, KEYS.addCondition)),
-    notes.conditions.element,
+    hintLine(own.conditions.hint),
     conditionList.element,
     conditionsEmpty,
+    addRow('conditions', own.conditions.add),
     originalsRow(),
   );
   panes.tasks.append(
-    listHead(own.tasks.hint, addButton('actions', own.tasks.add, KEYS.addTask)),
-    notes.actions.element,
+    hintLine(own.tasks.hint),
     taskList.element,
     tasksEmpty,
+    addRow('actions', own.tasks.add),
     originalsRow(),
     kept,
   );
@@ -735,19 +756,18 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       else if (!focusControl(SWITCH_CONTROL_KEYS.plays)) openPane().focus();
     },
     focusPath,
-    popover: () =>
-      slots.current() ?? (adding?.open === true ? adding : listing?.open === true ? listing : null),
+    popover: () => slots.current() ?? adding ?? listing,
     hide() {
       slots.close();
-      adding?.close();
-      listing?.close();
+      closeAdding();
+      closeListing();
       deps.marks.showTab({ kind: 'none' });
     },
     dispose() {
       lit.dispose();
       slots.dispose();
-      adding?.dispose();
-      listing?.dispose();
+      closeAdding();
+      closeListing();
       deps.marks.showTab({ kind: 'none' });
     },
   };

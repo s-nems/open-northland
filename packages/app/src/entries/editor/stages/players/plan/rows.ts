@@ -57,11 +57,11 @@ export const USES_MARK = 'uses';
 const SEAT_FIELDS: ReadonlySet<string> = new Set(['player', 'from', 'to', 'seer', 'seen']);
 
 /** Where a line's links lead: to the condition at `slot`, and from condition `index`'s mark to the one
- *  row that uses it, or to the list of them opened from `from`. */
+ *  row that uses it, or to the list of them. */
 export interface PlanLinks {
   condition(slot: number, line: LineView, field: string): void;
   user(index: number, user: PlanUser): void;
-  users(index: number, from: HTMLButtonElement): void;
+  users(index: number): void;
 }
 
 /** A row that uses a condition, by its list and index. */
@@ -182,7 +182,7 @@ function usesMark(plan: ComputerSeat, index: number, reading: PlanReading, links
     text,
     tip: words.usersTitle,
     tone: 'plain',
-    go: (from) => links.users(index, from),
+    go: () => links.users(index),
   };
 }
 

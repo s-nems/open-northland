@@ -37,7 +37,7 @@ const SIGNALLED = {
 const planControl = (key: string) =>
   document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
 const entry = (text: string) =>
-  [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')].find((each) =>
+  [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')].find((each) =>
     each.textContent?.startsWith(text),
   );
 
@@ -59,6 +59,22 @@ describe("a plan's slots", () => {
       text: 'Wybór sygnału zmienił numery warunków: warunek 3 to teraz warunek 6, warunek 6 to teraz warunek 1.',
       action: 'Cofnij',
     });
+  });
+
+  it('open a list in a window named by what it picks for which line, and give the slot the keyboard back on Esc', async () => {
+    const { history } = await openPlan();
+    click(planControl('conditions:0:slot:signal') as Element);
+    const window = document.querySelector('.editor-plan-window');
+    expect([
+      window?.querySelector('.on-window__title')?.textContent,
+      window?.querySelector('.on-window__subtitle')?.textContent,
+    ]).toEqual(['Wybierz: sygnał', 'warunek 3: reguły nadały temu graczowi sygnał żaden sygnał']);
+    expect(window?.querySelector('.editor-dialog__foot')?.textContent).toBe('Nowy sygnał');
+    // Esc closes a modal dialog natively.
+    window?.closest('dialog')?.close();
+    expect(document.querySelector('.editor-plan-window')).toBeNull();
+    expect(document.activeElement).toBe(planControl('conditions:0:slot:signal'));
+    expect(history.nextUndo).toBeNull();
   });
 
   it('write no step for a time confirmed as it shows, odd ticks kept', async () => {

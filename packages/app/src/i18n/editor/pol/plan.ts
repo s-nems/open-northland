@@ -230,6 +230,7 @@ export const planWords = {
   },
   renumbered: { line: 'Wybór sygnału zmienił numery warunków: {changes}.', each: '{from} to teraz {to}' },
   taskName: 'zadanie {number}',
+  window: { title: 'Wybierz: {noun}' },
   usersTitle: 'Wiersze, które go używają',
   removeRow: 'Usuń ten wiersz planu',
   handle: 'Przeciągnij, by przestawić (Alt + ↑ / ↓)',

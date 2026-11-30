@@ -90,7 +90,7 @@ describe('the computer plan', () => {
     await drawn();
     openDetailTab(DETAIL_TAB.conditions);
     click(planControl('conditions:0:slot:player') as Element);
-    const blue = [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')].find((entry) =>
+    const blue = [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')].find((entry) =>
       entry.textContent?.startsWith('gracz 0'),
     );
     click(blue as Element);
@@ -137,7 +137,7 @@ describe('the computer plan', () => {
     await drawn();
     openDetailTab(DETAIL_TAB.conditions);
     click(planControl('conditions:1:mark:uses') as Element);
-    expect(document.querySelector('.editor-slot-menu .editor-choices__entry')).toBeNull();
+    expect(document.querySelector('.editor-plan-window .editor-choices__entry')).toBeNull();
     expect(openTab()).toBe(DETAIL_TAB.tasks);
     expect(document.activeElement).toBe(planControl('actions:1:slot:condition'));
     // The line it lands on is outlined, so a mouse user sees it while it stood in view already.
@@ -154,7 +154,7 @@ describe('the computer plan', () => {
     await drawn();
     openDetailTab(DETAIL_TAB.conditions);
     click(planControl('conditions:0:mark:uses') as Element);
-    const users = [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')];
+    const users = [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')];
     expect(users.map((user) => user.querySelector('span')?.textContent)).toEqual(['warunek 5', 'zadanie 1']);
     click(users[1] as Element);
     expect(openTab()).toBe(DETAIL_TAB.tasks);
@@ -179,8 +179,8 @@ describe('the computer plan', () => {
     expect(model.main.script.computer[0]?.tasks.map((task) => task.condition)).toEqual([4, 2]);
     expect(document.activeElement).toBe(planControl('actions:1:remove'));
     click(planControl('actions:add') as Element);
-    const attack = [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')].find((entry) =>
-      entry.textContent?.startsWith('Atak na obszar'),
+    const attack = [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')].find(
+      (entry) => entry.textContent?.startsWith('Atak na obszar'),
     );
     click(attack as Element);
     expect(model.main.script.computer[0]?.tasks).toHaveLength(3);

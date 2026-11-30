@@ -228,6 +228,7 @@ export const planWords = {
   },
   renumbered: { line: '選擇訊號改變了條件的編號：{changes}。', each: '{from}現在是{to}' },
   taskName: '任務 {number}',
+  window: { title: 'Choose: {noun}' },
   usersTitle: '使用它的行',
   removeRow: '刪除計畫的這一行',
   handle: '拖曳以調整順序（Alt + ↑ / ↓）',

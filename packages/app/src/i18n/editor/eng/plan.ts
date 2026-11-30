@@ -232,6 +232,7 @@ export const planWords = {
     each: '{from} is now {to}',
   },
   taskName: 'task {number}',
+  window: { title: 'Choose: {noun}' },
   usersTitle: 'Lines that use it',
   removeRow: 'Remove this line of the plan',
   handle: 'Drag to reorder (Alt + ↑ / ↓)',
