@@ -51,7 +51,8 @@ const NO_ENTITY = -1;
 /** A seat and a building type nothing has: a read that only registers its index. */
 const NO_SEAT = -1;
 const NO_TYPE = -1;
-/** No good: a read that only registers its index. */
+/** Nobody and no good: reads that only register their index. */
+const NOBODY: ReadonlySet<number> = new Set();
 const NO_GOODS: ReadonlyMap<number, MinimapFeature> = new Map();
 
 /** The home and the child the last `families` and `parents` reads found: while they still answer, the
@@ -111,7 +112,7 @@ export const FRAME_INDEX_READERS: readonly AppFrameIndexReader[] = [
   { name: 'minimap standing nodes', read: (snapshot) => standingNodesRevision(snapshot, NO_GOODS) },
   { name: 'construction signs', read: (snapshot) => entitiesWith(snapshot, 'UnderConstruction') },
   { name: 'assistant gear tallies', read: (snapshot) => gearTalliesOf(snapshot) },
-  { name: 'settler bubbles', read: (snapshot) => computeSettlerBubbles(snapshot, NO_SEAT) },
+  { name: 'settler bubbles', read: (snapshot) => computeSettlerBubbles(snapshot, NO_SEAT, NOBODY) },
   { name: 'star wearers', read: (snapshot) => indexesOf(snapshot).get(SEASONED_FIGHTERS) },
   { name: 'position buckets', read: (snapshot) => positionedWithin(snapshot, NO_TILES) },
   // The door badges read it every frame, the road tool's entrances while the tool is held.

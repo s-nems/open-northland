@@ -202,6 +202,8 @@ function westernHalf(snapshot: WorldSnapshot): TileBox {
   return { minX, minY: Number.MIN_SAFE_INTEGER, maxX: (minX + maxX) / 2, maxY: Number.MAX_SAFE_INTEGER };
 }
 
+const NOBODY: ReadonlySet<number> = new Set();
+
 /** What a box query returns: the units whose position the box's buckets reach. */
 function reachedBy(snapshot: WorldSnapshot, box: TileBox): Set<number> {
   const ids = new Set<number>();
@@ -227,7 +229,7 @@ function expectProjectionsMatchWalk(
     computeDoorBadges(walked, noDoorInfo, workerRoleOf).filter((badge) => reached.has(badge.id)),
   );
   expect(minimapMarks(live)).toEqual(minimapMarks(walked));
-  expect(computeSettlerBubbles(live, null)).toEqual(computeSettlerBubbles(walked, null));
+  expect(computeSettlerBubbles(live, null, NOBODY)).toEqual(computeSettlerBubbles(walked, null, NOBODY));
   expect(computeLifeHearts(live, hearts)).toEqual(computeLifeHearts(walked, hearts));
   expect(computeConstructionSigns(live, noDoorInfo)).toEqual(computeConstructionSigns(walked, noDoorInfo));
   expect(computeDoorBadges(live, noDoorInfo, workerRoleOf)).toEqual(

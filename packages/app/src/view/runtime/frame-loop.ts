@@ -117,8 +117,12 @@ export interface FrameLoopDeps {
   readonly doorBadgesFor: (snap: WorldSnapshot, viewport?: Viewport) => ReturnType<typeof computeDoorBadges>;
   /** One stand per site door; memoized by snapshot identity and fog-filtered. */
   readonly constructionSignsFor: (snap: WorldSnapshot) => ReturnType<typeof computeConstructionSigns>;
-  /** Make-child and wedding bubbles; memoized by snapshot identity and fog-filtered. */
-  readonly settlerBubblesFor: (snap: WorldSnapshot) => ReturnType<typeof computeSettlerBubbles>;
+  /** Memoized by snapshot identity, the noted settlers and the screen, and fog-filtered. */
+  readonly settlerBubblesFor: (
+    snap: WorldSnapshot,
+    noted: ReadonlySet<number>,
+    viewport?: Viewport,
+  ) => ReturnType<typeof computeSettlerBubbles>;
   /** Memoized by snapshot identity, the screen and the selection version, and fog-filtered. */
   readonly lifeHeartsFor: (snap: WorldSnapshot, viewport?: Viewport) => ReturnType<typeof computeLifeHearts>;
   /** Memoized by snapshot identity, the screen and the selection version, and fog-filtered. */
@@ -545,7 +549,6 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
     );
     stage = 'render';
     const constructionSigns = constructionSignsFor(snap);
-    const settlerBubbles = settlerBubblesFor(snap);
     // Blood and bones decay against the sim tick, so a pause or a screenshot reproduces.
     presentCombatEffects(combatTicks, snap, renderer, fogView === null ? undefined : fogGates.seesNode);
     // Every frame, stepped or not: a playing clip ends on the tick, and its trunk shows with that frame.
@@ -570,6 +573,7 @@ export function startFrameLoop(loop: FrameLoopDeps): RafLoop {
       app.screen.height,
       SPRITE_CULL_MARGIN + (deps.elevation?.maxLift ?? 0),
     );
+    const settlerBubbles = settlerBubblesFor(snap, toolPanel.controller.notedSettlers(), markViewport);
     const doorBadges = doorBadgesFor(snap, markViewport);
     const lifeHearts = lifeHeartsFor(snap, markViewport);
     const experienceStars = experienceStarsFor(snap, markViewport);

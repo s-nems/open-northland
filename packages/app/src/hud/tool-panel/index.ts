@@ -398,6 +398,9 @@ export interface ToolPanelController {
     departed: readonly EntitySnapshot[],
     alpha: number,
   ): void;
+  /** The settlers the displayed notifications are about, read after {@link presentMessages}: the same
+   *  set until that may have changed. */
+  notedSettlers(): ReadonlySet<number>;
   /** Per-frame hook for the residents window's row figures; `alpha` is the frame's inter-tick
    *  fraction. */
   presentFigures(snapshot: WorldSnapshot, alpha: number): void;
@@ -1106,6 +1109,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       mapViews: () => bookFrames(windows.mission.views()),
       presentMessages: (snapshot, events, departed, alpha) =>
         messageCenter.present(snapshot, events, departed, alpha),
+      notedSettlers: () => messageCenter.notedSettlers(),
       noteSettingsRestart: (labels) => messageCenter.noteSettingsRestart(labels),
       noteTradeRefused: (player, at) => messageCenter.noteTradeRefused(player, at),
       presentFigures: (snapshot, alpha): void => {

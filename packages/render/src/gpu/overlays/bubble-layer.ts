@@ -8,14 +8,14 @@ import { retireUndrawn } from './retained-pool.js';
 
 /**
  * The settler-bubble layer - the decoded `ls_gui_bubbles` thought bubble floating over a settler in a
- * standing family state (a make-child order, a wedding walk) or a pressing need. A client-side
- * projection of the read-only snapshot: the app decides who wears one, this layer draws it in world
- * space above the sprites. Bubbles retire on cull and re-mint on return instead of detaching and
- * retaining like the sprite pool, under the settler-bubble policy in the package contract.
+ * standing family state (a make-child order, a wedding walk), with a pressing need, or named by a shown
+ * notification. The app decides who wears one, this layer draws it in world space above the sprites.
+ * Bubbles retire on cull and re-mint on return instead of detaching and retaining like the sprite pool,
+ * under the settler-bubble policy in the package contract.
  */
 
-/** Which standing state a bubble marks: a make-child order, a wedding walk, or a pressing need. */
-export type SettlerBubbleKind = 'child' | 'partner' | 'hungry' | 'sleepy';
+/** What a bubble marks: a make-child order, a wedding walk, a pressing need, or a shown notification. */
+export type SettlerBubbleKind = 'child' | 'partner' | 'hungry' | 'sleepy' | 'attention';
 
 export interface SettlerBubble extends MarkedEntity {
   readonly kind: SettlerBubbleKind;

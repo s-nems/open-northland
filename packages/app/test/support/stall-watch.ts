@@ -7,6 +7,7 @@ import {
   SNAPSHOT_SWEEP_INTERVAL_TICKS,
 } from '../../src/hud/tool-panel/messages/from-snapshot.js';
 import { IDLE_NOTE_TYPES } from '../../src/hud/tool-panel/messages/idle-reasons.js';
+import { notedSettlersOf } from '../../src/hud/tool-panel/messages/noted-settlers.js';
 import type { MessageNaming } from '../../src/hud/tool-panel/messages/raise.js';
 import { NoteRetirement } from '../../src/hud/tool-panel/messages/retire.js';
 import { storageLayoutOf } from '../../src/hud/tool-panel/messages/storage-full.js';
@@ -27,13 +28,14 @@ const naming: MessageNaming = {
   text: (type) => ({ short: String(type), full: String(type) }),
 };
 
-/** One stretch of a watched run: every stall note raised meanwhile, the ones standing after, and every
- *  idle and storage-full note standing after. */
+/** One stretch of a watched run: every stall note raised meanwhile, the ones standing after, every idle
+ *  and storage-full note standing after, and the settlers the workshops' notes are about. */
 export interface StallWatchRun {
   readonly raised: readonly ProductionStall[];
   readonly standing: readonly UserMessage[];
   readonly idle: readonly UserMessage[];
   readonly storageFull: readonly UserMessage[];
+  readonly noted: readonly number[];
 }
 
 /**
@@ -46,7 +48,8 @@ export function watchStalls(sim: Simulation): { run(sweeps: number): StallWatchR
     workStatus: (entity, asked) => ({ status: sim.workStatus(entity as Entity), asked }),
     storage: storageLayoutOf(sim.content),
   });
-  const retirement = new NoteRetirement(new FightAreas(), source.stalls);
+  const fights = new FightAreas();
+  const retirement = new NoteRetirement(fights, source.stalls);
   const feed = createMessageFeed();
   return {
     run(sweeps) {
@@ -62,11 +65,14 @@ export function watchStalls(sim: Simulation): { run(sweeps: number): StallWatchR
         retirement.endPass();
       }
       const live = feed.live();
+      const standing = live.filter((m) => m.type === USER_MESSAGE_TYPE.productionStalled);
+      const storageFull = live.filter((m) => m.type === USER_MESSAGE_TYPE.storageFull);
       return {
         raised,
-        standing: live.filter((m) => m.type === USER_MESSAGE_TYPE.productionStalled),
+        standing,
         idle: live.filter((m) => IDLE_NOTE_TYPES.has(m.type)),
-        storageFull: live.filter((m) => m.type === USER_MESSAGE_TYPE.storageFull),
+        storageFull,
+        noted: [...notedSettlersOf([...standing, ...storageFull], sim.snapshot(), fights, source.stalls)],
       };
     },
   };

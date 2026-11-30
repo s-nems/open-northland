@@ -73,6 +73,7 @@ describe('stalled workshop notes over real runs', () => {
     const watch = watchStalls(sim);
     const blocked = watch.run(SWEEPS_TO_GRACE + 2);
     expect(blocked.standing.map((m) => m.stall)).toEqual([{ reason: 'noInputSource', goodType: GOOD_WHEAT }]);
+    expect(blocked.noted).toEqual(hiresOf(sim, BUILDING_MILL));
     const store = [...sim.world.query(components.Building)].find(
       (e) => sim.world.get(e, components.Building).buildingType === BUILDING_WAREHOUSE_00,
     );
@@ -118,9 +119,18 @@ const BAKERY_SHELF = 20;
 /** Where the home beside the full headquarters stands, when there is one. */
 const HOME_AT = { x: 24, y: 18 } as const;
 
-/** A staffed bakery with a full bread shelf beside a headquarters with every slot full, and optionally an
+/** The bakeries' spots, the first the one of `storage-full`. */
+const BAKERIES_AT = [
+  { x: 12, y: 10 },
+  { x: 12, y: 18 },
+] as const;
+
+/** Staffed bakeries with a full bread shelf beside a headquarters with every slot full, and optionally an
  *  empty home that takes food: `storage-full` with its home emptied or left out. */
-function fullHeadquarters(withHome: boolean): {
+function fullHeadquarters(
+  withHome: boolean,
+  bakeries = 1,
+): {
   scene: SceneWorld;
   headquarters: () => number;
   home: () => number;
@@ -145,9 +155,11 @@ function fullHeadquarters(withHome: boolean): {
           home = placed;
           sim.world.mut(placed, components.Stockpile).amounts.clear();
         }
-        const bakery = placeBuiltSandboxBuilding(sim, BUILDING_BAKERY, 12, 10);
-        sim.world.mut(bakery, components.Stockpile).amounts.set(GOOD_BREAD, BAKERY_SHELF);
-        spawnWorkersAtDoor(sim, bakery, 1);
+        for (const at of BAKERIES_AT.slice(0, bakeries)) {
+          const bakery = placeBuiltSandboxBuilding(sim, BUILDING_BAKERY, at.x, at.y);
+          sim.world.mut(bakery, components.Stockpile).amounts.set(GOOD_BREAD, BAKERY_SHELF);
+          spawnWorkersAtDoor(sim, bakery, 1);
+        }
       },
     },
   };
@@ -157,14 +169,14 @@ function fullHeadquarters(withHome: boolean): {
  *  baker's first loaves go out before its shelf stays full. */
 const STALL_FORMED_SWEEPS = 150;
 
-/** The one baker posted at the scene's bakery. */
-function bakerOf(sim: Simulation): Entity {
-  const baker = [...sim.world.query(components.JobAssignment)].find((e) => {
-    const workplace = sim.world.get(e, components.JobAssignment).workplace;
-    return sim.world.get(workplace, components.Building)?.buildingType === BUILDING_BAKERY;
-  });
-  if (baker === undefined) throw new Error('no baker');
-  return baker;
+/** The workers posted at the scene's buildings of `type`, ascending. */
+function hiresOf(sim: Simulation, type: number): Entity[] {
+  return [...sim.world.query(components.JobAssignment)]
+    .filter((e) => {
+      const workplace = sim.world.get(e, components.JobAssignment).workplace;
+      return sim.world.get(workplace, components.Building)?.buildingType === type;
+    })
+    .sort((a, b) => a - b);
 }
 
 /** The food a storehouse banks bread as. */
@@ -192,18 +204,23 @@ describe('storage-full notes over real runs', () => {
     expect(storageFull).toEqual([]);
   });
 
-  it('speaks for the bakery once no store takes bread, and retires once the headquarters has room', () => {
-    const { scene, headquarters } = fullHeadquarters(false);
+  it('speaks for both bakeries once no store takes bread, and retires once the headquarters has room', () => {
+    const { scene, headquarters } = fullHeadquarters(false, BAKERIES_AT.length);
     const sim = createSceneSim(scene);
     sim.run(2);
     const watch = watchStalls(sim);
     const blocked = watch.run(STALL_FORMED_SWEEPS);
     expect(blocked.storageFull.map((m) => m.goodType)).toEqual([storedBread(sim)]);
-    // The baker stands for want of a store, which the stall note would name; it leaves that to this note.
-    expect(sim.workStatus(bakerOf(sim))).toMatchObject({
-      kind: 'outputFull',
-      outputs: [{ goodType: GOOD_BREAD, destination: 'none' }],
-    });
+    const bakers = hiresOf(sim, BUILDING_BAKERY);
+    expect(bakers).toHaveLength(BAKERIES_AT.length);
+    expect([...blocked.noted].sort((a, b) => a - b)).toEqual(bakers);
+    // The bakers stand for want of a store, which the stall note would name; it leaves that to this note.
+    for (const baker of bakers) {
+      expect(sim.workStatus(baker)).toMatchObject({
+        kind: 'outputFull',
+        outputs: [{ goodType: GOOD_BREAD, destination: 'none' }],
+      });
+    }
     expect(blocked.raised).toEqual([]);
     expect(blocked.standing).toEqual([]);
     sim.world.mut(headquarters() as Entity, components.Stockpile).amounts.set(storedBread(sim), 0);

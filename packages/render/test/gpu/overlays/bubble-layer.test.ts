@@ -21,7 +21,7 @@ const FRAME: AtlasFrame = { x: 0, y: 0, width: 64, height: 32, offsetX: 0, offse
 
 const GFX = {
   source: SOURCE,
-  frameByKind: { child: FRAME, partner: FRAME, hungry: FRAME, sleepy: FRAME },
+  frameByKind: { child: FRAME, partner: FRAME, hungry: FRAME, sleepy: FRAME, attention: FRAME },
   textures: new TextureCache(),
 };
 

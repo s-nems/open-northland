@@ -49,6 +49,8 @@ export interface StallReader {
   isResting(workplace: number): boolean;
   /** Whether the storage-full note about stored good `good` stands; undefined before the first sweep. */
   storageFull(good: number, tick: number): boolean | undefined;
+  /** The workshops the full storehouses of stored good `good` hold back. */
+  heldBackBy(good: number): readonly number[];
 }
 
 const OWNER_KEY_SPAN = 1 << 16;
@@ -168,12 +170,10 @@ function goodsMoveFor(snapshot: WorldSnapshot, workshop: number, staff: readonly
   );
 }
 
-/** The craftsman whose diagnosis speaks for the craft; a collector or carrier posted there only serves it. */
-function operatorOf(staff: readonly SnapshotEntity[]): SnapshotEntity | undefined {
-  return staff.find((worker) => {
-    const job = settlerJobType(worker);
-    return job !== undefined && workerRoleOf(job) === 'craftsman';
-  });
+/** Whether a workshop's hire works its craft; a collector or carrier posted there only serves it. */
+export function isCraftsman(worker: SnapshotEntity): boolean {
+  const job = settlerJobType(worker);
+  return job !== undefined && workerRoleOf(job) === 'craftsman';
 }
 
 /**
@@ -232,6 +232,10 @@ export class WorkshopStalls implements StallReader {
     return this.storage === null ? false : this.storage.stands(good, tick);
   }
 
+  heldBackBy(good: number): readonly number[] {
+    return this.storage?.producersOf(good) ?? [];
+  }
+
   verdict(building: number): StallVerdict {
     const watch = this.watched.get(building);
     if (watch !== undefined) return watch.verdict;
@@ -269,7 +273,8 @@ export class WorkshopStalls implements StallReader {
     }
     // A workshop not yet judged keeps an undefined verdict, so a note adopted from a seat switch's feed stands.
     if (snapshot.tick - watch.since < PRODUCTION_STALL_GRACE_TICKS) return;
-    const operator = operatorOf(staff);
+    // The craftsman whose diagnosis speaks for the craft.
+    const operator = staff.find(isCraftsman);
     if (operator === undefined) {
       watch.verdict = null;
       return;

@@ -127,7 +127,12 @@ export function createSnapshotProjections(
    *  before any frame drew it. */
   readonly drawnDoorBadgesFor: (snapshot: WorldSnapshot) => ReturnType<typeof computeDoorBadges>;
   readonly constructionSignsFor: (snapshot: WorldSnapshot) => ReturnType<typeof computeConstructionSigns>;
-  readonly settlerBubblesFor: (snapshot: WorldSnapshot) => ReturnType<typeof computeSettlerBubbles>;
+  /** `noted` are the settlers the displayed notifications are about; a changed one is a new set. */
+  readonly settlerBubblesFor: (
+    snapshot: WorldSnapshot,
+    noted: ReadonlySet<number>,
+    viewport?: Viewport,
+  ) => ReturnType<typeof computeSettlerBubbles>;
   readonly lifeHeartsFor: (
     snapshot: WorldSnapshot,
     viewport?: Viewport,
@@ -198,6 +203,16 @@ export function createSnapshotProjections(
     },
     () => viewer.version() + (hearts.selection?.version() ?? 0),
   );
+  let notedSettlers: ReadonlySet<number> = new Set();
+  let notedVersion = 0;
+  const settlerBubbles = memoByScreen(
+    (snapshot, box) => {
+      const bubbles = computeSettlerBubbles(snapshot, pickableSeat(viewer), notedSettlers, box);
+      const fog = fogGates.current();
+      return fog === null ? bubbles : bubbles.filter((b) => fogTileVisible(fog, b.x / ONE, b.y / ONE));
+    },
+    () => viewerVersion() + notedVersion,
+  );
   const doorBadges: DoorBadgeCache = { held: new Map() };
   const doorBadgesFor = memoByScreen((snapshot, box) => {
     const badges = computeDoorBadges(snapshot, buildingInfoOf, roleOf, box, doorBadges);
@@ -246,11 +261,13 @@ export function createSnapshotProjections(
     drawnDoorBadgesFor: doorBadgesFor.latest,
     // Unfiltered: the renderer draws the signs in sight and remembers those it lost sight of.
     constructionSignsFor: memoBySnapshot((snapshot) => computeConstructionSigns(snapshot, buildingInfoOf)),
-    settlerBubblesFor: memoBySnapshot((snapshot) => {
-      const bubbles = computeSettlerBubbles(snapshot, pickableSeat(viewer));
-      const fog = fogGates.current();
-      return fog === null ? bubbles : bubbles.filter((b) => fogTileVisible(fog, b.x / ONE, b.y / ONE));
-    }, viewerVersion),
+    settlerBubblesFor: (snapshot, noted, viewport) => {
+      if (noted !== notedSettlers) {
+        notedSettlers = noted;
+        notedVersion++;
+      }
+      return settlerBubbles(snapshot, viewport);
+    },
     experienceStarsFor,
     lifeHeartsFor: (snapshot, viewport) => {
       if (viewer.version() !== heartsViewer || teamColourVersion() !== heartsColours) {

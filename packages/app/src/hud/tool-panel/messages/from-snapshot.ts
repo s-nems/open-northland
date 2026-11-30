@@ -327,7 +327,7 @@ function restingWorkplaceOf(e: SnapshotEntity, stalls: StallReader | null): numb
   return workplace !== undefined && stalls?.isResting(workplace) === true ? workplace : undefined;
 }
 
-function isGatherer(e: SnapshotEntity): boolean {
+export function isGatherer(e: SnapshotEntity): boolean {
   const job = settlerJobType(e);
   return job !== undefined && workerRoleOf(job) === 'gatherer';
 }

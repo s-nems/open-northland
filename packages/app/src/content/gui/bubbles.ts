@@ -32,6 +32,7 @@ const BUBBLE_FRAME_ID: Readonly<Record<SettlerBubbleKind, number>> = {
   partner: 2,
   sleepy: 0,
   hungry: 4,
+  attention: 5,
 };
 
 /** Returns `null` when the bubble atlas is absent (a checkout without `content/`), so the renderer draws
@@ -43,10 +44,17 @@ export async function loadSettlerBubbleGfx(): Promise<SettlerBubbleGfx | null> {
   const partner = layer.atlas.frames.get(BUBBLE_FRAME_ID.partner);
   const sleepy = layer.atlas.frames.get(BUBBLE_FRAME_ID.sleepy);
   const hungry = layer.atlas.frames.get(BUBBLE_FRAME_ID.hungry);
-  if (child === undefined || partner === undefined || sleepy === undefined || hungry === undefined) {
+  const attention = layer.atlas.frames.get(BUBBLE_FRAME_ID.attention);
+  if (
+    child === undefined ||
+    partner === undefined ||
+    sleepy === undefined ||
+    hungry === undefined ||
+    attention === undefined
+  ) {
     return null; // a stale atlas missing the frames
   }
-  return { source: layer.source, frameByKind: { child, partner, sleepy, hungry } };
+  return { source: layer.source, frameByKind: { child, partner, sleepy, hungry, attention } };
 }
 
 /** The experience star in each size, smallest first; `null` without the sheet or any of its frames. */

@@ -47,6 +47,7 @@ import {
   MIN_STACK_MEMBERS,
   type NoticeGroup,
 } from './groups.js';
+import { NotedSettlers } from './noted-settlers.js';
 import { peaceMinutesLeft, peaceNote } from './peace.js';
 import { aboutSilencedSettler, type MessageNaming, type RaisedMessage } from './raise.js';
 import { isSubjectGone, NoteRetirement } from './retire.js';
@@ -159,6 +160,9 @@ export interface MessageCenter {
   /** Raise, on the next presented frame, the note that a trader's route refused a house of `player` at
    *  `at` because the two tribes are not friends both ways. */
   noteTradeRefused(player: number, at: HalfCellNode | null): void;
+  /** The settlers the displayed notes are about, as of the last presented frame: the same set until
+   *  that may have changed. */
+  notedSettlers(): ReadonlySet<number>;
   /** The shown feed as plain data, the shape a centre takes as its `initial` feed. */
   state(): MessageFeedState;
   dispose(): void;
@@ -367,6 +371,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
   });
   const figures = new NoticeFigures(deps.sheet, deps.figureFrames, deps.playerColourOf);
   const unpictured = (slot: NoticeFigureSlot): void => column.unpicture(slot.canvas);
+  const noted = new NotedSettlers();
   let previous: WorldSnapshot | null = null;
   let renderedVersion = -1;
   // A spectator over the whole map has nobody's notes to list; one that is nobody's (a setting that
@@ -483,6 +488,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
       for (const refusal of tradeRefusals)
         take(tradeRefusedNote(refusal.player, refusal.at, naming), snapshot.tick);
       tradeRefusals = [];
+      noted.update(feeds.current, snapshot, fights, snapshotSource?.stalls ?? null);
       showColumn();
       if (
         feeds.current.version() !== renderedVersion ||
@@ -511,6 +517,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
     noteTradeRefused: (player, at): void => {
       tradeRefusals.push({ player, at });
     },
+    notedSettlers: () => noted.ids(),
     state: () => feeds.current.state(),
     dispose: (): void => {
       column.dispose();

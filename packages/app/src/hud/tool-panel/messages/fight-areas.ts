@@ -40,6 +40,8 @@ export const FIGHT_AREA_RADIUS_NODES = 30;
  *  starts a new fight. Own rule. */
 export const FIGHT_QUIET_TICKS = 30 * TICKS_PER_SECOND;
 
+const NO_HITS: ReadonlyMap<number, number> = new Map();
+
 /** Half-cell nodes per tile along each axis, for the tile box a node radius covers. */
 const NODES_PER_TILE = 2;
 
@@ -91,9 +93,11 @@ class Area implements FightArea {
   latest: HalfCellNode;
   lastHitTick: number;
   readonly counts: Record<FightVictimKind, number>;
-  /** The bodies already counted. A restored area starts this empty, so a body struck before the restore
-   *  and again after it counts twice. */
+  /** The bodies already counted. An adopted area starts it and {@link settlerHits} empty, so a body struck
+   *  before the adoption and again after it counts twice. */
   readonly struck = new Set<number>();
+  /** The tick of each struck settler's latest hit. */
+  readonly settlerHits = new Map<number, number>();
   readonly seats: number[];
   wild: boolean;
 
@@ -116,15 +120,19 @@ class Area implements FightArea {
     this.wild = from?.wild ?? false;
   }
 
-  add(hit: FightHit): void {
+  /** Whether the hit is the first on its body here. */
+  add(hit: FightHit): boolean {
     this.latest = hit.at;
     this.lastHitTick = hit.tick;
-    if (!this.struck.has(hit.victim)) {
+    const first = !this.struck.has(hit.victim);
+    if (first) {
       this.struck.add(hit.victim);
       this.counts[hit.kind]++;
     }
+    if (hit.kind === 'settler') this.settlerHits.set(hit.victim, hit.tick);
     if (hit.attacker === undefined) this.wild = true;
     else if (!this.seats.includes(hit.attacker)) this.seats.push(hit.attacker);
+    return first;
   }
 
   tally(): FightTally {
@@ -180,6 +188,7 @@ export function fightPlaceOf(
 export class FightAreas {
   private areas: Area[] = [];
   private nextId = 1;
+  private victims = 0;
 
   /** File `hit` under the nearest standing fight of `place`, or start one; returns its area. */
   record(hit: FightHit, place: FightPlace): FightArea {
@@ -198,8 +207,19 @@ export class FightAreas {
       best = new Area(this.nextId++, place, hit.at, hit.tick);
       this.areas.push(best);
     }
-    best.add(hit);
+    if (best.add(hit)) this.victims++;
     return best;
+  }
+
+  /** The settlers struck in fight `id`, dead ones included, with the tick of each one's latest hit; an
+   *  adopted fight lists only those struck since. */
+  settlerHits(id: number | null): ReadonlyMap<number, number> {
+    return this.areas.find((a) => a.id === id)?.settlerHits ?? NO_HITS;
+  }
+
+  /** Grows with every body struck for the first time in a fight. */
+  victimRevision(): number {
+    return this.victims;
   }
 
   /** Whether fight `id` still stands on `tick`. */

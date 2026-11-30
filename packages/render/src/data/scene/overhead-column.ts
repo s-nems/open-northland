@@ -1,6 +1,6 @@
 /**
  * The column of icons over a person's head, bottom to top: the weapon-experience star, the life
- * heart, the trade-experience star, the need bubble and the scripted import marker. Each worn icon
+ * heart, the trade-experience star, the thought bubble and the scripted import marker. Each worn icon
  * lifts the ones above it by its step; an icon not worn takes no room.
  *
  * Original behavior (reading, unconfirmed against the running original): this order, a 16 px step

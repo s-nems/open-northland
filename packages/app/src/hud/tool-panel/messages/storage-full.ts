@@ -52,13 +52,16 @@ export function storageLayoutOf(content: ContentSet): StorageLayout {
   return { shelves, storehouses };
 }
 
-/** One stored good's watch: since when a producer stands for it, the storehouse the note jumps to and
- *  the producer it names. */
+/** One stored good's watch: since when a producer stands for it, the storehouse the note jumps to, the
+ *  producer it names and the ids of every producer standing for it. */
 interface Watch {
   readonly since: number;
   readonly store: SnapshotEntity;
   readonly producer: SnapshotEntity;
+  readonly producers: readonly number[];
 }
+
+const NO_PRODUCERS: readonly number[] = [];
 
 /**
  * The goods a producer of the seat cannot make any more: its shelf of the good is full, its worker's
@@ -102,7 +105,12 @@ export class StorageFull {
       const kept = this.watched.get(good);
       const producer = producers.find((e) => e.id === kept?.producer.id) ?? producers[0];
       if (producer === undefined) continue;
-      const watch: Watch = { since: kept?.since ?? snapshot.tick, store, producer };
+      const watch: Watch = {
+        since: kept?.since ?? snapshot.tick,
+        store,
+        producer,
+        producers: producers.map((e) => e.id),
+      };
       next.set(good, watch);
       if (isStanding(watch, snapshot.tick)) raiseStorageFull(raiser, naming, good, watch);
     }
@@ -115,6 +123,11 @@ export class StorageFull {
     if (!this.swept) return undefined;
     const watch = this.watched.get(good);
     return watch !== undefined && isStanding(watch, tick);
+  }
+
+  /** The producers standing for `good` as of the last sweep. */
+  producersOf(good: number): readonly number[] {
+    return this.watched.get(good)?.producers ?? NO_PRODUCERS;
   }
 
   /** The storehouse a note about `good` jumps to when every storehouse of the seat that slots it is full,

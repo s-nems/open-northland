@@ -202,6 +202,24 @@ describe('createSnapshotProjections - memoized by snapshot identity', () => {
     expect(roadEntrancesFor(world, 0, screen)).toEqual([]);
   });
 
+  it('re-reads the bubbles when the noted settlers change under a held snapshot (a paused dismissal)', () => {
+    const { settlerBubblesFor } = createSnapshotProjections(
+      fixedViewerSeat(PLAYER),
+      () => undefined,
+      workerRoleOf,
+      createFogGates(),
+      MAP_SIZE,
+      { isLivestockTribe: () => false },
+    );
+    const snapshot = snapshotOf([
+      { id: 1, components: { Settler: { tribe: 1 }, Owner: { player: 0 }, Position: { x: 0, y: 0 } } },
+    ]);
+    const noted: ReadonlySet<number> = new Set([1]);
+    expect(settlerBubblesFor(snapshot, noted)).toBe(settlerBubblesFor(snapshot, noted));
+    expect(settlerBubblesFor(snapshot, noted)).toHaveLength(1);
+    expect(settlerBubblesFor(snapshot, new Set())).toHaveLength(0);
+  });
+
   it('re-reads the hearts when the selection moves under a held snapshot (a paused pick)', () => {
     const selected = new Set<number>();
     let version = 0;
@@ -269,7 +287,7 @@ describe('per-tick projections - one walk of the map between them', () => {
         { isLivestockTribe: () => false },
       );
       doorBadgesFor(snapshot, SCREEN);
-      settlerBubblesFor(snapshot);
+      settlerBubblesFor(snapshot, new Set(), SCREEN);
       lifeHeartsFor(snapshot, SCREEN);
       forEachMinimapDot(
         snapshot,
