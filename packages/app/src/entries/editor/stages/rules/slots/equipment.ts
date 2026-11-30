@@ -1,4 +1,4 @@
-import type { Rule, RuleId } from '@open-northland/data/map-format';
+import type { Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import { freeLabel, type MapScopeModel } from '@open-northland/editor/model';
 import { heldAt } from '@open-northland/editor/objects';
 import {
@@ -51,6 +51,16 @@ export interface PeopleAt {
   readonly index: number;
 }
 
+/** The name of a new group of people that equipment needs: the next number of the groups named as the
+ *  editor names them, „Posiłki 3”. */
+export function equipmentGroupLabel(words: EditorMessages, script: ScriptDocument): string {
+  const groupLabel = (number: number | string) =>
+    formatMessage(words.rules.slots.equipment.group, { number });
+  const stem = groupLabel('').trim();
+  const kin = script.groups.filter((group) => group.kind === 'people' && group.label?.includes(stem));
+  return freeLabel(kin, groupLabel);
+}
+
 const note = (text: string): HTMLElement => {
   const line = element('p', 'editor-note');
   write(line, text);
@@ -75,11 +85,7 @@ export function equipmentParts(
   if (job === null) return [];
   const said = deps.words.rules.slots.equipment;
   const script = () => deps.scope.script;
-  // The new group takes the next number of the groups named as the editor names them.
-  const groupLabel = (number: number | string) => formatMessage(said.group, { number });
-  const stem = groupLabel('').trim();
-  const kin = script().groups.filter((group) => group.kind === 'people' && group.label?.includes(stem));
-  const label = freeLabel(kin, groupLabel);
+  const label = equipmentGroupLabel(deps.words, script());
   const quoted = (text: string) => formatMessage(deps.words.rules.vocabulary.values.quoted, { text });
   const group = peopleGroup(line);
   const groupName = group === null ? '' : groupText(group, deps.reading.context);

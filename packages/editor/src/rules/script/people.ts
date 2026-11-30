@@ -274,6 +274,21 @@ function peopleRow(
   return { line, equips: equipLinesAfter(rule.actions, index, own) };
 }
 
+/** The line that gives people at `index` of rule `rule` and its equipment, its people and its goods
+ *  going to group `group` instead. */
+export function regroupedPeopleRow(
+  rule: Rule,
+  index: number,
+  own: ReadonlySet<GroupId>,
+  group: GroupId,
+): ResultLine[] {
+  const { line, equips } = peopleRow(rule, index, own);
+  const equipment = rule.actions
+    .slice(index + 1, index + 1 + equips)
+    .map((each): ResultLine => (each.op === EQUIP ? { ...each, people: group } : each));
+  return [{ ...line, people: group }, ...equipment];
+}
+
 /** An edit of the equipment of a line that gives people, or why it left the script as it was: the
  *  new group it needed was refused, the rule holds as many lines as it takes, or the line's group is
  *  shared, so equip lines would reach other people too. */

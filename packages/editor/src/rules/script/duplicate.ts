@@ -1,6 +1,7 @@
 import {
   type FolderId,
   GOAL_FIELDS,
+  type GroupId,
   Label,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
@@ -11,8 +12,11 @@ import {
 } from '@open-northland/data/map-format';
 import { freeId, type IdRefusal } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
+import { ownGroups, regroupedPeopleRow } from './people.js';
 import { type Referent, replaceReferents } from './references.js';
-import { folderAt, inserted, ruleEdit, ruleIds } from './rules.js';
+import { folderAt, inserted, ruleEdit, ruleIds, ruleOf, withRule } from './rules.js';
+import { actionRowAt } from './shortcuts.js';
+import { addGroup, type ThingRefusal } from './things.js';
 
 /** The name of the copy of a rule named `label`, given the rule names `taken`; undefined keeps `label`. */
 export type CopyName = (label: string, taken: ReadonlySet<string>) => string | undefined;
@@ -123,4 +127,70 @@ export function duplicateFolder(
     return { ...ruleEdit(script, script, step), folder: null, refused: 'noFreeId' };
   const folders = inserted(script.folders, at + 1, { ...original, id: folder, rules }, MAX_LIST_ENTRIES);
   return { ...ruleEdit(script, { ...script, folders }, step), folder, refused: null };
+}
+
+/** Why a line has no copy: in a repeating rule a `TimeGone` paces it as its interval or its pause, and
+ *  a second one would change which of them paces it; the author changes the time instead. */
+export type LineCopyRefusal = 'oneInterval';
+
+type LineList = 'conditions' | 'actions';
+const COPIED = { conditions: 'duplicateCondition', actions: 'duplicateAction' } as const;
+
+/** Why line `index` of `list` in `rule` has no copy, or null where it may have one. */
+export function lineCopyRefused(rule: Rule, list: LineList, index: number): LineCopyRefusal | null {
+  if (list === 'actions') return null;
+  return rule.repeat === true && rule.conditions[index]?.op === 'TimeGone' ? 'oneInterval' : null;
+}
+
+/** A copied line, where its copy starts, the group a copy of people joined, or why the script stayed
+ *  as it was. */
+export type LineCopy = ScriptEdit & {
+  readonly at: number;
+  readonly group: GroupId | null;
+  readonly refused: LineCopyRefusal | ThingRefusal | null;
+};
+
+/**
+ * A copy of line `index` of `list` in rule `id` right below it, with the same values, as one step. An
+ * action copies its whole row: a shortcut's two lines, or a line that gives people with its equipment,
+ * whose copy joins a new group named `label`, so its goods reach the copy's people alone and stay its
+ * equipment.
+ */
+export function duplicateLine(
+  script: ScriptDocument,
+  id: RuleId,
+  list: LineList,
+  index: number,
+  label: string,
+): LineCopy {
+  const rule = ruleOf(script, id);
+  const step = ruleStep(COPIED[list]);
+  const refuse = (refused: LineCopyRefusal | ThingRefusal): LineCopy => ({
+    ...ruleEdit(script, script, step),
+    at: index,
+    group: null,
+    refused,
+  });
+  if (list === 'conditions') {
+    const line = rule.conditions[index];
+    if (line === undefined) throw new RangeError(`rules: no condition ${index} in ${id}`);
+    const refused = lineCopyRefused(rule, list, index);
+    if (refused !== null) return refuse(refused);
+    if (rule.conditions.length >= MAX_LIST_ENTRIES) return refuse('listFull');
+    const conditions = inserted(rule.conditions, index + 1, line, MAX_LIST_ENTRIES);
+    const next = withRule(script, id, () => ({ ...rule, conditions }));
+    return { ...ruleEdit(script, next, step), at: index + 1, group: null, refused: null };
+  }
+  const own = ownGroups(script);
+  const { count, equips } = actionRowAt(rule.actions, index, own);
+  const regrouped = equips > 0 ? addGroup(script, 'people', label) : null;
+  if (regrouped !== null && regrouped.id === null) return refuse(regrouped.refused ?? 'noFreeId');
+  const group = regrouped?.id ?? null;
+  const copied =
+    group === null ? rule.actions.slice(index, index + count) : regroupedPeopleRow(rule, index, own, group);
+  if (rule.actions.length + copied.length > MAX_LIST_ENTRIES) return refuse('listFull');
+  const at = index + count;
+  const actions = [...rule.actions.slice(0, at), ...copied, ...rule.actions.slice(at)];
+  const next = withRule(regrouped?.script ?? script, id, () => ({ ...rule, actions }));
+  return { ...ruleEdit(script, next, step), at, group, refused: null };
 }

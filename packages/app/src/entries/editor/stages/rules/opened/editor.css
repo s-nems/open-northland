@@ -1,6 +1,7 @@
 /* The opened rule in the right column of the Reguły stage. Sizes are design px of the HUD plane and
    editor design values. */
 .on-hud .editor-rule {
+  container: rule / inline-size;
   max-width: 900px;
 }
 /* Room under „Powiązania” for a toast, which shows over the bottom of the column. */
@@ -154,9 +155,30 @@
   line-height: 2.1;
   overflow-wrap: anywhere;
 }
-.on-hud .editor-rule__tools {
+.on-hud .editor-rule__tools,
+.on-hud .editor-rule__moves {
   display: flex;
   gap: 2px;
+}
+/* Remove, the one tool that loses the line, stands apart at the end. */
+.on-hud .editor-rule__tool--remove {
+  margin-left: 6px;
+}
+/* In a narrow column the tools stand in two rows, „↑” over „↓” and duplicate over remove, so they
+   take less of the sentence's room than three in a row did. */
+@container rule (max-width: 480px) {
+  .on-hud .editor-rule__tools {
+    display: grid;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    gap: 6px;
+  }
+  .on-hud .editor-rule__moves {
+    display: contents;
+  }
+  .on-hud .editor-rule__tool--remove {
+    margin-left: 0;
+  }
 }
 .on-hud .editor-rule__tool {
   display: grid;

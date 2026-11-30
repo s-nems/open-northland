@@ -198,7 +198,16 @@ export {
   deleteRules,
   type ScriptThing,
 } from './script/delete.js';
-export { type CopyName, duplicateFolder, duplicateRules, type RuleCopy } from './script/duplicate.js';
+export {
+  type CopyName,
+  duplicateFolder,
+  duplicateLine,
+  duplicateRules,
+  type LineCopy,
+  type LineCopyRefusal,
+  lineCopyRefused,
+  type RuleCopy,
+} from './script/duplicate.js';
 export {
   commitEndingEdit,
   commitScriptAndPageEdit,

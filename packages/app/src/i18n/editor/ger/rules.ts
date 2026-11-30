@@ -43,6 +43,8 @@ export const rules = {
     changeAction: 'Aktion ändern',
     deleteCondition: 'Bedingung löschen',
     deleteAction: 'Aktion löschen',
+    duplicateCondition: 'duplicating a condition',
+    duplicateAction: 'duplicating an action',
     moveAction: 'Reihenfolge der Aktionen',
     newFolder: 'neuer Ordner',
     folderLabel: 'Name des Ordners',
@@ -363,6 +365,10 @@ export const rules = {
     pauseTip:
       'Diese Zeile hat der Editor geschrieben: der Abstand zwischen zwei Auslösungen der wiederholten Regel.',
     removeLine: 'Diese Zeile entfernen',
+    duplicateLine: 'Duplicate: a copy of this line right below it, with the same values',
+    duplicateTime:
+      'A repeating rule has one time that sets its pace, so this line has no copy. Change its time instead.',
+    duplicatedGroup: 'The copy got a group of its own, {group}, so only its people get the equipment.',
     actions: 'Aktionen',
     inOrder: 'Das Spiel führt sie der Reihe nach aus:',
     addAction: 'Aktion hinzufügen',

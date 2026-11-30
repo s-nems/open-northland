@@ -3,8 +3,10 @@ import {
   actionRows,
   addPause,
   deleteLine,
+  duplicateLine,
   filledSlot,
   firesAtStart,
+  lineCopyRefused,
   moveAction,
   ownGroups,
   type PacedEdit,
@@ -25,6 +27,8 @@ import { HOME_ATTRIBUTE } from '../addons/fields.js';
 import { GAP } from '../reading.js';
 import { type OptionalPart, optionalLabel } from '../sentence-view.js';
 import type { SlotTarget } from '../slots/editing.js';
+import { equipmentGroupLabel } from '../slots/equipment.js';
+import { refusalText } from '../things/tab.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
@@ -202,6 +206,25 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       focusKey(lineKey(line.list, line.index, `flip:${field}`));
     },
   };
+  /** Line `line` copied right below it, the keyboard on the copy so the author changes a value at once;
+   *  a copy of people with equipment joins a group of its own, which a toast names. */
+  const copyLine = (line: LineView): void => {
+    const id = drawn?.id;
+    if (id === undefined) return;
+    const script = deps.script();
+    const label = equipmentGroupLabel(words, script);
+    const edit = duplicateLine(script, id, line.list, line.index, label);
+    if (edit.refused !== null) {
+      deps.toast(edit.refused === 'oneInterval' ? opened.duplicateTime : refusalText(words, edit.refused));
+      return;
+    }
+    deps.commit(edit);
+    focusLine(line.list, edit.at);
+    if (edit.group !== null) {
+      const group = formatMessage(words.rules.vocabulary.values.quoted, { text: label });
+      deps.toast(formatMessage(opened.duplicatedGroup, { group }));
+    }
+  };
   const lineDeps = {
     words: opened,
     moves: MOVING_LISTS,
@@ -222,6 +245,16 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     showOnMap: {
       words: words.shell,
       at: (line: LineView, field: string) => deps.shower(line.stored(field)),
+    },
+    duplicate: {
+      label: opened.duplicateLine,
+      refused(line: LineView) {
+        const rule = current();
+        return rule === undefined || lineCopyRefused(rule, line.list, line.index) === null
+          ? null
+          : opened.duplicateTime;
+      },
+      run: copyLine,
     },
   };
   const addButton = (list: LineList, text: string): HTMLButtonElement => {

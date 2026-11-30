@@ -83,6 +83,13 @@ export interface LineDeps {
     readonly label: string;
     drop(line: LineView, to: number): void;
   };
+  /** The tool that copies a line right below it, named `label`; `refused` gives why a line has no copy,
+   *  shown in place of the name on a line whose tool stays off. A list without it shows none. */
+  readonly duplicate?: {
+    readonly label: string;
+    refused(line: LineView): string | null;
+    run(line: LineView): void;
+  };
   /** The button beside a filled slot that names a place, or a group with members on the map, which
    *  moves the view there; a list without it shows none. */
   readonly showOnMap?: {
@@ -138,8 +145,9 @@ const NOTES = {
 /**
  * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a
  * required empty one in a dashed box named by what it waits for and a part left out as a quiet chip;
- * a shortcut's switch; „↑” „↓” for an action; its remove button. Under it the script names it writes,
- * shown while „Oryginalne nazwy” is on, and why the game reads it otherwise than its sentence.
+ * a shortcut's switch; „↑” „↓” for an action; its duplicate and remove buttons. Under it the script
+ * names it writes, shown while „Oryginalne nazwy” is on, and why the game reads it otherwise than its
+ * sentence.
  */
 function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   const { words, actions } = deps;
@@ -263,9 +271,23 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
       });
       return arrow;
     };
-    tools.append(move('up', -1, place.first), move('down', 1, place.last));
+    const moves = element('span', 'editor-rule__moves');
+    moves.append(move('up', -1, place.first), move('down', 1, place.last));
+    tools.append(moves);
   }
-  const remove = control('editor-rule__tool', 'remove', GLYPH.close);
+  const { duplicate } = deps;
+  if (duplicate !== undefined) {
+    const refused = duplicate.refused(view);
+    const copy = control('editor-rule__tool', 'duplicate', SHELL_GLYPH.duplicate);
+    copy.setAttribute('aria-label', duplicate.label);
+    setTip(copy, refused ?? duplicate.label);
+    setDisabled(copy, refused !== null);
+    copy.addEventListener('click', () => {
+      if (refused === null) duplicate.run(view);
+    });
+    tools.append(copy);
+  }
+  const remove = control('editor-rule__tool editor-rule__tool--remove', 'remove', GLYPH.close);
   remove.setAttribute('aria-label', words.removeLine);
   setTip(remove, words.removeLine);
   remove.addEventListener('click', () => actions.remove(view));
@@ -346,6 +368,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
   const marks = view.marks.map(({ go, ...shown }) => [shown, go !== undefined]);
   // A group's first member placed or its last removed brings or takes the button beside its slot.
   const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
+  const copy = deps.duplicate?.refused(view) ?? null;
   return JSON.stringify([
     list,
     index,
@@ -362,6 +385,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     marks,
     seats,
     shows,
+    copy,
   ]);
 }
 

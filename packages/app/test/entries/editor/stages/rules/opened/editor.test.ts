@@ -122,6 +122,26 @@ describe('the opened rule', () => {
     expect(document.activeElement).toBe(control('actions:1:up'));
   });
 
+  it('duplicates a line right below it as one step, the keyboard on the copy; a repeating rule’s time has none', async () => {
+    const { model, history, toasts } = await openRulesStage();
+    click(ruleRow(1));
+    click(control('actions:1:duplicate') as Element);
+    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual([
+      'PlayCutscene',
+      'ExploreArea',
+      'ExploreArea',
+      'ActivateMission',
+    ]);
+    expect(history.nextUndo?.name.key).toBe('rules.steps.duplicateAction');
+    expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:2:line');
+    click(ruleRow(3));
+    const pause = control('conditions:1:duplicate');
+    expect(pause?.getAttribute('aria-disabled')).toBe('true');
+    click(pause as Element);
+    expect(rulesOf(model)[2]?.conditions).toHaveLength(2);
+    expect(toasts).toEqual([]);
+  });
+
   it('is one tab stop per list, walked with the arrows once the keyboard put the focus there', async () => {
     await openRulesStage();
     click(ruleRow(1));
@@ -136,7 +156,7 @@ describe('the opened rule', () => {
     expect(pressOnFocus('ArrowUp')).toBe(true);
     expect(pressOnFocus('ArrowLeft')).toBe(true);
     // The first line holds one control more, the button beside its page slot, so the column lands earlier.
-    expect(document.activeElement).toBe(control('actions:0:up'));
+    expect(document.activeElement).toBe(control('actions:0:down'));
   });
 
   it('names the empty slots it needs filled, each a link to its slot', async () => {

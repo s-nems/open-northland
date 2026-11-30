@@ -1,7 +1,19 @@
-import { MAX_LABEL_CHARS, type RuleId } from '@open-northland/data/map-format';
+import {
+  MAX_LABEL_CHARS,
+  type ResultLine,
+  type RuleId,
+  type ScriptDocument,
+} from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { duplicateFolder, duplicateRules, type RuleCopy } from '../../../src/rules/script/duplicate.js';
-import { ruleOf } from '../../../src/rules/script/rules.js';
+import {
+  duplicateFolder,
+  duplicateLine,
+  duplicateRules,
+  type RuleCopy,
+} from '../../../src/rules/script/duplicate.js';
+import { ownGroups } from '../../../src/rules/script/people.js';
+import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
+import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
@@ -101,5 +113,93 @@ describe('duplicating rules', () => {
     expect(rule).toMatchObject({ copies: [], refused: 'noFreeId' });
     expect(rule.script).toBe(last);
     expect(duplicateFolder(last, 'f1')).toMatchObject({ folder: null, refused: 'noFreeId' });
+  });
+});
+
+/** The fixture with rule `r4` running `actions`, and group `g9` of people nobody else reaches. */
+function withActions(actions: readonly ResultLine[]): ScriptDocument {
+  const script = rulesScript();
+  const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
+  return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
+}
+const won: ResultLine = { op: 'MissionWon', player: 0 };
+const squad = (people: string): ResultLine =>
+  ({
+    op: 'SetHumanX',
+    player: 0,
+    tribe: 'viking',
+    job: 'soldier_sword_short',
+    point: 'p1',
+    people,
+    behaviour: 0,
+    amount: 10,
+  }) as ResultLine;
+const equip = (people: string, good: string): ResultLine =>
+  ({ op: 'EquipHumans', people, good }) as ResultLine;
+const stance = (player: number, otherPlayer: number): ResultLine => ({
+  op: 'SetDiplomacy',
+  player,
+  otherPlayer,
+  stance: 'friend',
+});
+
+describe('duplicating a line', () => {
+  it('copies a condition right below it, a raw one as it is, as one step', () => {
+    const edit = duplicateLine(rulesScript(), 'r5', 'conditions', 1, 'unused');
+    const conditions = ruleOf(edit.script, 'r5').conditions;
+    expect(conditions).toEqual([
+      { op: 'TimeGone', seconds: 600 },
+      { op: 'raw', tokens: ['NumberOfHumansNearPos', '1', '2'] },
+      { op: 'raw', tokens: ['NumberOfHumansNearPos', '1', '2'] },
+    ]);
+    expect(edit).toMatchObject({ at: 2, group: null, refused: null });
+    expect(edit.step.key).toBe('rules.steps.duplicateCondition');
+    // In a rule that does not repeat, a time is a condition like any other.
+    expect(
+      ruleOf(duplicateLine(rulesScript(), 'r5', 'conditions', 0, '').script, 'r5').conditions[1],
+    ).toEqual({ op: 'TimeGone', seconds: 600 });
+  });
+
+  it('refuses a second time in a repeating rule, which would change what paces it', () => {
+    const script = rulesScript();
+    const edit = duplicateLine(script, 'r3', 'conditions', 1, '');
+    expect(edit).toMatchObject({ refused: 'oneInterval', script });
+    expect(duplicateLine(script, 'r3', 'conditions', 0, '').refused).toBeNull();
+  });
+
+  it('copies an action row whole, a shortcut with both its lines', () => {
+    const script = withActions([won, stance(0, 2), stance(2, 0), won]);
+    const edit = duplicateLine(script, 'r4', 'actions', 1, '');
+    const { actions } = ruleOf(edit.script, 'r4');
+    expect(actions).toEqual([won, stance(0, 2), stance(2, 0), stance(0, 2), stance(2, 0), won]);
+    expect(edit.at).toBe(3);
+    expect(edit.step.key).toBe('rules.steps.duplicateAction');
+    expect(actionRows(actions, ownGroups(edit.script)).map(({ index, count }) => [index, count])).toEqual([
+      [0, 1],
+      [1, 2],
+      [3, 2],
+      [5, 1],
+    ]);
+  });
+
+  it('gives a copy of people with equipment a group of its own, its goods going along', () => {
+    const script = withActions([squad('g9'), equip('g9', 'mail'), equip('g9', 'mead'), won]);
+    const edit = duplicateLine(script, 'r4', 'actions', 0, 'Grupa 1');
+    const made = edit.script.groups.find((group) => group.label === 'Grupa 1');
+    expect(made).toMatchObject({ kind: 'people' });
+    if (made === undefined) throw new Error('no group');
+    expect(edit).toMatchObject({ at: 3, group: made.id, refused: null });
+    const { actions } = ruleOf(edit.script, 'r4');
+    expect(actions.slice(3)).toEqual([squad(made.id), equip(made.id, 'mail'), equip(made.id, 'mead'), won]);
+    // Both lines keep their equipment folded into them.
+    expect(actionRows(actions, ownGroups(edit.script)).map(({ index, count }) => [index, count])).toEqual([
+      [0, 3],
+      [3, 3],
+      [6, 1],
+    ]);
+    // People of no equipment keep their group.
+    const plain = duplicateLine(withActions([squad('g9')]), 'r4', 'actions', 0, 'unused');
+    expect(ruleOf(plain.script, 'r4').actions).toEqual([squad('g9'), squad('g9')]);
+    expect(plain.script.groups).toHaveLength(script.groups.length);
   });
 });

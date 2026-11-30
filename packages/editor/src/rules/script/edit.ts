@@ -33,6 +33,8 @@ export type RuleStep =
   | 'changeAction'
   | 'deleteCondition'
   | 'deleteAction'
+  | 'duplicateCondition'
+  | 'duplicateAction'
   | 'moveAction'
   | 'newFolder'
   | 'folderLabel'
