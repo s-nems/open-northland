@@ -60,6 +60,7 @@ export const help = {
     turn: 'turns by 180°, by 90°',
     remove: 'deletes the selected objects',
     allRules: 'selects every rule the list shows',
+    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
     pickRules: 'selects several rules, a range of them',
     stepRules: 'adds the rules passed to the selection',
     dragRules:

@@ -34,6 +34,9 @@ export const SHELL_GLYPH = {
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>',
   alignJustify:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>',
+  /* A sheet over the one it was copied from: a duplicate. */
+  duplicate:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M9 8h11v12H9zM5 16V4h11"/></svg>',
   /* A cog with eight teeth round its hub. */
   gear: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.2-1.1 2.4 2.4-1.1 2.2.9 1.7 2.4.5v3.4l-2.4.5-.9 1.7 1.1 2.2-2.4 2.4-2.2-1.1-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.2 1.1-2.4-2.4 1.1-2.2-.9-1.7L3 13.7v-3.4l2.4-.5.9-1.7-1.1-2.2 2.4-2.4 2.2 1.1 1.7-.9Z"/><circle cx="12" cy="12" r="3"/></svg>',
 } as const;

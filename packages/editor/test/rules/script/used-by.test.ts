@@ -39,7 +39,7 @@ import {
 } from '../../../src/rules/modules/siege-rows.js';
 import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
-import { duplicateFolder, duplicateRule } from '../../../src/rules/script/duplicate.js';
+import { duplicateFolder, duplicateRules } from '../../../src/rules/script/duplicate.js';
 import {
   commitEndingEdit,
   commitScriptAndTextsEdit,
@@ -371,7 +371,7 @@ function randomEdit(
     case 12:
       return setFolderLabel(script, folder.id, pick(['', 'Fale']));
     case 13:
-      return duplicateRule(script, rule.id);
+      return duplicateRules(script, draw(2) === 0 ? [rule.id] : selection);
     case 14:
       return folder.rules.length > LARGE_FOLDER ? undefined : duplicateFolder(script, folder.id);
     case 15:

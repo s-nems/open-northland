@@ -1,6 +1,7 @@
 import {
   type FolderId,
   GOAL_FIELDS,
+  Label,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   RESULT_FIELDS,
@@ -11,15 +12,23 @@ import {
 import { freeId, type IdRefusal } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { type Referent, replaceReferents } from './references.js';
-import { folderAt, inserted, locate, ruleEdit, ruleIds, withFolder } from './rules.js';
+import { folderAt, inserted, ruleEdit, ruleIds } from './rules.js';
+
+/** The name of the copy of a rule named `label`, given the rule names `taken`; undefined keeps `label`. */
+export type CopyName = (label: string, taken: ReadonlySet<string>) => string | undefined;
 
 /**
  * Copies of `rules` under the next free rule ids after `taken`, in order; null once the rule ids run out
  * before the last copy. A line of a copy that names one of `rules` names that rule's copy, so the copied
  * set runs among itself as the originals do; every other line, the goal text and the settings stay as
- * they are.
+ * they are. A named rule's copy takes the name `name` gives it beside the names in `labels` and the
+ * copies before it, or keeps the rule's name where `name` gives none a rule can carry.
  */
-function copiesOf(rules: readonly Rule[], taken: readonly RuleId[]): Rule[] | null {
+function copiesOf(
+  rules: readonly Rule[],
+  taken: readonly RuleId[],
+  name?: { readonly of: CopyName; readonly labels: ReadonlySet<string> },
+): Rule[] | null {
   let last: RuleId | null = null;
   const copies: { readonly rule: Rule; readonly id: RuleId }[] = [];
   for (const rule of rules) {
@@ -29,9 +38,18 @@ function copiesOf(rules: readonly Rule[], taken: readonly RuleId[]): Rule[] | nu
   }
   const copyOf = new Map<Referent, RuleId>(copies.map(({ rule, id }) => [rule.id, id]));
   const rewire = (referent: Referent) => copyOf.get(referent);
+  const labels = new Set(name?.labels);
+  const labelOf = (label: string | undefined): string | undefined => {
+    if (label === undefined || name === undefined) return label;
+    const named = name.of(label, labels);
+    if (named === undefined || !Label.safeParse(named).success) return label;
+    labels.add(named);
+    return named;
+  };
   return copies.map(({ rule, id }) => ({
     ...rule,
     id,
+    ...(rule.label === undefined ? {} : { label: labelOf(rule.label) }),
     conditions: rule.conditions.map((line) =>
       line.op === 'raw' ? line : replaceReferents(line, GOAL_FIELDS[line.op], rewire),
     ),
@@ -41,21 +59,49 @@ function copiesOf(rules: readonly Rule[], taken: readonly RuleId[]): Rule[] | nu
   }));
 }
 
-/** A copy of rule `id` right after it, in its folder; refused, the script as it was, once the rule ids
- *  ran out. */
-export function duplicateRule(
+/** A rule copied, and its copy. */
+export interface RuleCopy {
+  readonly source: RuleId;
+  readonly copy: RuleId;
+}
+
+/**
+ * Copies of rules `ids`, each folder's right after the last of them in that folder, in run order, named
+ * by `name`; refused, the script as it was, once the rule ids ran out. One undo step.
+ */
+export function duplicateRules(
   script: ScriptDocument,
-  id: RuleId,
-): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
-  const { folderAt: folder, at, rule } = locate(script, id);
-  const step = ruleStep('duplicateRule');
-  const copy = copiesOf([rule], ruleIds(script))?.[0];
-  if (copy === undefined) return { ...ruleEdit(script, script, step), rule: null, refused: 'noFreeId' };
-  const next = withFolder(script, folder, (holder) => ({
-    ...holder,
-    rules: inserted(holder.rules, at + 1, copy, MAX_LONG_LIST_ENTRIES),
-  }));
-  return { ...ruleEdit(script, next, step), rule: copy.id, refused: null };
+  ids: readonly RuleId[],
+  name?: CopyName,
+): ScriptEdit & { readonly copies: readonly RuleCopy[]; readonly refused: IdRefusal | null } {
+  const wanted = new Set(ids);
+  const sources = script.folders.flatMap((folder) => folder.rules.filter((rule) => wanted.has(rule.id)));
+  if (sources.length !== wanted.size) throw new Error('rules: the script lacks a rule to copy');
+  const step =
+    sources.length === 1 ? ruleStep('duplicateRule') : ruleStep('duplicateRules', { count: sources.length });
+  const labels = new Set(
+    script.folders.flatMap((folder) => folder.rules.flatMap((rule) => rule.label ?? [])),
+  );
+  const copies = copiesOf(sources, ruleIds(script), name === undefined ? undefined : { of: name, labels });
+  if (copies === null) return { ...ruleEdit(script, script, step), copies: [], refused: 'noFreeId' };
+  const pairs = sources.flatMap((rule, at) => {
+    const copy = copies[at];
+    return copy === undefined ? [] : [{ source: rule.id, copy }];
+  });
+  const copyOf = new Map(pairs.map(({ source, copy }) => [source, copy]));
+  const folders = script.folders.map((folder) => {
+    const made = folder.rules.flatMap((rule) => copyOf.get(rule.id) ?? []);
+    if (made.length === 0) return folder;
+    if (folder.rules.length + made.length > MAX_LONG_LIST_ENTRIES)
+      throw new RangeError(`rules: a folder holds at most ${MAX_LONG_LIST_ENTRIES} rules`);
+    const after = folder.rules.reduce((found, rule, at) => (wanted.has(rule.id) ? at + 1 : found), 0);
+    return { ...folder, rules: [...folder.rules.slice(0, after), ...made, ...folder.rules.slice(after)] };
+  });
+  return {
+    ...ruleEdit(script, { ...script, folders }, step),
+    copies: pairs.map(({ source, copy }) => ({ source, copy: copy.id })),
+    refused: null,
+  };
 }
 
 /** A copy of folder `id` with its name and a copy of each of its rules, right after it; refused, the

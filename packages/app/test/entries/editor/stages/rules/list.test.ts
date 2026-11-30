@@ -55,6 +55,7 @@ async function listOf(view: RuleRowView) {
       rule: () => {},
       folder: () => {},
       pickAll: () => {},
+      duplicate: () => {},
       delete: () => {},
       renameFolder: () => {},
       removeFolder: () => {},

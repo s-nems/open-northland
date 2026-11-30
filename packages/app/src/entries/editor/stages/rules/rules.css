@@ -253,7 +253,7 @@
 .on-hud .editor-rules__folder-tool[aria-disabled="true"] {
   opacity: 0.3;
 }
-.on-hud .editor-rules__folder-tool .on-glyph {
+.on-hud :is(.editor-rules__folder-tool, .editor-rules__row-tool) .on-glyph {
   width: 15px;
   height: 15px;
 }
@@ -367,6 +367,28 @@
 .on-hud .editor-rules__row[data-picked] {
   background: #9fc6e633;
   box-shadow: inset 4px 0 #9fc6e6;
+}
+/* A rule line's duplicate tool stands over the end of its row while the mouse is on the line. */
+.on-hud .editor-rules__row-tool {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  display: none;
+  place-items: center;
+  width: calc(var(--editor-rules-row) - 6px);
+  height: calc(var(--editor-rules-row) - 6px);
+  padding: 0;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: var(--wood);
+  color: #f6ecd4;
+}
+.on-hud .editor-rules__line--rule:hover .editor-rules__row-tool {
+  display: grid;
+}
+.on-hud .editor-rules__row-tool:hover {
+  border-color: var(--bronze-hi);
+  filter: brightness(1.2);
 }
 /* The kinds stand in a column of their own at the row's end, so the glyphs of what rules wait for line
    up down the list. */

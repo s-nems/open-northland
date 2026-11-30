@@ -74,6 +74,7 @@ export const rules = {
     joinGroup: 'adding to a group',
     leaveGroup: 'taking out of a group',
     duplicateRule: 'duplicating a rule',
+    duplicateRules: 'duplicating rules ({count})',
     duplicateFolder: 'duplicating a folder',
     removeFolder: 'removing a folder',
     moveRules: 'moving rules to a folder ({count})',
@@ -112,6 +113,22 @@ export const rules = {
     add: 'Add rule',
     addTip: 'A new rule after the open one, in the same folder',
     recipes: 'Recipes',
+    recipesTip:
+      'A few questions and the editor writes the rules. A second click closes them and goes back to the rule that was open.',
+    nothingOpen: {
+      title: 'Nothing is open',
+      text: 'Click a rule in the list, add a new one or open "{recipes}".',
+    },
+    rowDuplicate: 'Duplicate the rule ({keys})',
+    duplicated: 'Added {copy}, a copy of rule {source}.',
+    duplicatedMany: counted(
+      'Added {count} copy below its original.',
+      'Added {count} copies below their originals.',
+    ),
+    copiesOff: counted(
+      'The copy is off at the start and nothing switches it on: add it where another rule switches the original on.',
+      '{count} copies are off at the start and nothing switches them on: add them where other rules switch the originals on.',
+    ),
     newFolder: 'New folder',
     pickTip:
       'Ctrl + click selects several rules, Shift + click selects from the open rule to the clicked one',
@@ -211,6 +228,7 @@ export const rules = {
       skip: 'Leave out of the game',
       restore: 'Put back in the game',
       move: 'Move to a folder',
+      duplicate: 'Duplicate',
       more: 'More',
       switchOn: 'Switch on at start',
       switchOff: 'Switch off at start',
@@ -309,7 +327,8 @@ export const rules = {
     firstInFolder: 'The rule is the first in its folder',
     lastInFolder: 'The rule is the last in its folder',
     duplicate: 'Duplicate',
-    duplicateTip: 'A copy of the rule right after it, with the same conditions and actions',
+    duplicateTip:
+      'A copy of the rule right below it, in the same folder, with the same conditions and actions ({keys})',
     delete: 'Delete',
     stateLabel: 'Rule state',
     active: 'Switched on at start',
@@ -460,6 +479,7 @@ export const rules = {
       ownTip: 'This place gets its own copy of the text with its translations; the others keep the old one.',
     },
     copyName: '{name} (copy)',
+    copyNumbered: '{name} (copy {number})',
     pauseUnpacedRemoved:
       'Removed "{line}": without a pause the rule fires at every check, every {time}, while its conditions hold.',
     atStartAndOnSwitch:

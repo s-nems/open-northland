@@ -61,6 +61,7 @@ export const help = {
     turn: 'поворачивает на 180°, на 90°',
     remove: 'удаляет выделенные объекты',
     allRules: 'выделяет все правила из списка',
+    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
     pickRules: 'выделяет несколько правил, их диапазон',
     stepRules: 'добавляет пройденные правила в выделение',
     dragRules:

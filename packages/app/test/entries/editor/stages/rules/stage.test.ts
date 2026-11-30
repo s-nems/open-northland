@@ -229,8 +229,65 @@ describe('the Rules stage', () => {
       before,
       'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
     ]);
-    click(buttonNamed('Powiel'));
+    click(buttonNamed('Duplikuj'));
     expect([model.main.script, toasts]).toEqual([before, [toasts[0], toasts[0]]]);
+  });
+
+  it('duplicates the rule or the selection under the keyboard with Ctrl + D, one step each', async () => {
+    const { model, history, stage, toasts } = await open();
+    const ids = () => model.main.script.folders.map((folder) => folder.rules.map((rule) => rule.id));
+    click(row(2));
+    row(2).focus();
+    key(row(2), { key: 'd', ctrlKey: true });
+    expect(ids()).toEqual([
+      ['r1', 'r2', 'r6', 'r3'],
+      ['r4', 'r5'],
+    ]);
+    expect(row(3).getAttribute('aria-current')).toBe('true');
+    // r1 switches r2 on, and nothing its copy.
+    expect(toasts.at(-1)).toBe(
+      'Dodano #3, kopię reguły #2. Kopia jest wyłączona na starcie i nic jej nie włącza: dodaj ją tam, gdzie inna reguła włącza oryginał.',
+    );
+    history.undo();
+    click(row(1));
+    click(row(4), { ctrlKey: true });
+    row(4).focus();
+    key(row(4), { key: 'd', ctrlKey: true });
+    expect(ids()).toEqual([
+      ['r1', 'r6', 'r2', 'r3'],
+      ['r4', 'r7', 'r5'],
+    ]);
+    expect(picks()).toEqual(['r6', 'r7']);
+    expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.duplicateRules', params: { count: 2 } });
+    expect(toasts.at(-1)).toBe('Dodano 2 kopie pod oryginałami.');
+    history.undo();
+    stage.travelled();
+    expect(picks()).toEqual(['r1', 'r4']);
+    // The tool of a row the mouse is over copies that rule alone.
+    click(row(5).parentElement?.querySelector('.editor-rules__row-tool') as Element);
+    expect(ids()[1]).toEqual(['r4', 'r5', 'r6']);
+  });
+
+  it('shows „Gotowe reguły” pressed while they are open, and closes them to the rule open before', async () => {
+    const { words } = await open();
+    const recipes = buttonNamed(words.rules.list.recipes);
+    const closedNote = () =>
+      document.querySelector<HTMLElement>('.editor-rules__nothing .editor-stage__note');
+    expect(recipes.getAttribute('aria-pressed')).toBe('true');
+    // No rule was open: closing them says nothing is open.
+    click(recipes);
+    expect([recipes.getAttribute('aria-pressed'), closedNote()?.hidden]).toEqual(['false', false]);
+    click(recipes);
+    expect([recipes.getAttribute('aria-pressed'), closedNote()?.hidden]).toEqual(['true', true]);
+    click(row(3));
+    expect(recipes.getAttribute('aria-pressed')).toBe('false');
+    click(recipes);
+    expect(row(3).getAttribute('aria-current')).toBeNull();
+    click(recipes);
+    expect([recipes.getAttribute('aria-pressed'), row(3).getAttribute('aria-current')]).toEqual([
+      'false',
+      'true',
+    ]);
   });
 
   it('selects a range with Shift and leaves the selection out of the game in one step', async () => {

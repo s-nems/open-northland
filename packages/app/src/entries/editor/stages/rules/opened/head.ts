@@ -1,12 +1,5 @@
 import { Label, type Rule, type RuleId, type ScriptDocument } from '@open-northland/data/map-format';
-import {
-  duplicateRule,
-  moveRule,
-  type PacedEdit,
-  type ScriptEdit,
-  setRepeat,
-  setRule,
-} from '@open-northland/editor/rules';
+import { moveRule, type PacedEdit, type ScriptEdit, setRepeat, setRule } from '@open-northland/editor/rules';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
@@ -15,6 +8,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { MOVE_ARROWS } from '../../../shell/glyphs.js';
 import { showStored, writeStored } from '../../../shell/stored-text.js';
+import { DUPLICATE_KEYS } from '../list.js';
 
 /** The focus key of the name field. */
 export const NAME_KEY = 'name';
@@ -35,12 +29,10 @@ export interface HeadDeps {
   readonly commit: (edit: ScriptEdit) => void;
   /** Commit an edit that may change the rule's pace, and say how it did. */
   readonly commitPaced: (edit: PacedEdit, rule: RuleId) => void;
-  /** After rule `copy` was made from rule `source`: open the copy. */
-  readonly duplicated: (copy: RuleId, source: RuleId) => void;
+  /** Copy rule `id` right below it and open the copy. */
+  readonly duplicate: (id: RuleId) => void;
   /** Ask about deleting rule `id`. */
   readonly delete: (id: RuleId) => void;
-  /** A passing note at the bottom of the window. */
-  readonly toast: (text: string) => void;
 }
 
 /** Where the rule stands in run order and in its folder. */
@@ -60,7 +52,7 @@ export interface RuleHead {
 
 /**
  * The head of the opened rule: its number in run order, the name field, „↑” „↓”
- * within its folder, „Powiel” and „Usuń”; the state row; the whole sentence on parchment, folded to its
+ * within its folder, „Duplikuj” and „Usuń”; the state row; the whole sentence on parchment, folded to its
  * first rows while long, a rule „Pomiń w grze” saying so before it. Enter keeps a typed name and an
  * empty one keeps the name it had; Esc leaves the field as it was, the keyboard staying in the column.
  */
@@ -126,29 +118,10 @@ export function createRuleHead(
   const up = move('up', -1);
   const down = move('down', 1);
   const duplicate = control('duplicate', opened.duplicate);
-  setTip(duplicate, opened.duplicateTip);
+  setTip(duplicate, formatMessage(opened.duplicateTip, { keys: DUPLICATE_KEYS }));
   duplicate.addEventListener(
     'click',
-    act((rule) => {
-      const copy = duplicateRule(deps.script(), rule.id);
-      if (copy.rule === null) {
-        deps.toast(deps.words.shell.noFreeId);
-        return;
-      }
-      const label =
-        rule.label === undefined ? undefined : formatMessage(opened.copyName, { name: rule.label });
-      // A name a copy cannot carry whole leaves the copy the source's name.
-      const named =
-        label === undefined || !Label.safeParse(label).success
-          ? copy
-          : {
-              ...setRule(copy.script, copy.rule, { setting: 'label', value: label }),
-              base: copy.base,
-              step: copy.step,
-            };
-      deps.commit(named);
-      deps.duplicated(copy.rule, rule.id);
-    }),
+    act((rule) => deps.duplicate(rule.id)),
   );
   const remove = control('delete', opened.delete);
   remove.addEventListener(

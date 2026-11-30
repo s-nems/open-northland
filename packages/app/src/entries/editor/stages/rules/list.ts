@@ -13,7 +13,8 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
+import { SHELL_GLYPH } from '../../shell/glyphs.js';
+import { keyboardFocusWithin, letterOf, lineWalk } from '../../shell/keys.js';
 import { paintMark } from '../../shell/marks.js';
 import type { SeatChip } from '../../shell/seat-ink.js';
 import { KIND_GLYPH } from './kind-glyphs.js';
@@ -100,6 +101,8 @@ export interface RuleListEvents {
   folder(id: FolderId, open?: boolean): void;
   /** Ctrl + A: every rule the list shows. */
   pickAll(): void;
+  /** Ctrl + D on a rule's line, or its duplicate tool: copy the rule, or the selection it is in. */
+  duplicate(id: RuleId): void;
   /** Delete on a line: the rule or the folder's heading under the keyboard. */
   delete(line: { readonly rule: RuleId } | { readonly folder: FolderId }): void;
   /** Folder `id` named `typed` in its heading; null when the author let the name be. */
@@ -144,6 +147,10 @@ const STEPS = new Set(['ArrowDown', 'ArrowUp']);
 export const DELETE_KEY = 'Delete';
 export const RENAME_KEY = 'F2';
 export const ALL_LETTER = 'a';
+/** With Ctrl, the letter that duplicates rules, as the Obiekty stage duplicates objects. */
+export const DUPLICATE_LETTER = 'd';
+/** The duplicate shortcut as the keyboard prints it, which the tips name. */
+export const DUPLICATE_KEYS = `Ctrl + ${DUPLICATE_LETTER.toUpperCase()}`;
 
 const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.folder}` : `r ${item.rule}`);
 const isFolder = (item: ListItem): boolean => item.kind === 'folder';
@@ -154,7 +161,8 @@ const isFolder = (item: ListItem): boolean => item.kind === 'folder';
  * out at fixed heights, so a list of the largest script draws as fast as a short one; the line the
  * keyboard stands on stays in the document while it is scrolled away. The list is one tab stop: once
  * the keyboard put the focus in it, the arrows, Home and End walk its lines and Shift with an arrow
- * selects; after a click the arrows pan the map. Ctrl + A selects what it shows and Delete deletes. A
+ * selects; after a click the arrows pan the map. Ctrl + A selects what it shows, Ctrl + D or a row's
+ * duplicate tool, shown while the mouse is over the row, duplicates and Delete deletes. A
  * heading's pen or F2 puts its name in a field, which Enter or leaving keeps and Esc lets be; its bin
  * or Delete removes the folder.
  */
@@ -361,6 +369,16 @@ export function createRuleList(
     tool.addEventListener('click', run);
     return tool;
   };
+  /** A rule line's duplicate tool, which only the mouse reaches: Ctrl + D does what it does. */
+  const rowTool = (id: RuleId): HTMLButtonElement => {
+    const tip = formatMessage(words.rowDuplicate, { keys: DUPLICATE_KEYS });
+    const tool = button('editor-rules__row-tool', SHELL_GLYPH.duplicate);
+    tool.tabIndex = -1;
+    tool.setAttribute('aria-label', tip);
+    setTip(tool, tip);
+    tool.addEventListener('click', () => events.duplicate(id));
+    return tool;
+  };
   /** A folder's heading line: the heading, which folds it, then its pen and its bin. */
   function folderLine(item: FolderItem, view: FolderHeadingView): HTMLElement[] {
     const heading = folderHeading(item, view, button('editor-rules__folder'));
@@ -426,7 +444,7 @@ export function createRuleList(
     } else {
       const view = source.rule(item.rule);
       said = JSON.stringify(view);
-      make = () => [ruleRow(item.rule, view)];
+      make = () => [ruleRow(item.rule, view), rowTool(item.rule)];
     }
     const held = before.get(key);
     const line =
@@ -564,6 +582,12 @@ export function createRuleList(
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === ALL_LETTER) {
       event.preventDefault();
       events.pickAll();
+      return;
+    }
+    const ctrl = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
+    if (ctrl && letterOf(event) === DUPLICATE_LETTER && here?.kind === 'rule') {
+      event.preventDefault();
+      if (!event.repeat) events.duplicate(here.rule);
       return;
     }
     if (event.key === DELETE_KEY && here !== undefined) {

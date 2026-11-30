@@ -59,6 +59,7 @@ export const help = {
     turn: '旋转 180°、90°',
     remove: '删除所选物体',
     allRules: '选中列表显示的所有规则',
+    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
     pickRules: '选中多条规则或一段范围',
     stepRules: '把经过的规则加入选区',
     dragRules: '把规则或选中内容移到两行之间，或移到你放下时所在标题的文件夹末尾',

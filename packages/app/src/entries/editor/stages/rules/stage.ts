@@ -21,6 +21,7 @@ import {
   commitScriptEdit,
   type DeletedLines,
   deleteRules,
+  duplicateRules,
   hasEmptyField,
   labelTaken,
   moveRules,
@@ -35,12 +36,21 @@ import {
   shiftPlan,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
-import { element, setHidden, setStyleVar, write } from '../../../../hud/dom/parts/dom.js';
+import {
+  element,
+  setAttribute,
+  setHidden,
+  setStyleVar,
+  setTip,
+  write,
+} from '../../../../hud/dom/parts/dom.js';
 import { foldPhrase } from '../../../../hud/dom/parts/name-search.js';
+import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
+import { letterOf } from '../../shell/keys.js';
 import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/layout.js';
 import { noteCard } from '../../shell/panels.js';
 import { nodePlace } from '../../shell/show-on-map.js';
@@ -54,13 +64,14 @@ import type { FormPoint } from './addons/form.js';
 import { type Addon, createAddonsTab } from './addons/tab.js';
 import { createBulkBar } from './bulk.js';
 import type { ContentNames } from './content-names.js';
+import { copyName } from './copy-name.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
 import { createEndingLine } from './ending-line.js';
 import { createFilterPopover } from './filters.js';
 import { createFolderActions } from './folders.js';
 import { type ListItem, listItems } from './layout.js';
-import { createRuleList, type RowPick } from './list.js';
+import { createRuleList, DUPLICATE_LETTER, type RowPick } from './list.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
 import { type DropPlace, moveEdit, stepPlace } from './moving/place.js';
 import { createRuleColumn } from './opened/column.js';
@@ -210,6 +221,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   };
   /** The rule each copy the author made was copied from, which opens again when the copy goes. */
   const copiedFrom = new Map<RuleId, RuleId>();
+  /** The rule last open, which closing „Gotowe reguły” opens again. */
+  let lastOpened: RuleId | null = null;
+  /** „Gotowe reguły” closed with no rule to go back to: the right column says nothing is open. */
+  let recipesClosed = false;
   const picked = new Set<RuleId>();
   let warnings: ReadonlyMap<string, number> = new Map();
   let dialog: { close(): void } | null = null;
@@ -319,6 +334,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       if (tab === 'rules') marks.showTab(tabMarks());
     },
   });
+  // While no rule is open the right column shows „Gotowe reguły”, or once they are closed a note.
+  const nothingOpen = element('div', 'editor-rules__nothing');
+  const closedNote = noteCard(
+    list.nothingOpen.title,
+    formatMessage(list.nothingOpen.text, { recipes: list.recipes }),
+  );
+  nothingOpen.append(recipes.element, closedNote);
   const opened = createRuleColumn({
     words,
     model,
@@ -329,7 +351,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     marks,
     area: () => right,
     sounds: deps.sounds,
-    nothingOpen: recipes.element,
+    nothingOpen,
     equipment: deps.equipment,
     commit,
     commitText(edit) {
@@ -343,14 +365,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     toast: deps.toast,
     scale: deps.scale,
     select: (id) => selectRule(id),
-    duplicated(copy, source) {
-      copiedFrom.set(copy, source);
-      selected = copy;
-      picked.clear();
-      render();
-      ruleList.reveal((item) => item.kind === 'rule' && item.rule === copy);
-      opened.focusName();
-    },
+    duplicate: (id) => duplicate([id]),
     delete: (id) => askToDelete([id]),
     outOfPlay,
     openStage: deps.openStage,
@@ -538,6 +553,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       const [first] = moved;
       ruleList.reveal((item) => item.kind === 'rule' && item.rule === first);
     },
+    duplicate: () => duplicate(pickedInRunOrder()),
     switchAtStart: (active) =>
       commitBulk(setRules(script(), [...picked], { setting: 'active', value: active })),
     replace: (kind) => askToReplace(kind),
@@ -581,6 +597,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         for (const item of items) if (item.kind === 'rule') picked.add(item.rule);
         render();
       },
+      duplicate: (id) => duplicate(picked.has(id) ? pickedInRunOrder() : [id]),
       // A folder's heading is about its folder alone, whatever rules are selected.
       delete(line) {
         if ('folder' in line) folders.remove(line.folder);
@@ -756,8 +773,16 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     filterPopover.redraw();
     drawTabs();
     ending?.update();
+    if (selected !== null) {
+      lastOpened = selected;
+      recipesClosed = false;
+    }
     opened.show(selected);
-    if (selected === null) recipes.show();
+    const showsRecipes = selected === null && !recipesClosed;
+    setHidden(recipes.element, !showsRecipes);
+    setHidden(closedNote, !recipesClosed);
+    setAttribute(tools.recipes, 'aria-pressed', String(showsRecipes));
+    if (showsRecipes) recipes.show();
     const order = rules().map((rule) => rule.id);
     const at = selected === null ? -1 : order.indexOf(selected);
     beside = { before: order[at - 1], after: at < 0 ? undefined : order[at + 1] };
@@ -920,10 +945,73 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
    *  stays open and the Reguły tab shows. */
   function showRecipes(recipe: RecipeId | null): void {
     selected = null;
+    recipesClosed = false;
     picked.clear();
     tab = 'rules';
     render();
     recipes.open(recipe, true);
+  }
+  /** „Gotowe reguły” pressed while they show: the rule open before them opens again, or with none the
+   *  right column says nothing is open. */
+  function closeRecipes(): void {
+    const back = lastOpened !== null && index.rule(lastOpened) !== undefined ? lastOpened : null;
+    if (back !== null) {
+      selectRule(back);
+      return;
+    }
+    recipesClosed = true;
+    render();
+  }
+  /** Copies of rules `ids` below them, one undo step: one rule's copy opens with its name ready to type
+   *  over, a selection's copies become the selection. A toast says what came, with „Cofnij”, and warns
+   *  of a copy off at the start that nothing switches on, though its rule is switched on. */
+  function duplicate(ids: readonly RuleId[]): void {
+    if (ids.length === 0) return;
+    const edit = duplicateRules(script(), ids, copyName(words.rules.opened));
+    const [first] = edit.copies;
+    if (edit.refused !== null || first === undefined) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
+    for (const folder of script().folders)
+      if (folder.rules.some((rule) => ids.includes(rule.id))) folded.delete(folder.id);
+    const one = edit.copies.length === 1;
+    picked.clear();
+    if (one) {
+      copiedFrom.set(first.copy, first.source);
+      selected = first.copy;
+    } else {
+      for (const { copy } of edit.copies) picked.add(copy);
+      bulkSteps.made(edit, ids);
+    }
+    commit(edit);
+    // A search or a filter that hides a copy lets go.
+    const current = query();
+    if (isFiltering(current)) {
+      const shown = shownRules(current);
+      if (edit.copies.some(({ copy }) => !shown.has(copy))) {
+        clearQuery();
+        render();
+      }
+    }
+    ruleList.reveal((item) => item.kind === 'rule' && item.rule === first.copy);
+    if (one) opened.focusName();
+    const said = one
+      ? formatMessage(list.duplicated, { copy: runNumber(first.copy), source: runNumber(first.source) })
+      : fieldCount(list.duplicatedMany, edit.copies.length);
+    const off = edit.copies.filter(({ source, copy }) => {
+      const made = index.rule(copy)?.rule;
+      const from = index.rule(source)?.rule;
+      return made !== undefined && from !== undefined && outOfPlay(made) && !outOfPlay(from);
+    }).length;
+    deps.toast(off === 0 ? said : `${said} ${fieldCount(list.copiesOff, off)}`, {
+      label: words.shell.undo,
+      run: deps.undo,
+    });
+  }
+  /** „#12”: rule `id`'s number in run order. */
+  function runNumber(id: RuleId): string {
+    return formatMessage(list.number, { number: (index.rule(id)?.run ?? 0) + 1 });
   }
   /** A new folder at the end, named „Folder n” after the count of folders it makes, its name in a field. */
   function addNewFolder(): void {
@@ -1050,12 +1138,26 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   };
   tools.filters.addEventListener('click', () => filterPopover.toggle());
   tools.add.addEventListener('click', addNewRule);
-  tools.recipes.addEventListener('click', () => showRecipes(null));
+  setTip(tools.recipes, list.recipesTip);
+  tools.recipes.addEventListener('click', () => {
+    if (selected === null && !recipesClosed) closeRecipes();
+    else showRecipes(null);
+  });
   tools.newFolder.addEventListener('click', addNewFolder);
   countLine.clearFilters.addEventListener('click', () => {
     clearQuery();
     render();
     revealSelected();
+  });
+  // Ctrl + D on the Reguły tab, outside the list and a field: the selection, else the open rule.
+  root.addEventListener('keydown', (event) => {
+    const ctrl = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
+    if (!ctrl || letterOf(event) !== DUPLICATE_LETTER || event.defaultPrevented || tab !== 'rules') return;
+    if (isFieldKey(event)) return;
+    // The browser's own Ctrl + D would bookmark the page.
+    event.preventDefault();
+    if (event.repeat) return;
+    duplicate(picked.size > 0 ? pickedInRunOrder() : selected === null ? [] : [selected]);
   });
   // Esc on the Reguły tab ends the bulk selection once no popover of the stage takes it.
   root.addEventListener('keydown', (event) => {

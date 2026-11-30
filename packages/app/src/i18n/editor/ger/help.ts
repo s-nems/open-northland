@@ -62,6 +62,7 @@ export const help = {
     turn: 'dreht um 180°, um 90°',
     remove: 'löscht die gewählten Objekte',
     allRules: 'wählt alle Regeln der Liste',
+    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
     pickRules: 'wählt mehrere Regeln, einen Bereich davon',
     stepRules: 'nimmt die überquerten Regeln in die Auswahl auf',
     dragRules:

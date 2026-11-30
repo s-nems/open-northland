@@ -64,6 +64,8 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly shower: (stored: unknown) => (() => void) | null;
   /** Whether a line that gives people offers its equipment. */
   readonly equipment: EquipmentLines;
+  /** A passing note at the bottom of the window. */
+  readonly toast: (text: string) => void;
 }
 
 export interface RuleEditor {

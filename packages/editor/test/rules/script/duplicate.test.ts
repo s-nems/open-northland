@@ -1,9 +1,15 @@
+import { MAX_LABEL_CHARS, type RuleId } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { duplicateFolder, duplicateRule } from '../../../src/rules/script/duplicate.js';
+import { duplicateFolder, duplicateRules, type RuleCopy } from '../../../src/rules/script/duplicate.js';
 import { ruleOf } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
+const copyOf = (copies: readonly RuleCopy[]): RuleId => {
+  const [made] = copies;
+  if (made === undefined) throw new Error('no copy');
+  return made.copy;
+};
 const order = (script: ReturnType<typeof rulesScript>) =>
   script.folders.map((folder) => [folder.id, folder.rules.map((rule) => rule.id)]);
 
@@ -38,14 +44,49 @@ describe('duplicating rules', () => {
   });
 
   it('copies a rule right after it, rewiring only its references to itself', () => {
-    const edit = duplicateRule(rulesScript(), 'r2');
-    expect(edit.rule).toBe('r6');
+    const edit = duplicateRules(rulesScript(), ['r2']);
+    expect(edit.copies).toEqual([{ source: 'r2', copy: 'r6' }]);
     expect(order(edit.script)[0]).toEqual(['f1', ['r1', 'r2', 'r6', 'r3']]);
     expect(ruleOf(edit.script, 'r6')).toEqual({ ...ruleOf(rulesScript(), 'r2'), id: 'r6' });
-    const repeating = duplicateRule(rulesScript(), 'r5');
+    const repeating = duplicateRules(rulesScript(), ['r5']);
     expect(ruleOf(repeating.script, 'r6').actions[1]).toEqual({ op: 'ActivateMission', rule: 'r6' });
     expect(repeating.step.key).toBe('rules.steps.duplicateRule');
     expect(canonicalScript(repeating.script)).toStrictEqual(repeating.script);
+  });
+
+  it('copies a selection after its last rule in each folder, one step, the copies running among themselves', () => {
+    // Picked out of run order: the copies still follow it.
+    const edit = duplicateRules(rulesScript(), ['r4', 'r3', 'r1']);
+    expect(edit.copies).toEqual([
+      { source: 'r1', copy: 'r6' },
+      { source: 'r3', copy: 'r7' },
+      { source: 'r4', copy: 'r8' },
+    ]);
+    expect(order(edit.script)).toEqual([
+      ['f1', ['r1', 'r2', 'r3', 'r6', 'r7']],
+      ['f2', ['r4', 'r8', 'r5']],
+    ]);
+    // r4 waits for r3, which was copied too: r4's copy waits for r3's copy.
+    expect(ruleOf(edit.script, 'r8').conditions).toEqual([{ op: 'IsMissionDone', rule: 'r7' }]);
+    // r1 switches r2 on, which was not copied.
+    expect(ruleOf(edit.script, 'r6').actions.at(-1)).toEqual({ op: 'ActivateMission', rule: 'r2' });
+    expect(edit.step).toEqual({ key: 'rules.steps.duplicateRules', params: { count: 3 } });
+    expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
+  });
+
+  it('names a named rule’s copy beside the names taken, keeping the name a rule cannot carry', () => {
+    const named = duplicateRules(rulesScript(), ['r1', 'r2'], (label, taken) =>
+      taken.has(`${label}+`) ? `${label}++` : `${label}+`,
+    );
+    expect(ruleOf(named.script, 'r6').label).toBe('Odprawa+');
+    // r2 has no name, and its copy none either.
+    expect(ruleOf(named.script, 'r7').label).toBeUndefined();
+    const again = duplicateRules(named.script, ['r1'], (label, taken) =>
+      taken.has(`${label}+`) ? `${label}++` : `${label}+`,
+    );
+    expect(ruleOf(again.script, copyOf(again.copies)).label).toBe('Odprawa++');
+    const tooLong = duplicateRules(rulesScript(), ['r1'], () => 'x'.repeat(MAX_LABEL_CHARS + 1));
+    expect(ruleOf(tooLong.script, 'r6').label).toBe('Odprawa');
   });
 
   it('refuses a copy once the rule or folder ids ran out', () => {
@@ -56,8 +97,8 @@ describe('duplicating rules', () => {
       ...script,
       folders: [start, { ...end, rules: [...end.rules, { ...end.rules[0], id: 'r999999999' }] }],
     } as typeof script;
-    const rule = duplicateRule(last, 'r1');
-    expect(rule).toMatchObject({ rule: null, refused: 'noFreeId' });
+    const rule = duplicateRules(last, ['r1']);
+    expect(rule).toMatchObject({ copies: [], refused: 'noFreeId' });
     expect(rule.script).toBe(last);
     expect(duplicateFolder(last, 'f1')).toMatchObject({ folder: null, refused: 'noFreeId' });
   });

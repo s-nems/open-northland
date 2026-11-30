@@ -34,6 +34,7 @@ import {
 } from '../stages/objects/stage.js';
 import {
   ALL_LETTER as ALL_RULES_LETTER,
+  DUPLICATE_LETTER as DUPLICATE_RULES_LETTER,
   RENAME_KEY,
   DELETE_KEY as RULE_DELETE_KEY,
 } from '../stages/rules/list.js';
@@ -194,6 +195,7 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
         scoped(plus(SHIFT, inputs.arrows), does.stepRules, 'rules'),
         scoped(inputs.drag, does.dragRules, 'rules'),
         scoped(plus(ALT, inputs.arrows), does.shiftRules, 'rules'),
+        scoped(ctrl(DUPLICATE_RULES_LETTER), does.duplicateRules, 'rules'),
         scoped(RULE_DELETE_KEY, does.removeRule, 'rules'),
         scoped(RENAME_KEY, does.renameFolder, 'rules'),
         scoped(both(MOVE_ARROWS.up, MOVE_ARROWS.down), does.walkPlayers, 'players'),

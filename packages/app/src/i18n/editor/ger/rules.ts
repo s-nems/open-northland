@@ -74,6 +74,7 @@ export const rules = {
     joinGroup: 'zur Gruppe hinzufügen',
     leaveGroup: 'aus der Gruppe nehmen',
     duplicateRule: 'Regel duplizieren',
+    duplicateRules: 'duplicating rules ({count})',
     duplicateFolder: 'Ordner duplizieren',
     removeFolder: 'Ordner entfernen',
     moveRules: 'Regeln in einen Ordner verschieben ({count})',
@@ -112,6 +113,22 @@ export const rules = {
     add: 'Regel hinzufügen',
     addTip: 'Eine neue Regel nach der geöffneten, im selben Ordner',
     recipes: 'Fertige Regeln',
+    recipesTip:
+      'A few questions and the editor writes the rules. A second click closes them and goes back to the rule that was open.',
+    nothingOpen: {
+      title: 'Nothing is open',
+      text: 'Click a rule in the list, add a new one or open "{recipes}".',
+    },
+    rowDuplicate: 'Duplicate the rule ({keys})',
+    duplicated: 'Added {copy}, a copy of rule {source}.',
+    duplicatedMany: counted(
+      'Added {count} copy below its original.',
+      'Added {count} copies below their originals.',
+    ),
+    copiesOff: counted(
+      'The copy is off at the start and nothing switches it on: add it where another rule switches the original on.',
+      '{count} copies are off at the start and nothing switches them on: add them where other rules switch the originals on.',
+    ),
     newFolder: 'Neuer Ordner',
     pickTip:
       'Strg + Klick wählt mehrere Regeln, Umschalt + Klick wählt von der geöffneten bis zur angeklickten',
@@ -211,6 +228,7 @@ export const rules = {
       skip: 'Im Spiel auslassen',
       restore: 'Wieder ins Spiel',
       move: 'In einen Ordner verschieben',
+      duplicate: 'Duplicate',
       more: 'Mehr',
       switchOn: 'Zu Beginn einschalten',
       switchOff: 'Zu Beginn ausschalten',
@@ -308,7 +326,7 @@ export const rules = {
     firstInFolder: 'Die Regel ist die erste in ihrem Ordner',
     lastInFolder: 'Die Regel ist die letzte in ihrem Ordner',
     duplicate: 'Duplizieren',
-    duplicateTip: 'Eine Kopie der Regel direkt dahinter, mit denselben Bedingungen und Aktionen',
+    duplicateTip: 'Eine Kopie der Regel direkt dahinter, mit denselben Bedingungen und Aktionen ({keys})',
     delete: 'Löschen',
     stateLabel: 'Zustand der Regel',
     active: 'Zu Beginn eingeschaltet',
@@ -471,6 +489,7 @@ export const rules = {
         'Diese Stelle bekommt eine eigene Kopie des Textes mit seinen Übersetzungen; die anderen behalten den alten.',
     },
     copyName: '{name} (Kopie)',
+    copyNumbered: '{name} (Kopie {number})',
     pauseUnpacedRemoved:
       'Entfernt: „{line}“. Ohne Abstand löst die Regel bei jeder Prüfung aus, alle {time}, solange die Bedingungen erfüllt sind.',
     atStartAndOnSwitch: 'Ohne Bedingungen laufen die Aktionen zu Spielbeginn und bei jedem Einschalten ab.',

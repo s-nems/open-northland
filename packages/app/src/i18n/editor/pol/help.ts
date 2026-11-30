@@ -60,6 +60,7 @@ export const help = {
     turn: 'obraca o 180°, o 90°',
     remove: 'usuwa zaznaczone obiekty',
     allRules: 'zaznacza wszystkie reguły z listy',
+    duplicateRules: 'duplikuje regułę lub zaznaczone, kopie stają pod oryginałami',
     pickRules: 'zaznacza kilka reguł, ich zakres',
     stepRules: 'dodaje mijane reguły do zaznaczenia',
     dragRules:

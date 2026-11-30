@@ -21,6 +21,8 @@ export interface BulkBarDeps {
   readonly allSkipped: () => boolean;
   readonly skip: (skip: boolean) => void;
   readonly move: (folder: FolderId) => void;
+  /** Copy the selection below its last rule in each folder. */
+  readonly duplicate: () => void;
   readonly switchAtStart: (active: boolean) => void;
   /** Swap a seat, or a place or group, the selection names for another. */
   readonly replace: (kind: ReplaceKind) => void;
@@ -108,6 +110,7 @@ export function createBulkBar(deps: BulkBarDeps): BulkBar {
     moreOf = made(moreOf, more, words.more);
     moveTo?.close();
     choices(moreOf.body, [
+      { label: words.duplicate, run: deps.duplicate },
       { label: words.switchOn, run: () => deps.switchAtStart(true) },
       { label: words.switchOff, run: () => deps.switchAtStart(false) },
       { label: words.changeSeat, run: () => deps.replace('seat') },

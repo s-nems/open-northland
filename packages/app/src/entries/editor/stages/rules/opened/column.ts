@@ -75,8 +75,8 @@ export interface RuleColumnDeps {
   readonly scale: () => number;
   /** Open rule `id`, in the list too. */
   readonly select: (id: RuleId) => void;
-  /** After rule `copy` was made from rule `source`: open the copy. */
-  readonly duplicated: (copy: RuleId, source: RuleId) => void;
+  /** Copy rule `id` right below it and open the copy. */
+  readonly duplicate: (id: RuleId) => void;
   /** Ask about deleting rule `id`. */
   readonly delete: (id: RuleId) => void;
   /** Whether `rule` is off at the start and nothing brings it into play (`outOfPlay`). */
@@ -182,7 +182,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     commitText: deps.commitText,
     commitPaced,
     select: deps.select,
-    duplicated: deps.duplicated,
+    duplicate: deps.duplicate,
     delete: deps.delete,
     pick: (id, list) => openRulePicker(id, list, ''),
     openSlot: (target) => slots.open(target),

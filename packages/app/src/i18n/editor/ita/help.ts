@@ -62,6 +62,7 @@ export const help = {
     turn: 'ruota di 180°, di 90°',
     remove: 'elimina gli oggetti selezionati',
     allRules: "seleziona tutte le regole dell'elenco",
+    duplicateRules: 'duplicates the rule or the selection, the copies below the originals',
     pickRules: 'seleziona più regole, un intervallo',
     stepRules: 'aggiunge alla selezione le regole attraversate',
     dragRules:
