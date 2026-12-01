@@ -324,8 +324,8 @@ and the milliseconds only of costs as large as render scale; a setting's GPU mil
 [per-setting loop](#per-setting-gpu-cost).
 
 `report.md` has the summary; `report.json` has every repeat. The summary uses the lowest per-repeat
-median and includes WebGL calls, selection/inset counts, adapter, and the settlers ghosted behind an
-occluder with the occluders the see-through view faded, read from the last frame. Load, visibility and camera
+median and includes WebGL calls, selection/inset counts, adapter, and the settlers ghosted (hidden ones,
+or every one under the see-through view) with the occluders that view faded, read from the last frame. Load, visibility and camera
 checks apply here too. Missing supported GPU readings or incomplete selections fail the scenario.
 Read milliseconds only from an idle machine; WebGL call counts remain useful under load.
 

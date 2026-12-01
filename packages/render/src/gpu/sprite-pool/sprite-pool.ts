@@ -151,12 +151,12 @@ export interface PoolFrame {
    *  setting itself, since a ship is not landscape. */
   readonly sailWind?: boolean;
   readonly buildingDamage?: boolean;
-  /** Units a standing sprite hides show through it as a team-coloured fill, an outline, or both.
-   *  Both absent leaves every unit hidden. */
+  /** Units a standing sprite hides show through it as a team-coloured fill, an outline, or both; the
+   *  see-through view marks every unit on the screen so. Both absent mark none. */
   readonly occlusionFill?: boolean | undefined;
   readonly occlusionOutline?: boolean | undefined;
-  /** The see-through view: every standing sprite on the screen draws translucent. Absent fades
-   *  nothing. */
+  /** The see-through view: every standing sprite on the screen draws translucent and the marks above go
+   *  on every unit. Absent fades nothing. */
   readonly fadeOccluders?: boolean | undefined;
   /** The frame's visible tall map objects as occluder candidates: the map-object layer draws them
    *  outside this pool's draw list. Absent leaves only the pool's own standing sprites as covers. */

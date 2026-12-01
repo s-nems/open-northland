@@ -29,6 +29,8 @@ export class GhostClip {
   readonly marks = new Container({ isRenderGroup: true });
   /** Whether a ghost shows this frame; an idle clip leaves the depth buffer alone. */
   active = false;
+  /** Whether the marks draw whole instead of on the hidden parts alone. */
+  whole = false;
   /** Whether this render draws the ghosts at all; an inset that leaves them out skips the gates too,
    *  since its covers and marks never draw. */
   shown = true;
@@ -43,8 +45,12 @@ export class GhostClip {
     );
   }
 
+  private gates(renderer: Renderer): renderer is WebGLRenderer {
+    return this.active && this.shown && !this.whole && renderer instanceof WebGLRenderer;
+  }
+
   private beginCovers(renderer: Renderer): void {
-    if (!this.active || !this.shown || !(renderer instanceof WebGLRenderer)) return;
+    if (!this.gates(renderer)) return;
     renderer.renderTarget.ensureDepthStencil();
     const gl = renderer.gl;
     gl.enable(gl.DEPTH_TEST);
@@ -56,7 +62,7 @@ export class GhostClip {
   }
 
   private beginMarks(renderer: Renderer): void {
-    if (!this.active || !this.shown || !(renderer instanceof WebGLRenderer)) return;
+    if (!this.gates(renderer)) return;
     const gl = renderer.gl;
     renderer.colorMask.setMask(ALL_CHANNELS);
     gl.depthMask(false);
@@ -64,7 +70,7 @@ export class GhostClip {
   }
 
   private end(renderer: Renderer): void {
-    if (!this.active || !this.shown || !(renderer instanceof WebGLRenderer)) return;
+    if (!this.gates(renderer)) return;
     const gl = renderer.gl;
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);

@@ -139,7 +139,8 @@ export interface WorldFrame {
   /** The entity id the cursor rests over, drawn with the selection outline's contour (default none).
    *  Transient view state, never sim state; the app picks it and gates it on the player's setting. */
   readonly hovered?: number | undefined;
-  /** The see-through view: every standing sprite on the screen draws translucent (default false).
+  /** The see-through view: every standing sprite on the screen draws translucent, and every unit
+   *  wears the marks the occlusion settings give a hidden one (default false).
    *  Transient view state, never sim state. */
   readonly fadeOccluders?: boolean | undefined;
   /** Fixed-timestep interpolation fraction: each entity draws `alpha` of the way from its previous tick

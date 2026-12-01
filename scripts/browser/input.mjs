@@ -266,7 +266,7 @@ export async function setSeeThrough(page, on) {
   });
 }
 
-/** The settlers the last frame ghosted behind an occluder, and the occluders the see-through view faded. */
+/** The settlers the last frame marked, hidden or under the see-through view, and the occluders the see-through view faded. */
 export function occlusionCounts(page) {
   return page.evaluate(() => {
     // The sprite pool and its ghost sets are private renderer fields, read for this measurement only.

@@ -280,10 +280,10 @@ export const plSurfaces = {
       postFxTip: 'Winieta i ocieplenie barw nakładane na obraz świata.',
       occlusionFill: 'Wypełnienie zasłoniętych jednostek',
       occlusionFillTip:
-        'Jednostka stojąca za budynkiem, murem lub drzewem jest widoczna jako półprzezroczyste wypełnienie w kolorze swojej drużyny. Przy włączonym konturze wypełnienie jest słabsze.',
+        'Jednostka stojąca za budynkiem, murem lub drzewem jest widoczna jako półprzezroczyste wypełnienie w kolorze swojej drużyny. Przy włączonym konturze wypełnienie jest słabsze. W widoku prześwitującym oznacza tak wszystkie jednostki.',
       occlusionOutline: 'Kontur zasłoniętych jednostek',
       occlusionOutlineTip:
-        'Jednostka stojąca za budynkiem, murem lub drzewem jest widoczna jako kontur w kolorze swojej drużyny.',
+        'Jednostka stojąca za budynkiem, murem lub drzewem jest widoczna jako kontur w kolorze swojej drużyny. W widoku prześwitującym oznacza tak wszystkie jednostki.',
       integerScaling: 'Skalowanie całkowite',
       integerScalingTip:
         'Przybliża tylko pełnymi krokami (½×, 1×, 2×, 3×…), więc każdy piksel grafiki zajmuje całą liczbę pikseli ekranu i nigdy nie jest przeskalowany ułamkowo. Widok przeskakuje między krokami zamiast płynnie się zmieniać.',

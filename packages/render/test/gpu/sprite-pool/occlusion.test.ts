@@ -353,6 +353,26 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     pool.destroy();
   });
 
+  it('marks every unit but wildlife while the reveal toggle is on, with no cover to clip it', () => {
+    const layer = new Container();
+    const sheet = sheetWithAnimals();
+    const pool = new SpritePool(layer, new TextureCache(), sheet);
+    const mixed = snapshotOf([settler(1, 0, 0), settler(4, 4, 0), deer(3, 8, 0), house(2, 0, 0.1)]);
+    const { marks, covers } = pool.occlusionGhosts;
+    const shown = (): number[] => marks.children.filter((m) => m.alpha > 0).map((m) => m.position.x);
+    pool.reconcile(frame(mixed));
+    expect(shown()).toEqual([pool.anchorOf(1)?.x]);
+    expect(covers.children.length).toBe(1);
+    pool.reconcile({ ...frame(mixed), fadeOccluders: true });
+    expect(shown()).toEqual([pool.anchorOf(1)?.x, pool.anchorOf(4)?.x]);
+    expect(covers.children.length).toBe(0);
+    pool.reconcile(frame(mixed));
+    expect(shown()).toEqual([pool.anchorOf(1)?.x]);
+    expect(covers.children.length).toBe(1);
+    pool.destroy();
+    sheet.source.destroy();
+  });
+
   it('fades every occluder with no unit on screen, and undoes them when the toggle lifts', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);
@@ -624,17 +644,17 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     const box = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
     const crown: GhostOccluder = { depth: 0, bounds: () => box, body: () => undefined };
     const statics = [crown];
-    pool.reconcile({ ...frame(alone), fadeOccluders: true, staticOccluders: statics });
+    pool.reconcile({ ...frame(alone), staticOccluders: statics });
     const unit = pool.boundsOf(1);
     const depth = pool.depthOf(1);
     if (unit === undefined || depth === undefined) throw new Error('the unit drew no bounds or depth');
     expect(ghosts.marks.children.length).toBe(0);
-    pool.reconcile({ ...frame(alone), fadeOccluders: true, staticOccluders: statics });
+    pool.reconcile({ ...frame(alone), staticOccluders: statics });
     expect(ghosts.fullScans).toBe(1);
     // The same list object now holds the tree in a pose hanging over the unit, a step in front.
     Object.assign(box, { minX: unit.minX - 16, minY: unit.minY - 48, maxX: unit.maxX + 16, maxY: unit.maxY });
     (crown as { depth: number }).depth = depth + 1;
-    pool.reconcile({ ...frame(alone), fadeOccluders: true, staticOccluders: statics });
+    pool.reconcile({ ...frame(alone), staticOccluders: statics });
     expect(ghosts.fullScans).toBe(2);
     expect(ghosts.marks.children[0]?.alpha).toBe(1);
     pool.destroy();

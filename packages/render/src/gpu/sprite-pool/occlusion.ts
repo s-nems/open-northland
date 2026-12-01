@@ -17,7 +17,7 @@ import { frameTransform, placeOutline } from './selection-effects.js';
  * Occlusion ghosts: the part of a settler a standing sprite hides shows over that sprite as a fill, a
  * ring or both ({@link GhostMarks}), tinted with its owner's team colour; the part in plain view
  * stays unmarked. The see-through view fades every occluder on the screen to
- * {@link OCCLUDER_FADE_ALPHA} instead, with or without the marks.
+ * {@link OCCLUDER_FADE_ALPHA}, with or without the marks, and marks every settler on it whole.
  *
  * Approximation: the original's hidden-unit rendering has no readable source. The alphas and the reach
  * are tuned by eye. The occluder kinds are the standing sprites tall enough
@@ -259,8 +259,8 @@ export class OcclusionGhosts {
   private readonly transform = new Matrix();
 
   /**
-   * Scan the painter-ordered draw list the pool just presented: fade the occluders when `revealAll`
-   * asks, find the covered settlers and lay their `marks`. `frameOf` answers the frame id a pooled
+   * Scan the painter-ordered draw list the pool just presented: find the covered settlers, or under
+   * `revealAll` fade the occluders and take every settler, and lay their `marks`. `frameOf` answers the frame id a pooled
    * entity's bounds are valid for, `viewMoved` re-lays the paletted layers a ring copies,
    * and `zoom` holds the ring's screen width. `staticOccluders` are the visible map objects, which the
    * pool's list never holds. The walkers of `wildlifeTribes` stay unghosted: a herd would fill the
@@ -484,14 +484,17 @@ export class OcclusionGhosts {
     }
   }
 
-  /** Walk the unit list over the marked occluders: stamp each covered unit, then lay the covers. */
+  /** Walk the unit list over the marked occluders: stamp each covered unit, then lay the covers. The
+   *  see-through view stamps every unit and needs no cover. */
   private coverUnits(viewMoved: boolean, zoom: number, marks: GhostMarks): void {
     const marking = marks.fill || marks.ring;
+    const whole = this.lastRevealAll;
+    this.clip.whole = whole;
     for (let u = 0; marking && u < this.unitCount; u++) {
       const pe = this.unitPe[u];
       if (pe === undefined) continue;
       const depth = this.unitDepth[u] ?? 0;
-      if (this.coverUnit(pe, depth)) this.stamp(pe, depth, viewMoved, zoom, marks);
+      if (whole || this.coverUnit(pe, depth)) this.stamp(pe, depth, viewMoved, zoom, marks);
     }
     for (const slot of this.covering) this.layCover(slot);
   }
