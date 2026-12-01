@@ -158,8 +158,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       });
       const resolved = [...reports.values()].flatMap((report) => report.resolvedLines);
       const became = (how: string) => resolved.filter((line) => line.became === how).length;
-      // An action the game does nothing for is left out; a condition stays, as the rule counts it.
-      expect([became('dropped'), became('True'), became('False')]).toEqual([DROPPED_ACTIONS, 13, 5]);
+      // An action the game does nothing for is left out; a condition stays, as the rule counts it: 12
+      // `NumberOfHumansNearPos` and a `BuildHouse` always met, 5 `Population` checks of no seat never.
+      expect([became('dropped'), became('always'), became('never')]).toEqual([DROPPED_ACTIONS, 13, 5]);
       expect(
         resolved.filter((line) => line.list === 'actions').every((line) => line.became === 'dropped'),
       ).toBe(true);
@@ -189,6 +190,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       buildingOnTakenNode: 1,
       // 86 gatherers told to gather a good no record names.
       unitDetailUnresolved: 86,
+      // Home attachments to workshops and storehouses (21) and work attachments to a tent or a home (8).
+      linkUnfit: 29,
+      // Two attachments whose role column the game reads as none.
+      linkOfNoRole: 2,
     });
   });
 
@@ -207,6 +212,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       neededOne: 25,
       // One weather density of 500.
       clampedValue: 1,
+      // Three computer plan times between two whole seconds, on one map.
+      roundedTime: 3,
     });
   });
 
