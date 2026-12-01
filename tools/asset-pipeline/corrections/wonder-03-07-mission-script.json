@@ -1,0 +1,13 @@
+{
+  "reason": "Cel „Odeprzyj ataki prowadzone przez mroczną armię” (misja 57, w skrypcie „No pl7 dead”) liczył ludzi zabitych przez węże, a nie poległe węże: autor pomylił NumberOfHumansKilled z NumberOfHumansDied. Im lepiej gracz się bronił, tym dłużej cel stał w miejscu, a przy obronie bez strat mapy nie dało się ukończyć. Próg 60 zostaje.",
+  "file": "campaigns/wonder/campaign_03_07/map.cif",
+  "sha256": "38b254b1e58c00ee98dc1a6c605ceb842e45e0c77231166db99c1ea74bfd11ba",
+  "format": "cif",
+  "lines": [
+    {
+      "line": 565,
+      "from": "goal \"NumberOfHumansKilled\" 7 60",
+      "to": ["goal \"NumberOfHumansDied\" 7 60"]
+    }
+  ]
+}
