@@ -144,7 +144,8 @@ export type ChangeKind =
 
 /** How the lift of one script went: what it resolved, lost, left out and changed, by reason. */
 export interface ScriptLiftReport {
-  /** How many placements the source holds; each became a unit or was left out as a unit. */
+  /** How many placements the source holds, a folder's added people among them; each became a unit or
+   *  was left out as a unit. */
   readonly sourceUnits: number;
   /** The goal and result lines no typed line holds, by reason, and the first of them one by one. */
   readonly untypedLines: Readonly<Partial<Record<UntypedReason, number>>>;

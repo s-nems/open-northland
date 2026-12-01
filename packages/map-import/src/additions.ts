@@ -116,8 +116,9 @@ type Unit = ScriptDocument['units'][number];
 
 /**
  * The lifted script with the file's people placed after its own units, each as a person the document
- * holds. A named one stands alone in a people group numbered past every people group the script names,
- * since a people group's number is what names a placed person in the game. Throws `decode-failed` for
+ * holds, each counted among the report's placements of the source. A named one stands alone in a people
+ * group numbered past every people group the script names, since a people group's number is what names
+ * a placed person in the game. Throws `decode-failed` for
  * a person off the map, of a seat the roster lacks, of a name its string tables lack, or naming a
  * tribe, job or good the content lacks.
  */
@@ -178,7 +179,8 @@ export function scriptWithPeople(
     const [issue] = parsed.error.issues;
     throw refusal(folder, `people: ${issue?.path.join('.') ?? ''} ${issue?.message ?? ''}`);
   }
-  return { ...lifted, document: parsed.data, texts };
+  const report = { ...lifted.report, sourceUnits: lifted.report.sourceUnits + people.length };
+  return { ...lifted, document: parsed.data, texts, report };
 }
 
 type NamedTable = 'placedTribe' | 'job' | 'good';

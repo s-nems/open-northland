@@ -119,6 +119,8 @@ describe('a map folder with opennorthland.json', () => {
     expect(named).toMatchObject({ kind: 'person', ...placed });
     expect(plain).toMatchObject({ kind: 'person', ...placed, hy: 1 });
     expect(plain).not.toHaveProperty('group');
+    // The source's placements count the file's people, so every one of them is a unit.
+    expect(map.scriptReport.sourceUnits).toBe(units.length);
     const group = groups.find((row) => named?.kind === 'person' && row.id === named.group);
     expect(group).toMatchObject({ kind: 'people', name: `t${name}` });
     expect(map.documents.texts.texts[`t${name}`]).toEqual({ pol: 'Opis' });
