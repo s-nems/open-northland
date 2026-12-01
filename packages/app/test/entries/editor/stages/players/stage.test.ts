@@ -432,6 +432,21 @@ describe('the Players stage', () => {
     );
   });
 
+  it("adds an offer from its card's own button to that card's group and hands it the keyboard", async () => {
+    const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+    const groups = [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
+    ];
+    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    click(control('offers.g1.add') as Element);
+    await drawn();
+    expect(model.main.script.groups[0]).toMatchObject({ trades: [offer, offer] });
+    expect(document.activeElement).toBe(control('offers.g1.1.giveAmount.count'));
+  });
+
   it("the offer that reaches the game's limit takes the keyboard to its row, never to the page", async () => {
     const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
     const groups = [
@@ -447,6 +462,7 @@ describe('the Players stage', () => {
     pick('offers.add', 'Kwatera główna');
     await drawn();
     expect((control('offers.add') as HTMLButtonElement).disabled).toBe(true);
+    expect(control('offers.g1.add')).toBeNull();
     expect(document.activeElement).toBe(control('offers.g1.59.giveAmount.count'));
   });
 

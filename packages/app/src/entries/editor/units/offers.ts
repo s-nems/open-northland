@@ -83,11 +83,11 @@ export interface OffersBlock {
 
 /**
  * „Oferty handlowe”: the offers a merchant finds at the
- * player's buildings, or at one building, a card per group of buildings that holds them, each offer its
- * two lines „kupiec oddaje [10] × [Drewno]” and „i dostaje [2] × [Żelazo]” with a remove button. „Dodaj
- * ofertę w budynku…” picks one of the player's buildings, „Dodaj ofertę” adds one at the one building: a
- * building in no group gets a group of its own, named after it. The note says who may trade there, and
- * how many of the map's offers the game registers.
+ * player's buildings, or at one building, a card per group of buildings that holds them, each offer one
+ * frame „kupiec oddaje [10] × [Drewno] → i dostaje [2] × [Żelazo]” with its remove button. „Dodaj ofertę
+ * w budynku…” picks one of the player's buildings, „Dodaj ofertę” adds one at a card's building or at the
+ * one building: a building in no group gets a group of its own, named after it. The note says who may
+ * trade there, and how many of the map's offers the game registers.
  */
 export function createOffersBlock(deps: OffersDeps): OffersBlock {
   const own = deps.words.players.offers;
@@ -106,7 +106,6 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       (holder) => only === undefined || holder.group.id === only.group,
     );
     const shown = holders.reduce((sum, holder) => sum + holder.offers.length, 0);
-    const cards = holders.map((holder) => card(seat, holder.group, holder.buildings, holder.offers));
 
     const buildings =
       only === undefined
@@ -133,6 +132,12 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
         );
     };
     const full = total >= OFFER_LIMIT;
+    // Listing every building of the player, each card adds where it stands; one building adds at the head.
+    const cards = holders.map((holder) => {
+      const here = holder.buildings.find((building) => building.seat === seat && deps.trades(building));
+      const add = only !== undefined || here === undefined || full ? null : () => addAt(here);
+      return card(seat, holder.group, holder.buildings, holder.offers, add);
+    });
     const addField = element(
       'span',
       only === undefined
@@ -192,12 +197,13 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
   }
 
   /** The offers of `group`, which holds `buildings`: its one building's name, or the line that the
-   *  whole group has them; then each offer. */
+   *  whole group has them; then each offer, and „Dodaj ofertę” there where `add` is given. */
   function card(
     seat: Seat,
     group: BuildingsGroup,
     buildings: readonly Building[],
     offers: readonly Offer[],
+    add: (() => void) | null,
   ): HTMLElement {
     const box = element('div', 'editor-players__offers');
     const [only] = buildings;
@@ -222,14 +228,22 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
     const others = buildings.filter((building) => building.seat !== seat).length;
     if (others > 0)
       box.append(noteLine(formatMessage(pluralForm(others, own.othersHold, bcp47Tag()), { count: others })));
-    const list = element('ul', 'editor-players__items');
+    const list = element('ul', 'editor-players__offerlist');
     for (const [index, offer] of offers.entries())
       list.append(offerRow(seat, group, index, offer, title.textContent ?? ''));
     box.append(list);
+    if (add !== null) {
+      const more = button('on-button editor-players__offer-add', GLYPH.plus);
+      more.append(own.addHere);
+      more.setAttribute(KEY_ATTRIBUTE, `offers.${group.id}.add`);
+      more.addEventListener('click', add);
+      box.append(more);
+    }
     return box;
   }
 
-  /** One offer: the merchant gives, then gets, each an amount and a good, and its remove button. */
+  /** One offer, framed as one unit: the merchant gives, an arrow, then gets, each an amount and a good,
+   *  and its remove button over the whole frame's height. */
   function offerRow(
     seat: Seat,
     group: BuildingsGroup,
@@ -244,8 +258,8 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       amount: 'giveAmount' | 'takeAmount',
       good: 'give' | 'take',
       names: { readonly amount: string; readonly good: string },
-    ): HTMLElement[] => {
-      const words = element('span', 'editor-players__offer-side');
+    ): HTMLElement => {
+      const words = element('span', 'editor-players__offer-word');
       write(words, label);
       const stepper = createStepper(deps.words.players.start, {
         key: `${key}.${amount}`,
@@ -280,7 +294,10 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       const times = element('span', '');
       write(times, '×');
       controls.append(stepper, times, field);
-      return [words, controls];
+      const holder = element('span', 'editor-players__offer-side');
+      holder.dataset.side = good;
+      holder.append(words, controls);
+      return holder;
     };
     const item = element('li', 'editor-players__offer');
     const remove = button('editor-players__remove', GLYPH.close);
@@ -290,9 +307,10 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
     setTip(remove, removeLabel);
     remove.addEventListener('click', () => commit(seat, removeOffer(deps.script(), group.id, index)));
     item.append(
-      ...side(own.give, 'giveAmount', 'give', { amount: own.giveAmount, good: own.giveGood }),
+      side(own.give, 'giveAmount', 'give', { amount: own.giveAmount, good: own.giveGood }),
+      element('span', 'editor-players__offer-arrow', GLYPH.arrow),
+      side(own.take, 'takeAmount', 'take', { amount: own.takeAmount, good: own.takeGood }),
       remove,
-      ...side(own.take, 'takeAmount', 'take', { amount: own.takeAmount, good: own.takeGood }),
     );
     return item;
   }

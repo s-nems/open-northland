@@ -508,32 +508,53 @@
   background: #fff2;
   color: #ffc2b3;
 }
-/* A trade offer's card: the building or the group that holds the offers, then each offer as two lines,
-   what the merchant gives and what he gets, its remove button beside the first. */
-.on-hud .editor-players__offers {
-  margin: 0 0 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
+/* The offers of a building or a group under its name, then a frame per offer, framed as a rule's
+   condition is: what the merchant gives, an arrow, what he gets, and the remove button over the frame's
+   whole height. A narrow list puts the two sides one under the other, a wide one side by side. */
+.on-hud .editor-players__offers + .editor-players__offers {
+  margin-top: 14px;
 }
 .on-hud .editor-players__offer-title {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   color: var(--text-hi);
   font-size: 13px;
+  font-weight: 700;
+}
+.on-hud .editor-players__offer-title .editor-players__count {
+  font-weight: 400;
+}
+.on-hud .editor-players__offerlist {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container: offers / inline-size;
 }
 .on-hud .editor-players__offer {
   display: grid;
+  grid-template-areas:
+    "giveword givecontrols remove"
+    "takeword takecontrols remove";
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 8px;
+  padding: 4px 0 4px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
 }
-.on-hud .editor-players__offer + .editor-players__offer {
-  padding-top: 6px;
-  border-top: 1px dashed var(--wood-lo);
+/* The remove button's frame lights up, so the offer it takes is plain. */
+.on-hud .editor-players__offer:has(> .editor-players__remove:is(:hover, :focus-visible)) {
+  border-color: #ffc2b3;
 }
 .on-hud .editor-players__offer-side {
+  display: contents;
+}
+.on-hud .editor-players__offer-word {
   color: var(--muted);
   font-size: 13px;
+  white-space: nowrap;
 }
 .on-hud .editor-players__offer-controls {
   display: flex;
@@ -544,6 +565,78 @@
 .on-hud .editor-players__offer-controls .editor-players__select {
   flex: 1;
   min-width: 0;
+}
+.on-hud .editor-players__offer-side[data-side="give"] > .editor-players__offer-word {
+  grid-area: giveword;
+}
+.on-hud .editor-players__offer-side[data-side="give"] > .editor-players__offer-controls {
+  grid-area: givecontrols;
+}
+/* One under the other, the arrow leads the line of what the merchant gets. */
+.on-hud .editor-players__offer-side[data-side="take"] > .editor-players__offer-word {
+  grid-area: takeword;
+  padding-left: 20px;
+}
+.on-hud .editor-players__offer-side[data-side="take"] > .editor-players__offer-controls {
+  grid-area: takecontrols;
+}
+.on-hud .editor-players__offer-arrow {
+  display: grid;
+  grid-area: takeword;
+  justify-self: start;
+  place-items: center;
+  color: var(--bronze-hi);
+}
+.on-hud .editor-players__offer-arrow .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+.on-hud .editor-players__offer > .editor-players__remove {
+  grid-area: remove;
+  align-self: stretch;
+  height: auto;
+  border-left: 1px solid var(--wood-lo);
+  border-radius: 0 2px 2px 0;
+}
+/* An amount has three digits at most. */
+.on-hud .editor-players__offer .editor-stepper__field {
+  width: 3.4em;
+}
+/* A good's long name takes a second line in its button rather than being cut. */
+.on-hud .editor-players__offer .editor-players__select .on-res-select-btn {
+  min-height: var(--editor-min-target);
+  white-space: normal;
+}
+.on-hud .editor-players__offer .on-res-select-btn-label {
+  line-height: 1.15;
+  white-space: normal;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+/* Room for both sides in one line: give, arrow, get. */
+@container offers (min-width: 760px) {
+  .on-hud .editor-players__offer {
+    grid-template-areas: "giveword givecontrols arrow takeword takecontrols remove";
+    grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  .on-hud .editor-players__offer-arrow {
+    grid-area: arrow;
+  }
+  .on-hud .editor-players__offer-side[data-side="take"] > .editor-players__offer-word {
+    padding-left: 0;
+  }
+}
+.on-hud .editor-players__offer-add {
+  gap: 4px;
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 2px 10px 2px 6px;
+  font-size: 13px;
+}
+.on-hud .editor-players__offer-add .on-glyph {
+  width: 14px;
+  height: 14px;
 }
 /* The rules whose fields a deleted player leaves empty, in the question that asks first. */
 .on-hud .editor-players__lost {
