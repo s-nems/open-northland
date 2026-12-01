@@ -3,6 +3,7 @@ import {
   type BriefingDocument,
   briefingVoices,
   type ConvertedBlock,
+  MAP_FORMAT_VERSION,
   type PageSources,
   type PageText,
 } from '@open-northland/data/map-format';
@@ -72,7 +73,7 @@ describe('missionGoals', () => {
 /** A briefing whose one converted page, cutscene 500, reads `converted`. */
 function briefingOf(converted: Partial<Record<Language, ConvertedBlock[]>>): BriefingDocument {
   return {
-    header: { document: 'briefing', format: 1, map: 'burza' },
+    header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: 'burza' },
     pages: [{ id: 'pg500', label: 'BURZA PIASKOWA', converted }],
   };
 }
@@ -135,7 +136,7 @@ describe('briefingPage and missionBrief', () => {
       ],
     };
     const texts = {
-      header: { document: 'texts', format: 1, map: 'burza' },
+      header: { document: 'texts', format: MAP_FORMAT_VERSION, map: 'burza' },
       texts: { t1: { pol: 'Plan', eng: 'The plan' } },
     } as const;
     expect(

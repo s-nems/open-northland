@@ -174,7 +174,7 @@ describe('a map stored in an older format', () => {
       irVersion: RUNNING.irVersion,
       mapFormat: REHEARSAL_FORMAT,
       index: { id: mapId, fingerprint, name: read.meta.title, provenance: { kind: 'user' } },
-      editor: { check: { build: RUNNING.build, format: 1, refused: [] } },
+      editor: { check: { build: RUNNING.build, format: MAP_FORMAT_VERSION, refused: [] } },
     });
     expect(await listed(createInstalledMapStore(browserInstalledMapStorage(), { budget: null }))).toEqual(
       record,

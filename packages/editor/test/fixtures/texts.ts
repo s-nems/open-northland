@@ -1,5 +1,6 @@
 import {
   BriefingDocument,
+  MAP_FORMAT_VERSION,
   type MapContentNames,
   type MapDocuments,
   MetaDocument,
@@ -13,7 +14,7 @@ import type { StoredMap } from '../../src/io/index.js';
 import type { MapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from './map.js';
 
-const header = (document: string) => ({ document, format: 1, map: MAP_ID });
+const header = (document: string) => ({ document, format: MAP_FORMAT_VERSION, map: MAP_ID });
 const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
 const VOICE_EN = '2222222222222222';

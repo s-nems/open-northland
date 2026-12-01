@@ -1,5 +1,5 @@
 import { MAP_TYPE } from '@open-northland/data';
-import { MetaDocument, type TextsDocument } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, MetaDocument, type TextsDocument } from '@open-northland/data/map-format';
 import { parseIniSections } from '@open-northland/formats/ini';
 import { describe, expect, it } from 'vitest';
 import {
@@ -169,7 +169,7 @@ describe('loadMapStringTables', () => {
 
 describe('liftMeta', () => {
   const textsDocument = (texts: TextsDocument['texts'] = {}): TextsDocument => ({
-    header: { document: 'texts', format: 1, map: 'wyspa' },
+    header: { document: 'texts', format: MAP_FORMAT_VERSION, map: 'wyspa' },
     texts,
   });
   const source = (fields: Partial<MetaSource> = {}): MetaSource => ({
@@ -190,7 +190,7 @@ describe('liftMeta', () => {
   it('writes a converted original as the format holds it', () => {
     const { meta, warnings } = lift();
     expect(meta).toMatchObject({
-      header: { document: 'meta', format: 1, map: 'wyspa' },
+      header: { document: 'meta', format: MAP_FORMAT_VERSION, map: 'wyspa' },
       identity: { revision: 1 },
       title: { pol: 'Wyspa', eng: 'Island' },
       language: 'eng',

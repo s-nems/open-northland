@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { encodeIndexSet, encodeLane } from '../../src/map-format/lanes.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
+import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 
 const EMPTY = encodeLane([]);
 const NO_INDEXES = encodeIndexSet([]);
@@ -11,7 +12,7 @@ const U16_TRANSITION_RECORDS = 10_922;
 /** A 1 x 1 map with nothing on it. */
 function blank() {
   return {
-    header: { document: 'terrain', format: 1, map: 'magiczny_las' },
+    header: { document: 'terrain', format: MAP_FORMAT_VERSION, map: 'magiczny_las' },
     width: 1,
     height: 1,
     materials: { names: ['meadow green'], cells: encodeLane([0]) },

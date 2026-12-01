@@ -1,4 +1,5 @@
 import type { TextsDocument } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   localizedMapText,
@@ -9,7 +10,7 @@ import {
 
 describe('mapStringLookup', () => {
   const strings: TextsDocument = {
-    header: { document: 'texts', format: 1, map: 'wyspa' },
+    header: { document: 'texts', format: MAP_FORMAT_VERSION, map: 'wyspa' },
     texts: {
       t1: { pol: 'Drewno dla sąsiada', eng: 'Timber for the neighbour' },
       t2: { pol: 'Sakiewka monet' },
@@ -57,7 +58,7 @@ describe('localizedMapTextWithLang', () => {
 
 describe('mapStringLookupWithLang', () => {
   const strings: TextsDocument = {
-    header: { document: 'texts', format: 1, map: 'wyspa' },
+    header: { document: 'texts', format: MAP_FORMAT_VERSION, map: 'wyspa' },
     texts: { t1: { pol: 'Drewno dla sąsiada', eng: 'Timber for the neighbour' } },
   };
 

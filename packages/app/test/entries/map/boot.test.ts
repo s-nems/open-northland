@@ -65,6 +65,7 @@ vi.mock('../../../src/view/platform/browser-support.js', () => ({ webglAvailable
 
 import {
   MAP_DOCUMENT_SUFFIXES,
+  MAP_FORMAT_VERSION,
   type MapDocumentKind,
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
@@ -267,7 +268,9 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     };
     serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
     expect(await assemble(map)).toBeNull();
-    serveFixture((_, text) => text.replace('"format":1', '"format":2'));
+    serveFixture((_, text) =>
+      text.replace(`"format":${MAP_FORMAT_VERSION}`, `"format":${MAP_FORMAT_VERSION + 1}`),
+    );
     expect(await assemble(map)).toBeNull();
     expect(mocks.haltOnRefusedMap.mock.calls.map(([, , editor]) => editor)).toEqual([
       `?editor=${MAP_ID}&stage=check&fix=`,

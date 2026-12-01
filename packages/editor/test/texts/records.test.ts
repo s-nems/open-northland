@@ -1,11 +1,11 @@
-import { TextsDocument } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, TextsDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { writtenText } from '../../src/texts/records.js';
 import { MAP_ID } from '../fixtures/map.js';
 
 describe('a text an edit writes', () => {
   const strings = TextsDocument.parse({
-    header: { document: 'texts', format: 1, map: MAP_ID },
+    header: { document: 'texts', format: MAP_FORMAT_VERSION, map: MAP_ID },
     texts: { t1: { pol: 'Brama', eng: 'Gate' }, t4: { pol: 'Most' } },
   });
 

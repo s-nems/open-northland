@@ -1,6 +1,7 @@
 import { MapScript, type TerrainEntities } from '@open-northland/data';
 import {
   decodeTerrain,
+  MAP_FORMAT_VERSION,
   MAX_LIST_ENTRIES,
   type MapContentNames,
   mapStageRefusals,
@@ -75,7 +76,11 @@ describe('liftScript in a conversion', () => {
       '',
       { ...OPTIONS, onWarning: (message) => warnings.push(message) },
     );
-    expect(map.scriptDocument.header).toEqual({ document: 'script', format: 1, map: 'wyspa' });
+    expect(map.scriptDocument.header).toEqual({
+      document: 'script',
+      format: MAP_FORMAT_VERSION,
+      map: 'wyspa',
+    });
     expect(map.scriptDocument.folders[0]?.rules[0]).toMatchObject({
       objective: 't99',
       // The game does nothing for the result it does not know, so the document leaves it out.

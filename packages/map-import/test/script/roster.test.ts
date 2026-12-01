@@ -1,3 +1,4 @@
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftIni } from '../support/script.js';
 
@@ -149,7 +150,7 @@ describe('roster', () => {
   it('lifts a map without a script to an empty script that lists no seat', () => {
     const { document } = liftIni('');
     expect(document).toEqual({
-      header: { document: 'script', format: 1, map: 'wyspa' },
+      header: { document: 'script', format: MAP_FORMAT_VERSION, map: 'wyspa' },
       seats: [],
       victory: [],
       relations: [],

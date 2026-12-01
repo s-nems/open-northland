@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { writeMapDocument } from '../../src/map-format/canonical.js';
 import { ScriptDocument } from '../../src/map-format/script.js';
+import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 import { computerSeat } from './computer-seat.js';
 import { reversed } from './reversed.js';
 
-const header = { document: 'script', format: 1, map: 'magiczny_las' } as const;
+const header = { document: 'script', format: MAP_FORMAT_VERSION, map: 'magiczny_las' } as const;
 const emptyStart = { papers: [], bans: [], weather: [] };
 
 /** A new map's script: one empty folder and nothing else. */

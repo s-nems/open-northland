@@ -1,8 +1,13 @@
-import { type Rule, ScriptDocument, writeMapDocument } from '@open-northland/data/map-format';
+import {
+  MAP_FORMAT_VERSION,
+  type Rule,
+  ScriptDocument,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
 import { openMapModel } from '../../src/model/index.js';
 import { MAP_ID, openedFixture } from './map.js';
 
-const header = { document: 'script', format: 1, map: MAP_ID } as const;
+const header = { document: 'script', format: MAP_FORMAT_VERSION, map: MAP_ID } as const;
 
 /** The parts of a script the rule tests do not read. */
 const REST = {

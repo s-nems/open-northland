@@ -1,4 +1,4 @@
-import { isRefusalReason } from '@open-northland/data/map-format';
+import { isRefusalReason, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/check/checker.js';
 import { scopeToShow } from '../../src/check/fix.js';
@@ -93,7 +93,7 @@ describe('game stage findings', () => {
   it("keeps a sub-map's rule finding on its scope, leading to its rule there by its number there", () => {
     const { model } = openWithScript(rulesScript());
     const script = playersScript({
-      header: { document: 'script', format: 1, map: model.meta.header.map, subMap: SUB_MAP },
+      header: { document: 'script', format: MAP_FORMAT_VERSION, map: model.meta.header.map, subMap: SUB_MAP },
       folders: [
         {
           id: 'f1',

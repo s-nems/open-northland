@@ -6,8 +6,9 @@ import {
   uniqueLabel,
 } from '../../src/map-format/briefing.js';
 import { MAX_LABEL_CHARS } from '../../src/map-format/ids.js';
+import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 
-const header = { document: 'briefing', format: 1, map: 'magiczny_las' } as const;
+const header = { document: 'briefing', format: MAP_FORMAT_VERSION, map: 'magiczny_las' } as const;
 
 describe('briefing pages', () => {
   it('is a layout made in the editor or a converted page, never both, and nothing else', () => {

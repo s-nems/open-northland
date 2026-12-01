@@ -10,9 +10,10 @@ import {
   MAX_PAGE_PARAGRAPHS,
 } from '../../../src/map-format/lower/page.js';
 import type { TextsDocument } from '../../../src/map-format/texts.js';
+import { MAP_FORMAT_VERSION } from '../../../src/map-format/version.js';
 import { callbackVoice } from '../../../src/schema/maps/briefing.js';
 
-const header = { document: 'briefing', format: 1, map: 'wyspa' } as const;
+const header = { document: 'briefing', format: MAP_FORMAT_VERSION, map: 'wyspa' } as const;
 const PICTURE = '0123456789abcdef';
 const VOICE = 'fedcba9876543210';
 const ASSETS: readonly Asset[] = [
@@ -20,7 +21,7 @@ const ASSETS: readonly Asset[] = [
   { id: VOICE, type: 'audio/ogg', bytes: 100 },
 ];
 const textsDocument = (texts: TextsDocument['texts']): TextsDocument => ({
-  header: { document: 'texts', format: 1, map: 'wyspa' },
+  header: { document: 'texts', format: MAP_FORMAT_VERSION, map: 'wyspa' },
   texts,
 });
 /** Voices that number each editor page's voice blocks from `first`. */

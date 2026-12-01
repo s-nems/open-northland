@@ -1,3 +1,4 @@
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapChecks } from '../../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../../src/check/checker.js';
@@ -31,7 +32,12 @@ const trapRows = (rules: readonly Record<string, unknown>[], fields: Record<stri
 describe('the rule traps', () => {
   it("names a trap and an unused place of a sub-map's script under the sub-map", () => {
     const model = mapOf(scriptWith([]));
-    const header = { document: 'script', format: 1, map: model.meta.header.map, subMap: SUB_MAP } as const;
+    const header = {
+      document: 'script',
+      format: MAP_FORMAT_VERSION,
+      map: model.meta.header.map,
+      subMap: SUB_MAP,
+    } as const;
     const place = { id: 'p1', kind: 'point', hx: 3, hy: 3 } as const;
     model.setDocument(
       SUB_MAP,

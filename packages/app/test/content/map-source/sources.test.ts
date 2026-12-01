@@ -89,7 +89,13 @@ function editorRecord(
       height: 1,
       copyOf: null,
       binnedAt,
-      check: { pack: RUNNING.pack, release: '0.9.0', build: RUNNING.build, format: 1, refused },
+      check: {
+        pack: RUNNING.pack,
+        release: '0.9.0',
+        build: RUNNING.build,
+        format: MAP_FORMAT_VERSION,
+        refused,
+      },
     },
   };
 }

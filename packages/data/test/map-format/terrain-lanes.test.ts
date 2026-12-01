@@ -9,11 +9,12 @@ import {
   NO_OVERLAY,
   transitionRef,
 } from '../../src/map-format/terrain-lanes.js';
+import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 
 /** A 2 x 2 map: 4 cells, 16 nodes. */
 function terrain(): DecodedTerrain {
   return {
-    header: { document: 'terrain', format: 1, map: 'magiczny_las' },
+    header: { document: 'terrain', format: MAP_FORMAT_VERSION, map: 'magiczny_las' },
     width: 2,
     height: 2,
     materials: { names: ['meadow green', 'snow 2x2'], cells: new Uint16Array([0, 1, 1, 0]) },
@@ -49,7 +50,7 @@ function terrain(): DecodedTerrain {
 function oneCell(): DecodedTerrain {
   const empty = new Uint32Array(0);
   return {
-    header: { document: 'terrain', format: 1, map: 'wyspa' },
+    header: { document: 'terrain', format: MAP_FORMAT_VERSION, map: 'wyspa' },
     width: 1,
     height: 1,
     materials: { names: ['meadow green'], cells: new Uint16Array(1) },

@@ -4,6 +4,7 @@ import type { MapAssetFile, MapFiles } from '../../../src/map-format/files.js';
 import { encodeIndexSet, encodeLane } from '../../../src/map-format/lanes.js';
 import type { FindingPlace } from '../../../src/map-format/validate/findings.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
+import { MAP_FORMAT_VERSION } from '../../../src/map-format/version.js';
 
 export const MAP = '0b8f6a52-3c1d-4e7a-9f2b-6d5c4e3a2b1c';
 export const PACK = 'c0ffee'.padEnd(64, '0');
@@ -47,7 +48,7 @@ export const NAMES: MapContentNames = {
 type Fields = Readonly<Record<string, unknown>>;
 const header = (document: string, subMap?: string) => ({
   document,
-  format: 1,
+  format: MAP_FORMAT_VERSION,
   map: MAP,
   ...(subMap === undefined ? {} : { subMap }),
 });

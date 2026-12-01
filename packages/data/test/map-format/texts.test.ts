@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_RECORD_LANGUAGES } from '../../src/map-format/canonical.js';
 import { mapText, TextsDocument, textLanguages } from '../../src/map-format/texts.js';
+import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 
-const header = { document: 'texts', format: 1, map: 'magiczny_las' } as const;
+const header = { document: 'texts', format: MAP_FORMAT_VERSION, map: 'magiczny_las' } as const;
 
 describe('map texts', () => {
   it('hold at least one language and no empty translation; only a texts record may hold none', () => {

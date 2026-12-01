@@ -2,6 +2,7 @@ import {
   BriefingDocument,
   encodeIndexSet,
   encodeLane,
+  MAP_FORMAT_VERSION,
   type MapContentNames,
   type MapDocuments,
   type MapFiles,
@@ -35,7 +36,7 @@ const SAVED = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 
 const header = (document: string, subMap?: string) => ({
   document,
-  format: 1,
+  format: MAP_FORMAT_VERSION,
   map: MAP_ID,
   ...(subMap === undefined ? {} : { subMap }),
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MetaDocument } from '../../src/map-format/meta.js';
-import { versionEnvelope } from '../../src/map-format/version.js';
+import { MAP_FORMAT_VERSION, versionEnvelope } from '../../src/map-format/version.js';
 
 const MAP = 'magiczny_las';
 const MIB = 1024 * 1024;
@@ -9,7 +9,7 @@ const TITLE = { pol: 'Magiczny las', eng: 'Magic forest' };
 
 function meta() {
   return {
-    header: { document: 'meta', format: 1, map: MAP },
+    header: { document: 'meta', format: MAP_FORMAT_VERSION, map: MAP },
     identity: {
       revision: 3,
       created: { release: '0.9.0', at: '2026-11-01T10:00:00Z' },

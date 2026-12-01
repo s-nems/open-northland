@@ -1,4 +1,4 @@
-import { decodeTerrain, TerrainDocument } from '@open-northland/data/map-format';
+import { decodeTerrain, MAP_FORMAT_VERSION, TerrainDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapDatRoads, mapDatToTerrain } from '../../src/terrain/index.js';
 import { liftTerrain } from '../../src/terrain/lift.js';
@@ -19,7 +19,7 @@ describe('liftTerrain', () => {
     const roads = mapDatRoads(bytes, (m) => warnings.push(m));
     const { lifted } = lift(mapDatToTerrain(bytes), roads);
     expect(warnings).toEqual(['emmi road lane holds 12, read as road nodes']);
-    expect(lifted.header).toEqual({ document: 'terrain', format: 1, map: MAP_ID });
+    expect(lifted.header).toEqual({ document: 'terrain', format: MAP_FORMAT_VERSION, map: MAP_ID });
     expect(lifted.roads.nodes).toEqual(Uint32Array.from([1, 2, 15]));
     expect(lifted.objects).toEqual({
       names: ['tree pine', 'wall h'],

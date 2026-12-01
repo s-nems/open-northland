@@ -8,6 +8,7 @@ import { ScriptDocument } from '../../src/map-format/script.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
 import { decodeTerrain } from '../../src/map-format/terrain-lanes.js';
 import { TextsDocument } from '../../src/map-format/texts.js';
+import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 import { committedMap } from '../support/committed-map.js';
 import { reversed } from './reversed.js';
 
@@ -28,10 +29,10 @@ describe('canonical writer', () => {
   it('writes keys in declared order and records by number and language, whatever the key order', () => {
     const document = TextsDocument.parse({
       texts: { t10: { eng: 'Ten', pol: 'Dziesięć' }, t9: { ger: 'Neun', pol: 'Dziewięć' } },
-      header: { map: MAP, format: 1, document: 'texts' },
+      header: { map: MAP, format: MAP_FORMAT_VERSION, document: 'texts' },
     });
     const reordered = TextsDocument.parse({
-      header: { document: 'texts', format: 1, map: MAP },
+      header: { document: 'texts', format: MAP_FORMAT_VERSION, map: MAP },
       texts: { t9: { pol: 'Dziewięć', ger: 'Neun' }, t10: { pol: 'Dziesięć', eng: 'Ten' } },
     });
     expect(writeMapDocument(TextsDocument, document)).toBe(
@@ -42,7 +43,7 @@ describe('canonical writer', () => {
 
     const page = (converted: object) =>
       BriefingDocument.parse({
-        header: { document: 'briefing', format: 1, map: MAP, subMap: 's1' },
+        header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: MAP, subMap: 's1' },
         pages: [{ converted, label: 'Strona 3', id: 'pg3' }],
       });
     const briefing = page({
@@ -64,7 +65,7 @@ describe('canonical writer', () => {
 
   it('writes the members of a union in the order their own option declares', () => {
     const meta = MetaDocument.parse({
-      header: { document: 'meta', format: 1, map: MAP },
+      header: { document: 'meta', format: MAP_FORMAT_VERSION, map: MAP },
       identity: { revision: 1 },
       title: { pol: 'Magiczny las' },
       language: 'pol',

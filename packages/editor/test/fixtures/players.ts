@@ -1,10 +1,10 @@
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, ScriptDocument } from '@open-northland/data/map-format';
 import { MAP_ID } from './map.js';
 
 /** A main map's script of `fields` over an empty one: no seat, rule or unit. */
 export function playersScript(fields: Readonly<Record<string, unknown>> = {}): ScriptDocument {
   return ScriptDocument.parse({
-    header: { document: 'script', format: 1, map: MAP_ID },
+    header: { document: 'script', format: MAP_FORMAT_VERSION, map: MAP_ID },
     seats: [],
     victory: [],
     relations: [],

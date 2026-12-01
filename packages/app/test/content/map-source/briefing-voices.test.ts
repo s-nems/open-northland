@@ -1,6 +1,7 @@
 import type { NarrationCue, NarrationState } from '@open-northland/audio';
 import type { Language } from '@open-northland/data';
 import type { AssetId, BriefingDocument } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { briefingVoicePlayer, mapBriefingVoices } from '../../../src/content/map-source/briefing-voices.js';
 import { mapFileSource } from '../../../src/content/map-source/sources.js';
@@ -20,7 +21,7 @@ function briefing(voices: Partial<Record<Language, readonly AssetId[]>>): Briefi
     ]),
   );
   return {
-    header: { document: 'briefing', format: 1, map: 'island' },
+    header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: 'island' },
     pages: [{ id: 'pg0', label: 'Strona 0', converted }],
   };
 }

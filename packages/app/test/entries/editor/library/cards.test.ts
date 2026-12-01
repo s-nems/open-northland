@@ -46,7 +46,7 @@ function authored(
       height: 80,
       copyOf: null,
       binnedAt: null,
-      check: { pack: null, release: '0.9.0', build: null, format: 1, refused: [] },
+      check: { pack: null, release: '0.9.0', build: null, format: MAP_FORMAT_VERSION, refused: [] },
       ...facts,
     },
     ...more,
@@ -170,7 +170,7 @@ describe('what „Moje mapy” lists', () => {
         omitted: 0,
       },
     ];
-    const check = { pack: null, release: '0.9.0', build: null, format: 1, refused };
+    const check = { pack: null, release: '0.9.0', build: null, format: MAP_FORMAT_VERSION, refused };
     const deps = { now: NOW, openMapId: '', language: 'pol' as const, gameMapName: () => undefined };
     const records = inventory([authored('a', 'Dolina'), authored('b', 'Szkic', { check })]);
     const drafts = (running: typeof RUNNING | { build: string; pack: null; irVersion: number }) =>

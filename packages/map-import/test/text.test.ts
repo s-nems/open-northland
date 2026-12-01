@@ -1,3 +1,4 @@
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../formats/test/fixtures/cif.js';
 import { resolveMapBriefing } from '../src/briefing.js';
@@ -94,7 +95,7 @@ describe('liftStrings', () => {
     );
     // A text the script names and no table has keeps an empty record, so the reference resolves.
     expect(strings).toEqual({
-      header: { document: 'texts', format: 1, map: 'wyspa' },
+      header: { document: 'texts', format: MAP_FORMAT_VERSION, map: 'wyspa' },
       texts: { t0: { pol: 'Wyspa', eng: 'Island' }, t1: {}, t7: { pol: 'Opis' }, t12: {} },
     });
     expect(warnings).toEqual(['string id(s) no text id can name skipped: -1']);

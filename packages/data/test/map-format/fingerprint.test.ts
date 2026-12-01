@@ -5,6 +5,7 @@ import { encodeIndexSet, encodeLane } from '../../src/map-format/lanes.js';
 import { ScriptDocument } from '../../src/map-format/script.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
 import { decodeTerrain } from '../../src/map-format/terrain-lanes.js';
+import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 import { PERSON, SEAT, script, terrain } from './validate/fixture.js';
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -28,7 +29,7 @@ describe('mapRulesFingerprint', () => {
   const base = fingerprint();
 
   it('leaves out the map id, the labels, the materials and the hand-picked overlays', () => {
-    const copy = { document: 'terrain', format: 1, map: 'kopia' };
+    const copy = { document: 'terrain', format: MAP_FORMAT_VERSION, map: 'kopia' };
     expect(fingerprint({ header: copy }, { header: { ...copy, document: 'script' } })).toBe(base);
     const unlabelled = { places: [POINT], folders: [{ id: 'f1', rules: [] }] };
     const labelled = {

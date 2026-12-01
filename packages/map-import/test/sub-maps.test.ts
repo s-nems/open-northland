@@ -4,6 +4,7 @@ import {
   type DocumentTexts,
   decodeTerrain,
   MAP_DOCUMENT_SUFFIXES,
+  MAP_FORMAT_VERSION,
   type MapAssetFile,
   type MapContentNames,
   type MapDocumentKind,
@@ -131,7 +132,7 @@ describe('joinSubMaps', () => {
     const cave = valley.subMaps.get('s1');
     expect(cave?.scriptDocument.header).toEqual({
       document: 'script',
-      format: 1,
+      format: MAP_FORMAT_VERSION,
       map: 'valley',
       subMap: 's1',
     });

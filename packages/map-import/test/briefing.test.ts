@@ -1,5 +1,5 @@
 import type { HypertextBlock } from '@open-northland/data';
-import { assetIdOf, type GroupId } from '@open-northland/data/map-format';
+import { assetIdOf, type GroupId, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { DecodeLimitError } from '@open-northland/formats/limit';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { describe, expect, it } from 'vitest';
@@ -178,7 +178,7 @@ describe('briefingDocument', () => {
       () => undefined,
     );
     expect(document).toEqual({
-      header: { document: 'briefing', format: 1, map: 'wyspa' },
+      header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: 'wyspa' },
       pages: [
         {
           id: 'pg5',

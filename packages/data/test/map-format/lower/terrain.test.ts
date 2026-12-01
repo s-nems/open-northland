@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { groundTable } from '../../../src/map-format/derive/ground.js';
 import { lowerTerrain } from '../../../src/map-format/lower/terrain.js';
 import type { DecodedTerrain } from '../../../src/map-format/terrain-lanes.js';
+import { MAP_FORMAT_VERSION } from '../../../src/map-format/version.js';
 import { GROUND_VIEW, groundMap, PATTERN } from '../../support/ground.js';
 
 const SIDE = 8;
@@ -20,7 +21,7 @@ function terrain(fish: DecodedTerrain['fish'] = [{ hx: 3, hy: 6, count: 12 }]): 
   );
   const cells = SIDE * SIDE;
   return {
-    header: { document: 'terrain', format: 1, map: 'wyspa' },
+    header: { document: 'terrain', format: MAP_FORMAT_VERSION, map: 'wyspa' },
     width: SIDE,
     height: SIDE,
     materials: { names: ['meadow green'], cells: new Uint16Array(cells) },

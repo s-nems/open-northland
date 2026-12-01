@@ -1,4 +1,4 @@
-import { encodeTerrain } from '@open-northland/data/map-format';
+import { encodeTerrain, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   loadMapMeta,
@@ -167,7 +167,12 @@ describe('loadScriptDocument and lowerMapScript', () => {
 describe('a sub-map of a map', () => {
   it("reads the sub-map's documents by their suffix, beside the map's meta, and none placed elsewhere", async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const header = (document: string) => ({ document, format: 1, map: 'cn_0', subMap: 's1' });
+    const header = (document: string) => ({
+      document,
+      format: MAP_FORMAT_VERSION,
+      map: 'cn_0',
+      subMap: 's1',
+    });
     const sub = {
       script: { ...scriptDocument('cn_0'), header: header('script') },
       texts: { ...textsDocument('cn_0', { t1: { pol: 'Jaskinia' } }), header: header('texts') },
