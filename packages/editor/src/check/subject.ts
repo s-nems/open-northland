@@ -40,8 +40,8 @@ export interface ProblemSubject {
     | { readonly kind: 'asset'; readonly asset: string };
 }
 
-/** The `intended[].subject` form of MAP-FORMAT.md "Meta document": `<scope>/<id>`, scope empty for the
- *  main map. */
+/** One key per subject, `<scope>/<id>` with the scope empty for the main map, which tells findings
+ *  about the same thing apart from the others. */
 export function subjectKey(subject: ProblemSubject): string {
   const scope = subject.subMap ?? '';
   const { thing } = subject;

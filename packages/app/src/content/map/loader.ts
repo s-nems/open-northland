@@ -41,8 +41,8 @@ import { type ContentFetch, contentFetch } from '../url.js';
  */
 
 /**
- * A map id must be a bare filename stem, so `?map=` can only ever fetch a single
- * `content/maps/<id>.json` and never traverse out of the maps dir. Null for anything else.
+ * A map id must be a bare filename stem, so `?map=` can only ever fetch the files of one map under
+ * `content/maps/` and never traverse out of the maps dir. Null for anything else.
  */
 function safeMapId(id: string): string | null {
   return /^[a-z0-9_-]+$/i.test(id) ? id : null;
@@ -140,9 +140,10 @@ function documentPath(id: string, kind: SubMapDocumentKind, subMap: SubMapId | n
 }
 
 /**
- * Load a map's terrain document (`/maps/<id>.json`, a sub-map's `/maps/<id>.sub-<subMap>.json`) with
- * its lanes decoded, which `lowerMapTerrain` turns into the terrain the renderer and sim read once the
- * content is in. Returns null (and logs) on a bad id, a 404, or a malformed document.
+ * Load a map's terrain document (`/maps/<id>.terrain.json`, a sub-map's
+ * `/maps/<id>.sub-<subMap>.terrain.json`) with its lanes decoded, which `lowerMapTerrain` turns into
+ * the terrain the renderer and sim read once the content is in. Returns null (and logs) on a bad id,
+ * a 404, or a malformed document.
  */
 export async function loadTerrainMap(
   id: string,

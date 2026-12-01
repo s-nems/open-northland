@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 /** The most entries of a list or record whose schema states no length of its own. */
 export const MAX_LIST_ENTRIES = 4096;
-/** The most entries of the lists a large map fills: places, groups, units, families, permissions,
- *  the rules of a folder, texts and intended marks. */
+/** The most entries of the lists a large map fills: places, groups, units, families, bans, the
+ *  rules of a folder and texts. */
 export const MAX_LONG_LIST_ENTRIES = 65_536;
 /** How many entries of one list or record may fail before the rest of it goes unchecked. */
 export const MAX_REFUSED_ENTRIES = 8;

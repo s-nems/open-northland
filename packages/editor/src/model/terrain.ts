@@ -82,8 +82,8 @@ type LanesOn<Grid> = {
 export type CellLane = LanesOn<'cells'>;
 export type NodeLane = LanesOn<'nodes'>;
 
-/** The terrain's name dictionaries: `materials.names`, `ground.patterns`, `transitions.records` and
- *  `objects.types` of the document. An edit appends names and its undo takes them off, so an index
+/** The terrain's name dictionaries: `materials.names`, `ground.names`, `transitions.names` and
+ *  `objects.names` of the document. An edit appends names and its undo takes them off, so an index
  *  names the same thing only while its name stays in the dictionary. */
 export interface TerrainNames {
   readonly materials: readonly string[];
