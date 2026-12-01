@@ -281,28 +281,28 @@ describe('the info lines', () => {
     });
   });
 
-  it('a broadcast writes every player, and the tally follows the humans in range', () => {
+  it('a broadcast writes every player, and the tally follows the humans or soldiers in range', () => {
+    const area = { stringId: STRING, point: POINT, range: 3, extra: 4 };
+    const SOLDIERS_LINE = LINE + 1;
     const sim = firingSim([
-      {
-        opcode: 'InfoCountHumenInArea',
-        player: 20,
-        index: LINE,
-        stringId: STRING,
-        point: POINT,
-        range: 3,
-        extra: 4,
-      },
+      { opcode: 'InfoCountHumenInArea', player: 20, index: LINE, ...area },
+      { opcode: 'InfoCountSoldiersInArea', player: OWNER, index: SOLDIERS_LINE, ...area },
     ]);
-    // Soldiers, which stand where they spawn; a woodcutter wanders off to find work.
+    // Soldiers stand where they spawn; the woodcutter is still in range on the pass that counts him.
     spawn(sim, { player: OWNER, at: POINT, job: SOLDIER });
     spawn(sim, { player: OWNER, at: { hx: POINT.hx + 2, hy: POINT.hy }, job: SOLDIER });
+    spawn(sim, { player: OWNER, at: POINT, job: WOODCUTTER });
     spawn(sim, { player: OWNER, at: FAR, job: SOLDIER });
     spawn(sim, { player: OWNER + 1, at: POINT, job: SOLDIER });
     sim.run(LOAD_PASS);
     expect(infoLinesOf(sim.world, 5)).toHaveLength(1);
-    expect(sim.infoLines(OWNER)).toEqual([{ index: LINE, stringId: STRING, count: 2, extra: 4 }]);
+    const owners = [
+      { index: LINE, stringId: STRING, count: 3, extra: 4 },
+      { index: SOLDIERS_LINE, stringId: STRING, count: 2, extra: 4 },
+    ];
+    expect(sim.infoLines(OWNER)).toEqual(owners);
     expect(sim.infoLines(OWNER + 1)).toEqual([{ index: LINE, stringId: STRING, count: 1, extra: 4 }]);
-    expect(roundTrip(sim).infoLines(OWNER)).toEqual([{ index: LINE, stringId: STRING, count: 2, extra: 4 }]);
+    expect(roundTrip(sim).infoLines(OWNER)).toEqual(owners);
   });
 });
 

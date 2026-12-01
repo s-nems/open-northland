@@ -1,0 +1,303 @@
+import { lowerScript, type ScriptDocument } from '@open-northland/data/map-format';
+import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { describe, expect, it } from 'vitest';
+import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { buildMapWorld } from '../../../src/entries/map/world.js';
+import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
+import { AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { scriptDocument } from '../../support/catalog-maps.js';
+import { meadowMap } from '../../support/world-maps.js';
+
+/**
+ * The script semantics MAP-FORMAT.md promises ("Rule semantics", "How a match ends"), each played
+ * from a stored script document through the world build the game runs. Clauses the mission engine's
+ * own tests already prove on the decoded program are not repeated here.
+ */
+
+const IR = AUTHORED_ROWS as ContentIr;
+const MAP_CELLS = 12;
+const SESSION = {
+  seed: 7,
+  content: {},
+  machineSeats: [],
+  assistantSeats: [],
+  ...NO_RULE_OVERRIDES,
+  missions: true,
+} as const;
+
+/** The rule clock of the second pass; every later pass comes as many ticks after the one before. */
+const PASS = 36;
+/** A time no test waits out. */
+const NEVER_SECONDS = 999;
+/** The mission numbers of the people groups the cases name. */
+const FILLED = 200;
+const NOBODY = 201;
+const CLOSED_SEAT_WAVE = 202;
+const OPEN_SEAT_WAVE = 203;
+const CLOSED_SEAT = 2;
+const OPEN_SEAT = 1;
+
+type Fields = Readonly<Record<string, unknown>>;
+
+/** A rule on from the start that needs every condition, holding `fields` over that. */
+const rule = (id: string, fields: Fields = {}) => ({
+  id,
+  active: true,
+  visible: false,
+  require: 'all',
+  conditions: [],
+  actions: [],
+  ...fields,
+});
+
+const SEATS = [
+  { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
+  { seat: OPEN_SEAT, type: 'human', tribe: 'viking', colour: 'red' },
+];
+const LOBBY = {
+  offers: SEATS.map(({ seat }) => ({ seat, allowed: ['human', 'computer'] })),
+  hidden: [],
+  fixedColours: false,
+  unparsed: [],
+};
+const ROW_NODE = 4;
+const person = (id: string, seat: number, hx: number, group?: string) => ({
+  id,
+  kind: 'person',
+  hx,
+  hy: ROW_NODE,
+  seat,
+  tribe: 'viking',
+  job: 'builder',
+  ...(group === undefined ? {} : { group }),
+});
+
+function stored(fields: Fields): ScriptDocument {
+  return scriptDocument('contract', { seats: SEATS, ...fields } as Partial<ScriptDocument>);
+}
+
+/** `document` played as the game plays it, with its rules' firings read in the rule clock, which
+ *  reads 1 on the first tick after the world build. */
+function play(document: ScriptDocument) {
+  const { script, entities } = lowerScript(document, IR);
+  const { sim } = buildMapWorld({
+    ...SESSION,
+    map: meadowMap(MAP_CELLS, MAP_CELLS),
+    ir: IR,
+    entities,
+    playerRoster: script.players,
+    script: mapScriptWorld(script, IR),
+  });
+  const loadTick = sim.tick + 1;
+  const ids: readonly string[] = document.folders.flatMap((folder) => folder.rules.map((each) => each.id));
+  const status = (id: string) => {
+    const found = sim.missionStatus()[ids.indexOf(id)];
+    if (found === undefined) throw new Error(`no rule ${id}`);
+    return found;
+  };
+  const clockOf = (tick: number | undefined) => (tick === undefined ? undefined : tick - loadTick + 1);
+  return {
+    sim,
+    /** Steps until the rule clock reads `clock`. */
+    runTo: (clock: number) => sim.run(loadTick + clock - 1 - sim.tick),
+    firedAt: (id: string) => clockOf(status(id).firstFiredTick),
+    lastFiredAt: (id: string) => clockOf(status(id).lastFiredTick),
+    fireCount: (id: string) => status(id).fireCount,
+  };
+}
+
+describe('the rule semantics a map document relies on', () => {
+  it('runs the folders as one list, so a rule switched on by a later rule waits a pass', () => {
+    const run = play(
+      stored({
+        folders: [
+          { id: 'f1', rules: [rule('r1', { active: false })] },
+          {
+            id: 'f2',
+            rules: [
+              rule('r2', {
+                actions: [
+                  { op: 'ActivateMission', rule: 'r1' },
+                  { op: 'ActivateMission', rule: 'r3' },
+                ],
+              }),
+              rule('r3', { active: false }),
+            ],
+          },
+        ],
+      }),
+    );
+    run.runTo(PASS);
+    expect([run.firedAt('r2'), run.firedAt('r3'), run.firedAt('r1')]).toEqual([1, 1, PASS]);
+  });
+
+  it('switches a firing rule off before its actions and repeats it as its last step, counting time anew', () => {
+    const SIX_SECONDS = 6;
+    const run = play(
+      stored({
+        folders: [
+          {
+            id: 'f1',
+            rules: [
+              // Its own action switches it off; the repeat after it switches it on again.
+              rule('r1', {
+                repeat: true,
+                conditions: [{ op: 'TimeGone', seconds: SIX_SECONDS }],
+                actions: [{ op: 'DeactivateMission', rule: 'r1' }],
+              }),
+              rule('r2'),
+            ],
+          },
+        ],
+      }),
+    );
+    // Six seconds from activation 1 are clock 73, met by the pass at 108; repeated there, counted
+    // from 108, the next six are met by the pass at 180, and the run stops before 252.
+    const [first, second, stop] = [3, 5, 6].map((passes) => passes * PASS);
+    run.runTo(stop ?? 0);
+    expect([run.firedAt('r1'), run.lastFiredAt('r1'), run.fireCount('r1')]).toEqual([first, second, 2]);
+    expect(run.fireCount('r2')).toBe(1);
+  });
+
+  it('judges every condition on every visit, even after the verdict is decided, and remembers none', () => {
+    const run = play(
+      stored({
+        units: [person('u1', 0, ROW_NODE)],
+        groups: [{ id: 'g1', kind: 'people', number: FILLED }],
+        folders: [
+          {
+            id: 'f1',
+            rules: [
+              // Never fires, yet its count still puts the builder into g1.
+              rule('r1', {
+                conditions: [
+                  { op: 'TimeGone', seconds: NEVER_SECONDS },
+                  { op: 'BuildHumans', player: 0, job: 'builder', amount: 1, people: 'g1' },
+                ],
+              }),
+              // Held while r3 is on; r4 switches r3 off after it, so it fires on the next pass.
+              rule('r2', { require: 'none', conditions: [{ op: 'IfMissionIsActive', rule: 'r3' }] }),
+              rule('r3', { conditions: [{ op: 'TimeGone', seconds: NEVER_SECONDS }] }),
+              rule('r4', { actions: [{ op: 'DeactivateMission', rule: 'r3' }] }),
+            ],
+          },
+        ],
+      }),
+    );
+    run.runTo(1);
+    expect(run.sim.missionHuman(FILLED)).not.toBeNull();
+    expect(run.fireCount('r1')).toBe(0);
+    run.runTo(PASS);
+    expect(run.firedAt('r2')).toBe(PASS);
+  });
+
+  it('ends a pass after the rule that plays a briefing, whose remaining actions still run', () => {
+    const run = play(
+      stored({
+        folders: [
+          {
+            id: 'f1',
+            rules: [
+              rule('r1', {
+                actions: [
+                  { op: 'PlayCutscene', page: 'pg1', replay: false },
+                  { op: 'ActivateMission', rule: 'r3' },
+                ],
+              }),
+              rule('r2'),
+              rule('r3', { active: false }),
+            ],
+          },
+        ],
+      }),
+    );
+    run.runTo(PASS);
+    expect([run.firedAt('r1'), run.firedAt('r2'), run.firedAt('r3')]).toEqual([1, PASS, PASS]);
+  });
+
+  it('reads groups and seats as they stand when a line runs', () => {
+    const wave = (player: number, people: string) => ({
+      op: 'SetHumanX',
+      player,
+      tribe: 'viking',
+      job: 'builder',
+      point: 'p1',
+      people,
+      behaviour: 0,
+      amount: 1,
+    });
+    const run = play(
+      stored({
+        seats: [...SEATS, { seat: CLOSED_SEAT, type: 'none', tribe: 'viking', colour: 'green' }],
+        places: [{ id: 'p1', kind: 'point', hx: 4 * ROW_NODE, hy: 2 * ROW_NODE }],
+        units: [
+          person('u1', 0, ROW_NODE, 'g1'),
+          person('u2', 0, 2 * ROW_NODE),
+          person('u3', OPEN_SEAT, 3 * ROW_NODE),
+        ],
+        groups: [
+          { id: 'g1', kind: 'people', number: FILLED },
+          { id: 'g2', kind: 'people', number: NOBODY },
+          { id: 'g3', kind: 'people', number: CLOSED_SEAT_WAVE },
+          { id: 'g4', kind: 'people', number: OPEN_SEAT_WAVE },
+        ],
+        folders: [
+          {
+            id: 'f1',
+            rules: [
+              // Nobody was ever put in g2, so nobody of it is alive.
+              rule('r1', { conditions: [{ op: 'HumansDied', people: 'g2' }] }),
+              rule('r2', { conditions: [{ op: 'HumansDied', people: 'g1' }] }),
+              // The people of both seats without a group go; a wave for the closed seat places nobody.
+              rule('r3', {
+                actions: [
+                  { op: 'RemoveHumans', people: 'untagged' },
+                  wave(CLOSED_SEAT, 'g3'),
+                  wave(OPEN_SEAT, 'g4'),
+                ],
+              }),
+              rule('r4', { conditions: [{ op: 'HumansDied', people: 'untagged' }] }),
+            ],
+          },
+        ],
+      }),
+    );
+    run.runTo(1);
+    expect([run.fireCount('r1'), run.fireCount('r2'), run.fireCount('r4')]).toEqual([1, 0, 1]);
+    const placed = [CLOSED_SEAT_WAVE, OPEN_SEAT_WAVE].map((group) => run.sim.missionHuman(group) !== null);
+    expect(placed).toEqual([false, true]);
+  });
+});
+
+describe('how a match ends', () => {
+  const WON = { op: 'MissionWon', player: 0 };
+  const ending = (fields: Fields) => {
+    const world = mapScriptWorld(lowerScript(stored(fields), IR).script, IR);
+    return { victory: world.victory, goals: world.goals?.map((goal) => goal.kind) };
+  };
+  const ruled = (actions: readonly Fields[], fields: Fields = {}) => ({
+    folders: [{ id: 'f1', rules: [rule('r1', { actions, ...fields })] }],
+  });
+
+  it('lets the last seat or team standing win a lobby map that nothing else can end', () => {
+    expect(ending({ lobby: LOBBY })).toEqual({ victory: 'goals', goals: ['lastStanding'] });
+    expect(ending({ lobby: LOBBY, goals: [{ kind: 'wonByMission' }] })).toEqual({
+      victory: 'goals',
+      goals: ['wonByMission', 'lastStanding'],
+    });
+    // A rule the game skips declares nothing.
+    expect(ending({ lobby: LOBBY, ...ruled([WON], { skip: true }) }).goals).toEqual(['lastStanding']);
+  });
+
+  it('leaves a lobby map to its rules and counting rows where they can end it', () => {
+    expect(ending({ lobby: LOBBY, ...ruled([WON]) })).toEqual({ victory: 'goals', goals: ['wonByMission'] });
+    const counted = { kind: 'inhabitants', count: 50, soldiers: false };
+    expect(ending({ lobby: LOBBY, goals: [counted] }).goals).toEqual(['inhabitants']);
+  });
+
+  it('plays a map without a lobby table by its rules, its goal rows unread', () => {
+    const goals = [{ kind: 'wonByMission' }];
+    expect(ending({ goals, ...ruled([WON]) })).toEqual({ victory: 'script', goals: undefined });
+    expect(ending({ goals })).toEqual({ victory: undefined, goals: undefined });
+  });
+});
