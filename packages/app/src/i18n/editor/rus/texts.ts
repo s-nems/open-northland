@@ -363,7 +363,7 @@ export const texts = {
     subMapMusicNote:
       'Без мелодии игрок слышит музыку своего племени. Вложенная карта не берёт мелодию главной карты.',
     clipped: 'Текст был длиннее, чем здесь помещается в карте, и был сокращён.',
-    joinTooLong: 'The joined paragraph would be longer than the map holds, so the paragraphs stay apart.',
+    joinTooLong: 'Объединённый абзац был бы длиннее, чем вмещает карта, поэтому абзацы остались отдельными.',
   },
   files: {
     budget: 'Файлы: {used} из {max}',

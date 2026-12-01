@@ -372,7 +372,8 @@ export const texts = {
     subMapMusicNote:
       'Senza un brano il giocatore sente la musica della sua tribù. Una sottomappa non prende il brano della mappa principale.',
     clipped: 'Il testo era più lungo di quanto la mappa contenga qui ed è stato accorciato.',
-    joinTooLong: 'The joined paragraph would be longer than the map holds, so the paragraphs stay apart.',
+    joinTooLong:
+      'Il paragrafo unito sarebbe più lungo di quanto la mappa possa contenere, quindi i paragrafi restano separati.',
   },
   files: {
     budget: 'File: {used} di {max}',

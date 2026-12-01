@@ -331,7 +331,7 @@ export const texts = {
     musicOf: '{map}：音樂',
     subMapMusicNote: '沒有樂曲時，玩家聽到的是本民族的音樂。子地圖不會沿用主地圖的樂曲。',
     clipped: '文字超出了地圖在此處能容納的長度，已被截短。',
-    joinTooLong: 'The joined paragraph would be longer than the map holds, so the paragraphs stay apart.',
+    joinTooLong: '合併後的段落超出地圖可容納的長度,段落維持分開。',
   },
   files: {
     budget: '檔案：{used} / {max}',
