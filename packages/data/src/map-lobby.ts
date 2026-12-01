@@ -1,6 +1,6 @@
 import type { MapSeatRelation, MapSeatStance, MapsIndexPlayerSlot } from './schema/maps/listing.js';
 import {
-  ComputerModuleId,
+  GATED_COMPUTER_MODULES,
   type MapAiSeat,
   type MapDiplomacy,
   type MapMultiplayerSlot,
@@ -62,9 +62,10 @@ function pairStance(there: MapDiplomacy['state'], back: MapDiplomacy['state']): 
   return there === 'friend' && back === 'friend' ? 'ally' : 'neutral';
 }
 
-/** Whether the authored switches permit any autonomous computer-player capability. */
+/** Whether the authored switches permit any autonomous computer-player capability: a switch no module
+ *  runs under permits none. */
 export function mapAllowsComputerControl(row: MapAiSeat | undefined): boolean {
   if (row === undefined) return true;
   if (row.allDisabled || row.computerDisabled) return false;
-  return !ComputerModuleId.options.every((id) => row.disabledComputerModules.includes(id));
+  return !GATED_COMPUTER_MODULES.every((id) => row.disabledComputerModules.includes(id));
 }

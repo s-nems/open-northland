@@ -144,15 +144,14 @@ it('never offers an authored closed seat even when multiplayer options name huma
   expect(mapLobbySlots(script)[0]?.claimable).toBe(false);
 });
 
-it('treats disabling every known capability as no computer control without confusing it with the master switch', () => {
-  const row = MapAiSeat.parse({
-    player: 1,
-    allDisabled: false,
-    computerDisabled: false,
-    disabledComputerModules: ComputerModuleId.options,
-  });
-  expect(mapAllowsComputerControl(row)).toBe(false);
-  expect(row.computerDisabled).toBe(false);
+it('treats disabling every capability a module runs under as no computer control without confusing it with the master switch', () => {
+  const row = (disabledComputerModules: readonly string[]) =>
+    MapAiSeat.parse({ player: 1, allDisabled: false, computerDisabled: false, disabledComputerModules });
+  const gated = ComputerModuleId.options.filter((id) => id !== 'houseUpgrade');
+  expect(mapAllowsComputerControl(row(gated))).toBe(false);
+  expect(row(gated).computerDisabled).toBe(false);
+  expect(mapAllowsComputerControl(row(gated.slice(1)))).toBe(true);
+  expect(mapAllowsComputerControl(row(['houseUpgrade']))).toBe(true);
 });
 
 it('requires an explicit computer master switch in generated map AI rows', () => {
