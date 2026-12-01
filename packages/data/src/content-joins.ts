@@ -1,6 +1,6 @@
 import { LEGACY_HOUSE_NAMES } from './catalog/legacy-house-names.js';
 import { LEGACY_JOBS, LEGACY_UNITS } from './catalog/legacy-unit-names.js';
-import type { ContentNameAliases, ContentNameSpace } from './map-format/content-aliases.js';
+import { type ContentNameAliases, type ContentNameSpace, currentName } from './map-format/content-aliases.js';
 
 /** The decoded body choices of one authored house, in palette order. */
 export interface AuthoredBuildingGraphics {
@@ -76,12 +76,18 @@ function houseKey(editName: string, level: number): string {
   return `${editName.replace(/[A-Z]/g, (c) => c.toLowerCase())}${HOUSE_KEY_SEPARATOR}${level}`;
 }
 
-/** Each old spelling of `space` in `spellings`, with the spelling the pack gives it now. */
+/** Each old spelling of `space` in `spellings`, with the spelling the pack gives it now: a later table
+ *  renames what an earlier one leads to, so an original's spelling follows a later rename too. */
 function renamings(
   spellings: readonly ContentNameAliases[],
   space: ContentNameSpace,
 ): [old: string, now: string][] {
-  return spellings.flatMap((table) => Object.entries(table[space] ?? {}));
+  return spellings.flatMap((table, at) =>
+    Object.entries(table[space] ?? {}).map(([old, next]): [string, string] => [
+      old,
+      spellings.slice(at + 1).reduce((name, later) => currentName(later, space, name), next),
+    ]),
+  );
 }
 
 /** Adds each old spelling of `space` under `key` as the record its spelling now keys, wherever no

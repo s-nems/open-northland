@@ -112,6 +112,17 @@ describe('contentJoins old spellings', () => {
     expect(joins.buildingType('byzantine manson')).toBe(MANSION);
   });
 
+  it("follows an original's spelling through a later rename of the name it leads to", () => {
+    const BLADE = 7;
+    const joins = contentJoins(
+      { goods: [{ typeId: BLADE, id: 'blade', name: 'blade' }] },
+      { goods: { sword_shord: 'sword_short' } },
+      { goods: { sword_short: 'blade' } },
+    );
+    expect(joins.good('sword_shord')).toBe(BLADE);
+    expect(joins.good('sword_short')).toBe(BLADE);
+  });
+
   it('joins no old spelling it is not given, as for a map of the format', () => {
     const joins = contentJoins(RENAMED_PACK);
     expect(joins.good('sword_shord')).toBeUndefined();
