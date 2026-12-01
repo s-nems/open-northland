@@ -254,7 +254,9 @@ async function lostManifest(root: string): Promise<Manifest> {
 }
 
 /** The manifest of `root` as a build writing `version` reads it. An older version's generations stay
- *  until that build commits; a newer version belongs to a newer build, whose files it must not touch. */
+ *  until that build commits; a newer version belongs to a newer build, whose files it must not touch.
+ *  An entry of this version that does not read is passed over, its folder kept unread, so one damaged
+ *  entry hides no other map. */
 export async function readManifest(root: string, version: number): Promise<LiveManifest> {
   let bytes: Uint8Array;
   try {
@@ -269,12 +271,20 @@ export async function readManifest(root: string, version: number): Promise<LiveM
     return { manifest: await olderManifest(root, data.version, data), owned: false };
   if (data.version !== version || !Array.isArray(data.maps) || !Array.isArray(data.sources))
     throw new Error('Invalid installed-map manifest');
-  return {
-    manifest: {
-      maps: data.maps.map(parseStoredMap),
-      sources: data.sources.map(parseStoredSource),
-      unreadable: keptFolders(data.unreadable),
-    },
-    owned: true,
-  };
+  const unreadable = new Set(keptFolders(data.unreadable));
+  /** The entries `parse` reads; one it refuses is passed over, its folder kept unread. */
+  const readable = <T>(raws: readonly unknown[], parse: (raw: unknown) => T): T[] =>
+    raws.flatMap((raw) => {
+      try {
+        return [parse(raw)];
+      } catch {
+        const folder = namedFolder(raw);
+        if (folder !== null) unreadable.add(folder);
+        return [];
+      }
+    });
+  const maps = readable(data.maps, parseStoredMap);
+  const sources = readable(data.sources, parseStoredSource);
+  if (unreadable.size > MAX_KEPT_FOLDERS) throw new Error('Invalid installed-map manifest');
+  return { manifest: { maps, sources, unreadable: [...unreadable] }, owned: true };
 }

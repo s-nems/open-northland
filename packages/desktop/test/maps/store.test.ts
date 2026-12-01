@@ -131,7 +131,7 @@ describe('desktop installed packs', () => {
     const later = {
       record: { mapId: 'later', revision: randomUUID() },
       files: [
-        ['.json', encode('terrain')],
+        ['.ground.json', encode('terrain')],
         ['.meta.json', encode('meta')],
         ['.rules.json', encode('rules')],
         ['.sub-cave.rules.json', encode('cave rules')],
@@ -144,6 +144,21 @@ describe('desktop installed packs', () => {
     expect((await restarted.list()).map((record) => record.mapId).sort()).toEqual(['cn-a', 'later']);
     expect(byName((await restarted.readMap('later')).files)).toEqual(byName(later.files));
     expect(await restarted.unreadableCopies()).toBe(0);
+  });
+
+  it('passes over a damaged entry of its own manifest and lists every other map', async () => {
+    await createDesktopMapStore(root).commit([], [pack('cn-a', 'one'), pack('cn-b', 'two')]);
+    const manifest = JSON.parse(await readFile(join(root, 'installed.json'), 'utf8')) as {
+      maps: { mapId: string; suffixes: string[] }[];
+    };
+    const damaged = manifest.maps.map((entry) =>
+      entry.mapId === 'cn-a' ? { ...entry, suffixes: [] } : entry,
+    );
+    await writeFile(join(root, 'installed.json'), JSON.stringify({ ...manifest, maps: damaged }));
+    const restarted = createDesktopMapStore(root);
+    expect((await restarted.list()).map((record) => record.mapId)).toEqual(['cn-b']);
+    // The damaged entry's files stay on disk, kept unread.
+    expect(await leftovers(root)).toEqual([]);
   });
 
   it('publishes a whole pack and its records, survives restart, and removes it', async () => {
@@ -274,7 +289,6 @@ describe('desktop installed packs', () => {
     expect(() => write(old.record.revision, ['.json', '/../escape'])).toThrow(/suffix/);
     expect(() => write(old.record.revision, ['.json', '.script.json'])).toThrow(/Duplicate/);
     expect(() => write('not-a-revision', ['.json'])).toThrow(/kept/);
-    expect(() => write(old.record.revision, [])).toThrow(/terrain/);
     const restarted = createDesktopMapStore(root);
     expect((await restarted.readMap('cn-a')).record).toEqual(old.record);
     expect(byName((await restarted.readMap('cn-a')).files)).toEqual(byName(old.files));
@@ -310,8 +324,6 @@ describe('desktop installed packs', () => {
       files,
       ...(keep === undefined ? {} : { keep }),
     });
-    // At the cap the batch reaches the next check, the terrain every map needs.
-    expect(() => store.commit([], [map(pictures(MAX_STORED_MAP_FILES))])).toThrow(/terrain/);
     expect(() => store.commit([], [map(pictures(MAX_STORED_MAP_FILES + 1))])).toThrow(/too many files/);
     const kept = { revision: old.record.revision, suffixes: ['.json'] };
     expect(() => store.commit([], [map(pictures(MAX_STORED_MAP_FILES), kept)])).toThrow(/too many files/);

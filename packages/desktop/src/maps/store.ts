@@ -85,7 +85,6 @@ function writes(raw: unknown, sourceBytes = 0): MapWrite[] {
       if (total > MAX_COMMIT_BYTES) throw new Error('Map batch exceeds the size limit');
       return [parsed.suffix, parsed.bytes.slice()];
     });
-    if (!seen.has('.json')) throw new Error('Map terrain is missing');
     return { mapId, record, files, ...(keep === undefined ? {} : { keep }) };
   });
 }
