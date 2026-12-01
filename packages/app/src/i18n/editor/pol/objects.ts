@@ -548,7 +548,7 @@ export const objects = {
       informant: 'Informator',
       king: 'Król',
       'magic horn': 'Magiczny róg',
-      noird: 'Lodowy posąg Njorda',
+      njord: 'Lodowy posąg Njorda',
       'norne fat': 'Norna gruba',
       'norne thin': 'Norna chuda',
       'odin cyra': 'Kościany skrzydlaty stwór',

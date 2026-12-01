@@ -563,7 +563,7 @@ export const objects = {
       informant: 'Informatore',
       king: 'Re',
       'magic horn': 'Corno magico',
-      noird: 'Statua di ghiaccio di Njord',
+      njord: 'Statua di ghiaccio di Njord',
       'norne fat': 'Norna grassa',
       'norne thin': 'Norna magra',
       'odin cyra': "Creatura alata d'ossa",

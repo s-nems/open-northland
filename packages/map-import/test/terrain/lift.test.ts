@@ -54,6 +54,14 @@ describe('liftTerrain', () => {
     ]);
   });
 
+  it('names an object the pack renamed as the pack spells it now, whatever the map.dat spells', () => {
+    const terrain = mapDatToTerrain(liftableMapDat());
+    const { objects } = terrain;
+    if (objects === undefined) throw new Error('the synthetic map places no objects');
+    const { lifted } = lift({ ...terrain, objects: { ...objects, types: ['noird', 'wall h'] } });
+    expect(lifted.objects.names).toEqual(['njord', 'wall h']);
+  });
+
   it('lifts a map without heights, shade, roughness, overlays or objects bare', () => {
     const { lifted, warnings } = lift({
       width: 1,

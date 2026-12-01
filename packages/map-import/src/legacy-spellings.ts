@@ -7,7 +7,7 @@ import {
 
 /**
  * Names the original's maps spell that the pack spells otherwise, each to the pack's spelling of the
- * same record: typos, a Germanism, crew names the original repeats and an offensive palette name, fixed
+ * same record: typos, a Germanism, a god's misspelt statue, crew names the original repeats and an offensive palette name, fixed
  * before the map format froze. Only the conversion of an original reads them; it writes the pack's
  * spelling, the only one a map of the format holds.
  */
@@ -18,6 +18,7 @@ export const LEGACY_SPELLINGS: ContentNameAliases = {
   goods: { sword_shord: 'sword_short' },
   houses: { 'byzantine manson': 'byzantine mansion', 'saracen mosqe': 'saracen mosque' },
   palettes: { nword: 'dark skin' },
+  landscape: { noird: 'njord' },
 };
 
 /** `name` of `space` as the pack spells it now, whether an original or an older pack spelled it so. */

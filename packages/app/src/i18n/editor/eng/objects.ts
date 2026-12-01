@@ -542,7 +542,7 @@ export const objects = {
       informant: 'Informant',
       king: 'King',
       'magic horn': 'Magic horn',
-      noird: 'Ice statue of Njord',
+      njord: 'Ice statue of Njord',
       'norne fat': 'Fat Norn',
       'norne thin': 'Thin Norn',
       'odin cyra': 'Bony winged creature',

@@ -1,5 +1,5 @@
 {
-  "reason": "Usuwamy cztery rekordy, których twórcy oryginału nie dokończyli (decyzja właściciela): barć „honey mine 01” oraz stosy kiełbasy „sausage pile 01”, ryb „fish pile 01” i owoców „fruit pile 01”. Każdy rysuje obrazek innego towaru: trzy pierwsze sztabki złota, stos owoców chleb. Z barci nie da się nic zebrać, a ryba od razu staje się jedzeniem. Towary ryba, kiełbasa i owoc zostają; znika tylko ich stos na ziemi (korekty landscapetypes i goodtypes), a jedyną barć na mapach zdejmuje korekta tutorial-007-honey-mine. Amulet wytrzymałości „amulett stamina” jest kopią rekordu amuletu odżywczego razem z paletą debris01, więc wygląda jak on; dostaje paletę flower01 (czerwony łańcuch), której nie używa żaden inny amulet. Dane nie mają palety ani obrazka przeznaczonego dla niego, a paleta eliksiru wytrzymałości (goods_water) daje złoty łańcuch zbyt podobny do amuletu odżywczego.",
+  "reason": "Usuwamy cztery rekordy, których twórcy oryginału nie dokończyli (decyzja właściciela): barć „honey mine 01” oraz stosy kiełbasy „sausage pile 01”, ryb „fish pile 01” i owoców „fruit pile 01”. Każdy rysuje obrazek innego towaru: trzy pierwsze sztabki złota, stos owoców chleb. Z barci nie da się nic zebrać, a ryba od razu staje się jedzeniem. Towary ryba, kiełbasa i owoc zostają; znika tylko ich stos na ziemi (korekty landscapetypes i goodtypes), a jedyną barć na mapach zdejmuje korekta tutorial-007-honey-mine. Amulet wytrzymałości „amulett stamina” jest kopią rekordu amuletu odżywczego razem z paletą debris01, więc wygląda jak on; dostaje paletę flower01 (czerwony łańcuch), której nie używa żaden inny amulet. Dane nie mają palety ani obrazka przeznaczonego dla niego, a paleta eliksiru wytrzymałości (goods_water) daje złoty łańcuch zbyt podobny do amuletu odżywczego. Lodowy posąg z grupy bogów (freia, skadi, thor, fenrir) nazywa się w danych „noird”; w kampanii Northland 2.8 strona odprawy „NJORD” pokazuje dokładnie ten posąg („rozpoznaliśmy Njorda”), więc nazwa obiektu w mapie to „njord”. Mapy oryginału z dawną nazwą czyta importer.",
   "file": "Data/engine2d/inis/landscapes/landscapes.cif",
   "sha256": "23081e703bc1fc8bcc401857157ae575b8c4db48a58a193cc849e6ef12f19129",
   "format": "cif",
@@ -32,6 +32,11 @@
       "line": 4209,
       "from": "GfxPalette \"debris01\"",
       "to": "GfxPalette \"flower01\""
+    },
+    {
+      "line": 11835,
+      "from": "EditName \"noird\"",
+      "to": "EditName \"njord\""
     }
   ]
 }

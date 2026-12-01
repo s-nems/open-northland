@@ -114,7 +114,7 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
       }
     }
     const converting = contentJoins(joinRows, LEGACY_SPELLINGS);
-    const { goods = {}, jobs = {}, tribes = {}, houses = {} } = LEGACY_SPELLINGS;
+    const { goods = {}, jobs = {}, tribes = {}, houses = {}, landscape = {} } = LEGACY_SPELLINGS;
     for (const [old, now] of Object.entries(goods)) {
       expect(converting.good(old), old).toBe(joins.good(now));
       expect(joins.good(old), old).toBeUndefined();
@@ -126,6 +126,10 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
     for (const [old, now] of Object.entries(tribes)) {
       expect(converting.tribe(old), old).toBe(joins.tribe(now));
       expect(joins.tribe(old), old).toBeUndefined();
+    }
+    for (const [old, now] of Object.entries(landscape)) {
+      expect(converting.landscape(old), old).toBe(joins.landscape(now));
+      expect(joins.landscape(old), old).toBeUndefined();
     }
     for (const [old, now] of Object.entries(houses)) {
       expect(converting.buildingBob(old, 0), old).toEqual(joins.buildingBob(now, 0));

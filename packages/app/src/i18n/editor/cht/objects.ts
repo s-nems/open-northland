@@ -530,7 +530,7 @@ export const objects = {
       informant: '線人',
       king: '國王',
       'magic horn': '魔法號角',
-      noird: '尼奧爾德冰雕',
+      njord: '尼奧爾德冰雕',
       'norne fat': '胖諾恩',
       'norne thin': '瘦諾恩',
       'odin cyra': '骨翼怪物',
