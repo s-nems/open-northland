@@ -144,7 +144,7 @@ export const ARCHETYPE_TUNING: Readonly<Record<EconomicArchetype, ArchetypeTunin
     ],
     leadOnlyWhen: 'needsShips',
     homeLandOnly: true,
-    afterShipJoinery: ['work_smithy_00', 'work_armory_00', 'work_sewery_00'],
+    afterShipJoinery: ['work_smithy_00', 'work_armory_00', 'work_tailor_00'],
   },
 };
 
@@ -213,8 +213,8 @@ const NO_ROOM_COPY_CAPS: Readonly<Record<string, number>> = {
   work_bakery_00: 1,
   work_bakery_01: 1,
   work_animal_farm: 1,
-  work_sewery_00: 1,
-  work_sewery_01: 1,
+  work_tailor_00: 1,
+  work_tailor_01: 1,
   work_brewery: 1,
   work_hive_00: 1,
   work_armory_00: 1,

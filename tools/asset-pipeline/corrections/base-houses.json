@@ -1,5 +1,5 @@
 {
-  "reason": "Garncarnia wikingów bierze oryginalny trzypoziomowy rekord z bazowej tabeli gry (korekta houses usuwa modowy). Punkty życia zostają na skali moda: poziom 1 stoi na mniejszym budynku (obrazek 0) niż modowy poziom 1 (obrazek 10), więc dostaje 13/15 modowych 35000 (proporcja oryginału między tymi dwoma budynkami), zaokrąglone do tysiąca: 30000; poziomy 2 i 3 mają 45000 jak w modzie. Nazwa budynku jest nazwą, którą mapa zapisuje w swoim formacie, więc poprawiamy dwie literówki: „byzantine manson” na „byzantine mansion” (tak samo w tabeli moda, korekta houses, żeby rekord bazowy dalej przegrywał z modowym) i „saracen mosqe” na „saracen mosque”; mapy oryginału z dawną pisownią czyta importer.",
+  "reason": "Garncarnia wikingów bierze oryginalny trzypoziomowy rekord z bazowej tabeli gry (korekta houses usuwa modowy). Punkty życia zostają na skali moda: poziom 1 stoi na mniejszym budynku (obrazek 0) niż modowy poziom 1 (obrazek 10), więc dostaje 13/15 modowych 35000 (proporcja oryginału między tymi dwoma budynkami), zaokrąglone do tysiąca: 30000; poziomy 2 i 3 mają 45000 jak w modzie. Nazwa budynku jest nazwą, którą mapa zapisuje w swoim formacie, więc poprawiamy dwie literówki: „byzantine manson” na „byzantine mansion” (tak samo w tabeli moda, korekta houses, żeby rekord bazowy dalej przegrywał z modowym) i „saracen mosqe” na „saracen mosque”, a zakład krawiecki „viking sewery” nazywamy „viking tailor” (tak samo w tabeli moda); mapy oryginału z dawną pisownią czyta importer.",
   "file": "Data/engine2d/inis/houses/houses.cif",
   "sha256": "f3f31ed43411c3a48c2636506aef93fa4312ed130f50de0a1061c19bb90e606d",
   "format": "cif",
@@ -18,6 +18,11 @@
       "line": 2821,
       "from": "logichitpoints 2 20000",
       "to": "logichitpoints 2 45000"
+    },
+    {
+      "line": 2582,
+      "from": "EditName \"viking sewery\"",
+      "to": "EditName \"viking tailor\""
     },
     {
       "line": 11895,

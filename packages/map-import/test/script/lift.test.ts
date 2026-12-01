@@ -1,6 +1,7 @@
-import { MapScript, type TerrainEntities } from '@open-northland/data';
+import { contentJoins, MapScript, type TerrainEntities } from '@open-northland/data';
 import {
   decodeTerrain,
+  lowerScript,
   MAP_FORMAT_VERSION,
   MAX_LIST_ENTRIES,
   type MapContentNames,
@@ -39,6 +40,8 @@ const NO_NAMES: MapContentNames = {
 const LINEAR_GROWTH_LIMIT = 9;
 const CELLS = 10;
 const LAND = 2;
+/** The tailor's workshop's upper level in the test content. */
+const TAILOR_TOP = 19;
 
 /** The plaintext files of a 10 x 10 cell map with `sections` as its script and `objects` as its
  *  `[StaticObjects]` lines. */
@@ -155,6 +158,31 @@ describe('liftScript names', () => {
       grants: [{ goods: ['sword_short'] }],
       weaponUpgrades: [{ from: 'sword_short', to: 'sword_long' }],
     });
+  });
+
+  it("converts an original's tailor's workshop, spelt sewery, to the pack's tailor", async () => {
+    const map = await convertMapFolder(
+      treeOf(
+        mapFilesOf(
+          '[playerdata]\nplayer 0 1 1 0\n' +
+            ruleOf('goal "BuildHouses" 0 "work sewery 01" 1 0', 'goal "BuildHouses" 0 "Viking Sewery" 1 0'),
+          'sethouse 0 "viking sewery" 1 1 4 4 0\n',
+        ),
+      ),
+      '',
+      OPTIONS,
+    );
+    const { scriptDocument: script } = map;
+    expect(script.folders[0]?.rules[0]?.conditions).toMatchObject([
+      { kind: 'buildingCount', houseType: 'work_tailor_01' },
+      { kind: 'buildingCount', houseType: 'work_tailor_00' },
+    ]);
+    expect(script.units).toMatchObject([{ kind: 'building', house: 'viking tailor', level: 1 }]);
+    expect(JSON.stringify(script)).not.toMatch(/sewery/i);
+    const [placed] = lowerScript(script, TABLES.lowering).entities.buildings;
+    expect(placed && contentJoins(TABLES.lowering).buildingBob(placed.name, placed.level)?.typeId).toBe(
+      TAILOR_TOP,
+    );
   });
 });
 

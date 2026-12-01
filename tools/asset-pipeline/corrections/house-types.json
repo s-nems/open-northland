@@ -1,5 +1,5 @@
 {
-  "reason": "Garncarnia wraca do trzech poziomów jak w oryginale (decyzja właściciela). Garncarnia 2 (typ 21) robi jak w oryginale cegły i dachówki, po 20 w magazynie, bez naczyń. Typ 22 to znów oryginalna garncarnia 3: trzech garncarzy, tragarz i dwóch zbieraczy, cegły, dachówki i naczynia, po 25 w magazynie. Mod zrobił z typu 22 mur, więc mur dostaje nowy typ 56 (\"defence wall\") z tym samym rodzajem budynku. Pusty rekord „work murek” (typ 55: bez robotników, grafiki i produkcji, prawdziwym murem jest typ 56) usuwamy, a na jego miejscu w pliku stoi mur obronny; numery typów pozostałych budynków się nie zmieniają.",
+  "reason": "Garncarnia wraca do trzech poziomów jak w oryginale (decyzja właściciela). Garncarnia 2 (typ 21) robi jak w oryginale cegły i dachówki, po 20 w magazynie, bez naczyń. Typ 22 to znów oryginalna garncarnia 3: trzech garncarzy, tragarz i dwóch zbieraczy, cegły, dachówki i naczynia, po 25 w magazynie. Mod zrobił z typu 22 mur, więc mur dostaje nowy typ 56 (\"defence wall\") z tym samym rodzajem budynku. Pusty rekord „work murek” (typ 55: bez robotników, grafiki i produkcji, prawdziwym murem jest typ 56) usuwamy, a na jego miejscu w pliku stoi mur obronny; numery typów pozostałych budynków się nie zmieniają. Zakład krawiecki nosi w danych literówkę oryginału „work sewery”; nazwa typu jest nazwą, którą mapa zapisuje w swoim formacie, więc oba poziomy nazywamy „work tailor 00” i „work tailor 01”, a mapy oryginału z dawną pisownią czyta importer.",
   "file": "rules/types/houses.ini",
   "sha256": "d7e2d17da086b8a818d98e762219e6562f627d4dbeb0e0342343f01ef279d230",
   "lines": [
@@ -46,6 +46,14 @@
       "from": "debugname \"work murek\"",
       "through": "debugcolor 0 0 100",
       "to": ["debugname \"defence wall\"", "logictype 56", "logicmaintype 5", "debugcolor 0 0 100"]
+    },
+    {
+      "from": "debugname \"work sewery 00\"",
+      "to": "debugname \"work tailor 00\""
+    },
+    {
+      "from": "debugname \"work sewery 01\"",
+      "to": "debugname \"work tailor 01\""
     }
   ]
 }

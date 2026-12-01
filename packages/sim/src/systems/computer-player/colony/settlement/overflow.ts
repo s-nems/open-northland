@@ -32,8 +32,8 @@ const OVERFLOW_BUILDING_IDS: ReadonlySet<string> = new Set([
   'work_smithy_01',
   'work_armory_00',
   'work_armory_01',
-  'work_sewery_00',
-  'work_sewery_01',
+  'work_tailor_00',
+  'work_tailor_01',
 ]);
 
 /** How long a step stands held for ground before home gives it up (authored: the clearing posts' and the

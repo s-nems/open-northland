@@ -128,11 +128,11 @@ export const BUILDING_WORKER_SLOTS: Readonly<Record<number, readonly { jobType: 
     18: [
       { jobType: JOB_TAILOR, count: 1 },
       { jobType: JOB_CARRIER, count: 1 },
-    ], // work_sewery_00
+    ], // work_tailor_00
     19: [
       { jobType: JOB_TAILOR, count: 2 },
       { jobType: JOB_CARRIER, count: 1 },
-    ], // work_sewery_01
+    ], // work_tailor_01
     20: [
       { jobType: JOB_POTTER, count: 1 },
       { jobType: JOB_CARRIER, count: 1 },

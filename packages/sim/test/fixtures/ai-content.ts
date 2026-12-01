@@ -5,7 +5,7 @@ import { WEAPON_MAIN_TYPE } from '../../src/systems/readviews/index.js';
  * A synthetic content set for the strategic AI-player tests, using the REAL stable content ids
  * (`headquarters`, `home_level_00`, `work_farm_00`, harvest-good slugs) so the default modules and
  * `DEFAULT_BUILD_ORDER` resolve against it unmodified; entries of the default order that are absent
- * here (pottery, mason, hive, animal farm, sewery, smithy, armory) exercise the
+ * here (pottery, mason, hive, animal farm, tailor, smithy, armory) exercise the
  * skip-missing-content path. The home chain (00→01→02) backs the upgrade entries, the
  * mill/bakery/well trio backs the chain-affinity entries, the bakery chain (00→01) backs the
  * upgrade tail and its two-baker target, and the iron good - gated by the viking `needforgood` row

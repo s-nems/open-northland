@@ -398,7 +398,7 @@ const ARMORY: StockCraftPlan = {
 /** Owner ruling: on a seat rich in iron leather armour is only the defence amulet's input and the army's
  *  armour until plate is earned; the tailors keep shoes in stock and sew the wanted goods for stock past
  *  their wants. Tunics stand in for the leather armour until plate is earned. */
-const IRON_ARMS_SEWERY: StockCraftPlan = {
+const IRON_ARMS_TAILOR: StockCraftPlan = {
   wants: [
     { goods: ['armor_leather'], target: ARMY_ARMOUR, counts: ARMOUR_GOOD_IDS, until: 'armor_plate' },
     { goods: ['armor_wool'], target: ARMY_ARMOUR, counts: ARMOUR_GOOD_IDS, until: 'armor_plate' },
@@ -410,7 +410,7 @@ const IRON_ARMS_SEWERY: StockCraftPlan = {
 
 /** Owner ruling: a seat with little or no iron sews no leather armour, only tunics for the army and shoes,
  *  past their stock lines too. */
-const TUNIC_SEWERY: StockCraftPlan = {
+const TUNIC_TAILOR: StockCraftPlan = {
   wants: [
     { goods: ['armor_wool'], target: ARMY_ARMOUR, counts: ARMOUR_GOOD_IDS },
     { goods: ['shoes'], target: { kind: 'units', units: SHOES_STOCK_UNITS } },
@@ -420,7 +420,7 @@ const TUNIC_SEWERY: StockCraftPlan = {
 
 /** Owner ruling: a tunic seat that keeps cattle but no pair of sheep sews leather armour for the army in
  *  the tunics' place, and shoes. */
-const LEATHER_SEWERY: StockCraftPlan = {
+const LEATHER_TAILOR: StockCraftPlan = {
   wants: [
     { goods: ['armor_leather'], target: ARMY_ARMOUR, counts: ARMOUR_GOOD_IDS },
     { goods: ['shoes'], target: { kind: 'units', units: SHOES_STOCK_UNITS } },
@@ -518,8 +518,8 @@ export const CRAFT_PLANS_BY_BUILDING_ID: Readonly<Record<string, CraftPlan>> = {
   work_mason_hut_01: { seats: [['pillar', 'ornament']] },
   // Both breeders raise cattle for the leather of shoes and leather armour (owner ruling, iron arms).
   work_animal_farm: { seats: [['cattle']] },
-  work_sewery_00: IRON_ARMS_SEWERY,
-  work_sewery_01: IRON_ARMS_SEWERY,
+  work_tailor_00: IRON_ARMS_TAILOR,
+  work_tailor_01: IRON_ARMS_TAILOR,
   work_bakery_01: { seats: [['bread']] },
   work_smithy_00: IRON_ARMS_SMITHY,
   work_smithy_01: IRON_ARMS_SMITHY,
@@ -638,8 +638,8 @@ export const EASY_CRAFT_PLANS: Readonly<Record<string, CraftPlan>> = {
  */
 export const NATURAL_ARMS_CRAFT_PLANS: Readonly<Record<string, CraftPlan>> = {
   work_animal_farm: { seats: [['sheep'], ['cattle']] },
-  work_sewery_00: TUNIC_SEWERY,
-  work_sewery_01: TUNIC_SEWERY,
+  work_tailor_00: TUNIC_TAILOR,
+  work_tailor_01: TUNIC_TAILOR,
 };
 
 /**
@@ -661,8 +661,8 @@ const HERD_CRAFT_PLANS: Readonly<Record<HerdKept, Readonly<Record<string, CraftP
   cattle: { work_animal_farm: { seats: [['cattle']] } },
   sheep: {
     work_animal_farm: { seats: [['sheep']] },
-    work_sewery_00: TUNIC_SEWERY,
-    work_sewery_01: TUNIC_SEWERY,
+    work_tailor_00: TUNIC_TAILOR,
+    work_tailor_01: TUNIC_TAILOR,
   },
 };
 
@@ -671,8 +671,8 @@ const TUNIC_HERD_CRAFT_PLANS: Readonly<Record<HerdKept, Readonly<Record<string, 
   ...HERD_CRAFT_PLANS,
   cattle: {
     ...HERD_CRAFT_PLANS.cattle,
-    work_sewery_00: LEATHER_SEWERY,
-    work_sewery_01: LEATHER_SEWERY,
+    work_tailor_00: LEATHER_TAILOR,
+    work_tailor_01: LEATHER_TAILOR,
   },
 };
 

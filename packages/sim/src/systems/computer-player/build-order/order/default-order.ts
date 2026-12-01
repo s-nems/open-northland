@@ -151,7 +151,7 @@ export const MATERIAL_TIERS_DUE: StepHold = {
         'work_bakery_00',
         'work_joinery_00',
         'work_animal_farm',
-        'work_sewery_00',
+        'work_tailor_00',
       ],
     },
     { kind: 'wanted', good: 'tile' },
@@ -256,10 +256,10 @@ export const RICH_STEPS: readonly BuildOrderEntry[] = [
  *  free site behind every line raising a building the seat lacked, to game minute 55-80 on krwawa_rzeka. */
 export const EARLY_SECOND_TAILOR: BuildOrderEntry = {
   kind: 'place',
-  building: 'work_sewery_00',
+  building: 'work_tailor_00',
   count: 2,
   near: [
-    { kind: 'building', id: 'work_sewery_00' },
+    { kind: 'building', id: 'work_tailor_00' },
     { kind: 'building', id: 'work_animal_farm' },
   ],
   aheadOfCrews: true,
@@ -271,7 +271,7 @@ export const EARLY_SECOND_TAILOR: BuildOrderEntry = {
  *  armour: one step ahead of the single upgrade, so the second never waits for the first one's site. */
 export const SECOND_UPPER_TAILOR: BuildOrderEntry = {
   kind: 'upgrade',
-  building: 'work_sewery_01',
+  building: 'work_tailor_01',
   count: 2,
   onlyWhen: 'livestock',
 };
@@ -538,21 +538,21 @@ export const DEFAULT_BUILD_ORDER: BuildOrder = {
         EARLY_SECOND_TAILOR,
         {
           kind: 'place',
-          building: 'work_sewery_00',
+          building: 'work_tailor_00',
           count: 1,
           near: [{ kind: 'building', id: 'work_animal_farm' }],
           onlyWhen: 'livestock',
         },
         SECOND_UPPER_TAILOR,
-        { kind: 'upgrade', building: 'work_sewery_01', count: 1, onlyWhen: 'livestock' },
+        { kind: 'upgrade', building: 'work_tailor_01', count: 1, onlyWhen: 'livestock' },
         // The second tailor, counted with the upgraded one, so this adds one building: the upper tier
         // outright once the seat sources it (`../supply/direct-tier.ts`), else the small tailor as a
         // shoemaker.
         {
           kind: 'place',
-          building: 'work_sewery_00',
+          building: 'work_tailor_00',
           count: 2,
-          near: [{ kind: 'building', id: 'work_sewery_01' }],
+          near: [{ kind: 'building', id: 'work_tailor_01' }],
           onlyWhen: 'livestock',
         },
       ],

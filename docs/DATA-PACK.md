@@ -91,6 +91,8 @@ converts an original map's spelling to the pack's (`LEGACY_SPELLINGS`,
   joins the first job that bore it.
 - The palette recipe `nword` is `dark skin`.
 - The landscape object `noird`, the ice statue a Northland briefing calls Njord, is `njord`.
+- The tailor's workshop, which the original spells sewery, is the house type `work_tailor_00` and
+  `work_tailor_01` and the houses `viking tailor`, `egypt tailor` and `saracen tailor`.
 - The house type `work_murek` (type 55), a record without workers, graphics or production, is
   removed; the wall is `defence_wall` (type 56).
 - The palette recipe `testt`, a test leftover nothing names, is removed.

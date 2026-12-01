@@ -50,7 +50,7 @@ const BAKERY = 'work_bakery_00';
 const HIVE = 'work_hive_00';
 const BREWERY = 'work_brewery';
 const ANIMAL_FARM = 'work_animal_farm';
-const SEWERY = 'work_sewery_00';
+const TAILOR = 'work_tailor_00';
 const ARMORY = 'work_armory_00';
 const SMITHY = 'work_smithy_00';
 const HERB_HUT = 'work_herb_hut';
@@ -64,7 +64,7 @@ const DRUID_TOP = 'work_druid_01';
 const JOINERY_TOP = 'work_joinery_03';
 /** The levels home's build plan lifts these workshops to (`../../build-order/order/default-order.ts`). */
 const BAKERY_TOP = 'work_bakery_01';
-const SEWERY_TOP = 'work_sewery_01';
+const TAILOR_TOP = 'work_tailor_01';
 const ARMORY_TOP = 'work_armory_01';
 const SMITHY_TOP = 'work_smithy_01';
 
@@ -85,7 +85,7 @@ const CHAINS: Readonly<Record<Exclude<Industry, 'temple'>, readonly ChainStep[]>
   husbandry: [
     { building: WELL, ground: 'grass', after: [] },
     { building: ANIMAL_FARM, ground: 'any', after: [WELL], far: true },
-    { building: SEWERY, ground: 'any', after: [ANIMAL_FARM], top: SEWERY_TOP, far: true },
+    { building: TAILOR, ground: 'any', after: [ANIMAL_FARM], top: TAILOR_TOP, far: true },
   ],
   armoury: [{ building: ARMORY, ground: 'any', after: [], top: ARMORY_TOP, far: true }],
   smithy: [{ building: SMITHY, ground: 'any', after: [], top: SMITHY_TOP, far: true }],

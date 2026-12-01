@@ -120,7 +120,7 @@ describe('the livestock a computer seat keeps', () => {
   it('breeds and sews by the species it keeps, and switches as the herd grows', () => {
     const { sim, content } = farmSeat();
     const plans = () => seatCraftPlans(sim.world, ctxFor(sim, content), SEAT, AI_PROFILES.hard);
-    const firstWant = () => (plans().work_sewery_01 as StockCraftPlan).wants[0]?.goods;
+    const firstWant = () => (plans().work_tailor_01 as StockCraftPlan).wants[0]?.goods;
 
     placeAnimal(sim, 4, 4, SEAT);
     placeAnimal(sim, 5, 4, SEAT);
@@ -142,7 +142,7 @@ describe('the livestock a computer seat keeps', () => {
     placeSheep(sim, 7, 4, SEAT);
     const plans = seatCraftPlans(sim.world, ctxFor(sim, content), SEAT, AI_PROFILES.hard);
     expect(plans.work_animal_farm).toEqual({ seats: [['sheep']] });
-    expect((plans.work_sewery_01 as StockCraftPlan).wants[0]?.goods).toEqual(['armor_wool']);
+    expect((plans.work_tailor_01 as StockCraftPlan).wants[0]?.goods).toEqual(['armor_wool']);
   });
 
   it('hires nobody at the animal farm while the seat keeps no pair', () => {

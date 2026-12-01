@@ -20,7 +20,7 @@ export const BUILDING_MILL = 13;
 export const BUILDING_BAKERY = 14;
 /** The animal farm (`work_animal_farm`). */
 export const BUILDING_ANIMAL_FARM = 17;
-/** The tailor / clothier (`work_sewery_00`). */
+/** The tailor / clothier (`work_tailor_00`). */
 export const BUILDING_TAILOR = 18;
 /** The pottery's three levels (`work_pottery_00/01/02`); only the top one fires crockery. */
 export const BUILDING_POTTERY = 20;

@@ -115,11 +115,15 @@ export const CONVERSION_VIEW: MapConversionView = {
       { editName: 'viking headquarters', level: 0, typeId: 1, tribeId: 1 },
       { editName: 'viking home', level: 0, typeId: 2, tribeId: 1 },
       { editName: 'viking home', level: 1, typeId: 3, tribeId: 1 },
+      { editName: 'viking tailor', level: 0, typeId: 18, tribeId: 1 },
+      { editName: 'viking tailor', level: 1, typeId: 19, tribeId: 1 },
     ],
     buildings: [
       { typeId: 1, id: 'headquarters', kind: 'storage' },
       { typeId: 2, id: 'home_level_00', kind: 'home' },
       { typeId: 3, id: 'home_level_01', kind: 'home' },
+      { typeId: 18, id: 'work_tailor_00', kind: 'workplace' },
+      { typeId: 19, id: 'work_tailor_01', kind: 'workplace' },
     ],
     jobs: [
       { typeId: 8, id: 'collector' },

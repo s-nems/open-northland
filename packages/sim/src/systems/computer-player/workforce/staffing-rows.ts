@@ -145,8 +145,8 @@ export const STAFFING_BY_BUILDING_ID: Readonly<Record<string, StaffingRow>> = {
   work_mason_hut_01: { operatorTarget: 2, productGated: true, keptUntil: ORNAMENT },
   // Owner ruling: each tailor runs a porter at the target tier, as the animal farm does, and a tunic
   // seat's upper tailor its second tailor as a minimum post, so its two shops' four tailors stand early.
-  work_sewery_00: { carrierTarget: 1, herdIndustry: true },
-  work_sewery_01: { operatorTarget: 2, carrierTarget: 1, tunicSeat: { operatorMin: 2 }, herdIndustry: true },
+  work_tailor_00: { carrierTarget: 1, herdIndustry: true },
+  work_tailor_01: { operatorTarget: 2, carrierTarget: 1, tunicSeat: { operatorMin: 2 }, herdIndustry: true },
   // A porter fetches the lower smith's iron and wood until chain mail, which opens the upper tier, is
   // earned, so he forges rather than walks: a lone smith forging about a piece every two to three minutes
   // took 20-30 game minutes for its ten forgings (diamentowa_dolina, magiczny_las).

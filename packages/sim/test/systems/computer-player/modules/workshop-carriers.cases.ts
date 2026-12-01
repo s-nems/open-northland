@@ -1101,7 +1101,7 @@ describe('workforce module - the barracks, tailor, animal farm and joinery porte
     const base = aiContent();
     return parseContentSet({
       ...base,
-      buildings: base.buildings.map((b) => (b.typeId === JOINERY_TYPE ? { ...b, id: 'work_sewery_01' } : b)),
+      buildings: base.buildings.map((b) => (b.typeId === JOINERY_TYPE ? { ...b, id: 'work_tailor_01' } : b)),
     });
   }
 

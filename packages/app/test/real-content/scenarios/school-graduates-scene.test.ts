@@ -72,6 +72,6 @@ describe.runIf(hasRealIr())('school graduates on real content', () => {
     timeout: 30_000,
   }, async () => {
     const sim = await graduatedScene();
-    expectStartsOn(sim, JOB_TAILOR, 'work_sewery_01', LEATHER_ARMOR_GOOD);
+    expectStartsOn(sim, JOB_TAILOR, 'work_tailor_01', LEATHER_ARMOR_GOOD);
   });
 });

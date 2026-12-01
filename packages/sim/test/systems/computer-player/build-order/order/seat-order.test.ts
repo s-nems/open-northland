@@ -320,8 +320,8 @@ describe('the seat strategy shapes the build order', () => {
       'work_bakery_00',
       'work_bakery_01',
       'work_animal_farm',
-      'work_sewery_00',
-      'work_sewery_01',
+      'work_tailor_00',
+      'work_tailor_01',
       'work_brewery',
       'work_armory_01',
       'work_pottery_02',
@@ -344,8 +344,8 @@ describe('the seat strategy shapes the build order', () => {
       orderSteps(shaped).some(
         (e) => e.kind === 'place' && e.building === building && e.holdUntil !== undefined,
       );
-    expect(held(order, 'work_sewery_00')).toBe(true);
-    expect(held(DEFAULT_BUILD_ORDER, 'work_sewery_00')).toBe(false);
+    expect(held(order, 'work_tailor_00')).toBe(true);
+    expect(held(DEFAULT_BUILD_ORDER, 'work_tailor_00')).toBe(false);
     // Its one joinery serves the tools at any tier; a seat with room keeps the tools below the top tier.
     const capped = (shaped: BuildOrder) =>
       orderSteps(shaped).filter(

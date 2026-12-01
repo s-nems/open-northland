@@ -16,7 +16,15 @@ export const LEGACY_SPELLINGS: ContentNameAliases = {
   // A crew name the original repeats joins the first record that bears it.
   jobs: { civilist: 'civilian', vehicle_cart: 'vehicle_handcart', vehicle_ship: 'vehicle_ship_small' },
   goods: { sword_shord: 'sword_short' },
-  houses: { 'byzantine manson': 'byzantine mansion', 'saracen mosqe': 'saracen mosque' },
+  // The tailor's workshop, which the original spells sewery.
+  buildings: { work_sewery_00: 'work_tailor_00', work_sewery_01: 'work_tailor_01' },
+  houses: {
+    'byzantine manson': 'byzantine mansion',
+    'saracen mosqe': 'saracen mosque',
+    'viking sewery': 'viking tailor',
+    'egypt sewery': 'egypt tailor',
+    'saracen sewery': 'saracen tailor',
+  },
   palettes: { nword: 'dark skin' },
   landscape: { noird: 'njord' },
 };

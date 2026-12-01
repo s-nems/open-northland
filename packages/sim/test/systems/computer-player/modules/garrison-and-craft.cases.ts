@@ -2006,7 +2006,7 @@ describe('workforce module - the barracks and craft selections', () => {
   it('hands the seats out across every building of the type, not per building', () => {
     // One tailor in each of two sewing huts: counted per building each would be a lone man on the first
     // want, the leather armour the army lacks, counted across the type they are the pair the wants split.
-    const content = joineryRecastAs('work_sewery_01', [
+    const content = joineryRecastAs('work_tailor_01', [
       { typeId: SHOES, id: 'shoes' },
       { typeId: LEATHER_ARMOUR, id: 'armor_leather' },
     ]);
@@ -2086,7 +2086,7 @@ describe('workforce module - the barracks and craft selections', () => {
   /** The fixture joinery recast as the upper tailor: shoes and leather armour from leather, tunics from
    *  wool, at the real recipes' amounts. */
   function tailorContent(): ContentSet {
-    const recast = joineryRecastAs('work_sewery_01', [
+    const recast = joineryRecastAs('work_tailor_01', [
       { typeId: SHOES, id: 'shoes' },
       { typeId: LEATHER_ARMOUR, id: 'armor_leather' },
       { typeId: TUNIC, id: 'armor_wool' },
