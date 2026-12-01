@@ -556,7 +556,8 @@ export const rules = {
     example: 'e.g. {example}',
     optionalNote: 'Parts in a dashed frame are optional: you may leave them empty.',
     category: 'Category',
-    scriptName: 'Script name',
+    kindName: 'Name in the map file',
+    originalName: "Name in the original game's scripts",
     none: 'Nothing matches "{query}". Try another word or a script name.',
     showCommon: 'Show the most used',
     inConditions: 'Search the conditions ({count})',
@@ -680,7 +681,7 @@ export const rules = {
         'player {seat} has killed at least {count} people',
       ),
       peopleOnLand: 'someone in group {people} is on the same land as point {point}',
-      ruleFired: 'rule {rule} has already fired',
+      ruleLastHeld: 'rule {rule} has already fired',
       soldierCountInArea: counted(
         'player {seat} has at least {count} soldier in area {area} (heroes not counted)',
         'player {seat} has at least {count} soldiers in area {area} (heroes not counted)',
@@ -817,7 +818,6 @@ export const rules = {
       spawnAnimal:
         'an animal appears at point {point}: {species}[, owner: player {seat}][, group: {animals}][, age: {age}][, behaviour: {behaviour}]',
       removeAnimals: 'animal group {animals} vanishes from the map',
-      groupPeopleInArea2: 'the people of player {seat} in area {area} join group {people}',
       equipPeople: 'equip group {people} with: {good}',
       healPeopleInArea: 'heal everyone in area {area}',
       withdrawTribute: 'withdraw tribute {tribute}',
@@ -1106,7 +1106,7 @@ export const rules = {
         goodsAmountInArea: 'deliver bring collect goods resources wood',
         goodsAmount: 'stock stores goods resources wood',
         goodProducible: 'technology produce production',
-        ruleFired: 'finished completed fired',
+        ruleLastHeld: 'finished completed fired',
         ruleActive: 'active waiting switched',
       },
       results: {

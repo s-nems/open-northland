@@ -17,7 +17,7 @@ describe('„Wygrana po celu”', () => {
     const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       active: true,
-      conditions: [{ kind: 'ruleFired', rule: 'r2' }],
+      conditions: [{ kind: 'ruleLastHeld', rule: 'r2' }],
       actions: [
         { kind: 'showPage', page: 'pg1', current: false },
         { kind: 'winMatch', seat: 0 },

@@ -203,11 +203,11 @@ function randomSiegeEdit(
 /** Picker entries the walk adds: a time, a condition, an action, one that writes a shortcut both ways
  *  and a shortcut's own entry. */
 const ENTRIES: readonly CatalogueEntry[] = [
-  { table: 'goals', op: 'timePassed' },
-  { table: 'goals', op: 'seatDefeated' },
-  { table: 'results', op: 'sendPeople' },
-  { table: 'results', op: 'setStance' },
-  { table: 'shortcuts', op: 'unlockHouse' },
+  { table: 'goals', kind: 'timePassed' },
+  { table: 'goals', kind: 'seatDefeated' },
+  { table: 'results', kind: 'sendPeople' },
+  { table: 'results', kind: 'setStance' },
+  { table: 'shortcuts', kind: 'unlockHouse' },
 ];
 
 const GEAR_TABLES: readonly Extract<GearTable, { table: 'steps' | 'grants' }>[] = [
@@ -301,7 +301,7 @@ function randomEdit(
   const lines: readonly ListedLine[] = [
     { list: 'conditions', line: { kind: 'timePassed', seconds: 30 } },
     { list: 'conditions', line: { kind: 'randomTimePassed', seconds: 90 } },
-    { list: 'conditions', line: { kind: 'ruleFired', rule: other } },
+    { list: 'conditions', line: { kind: 'ruleLastHeld', rule: other } },
     { list: 'conditions', line: { kind: 'peopleInArea', people: 'g1', area: 'a1' } },
     { list: 'actions', line: { kind: 'switchOnRule', rule: other } },
     { list: 'actions', line: { kind: 'sendPeople', people: 'g1', point: 'p1' } },
@@ -481,7 +481,7 @@ describe('script index', () => {
         skipped: false,
         list: 'conditions',
         index: 0,
-        op: 'peopleInArea',
+        kind: 'peopleInArea',
         field: 'people',
       },
       {
@@ -490,7 +490,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 0,
-        op: 'sendPeople',
+        kind: 'sendPeople',
         field: 'people',
       },
       { where: 'computer', seat: 1, path: ['tasks', 1, 'group'] },
@@ -502,7 +502,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 0,
-        op: 'openTribute',
+        kind: 'openTribute',
         field: 'text',
       },
       { where: 'goalText', rule: 'r4', skipped: false },
@@ -511,7 +511,7 @@ describe('script index', () => {
       { where: 'computer', seat: 1, path: ['defaultPosition'] },
       { where: 'computer', seat: 1, path: ['tasks', 0, 'area'] },
     ]);
-    expect(index.usesOf(0).map((use) => use.where === 'line' && use.op)).toEqual([
+    expect(index.usesOf(0).map((use) => use.where === 'line' && use.kind)).toEqual([
       'revealArea',
       'openTribute',
       'winMatch',
@@ -530,7 +530,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 0,
-        op: 'setWeather',
+        kind: 'setWeather',
         field: 'square',
       },
     ]);
@@ -562,7 +562,7 @@ describe('script index', () => {
         skipped: true,
         list: 'actions',
         index: 2,
-        op: 'switchOnRule',
+        kind: 'switchOnRule',
         field: 'rule',
       },
       {
@@ -571,7 +571,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 1,
-        op: 'switchOffRule',
+        kind: 'switchOffRule',
         field: 'rule',
       },
     ]);

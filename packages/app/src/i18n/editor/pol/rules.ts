@@ -579,7 +579,8 @@ export const rules = {
     example: 'np. {example}',
     optionalNote: 'Części w ramce są dodatkowe: możesz je zostawić puste.',
     category: 'Kategoria',
-    scriptName: 'Nazwa w skrypcie',
+    kindName: 'Nazwa w pliku mapy',
+    originalName: 'Nazwa w skryptach oryginalnej gry',
     none: 'Nic nie pasuje do „{query}”. Spróbuj innego słowa albo nazwy ze skryptu.',
     showCommon: 'Pokaż najczęstsze',
     inConditions: 'Szukaj w warunkach ({count})',
@@ -709,7 +710,7 @@ export const rules = {
         'gracz {seat} zabił już co najmniej {count} ludzi',
       ),
       peopleOnLand: 'ktoś z grupy {people} jest na tym samym lądzie co punkt {point}',
-      ruleFired: 'reguła {rule} już zadziałała',
+      ruleLastHeld: 'reguła {rule} już zadziałała',
       soldierCountInArea: forms(
         'gracz {seat} ma w obszarze {area} co najmniej {count} żołnierza (bez bohaterów)',
         'gracz {seat} ma w obszarze {area} co najmniej {count} żołnierzy (bez bohaterów)',
@@ -846,7 +847,6 @@ export const rules = {
       spawnAnimal:
         'w punkcie {point} pojawia się zwierzę: {species}[, właściciel: gracz {seat}][, grupa: {animals}][, wiek: {age}][, zachowanie: {behaviour}]',
       removeAnimals: 'grupa zwierząt {animals} znika z mapy',
-      groupPeopleInArea2: 'ludzie gracza {seat} w obszarze {area} trafiają do grupy {people}',
       equipPeople: 'wyposaż grupę {people} w przedmiot: {good}',
       healPeopleInArea: 'ulecz wszystkich w obszarze {area}',
       withdrawTribute: 'wycofaj trybut {tribute}',
@@ -1137,7 +1137,7 @@ export const rules = {
         goodsAmountInArea: 'dostarcz przynieś zbierz towary towar surowce drewno',
         goodsAmount: 'zapasy magazyn towary towar surowce drewno',
         goodProducible: 'technologia wytwarzanie produkcja',
-        ruleFired: 'wykonana skończona zakończona zadziałała',
+        ruleLastHeld: 'wykonana skończona zakończona zadziałała',
         ruleActive: 'włączona aktywna czeka',
       },
       results: {

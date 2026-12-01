@@ -10,7 +10,7 @@ export interface SlotTarget {
   /** The line's index; an action row's first line. */
   readonly index: number;
   /** The line's opcode, which the line found at the index again must have. */
-  readonly op: string;
+  readonly kind: string;
   readonly field: string;
   readonly anchor: HTMLButtonElement;
   /** Where the popover stands in the page, away from the line, whose list takes keys of its own. */

@@ -143,11 +143,11 @@ describe('how the match ends', () => {
     const written = setEnding(scenario(), rulesScript(), timeLimit(3600), LABEL);
     const named = setLine(written.script, 'r4', 0, {
       list: 'conditions',
-      line: { kind: 'ruleFired', rule: 'r6' },
+      line: { kind: 'ruleLastHeld', rule: 'r6' },
     });
     const own = setEnding(written.meta, named.script, { choice: 'ownRules' }, LABEL);
     expect(folders(own.script)).toEqual(folders(rulesScript()));
-    expect(ruleOf(own.script, 'r4').conditions).toEqual([{ kind: 'ruleFired', rule: null }]);
+    expect(ruleOf(own.script, 'r4').conditions).toEqual([{ kind: 'ruleLastHeld', rule: null }]);
     expect(own.removed).toEqual({ folder: 'f3', rows: 0 });
     expect(own.meta.ending).toEqual({ choice: 'ownRules' });
   });

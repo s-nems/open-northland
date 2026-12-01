@@ -12,7 +12,7 @@ import {
   removeBan,
   scriptEdit,
 } from '@open-northland/editor/players';
-import type { GoalOp, ResultOp, ScriptIndex } from '@open-northland/editor/rules';
+import type { ActionKind, ConditionKind, ScriptIndex } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -29,14 +29,12 @@ export const ADD_BAN_KEY = 'bans.add';
 const BAN_KINDS: readonly BanKind[] = PERMISSION_KINDS;
 /** What each action that lifts a map ban lifts („zdejmij zakaz mapy”): the kind
  *  of ban and the field that names the thing. */
-const LIFTS: ReadonlyMap<GoalOp | ResultOp, { readonly kind: BanKind; readonly field: string }> = new Map<
-  ResultOp,
-  { readonly kind: BanKind; readonly field: string }
->([
-  ['allowJob', { kind: 'job', field: 'job' }],
-  ['allowHouseType', { kind: 'houseType', field: 'houseType' }],
-  ['allowGood', { kind: 'good', field: 'good' }],
-]);
+const LIFTS: ReadonlyMap<ConditionKind | ActionKind, { readonly kind: BanKind; readonly field: string }> =
+  new Map<ActionKind, { readonly kind: BanKind; readonly field: string }>([
+    ['allowJob', { kind: 'job', field: 'job' }],
+    ['allowHouseType', { kind: 'houseType', field: 'houseType' }],
+    ['allowGood', { kind: 'good', field: 'good' }],
+  ]);
 /** The field of a lifting action that names the player. */
 const SEAT_FIELD = 'seat';
 
@@ -52,7 +50,7 @@ export interface Lift {
 export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
   return index.usesOf(seat).flatMap((use): Lift[] => {
     if (use.where !== 'line' || use.list !== 'actions' || use.skipped || use.field !== SEAT_FIELD) return [];
-    const lift = LIFTS.get(use.op);
+    const lift = LIFTS.get(use.kind);
     const line = index.rule(use.rule)?.rule.actions[use.index];
     if (lift === undefined || line === undefined) return [];
     const { kind, field } = lift;

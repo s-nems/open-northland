@@ -142,7 +142,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
    *  its index. */
   const found = (target: SlotTarget): SlotLine | null => {
     const line = deps.index.rule(target.rule)?.rule[target.list][target.index];
-    if (line === undefined || line.kind !== target.op) return null;
+    if (line === undefined || line.kind !== target.kind) return null;
     // The line stands in the list it was read from.
     return { list: target.list, line } as SlotLine;
   };

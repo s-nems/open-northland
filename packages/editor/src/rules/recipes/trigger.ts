@@ -44,7 +44,7 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly G
       return [{ kind: 'timePassed', seconds: trigger.seconds }];
     case 'rule': {
       const rule = writer.rule(trigger.rule, (held) => doneAtStart(held) === null);
-      return rule === null ? null : [{ kind: 'ruleFired', rule }];
+      return rule === null ? null : [{ kind: 'ruleLastHeld', rule }];
     }
     case 'met':
       return [{ kind: 'seatMet', seer: trigger.player, seen: trigger.other }];

@@ -59,7 +59,7 @@ export interface Picker {
   close(): void;
 }
 
-const keyOf = (entry: CatalogueEntry): string => `${entry.table} ${entry.op}`;
+const keyOf = (entry: CatalogueEntry): string => `${entry.table} ${entry.kind}`;
 const hasOptional = (entry: CatalogueEntry, context: SentenceContext): boolean =>
   entrySentence(entry, context).some((part) => part.kind === 'optional');
 
@@ -176,7 +176,7 @@ export function openPicker(deps: PickerDeps): Picker {
   const shown = (): readonly CatalogueEntry[] =>
     onShelf(shelves.find((each) => each.shelf === shelf)?.entries ?? [], found());
   const intervalTaken = (entry: CatalogueEntry | undefined): boolean =>
-    deps.interval !== null && entry?.table === 'goals' && entry.op === 'timePassed';
+    deps.interval !== null && entry?.table === 'goals' && entry.kind === 'timePassed';
 
   function shelfName(name: Shelf): string {
     if (name === 'common') return picker.common;
@@ -276,13 +276,10 @@ export function openPicker(deps: PickerDeps): Picker {
       list.append(dt, dd);
     };
     term(picker.category, context.vocabulary.categories[facts.category]);
-    term(
-      picker.scriptName,
-      [...facts.kinds, ...facts.originals.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`)].join(
-        words.shell.listJoiner,
-      ),
-      true,
-    );
+    term(picker.kindName, facts.kinds.join(words.shell.listJoiner), true);
+    const originals = facts.originals.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`);
+    // A kind of our own has no name in the original's scripts.
+    if (originals.length > 0) term(picker.originalName, originals.join(words.shell.listJoiner), true);
     parts.push(list);
     about.replaceChildren(...parts);
   }

@@ -323,6 +323,20 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'none' });
   });
 
+  it('switches a weather line between snow and rain as one step an undo takes back', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(5));
+    const weather = () => rulesOf(model)[4]?.actions[0];
+    click(control('actions:0:flip:weather'));
+    expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'rain', density: 5000 });
+    click(control('actions:0:flip:weather'));
+    expect(weather()).toMatchObject({ weather: 'snow' });
+    history.undo();
+    expect(weather()).toMatchObject({ weather: 'rain' });
+    history.undo();
+    expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 });
+  });
+
   it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {
     const { model, toasts } = await openRulesStage();
     click(ruleRow(1));

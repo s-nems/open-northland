@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_KINDS, CONDITION_KINDS } from '../../src/map-format/line-kinds.js';
-import { GOAL_OPCODES, RESULT_OPCODES } from '../../src/map-format/lines.js';
+import {
+  GOAL_FIELDS,
+  GOAL_KINDS,
+  GOAL_OPCODES,
+  RESULT_FIELDS,
+  RESULT_KINDS,
+  RESULT_OPCODES,
+} from '../../src/map-format/lines.js';
 import {
   MISSION_GOALS,
   MISSION_RESULTS,
@@ -61,8 +68,24 @@ const CAMEL_CASE = /^[a-z][A-Za-z0-9]*$/;
 const startsWithWord = (kind: string, word: string): boolean =>
   kind.startsWith(word) && /^([A-Z0-9]|$)/.test(kind.slice(word.length));
 
-const conditions = Object.values(CONDITION_KINDS);
-const actions = Object.values(ACTION_KINDS);
+/** The kind two results share: the game runs both by one branch, and their fields are the same. */
+const FOLDED_ACTIONS = ['groupPeopleInArea'];
+/** The kinds whose name by the scheme is the original's, but for the case of its first letter. */
+const NAMED_AS_THE_ORIGINAL = [
+  'addTributeGoods',
+  'allowGood',
+  'allowJob',
+  'playSound',
+  'removeAnimals',
+  'removeVehicles',
+  'setWeather',
+  'startEarthquake',
+];
+/** The names a boolean field never takes: it is named for the state it holds. */
+const REFUSED_BOOLEAN_NAMES = ['on', 'flag', 'value'];
+
+const conditions: readonly string[] = Object.values(CONDITION_KINDS);
+const actions: readonly string[] = Object.values(ACTION_KINDS);
 
 describe('rule line kind names', () => {
   it("names every goal and result the game runs, the original's and ours, and stores no other kind", () => {
@@ -70,21 +93,36 @@ describe('rule line kind names', () => {
     const results = [...MISSION_RESULTS.map(([name]) => name), ...OWN_RESULT_NAMES];
     expect(Object.keys(CONDITION_KINDS).sort()).toEqual([...goals].sort());
     expect(Object.keys(ACTION_KINDS).sort()).toEqual([...results].sort());
-    expect(GOAL_OPCODES).toEqual(Object.fromEntries(goals.map((goal) => [CONDITION_KINDS[goal], goal])));
-    expect(RESULT_OPCODES).toEqual(
-      Object.fromEntries(results.map((result) => [ACTION_KINDS[result], result])),
-    );
+    expect(GOAL_KINDS).toEqual(CONDITION_KINDS);
+    expect(RESULT_KINDS).toEqual(ACTION_KINDS);
+    // A kind runs as the first goal or result of its name.
+    const first = (names: readonly string[], kinds: Readonly<Record<string, string>>) =>
+      Object.fromEntries([...names].reverse().map((name) => [kinds[name], name]));
+    expect(GOAL_OPCODES).toEqual(first(goals, CONDITION_KINDS));
+    expect(RESULT_OPCODES).toEqual(first(results, ACTION_KINDS));
   });
 
-  it('writes every kind in camelCase, once across conditions and actions', () => {
+  it('writes every kind in camelCase, and no kind as a condition and an action', () => {
     const kinds = [...conditions, ...actions];
     expect(kinds.filter((kind) => !CAMEL_CASE.test(kind))).toEqual([]);
-    expect(kinds.filter((kind, at) => kinds.indexOf(kind) !== at)).toEqual([]);
+    expect(conditions.filter((kind) => actions.includes(kind))).toEqual([]);
   });
 
-  it('never stores a kind under the name the original spells it by', () => {
-    const originals = new Set<string>([...Object.keys(CONDITION_KINDS), ...Object.keys(ACTION_KINDS)]);
-    expect([...conditions, ...actions].filter((kind) => originals.has(kind))).toEqual([]);
+  it('gives two results one kind only where the game runs them alike', () => {
+    const shared = (kinds: readonly string[]) => [
+      ...new Set(kinds.filter((kind, at) => kinds.indexOf(kind) !== at)),
+    ];
+    expect(shared(conditions)).toEqual([]);
+    expect(shared(actions)).toEqual(FOLDED_ACTIONS);
+  });
+
+  it('spells a kind as the original does only where the scheme gives that name, but for the case', () => {
+    const names = { ...CONDITION_KINDS, ...ACTION_KINDS };
+    const alike = Object.entries(names).filter(
+      ([original, kind]) => original.toLowerCase() === kind.toLowerCase(),
+    );
+    expect(alike.filter(([original, kind]) => original === kind)).toEqual([]);
+    expect(alike.map(([, kind]) => kind).sort()).toEqual([...NAMED_AS_THE_ORIGINAL].sort());
   });
 
   it('starts every action with a verb of the list', () => {
@@ -97,5 +135,27 @@ describe('rule line kind names', () => {
       REFUSED_CONDITION_PREFIXES.some((prefix) => startsWithWord(kind, prefix)),
     );
     expect(prefixed).toEqual([]);
+  });
+
+  it('ends a counting condition in Count or Amount by its field, then InArea where it takes an area', () => {
+    const wrong = Object.entries(GOAL_FIELDS).filter(([kind, fields]) => {
+      const has = (name: string) => fields.some((field) => field.name === name);
+      const counts = /Count(InArea)?$/.test(kind);
+      const weighs = /Amount(In[A-Z][A-Za-z]*)?$/.test(kind);
+      if (counts !== has('count') || weighs !== has('amount')) return true;
+      return (counts || weighs) && has('area') !== kind.endsWith('InArea');
+    });
+    expect(wrong.map(([kind]) => kind)).toEqual([]);
+  });
+
+  it('names a boolean for the state it holds', () => {
+    const named = [GOAL_FIELDS, RESULT_FIELDS].flatMap((table) =>
+      Object.entries(table).flatMap(([kind, fields]) =>
+        fields
+          .filter((field) => field.value === 'flag' && REFUSED_BOOLEAN_NAMES.includes(field.name))
+          .map((field) => `${kind}.${field.name}`),
+      ),
+    );
+    expect(named).toEqual([]);
   });
 });

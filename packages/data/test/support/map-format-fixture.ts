@@ -364,7 +364,7 @@ const mainScript = {
               area: 'a1',
               secondNumber: 0,
             },
-            { kind: 'setBuildingBehavior', buildings: 'g2', bit: 3, on: true },
+            { kind: 'setBuildingBehavior', buildings: 'g2', bit: 3, active: true },
             {
               kind: 'spawnAnimal',
               seat: 'wild',
@@ -374,7 +374,7 @@ const mainScript = {
               animals: 'g4',
               behaviour: 0,
             },
-            { kind: 'setSeatPeopleBehavior', seat: 1, behaviour: 512, on: true },
+            { kind: 'setSeatPeopleBehavior', seat: 1, behaviour: 512, active: true },
             { kind: 'namePerson', people: 'g1', text: 't12' },
             { kind: 'teleportSeatFromArea', seat: 0, area: 'a1', destination: 'p2' },
             { kind: 'regroupVehicles', vehicles: 'g3', toVehicles: 'none' },
@@ -400,7 +400,7 @@ const mainScript = {
           visible: false,
           require: 'any',
           conditions: [
-            { kind: 'ruleFired', rule: 'r0' },
+            { kind: 'ruleLastHeld', rule: 'r0' },
             { kind: 'tributePaid', tribute: 'tr1' },
             { kind: 'animalCount', seat: 'wild', species: 'elk', count: 2 },
             { kind: 'animalsGone', animals: 'g4' },

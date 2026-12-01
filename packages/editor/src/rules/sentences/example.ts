@@ -151,15 +151,15 @@ function exampleNames(context: SentenceContext): SentenceNames {
 export function entryExample(entry: CatalogueEntry, context: SentenceContext): Sentence {
   const example = { ...context, names: exampleNames(context) };
   const writes = entryWrites(entry);
-  switch (writes.kind) {
-    case 'goal':
+  switch (writes.writes) {
+    case 'condition':
       return goalSentence(
-        exampleLine(blankGoal(writes.op), GOAL_FIELDS[writes.op], goalRow(writes.op)),
+        exampleLine(blankGoal(writes.kind), GOAL_FIELDS[writes.kind], goalRow(writes.kind)),
         example,
       );
-    case 'result': {
-      const op = entry.table === 'results' ? entry.op : writes.op;
-      return resultSentence(exampleLine(blankResult(op), RESULT_FIELDS[op], resultRow(op)), example);
+    case 'action': {
+      const kind = entry.table === 'results' ? entry.kind : writes.kind;
+      return resultSentence(exampleLine(blankResult(kind), RESULT_FIELDS[kind], resultRow(kind)), example);
     }
     case 'shortcut': {
       const { first } = SHORTCUT_ROWS[writes.shortcut];

@@ -105,7 +105,7 @@ export function rulesScript(): ScriptDocument {
             visible: true,
             goalText: 't1',
             require: 'all',
-            conditions: [{ kind: 'ruleFired', rule: 'r3' }],
+            conditions: [{ kind: 'ruleLastHeld', rule: 'r3' }],
             actions: [{ kind: 'winMatch', seat: 0 }],
           },
           {
@@ -182,7 +182,7 @@ export function largeScript(): ScriptDocument {
       case 0:
         return { kind: 'timePassed', seconds: SECONDS };
       case 1:
-        return { kind: 'ruleFired', rule: rule(n - 1) };
+        return { kind: 'ruleLastHeld', rule: rule(n - 1) };
       case 2:
         return { kind: 'peopleInArea', people: group(n), area: area(n) };
       default:

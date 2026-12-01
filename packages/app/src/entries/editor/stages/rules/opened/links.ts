@@ -25,7 +25,7 @@ export function ruleLinks(index: ScriptIndex, id: RuleId): ReadonlyMap<LinkKind,
   const links = new Map<LinkKind, RuleLink[]>();
   for (const use of index.usesOf(id)) {
     if (use.where !== 'line' || use.rule === id) continue;
-    const kind = use.list === 'conditions' ? 'waits' : ACTION_LINKS[use.op];
+    const kind = use.list === 'conditions' ? 'waits' : ACTION_LINKS[use.kind];
     if (kind === undefined) continue;
     const listed = links.get(kind) ?? [];
     if (!listed.some((link) => link.rule === use.rule)) listed.push({ rule: use.rule, skipped: use.skipped });

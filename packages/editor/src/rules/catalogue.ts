@@ -7,12 +7,7 @@ import {
   OWN_GOAL_NAMES,
   OWN_RESULT_NAMES,
 } from '@open-northland/data';
-import {
-  GOAL_OPCODES,
-  type GoalLine,
-  RESULT_OPCODES,
-  type ResultLine,
-} from '@open-northland/data/map-format';
+import { GOAL_KINDS, type GoalLine, RESULT_KINDS, type ResultLine } from '@open-northland/data/map-format';
 
 // Editor design values: the categories, the common lists (basis: corpus use), the
 // script words search matches and the trait presets (basis: corpus masks) are the editor's choices.
@@ -32,10 +27,10 @@ export const RULE_CATEGORIES = [
 ] as const;
 export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 
-export type GoalOp = GoalLine['kind'];
-export type ResultOp = ResultLine['kind'];
-type GoalOf<Op extends GoalOp> = Extract<GoalLine, { readonly kind: Op }>;
-type ResultOf<Op extends ResultOp> = Extract<ResultLine, { readonly kind: Op }>;
+export type ConditionKind = GoalLine['kind'];
+export type ActionKind = ResultLine['kind'];
+type GoalOf<Op extends ConditionKind> = Extract<GoalLine, { readonly kind: Op }>;
+type ResultOf<Op extends ActionKind> = Extract<ResultLine, { readonly kind: Op }>;
 type FieldOf<Line> = Exclude<keyof Line, 'kind'> & string;
 
 /** An optional part beside a seat hides while it names that seat's own tribe. */
@@ -140,7 +135,7 @@ export const GOAL_ROWS = {
     },
   },
   ruleActive: { category: 'flow', aliases: ['mission', 'active'] },
-  ruleFired: { category: 'flow', aliases: ['mission', 'done'] },
+  ruleLastHeld: { category: 'flow', aliases: ['mission', 'done'] },
   ruleHolds: { category: 'flow', aliases: ['mission', 'check'] },
 
   seatDefeated: { category: 'players', aliases: ['dead', 'defeated', 'eliminated'] },
@@ -238,7 +233,7 @@ export const GOAL_ROWS = {
     aliases: ['landscape', 'construction'],
     picker: 'notRun',
   },
-} as const satisfies { readonly [Op in GoalOp]: Row<GoalOf<Op>> };
+} as const satisfies { readonly [Op in ConditionKind]: Row<GoalOf<Op>> };
 
 export const RESULT_ROWS = {
   switchOnRule: { category: 'flow', aliases: ['mission', 'activate', 'start'] },
@@ -294,11 +289,10 @@ export const RESULT_ROWS = {
     aliases: ['animal', 'owner', 'tame'],
   },
   groupPeopleInArea: { category: 'people', aliases: ['tag', 'group'] },
-  groupPeopleInArea2: { category: 'people', aliases: ['tag', 'group'], picker: 'twin' },
   groupPeopleOfSeat: { category: 'people', aliases: ['tag', 'group'] },
-  setPeopleBehavior: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
-  setSeatPeopleBehavior: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
-  setPeopleMarked: { category: 'people', readings: byFlag('on'), aliases: ['marker', 'import'] },
+  setPeopleBehavior: { category: 'people', readings: byFlag('active'), aliases: ['behaviour', 'flags'] },
+  setSeatPeopleBehavior: { category: 'people', readings: byFlag('active'), aliases: ['behaviour', 'flags'] },
+  setPeopleMarked: { category: 'people', readings: byFlag('marked'), aliases: ['marker', 'import'] },
   healPeopleInArea: { category: 'people', aliases: ['heal', 'health'] },
   equipPeople: {
     category: 'people',
@@ -390,13 +384,13 @@ export const RESULT_ROWS = {
       ['shielded', 'exposed', 'otherOn', 'otherOff'],
       (line: ResultOf<'setBuildingBehavior'>) => {
         const known = line.bit !== null && 1 << line.bit === HOUSE_BEHAVIOUR.INDESTRUCTIBLE;
-        if (line.on === false) return known ? 'exposed' : 'otherOff';
+        if (line.active === false) return known ? 'exposed' : 'otherOff';
         return known ? 'shielded' : 'otherOn';
       },
     ),
     aliases: ['house', 'indestructible', 'flag'],
   },
-  setBuildingOverlay: { category: 'buildings', readings: byFlag('on'), aliases: ['house', 'overlay'] },
+  setBuildingOverlay: { category: 'buildings', readings: byFlag('shown'), aliases: ['house', 'overlay'] },
   setBuildBanInArea: {
     category: 'buildings',
     readings: byFlag('forbidden'),
@@ -482,19 +476,19 @@ export const RESULT_ROWS = {
   },
   setAreaMagicCircle: {
     category: 'messages',
-    readings: byFlag('place'),
+    readings: byFlag('placed'),
     optional: { step: EVERY_MARKER },
     aliases: ['marker', 'magic', 'circle'],
   },
   setAreaMarkers: {
     category: 'messages',
-    readings: byFlag('place'),
+    readings: byFlag('placed'),
     optional: { step: EVERY_MARKER },
     aliases: ['marker', 'circle'],
   },
   setStorySign: {
     category: 'messages',
-    readings: byFlag('place'),
+    readings: byFlag('placed'),
     aliases: ['marker', 'import'],
   },
   showInfoText: { category: 'messages', readings: bySeat('seat', 'every'), aliases: INFO },
@@ -529,7 +523,7 @@ export const RESULT_ROWS = {
     optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'animal'],
   },
-} as const satisfies { readonly [Op in ResultOp]: Row<ResultOf<Op>> };
+} as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 
 /** Sentences that stand for two lines the editor writes together:
  *  `first`, then `second` with the same attitude or names, read from the fields of the first. A
@@ -541,18 +535,18 @@ export const SHORTCUT_ROWS = {
   unlockJob: { first: 'allowJob', second: 'discoverJob', onByDefault: false },
   unlockGood: { first: 'allowGood', second: 'discoverGood', onByDefault: false },
 } as const satisfies Readonly<
-  Record<string, { readonly first: ResultOp; readonly second: ResultOp; readonly onByDefault: boolean }>
+  Record<string, { readonly first: ActionKind; readonly second: ActionKind; readonly onByDefault: boolean }>
 >;
 export type Shortcut = keyof typeof SHORTCUT_ROWS;
 
 /** One entry of the picker. */
 export type CatalogueEntry =
-  | { readonly table: 'goals'; readonly op: GoalOp }
-  | { readonly table: 'results'; readonly op: ResultOp }
-  | { readonly table: 'shortcuts'; readonly op: Shortcut };
+  | { readonly table: 'goals'; readonly kind: ConditionKind }
+  | { readonly table: 'results'; readonly kind: ActionKind }
+  | { readonly table: 'shortcuts'; readonly kind: Shortcut };
 
-const goal = (op: GoalOp): CatalogueEntry => ({ table: 'goals', op });
-const result = (op: ResultOp): CatalogueEntry => ({ table: 'results', op });
+const goal = (kind: ConditionKind): CatalogueEntry => ({ table: 'goals', kind });
+const result = (kind: ActionKind): CatalogueEntry => ({ table: 'results', kind });
 
 /** „Najczęstsze”, in corpus order. */
 export const COMMON_GOALS: readonly CatalogueEntry[] = (
@@ -562,7 +556,7 @@ export const COMMON_GOALS: readonly CatalogueEntry[] = (
     'tributePaid',
     'peopleInArea',
     'peopleGone',
-    'ruleFired',
+    'ruleLastHeld',
     'always',
     'seatDefeated',
     'ruleActive',
@@ -603,12 +597,11 @@ export const COMMON_RESULTS: readonly CatalogueEntry[] = (
     'discoverHouseType',
     'addGoodsToStock',
   ] as const
-).map((op) => (op === 'discoverHouseType' ? { table: 'shortcuts', op: 'unlockHouse' } : result(op)));
+).map((kind) => (kind === 'discoverHouseType' ? { table: 'shortcuts', kind: 'unlockHouse' } : result(kind)));
 
 /** The entry that stands in the picker for each kind left out as its twin. */
-const TWIN_ENTRIES: Readonly<Partial<Record<ResultOp, ResultOp>>> = {
+const TWIN_ENTRIES: Readonly<Partial<Record<ActionKind, ActionKind>>> = {
   spawnPerson: 'spawnPeople',
-  groupPeopleInArea2: 'groupPeopleInArea',
 };
 
 /** What the picker shows beside an entry: its category, the kinds it writes or stands for, the names
@@ -623,11 +616,28 @@ export interface EntryFacts {
 
 /** The goals and results of our own, which no original script spells. */
 const OWN_NAMES: ReadonlySet<string> = new Set([...OWN_GOAL_NAMES, ...OWN_RESULT_NAMES]);
-const spelledByTheOriginal = (name: string): boolean => !OWN_NAMES.has(name);
+
+/** The names the original's script spells each kind by: none for a kind of our own, two for a kind
+ *  that stands for two of the original's the game runs alike. */
+function originalsByKind(kinds: Readonly<Record<string, string>>): ReadonlyMap<string, readonly string[]> {
+  const names = new Map<string, string[]>();
+  for (const [original, kind] of Object.entries(kinds)) {
+    if (OWN_NAMES.has(original)) continue;
+    names.set(kind, [...(names.get(kind) ?? []), original]);
+  }
+  return names;
+}
+const CONDITION_ORIGINALS = originalsByKind(GOAL_KINDS);
+const ACTION_ORIGINALS = originalsByKind(RESULT_KINDS);
+
+/** The names the original's script spells a condition or an action of `kind` by. */
+export function originalNames(table: 'goals' | 'results', kind: string): readonly string[] {
+  return (table === 'goals' ? CONDITION_ORIGINALS : ACTION_ORIGINALS).get(kind) ?? [];
+}
 
 /** `kinds` with the kinds each stands for as their twin. */
-function withTwins(kinds: readonly ResultOp[]): readonly ResultOp[] {
-  const twins = (Object.keys(TWIN_ENTRIES) as ResultOp[]).filter((twin) => {
+function withTwins(kinds: readonly ActionKind[]): readonly ActionKind[] {
+  const twins = (Object.keys(TWIN_ENTRIES) as ActionKind[]).filter((twin) => {
     const entry = TWIN_ENTRIES[twin];
     return entry !== undefined && kinds.includes(entry);
   });
@@ -639,43 +649,43 @@ type RowFacts = { readonly category: RuleCategory; readonly aliases?: readonly s
 export function entryFacts(entry: CatalogueEntry): EntryFacts {
   switch (entry.table) {
     case 'goals': {
-      const row: RowFacts = GOAL_ROWS[entry.op];
-      const originals = [GOAL_OPCODES[entry.op]].filter(spelledByTheOriginal);
+      const row: RowFacts = GOAL_ROWS[entry.kind];
+      const originals = originalNames('goals', entry.kind);
       return {
         category: row.category,
         table: 'goals',
-        kinds: [entry.op],
+        kinds: [entry.kind],
         originals,
         aliases: row.aliases ?? [],
       };
     }
     case 'results': {
-      const row: RowFacts = RESULT_ROWS[entry.op];
-      const kinds = withTwins([entry.op]);
-      const originals = kinds.map((kind) => RESULT_OPCODES[kind]).filter(spelledByTheOriginal);
+      const row: RowFacts = RESULT_ROWS[entry.kind];
+      const kinds = withTwins([entry.kind]);
+      const originals = kinds.flatMap((kind) => originalNames('results', kind));
       return { category: row.category, table: 'results', kinds, originals, aliases: row.aliases ?? [] };
     }
     case 'shortcuts': {
-      const { first, second } = SHORTCUT_ROWS[entry.op];
+      const { first, second } = SHORTCUT_ROWS[entry.kind];
       const rows: readonly RowFacts[] = [RESULT_ROWS[first], RESULT_ROWS[second]];
       const kinds = [...new Set([first, second])];
       return {
         category: RESULT_ROWS[first].category,
         table: 'results',
         kinds,
-        originals: kinds.map((kind) => RESULT_OPCODES[kind]),
+        originals: kinds.flatMap((kind) => originalNames('results', kind)),
         aliases: rows.flatMap((row) => row.aliases ?? []),
       };
     }
   }
 }
 
-/** Whether the game runs lines of `op` of `table`; a line of the two it does not run keeps its place
+/** Whether the game runs lines of `kind` of `table`; a line of the two it does not run keeps its place
  *  with a note that the game ignores it. */
-export function runsInGame(table: 'goals' | 'results', op: GoalOp | ResultOp): boolean {
+export function runsInGame(table: 'goals' | 'results', kind: ConditionKind | ActionKind): boolean {
   const rows: Readonly<Record<string, { readonly category: RuleCategory; readonly picker?: string }>> =
     table === 'goals' ? GOAL_ROWS : RESULT_ROWS;
-  return rows[op]?.picker !== 'notRun';
+  return rows[kind]?.picker !== 'notRun';
 }
 
 /** How many lines of `table` the game does not run; the picker leaves them out and says so. */
@@ -691,14 +701,14 @@ const offered = (row: { readonly picker?: string }) => row.picker === undefined;
 export function catalogueEntries(table: 'goals' | 'results'): readonly CatalogueEntry[] {
   const rows: Readonly<Record<string, { readonly category: RuleCategory; readonly picker?: string }>> =
     table === 'goals' ? GOAL_ROWS : RESULT_ROWS;
-  const ops = Object.keys(rows).filter((op) => {
-    const row = rows[op];
+  const kinds = Object.keys(rows).filter((kind) => {
+    const row = rows[kind];
     return row !== undefined && offered(row);
   });
-  const order = (op: string) => RULE_CATEGORIES.indexOf(rows[op]?.category ?? 'flow');
-  const sorted = ops.sort((a, b) => order(a) - order(b));
+  const order = (kind: string) => RULE_CATEGORIES.indexOf(rows[kind]?.category ?? 'flow');
+  const sorted = kinds.sort((a, b) => order(a) - order(b));
   // Every key came from the table of `table`.
-  return sorted.map((op) => ({ table, op }) as CatalogueEntry);
+  return sorted.map((kind) => ({ table, kind }) as CatalogueEntry);
 }
 
 /** One-bit masks the picker offers by their trait's name. */

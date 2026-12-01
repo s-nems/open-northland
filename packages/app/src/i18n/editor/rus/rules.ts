@@ -585,7 +585,8 @@ export const rules = {
     example: 'напр. {example}',
     optionalNote: 'Части в пунктирной рамке дополнительные: их можно оставить пустыми.',
     category: 'Категория',
-    scriptName: 'Название в скрипте',
+    kindName: 'Name in the map file',
+    originalName: "Name in the original game's scripts",
     none: 'Ничего не подходит к «{query}». Попробуйте другое слово или название из скрипта.',
     showCommon: 'Показать самые частые',
     inConditions: 'Искать в условиях ({count})',
@@ -727,7 +728,7 @@ export const rules = {
         'игрок {seat} уже убил не менее {count} человек',
       ),
       peopleOnLand: 'кто-нибудь из группы {people} находится на одном участке суши с точкой {point}',
-      ruleFired: 'правило {rule} уже сработало',
+      ruleLastHeld: 'правило {rule} уже сработало',
       soldierCountInArea: forms(
         'у игрока {seat} в области {area} не менее {count} солдата (не считая героев)',
         'у игрока {seat} в области {area} не менее {count} солдат (не считая героев)',
@@ -864,7 +865,6 @@ export const rules = {
       spawnAnimal:
         'в точке {point} появляется животное: {species}[, владелец: игрок {seat}][, группа: {animals}][, возраст: {age}][, поведение: {behaviour}]',
       removeAnimals: 'группа животных {animals} исчезает с карты',
-      groupPeopleInArea2: 'люди игрока {seat} в области {area} попадают в группу {people}',
       equipPeople: 'выдай группе {people} снаряжение: {good}',
       healPeopleInArea: 'вылечи всех в области {area}',
       withdrawTribute: 'отмени дань {tribute}',
@@ -1153,7 +1153,7 @@ export const rules = {
         goodsAmountInArea: 'доставить принести собрать товары ресурсы дерево',
         goodsAmount: 'запасы склад товары ресурсы дерево',
         goodProducible: 'технология производство',
-        ruleFired: 'выполнено завершено закончено',
+        ruleLastHeld: 'выполнено завершено закончено',
         ruleActive: 'включено активно ждёт',
       },
       results: {

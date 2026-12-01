@@ -592,7 +592,7 @@ type Family =
 - Coordinates are nodes, `range` hexes. Every location a rule or a computer-player task names is a
   place, so a rule never holds bare coordinates; modules and weather rectangles keep inline nodes.
 - A group's `number` stays explicit because the game also assigns numbers at run time
-  (`personCount`, `groupPeopleInArea2`, `regroupVehicles`). 0 is never a group;
+  (`personCount`, `groupPeopleInArea`, `regroupVehicles`). 0 is never a group;
   `'untagged'` and `'none'` name it in rule fields. A building's group is of kind `buildings`, an animal's
   `animals`, a person's `people`, a vehicle's `vehicles`. Numbers are unique per kind, except that
   `buildings` and `animals` share one space (the game's `objectId`), so a number is unique across both.
@@ -750,7 +750,7 @@ type Line = TypedLine;   // "Typed lines"; a rule holds no line kept as text
   every other rule keeps its index and every line naming it meets a rule that does nothing.
 - **Require**: `all`, `any`, `half` (at least half, rounded up) and `none` count the conditions that
   hold. `never` is a rule that fires for no count of them: its conditions are still judged, it lists
-  its goal text, and another rule that probes it (`ruleHolds`, `ruleFired`) reads false.
+  its goal text, and another rule that probes it (`ruleHolds`, `ruleLastHeld`) reads false.
   `skip` is the editor's "do not run this rule"; `never` is a rule other rules may read.
 - **No line kept as text**: every condition and action is a typed line. A script has no place for a
   line as an original wrote it; what a conversion makes of a source line no typed line holds is in
@@ -768,12 +768,16 @@ seat, place, group, page, text, tribute or signal that lines name sets those fie
 The kinds are ours. Most stand for one goal or result of the original, so a conversion is a table
 lookup, but the format does not mirror the original's script:
 
-- A kind is named by a camelCase string of ours, never by the original's spelling. A condition is a
-  statement, subject first (`peopleGone`, `seatDefeated`, `ruleFired`); one that counts ends in
+- A kind is named by a camelCase string of ours, by the scheme below and not by the original's
+  name; eight kinds differ from the original's only in the case of a letter (`setWeather`,
+  `allowJob`), which the scheme gives them. A condition is a
+  statement, subject first (`peopleGone`, `seatDefeated`, `ruleLastHeld`); one that counts ends in
   `Count` (heads and things, field `count`) or `Amount` (goods, field `amount`), then `InArea`
   where it takes an area. An action is an order, verb first (`spawnPeople`, `switchOnRule`); one that
   sets and clears a state is `set<Thing><State>` with a boolean named as the state
-  (`setGateOpen { open }`). `nothing` is the one action without a verb. The original's names are the
+  (`setGateOpen { open }`, `setPeopleMarked { marked }`); no boolean is called `on`, `flag` or
+  `value`. `nothing` is the one action without a verb. Two of the original's results the game runs
+  alike are one kind (`groupPeopleInArea`), lowered as the first of them. The original's names are the
   importer's key and a search alias of the editor's picker;
   [MISSIONS.md](MISSIONS.md) "Kinds of the map format" lists every pair.
 - A seat is `seat`. A kind that takes two seats names each by its role: `from` and `to` (`setStance`,
@@ -844,7 +848,7 @@ runs, in the names of `packages/data/src/missions/params.ts`:
 
 The lines that give a group, and so take `'none'`: `spawnPerson`, `spawnPeople`, `spawnVehicle`, `spawnBuilding`,
 `spawnAnimal`; the counting conditions `personCount`, `vehicleCount`, `buildingCount`, which stamp what
-they count; `groupPeopleInArea2`, `groupPeopleInArea`, `groupPeopleOfSeat`,
+they count; `groupPeopleInArea`, `groupPeopleOfSeat`,
 `groupVehiclesInArea`, `groupVehiclesOnLand`, and `toVehicles`
 of `regroupVehicles`. Every other group field picks by a group and takes `'untagged'`.
 
@@ -872,12 +876,14 @@ Fields named for what their kind does with them:
 | `showPage` | `current` | whether the page becomes the mission book's current page, which the book opens on |
 | `setRuleVisible` | `visible` | whether the rule is listed among the goals |
 | `setSignal` | `raised` | whether the signal is raised |
-| `setSeatPeopleBehavior`, `setPeopleBehavior`, `setBuildingBehavior`, `setPeopleMarked`, `setBuildingOverlay` | `on` | whether the trait, state or overlay is switched on |
+| `setSeatPeopleBehavior`, `setPeopleBehavior`, `setBuildingBehavior` | `active` | whether the behaviour is in force once the line ran; false takes it off |
+| `setPeopleMarked` | `marked` | whether the marker shows above the people |
+| `setBuildingOverlay` | `shown` | whether the overlay shows |
 | `selectPerson` | `followOnly` | true follows the person with the camera without selecting them |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | whether the goods go to (or come from) the seat's houses first; `seat` matters only then |
 | `setBuildBanInArea` | `forbidden` | whether building is forbidden there |
 | `removeVehiclesCapped` | `withCrew` | whether the crews go with the vehicles |
-| `setStorySign`, `setAreaMarkers`, `setAreaMagicCircle` | `place` | true places the markers, false takes them away |
+| `setStorySign`, `setAreaMarkers`, `setAreaMagicCircle` | `placed` | whether the markers stand once the line ran; false takes them away |
 | `spawnPeople`, and every condition of the `Count` family | `count` | how many people, or how many heads or things the condition asks for |
 | `damageBuildingsInArea`, `damageBuildingsInAreaExcept` | `hitpoints` | hit points taken |
 | `transferAnimalsInArea` | `limit` | the most animals handed over, or `'all'` (the game hands over at most 50 either way) |
@@ -935,7 +941,7 @@ the meaning MISSIONS.md's goal and result tables give it, what it tests or chang
 1. **Clock and passes.** The rule clock reads 1 on the map's first live tick and counts ticks of
    game time, 12 a second; a save keeps it. The rules are judged in a pass on that first tick and
    whenever the clock is a multiple of 36, every 3 seconds; nothing else starts a pass.
-2. **Times.** `TimeGone n` holds once the clock reaches the rule's activation plus `12 × n`, so its
+2. **Times.** `timePassed` of `n` seconds holds once the clock reaches the rule's activation plus `12 × n`, so its
    rule fires on the first pass at or after that: a rule on from the start fires on clock 36 for 2
    seconds and on clock 72 for 3.
 3. **Order.** A pass visits the rules in run order, one folder after the other, reads each rule's
@@ -950,24 +956,26 @@ the meaning MISSIONS.md's goal and result tables give it, what it tests or chang
    `randomTimePassed` and `ruleHolds` act as clauses 8 and 9 say.
 6. **`require`.** `all` holds when every condition holds, `any` when at least one does, `half` when
    at least half do, rounded up, `none` when none does, and `never` for no count of them. Without
-   conditions `all`, `half` and `none` hold at once and `any` never holds.
+   conditions `all`, `half` and `none` hold at once and `any` never holds. The condition kind
+   `never` is one condition that does not hold, not `require: 'never'`: a rule that requires `none`
+   and holds only `never` conditions fires.
 7. **Activation.** A rule's activation is the clock at which it was last switched from off to on: 1
    for a rule on from the start, 0 for one never switched on. Switching on a rule that is on changes
    nothing, so it does not restart its times.
-8. **`RandomTimeGone n`.** It draws a whole number of seconds from `h` to `2h − 1`, `h` being half
+8. **`randomTimePassed` of `n` seconds.** It draws a whole number of seconds from `h` to `2h − 1`, `h` being half
    of `n` rounded down, from the match's seeded generator, and holds once that time has passed since
    activation; with `n` under 2 it holds at once. The draw is kept until its time has passed, then
    drawn anew at the next judging. Which time a seed draws is free to change.
 9. **Reading other rules.** `ruleHolds` judges the named rule's conditions anew on every probe,
    whatever its switch and with every effect of judging, and holds when that rule's `require` does;
-   it never fires that rule. `ruleFired` applies the named rule's `require` to its conditions as last
+   it never fires that rule. `ruleLastHeld` applies the named rule's `require` to its conditions as last
    judged, so it stays true after that rule fired until it is judged again, and a rule never judged
    counts every condition as not held. `ruleActive` reads the named rule's switch.
 10. **Unknown answers.** A condition the game cannot judge (a kind this release does not run, one that
     needs map data the map lacks, a `ruleHolds` that leads back to a rule being judged) is neither
     true nor false. A rule fires only when its known conditions decide its `require` whatever the
     unknown ones say, so one known true condition fires an `any` rule and an unknown one holds back an
-    `all` or `none` rule; `ruleFired` keeps the answer unknown.
+    `all` or `none` rule; `ruleLastHeld` keeps the answer unknown.
 11. **What ends a pass.** `showPage` ends the pass once the rest of its rule's actions have run;
     the later rules wait for the next pass. `switchOffAllRules` switches every rule off, its own included, and
     the rest of its rule's actions still run. `travelToMap` and `returnToMainMap` take effect once
@@ -1769,16 +1777,16 @@ form everywhere; no reader finishes a conversion another one started.
 - **A source line no typed line holds** is resolved at conversion, since a script holds typed lines
   only ([MAP-FOLDER.md](MAP-FOLDER.md) "A resolved line" has the rule). An action whose name the game
   does not know, or with a value it cannot act on, is left out. A condition stays, because `any`,
-  `half` and `none` count conditions: `True` where the game always meets it, `False` where it never
+  `half` and `none` count conditions: `always` where the game always meets it, `never` where it never
   does. Numbers the game reads alike are stored as the last value it tells apart, with no loss: a
-  weather density past 100 as 100, a counting condition asked for fewer than the game needs as that
+  weather density past the full one (10000, an original line's 100) as the full one, a counting condition asked for fewer than the game needs as that
   count, a negative time or count of a condition as 0. Every resolved line is named in the
   conversion's report with its rule, its tokens and what became of it (`ResolvedLine`,
   `packages/map-import/src/script/report.ts`), and the editor lists them when it opens the converted
   map. The corpus has 71 on 13 maps: 53 actions left out (21 of unknown names such as
   `MissionMissionFailed`, 29 for players 16, 17, 100 and above, 2 `ActivateMission` past the script,
-  1 adding 0 of a good `none`), 13 conditions of unknown names stored as `True`, and 5 `Population`
-  conditions of players 1001 and 2147483647 stored as `False`.
+  1 adding 0 of a good `none`), 13 conditions of unknown names stored as `always`, and 5 `Population`
+  conditions of players 1001 and 2147483647 stored as `never`.
 - **Lossy cases that change something**: the continent labelling (408 fish swarms on 18 maps that
   no fisher reaches in the original become fishable); the painted roads of 45 maps become roads of
   the match; recordings become Opus at 32 kbit/s; joined sub-maps leave the menu and the campaigns

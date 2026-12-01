@@ -87,9 +87,9 @@ export function withGoals(script: ScriptDocument, goals: readonly MatchGoal[]): 
  *  the script: no rule it plays declares a player won or lost, and no goal table row counts goods or
  *  people. */
 export function endsByLastStanding(script: ScriptDocument): boolean {
-  const declares = (op: 'winMatch' | 'loseMatch'): boolean =>
+  const declares = (kind: 'winMatch' | 'loseMatch'): boolean =>
     script.folders.some((folder) =>
-      folder.rules.some((rule) => rule.skip !== true && rule.actions.some((line) => line.kind === op)),
+      folder.rules.some((rule) => rule.skip !== true && rule.actions.some((line) => line.kind === kind)),
     );
   return addsLastStanding(script.goals ?? [], {
     won: declares('winMatch'),

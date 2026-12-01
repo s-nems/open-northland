@@ -70,6 +70,7 @@ export * from './ids.js';
 export * from './lanes.js';
 export {
   GOAL_FIELDS,
+  GOAL_KINDS,
   GOAL_OPCODES,
   GoalLine,
   holdsTime,
@@ -80,6 +81,7 @@ export {
   type LineWeather,
   NAMED_FORMS,
   RESULT_FIELDS,
+  RESULT_KINDS,
   RESULT_OPCODES,
   ResultLine,
   SEAT_VALUES,

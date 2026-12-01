@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data';
 import {
   GOAL_FIELDS,
-  GOAL_OPCODES,
+  GOAL_KINDS,
   GoalLine,
   KEEP_GROUP_NUMBER,
   LANDSCAPE_SIZE_MAX,
@@ -16,7 +16,7 @@ import {
   NAMED_SEAT_PLAYER,
   PageId,
   RESULT_FIELDS,
-  RESULT_OPCODES,
+  RESULT_KINDS,
   ResultLine,
   type RuleId,
   TextId,
@@ -105,13 +105,6 @@ function alwaysMet(decoded: Decoded | null): boolean {
   const amount = decoded[AMOUNT_PARAM];
   return HOLD_FOR_NO_AMOUNT.has(opcode) && typeof amount === 'number' && amount <= 0;
 }
-
-/** The kind the document names each of the original's goals or results by: the importer's key. */
-function kindsByOpcode(opcodes: Readonly<Record<string, string>>): ReadonlyMap<string, string> {
-  return new Map(Object.entries(opcodes).map(([kind, opcode]) => [opcode, kind]));
-}
-const GOAL_KINDS = kindsByOpcode(GOAL_OPCODES);
-const RESULT_KINDS = kindsByOpcode(RESULT_OPCODES);
 
 function numberOf(value: unknown): number {
   if (typeof value !== 'number') throw new Unstorable('valueOutOfRange');
@@ -356,7 +349,8 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   if (mismatches.some((warning) => warning.reason === 'unknownOpcode')) throw new Unstorable('unknownOpcode');
   const opcode = String(decoded.opcode);
   draft.decoded = decoded;
-  const kind = (goal ? GOAL_KINDS : RESULT_KINDS).get(opcode);
+  const kinds: Readonly<Record<string, string | undefined>> = goal ? GOAL_KINDS : RESULT_KINDS;
+  const kind = kinds[opcode];
   if (kind === undefined) throw new Unstorable('unknownOpcode');
   const fields: Readonly<Record<string, readonly LineField[]>> = goal ? GOAL_FIELDS : RESULT_FIELDS;
   const stored: Record<string, unknown> = { kind };

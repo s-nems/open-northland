@@ -23,8 +23,8 @@ type Verdict = keyof typeof VERDICTS;
 /** Whether `rule` declares a player won or lost, or only `verdict`: a rule that ends the game for a
  *  player. */
 export function declaresVerdict(rule: Rule, verdict?: Verdict): boolean {
-  const ops: readonly string[] = verdict === undefined ? Object.values(VERDICTS) : [VERDICTS[verdict]];
-  return rule.actions.some((line) => ops.includes(line.kind));
+  const kinds: readonly string[] = verdict === undefined ? Object.values(VERDICTS) : [VERDICTS[verdict]];
+  return rule.actions.some((line) => kinds.includes(line.kind));
 }
 
 /** What the search and the filters read of a rule. */

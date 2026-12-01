@@ -1,7 +1,7 @@
 import type { GoalLine, ResultLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankGoal, blankResult } from '../../src/rules/script/lines.js';
-import { filledSlot, restingSlot, type SlotLine, slotPick } from '../../src/rules/slots.js';
+import { filledSlot, flippedSlot, restingSlot, type SlotLine, slotPick } from '../../src/rules/slots.js';
 
 const action = (line: ResultLine): SlotLine => ({ list: 'actions', line });
 const condition = (line: GoalLine): SlotLine => ({ list: 'conditions', line });
@@ -71,6 +71,26 @@ describe('what a slot takes', () => {
       max: 2 ** 32 - 1,
     });
     expect(() => slotPick(action(blankResult('showPage')), 'current')).toThrow('flag');
+  });
+});
+
+describe('a field the words of a line read', () => {
+  it('flips an unfilled weather to snow, then between snow and rain', () => {
+    const blank = action(blankResult('setWeather'));
+    expect(blank.line).toMatchObject({ weather: null });
+    const snow = flippedSlot(blank, 'weather', names);
+    expect(snow.line).toMatchObject({ weather: 'snow' });
+    const rain = flippedSlot(snow, 'weather', names);
+    expect(rain.line).toMatchObject({ weather: 'rain' });
+    expect(flippedSlot(rain, 'weather', names).line).toEqual(snow.line);
+  });
+
+  it('flips an unfilled flag off, since it reads on, and refuses a field that is a slot', () => {
+    const blank = action(blankResult('showPage'));
+    const off = flippedSlot(blank, 'current', names);
+    expect(off.line).toMatchObject({ current: false });
+    expect(flippedSlot(off, 'current', names).line).toMatchObject({ current: true });
+    expect(() => flippedSlot(blank, 'page', names)).toThrow('reads no page in its words');
   });
 });
 

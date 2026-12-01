@@ -143,7 +143,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       rule: id,
       list: line.list,
       index: line.index,
-      op: held.kind,
+      kind: held.kind,
       field,
       anchor,
       host: root,

@@ -1,11 +1,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   GOAL_FIELDS,
-  GOAL_OPCODES,
+  GOAL_KINDS,
   GoalLine,
   lineSchema,
   lineTable,
   RESULT_FIELDS,
+  RESULT_KINDS,
   RESULT_OPCODES,
   ResultLine,
   storedIn,
@@ -81,9 +82,19 @@ describe('typed-line table', () => {
     expect(() => lineTable([['Pair', 'player', 'otherPlayer']], NO_PARTS)).toThrow(
       'Pair: otherPlayer stands without its pair or its role',
     );
-    expect(() => lineTable([['None']], { ...NO_PARTS, own: { None: [] } })).toThrow(
-      'two kinds are named None',
-    );
+    const own = { None: [{ field: 'people', value: 'people', into: 'humanId' }] } as const;
+    expect(() => lineTable([['None']], { ...NO_PARTS, own })).toThrow('two kinds are named None');
+  });
+
+  it('stores two opcodes of one name and the same fields as one kind, run as the first', () => {
+    const rows = [
+      ['StampHere', 'player', 'point', 'range', 'humanId'],
+      ['StampThere', 'player', 'humanId', 'point', 'range'],
+    ] as const;
+    const table = lineTable(rows, { ...NO_PARTS, names: { StampHere: 'stamp', StampThere: 'stamp' } });
+    expect(table.fields.stamp?.map((field) => field.name)).toEqual(['seat', 'area', 'people']);
+    expect(table.opcodes).toEqual({ stamp: 'StampHere' });
+    expect(table.kinds).toEqual({ StampHere: 'stamp', StampThere: 'stamp' });
   });
 
   it('holds every field of the kind, an unfilled one as null, and no other', () => {
@@ -333,14 +344,6 @@ describe('lowering a typed line', () => {
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
   const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>
     Object.fromEntries([['kind', kind], ...fields.map(({ name, value }) => [name, VALUES[value] ?? NUMBER])]);
-  /** The kind the document names each goal or result by. */
-  const kindsOf = <Kind extends string>(opcodes: Readonly<Record<Kind, string>>) =>
-    new Map((Object.keys(opcodes) as Kind[]).map((kind) => [opcodes[kind], kind]));
-  const kindOf = <Kind>(kinds: ReadonlyMap<string, Kind>, opcode: string): Kind => {
-    const kind = kinds.get(opcode);
-    if (kind === undefined) throw new Error(`no kind is stored for ${opcode}`);
-    return kind;
-  };
   /** The original's line of the row: sevens, a stance by its name, and a name where one is read. */
   const tokensOf = (row: readonly string[]) => [
     row[0] ?? '',
@@ -355,20 +358,20 @@ describe('lowering a typed line', () => {
     JSON.parse(JSON.stringify(decoded).replaceAll('{"ref":"id","id":7}', '{"ref":"name","name":"7"}'));
 
   it("gives every condition of the original the parameters the original's own line decodes to", () => {
-    const kinds = kindsOf(GOAL_OPCODES);
     for (const row of MISSION_GOALS) {
-      const kind = kindOf(kinds, row[0]);
+      const kind = GOAL_KINDS[row[0]];
       const lowered = lowerGoal(SCOPE, lineOf(kind, GOAL_FIELDS[kind]) as GoalLine, kind);
       expect(lowered).toEqual(named(decodeOriginalGoal({ key: 'goal', values: tokensOf(row) })));
     }
   });
 
   it("gives every action of the original the parameters the original's own line decodes to", () => {
-    const kinds = kindsOf(RESULT_OPCODES);
     for (const row of MISSION_RESULTS) {
-      const kind = kindOf(kinds, row[0]);
+      const kind = RESULT_KINDS[row[0]];
       const lowered = lowerResult(SCOPE, lineOf(kind, RESULT_FIELDS[kind]) as ResultLine, kind);
-      expect(lowered).toEqual(named(decodeOriginalResult({ key: 'result', values: tokensOf(row) })));
+      // Two results the game runs alike are one kind, which runs as the first of them.
+      const decoded = decodeOriginalResult({ key: 'result', values: tokensOf(row) });
+      expect(lowered).toEqual(named({ ...decoded, opcode: RESULT_OPCODES[kind] }));
     }
   });
 

@@ -51,9 +51,16 @@ describe('the picker', () => {
     expect(document.querySelector('.editor-picker__about .editor-picker__example')?.textContent).toBe(
       'np. włącz regułę „Fala 1”',
     );
-    expect(document.querySelector('.editor-picker__about code')?.textContent).toBe(
-      'switchOnRule, result ActivateMission',
+    // The name in the map file, then the name in the original game's scripts, each in its own row.
+    const names = [...document.querySelectorAll('.editor-picker__about dl > *')].map(
+      (part) => part.textContent,
     );
+    expect(names.slice(-4)).toEqual([
+      'Nazwa w pliku mapy',
+      'switchOnRule',
+      'Nazwa w skryptach oryginalnej gry',
+      'result ActivateMission',
+    ]);
   });
 
   it('adds the chosen entry with Enter as one step, setStance both ways in one row', async () => {

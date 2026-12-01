@@ -270,10 +270,10 @@ const INFO_LINE = { field: 'infoLine', value: 'infoLine' } as const;
 /** The formatter's second argument after the live count, printed where the text has a second `%d`. */
 const SECOND_NUMBER = { field: 'secondNumber', value: 'integer' } as const;
 const BEHAVIOUR = { field: 'behaviour', value: 'mask' } as const;
-/** Whether a line switches its trait, state or overlay on. */
-const ON = { field: 'on', value: 'flag' } as const;
-/** Whether a line places its markers; false takes them away. */
-const PLACE = { field: 'place', value: 'flag' } as const;
+/** Whether the behaviour a line names is in force once it ran; false takes it off. */
+const ACTIVE = { field: 'active', value: 'flag' } as const;
+/** Whether a line's markers stand once it ran; false takes them away. */
+const PLACED = { field: 'placed', value: 'flag' } as const;
 /** A `vertexcolors` palette row of the data pack. */
 const TINT = { field: 'tint', value: 'count' } as const;
 /** The reward categories a chest draws from, a bit each (`MISSION_CHEST_KINDS`). */
@@ -337,7 +337,7 @@ const LINE_OVERRIDES = {
   CreateTribute: SEAT_PAIR,
   ChangePlayerIdInArea: SEAT_PAIR,
   SetVisible: { flag: { field: 'visible', value: 'flag' } },
-  SetImportHumanFlag: { flag: ON },
+  SetImportHumanFlag: { flag: { field: 'marked', value: 'flag' } },
   SetDiplomacyNotChangeableFlag: {
     player: { field: 'a', value: 'seat' },
     otherPlayer: { field: 'b', value: 'seat' },
@@ -346,8 +346,8 @@ const LINE_OVERRIDES = {
   '1 Open/0 CloseWallGate': { flag: { field: 'open', value: 'flag' } },
   /** A campaign film by its number. */
   'Mission quit and play video': { amount: { field: 'film', value: 'count' } },
-  SetPlayerBehaviourFlag: { amount: BEHAVIOUR, flag: ON },
-  SetHumanBehaviourFlag: { amount: BEHAVIOUR, flag: ON },
+  SetPlayerBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
+  SetHumanBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
   SetRandomChestOnRandomPos: { amount: CHEST_CONTENTS },
   SetAnimal: {
     player: WILD_SEAT,
@@ -393,21 +393,24 @@ const LINE_OVERRIDES = {
   SetHumanX: { humanId: NEW_PEOPLE, amount: COUNT },
   RemoveHPsOfHousesInAreaX: { amount: HITPOINTS },
   /** An overlay slot of the house's graphics. */
-  SetHouseOverlayState: { extra: { field: 'overlay', value: 'count' }, flag: ON },
+  SetHouseOverlayState: {
+    extra: { field: 'overlay', value: 'count' },
+    flag: { field: 'shown', value: 'flag' },
+  },
   SetHouseBuildForbiddenArea: { flag: { field: 'forbidden', value: 'flag' } },
-  SetHouseBehaviourFlag: { index: { field: 'bit', value: 'bit' }, flag: ON },
+  SetHouseBehaviourFlag: { index: { field: 'bit', value: 'bit' }, flag: ACTIVE },
   ChangeMissionIdOfVehiclesInRange: { vehicleId: NEW_VEHICLES },
   RemoveVehiclesWithMissionId: { flag: { field: 'withCrew', value: 'flag' } },
-  SetImportLandscapeMarker: { flag: PLACE },
+  SetImportLandscapeMarker: { flag: PLACED },
   SetVertexColorOnLand: { amount: TINT },
   ChangeMissionIdOfPlayersVehiclesOnContinent: { vehicleId: NEW_VEHICLES },
   ChangeMissionIdOfVehicles: { index: { field: 'toVehicles', value: 'newVehicles' } },
   SetRandomChestOnPosition: { amount: CHEST_CONTENTS },
-  SetMapAreaMarker: { flag: PLACE, index: STEP },
-  SetMapAreaMarkerMagic: { flag: PLACE, index: STEP },
+  SetMapAreaMarker: { flag: PLACED, index: STEP },
+  SetMapAreaMarkerMagic: { flag: PLACED, index: STEP },
 } as const satisfies Overrides;
 
-/** The kind the document names each goal and result by; none shares the original's spelling. */
+/** The kind the document names each goal and result by, named by the format's own scheme. */
 const KIND_NAMES = { ...CONDITION_KINDS, ...ACTION_KINDS } as const;
 type KindName<N> = N extends keyof typeof KIND_NAMES ? (typeof KIND_NAMES)[N] : never;
 
@@ -452,10 +455,12 @@ export interface LineField {
   readonly default?: unknown;
 }
 
-/** The stored fields of each kind of one list, and the opcode the game runs each kind as. */
+/** The stored fields of each kind of one list, the opcode the game runs each kind as, and the kind
+ *  every opcode is stored as: two opcodes the game runs alike are one kind, run as the first. */
 export interface LineTable<Name extends string, Opcode extends string> {
   readonly fields: Readonly<Record<Name, readonly LineField[]>>;
   readonly opcodes: Readonly<Record<Name, Opcode>>;
+  readonly kinds: Readonly<Record<Opcode, Name>>;
 }
 
 /** What {@link lineTable} builds a table from besides the original's rows. */
@@ -470,6 +475,12 @@ export interface LineTableParts {
   readonly added: { readonly [name: string]: readonly AddedField[] | undefined };
 }
 
+/** Whether two kinds store the same fields into the same parameters, in whatever order. */
+function sameFields(a: readonly LineField[], b: readonly LineField[]): boolean {
+  const said = (list: readonly LineField[]) => list.map((field) => JSON.stringify(field)).sort();
+  return said(a).join() === said(b).join();
+}
+
 function ownField({ field, value, into, ...rest }: OwnField & { readonly default?: unknown }): LineField {
   return { name: field, value, into: [into], ...('default' in rest ? { default: rest.default } : {}) };
 }
@@ -478,8 +489,9 @@ function ownField({ field, value, into, ...rest }: OwnField & { readonly default
  * The stored fields of every kind: those of the original's `rows` in parameter order, where a pair
  * the opcode's overrides or {@link PAIR_FIELDS} name becomes one field and every other parameter takes
  * its override or its kind's field; then the kinds of our own; each kind followed by the fields added
- * to it. Throws when two fields of one kind share a name, a paired parameter stands alone, a second
- * seat has no role, or two kinds share a name.
+ * to it. Two opcodes named as one kind are that kind where their fields are the same, in any order.
+ * Throws when two fields of one kind share a name, a paired parameter stands alone, a second seat has
+ * no role, or two kinds of other fields share a name.
  */
 export function lineTable<Name extends string, Opcode extends string>(
   rows: readonly OpcodeRow[],
@@ -490,15 +502,19 @@ export function lineTable<Name extends string, Opcode extends string>(
   const params: Readonly<Record<string, { readonly field: string } | undefined>> = MISSION_PARAMS;
   const fields: Record<string, readonly LineField[]> = {};
   const opcodes: Record<string, string> = {};
+  const kindOf: Record<string, string> = {};
   const put = (name: string, opcode: string, list: readonly LineField[]): void => {
-    if (name in fields) throw new Error(`two kinds are named ${name}`);
     const all = [...list, ...(parts.added[name] ?? []).map(ownField)];
     for (const [at, field] of all.entries()) {
       if (all.findIndex((other) => other.name === field.name) !== at)
         throw new Error(`${name}: two parameters store as ${field.name}`);
     }
-    fields[name] = all;
-    opcodes[name] = opcode;
+    kindOf[opcode] = name;
+    const first = fields[name];
+    if (first === undefined) {
+      fields[name] = all;
+      opcodes[name] = opcode;
+    } else if (!sameFields(first, all)) throw new Error(`two kinds are named ${name}`);
   };
   for (const [op, ...kindsOfRow] of rows) {
     const own = parts.overrides[op] ?? {};
@@ -520,7 +536,7 @@ export function lineTable<Name extends string, Opcode extends string>(
   }
   for (const [op, list] of Object.entries(parts.own)) put(parts.names[op] ?? op, op, list.map(ownField));
   // Every row and every kind of our own wrote the entry of its name.
-  return { fields, opcodes } as LineTable<Name, Opcode>;
+  return { fields, opcodes, kinds: kindOf } as LineTable<Name, Opcode>;
 }
 
 type OverridesOf<Op> = Op extends keyof typeof LINE_OVERRIDES ? (typeof LINE_OVERRIDES)[Op] : object;
@@ -596,6 +612,9 @@ export const RESULT_FIELDS = RESULTS.fields;
  *  spells the line by. */
 export const GOAL_OPCODES = GOALS.opcodes;
 export const RESULT_OPCODES = RESULTS.opcodes;
+/** The kind each goal and result is stored as: the importer's key, and what search finds a kind by. */
+export const GOAL_KINDS = GOALS.kinds;
+export const RESULT_KINDS = RESULTS.kinds;
 
 /** A script line outside the goal and result grammar, kept verbatim. */
 export const UnparsedLine = z.strictObject({ key: z.string(), values: z.array(z.string()) });

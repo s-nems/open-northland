@@ -10,7 +10,7 @@ import {
   type TextId,
 } from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '../model/index.js';
-import type { GoalOp, ResultOp } from '../rules/catalogue.js';
+import type { ActionKind, ConditionKind } from '../rules/catalogue.js';
 import { forEachTypedLine } from '../rules/script/references.js';
 
 /** Where a scope names a text of its strings document. `skipped` marks a use in a rule „Pomiń w
@@ -24,7 +24,7 @@ export type TextUse =
       readonly skipped: boolean;
       readonly list: 'conditions' | 'actions';
       readonly index: number;
-      readonly op: GoalOp | ResultOp;
+      readonly lineKind: ConditionKind | ActionKind;
     }
   | { readonly kind: 'groupName'; readonly group: GroupId }
   | { readonly kind: 'module'; readonly path: readonly (string | number)[] }
@@ -70,7 +70,7 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
           const value = storedIn(line, field);
           if (LINE_TARGETS[field.value] !== 'text' || typeof value !== 'string') continue;
           // A text field holds a text id, or null while unfilled.
-          add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, op: line.kind });
+          add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, lineKind: line.kind });
         }
       });
       add(rule.goalText, { kind: 'goalText', rule: rule.id, skipped });

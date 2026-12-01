@@ -1,9 +1,9 @@
 import type { ANIMAL_FLAG, MISSION_CHEST_KINDS } from '@open-northland/data';
 import type {
+  ActionKind,
+  ConditionKind,
   GOAL_ROWS,
-  GoalOp,
   RESULT_ROWS,
-  ResultOp,
   RuleCategory,
   Shortcut,
   Trait,
@@ -26,13 +26,13 @@ type TemplateOf<Row> = Row extends {
 
 /**
  * One language's rule words, as the app's editor catalogue writes them: a template for every goal
- * and result, in the shape its catalogue row asks for, so an opcode without one is a compile error.
+ * and result, in the shape its catalogue row asks for, so a kind without one is a compile error.
  * A template names a line's fields as `{field}`; `[...]` is a part shown only while the one field in
  * it holds another value than its neutral one.
  */
 export interface RuleVocabulary {
-  readonly goals: { readonly [Op in GoalOp]: TemplateOf<(typeof GOAL_ROWS)[Op]> };
-  readonly results: { readonly [Op in ResultOp]: TemplateOf<(typeof RESULT_ROWS)[Op]> };
+  readonly goals: { readonly [Op in ConditionKind]: TemplateOf<(typeof GOAL_ROWS)[Op]> };
+  readonly results: { readonly [Op in ActionKind]: TemplateOf<(typeof RESULT_ROWS)[Op]> };
   /** Read from the fields of the shortcut's first line. */
   readonly shortcuts: { readonly [S in Shortcut]: string };
   /** `timePassed` by its role in a rule; its own template reads the time since the rule was switched on. */
@@ -152,8 +152,8 @@ export interface RuleVocabulary {
     /** Words for the kind of entry, which alone match nothing. */
     readonly kindWords: string;
     /** Everyday words an author of this language searches by. */
-    readonly goals: { readonly [Op in GoalOp]?: string };
-    readonly results: { readonly [Op in ResultOp]?: string };
+    readonly goals: { readonly [Op in ConditionKind]?: string };
+    readonly results: { readonly [Op in ActionKind]?: string };
   };
 }
 

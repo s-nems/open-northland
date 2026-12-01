@@ -7,7 +7,7 @@ import {
   type Seat,
   storedIn,
 } from '@open-northland/data/map-format';
-import type { GoalOp, ResultOp } from '../catalogue.js';
+import type { ActionKind, ConditionKind } from '../catalogue.js';
 import { ownGroups } from './people.js';
 import { forEachTypedLine, type Referent, referentIn } from './references.js';
 
@@ -21,7 +21,7 @@ export type Use =
       readonly skipped: boolean;
       readonly list: 'conditions' | 'actions';
       readonly index: number;
-      readonly op: GoalOp | ResultOp;
+      readonly kind: ConditionKind | ActionKind;
       readonly field: string;
     }
   | { readonly where: 'goalText'; readonly rule: RuleId; readonly skipped: boolean }
@@ -56,9 +56,9 @@ export interface ScriptIndex {
 }
 
 /** The action that switches a rule on. */
-const SWITCH_ON: ResultOp = 'switchOnRule';
+const SWITCH_ON: ActionKind = 'switchOnRule';
 /** The condition that judges another rule's conditions whether that rule is on or not. */
-const ASK: GoalOp = 'ruleHolds';
+const ASK: ConditionKind = 'ruleHolds';
 /** The holder of every use in the computer seats. */
 const COMPUTER = Symbol('computer seats');
 type Holder = RuleId | typeof COMPUTER;
@@ -163,7 +163,7 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
       catchUp();
       const own = ownGroups(scope.script);
       for (const uses of users.get(id)?.values() ?? []) {
-        if (uses.some((use) => use.where === 'line' && use.op === SWITCH_ON && !use.skipped)) {
+        if (uses.some((use) => use.where === 'line' && use.kind === SWITCH_ON && !use.skipped)) {
           return { switchedOnAgain: true, ownGroups: own };
         }
       }
@@ -179,10 +179,10 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
  */
 export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
   if (rule.active) return false;
-  const byOthers = (op: GoalOp | ResultOp) =>
+  const byOthers = (kind: ConditionKind | ActionKind) =>
     index
       .usesOf(rule.id)
-      .some((use) => use.where === 'line' && use.op === op && use.rule !== rule.id && !use.skipped);
+      .some((use) => use.where === 'line' && use.kind === kind && use.rule !== rule.id && !use.skipped);
   return !byOthers(SWITCH_ON) && (rule.actions.length > 0 || !byOthers(ASK));
 }
 
@@ -199,7 +199,7 @@ function ruleUses(rule: Rule): Held {
         skipped,
         list,
         index,
-        op: line.kind,
+        kind: line.kind,
         field: field.name,
       } as const;
       held.push([referent, use]);

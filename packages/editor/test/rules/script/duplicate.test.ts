@@ -79,7 +79,7 @@ describe('duplicating rules', () => {
       ['f2', ['r4', 'r8', 'r5']],
     ]);
     // r4 waits for r3, which was copied too: r4's copy waits for r3's copy.
-    expect(ruleOf(edit.script, 'r8').conditions).toEqual([{ kind: 'ruleFired', rule: 'r7' }]);
+    expect(ruleOf(edit.script, 'r8').conditions).toEqual([{ kind: 'ruleLastHeld', rule: 'r7' }]);
     // r1 switches r2 on, which was not copied.
     expect(ruleOf(edit.script, 'r6').actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: 'r2' });
     expect(edit.step).toEqual({ key: 'rules.steps.duplicateRules', params: { count: 3 } });

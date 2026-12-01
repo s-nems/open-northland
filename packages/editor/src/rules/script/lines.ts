@@ -12,12 +12,12 @@ import {
 } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import {
+  type ActionKind,
   type CatalogueEntry,
+  type ConditionKind,
   GOAL_ROWS,
-  type GoalOp,
   type Neutral,
   RESULT_ROWS,
-  type ResultOp,
   type RuleCategory,
   SEAT_TRIBE,
   SHORTCUT_ROWS,
@@ -53,24 +53,24 @@ interface Neutrals {
   readonly category: RuleCategory;
   readonly optional?: Readonly<Record<string, Neutral>>;
 }
-const goalRows: Readonly<Record<GoalOp, Neutrals>> = GOAL_ROWS;
-const resultRows: Readonly<Record<ResultOp, Neutrals>> = RESULT_ROWS;
+const goalRows: Readonly<Record<ConditionKind, Neutrals>> = GOAL_ROWS;
+const resultRows: Readonly<Record<ActionKind, Neutrals>> = RESULT_ROWS;
 
-/** A new line of `op`: required fields unfilled, optional ones at rest (a seat's tribe waits for the
+/** A new line of `kind`: required fields unfilled, optional ones at rest (a seat's tribe waits for the
  *  seat). */
-function blankFields(op: string, fields: readonly LineField[], { optional }: Neutrals) {
+function blankFields(kind: string, fields: readonly LineField[], { optional }: Neutrals) {
   const values = fields.map(({ name }) => {
     const neutral = optional?.[name];
     return [name, neutral === undefined || neutral === SEAT_TRIBE ? null : neutral] as const;
   });
-  return { kind: op, ...Object.fromEntries(values) };
+  return { kind: kind, ...Object.fromEntries(values) };
 }
 
 // Every field of the opcode is present, so the record is that opcode's line.
-export const blankGoal = (op: GoalOp): GoalLine =>
-  blankFields(op, GOAL_FIELDS[op], goalRows[op]) as unknown as GoalLine;
-export const blankResult = (op: ResultOp): ResultLine =>
-  blankFields(op, RESULT_FIELDS[op], resultRows[op]) as unknown as ResultLine;
+export const blankGoal = (kind: ConditionKind): GoalLine =>
+  blankFields(kind, GOAL_FIELDS[kind], goalRows[kind]) as unknown as GoalLine;
+export const blankResult = (kind: ActionKind): ResultLine =>
+  blankFields(kind, RESULT_FIELDS[kind], resultRows[kind]) as unknown as ResultLine;
 
 /** A condition or an action, with the list it goes into. */
 export type ListedLine =
@@ -273,11 +273,11 @@ export function addRuleWith(
  */
 export function addEntry(script: ScriptDocument, id: RuleId, entry: CatalogueEntry): AddedLine {
   const writes = entryWrites(entry);
-  switch (writes.kind) {
-    case 'goal':
-      return addLine(script, id, { list: 'conditions', line: blankGoal(writes.op) });
-    case 'result':
-      return addLine(script, id, { list: 'actions', line: blankResult(writes.op) });
+  switch (writes.writes) {
+    case 'condition':
+      return addLine(script, id, { list: 'conditions', line: blankGoal(writes.kind) });
+    case 'action':
+      return addLine(script, id, { list: 'actions', line: blankResult(writes.kind) });
     case 'shortcut': {
       const first = blankResult(SHORTCUT_ROWS[writes.shortcut].first);
       // An action changes no rule's pace and is never refused.

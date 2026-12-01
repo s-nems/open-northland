@@ -6,7 +6,7 @@ import {
   MISSION_RESULTS,
   type MissionParamKind,
 } from '@open-northland/data';
-import { lowerScript } from '@open-northland/data/map-format';
+import { lowerScript, RESULT_KINDS, RESULT_OPCODES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { CONVERSION_VIEW } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';
@@ -91,9 +91,10 @@ describe('every kind of the original, lifted and lowered', () => {
     for (const row of MISSION_RESULTS) {
       const tokens = lineOf(row);
       const line = written('result', tokens);
-      expect(throughTheFormat(line)?.results, line).toEqual([
-        decodeOriginalResult({ key: 'result', values: tokens }),
-      ]);
+      // Two results the game runs alike are one kind, which runs as the first of them.
+      const decoded = decodeOriginalResult({ key: 'result', values: tokens });
+      const opcode = RESULT_OPCODES[RESULT_KINDS[decoded.opcode]];
+      expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, opcode }]);
     }
   });
 });

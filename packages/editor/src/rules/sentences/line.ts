@@ -7,13 +7,13 @@ import {
   storedIn,
 } from '@open-northland/data/map-format';
 import {
+  type ActionKind,
   type CatalogueEntry,
+  type ConditionKind,
   type Figure,
   GOAL_ROWS,
-  type GoalOp,
   type Neutral,
   RESULT_ROWS,
-  type ResultOp,
   SEAT_TRIBE,
   SHORTCUT_ROWS,
   type Shortcut,
@@ -47,8 +47,8 @@ export type TemplateEntry = string | CountForms | { readonly [reading: string]: 
  *  switched on. */
 export type TimeReading = 'afterStart' | 'every' | 'pause';
 
-export const goalRow = (op: GoalOp) => GOAL_ROWS[op] as RowView;
-export const resultRow = (op: ResultOp) => RESULT_ROWS[op] as RowView;
+export const goalRow = (kind: ConditionKind) => GOAL_ROWS[kind] as RowView;
+export const resultRow = (kind: ActionKind) => RESULT_ROWS[kind] as RowView;
 
 export function isCountForms(entry: TemplateEntry | undefined): entry is CountForms {
   return typeof entry === 'object' && typeof entry.one === 'string' && typeof entry.many === 'string';
@@ -65,9 +65,9 @@ function templateFor(entry: TemplateEntry, { row, line, context }: Rendering): s
   return typeof count === 'number' ? context.plural(count, form) : form.many;
 }
 
-function readingOf(entry: TemplateEntry, reading: string, op: string): string | CountForms {
+function readingOf(entry: TemplateEntry, reading: string, kind: string): string | CountForms {
   const form = typeof entry === 'string' || isCountForms(entry) ? undefined : entry[reading];
-  if (form === undefined) throw new Error(`${op} has no reading ${reading}`);
+  if (form === undefined) throw new Error(`${kind} has no reading ${reading}`);
   return form;
 }
 
@@ -166,11 +166,11 @@ export function shortcutSentence(shortcut: Shortcut, line: ResultLine, context: 
 /** A picker entry as the sentence of what it writes ({@link entryWrites}), its gaps unfilled. */
 export function entrySentence(entry: CatalogueEntry, context: SentenceContext): Sentence {
   const writes = entryWrites(entry);
-  switch (writes.kind) {
-    case 'goal':
-      return goalSentence(blankGoal(writes.op), context);
-    case 'result':
-      return resultSentence(blankResult(writes.op), context);
+  switch (writes.writes) {
+    case 'condition':
+      return goalSentence(blankGoal(writes.kind), context);
+    case 'action':
+      return resultSentence(blankResult(writes.kind), context);
     case 'shortcut': {
       const { first } = SHORTCUT_ROWS[writes.shortcut];
       return shortcutSentence(writes.shortcut, blankResult(first), context);

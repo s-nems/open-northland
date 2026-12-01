@@ -272,14 +272,14 @@ function planProblems(vocabulary: RuleVocabulary): readonly string[] {
  * English words) in the same form. A complete vocabulary returns nothing.
  */
 export function vocabularyProblems(vocabulary: RuleVocabulary, reference: RuleVocabulary): readonly string[] {
-  const goals = Object.entries(GOAL_FIELDS).flatMap(([op, fields]) => {
-    const key = op as keyof typeof GOAL_FIELDS;
-    return lineProblems(`goals.${op}`, vocabulary.goals[key], reference.goals[key], fields, goalRow(key));
+  const goals = Object.entries(GOAL_FIELDS).flatMap(([kind, fields]) => {
+    const key = kind as keyof typeof GOAL_FIELDS;
+    return lineProblems(`goals.${kind}`, vocabulary.goals[key], reference.goals[key], fields, goalRow(key));
   });
-  const results = Object.entries(RESULT_FIELDS).flatMap(([op, fields]) => {
-    const key = op as keyof typeof RESULT_FIELDS;
+  const results = Object.entries(RESULT_FIELDS).flatMap(([kind, fields]) => {
+    const key = kind as keyof typeof RESULT_FIELDS;
     return lineProblems(
-      `results.${op}`,
+      `results.${kind}`,
       vocabulary.results[key],
       reference.results[key],
       fields,

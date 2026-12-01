@@ -10,13 +10,13 @@ describe('rule catalogue', () => {
     ] as const;
     const wrong = tables.flatMap(([rows, fields]) =>
       Object.entries(rows).flatMap(
-        ([op, row]: [string, { readonly counted?: string; readonly figures?: object }]) => {
+        ([kind, row]: [string, { readonly counted?: string; readonly figures?: object }]) => {
           if (row.counted === undefined) return [];
           const field = (fields as Readonly<Record<string, readonly { name: string; value: string }[]>>)[
-            op
+            kind
           ]?.find((candidate) => candidate.name === row.counted);
           const numeric = field !== undefined && ['count', 'atLeastOne', 'range'].includes(field.value);
-          return numeric || (row.figures !== undefined && row.counted in row.figures) ? [] : [op];
+          return numeric || (row.figures !== undefined && row.counted in row.figures) ? [] : [kind];
         },
       ),
     );
@@ -24,12 +24,12 @@ describe('rule catalogue', () => {
   });
 
   it('names the category and the original names of an entry, a shortcut by both of its lines', () => {
-    expect(entryFacts({ table: 'shortcuts', op: 'unlockHouse' })).toMatchObject({
+    expect(entryFacts({ table: 'shortcuts', kind: 'unlockHouse' })).toMatchObject({
       category: 'goods',
       kinds: ['allowHouseType', 'discoverHouseType'],
       originals: ['AllowHouse', 'EnableHouse'],
     });
-    expect(entryFacts({ table: 'goals', op: 'timePassed' })).toMatchObject({
+    expect(entryFacts({ table: 'goals', kind: 'timePassed' })).toMatchObject({
       category: 'flow',
       kinds: ['timePassed'],
       originals: ['TimeGone'],

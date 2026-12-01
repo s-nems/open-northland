@@ -1,8 +1,8 @@
 import { type GroupId, RESULT_FIELDS, type ResultLine } from '@open-northland/data/map-format';
 import {
+  type ActionKind,
   type CatalogueEntry,
-  type GoalOp,
-  type ResultOp,
+  type ConditionKind,
   SHORTCUT_ROWS,
   type Shortcut,
 } from '../catalogue.js';
@@ -24,32 +24,32 @@ export interface ActionRow {
 
 const SHORTCUTS = Object.keys(SHORTCUT_ROWS) as readonly Shortcut[];
 
-/** The shortcut whose first line is of `op`; each shortcut starts with an opcode of its own. */
-function shortcutStartedBy(op: ResultOp): Shortcut | null {
-  return SHORTCUTS.find((shortcut) => SHORTCUT_ROWS[shortcut].first === op) ?? null;
+/** The shortcut whose first line is of `kind`; each shortcut starts with a kind of its own. */
+function shortcutStartedBy(kind: ActionKind): Shortcut | null {
+  return SHORTCUTS.find((shortcut) => SHORTCUT_ROWS[shortcut].first === kind) ?? null;
 }
 
 /** What a picker entry writes: a condition, an action, or a shortcut's two lines. */
 export type EntryWrites =
-  | { readonly kind: 'goal'; readonly op: GoalOp }
-  | { readonly kind: 'result'; readonly op: ResultOp }
-  | { readonly kind: 'shortcut'; readonly shortcut: Shortcut };
+  | { readonly writes: 'condition'; readonly kind: ConditionKind }
+  | { readonly writes: 'action'; readonly kind: ActionKind }
+  | { readonly writes: 'shortcut'; readonly shortcut: Shortcut };
 
 /** What picker entry `entry` writes: an action that starts a shortcut on by default writes the
  *  shortcut, as the shortcut's own entry does. */
 export function entryWrites(entry: CatalogueEntry): EntryWrites {
   switch (entry.table) {
     case 'goals':
-      return { kind: 'goal', op: entry.op };
+      return { writes: 'condition', kind: entry.kind };
     case 'shortcuts':
-      return { kind: 'shortcut', shortcut: entry.op };
+      return { writes: 'shortcut', shortcut: entry.kind };
     case 'results': {
       // The people entry gives one person; its count switches the line to the counted one.
-      if (entry.op === PEOPLE_ENTRY) return { kind: 'result', op: PEOPLE_WRITTEN };
-      const shortcut = shortcutStartedBy(entry.op);
+      if (entry.kind === PEOPLE_ENTRY) return { writes: 'action', kind: PEOPLE_WRITTEN };
+      const shortcut = shortcutStartedBy(entry.kind);
       return shortcut !== null && SHORTCUT_ROWS[shortcut].onByDefault
-        ? { kind: 'shortcut', shortcut }
-        : { kind: 'result', op: entry.op };
+        ? { writes: 'shortcut', shortcut }
+        : { writes: 'action', kind: entry.kind };
     }
   }
 }
@@ -60,12 +60,13 @@ export function entryWrites(entry: CatalogueEntry): EntryWrites {
  * seat, tribe and name.
  */
 export function shortcutLines(shortcut: Shortcut, first: ResultLine): readonly [ResultLine, ResultLine] {
-  const { first: op, second } = SHORTCUT_ROWS[shortcut];
-  if (first.kind !== op) throw new Error(`rules: ${shortcut} starts with a ${op} line, not ${first.kind}`);
+  const { first: kind, second } = SHORTCUT_ROWS[shortcut];
+  if (first.kind !== kind)
+    throw new Error(`rules: ${shortcut} starts with a ${kind} line, not ${first.kind}`);
   if (first.kind === 'setStance') {
     return [first, { ...first, from: first.to, to: first.from }];
   }
-  // An unlock's second line holds the fields of its first, of the Enable opcode that shares them.
+  // An unlock's second line holds the fields of its first, of the discover kind that shares them.
   return [first, { ...first, kind: second } as ResultLine];
 }
 

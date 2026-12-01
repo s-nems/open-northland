@@ -231,7 +231,7 @@ export function slotChoices(
       return [{ label: slots.all, value: 'all' }];
     case 'rule': {
       // „już zadziałała” holds from the start for a rule the game reads as done before it fires.
-      const waits = slot?.line.kind === 'ruleFired';
+      const waits = slot?.line.kind === 'ruleLastHeld';
       return source.script.folders.flatMap((folder) =>
         folder.rules.map((rule) => {
           const done = waits ? doneAtStart(rule) : null;

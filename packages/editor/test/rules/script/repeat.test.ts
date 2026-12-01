@@ -13,7 +13,7 @@ import { canonicalScript } from '../../support/canonical-script.js';
 
 const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
 const dead: GoalLine = { kind: 'seatDefeated', seat: 2 };
-const done: GoalLine = { kind: 'ruleFired', rule: 'r3' };
+const done: GoalLine = { kind: 'ruleLastHeld', rule: 'r3' };
 const random: GoalLine = { kind: 'randomTimePassed', seconds: 120 };
 const PAUSE = time(60);
 

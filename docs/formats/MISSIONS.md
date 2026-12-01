@@ -482,7 +482,8 @@ A map document names every goal and result by a kind of its own
 ([MAP-FORMAT.md](MAP-FORMAT.md) "Typed lines"), and a kind's fields by what they hold. The names
 below are the whole mapping (`packages/data/src/map-format/line-kinds.ts`): the importer reads the
 left column in an original script and writes the middle one, lowering turns it back, and the editor's
-picker finds a kind by either. The two lists end with the lines of our own.
+picker finds a kind by either. Two results the game runs alike are one kind, lowered as the first of
+them (`groupPeopleInArea`). The two lists end with the lines of our own.
 
 | Goal | Condition kind | Fields |
 | --- | --- | --- |
@@ -536,7 +537,7 @@ picker finds a kind by either. The two lists end with the lines of our own.
 | `NumberOfAnimals` | `animalCount` | `seat`, `species`, `count` |
 | `NumberOfHumansKilled` | `killCount` | `seat`, `count` |
 | `HumanIsOnContinent` | `peopleOnLand` | `people`, `point` |
-| `IsMissionDone` | `ruleFired` | `rule` |
+| `IsMissionDone` | `ruleLastHeld` | `rule` |
 | `NumberOfSoldiersNearPos` | `soldierCountInArea` | `seat`, `area`, `count` |
 | `NumberOfCivilainsNearPos` | `civilianCountInArea` | `seat`, `area`, `count` |
 | `ChestNearPos` | `chestInArea` | `area` |
@@ -589,7 +590,7 @@ picker finds a kind by either. The two lists end with the lines of our own.
 | `EndSubMission` | `returnToMainMap` |  |
 | `ChangeVehiclesPlayerId` | `transferVehicles` | `vehicles`, `seat` |
 | `ChangeHousesPlayerId` | `transferBuildings` | `buildings`, `seat` |
-| `SetImportHumanFlag` | `setPeopleMarked` | `people`, `on` |
+| `SetImportHumanFlag` | `setPeopleMarked` | `people`, `marked` |
 | `EnableJob` | `discoverJob` | `seat`, `tribe`, `job` |
 | `EnableHouse` | `discoverHouseType` | `seat`, `tribe`, `houseType` |
 | `DisableAll` | `switchOffAllRules` |  |
@@ -602,14 +603,14 @@ picker finds a kind by either. The two lists end with the lines of our own.
 | `RemoveFXWaveLandscapeInArea` | `removeWavesInArea` | `area` |
 | `1 Open/0 CloseWallGate` | `setGateOpen` | `seat`, `point`, `open` |
 | `Mission quit and play video` | `endMapWithFilm` | `film` |
-| `SetPlayerBehaviourFlag` | `setSeatPeopleBehavior` | `seat`, `behaviour`, `on` |
-| `SetHumanBehaviourFlag` | `setPeopleBehavior` | `people`, `behaviour`, `on` |
+| `SetPlayerBehaviourFlag` | `setSeatPeopleBehavior` | `seat`, `behaviour`, `active` |
+| `SetHumanBehaviourFlag` | `setPeopleBehavior` | `people`, `behaviour`, `active` |
 | `SetRandomChestOnRandomPos` | `dropChestAnywhere` | `chestContents` |
 | `RemoveHumansNearPos` | `removePeopleInArea` | `area` |
 | `StopHumanByPlayerId` | `stopPeople` | `seat` |
 | `SetAnimal` | `spawnAnimal` | `seat`, `species`, `age`, `point`, `animals`, `behaviour` |
 | `RemoveAnimals` | `removeAnimals` | `animals` |
-| `ChangeHumanObjectIdInArea` | `groupPeopleInArea2` | `seat`, `area`, `people` |
+| `ChangeHumanObjectIdInArea` | `groupPeopleInArea` | `seat`, `area`, `people` |
 | `HealHumansInArea` | `healPeopleInArea` | `area` |
 | `ClearTribute` | `withdrawTribute` | `tribute` |
 | `SetGuiMarker` | `setScreenMarker` | `marker`, `point` |
@@ -619,7 +620,7 @@ picker finds a kind by either. The two lists end with the lines of our own.
 | `SelectHuman` | `selectPerson` | `people`, `followOnly` |
 | `AddGoodsToMapArea` | `addGoodsInArea` | `good`, `amount`, `area`, `housesFirst`, `seat` |
 | `RemoveGoodsFromMapArea` | `removeGoodsInArea` | `good`, `amount`, `area`, `housesFirst`, `seat` |
-| `ChangeMissionIdOfHumanInRange` | `groupPeopleInArea` | `seat`, `people`, `area` |
+| `ChangeMissionIdOfHumanInRange` | `groupPeopleInArea` | `seat`, `area`, `people` |
 | `ChangeMissionIdOfPlayer` | `groupPeopleOfSeat` | `seat`, `people` |
 | `SetVertexColor` | `tintArea` | `area`, `tint` |
 | `RemoveLandscapesInArea` | `removeObjectsInArea` | `area` |
@@ -641,21 +642,21 @@ picker finds a kind by either. The two lists end with the lines of our own.
 | `SetCameraPosition` | `moveCamera` | `point` |
 | `SetHumanX` | `spawnPeople` | `seat`, `tribe`, `job`, `point`, `people`, `behaviour`, `count` |
 | `RemoveHPsOfHousesInAreaX` | `damageBuildingsInAreaExcept` | `seat`, `area`, `hitpoints`, `buildings` |
-| `SetHouseOverlayState` | `setBuildingOverlay` | `buildings`, `overlay`, `on` |
+| `SetHouseOverlayState` | `setBuildingOverlay` | `buildings`, `overlay`, `shown` |
 | `AttachHumanToVehicle` | `embarkPeople` | `people`, `vehicles` |
 | `DetachHumanFromVehicle` | `disembarkPeople` | `people` |
 | `SetHouseBuildForbiddenArea` | `setBuildBanInArea` | `area`, `forbidden` |
 | `MoveHuman` | `teleportPeople` | `people`, `point` |
-| `SetHouseBehaviourFlag` | `setBuildingBehavior` | `buildings`, `bit`, `on` |
+| `SetHouseBehaviourFlag` | `setBuildingBehavior` | `buildings`, `bit`, `active` |
 | `ChangeMissionIdOfVehiclesInRange` | `groupVehiclesInArea` | `seat`, `vehicles`, `area` |
 | `RemoveVehiclesWithMissionId` | `removeVehiclesCapped` | `vehicles`, `withCrew` |
-| `SetImportLandscapeMarker` | `setStorySign` | `point`, `place` |
+| `SetImportLandscapeMarker` | `setStorySign` | `point`, `placed` |
 | `SetVertexColorOnLand` | `tintLandInArea` | `area`, `tint` |
 | `ChangeMissionIdOfPlayersVehiclesOnContinent` | `groupVehiclesOnLand` | `seat`, `point`, `vehicles` |
 | `ChangeMissionIdOfVehicles` | `regroupVehicles` | `vehicles`, `toVehicles` |
 | `SetRandomChestOnPosition` | `dropChest` | `chestContents`, `point` |
-| `SetMapAreaMarker` | `setAreaMarkers` | `area`, `place`, `step` |
-| `SetMapAreaMarkerMagic` | `setAreaMagicCircle` | `area`, `place`, `step` |
+| `SetMapAreaMarker` | `setAreaMarkers` | `area`, `placed`, `step` |
+| `SetMapAreaMarkerMagic` | `setAreaMagicCircle` | `area`, `placed`, `step` |
 | `EquipHumans` | `equipPeople` | `people`, `good` |
 
 ## Human behaviour flags

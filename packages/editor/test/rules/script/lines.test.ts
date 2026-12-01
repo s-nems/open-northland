@@ -119,16 +119,16 @@ describe('rule lines', () => {
   });
 
   it('writes what a picker entry stands for: a blank line, or both lines of a shortcut on by default', () => {
-    const condition = addEntry(timedRepeating(), 'r3', { table: 'goals', op: 'timePassed' });
+    const condition = addEntry(timedRepeating(), 'r3', { table: 'goals', kind: 'timePassed' });
     expect(condition.refused).toBe('oneInterval');
-    const action = addEntry(rulesScript(), 'r4', { table: 'results', op: 'allowHouseType' });
+    const action = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'allowHouseType' });
     expect(ruleOf(action.script, 'r4').actions.slice(1)).toEqual([blankResult('allowHouseType')]);
-    const diplomacy = addEntry(rulesScript(), 'r4', { table: 'results', op: 'setStance' });
+    const diplomacy = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'setStance' });
     expect(ruleOf(diplomacy.script, 'r4').actions.slice(1)).toEqual([
       blankResult('setStance'),
       blankResult('setStance'),
     ]);
-    const unlock = addEntry(rulesScript(), 'r4', { table: 'shortcuts', op: 'unlockHouse' });
+    const unlock = addEntry(rulesScript(), 'r4', { table: 'shortcuts', kind: 'unlockHouse' });
     expect(
       ruleOf(unlock.script, 'r4')
         .actions.slice(1)

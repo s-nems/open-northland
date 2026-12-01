@@ -75,7 +75,6 @@ const equips = (line: ResultLine | undefined, group: GroupId): boolean =>
 const FILLS: ReadonlySet<string> = new Set([
   'spawnPerson',
   'spawnPeople',
-  'groupPeopleInArea2',
   'groupPeopleInArea',
   'groupPeopleOfSeat',
 ]);

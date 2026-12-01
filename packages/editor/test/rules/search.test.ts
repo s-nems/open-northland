@@ -1,5 +1,5 @@
 import { MISSION_GOALS, MISSION_RESULTS } from '@open-northland/data';
-import { GOAL_OPCODES, RESULT_OPCODES } from '@open-northland/data/map-format';
+import { GOAL_KINDS, type GOAL_OPCODES, RESULT_KINDS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { entryFacts, runsInGame } from '../../src/rules/catalogue.js';
 import { catalogueSearch, searchCatalogue } from '../../src/rules/search.js';
@@ -24,7 +24,7 @@ const polish: RuleVocabulary = {
 };
 const search = catalogueSearch([testContext(polish), testContext()]);
 const found = (table: 'goals' | 'results', query: string) =>
-  searchCatalogue(search, table, query).map((entry) => entry.op);
+  searchCatalogue(search, table, query).map((entry) => entry.kind);
 
 describe('catalogue search', () => {
   it('finds spawnPeople by the script word a veteran knows', () => {
@@ -74,23 +74,23 @@ describe('catalogue search', () => {
     const missed = (
       table: 'goals' | 'results',
       rows: readonly (readonly [string, ...string[]])[],
-      opcodes: Readonly<Record<string, string>>,
+      kindsOf: Readonly<Record<string, string | undefined>>,
     ) =>
       rows.flatMap(([original]) => {
-        const kind = Object.keys(opcodes).find((each) => opcodes[each] === original);
+        const kind = kindsOf[original];
         if (kind === undefined) return [`${original}: no kind`];
         if (!runsInGame(table, kind as keyof typeof GOAL_OPCODES)) return [];
         const kinds = searchCatalogue(search, table, original).flatMap((entry) => entryFacts(entry).kinds);
         return kinds.includes(kind) ? [] : [original];
       });
-    expect(missed('goals', MISSION_GOALS, GOAL_OPCODES)).toEqual([]);
-    expect(missed('results', MISSION_RESULTS, RESULT_OPCODES)).toEqual([]);
+    expect(missed('goals', MISSION_GOALS, GOAL_KINDS)).toEqual([]);
+    expect(missed('results', MISSION_RESULTS, RESULT_KINDS)).toEqual([]);
   });
 
   it('offers the unlock shortcut by both original names', () => {
     expect(searchCatalogue(search, 'results', 'AllowHouse')).toContainEqual({
       table: 'shortcuts',
-      op: 'unlockHouse',
+      kind: 'unlockHouse',
     });
   });
 });

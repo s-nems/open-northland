@@ -1,10 +1,8 @@
 import {
   GOAL_FIELDS,
-  GOAL_OPCODES,
   type GoalLine,
   type LineField,
   RESULT_FIELDS,
-  RESULT_OPCODES,
   type ResultLine,
   type Rule,
   storedIn,
@@ -18,6 +16,7 @@ import {
   goalSentence,
   isPeopleLine,
   NO_OWN_GROUPS,
+  originalNames,
   type PeopleLine,
   type RuleSituation,
   readInWords,
@@ -192,9 +191,12 @@ export interface EmptySlot {
   readonly within: OptionalPart | null;
 }
 
-/** The name the original's script spells a line's kind by; a kind of our own keeps its name. */
-const goalName = (line: GoalLine): string => GOAL_OPCODES[line.kind];
-const resultName = (line: ResultLine): string => RESULT_OPCODES[line.kind];
+const NAME_JOINER = ' / ';
+/** The names the original's script spells a line's kind by; a kind of our own keeps its name. */
+const spelled = (table: 'goals' | 'results', kind: string): string =>
+  originalNames(table, kind).join(NAME_JOINER) || kind;
+const goalName = (line: GoalLine): string => spelled('goals', line.kind);
+const resultName = (line: ResultLine): string => spelled('results', line.kind);
 
 /** The rules a condition the game cannot check keeps from firing: one of them holds only while every
  *  condition is known. The game counts such a condition as unknown and fires a rule only when its other

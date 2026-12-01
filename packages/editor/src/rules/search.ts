@@ -19,11 +19,11 @@ const PREFIX_LETTERS = 3;
 
 interface Indexed {
   readonly entry: CatalogueEntry;
-  /** The original names, as a query spells them. */
+  /** Its kinds and the names the original's script spells them by, as a query spells them. */
   readonly names: readonly string[];
   /** The script and everyday words its row and each language give it. */
   readonly keywords: readonly string[];
-  /** Its original names, its keywords, its sentence with every part and its category. */
+  /** Its names, its keywords, its sentence with every part and its category. */
   readonly text: string;
 }
 
@@ -49,7 +49,7 @@ function everyPart(sentence: Sentence): Sentence {
   return sentence.map((part) => (part.kind === 'optional' ? { ...part, shown: true } : part));
 }
 
-const keyOf = (entry: CatalogueEntry) => `${entry.table} ${entry.op}`;
+const keyOf = (entry: CatalogueEntry) => `${entry.table} ${entry.kind}`;
 
 /** The common entries first, then the rest in catalogue order. */
 function entriesOf(table: Table): readonly CatalogueEntry[] {

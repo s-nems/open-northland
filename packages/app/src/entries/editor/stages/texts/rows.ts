@@ -1,7 +1,7 @@
 import type { Language } from '@open-northland/data';
 import type { GroupId, PageId, RuleId, SubMapId } from '@open-northland/data/map-format';
 import { type MapContent, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
-import type { GoalOp, ResultOp } from '@open-northland/editor/rules';
+import type { ActionKind, ConditionKind } from '@open-northland/editor/rules';
 import { isMissing, type MapTextEntry, type TextPlace, type TextUse } from '@open-northland/editor/texts';
 
 /** What a row of „Teksty reguł” is to the player, a key under `texts.kinds` of the editor catalogue. */
@@ -26,8 +26,8 @@ export type TextKind =
   | 'unused';
 
 /** The rule actions that show a text, by what the text is: the info lines are the script's
- *  on-screen lines; any other opcode's text is a rule's text. */
-const LINE_KINDS: Readonly<Partial<Record<GoalOp | ResultOp, TextKind>>> = {
+ *  on-screen lines; any other kind's text is a rule's text. */
+const LINE_KINDS: Readonly<Partial<Record<ConditionKind | ActionKind, TextKind>>> = {
   showInfoText: 'infoLine',
   showInfoGoodsAmountInArea: 'infoLine',
   showInfoBuildingCountInArea: 'infoLine',
@@ -138,7 +138,7 @@ function useKind(use: TextUse): TextKind {
     case 'goalText':
       return 'goalText';
     case 'line':
-      return LINE_KINDS[use.op] ?? 'ruleText';
+      return LINE_KINDS[use.lineKind] ?? 'ruleText';
     case 'seatName':
       return 'playerName';
     case 'seatShortName':

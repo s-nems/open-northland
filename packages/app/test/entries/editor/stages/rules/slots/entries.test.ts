@@ -39,7 +39,7 @@ describe('the entries of a slot list', () => {
     const from = await source(ScriptDocument.parse({ ...script, folders }));
     const done = slotChoices({ kind: 'rule' }, from, {
       list: 'conditions',
-      line: blankGoal('ruleFired'),
+      line: blankGoal('ruleLastHeld'),
     });
     expect(done?.map((entry) => [entry.value, entry.refused])).toEqual([
       ['r1', undefined],

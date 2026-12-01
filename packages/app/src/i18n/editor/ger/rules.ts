@@ -559,7 +559,8 @@ export const rules = {
     example: 'z. B. {example}',
     optionalNote: 'Teile im gestrichelten Rahmen sind zusätzlich: Du kannst sie leer lassen.',
     category: 'Kategorie',
-    scriptName: 'Name im Skript',
+    kindName: 'Name in the map file',
+    originalName: "Name in the original game's scripts",
     none: 'Nichts passt zu „{query}“. Versuch ein anderes Wort oder einen Namen aus dem Skript.',
     showCommon: 'Häufigste zeigen',
     inConditions: 'In den Bedingungen suchen ({count})',
@@ -698,7 +699,7 @@ export const rules = {
         'Spieler {seat} hat bereits mindestens {count} Menschen getötet',
       ),
       peopleOnLand: 'jemand aus Gruppe {people} ist auf derselben Landmasse wie Punkt {point}',
-      ruleFired: 'Regel {rule} hat bereits ausgelöst',
+      ruleLastHeld: 'Regel {rule} hat bereits ausgelöst',
       soldierCountInArea: counted(
         'Spieler {seat} hat im Gebiet {area} mindestens {count} Soldaten (ohne Helden)',
         'Spieler {seat} hat im Gebiet {area} mindestens {count} Soldaten (ohne Helden)',
@@ -837,7 +838,6 @@ export const rules = {
       spawnAnimal:
         'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {seat}][, Gruppe: {animals}][, Alter: {age}][, Verhalten: {behaviour}]',
       removeAnimals: 'die Tiergruppe {animals} verschwindet von der Karte',
-      groupPeopleInArea2: 'die Leute von Spieler {seat} im Gebiet {area} kommen in Gruppe {people}',
       equipPeople: 'statte Gruppe {people} aus mit: {good}',
       healPeopleInArea: 'heile alle im Gebiet {area}',
       withdrawTribute: 'ziehe Tribut {tribute} zurück',
@@ -1122,7 +1122,7 @@ export const rules = {
         goodsAmountInArea: 'liefern bringen sammeln Waren Rohstoffe Holz',
         goodsAmount: 'Vorrat Lager Waren Rohstoffe Holz',
         goodProducible: 'Technologie produzieren',
-        ruleFired: 'erledigt abgeschlossen fertig',
+        ruleLastHeld: 'erledigt abgeschlossen fertig',
         ruleActive: 'eingeschaltet aktiv wartet',
       },
       results: {

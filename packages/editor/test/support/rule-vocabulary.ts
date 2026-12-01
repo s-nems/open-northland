@@ -1,6 +1,11 @@
 import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
 import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/data/map-format';
-import { type GoalOp, type ResultOp, RULE_CATEGORIES, SHORTCUT_ROWS } from '../../src/rules/catalogue.js';
+import {
+  type ActionKind,
+  type ConditionKind,
+  RULE_CATEGORIES,
+  SHORTCUT_ROWS,
+} from '../../src/rules/catalogue.js';
 import { shownFields } from '../../src/rules/sentences/check.js';
 import { goalRow, type RowView, resultRow } from '../../src/rules/sentences/line.js';
 import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
@@ -10,12 +15,12 @@ type Entry = string | CountForms | Readonly<Record<string, string | CountForms>>
 
 /** `Op field={field} [ field={field}]`, each reading and plural form marked, so a test reads which
  *  template and which parts a line took. */
-function templateOf(op: string, fields: readonly LineField[], row: RowView): Entry {
+function templateOf(kind: string, fields: readonly LineField[], row: RowView): Entry {
   const parts = shownFields(fields).map(({ name }) =>
     row.optional?.[name] === undefined ? ` ${name}={${name}}` : `[ ${name}={${name}}]`,
   );
   const figures = Object.keys(row.figures ?? {}).map((name) => ` ${name}={${name}}`);
-  const base = `${op}${parts.join('')}${figures.join('')}`;
+  const base = `${kind}${parts.join('')}${figures.join('')}`;
   const forms = (text: string): string | CountForms =>
     row.counted === undefined ? text : { one: `${text} (one)`, few: `${text} (few)`, many: `${text} (many)` };
   if (row.readings === undefined) return forms(base);
@@ -23,12 +28,15 @@ function templateOf(op: string, fields: readonly LineField[], row: RowView): Ent
 }
 
 const goals = Object.fromEntries(
-  Object.entries(GOAL_FIELDS).map(([op, fields]) => [op, templateOf(op, fields, goalRow(op as GoalOp))]),
+  Object.entries(GOAL_FIELDS).map(([kind, fields]) => [
+    kind,
+    templateOf(kind, fields, goalRow(kind as ConditionKind)),
+  ]),
 );
 const results = Object.fromEntries(
-  Object.entries(RESULT_FIELDS).map(([op, fields]) => [
-    op,
-    templateOf(op, fields, resultRow(op as ResultOp)),
+  Object.entries(RESULT_FIELDS).map(([kind, fields]) => [
+    kind,
+    templateOf(kind, fields, resultRow(kind as ActionKind)),
   ]),
 );
 const shortcuts = Object.fromEntries(

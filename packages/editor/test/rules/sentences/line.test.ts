@@ -118,7 +118,7 @@ describe('line sentences', () => {
       'startEarthquake seconds=10 min',
       'startEarthquake seconds=45 s',
     ]);
-    const flag = { kind: 'setPeopleBehavior', people: 'g1', on: true } as const;
+    const flag = { kind: 'setPeopleBehavior', people: 'g1', active: true } as const;
     expect(result({ ...flag, behaviour: 272507 })).toContain('behaviour=guard');
     expect(result({ ...flag, behaviour: 512 | 8192 })).toContain(
       'behaviour=walks_slowly, hidden_from_animals',
@@ -181,10 +181,10 @@ describe('line sentences', () => {
   });
 
   it('gives a picker entry its gaps and hides its optional parts, the people entry one person', () => {
-    expect(sentenceText(entrySentence({ table: 'results', op: 'spawnPeople' }, context))).toBe(
+    expect(sentenceText(entrySentence({ table: 'results', kind: 'spawnPeople' }, context))).toBe(
       'spawnPerson seat=… job=… point=… count=1',
     );
-    expect(sentenceText(entrySentence({ table: 'shortcuts', op: 'unlockHouse' }, context))).toBe(
+    expect(sentenceText(entrySentence({ table: 'shortcuts', kind: 'unlockHouse' }, context))).toBe(
       'unlockHouse seat=… houseType=…',
     );
   });

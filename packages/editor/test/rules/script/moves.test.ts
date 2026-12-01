@@ -140,7 +140,11 @@ describe('moving a line to another rule', () => {
     const edit = moveLineToRule(rulesScript(), 'r4', 'conditions', 0, 'r3');
     expect(edit.step.key).toBe('rules.steps.conditionToRule');
     expect(ruleOf(edit.script, 'r4').conditions).toEqual([]);
-    expect(kinds(ruleOf(edit.script, 'r3').conditions)).toEqual(['seatDefeated', 'ruleFired', 'timePassed']);
+    expect(kinds(ruleOf(edit.script, 'r3').conditions)).toEqual([
+      'seatDefeated',
+      'ruleLastHeld',
+      'timePassed',
+    ]);
   });
 
   it('makes a time the interval of a repeating rule nothing paced, as adding it there does', () => {

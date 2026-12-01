@@ -275,7 +275,7 @@ describe('the opened rule', () => {
     const { model, history } = await openRulesStage(script);
     click(ruleRow(4));
     dragLine('conditions:0', 'conditions:1');
-    expect(rulesOf(model)[3]?.conditions.map((line) => line.kind)).toEqual(['always', 'ruleFired']);
+    expect(rulesOf(model)[3]?.conditions.map((line) => line.kind)).toEqual(['always', 'ruleLastHeld']);
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveCondition');
   });
 

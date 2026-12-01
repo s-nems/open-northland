@@ -1,7 +1,7 @@
 import type { AreaId, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import { hexDistanceBetween } from '@open-northland/sim';
 import type { IdRefusal } from '../../model/index.js';
-import type { GoalOp } from '../catalogue.js';
+import type { ConditionKind } from '../catalogue.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { addRuleWith } from './lines.js';
 import { setRequire } from './repeat.js';
@@ -11,7 +11,7 @@ import type { ScriptIndex } from './used-by.js';
 
 /** The condition about an unopened chest in an area, which a rule waiting for none of its conditions
  *  turns into „the chest there was opened”, as the original maps write it. */
-const CHEST_LIES = 'chestInArea' satisfies GoalOp;
+const CHEST_LIES = 'chestInArea' satisfies ConditionKind;
 
 /** Hexes round the chest's node the new rule's area reaches: the chest's own node and its neighbours,
  *  so a chest nudged by one node still counts. An editor design value; the original maps use 0 or 1. */
@@ -30,7 +30,7 @@ export function chestWatchers(script: ScriptDocument, index: ScriptIndex, at: Sp
   for (const place of script.places) {
     if (place.kind !== 'area' || hexDistanceBetween(place.hx, place.hy, at.hx, at.hy) > place.range) continue;
     for (const use of index.usesOf(place.id))
-      if (use.where === 'line' && use.list === 'conditions' && use.op === CHEST_LIES) rules.add(use.rule);
+      if (use.where === 'line' && use.list === 'conditions' && use.kind === CHEST_LIES) rules.add(use.rule);
   }
   const run = (id: RuleId): number => index.rule(id)?.run ?? Number.POSITIVE_INFINITY;
   return [...rules].sort((a, b) => run(a) - run(b));

@@ -37,7 +37,7 @@ describe("the picker's search words", () => {
     });
     const search = catalogueSearch([context(polish.rules.vocabulary), context(english.rules.vocabulary)]);
     return (table: 'goals' | 'results', query: string) =>
-      searchCatalogue(search, table, query).map((entry) => entry.op);
+      searchCatalogue(search, table, query).map((entry) => entry.kind);
   }
 
   it('finds the conditions an author names in plain words, a keyword ahead of the rest', async () => {

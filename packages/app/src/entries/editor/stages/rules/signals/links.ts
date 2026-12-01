@@ -42,7 +42,7 @@ export function tributeLines(
   const lines = new Map<TributeRole, ThingLine[]>();
   for (const use of index.usesOf(id)) {
     if (use.where !== 'line') continue;
-    const role = TRIBUTE_OPS[use.op];
+    const role = TRIBUTE_OPS[use.kind];
     if (role === undefined) continue;
     listUnder(lines, role, use);
   }
@@ -104,7 +104,7 @@ export function signalLines(index: ScriptIndex, id: SignalId): SignalLines {
   const lines = new Map<SignalRole, ThingLine[]>();
   const sentTo = new Set<Seat>();
   for (const use of index.usesOf(id)) {
-    if (use.where !== 'line' || use.op !== SEND_OP) continue;
+    if (use.where !== 'line' || use.kind !== SEND_OP) continue;
     const line = index.rule(use.rule)?.rule.actions[use.index];
     if (line === undefined) continue;
     // An unfilled field reads as sending, as the sentence reads it.
