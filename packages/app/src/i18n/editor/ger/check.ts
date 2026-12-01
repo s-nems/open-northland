@@ -194,6 +194,8 @@ export const check = {
         'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegner hat.',
       endingOutdated:
         'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
+      goalsWithoutLobby:
+        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: '{count} Regel ist zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greift nie.',
         few: '{count} Regeln sind zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greifen nie.',

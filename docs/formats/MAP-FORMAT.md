@@ -1158,11 +1158,12 @@ reason and the editor opens it as a draft. These refusals are exactly the editor
 rows, and they are exactly what stops „Zagraj”. Warnings never stop a load; the game logs them and the
 editor's check list shows them: raw lines, a missing main-language text, an unreferenced asset, an
 unknown material name, a stale intended mark, a dangling `ending.folder` or `mode.of`, a place
-outside the map, a repeating rule without a time condition, a seat number `seats` does not list, an
-owner on an object that cannot have one, a 20 in a player field that does not read it, and the editor's
-rule traps. Of those, the validator emits the ones a document shows on its own: raw
-lines, a repeating rule without a time condition, a seat `seats` does not list, a 20 where the game
-reads no seat, a `buildings` group read as animals, a place outside the map, the missing texts, the
+outside the map, a repeating rule without a time condition, goal rows without a lobby table, a seat
+number `seats` does not list, an owner on an object that cannot have one, a 20 in a player field that
+does not read it, and the editor's rule traps. Of those, the validator emits the ones a document shows
+on its own: raw lines, a repeating rule without a time condition, goal rows without a lobby table, a
+seat `seats` does not list, a 20 where the game reads no seat, a `buildings` group read as animals, a
+place outside the map, the missing texts, the
 unreferenced asset, the stale mark, the dangling `ending.folder` and the unknown terrain names. The
 other rule traps (`'untagged'` in use, an amount of 0, an opcode the game ignores, a rule
 that needs any condition and has none, a group nothing fills) belong to the editor's check list.

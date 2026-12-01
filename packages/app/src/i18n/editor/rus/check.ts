@@ -188,6 +188,8 @@ export const check = {
         'Конец игры ждёт игроков: его правило появится, когда на карте будет игрок-человек и тот, с кем он играет.',
       endingOutdated:
         'Правила конца игры написаны для другого вида карты или других игроков, чем у этой карты сейчас: выберите конец игры заново.',
+      goalsWithoutLobby:
+        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: '{count} правило выключено в начале, и никакое другое правило его не включает: оно никогда не сработает.',
         few: '{count} правила выключены в начале, и никакое другое правило их не включает: они никогда не сработают.',

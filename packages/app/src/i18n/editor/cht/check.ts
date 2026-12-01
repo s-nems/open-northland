@@ -174,6 +174,8 @@ export const check = {
       noWayToWin: '遊戲執行的規則中沒有一條會帶來勝利：遊戲會載入地圖，但沒有人能贏。',
       endingWaiting: '遊戲結束方式在等待玩家：等地圖上有了真人玩家和對手，它的規則才會寫入。',
       endingOutdated: '遊戲結束的規則是為另一種地圖或與現在不同的玩家寫的：請重新選擇結束方式。',
+      goalsWithoutLobby:
+        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: '{count} 條規則開局時未啟用，也沒有其他規則啟用：永遠不會觸發。',
         few: '{count} 條規則開局時未啟用，也沒有其他規則啟用：永遠不會觸發。',

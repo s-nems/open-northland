@@ -196,6 +196,8 @@ export interface WarningParams {
   'script.repeatWithoutTime': OfId;
   /** A slot that reads a `buildings` group as animals. */
   'script.animalsReadBuildings': OfId;
+  /** Goal table rows on a map without a lobby table, which the game does not read. */
+  'script.goalsWithoutLobby': None;
   'strings.missingMainLanguage': OfId & { readonly language: string };
   'meta.missingMainLanguage': { readonly language: string };
   'meta.unreferencedAsset': OfAsset;

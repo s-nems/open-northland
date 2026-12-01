@@ -187,6 +187,8 @@ export const check = {
         'La fine della partita aspetta i giocatori: la sua regola nasce quando la mappa ha un giocatore umano e qualcuno con cui giocare.',
       endingOutdated:
         'Le regole della fine della partita sono state scritte per un altro tipo di mappa o per altri giocatori di quelli che la mappa ha ora: scegli di nuovo la fine.',
+      goalsWithoutLobby:
+        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: "{count} regola è spenta all'inizio e nessun'altra regola la attiva: non scatta mai.",
         few: "{count} regole sono spente all'inizio e nessun'altra regola le attiva: non scattano mai.",

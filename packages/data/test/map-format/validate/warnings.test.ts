@@ -47,6 +47,13 @@ describe('map warnings', () => {
     ]);
   });
 
+  it('warns of goal table rows on a map without a lobby table, which the game does not read', () => {
+    const goals = [{ kind: 'wonByMission' }];
+    const lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
+    expect(warned({ goals })).toEqual(['script.goalsWithoutLobby @ script goals']);
+    expect(warned({ goals, lobby })).toEqual([]);
+  });
+
   it('warns once of each seat the roster does not list, wherever the script names it', () => {
     const rules = [
       rule('r1', [{ op: 'PlayerDied', player: 4 }], [{ op: 'InfoClear', player: 'every', line: 0 }]),

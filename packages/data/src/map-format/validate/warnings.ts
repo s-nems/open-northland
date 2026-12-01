@@ -136,6 +136,9 @@ function scriptWarnings(
     seat(['relationLocks', row, 'a'], lock.a);
     seat(['relationLocks', row, 'b'], lock.b);
   }
+  if (script.lobby === undefined && (script.goals?.length ?? 0) > 0) {
+    warnings.push(warning('script.goalsWithoutLobby', at, ['goals'], {}));
+  }
   for (const [row, place] of script.places.entries()) {
     if (!mapHoldsNode(size, place.hx, place.hy)) {
       warnings.push(warning('script.placeOffMap', at, ['places', row], { id: place.id }));

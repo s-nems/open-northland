@@ -183,6 +183,8 @@ export const check = {
         'Koniec gry czeka na graczy: jego reguła powstanie, gdy na mapie będzie gracz człowiek i ktoś, z kim gra.',
       endingOutdated:
         'Reguły końca gry napisano dla innego rodzaju mapy albo dla innych graczy, niż ta mapa ma teraz: wybierz koniec gry jeszcze raz.',
+      goalsWithoutLobby:
+        'Ta mapa nie jest potyczką, a ma wiersze tabeli celów: gra czyta je tylko w potyczce, więc tu o końcu gry decydują same reguły.',
       neverSwitchedOn: {
         one: '{count} reguła jest wyłączona na starcie i żadna inna reguła jej nie włącza: nigdy nie zadziała.',
         few: '{count} reguły są wyłączone na starcie i żadna inna reguła ich nie włącza: nigdy nie zadziałają.',

@@ -22,6 +22,7 @@ const WARNING_CHECKS: { readonly [Id in WarningId]: EditorCheckId } = {
   'script.placeOffMap': 'rules.placeOffMap',
   'script.repeatWithoutTime': 'rules.repeatWithoutPause',
   'script.animalsReadBuildings': 'rules.animalsReadBuildings',
+  'script.goalsWithoutLobby': 'rules.goalsWithoutLobby',
   'strings.missingMainLanguage': 'texts.missingMainLanguage',
   'meta.missingMainLanguage': 'texts.missingMainLanguage',
   'meta.unreferencedAsset': 'texts.unusedFile',
@@ -139,6 +140,7 @@ function warningMessage(warning: MapWarning): CatalogueText {
     case 'script.placeOffMap':
     case 'script.repeatWithoutTime':
     case 'script.animalsReadBuildings':
+    case 'script.goalsWithoutLobby':
     case 'strings.missingMainLanguage':
     case 'meta.missingMainLanguage':
     case 'meta.unreferencedAsset':
