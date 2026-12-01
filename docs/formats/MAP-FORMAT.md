@@ -1836,9 +1836,9 @@ form everywhere; no reader finishes a conversion another one started.
   names included (867 corpus lines such as `EnableHouse 0 "viking" 41`). Those joins (`contentJoins`,
   `packages/data/src/content-joins.ts`) live in `packages/data`, which `packages/map-import` can
   import. It applies `LEGACY_SPELLINGS` (the original's spellings of records the pack renamed, such
-  as the good `sword_shord`, also for a people group's palette), `LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`
-  and `LEGACY_UNITS` (the Byzantine wooden spearman placed and spawned as the dragon) once, so the
-  world build no longer rewrites authored units.
+  as the good `sword_shord`, in a line, a palette or a folder's module), `LEGACY_HOUSE_NAMES`,
+  `LEGACY_JOBS` and `LEGACY_UNITS` (the Byzantine wooden spearman placed and spawned as the dragon)
+  once, so the world build no longer rewrites authored units.
 - **Lossy cases**, all without a change in play: token-count mismatches (308 lines) import typed with
   missing tokens as 0 and surplus tokens dropped, as the decoder reads them; `ExploreArea` with any
   zero (403 lines) becomes `'wholeMap'`; a `combined` condition's `require` or reference the game never
