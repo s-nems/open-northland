@@ -181,7 +181,7 @@ export const players = {
       neverDiesNote: '遊戲永遠不會把它算作已被擊敗，也不把它算作需要擊敗的對手。',
       hidden: '在玩家清單中隱藏',
       hiddenNote: '地圖卡片和大廳都不列出它；沒有人能扮演它。',
-      hiddenNoLobby: 'The map has no lobby table, so there is no player list to hide the player from.',
+      hiddenNoLobby: '地圖沒有大廳設定表，所以沒有可以從中隱藏這位玩家的玩家清單。',
       hiddenScenario: '僅限遭遇戰：劇本在大廳中沒有玩家清單。',
       key: '腳本中的鍵：{key}',
     },

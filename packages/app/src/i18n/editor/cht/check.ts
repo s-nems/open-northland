@@ -114,7 +114,7 @@ export const check = {
       closedNamedByRules:
         '玩家 {seat}（{seatName}）已關閉，但有規則使用它（{rules}）。這些規則找不到它的人和建築。',
       defendWithoutCap:
-        'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
+        '在玩家 {seat}（{seatName}）的計畫中，任務 {task} 以至少 {min} 名士兵防守一個區域且沒有上限，而遊戲不會為這樣的防守分配任何人。請設定它的最多士兵，或把最少士兵設為 0。',
       offerAtNoComputer:
         '玩家 {seat}（{seatName}）有交易提議，但遊戲只在電腦控制的玩家的建築裡交易：這些提議不起作用。',
       foreignBuildings:
@@ -157,7 +157,7 @@ export const check = {
       endingWaiting: '遊戲結束方式在等待玩家：等地圖上有了真人玩家和對手，它的規則才會寫入。',
       endingOutdated: '遊戲結束的規則是為另一種地圖或與現在不同的玩家寫的：請重新選擇結束方式。',
       victoryWithoutLobby:
-        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
+        '這張地圖不是遭遇戰，卻有目標表中的行：遊戲只在遭遇戰中讀取這些行，所以這裡只由規則決定對局如何結束。',
       neverSwitchedOn: {
         one: '{count} 條規則開局時未啟用，也沒有其他規則啟用：永遠不會觸發。',
         few: '{count} 條規則開局時未啟用，也沒有其他規則啟用：永遠不會觸發。',
@@ -264,12 +264,11 @@ export const check = {
   conversion: {
     noScript: '地圖沒有腳本：沒有玩家、建築、人物或規則。',
     noTexts: '地圖沒有文字：沒有簡介、規則文字或簡報頁。',
-    lostRows:
-      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
+    lostRows: '原版中地圖格式無法容納的行，已略去；地圖可能因此玩起來不同：{count}。',
     resolvedLines:
-      'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
+      '轉換時被略去或取代的規則行：遊戲無法執行的動作已略去，遊戲總是同樣判斷的條件已儲存為「立即」或「永不」：{count}。',
     unreadSeatRows:
-      'Rows about the seats left out because the game does nothing with them (a name or flag of a seat the map lacks, a relation to a player that is no seat, a ban of something the game does not have, a repeated computer condition): {count}.',
+      '關於玩家的行，因遊戲不會使用而略去（地圖上沒有的玩家的名稱或旗標、與非玩家的關係、禁止遊戲中沒有的東西、重複的電腦條件）：{count}。',
     skippedUnits:
       '與遊戲一樣略去的建築、人物和動物（遊戲資料中沒有其名稱，或位於地圖之外或已被佔用的位置）：{count}。',
     droppedDetails:

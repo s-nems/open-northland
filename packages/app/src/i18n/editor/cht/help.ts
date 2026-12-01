@@ -100,7 +100,7 @@ export const help = {
     once: '規則只觸發一次。被重新啟用後才會再次觸發：「{repeat}」或其他規則。',
     clock: '規則的計時從它被啟用時開始，而不是從遊戲開始。',
     promise:
-      'A map promises what happens and when: who plays, what each starts with, which rules, computer plans and mechanics run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
+      '地圖保證的是會發生什麼、何時發生：誰參與遊戲，各方開局時有什麼，哪些規則、電腦計畫和機制在運作。它不保證任何東西有多強：單位、建築以及電腦的實力會隨遊戲版本而改變，所以別把地圖的平衡調到差一名士兵就不行的程度。',
     clipboard: '開啟另一張地圖後剪貼簿仍然保留。',
     mac: '在 Mac 上用 Cmd 代替 Ctrl。',
   },

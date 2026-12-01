@@ -11,9 +11,9 @@ export const mapFile = {
   saveFailed: '無法儲存地圖檔案。',
   editorDropped: {
     newer:
-      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      '這張地圖的編輯器紀錄來自較新的版本，因此已略去：其中的「有意為之」標記和對局的結束方式會從地圖重新讀取。儲存地圖時，會以編輯器目前的紀錄取代它們。',
     unreadable:
-      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      '無法讀取這張地圖的編輯器紀錄，因此已略去：其中的「有意為之」標記和對局的結束方式會從地圖重新讀取。儲存地圖時，會以編輯器目前的紀錄取代它們。',
   },
   missing: {
     mapPicture: '未儲存檔案：缺少地圖的圖片。',
@@ -44,7 +44,7 @@ export const mapFile = {
     sameName: '檔案中有兩個同名項目。',
     severalMaps: '檔案中有兩張或更多地圖。請把每張地圖分別從單獨的檔案載入。',
     assets: '其中缺少地圖的圖片或錄音，或其中之一已損壞。',
-    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
+    language: '它的文字使用了這個版本的編輯器不認識的語言：{language}。',
     full: '空間不足，無法儲存這張地圖（{needs} MiB）。',
     failed: '無法載入地圖。',
     noDataPack: '此版本的遊戲不知道自己的資料包，因此無法從檔案載入地圖。',
@@ -84,17 +84,17 @@ export const mapFile = {
     terrainOnly: '只載入了地形。要載入整張地圖，請選擇它的資料夾，而不是單一 map.dat 檔案。',
     draft: '這個副本是草稿。在你修正以下問題之前，遊戲不會載入它：{reason}',
     lost: '未轉入',
-    resolved: 'Rule lines left out or replaced',
+    resolved: '被略去或取代的規則行',
     resolvedLine: {
-      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
-      always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
-      never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+      dropped: '規則 {rule}，動作 {line}：已略去，因為遊戲無法執行它。',
+      always: '規則 {rule}，條件 {line}：已儲存為「立即」，因為遊戲總是視它為已滿足。',
+      never: '規則 {rule}，條件 {line}：已儲存為「永不」，因為遊戲從不視它為已滿足。',
     },
     changed: '轉換時變更',
     recordings: '以 Ogg Opus 格式儲存的旁白錄音：{count} 個，共 {size} MiB。',
     roads: '繪製的道路現在都是居民會走的道路。',
     neverHolds: '遊戲永遠無法滿足其條件的規則已儲存為永不觸發的規則：{count} 條。',
-    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
+    roundedTimes: '電腦計畫中不在整秒上的時間，已四捨五入到最接近的秒數：{count}。',
     ok: '確定',
     whole: '地圖「{name}」已作為新格式的副本載入。全部已轉入。',
   },

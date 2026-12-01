@@ -43,7 +43,7 @@ export const addons = {
       from: '{label}（至少 {min}）',
       between: '{label}（{min} 到 {max}）',
     },
-    units: { men: '人', percent: '%', hexes: '格', nodes: 'nodes' },
+    units: { men: '人', percent: '%', hexes: '格', nodes: '節點' },
     bounds: '從 {min} 到 {max}',
     timeTip: '對局時間，格式為 mm:ss、h:mm:ss 或秒數，從 {min} 到 {max}',
     pointTip: '地圖上的一個點，以格計：x 為 0 到 {x}，y 為 0 到 {y}',
@@ -68,9 +68,8 @@ export const addons = {
   },
   siege: {
     frozen:
-      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
-    leftOut:
-      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
+      '圍城正在重新製作。編輯器製作的地圖暫時還不能包含圍城：只有遊戲內建的地圖有，並會照舊進行。這類地圖的副本不包含圍城。',
+    leftOut: '副本略去了這張地圖的圍城：編輯器製作的地圖暫時還不能包含圍城。遊戲中的地圖仍然保留它。',
     needsSeats: '圍城至少需要三名玩家：要塞的玩家、一個進攻目標和進攻它的進攻者。請在「玩家」階段新增。',
     timelineLabel: '第一個小時內的進攻：{times}',
     timelineNone: '第一個小時內沒有進攻。',
