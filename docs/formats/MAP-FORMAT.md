@@ -1906,9 +1906,8 @@ form everywhere; no reader finishes a conversion another one started.
   count, a negative time or count of a condition as 0. Every resolved line is named in the
   conversion's report with its rule, its tokens and what became of it (`ResolvedLine`,
   `packages/map-import/src/script/report.ts`), and the editor lists them when it opens the converted
-  map. The corpus has 71 on 13 maps: 53 actions left out (21 of unknown names such as
-  `MissionMissionFailed`, 29 for players 16, 17, 100 and above, 2 `ActivateMission` past the script,
-  1 adding 0 of a good `none`), 13 conditions of unknown names stored as `always`, and 5 `Population`
+  map. The corpus has 69: 51 actions left out (21 of unknown names such as
+  `MissionMissionFailed`, 29 for players 16, 17, 100 and above, 1 adding 0 of a good `none`), 13 conditions of unknown names stored as `always`, and 5 `Population`
   conditions of players 1001 and 2147483647 stored as `never`.
 - **Lossy cases that change something**: the continent labelling (408 fish swarms on 18 maps that
   no fisher reaches in the original become fishable); the painted roads of 45 maps become roads of

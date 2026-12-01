@@ -50,13 +50,13 @@ import {
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
- * shipped corpus: 227 maps, 7,940 rules, 49,107 lines. The terrain corpus test holds what needs a
+ * shipped corpus: 227 maps, 7,944 rules, 49,107 lines. The terrain corpus test holds what needs a
  * map's decoded terrain: the format's stages and the save in the editor.
  */
 
 /** The goal and result lines the corpus's sources hold, and the actions of them the import leaves out. */
 const SOURCE_LINES = 49_160;
-const DROPPED_ACTIONS = 53;
+const DROPPED_ACTIONS = 51;
 
 /** Reading and lowering every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -140,20 +140,19 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it('type every line, a repeat and a line the import left out apart', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
-    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 53 source actions
+    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 51 source actions
     // the game cannot act on are left out.
     expect(lines.length + repeats).toBe(SOURCE_LINES - DROPPED_ACTIONS);
   });
 
   it.runIf(hasScriptLiftReports())(
-    'resolve only the source lines of four reasons, each as the import names it',
+    'resolve only the source lines of three reasons, each as the import names it',
     () => {
       const reports = scriptLiftReports();
       expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
       expect(total(reports, 'untypedLines')).toEqual({
         unknownOpcode: 34,
         playerNotASeat: 34,
-        ruleOutOfScript: 2,
         // multiplayer_204_special_cap_the_flag adds 0 goods of `none`.
         nameUnresolved: 1,
       });
@@ -172,9 +171,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     expect(total(reports, 'lost')).toEqual({});
     expect(total(reports, 'dropped')).toEqual({
       // 148 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 18 `playerhideinmenu`
-      // under `[playermisc]`, 9 stray lines of the roster sections, 9 of rules, 2 lobby continuation
+      // under `[playermisc]`, 9 stray lines of the roster sections, 5 of rules, 2 lobby continuation
       // lines, 2 `tradeagreement` rows short of their numbers and the `HAI_Disable` that names no seat.
-      undecodedLine: 193,
+      undecodedLine: 189,
       // `[allowedthings]` rows for the retired trades 36 to 39.
       banOfNothing: 8,
       // A `diplomacy` row toward player 20.
