@@ -100,6 +100,14 @@ async function generations(root: string): Promise<string[]> {
 }
 
 /** What lies in the store's folder beside the manifest on disk and the generations it names. */
+/** The manifest the store last published, as the file holds it. */
+async function readManifestFile(root: string): Promise<{
+  readonly maps: readonly { readonly mapId: string; readonly folder: string }[];
+  readonly unreadable: readonly string[];
+}> {
+  return JSON.parse(await readFile(join(root, 'installed.json'), 'utf8'));
+}
+
 async function leftovers(root: string): Promise<string[]> {
   const entries: string[] = await readdir(root).catch((): string[] => []);
   const manifest = entries.includes('installed.json')
@@ -146,20 +154,34 @@ describe('desktop installed packs', () => {
     expect(await restarted.unreadableCopies()).toBe(0);
   });
 
-  it('passes over a damaged entry of its own manifest and lists every other map', async () => {
-    await createDesktopMapStore(root).commit([], [pack('cn-a', 'one'), pack('cn-b', 'two')]);
-    const manifest = JSON.parse(await readFile(join(root, 'installed.json'), 'utf8')) as {
-      maps: { mapId: string; suffixes: string[] }[];
-    };
-    const damaged = manifest.maps.map((entry) =>
-      entry.mapId === 'cn-a' ? { ...entry, suffixes: [] } : entry,
-    );
-    await writeFile(join(root, 'installed.json'), JSON.stringify({ ...manifest, maps: damaged }));
-    const restarted = createDesktopMapStore(root);
-    expect((await restarted.list()).map((record) => record.mapId)).toEqual(['cn-b']);
-    // The damaged entry's files stay on disk, kept unread.
-    expect(await leftovers(root)).toEqual([]);
-  });
+  it.each([
+    ['with no files', { suffixes: [] }],
+    ['naming its folder in capitals', null],
+    ['naming no folder at all', { folder: 42 }],
+  ] as const)(
+    'passes over a damaged entry %s, lists every other map and keeps its files',
+    async (_, damage) => {
+      await createDesktopMapStore(root).commit([], [pack('cn-a', 'one'), pack('cn-b', 'two')]);
+      const manifest = await readManifestFile(root);
+      const entry = manifest.maps.find((item) => item.mapId === 'cn-a');
+      if (entry === undefined) throw new Error('the map is not in the manifest');
+      const damaged = { ...entry, ...(damage ?? { folder: entry.folder.toUpperCase() }) };
+      await writeFile(
+        join(root, 'installed.json'),
+        JSON.stringify({ ...manifest, maps: manifest.maps.map((item) => (item === entry ? damaged : item)) }),
+      );
+      const restarted = createDesktopMapStore(root);
+      expect((await restarted.list()).map((record) => record.mapId)).toEqual(['cn-b']);
+      expect(await restarted.unreadableCopies()).toBe(1);
+      expect(await readdir(join(root, 'files', entry.folder))).toEqual(['cn-a.json']);
+      // A commit after the restart keeps the folder on disk and in the manifest, unread.
+      expect(await restarted.commit([], [pack('cn-c', 'three')])).toBe('committed');
+      expect((await restarted.list()).map((record) => record.mapId).sort()).toEqual(['cn-b', 'cn-c']);
+      expect(await readdir(join(root, 'files', entry.folder))).toEqual(['cn-a.json']);
+      expect((await readManifestFile(root)).unreadable).toEqual([entry.folder]);
+      expect(await createDesktopMapStore(root).unreadableCopies()).toBe(1);
+    },
+  );
 
   it('publishes a whole pack and its records, survives restart, and removes it', async () => {
     const store = createDesktopMapStore(root);

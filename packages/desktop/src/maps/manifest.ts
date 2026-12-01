@@ -244,11 +244,16 @@ async function olderManifest(
   return { maps, sources, unreadable: kept };
 }
 
+/** The generation folders under `root`; none before the store made its folder of them. */
+async function generationFolders(root: string): Promise<readonly string[]> {
+  const files = join(root, GENERATIONS);
+  if (!(await storageFolder(root)) || !(await storageFolder(files))) return [];
+  return (await readdir(files)).filter((name) => INSTALLED_MAP_GENERATION.test(name));
+}
+
 /** Without a manifest, a folder of generations is the player's files of a lost manifest, kept unread. */
 async function lostManifest(root: string): Promise<Manifest> {
-  const files = join(root, GENERATIONS);
-  if (!(await storageFolder(root)) || !(await storageFolder(files))) return emptyManifest();
-  const folders = (await readdir(files)).filter((name) => INSTALLED_MAP_GENERATION.test(name));
+  const folders = await generationFolders(root);
   if (folders.length > MAX_KEPT_FOLDERS) throw new Error('Too many unnamed map folders');
   return emptyManifest(folders);
 }
@@ -256,7 +261,8 @@ async function lostManifest(root: string): Promise<Manifest> {
 /** The manifest of `root` as a build writing `version` reads it. An older version's generations stay
  *  until that build commits; a newer version belongs to a newer build, whose files it must not touch.
  *  An entry of this version that does not read is passed over, its folder kept unread, so one damaged
- *  entry hides no other map. */
+ *  entry hides no other map; one that names no folder leaves every folder no read entry names kept
+ *  unread, since any of them may be its. */
 export async function readManifest(root: string, version: number): Promise<LiveManifest> {
   let bytes: Uint8Array;
   try {
@@ -272,6 +278,7 @@ export async function readManifest(root: string, version: number): Promise<LiveM
   if (data.version !== version || !Array.isArray(data.maps) || !Array.isArray(data.sources))
     throw new Error('Invalid installed-map manifest');
   const unreadable = new Set(keptFolders(data.unreadable));
+  let folderLost = false;
   /** The entries `parse` reads; one it refuses is passed over, its folder kept unread. */
   const readable = <T>(raws: readonly unknown[], parse: (raw: unknown) => T): T[] =>
     raws.flatMap((raw) => {
@@ -279,12 +286,17 @@ export async function readManifest(root: string, version: number): Promise<LiveM
         return [parse(raw)];
       } catch {
         const folder = namedFolder(raw);
-        if (folder !== null) unreadable.add(folder);
+        if (folder === null) folderLost = true;
+        else unreadable.add(folder);
         return [];
       }
     });
   const maps = readable(data.maps, parseStoredMap);
   const sources = readable(data.sources, parseStoredSource);
+  if (folderLost) {
+    const named = new Set([...maps, ...sources].map((item) => item.folder));
+    for (const folder of await generationFolders(root)) if (!named.has(folder)) unreadable.add(folder);
+  }
   if (unreadable.size > MAX_KEPT_FOLDERS) throw new Error('Invalid installed-map manifest');
   return { manifest: { maps, sources, unreadable: [...unreadable] }, owned: true };
 }
