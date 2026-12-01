@@ -997,11 +997,9 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   refuses a key it does not know.
 - `language` of a new map is the editor's interface language; a converted map takes the first source
   language with texts. The editor offers no way to change it.
-- **Frozen fields**: `header`, `identity.id`, `identity.saved.release` and `title` keep their shape in
-  every version, so a game can list a map of a newer version as "made with release X"; a converted
-  original has no `saved` and lists as made with a newer release. A reader of the
-  frozen fields takes `title` as any record of strings, so a newer language or a longer title still
-  lists.
+- **Version envelope**: `header.format` and `identity.saved.release` are all a later format keeps of
+  this document ("Migration"), so a game lists a map of a newer version as "made with release X"; a
+  converted original has no `saved` and lists as made with a newer release.
 - `kind` sets editor defaults only. What the game reads is elsewhere: a `lobby` table makes the map
   play by its goal table (`packages/app/src/game/world/mission-script.ts:238`), and `listing.types`
   decides the menu lists. The editor writes both from the kind as defaults: a skirmish gets a lobby
@@ -1262,14 +1260,18 @@ The loader checks in this order and stops at the first stage that refuses:
 1. **Size**: every asset file within the cap of its type ("Assets"); the documents of the map and its sub-maps together
    at most 64 MiB (`MAX_MAP_DOCUMENT_BYTES`, `packages/data/src/map-format/files.ts`), which
    also bounds each document.
-2. **Parse and header**: valid JSON; `document` matches the file; the same `map` everywhere; `subMap`
-   present exactly on a listed sub-map's files. A listing, or a copy, of more than 256 sub-maps is
-   refused once, before any sub-map is read. A copy a room sent ("Assets") holds the main map alone,
-   so its listing is not compared with its files.
-3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
-   `saved.release`). An older released `format` runs the migration chain ("Migration") and the rest
-   checks the migrated form; an older `format` no chain lifts is left as read and refused at the shape
-   stage. A `format` below 1 never gets here: its header does not read (`parse.unreadableHeader`).
+2. **Version**: every document in the `format` this game reads. A map whose meta document names a
+   newer `format` is refused as "made with release X" (`version.newer`) before stage 1, by its version
+   envelope alone ("Migration"), whatever its sizes, files and headers are; so is a map with any
+   document of a newer `format`, once the documents are parsed as JSON. Documents of different formats
+   refuse the map (`version.mixed`). A map in one older `format` is lifted by the migration chain
+   and the later stages check the lifted documents; one no chain lifts, or whose step fails, is
+   refused (`version.unliftable`). A text that is no JSON takes no part and is named by stage 3.
+3. **Parse and header**: every document present and valid JSON; `document` matches the file; the same
+   `map` everywhere; `subMap` present exactly on a listed sub-map's files. A listing, or a copy, of
+   more than 256 sub-maps is refused once, before any sub-map is read. A copy a room sent ("Assets")
+   holds the main map alone, so its listing is not compared with its files. The files asked for and
+   the header's shape are those of the current format: an older map has been lifted by now.
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
    and value bounds; fish swarms inside the lattice; id prefixes; no repeated name in a name
    dictionary; `identity.id` equal to `header.map`. A map whose `origin.kind` is `original` holds no
@@ -1572,13 +1574,27 @@ form everywhere; no reader finishes a conversion another one started.
 What an author may rely on from release 0.9.0 on:
 
 - A map saved by a release opens, plays and is edited in every later release. A release that changed
-  the format lifts it as it reads it, one step per released version; the stored files stay as they
-  are until the author's next save writes them in the current version.
+  the format lifts it, one step per released version, where the map is read: the store that holds it
+  serves its documents lifted, so the game, a room, the editor and an export all take the map in the
+  current format, and a file read in from outside is lifted by the validator.
+- The stored files stay as they are until the author's next save. That save writes every document in
+  the current format, never a part of them, so a stored map is always in one format. The store keeps
+  the documents as they stood before it, once per older format, as a zip beside the map's files
+  (`.format-<n>-copy.zip`): no file of the format, in no list and in no export, removed with the map.
+  There is no way back: a map saved by a newer release never opens in an older one.
 - A map saved by a newer release is listed as "made with release X" and cannot be played, sent or
-  edited there; that build changes and removes nothing of it.
+  edited there; that build changes and removes nothing of it, and exports its files as they are.
+- **The version envelope** is all that every format keeps, and all a reader takes of a map before it
+  knows its format: the meta file `<mapId>.meta.json` exists, is JSON, and holds `header.format`, an
+  integer, and optionally `identity.saved.release`, a string. Everything else may change with a
+  version: the other header fields, the forms of ids, the set of documents, every size.
 - No version change deletes an author's map, of the format or of the store that holds it. A map a
-  build cannot read stays stored and listed, and its files can be saved to a file.
+  build cannot read stays stored and listed, and its files can be saved to a file; so does one a
+  step fails on (`version.unliftable`).
+- What a store keeps beside an editor map's files is a cache of them: its rules fingerprint, its row
+  in the lists and what the game makes of it. A build other than the one that made the cache, or
+  with other content, makes it again from the lifted documents, so a fingerprint always names the
+  rules as the running release reads them; it compares copies read by one release.
 - Migration keys on `format`, never on the game release. Saves of a match are not migrated
   ("Fingerprints and saves"). How a step is written: `packages/data/AGENTS.md` "Map format migration".
-- Converted originals are converted again, not migrated. The catalogue keeps uploaded editor maps at
-  their version and serves them migrated per release.
+- Converted originals are converted again, not migrated.

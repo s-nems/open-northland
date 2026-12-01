@@ -185,7 +185,15 @@ downloaded again for another content version, an editor map is kept without one 
 build of its map format (`convertedFor`), and counts against no budget of the web build's own. An
 editor record's facts (`editor`) also keep what its last save found its documents to be (`check`), so
 the map lists tell a draft and its reason from the records alone; a map start reads the documents
-whole and checks them again (`content/map/documents.ts`). An editor record of an older layout is
+whole and checks them again (`content/map/documents.ts`). The store is where a stored map is read:
+`servedFiles` and `fetchFor` serve the documents of a map stored in an older map format lifted
+(`served-files.ts`), so no loader reads stored bytes by itself or meets an older format, and
+`update` keeps the older documents once when a save takes the map into a newer one
+(`kept-copy.ts`). An editor record's fingerprint, row, languages and check are a cache of its
+documents, which the page's store makes again for another build or content version
+(`listingDue`, `relist.ts`); a row that does not read never hides the map.
+`test/content/map-source/format-rehearsal.test.ts` runs these paths over a stand-in older format;
+a new reader of stored maps joins it. An editor record of an older layout is
 lifted through `RECORD_STEPS` (`installed.ts`): a bump of `INSTALLED_MAP_RECORD_VERSION` adds the step
 from the layout before, with a test that lifts a record of that layout. Any other record a build
 does not read stays with its files and is never written over, „Moje mapy” saving its files to a file
