@@ -2,8 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  type MapContentNames,
   type MapFileSuffix,
   type MetaDocument,
+  mapStageRefusals,
   type SubMapId,
   validateMap,
 } from '@open-northland/data/map-format';
@@ -514,6 +516,50 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
     // The open map is still the one that was refused.
     expect([saver.status, saver.unsaved]).toEqual(['failed', true]);
+  });
+
+  it('opens a map holding renamed names with the names they have now, and saves it whole so', async () => {
+    const { storage, commits, open } = watchedStorage();
+    await saverOf(copiedModel(), false, () => directLink(open)).save();
+    // The pack renamed the tribe and the trade, and merged one object into another the map also holds.
+    const renamed: MapContentNames = {
+      ...CONTENT_NAMES,
+      tribes: ['norse'],
+      jobs: ['porter'],
+      bodies: ['porter'],
+      landscape: ['tree 01', 'wall 01'],
+      aliases: {
+        tribes: { viking: 'norse' },
+        jobs: { carrier: 'porter' },
+        landscape: { 'stone 01': 'tree 01' },
+      },
+    };
+    const current = { ...renamed, aliases: {} };
+    const texts = async () => {
+      const { files } = await storage.readMap(COPY_ID);
+      const decoder = new TextDecoder();
+      return new Map(
+        [...files].flatMap(([suffix, bytes]) =>
+          suffix.startsWith('.asset-') ? [] : [[suffix, decoder.decode(bytes)] as const],
+        ),
+      );
+    };
+    const opened = validateMap({ copy: 'whole', ...storedMapOf(await texts()), assets: null }, renamed).map;
+    if (opened === null) throw new Error('the stored map does not open');
+    // The panels look every name up as the pack spells it now, and find it.
+    expect(mapStageRefusals(opened, null, current)).toEqual([]);
+    expect(opened.main.script.seats.map((seat) => seat.tribe)).toEqual(['norse', 'norse']);
+    expect(opened.main.terrain.objects.names).toEqual(['tree 01', 'wall 01']);
+
+    const model = openMapModel(opened);
+    const saver = saverOf(model, true, () => directLink(open), { names: renamed });
+    retitle(model, 'Fiord');
+    expect(await saver.save()).toMatchObject({ saved: true });
+    expect(commits.at(-1)).toEqual(expect.arrayContaining(['.script.json', '.terrain.json']));
+    const saved = await texts();
+    expect(saved.get('.script.json')).not.toContain('"viking"');
+    expect(saved.get('.terrain.json')).not.toContain('"stone 01"');
+    expect(validateMap({ copy: 'whole', ...storedMapOf(saved), assets: null }, current).ok).toBe(true);
   });
 
   it('refuses a map opened from the library that was saved elsewhere before its first save here', async () => {

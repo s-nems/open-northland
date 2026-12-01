@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
-import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { type AuthoredJoinRows, contentJoins, HumanPalettes } from '@open-northland/data';
 import type { ContentNameSpace, MapContentNames } from '@open-northland/data/map-format';
 import { LEGACY_SPELLINGS } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
@@ -8,35 +10,39 @@ import { mapContentNamesOf } from '../../../src/content/map/loader.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /** The lists of the names view a map document names content by, each a public name space from release
- *  0.9.0; the ground materials are editor state. */
-type PinnedList = Exclude<keyof MapContentNames, 'materials' | 'equipment' | 'bodies'>;
-
-/**
- * The count and the SHA-256 of the sorted names of each list, a house once per level as `name @ level`:
- * a digest, so no decoded name enters the repository. A map-facing name is never renamed or removed;
- * a rename adds an alias (`CONTENT_NAME_ALIASES`) before the pin moves, an addition only moves the pin.
- */
-const PINNED: Readonly<Record<PinnedList, { readonly count: number; readonly sha256: string }>> = {
-  tribes: { count: 42, sha256: 'a6120f380c68fa0b6c5c0158b3374482e4e8bcafa01e2b7199eb5fae5e2c35a9' },
-  species: { count: 34, sha256: '60a2abd6c20c1c640906e38a1ef5a080555457137aae109ecae1eeec75d3e931' },
-  jobs: { count: 50, sha256: '0ab69e006a763a5a8d880afbcb75002b23d3e4a21dd3df646d64cbef16712700' },
-  goods: { count: 65, sha256: '7073bc4ede6a8396bda02a10e02989e6a254ad551c20a9f038bf752191d336ca' },
-  vehicles: { count: 6, sha256: '423d39063ef98d9dd586d7446d68d3d7adffd982037d459e2d3da1bb46ec9e93' },
-  buildings: { count: 56, sha256: '6ecc900128dd72ba341a01536f7ad3697df63cb374a0722d37f4d59ae7b1eac6' },
-  experienceTracks: { count: 69, sha256: '9310124882d4b7b53142e561d8d2a22c8339fe7917b6b5fe4571048455476417' },
-  palettes: { count: 327, sha256: '626309b2ca604c0176bcfc75adeb43bfa0c738f04ad7c87127cc48fe895a669d' },
-  houses: { count: 274, sha256: '5bbaa7edbbfe78101cbc7b7aaf016800990d168b41f9b9aabd742ce6b7a616db' },
-  landscape: { count: 862, sha256: 'd70d6fbf8f1a78f1b2b7865280b37d3707e952026aabbc7a5bceefa3416fb83e' },
-  patterns: { count: 927, sha256: '62af6712308e6d4db28cfffffae53151139fe4948ba86070b96d997d598950f4' },
-  transitions: { count: 38, sha256: 'fce6f60ac0de86b54f1e6f10aabcc9112184a84aa9c530c0593e72b597ce5f56' },
+ *  0.9.0. */
+type PinnedList = Exclude<keyof MapContentNames, 'equipment' | 'bodies' | 'aliases'>;
+const PINNED_LISTS: readonly PinnedList[] = [
+  'tribes',
+  'species',
+  'jobs',
+  'goods',
+  'vehicles',
+  'buildings',
+  'experienceTracks',
+  'palettes',
+  'houses',
+  'landscape',
+  'patterns',
+  'transitions',
+  'materials',
+];
+/** The alias space a list's old names are looked up in: a species is a tribe. */
+const SPACE_OF: Readonly<Record<PinnedList, ContentNameSpace>> = {
+  ...(Object.fromEntries(PINNED_LISTS.map((list) => [list, list])) as Record<PinnedList, ContentNameSpace>),
+  species: 'tribes',
 };
 
-const CHANGED = 'a map-facing name changed: add an alias or update the pin deliberately';
+/**
+ * The pinned names, a short SHA-256 of each per list (a house once per level as `name @ level`), so no
+ * decoded name enters the repository. `UPDATE_NAME_PIN=1` writes the names of the content under test.
+ */
+const PIN_FILE = fileURLToPath(new URL('./map-content-names.pin.json', import.meta.url));
+/** Hex digits kept of each name's SHA-256: no two of a few thousand names share them. */
+const PIN_DIGITS = 16;
 
-function pinOf(names: readonly string[]): { count: number; sha256: string } {
-  const sorted = [...names].sort();
-  return { count: sorted.length, sha256: createHash('sha256').update(sorted.join('\n')).digest('hex') };
-}
+const pinOf = (entry: string): string =>
+  createHash('sha256').update(entry).digest('hex').slice(0, PIN_DIGITS);
 
 describe.runIf(hasRealIr())('the map-facing names of the content under test', () => {
   const ir = rawIrUnderTest() as ContentIr;
@@ -45,12 +51,54 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
   if (names === null) throw new Error('the IR under test has no ground rows');
   const joins = contentJoins(joinRows);
 
-  it.each(Object.keys(PINNED) as PinnedList[])('keeps every %s name', (list) => {
-    const listed =
-      list === 'houses'
-        ? names.houses.flatMap((house) => house.levels.map((level) => `${house.name} @ ${level}`))
-        : names[list];
-    expect(pinOf(listed), CHANGED).toEqual(PINNED[list]);
+  const entriesOf = (list: PinnedList): readonly string[] =>
+    list === 'houses'
+      ? names.houses.flatMap((house) => house.levels.map((level) => `${house.name} @ ${level}`))
+      : names[list];
+  if (process.env.UPDATE_NAME_PIN === '1') {
+    const pins = Object.fromEntries(PINNED_LISTS.map((list) => [list, entriesOf(list).map(pinOf).sort()]));
+    writeFileSync(PIN_FILE, `${JSON.stringify(pins, null, 2)}\n`);
+  }
+  const pinned = JSON.parse(readFileSync(PIN_FILE, 'utf8')) as Readonly<
+    Record<PinnedList, readonly string[]>
+  >;
+
+  it.each(PINNED_LISTS)('keeps every pinned %s name, or an alias for it', (list) => {
+    const space = SPACE_OF[list];
+    const now = new Set(entriesOf(list).map(pinOf));
+    const aliased = new Set(
+      Object.entries(names.aliases[space] ?? {}).flatMap(([old, target]) =>
+        list === 'houses'
+          ? (names.houses.find((house) => house.name === target)?.levels ?? []).map((level) =>
+              pinOf(`${old} @ ${level}`),
+            )
+          : [pinOf(old)],
+      ),
+    );
+    const gone = pinned[list].filter((pin) => !now.has(pin) && !aliased.has(pin));
+    expect(
+      gone,
+      `${list}: the pack no longer has ${gone.length} pinned name(s), which a stored map may hold. ` +
+        `Restore each in the pack, or add it to CONTENT_NAME_ALIASES.${space} with the name it has now, ` +
+        'or drop it in a MAP_FORMAT_VERSION step; then re-pin with UPDATE_NAME_PIN=1',
+    ).toEqual([]);
+    const unpinned = [...now].filter((pin) => !pinned[list].includes(pin));
+    expect(
+      unpinned,
+      `${list}: ${unpinned.length} name(s) the pin lacks; pin them with UPDATE_NAME_PIN=1`,
+    ).toEqual([]);
+  });
+
+  it('renames only names the pack no longer has, each to one it has', () => {
+    const misaliased: string[] = [];
+    for (const space of Object.keys(names.aliases) as ContentNameSpace[]) {
+      const listed = new Set(space === 'houses' ? names.houses.map((house) => house.name) : names[space]);
+      for (const [old, target] of Object.entries(names.aliases[space] ?? {})) {
+        if (listed.has(old)) misaliased.push(`${space}: ${old} is still in the pack`);
+        if (!listed.has(target)) misaliased.push(`${space}: ${target} is not in the pack`);
+      }
+    }
+    expect(misaliased).toEqual([]);
   });
 
   it('joins every slug and edit name to its own record, so no two fold together', () => {
@@ -94,7 +142,8 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
     const repeated = (rows: readonly (string | undefined)[]) =>
       rows.filter((name, at) => name !== undefined && rows.indexOf(name) !== at);
     expect(repeated((ir.jobExperience ?? []).map((row) => row.id))).toEqual([]);
-    expect(repeated(names.palettes)).toEqual([]);
+    const recipes = HumanPalettes.safeParse(ir.humanPalettes);
+    expect(repeated(recipes.success ? recipes.data.recipes.map((recipe) => recipe.name) : [])).toEqual([]);
     expect(repeated((ir.gfxPatterns ?? []).map((row) => row.editName))).toEqual([]);
     expect(repeated((ir.gfxPatternTransitions ?? []).map((row) => row.editName))).toEqual([]);
   });

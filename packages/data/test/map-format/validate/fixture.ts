@@ -41,6 +41,7 @@ export const NAMES: MapContentNames = {
     ],
   },
   bodies: ['carrier', 'soldier'],
+  aliases: {},
 };
 
 type Fields = Readonly<Record<string, unknown>>;

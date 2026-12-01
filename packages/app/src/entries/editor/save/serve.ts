@@ -11,6 +11,7 @@ import {
   type MapContentNames,
   type MapFileSuffix,
   MetaDocument,
+  mayHoldRenamedName,
 } from '@open-northland/data/map-format';
 import { assetUses } from '@open-northland/editor/assets';
 import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
@@ -235,7 +236,6 @@ async function readStored(session: Session, expected: number, restore: boolean):
   const record = (await store.list()).find((item) => item.mapId === mapId && item.source === 'editor');
   if (record === undefined) throw new SaveRefused({ kind: 'removed' });
   if (inBin(record) && !restore) throw new SaveRefused({ kind: 'binned' });
-  const lifted = record.mapFormat < MAP_FORMAT_VERSION;
   const files = await store.servedFiles(record);
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const texts = new Map<MapFileSuffix, string>();
@@ -248,8 +248,12 @@ async function readStored(session: Session, expected: number, restore: boolean):
   }
   // A map served lifted holds the documents its lift gives, not those its record lists; of any other
   // map every listed file must be there.
-  const lacking = lifted ? undefined : record.suffixes.find((suffix) => !files.has(suffix));
+  const olderFormat = record.mapFormat < MAP_FORMAT_VERSION;
+  const lacking = olderFormat ? undefined : record.suffixes.find((suffix) => !files.has(suffix));
   if (lacking !== undefined) throw new Error(`The stored map lacks its file ${lacking}`);
+  // A map holding a renamed name opened with the name it has now, so a save rewrites it as a lift.
+  const renamed = [...texts.values()].some((text) => mayHoldRenamedName(text, session.names.aliases));
+  const lifted = olderFormat || renamed;
   const stored = { ...storedMapOf(texts), ...(lifted ? { lifted: true as const } : {}) };
   const { meta } = stored.documents;
   const preview = storedPreview(

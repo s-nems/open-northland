@@ -278,15 +278,18 @@ API from release 0.9.0:
 | `landscape` | a `[GfxLandscape]` EditName | `objects.names`, `landscape` |
 | `patterns` | a `GfxPattern` EditName | `ground.names` |
 | `transitions` | a `GfxPatternTransition` EditName | `transitions.names` |
+| `materials` | a ground material: a `GfxPattern` edit group, a pattern's smallest | `materials.names` |
 
-Modules name tribes, jobs, goods, vehicles and house types by the same slugs. The ground materials
-(`materials.names`) are editor state the editor infers again, not part of the API.
+Modules name tribes, jobs, goods, vehicles and house types by the same slugs.
 
 Within a space each name joins one record under the folding the content joins use, and a name is
 never renamed or removed. A rename adds the old name to `CONTENT_NAME_ALIASES`
-(`packages/data/src/map-format/content-aliases.ts`): validation checks a map's names as the pack
-spells them now, lowering writes them so, and the importer writes the new name, so a rename needs no
-format version. The real-content tier pins each space's count and digest. The original's spellings
+(`packages/data/src/map-format/content-aliases.ts`), which the names view carries, and works as a
+migration does: every reader gets a map's documents with the name it has now (`validateMap` returns
+them so), the editor's next save writes every document of such a map, lowering writes the new name,
+and the importer writes it for an original. A terrain dictionary that then holds a name twice keeps it
+once, its lanes following. A rename needs no format version. The real-content tier pins a short hash
+of every name of each space and fails when one disappears without an alias. The original's spellings
 the pack fixed before 0.9.0 (`LEGACY_SPELLINGS`, `packages/map-import`) serve the importer only, which
 writes the pack's spelling ("Import of original maps"); a map naming an old spelling is refused like
 any name the pack lacks.
@@ -2031,6 +2034,7 @@ What an author may rely on from release 0.9.0 on:
   copies read by one release.
 - Migration keys on `format`, never on the game release. Saves of a match are not migrated
   ("Fingerprints and saves"). How a step is written: `packages/data/AGENTS.md` "Map format migration".
-- A renamed name of the data pack takes no step: the old name stays an alias ("Content names"), and
-  a stored map keeps the spelling it was saved with, which validation and lowering read through it.
+- A renamed name of the data pack takes no step: the old name stays an alias ("Content names"). Every
+  reader gets a map holding it with the name it has now, as a lifted map, and the editor's next save
+  writes the map so.
 - Converted originals are converted again, not migrated.

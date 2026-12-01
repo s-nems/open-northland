@@ -42,6 +42,7 @@ export const COMMITTED_MAP_NAMES: MapContentNames = {
     holders: [{ job: 'warden', goods: ['axe', 'mead'] }],
   },
   bodies: ['porter', 'warden'],
+  aliases: {},
 };
 
 const META_SUFFIX = MAP_DOCUMENT_SUFFIXES.meta;

@@ -65,17 +65,18 @@ The pack's combat rules differ from the original data in these ways:
 ## Map-facing names
 
 A map names the pack's records by their names: the slugs of tribes, jobs, goods, vehicles, house
-types and experience tracks, the `randompalette.ini` recipes, and the edit names of houses, landscape
-objects, ground patterns and transitions ([MAP-FORMAT.md](formats/MAP-FORMAT.md#content-names)). From
+types and experience tracks, the `randompalette.ini` recipes, the edit names of houses, landscape
+objects, ground patterns and transitions, and the patterns' edit groups as ground materials
+([MAP-FORMAT.md](formats/MAP-FORMAT.md#content-names)). From
 release 0.9.0 these names are public API, so a pack release keeps them:
 
 - A name is added, never renamed or removed. A rename, by the pack or by a correction, adds its old
   name in the same commit to `CONTENT_NAME_ALIASES` (`packages/data/src/map-format/content-aliases.ts`),
-  which validation, lowering and the importer read; no map format version changes for it.
-- Within its kind a name joins one record under the folding the content joins use. A pack whose
-  names lose that, or change at all, fails the real-content tier
-  (`packages/app/test/real-content/catalog/map-content-names.test.ts`), which pins each kind's count
-  and digest; an intended addition or rename moves the pin in the same commit.
+  which every reader of a map and the importer read; no map format version changes for it.
+- Within its kind a name joins one record under the folding the content joins use. The real-content
+  tier (`packages/app/test/real-content/catalog/map-content-names.test.ts`) pins a short hash of every
+  name and fails, naming the kind, when one disappears without an alias or a name the pin lacks
+  appears; `UPDATE_NAME_PIN=1` re-pins an intended change in the same commit.
 
 These names differ from the original data, through the corrections that name the files. The importer
 converts an original map's spelling to the pack's (`LEGACY_SPELLINGS`,

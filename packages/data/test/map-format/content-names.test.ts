@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONTENT_NAME_ALIASES } from '../../src/map-format/content-aliases.js';
 import { mapContentNames } from '../../src/map-format/content-names.js';
 
 const rows = {
@@ -54,6 +55,7 @@ describe('content names', () => {
       materials: ['meadow green', 'meadow all', 'misc'],
       equipment,
       bodies: ['carrier'],
+      aliases: CONTENT_NAME_ALIASES,
     });
   });
 });

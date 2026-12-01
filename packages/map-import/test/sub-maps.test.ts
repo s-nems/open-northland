@@ -40,6 +40,7 @@ const NO_NAMES: MapContentNames = {
   materials: [],
   equipment: { goods: [], holders: [] },
   bodies: [],
+  aliases: {},
 };
 
 /** A map whose one rule starts the sub-missions `pairs` name. */

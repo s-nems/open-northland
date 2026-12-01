@@ -1,4 +1,5 @@
 import type { EquipCategory } from '../schema/actors/equipment.js';
+import { CONTENT_NAME_ALIASES, type ContentNameAliases } from './content-aliases.js';
 import { type GroundRows, groundView } from './conversion-view.js';
 import { materialTable } from './materials.js';
 
@@ -55,6 +56,9 @@ export interface MapContentNames {
   readonly materials: readonly string[];
   readonly equipment: MapEquipmentNames;
   readonly bodies: readonly string[];
+  /** The names the pack published and renamed since, which a map read with this pack holds as the
+   *  name each has now. */
+  readonly aliases: ContentNameAliases;
 }
 
 interface Slug {
@@ -105,6 +109,7 @@ export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): Ma
     materials: [...materialTable(groundView(ir)).names],
     equipment: people.equipment,
     bodies: people.bodies,
+    aliases: CONTENT_NAME_ALIASES,
   };
 }
 

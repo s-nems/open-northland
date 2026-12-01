@@ -126,7 +126,8 @@ export function directLink(
 }
 
 /** A saver of `model` over `link`, stamping every save `SAVED`, that follows `history` when given and
- *  names a copy as `copyTitle` does, by default keeping the map's own title. */
+ *  names a copy as `copyTitle` does, by default keeping the map's own title, against `names`, by
+ *  default the fixture's. */
 export function saverOf(
   model: MapModel,
   stored: boolean,
@@ -136,7 +137,8 @@ export function saverOf(
     copyTitle = async () => null,
     keptMarks,
     preview,
-  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks' | 'preview'>> & {
+    names = CONTENT_NAMES,
+  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks' | 'preview' | 'names'>> & {
     readonly history?: History;
   } = {},
 ): MapSaver {
@@ -144,7 +146,7 @@ export function saverOf(
     model,
     stored,
     content: LOWERING,
-    names: CONTENT_NAMES,
+    names,
     connect,
     desktopPort: () => null,
     stamp: () => SAVED,

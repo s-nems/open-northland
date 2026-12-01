@@ -67,9 +67,11 @@ commit with `npx tsx packages/data/test/support/map-format-fixture.ts`, which ke
 
 The names a map document holds (`mapContentNames`, `src/map-format/content-names.ts`) are the format's
 public API from release 0.9.0: a name is never renamed or removed. A rename adds the old name to
-`CONTENT_NAME_ALIASES` (`src/map-format/content-aliases.ts`) in the same commit; validation reads a map
-through it (`currentNames`), lowering writes the current name (`currentScript`, `currentTerrain`), and
-the importer passes it to `contentJoins`, so a pack-side rename needs no format step. The original's
+`CONTENT_NAME_ALIASES` (`src/map-format/content-aliases.ts`) in the same commit, which the names view
+carries. It works as a migration: `validateMap` returns the documents with current names
+(`currentNames`, which merges a terrain dictionary's repeats), lowering writes them (`currentScript`,
+`currentTerrain`), and the importer passes the table to `contentJoins`, so a pack-side rename needs no
+format step. The original's
 spellings the pack fixed before 0.9.0 live in `packages/map-import`, which alone passes them to the
 joins: a map of the format holds none of them. Where stage 7 finds a name,
 `forEachScriptName` (`src/map-format/validate/content.ts`) says, and the alias rewrite walks the same
