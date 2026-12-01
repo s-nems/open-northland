@@ -35,8 +35,8 @@
   the same rows (`ScriptRows`) from typed fields. A source says how it spells a number (`TokenCode`).
 - `src/map-modules/`: the game's rows of the rules a map adds to its script (siege, gear schedule,
   death drops), each module versioned on its own, naming content by slug and text by map string id;
-  the schema of a map folder's `opennorthland.json` (modules, mode, room defaults, object edits, added
-  people); and the check that modules fit a map and its content. A lowered script holds them in
+  the schema of a map folder's `opennorthland.json` (modules, mode, game, author, room defaults, object
+  edits, added people); and the check that modules fit a map and its content. A lowered script holds them in
   `MapScript.modules`.
 - `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
   versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`; imported as
