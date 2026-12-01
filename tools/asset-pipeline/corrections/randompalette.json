@@ -1,11 +1,17 @@
 {
-  "reason": "Przepis kolorów postaci z czarną skórą i ciemnymi włosami nosi w danych obraźliwą nazwę „nword”. Nazwa przepisu jest nazwą, którą mapa zapisuje w swoim formacie (palety grupy ludzi), więc zmieniamy ją na „dark skin”; kolory zostają te same. Żadna mapa z paczki jej nie używa; mapy oryginału z dawną nazwą czyta importer.",
+  "reason": "Przepis kolorów postaci z czarną skórą i ciemnymi włosami nosi w danych obraźliwą nazwę „nword”. Nazwa przepisu jest nazwą, którą mapa zapisuje w swoim formacie (palety grupy ludzi), więc zmieniamy ją na „dark skin”; kolory zostają te same. Żadna mapa z paczki jej nie używa; mapy oryginału z dawną nazwą czyta importer. Przepis „testt” to pozostałość po teście (cała postać w jednym bladoniebieskim kolorze), której nic nie używa, więc usuwamy cały rekord.",
   "file": "Data/engine2d/inis/humans/randompalette.ini",
   "sha256": "6c99b2ebc121b05fd30f17c5e0556eb1ce1ec44ab98478fb312e86b83e6cb64d",
   "lines": [
     {
       "from": "Name \"nword\"",
       "to": "Name \"dark skin\""
+    },
+    {
+      "line": 1274,
+      "from": "[RandomPalette]",
+      "through": "Patch 31 \"colors_pale blue bright\" 10",
+      "to": []
     }
   ]
 }
