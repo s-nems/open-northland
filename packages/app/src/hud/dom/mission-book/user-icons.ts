@@ -47,7 +47,7 @@ export function userIconBox(icon: HypertextUserIcon, missionHuman: MissionHumanL
     };
   }
   const ref = missionHuman(subject.id);
-  if (subject.kind === 'human') {
+  if (subject.kind === 'person') {
     if (ref === null) return null;
     return {
       w: MAP_VIEW_W,

@@ -1,11 +1,5 @@
-import {
-  callbackView,
-  type HypertextUserIcon,
-  iconSubject,
-  mapHoldsNode,
-  subjectIcon,
-} from '@open-northland/data';
-import type { BriefingDocument } from '@open-northland/data/map-format';
+import { mapHoldsNode } from '@open-northland/data';
+import type { BriefingDocument, ConvertedView } from '@open-northland/data/map-format';
 import type { CellSize, NodeShift, ResizeFrame } from '../../model/index.js';
 
 type Page = BriefingDocument['pages'][number];
@@ -28,8 +22,7 @@ export interface MovedBriefing {
 
 /**
  * `briefing` moved by `frame` as its map moves, a map of `from` cells before: every move of the view a
- * page makes onto a node (`callbackView`) and every map view it shows round a node, an editor page's
- * view or a converted page's user icon, at its new node. One onto a node the frame cuts off goes, so its
+ * page makes onto a node and every map view it shows round a node, at its new node. One onto a node the frame cuts off goes, so its
  * page no longer moves the view there or shows that place; one onto a node the old map did not hold
  * moves on wherever it lands. A page without such a block stays the same object, and so does a briefing
  * without any.
@@ -52,33 +45,26 @@ export function movedBriefing(
     if (cut) tally[kind === 'move' ? 'cut' : 'cutMapViews']++;
     return cut ? null : at;
   };
-  const movedIcon = (icon: HypertextUserIcon): HypertextUserIcon | null => {
-    const subject = iconSubject(icon);
-    if (subject?.kind !== 'node') return icon;
-    const at = moved(subject.hx, subject.hy, 'map');
-    return at === null
-      ? null
-      : at.hx === subject.hx && at.hy === subject.hy
-        ? icon
-        : subjectIcon({ kind: 'node', ...at });
+  const movedView = (view: ConvertedView): ConvertedView | null => {
+    if (view.kind !== 'node') return view;
+    const at = moved(view.hx, view.hy, 'map');
+    return at === null ? null : at.hx === view.hx && at.hy === view.hy ? view : { kind: 'node', ...at };
   };
   const movedBlocks = (blocks: Blocks): Blocks | null => {
     let changed = false;
     const next = blocks.flatMap((block): Blocks => {
-      if (block.kind === 'icons') {
-        // Each icon is a list itself, so the icons are filtered rather than flattened.
-        const icons = block.icons.map(movedIcon).filter((icon) => icon !== null);
-        if (icons.length === block.icons.length && icons.every((icon, at) => icon === block.icons[at]))
+      if (block.kind === 'views') {
+        const views = block.views.flatMap((view) => movedView(view) ?? []);
+        if (views.length === block.views.length && views.every((view, at) => view === block.views[at]))
           return [block];
         changed = true;
-        return icons.length === 0 ? [] : [{ ...block, icons }];
+        return views.length === 0 ? [] : [{ ...block, views }];
       }
-      const view = block.kind === 'callback' ? callbackView(block.args) : null;
-      if (block.kind !== 'callback' || view?.kind !== 'node') return [block];
-      const at = moved(view.hx, view.hy, 'move');
-      if (at !== null && at.hx === view.hx && at.hy === view.hy) return [block];
+      if (block.kind !== 'lookAt') return [block];
+      const at = moved(block.hx, block.hy, 'move');
+      if (at !== null && at.hx === block.hx && at.hy === block.hy) return [block];
       changed = true;
-      return at === null ? [] : [{ ...block, args: [block.args[0], at.hx, at.hy] }];
+      return at === null ? [] : [{ kind: 'lookAt', ...at }];
     });
     return changed ? next : null;
   };

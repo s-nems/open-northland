@@ -106,6 +106,11 @@ export const groups = {
       '{count} widoki mapy w odprawach pokazują tę grupę: znikną razem z nią.',
       '{count} widoków mapy w odprawach pokazuje tę grupę: znikną razem z nią.',
     ),
+    moves: forms(
+      '{count} przesunięcie widoku gry w odprawach prowadzi do tej grupy: zniknie razem z nią.',
+      '{count} przesunięcia widoku gry w odprawach prowadzą do tej grupy: znikną razem z nią.',
+      '{count} przesunięć widoku gry w odprawach prowadzi do tej grupy: znikną razem z nią.',
+    ),
     computer: 'Plan komputera ({seats}) straci tę grupę.',
   },
 } as const satisfies EditorMessages['rules']['groups'];

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Asset } from '../../../src/map-format/assets.js';
 import type { BriefingDocument } from '../../../src/map-format/briefing.js';
 import {
-  editorPageClips,
+  type BriefingVoices,
+  briefingVoices,
   type LayoutPage,
+  lowerBriefingPage,
   lowerPage,
   MAX_PAGE_PARAGRAPHS,
 } from '../../../src/map-format/lower/page.js';
@@ -21,6 +23,12 @@ const strings = (texts: StringsDocument['texts']): StringsDocument => ({
   header: { document: 'strings', format: 1, map: 'wyspa' },
   texts,
 });
+/** Voices that number each editor page's voice blocks from `first`. */
+const clipsFrom = (first: number): BriefingVoices => ({
+  clips: (_page, language) => (language === null ? [first] : []),
+  recordings: new Map(),
+});
+const NO_VOICES = briefingVoices({ pages: [] });
 const PAGE: LayoutPage = {
   id: 'pg3',
   label: 'Wstęp',
@@ -40,7 +48,7 @@ describe('an editor page in the mission book', () => {
     });
     const english = lowerPage(
       PAGE,
-      { strings: texts, assets: ASSETS, clips: new Map([['pg3', [7]]]), groups: [] },
+      { strings: texts, assets: ASSETS, voices: clipsFrom(7), groups: [] },
       'eng',
     );
     expect(english.lang).toBe('pol');
@@ -63,17 +71,17 @@ describe('an editor page in the mission book', () => {
       label: 'Widoki',
       layout: [
         { kind: 'view', shows: { kind: 'node', hx: 40, hy: 12 } },
-        { kind: 'view', shows: { kind: 'human', group: 'g2' } },
-        { kind: 'view', shows: { kind: 'figure', group: 'g2' } },
-        { kind: 'view', shows: { kind: 'figure', group: 'g3' } },
-        { kind: 'view', shows: { kind: 'human', group: 'g9' } },
+        { kind: 'view', shows: { kind: 'person', group: 'g2' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'g2' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'g3' } },
+        { kind: 'view', shows: { kind: 'person', group: 'g9' } },
       ],
     };
     const groups = [
       { id: 'g2', kind: 'people', number: 7 },
       { id: 'g3', kind: 'buildings', number: 8 },
     ] as const;
-    const { blocks } = lowerPage(page, { strings: null, assets: [], clips: new Map(), groups }, 'pol');
+    const { blocks } = lowerPage(page, { strings: null, assets: [], voices: NO_VOICES, groups }, 'pol');
     expect(blocks).toEqual([
       { kind: 'icons', icons: [[1, 40, 12, 0]], align: 'center' },
       { kind: 'icons', icons: [[2, 7, 0, 0]], align: 'center' },
@@ -83,7 +91,7 @@ describe('an editor page in the mission book', () => {
 
   it('sets the body`s paragraphs apart by the empty lines between them, a line break kept inside one', () => {
     const texts = strings({ t1: {}, t2: { pol: '\nPierwszy\nwiersz\n\nDrugi\n \n\nTrzeci\n\n' } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol');
+    const page = lowerPage(PAGE, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
     expect(page.blocks).toEqual([
       { kind: 'text', style: 'body', text: 'Pierwszy\nwiersz', role: 'prose' },
       { kind: 'blank', lines: 1 },
@@ -93,7 +101,7 @@ describe('an editor page in the mission book', () => {
     ]);
     // No text at all reads in the reader's language.
     expect(
-      lowerPage(PAGE, { strings: strings({}), assets: [], clips: new Map(), groups: [] }, 'ger').lang,
+      lowerPage(PAGE, { strings: strings({}), assets: [], voices: NO_VOICES, groups: [] }, 'ger').lang,
     ).toBe('ger');
   });
 
@@ -110,7 +118,7 @@ describe('an editor page in the mission book', () => {
       ],
     };
     expect(
-      lowerPage(page, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol').blocks,
+      lowerPage(page, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol').blocks,
     ).toEqual([
       { kind: 'text', style: 'body', text: 'Pierwszy', align: 'center', color: 'dimmed', role: 'prose' },
       { kind: 'blank', lines: 1 },
@@ -142,7 +150,7 @@ describe('an editor page in the mission book', () => {
         { kind: 'signature', text: 't3' },
       ],
     };
-    const lowered = lowerPage(page, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol');
+    const lowered = lowerPage(page, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
     expect(lowered.blocks).toEqual([
       { kind: 'text', style: 'body', text: 'by the river', role: 'prose' },
       { kind: 'text', style: 'body', text: 'Uwaga: wróg nadchodzi', role: 'prose' },
@@ -154,37 +162,120 @@ describe('an editor page in the mission book', () => {
 
   it('sets no more paragraphs than the book holds, however many the text has', () => {
     const texts = strings({ t1: {}, t2: { pol: 'akapit\n\n'.repeat(150_000) } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map(), groups: [] }, 'pol');
+    const page = lowerPage(PAGE, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
     expect(page.blocks.filter((block) => block.kind === 'text')).toHaveLength(MAX_PAGE_PARAGRAPHS);
   });
 });
 
-describe('the clips of editor pages', () => {
-  it('numbers each voice block on from the largest clip a converted page names that a callback can', () => {
+describe('a converted page in the mission book', () => {
+  const groups = [
+    { id: 'g1', kind: 'people', number: 7 },
+    { id: 'g2', kind: 'vehicles', number: 3 },
+    { id: 'g3', kind: 'buildings', number: 5 },
+  ] as const;
+
+  it('reads its named blocks as the hypertext blocks the original pages hold', () => {
     const briefing: BriefingDocument = {
       header,
       pages: [
-        { id: 'pg1', label: 'Nowa', layout: [{ kind: 'voice', assets: { pol: VOICE } }] },
         {
           id: 'pg2',
           label: 'Stara',
-          converted: { eng: [{ kind: 'callback', args: [2000, 12, 0] }] },
-          voices: { pol: { '9': VOICE, '99999999999999999999': VOICE } },
-        },
-        { id: 'pg3', label: 'Bez głosu', layout: [{ kind: 'title', text: 't1' }] },
-        {
-          id: 'pg4',
-          label: 'Dwa głosy',
-          layout: [
-            { kind: 'voice', assets: { pol: VOICE } },
-            { kind: 'voice', assets: { eng: VOICE } },
-          ],
+          converted: {
+            pol: [
+              { kind: 'paragraph', style: 'title', words: 'Wstęp', align: 'center', color: 'red' },
+              { kind: 'blank', lines: 2 },
+              { kind: 'picture', asset: PICTURE },
+              { kind: 'voice', asset: VOICE },
+              { kind: 'lookAt', hx: 40, hy: 12 },
+              { kind: 'lookAtGroup', group: 'g1' },
+              { kind: 'lookAtGroup', group: 'g2' },
+              { kind: 'lookAtGroup', group: 'g3' },
+              {
+                kind: 'views',
+                views: [
+                  { kind: 'node', hx: 4, hy: 6 },
+                  { kind: 'person', group: 'g1' },
+                  { kind: 'portrait', group: 'g1' },
+                  { kind: 'empty' },
+                ],
+                align: 'center',
+              },
+            ],
+          },
         },
       ],
     };
-    expect([...editorPageClips(briefing)]).toEqual([
-      ['pg1', [13]],
-      ['pg4', [14, 15]],
-    ]);
+    const [page] = briefing.pages;
+    if (page === undefined) throw new Error('no page');
+    const voices = briefingVoices(briefing);
+    const lowered = lowerBriefingPage(page, { strings: null, assets: ASSETS, voices, groups }, 'eng');
+    expect(lowered).toEqual({
+      lang: 'pol',
+      blocks: [
+        { kind: 'text', style: 'title', text: 'Wstęp', align: 'center', color: 'red' },
+        { kind: 'blank', lines: 2 },
+        { kind: 'picture', file: `${PICTURE}.png`, width: 320, height: 200 },
+        { kind: 'callback', args: [2000, 1, 0] },
+        { kind: 'callback', args: [1000, 40, 12] },
+        { kind: 'callback', args: [1001, 7, 0] },
+        { kind: 'callback', args: [1002, 3, 0] },
+        { kind: 'callback', args: [1003, 5, 0] },
+        {
+          kind: 'icons',
+          icons: [
+            [1, 4, 6, 0],
+            [2, 7, 0, 0],
+            [0, 7, 0, 0],
+            [36, 25, 0, 0],
+          ],
+          align: 'center',
+        },
+      ],
+    });
+    expect(voices.recordings).toEqual(new Map([['pol:1', VOICE]]));
+  });
+
+  it('reads none for a page that holds no blocks in any language', () => {
+    const page: BriefingDocument['pages'][number] = { id: 'pg2', label: 'Pusta', converted: { pol: [] } };
+    expect(lowerBriefingPage(page, { strings: null, assets: [], voices: NO_VOICES, groups }, 'pol')).toBe(
+      null,
+    );
+  });
+});
+
+describe('the clips of a briefing', () => {
+  it('numbers one clip per recording converted pages play, and one per other voice block, in page order', () => {
+    const OTHER = '0011223344556677';
+    const briefing: BriefingDocument = {
+      header,
+      pages: [
+        { id: 'pg1', label: 'Nowa', layout: [{ kind: 'voice', assets: { pol: VOICE, eng: OTHER } }] },
+        {
+          id: 'pg2',
+          label: 'Stara',
+          converted: {
+            pol: [{ kind: 'voice', asset: VOICE }, { kind: 'voice' }],
+            eng: [{ kind: 'voice', asset: VOICE }],
+          },
+        },
+        { id: 'pg3', label: 'Bez głosu', layout: [{ kind: 'title', text: 't1' }] },
+        { id: 'pg4', label: 'Też stara', converted: { pol: [{ kind: 'voice', asset: VOICE }] } },
+      ],
+    };
+    const voices = briefingVoices(briefing);
+    expect(voices.clips('pg1', null)).toEqual([1]);
+    expect(voices.clips('pg2', 'pol')).toEqual([2, 3]);
+    expect(voices.clips('pg2', 'eng')).toEqual([2]);
+    expect(voices.clips('pg4', 'pol')).toEqual([2]);
+    expect(voices.clips('pg3', null)).toEqual([]);
+    expect(voices.recordings).toEqual(
+      new Map([
+        ['pol:1', VOICE],
+        ['eng:1', OTHER],
+        ['pol:2', VOICE],
+        ['eng:2', VOICE],
+      ]),
+    );
   });
 });

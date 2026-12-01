@@ -13,8 +13,6 @@ import { RULED_ROAD, RULED_TREE, ruledMap, RULED_SIZE as SIZE } from '../../supp
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 const STAMP = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
-/** The briefing callback that centres the view on a node. */
-const ONTO_NODE = 1000;
 
 /** Every document of the map in canonical form. */
 const textsOf = (model: MapModel): string[] =>
@@ -91,13 +89,13 @@ describe('commit resize', () => {
     const page = {
       id: 'pg9',
       label: 'Widok',
-      converted: { pol: [{ kind: 'callback', args: [ONTO_NODE, 20, 30] }] },
+      converted: { pol: [{ kind: 'lookAt', hx: 20, hy: 30 }] },
     };
     const briefing = BriefingDocument.parse({ ...model.main.briefing, pages: [page] });
     model.setDocument(null, 'briefing', briefing, ['texts']);
     const plan = resize(model, history, { width: SIZE.width + 3, height: SIZE.height + 4, anchor: 'se' });
     expect(model.main.briefing.pages).toEqual([
-      { ...page, converted: { pol: [{ kind: 'callback', args: [ONTO_NODE, 26, 38] }] } },
+      { ...page, converted: { pol: [{ kind: 'lookAt', hx: 26, hy: 38 }] } },
     ]);
     expect([plan.lost.views, plan.strays]).toEqual([0, { places: 0, views: 0, mapViews: 0 }]);
     history.undo();

@@ -21,7 +21,7 @@ type TextsWords = EditorMessages['texts'];
 type ViewObject = Extract<SheetObject, { kind: 'view' }>;
 type ViewKind = ViewShows['kind'];
 
-const VIEW_KINDS: readonly ViewKind[] = ['node', 'human', 'figure'];
+const VIEW_KINDS: readonly ViewKind[] = ['node', 'person', 'portrait'];
 /** The dropdown's choice of no group. */
 const NO_GROUP = 'none';
 
@@ -117,7 +117,7 @@ export function createSheetView(words: TextsWords, events: SheetViewEvents): She
     onPick: (id) => {
       const object = shown;
       if (object === null || id === NO_GROUP) return;
-      const kind = object.shows?.kind === 'figure' ? 'figure' : 'human';
+      const kind = object.shows?.kind === 'portrait' ? 'portrait' : 'person';
       events.view({ kind, group: id });
     },
   });

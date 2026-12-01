@@ -94,6 +94,10 @@ export const groups = {
       '{count} map view in the briefings shows this group: it goes with it.',
       '{count} map views in the briefings show this group: they go with it.',
     ),
+    moves: counted(
+      '{count} camera move in the briefings goes to this group: it goes with it.',
+      '{count} camera moves in the briefings go to this group: they go with it.',
+    ),
     computer: 'The computer plan ({seats}) loses this group.',
   },
 } as const;

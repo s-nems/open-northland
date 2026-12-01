@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { callbackView, HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
 import {
   BriefingDocument,
   encodeTerrain,
@@ -172,10 +172,9 @@ function briefingViews(scope: MapScopeModel): string[] {
   return scope.briefing.pages.flatMap((page) =>
     'converted' in page
       ? Object.entries(page.converted).flatMap(([language, blocks]) =>
-          (blocks ?? []).flatMap((block) => {
-            const view = block.kind === 'callback' ? callbackView(block.args) : null;
-            return view?.kind === 'node' ? [`${language} ${view.hx} ${view.hy}`] : [];
-          }),
+          (blocks ?? []).flatMap((block) =>
+            block.kind === 'lookAt' ? [`${language} ${block.hx} ${block.hy}`] : [],
+          ),
         )
       : [],
   );

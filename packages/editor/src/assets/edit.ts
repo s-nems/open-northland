@@ -6,8 +6,7 @@ import {
   type AssetKind,
   assetKindOf,
   type BriefingDocument,
-  convertedPictureAsset,
-  convertedPictureFile,
+  type ConvertedBlock,
   isPictureAsset,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
@@ -154,7 +153,7 @@ function blockFile(map: MapContent, where: BlockAt, language: Language | null): 
     return block?.kind === 'voice' && language !== null ? (block.assets[language] ?? null) : null;
   }
   const block = page.converted[where.lead]?.[where.at];
-  return block?.kind === 'picture' && language === null ? convertedPictureAsset(block.file).id : null;
+  return block?.kind === 'picture' && language === null ? block.asset : null;
 }
 
 /** The map with `picture`, one of its files, as its menu picture, or with none; the step names the
@@ -242,9 +241,9 @@ function briefingWith(briefing: BriefingDocument, from: AssetId, to: Asset | nul
   return pages.every((page, at) => page === briefing.pages[at]) ? briefing : { ...briefing, pages };
 }
 
-/** `page` naming `to` where it named `from`, a converted picture block with the new picture's size;
- *  without `to` a picture block leaves, and so does a recording with its language, the block or the
- *  voices of a page left with none, which the format refuses. The same page when it never named
+/** `page` naming `to` where it named `from`. Without `to` a picture block leaves, and so does an
+ *  editor page's recording with its language, the block once left with none, which the format
+ *  refuses; a converted page's voice stays without a recording. The same page when it never named
  *  `from`. */
 function pageWith(page: Page, from: AssetId, to: Asset | null): Page {
   if ('layout' in page) {
@@ -265,24 +264,17 @@ function pageWith(page: Page, from: AssetId, to: Asset | null): Page {
   let changed = false;
   const converted = Object.fromEntries(
     Object.entries(page.converted).map(([language, blocks]) => {
-      const kept = blocks.flatMap((block) => {
-        if (block.kind !== 'picture' || convertedPictureAsset(block.file).id !== from) return [block];
+      const kept = blocks.flatMap((block): ConvertedBlock[] => {
+        if ((block.kind !== 'picture' && block.kind !== 'voice') || block.asset !== from) return [block];
         changed = true;
-        if (to === null || !isPictureAsset(to)) return [];
-        return [{ ...block, file: convertedPictureFile(to), width: to.width, height: to.height }];
+        if (block.kind === 'voice')
+          return [to === null ? { kind: 'voice' } : { kind: 'voice', asset: to.id }];
+        return to === null || !isPictureAsset(to) ? [] : [{ kind: 'picture', asset: to.id }];
       });
       return [language, kept];
     }),
   );
-  const voices = Object.entries(page.voices ?? {}).flatMap(([language, clips]) => {
-    const kept = recordWith(clips, from, to?.id ?? null);
-    if (kept !== null) changed = true;
-    const left = kept ?? clips;
-    return Object.keys(left).length === 0 ? [] : [[language, left] as const];
-  });
-  if (!changed) return page;
-  const { voices: _, ...rest } = page;
-  return { ...rest, converted, ...(voices.length === 0 ? {} : { voices: Object.fromEntries(voices) }) };
+  return changed ? { ...page, converted } : page;
 }
 
 /** `record` with each value `from` set to `to`, or left out without one; null when none is `from`. */

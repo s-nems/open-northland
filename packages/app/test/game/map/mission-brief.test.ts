@@ -1,7 +1,8 @@
-import type { HypertextBlock, Language } from '@open-northland/data';
+import type { Language } from '@open-northland/data';
 import {
   type BriefingDocument,
-  editorPageClips,
+  briefingVoices,
+  type ConvertedBlock,
   type PageSources,
   type PageText,
 } from '@open-northland/data/map-format';
@@ -69,7 +70,7 @@ describe('missionGoals', () => {
 });
 
 /** A briefing whose one converted page, cutscene 500, reads `converted`. */
-function briefingOf(converted: Partial<Record<Language, HypertextBlock[]>>): BriefingDocument {
+function briefingOf(converted: Partial<Record<Language, ConvertedBlock[]>>): BriefingDocument {
   return {
     header: { document: 'briefing', format: 1, map: 'burza' },
     pages: [{ id: 'pg500', label: 'BURZA PIASKOWA', converted }],
@@ -77,14 +78,19 @@ function briefingOf(converted: Partial<Record<Language, HypertextBlock[]>>): Bri
 }
 
 /** A converted page reads nothing beside its blocks. */
-const NO_SOURCES: PageSources = { strings: null, assets: [], clips: new Map(), groups: [] };
+const NO_SOURCES: PageSources = {
+  strings: null,
+  assets: [],
+  voices: briefingVoices({ pages: [] }),
+  groups: [],
+};
 
 describe('briefingPage and missionBrief', () => {
-  const POLISH: HypertextBlock[] = [
-    { kind: 'text', style: 'title', text: 'BURZA PIASKOWA' },
-    { kind: 'text', style: 'body', text: 'Wikingowie rozpoczęli oblężenie.' },
+  const POLISH: ConvertedBlock[] = [
+    { kind: 'paragraph', style: 'title', words: 'BURZA PIASKOWA' },
+    { kind: 'paragraph', style: 'body', words: 'Wikingowie rozpoczęli oblężenie.' },
   ];
-  const ENGLISH: HypertextBlock[] = [{ kind: 'text', style: 'body', text: 'The vikings laid siege.' }];
+  const ENGLISH: ConvertedBlock[] = [{ kind: 'paragraph', style: 'body', words: 'The vikings laid siege.' }];
   const briefing = briefingOf({ pol: POLISH, eng: ENGLISH });
 
   /** The first block of a page, when it is text: every fixture page here opens on a paragraph. */
@@ -112,7 +118,7 @@ describe('briefingPage and missionBrief', () => {
     expect(briefingPage(briefingOf({}), NO_SOURCES, 'pol', 500)).toBeNull();
   });
 
-  it('renders a page made in the editor from its texts, its voice speaking a clip past the converted ones', () => {
+  it('renders a page made in the editor from its texts, its voice speaking a clip of its own', () => {
     const voice = 'fedcba9876543210';
     const made: BriefingDocument = {
       ...briefing,
@@ -125,7 +131,7 @@ describe('briefingPage and missionBrief', () => {
             { kind: 'voice', assets: { eng: voice } },
           ],
         },
-        { id: 'pg501', label: 'Stara', converted: { pol: POLISH }, voices: { pol: { '4': voice } } },
+        { id: 'pg501', label: 'Stara', converted: { pol: [...POLISH, { kind: 'voice', asset: voice }] } },
       ],
     };
     const strings = {
@@ -133,22 +139,22 @@ describe('briefingPage and missionBrief', () => {
       texts: { t1: { pol: 'Plan', eng: 'The plan' } },
     } as const;
     expect(
-      briefingPage(made, { strings, assets: [], clips: editorPageClips(made), groups: [] }, 'eng', 500),
+      briefingPage(made, { strings, assets: [], voices: briefingVoices(made), groups: [] }, 'eng', 500),
     ).toEqual({
       blocks: [
         { kind: 'text', style: 'title', text: 'The plan' },
-        { kind: 'callback', args: [2000, 5, 0] },
+        { kind: 'callback', args: [2000, 1, 0] },
       ],
       lang: 'eng',
     });
   });
 
   it('reads German and Russian pages before considering other languages', () => {
-    const russian: HypertextBlock[] = [{ kind: 'text', style: 'body', text: 'Fixture RU' }];
+    const russian: ConvertedBlock[] = [{ kind: 'paragraph', style: 'body', words: 'Fixture RU' }];
     const translated = briefingOf({
       pol: POLISH,
       eng: ENGLISH,
-      ger: [{ kind: 'text', style: 'body', text: 'Fixture DE' }],
+      ger: [{ kind: 'paragraph', style: 'body', words: 'Fixture DE' }],
       rus: russian,
     });
     expect(firstText(briefingPage(translated, NO_SOURCES, 'ger', 500))).toBe('Fixture DE');
@@ -159,7 +165,10 @@ describe('briefingPage and missionBrief', () => {
   it('carries the page as authored, else the map name over its menu description', () => {
     expect(missionPage(source(null), 500)).toEqual({
       title: '',
-      blocks: POLISH,
+      blocks: [
+        { kind: 'text', style: 'title', text: 'BURZA PIASKOWA' },
+        { kind: 'text', style: 'body', text: 'Wikingowie rozpoczęli oblężenie.' },
+      ],
       lang: 'pol',
     });
     expect(missionPage(source(null), null)).toEqual({

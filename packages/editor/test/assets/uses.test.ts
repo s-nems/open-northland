@@ -36,7 +36,7 @@ describe('the uses of a file', () => {
 
   it('numbers a page`s pictures and its recordings of one language in the page`s order, each once', () => {
     const { model } = opened();
-    const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+    const picture = (id: string) => ({ kind: 'picture', asset: id }) as const;
     const briefing = model.main.briefing;
     const pages = briefing.pages.map(
       (each): Page =>
@@ -49,12 +49,12 @@ describe('the uses of a file', () => {
                 pol: [picture(VOICE_PL), picture(PICTURE), picture(VOICE_PL)],
                 eng: [
                   picture(PICTURE),
-                  { kind: 'callback', args: [2000, 2, 0] },
+                  { kind: 'voice', asset: VOICE_PL },
                   picture(VOICE_EN),
-                  { kind: 'callback', args: [2000, 1, 0] },
+                  { kind: 'voice', asset: VOICE_EN },
+                  { kind: 'voice', asset: PICTURE },
                 ],
               },
-              voices: { eng: { '1': VOICE_EN, '2': VOICE_PL, '9': PICTURE } },
             },
     );
     model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts', 'assets']);
@@ -68,7 +68,7 @@ describe('the uses of a file', () => {
       [[2, 3]],
       [[3, 3]],
     ]);
-    // The page plays clip 2 before clip 1; clip 9, which no callback speaks, comes last.
+    // The page plays its recordings in its order.
     expect([VOICE_PL, VOICE_EN, PICTURE].map((id) => placed(id, 'eng'))).toEqual([
       [[1, 3]],
       [[2, 3]],

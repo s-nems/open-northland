@@ -1,4 +1,4 @@
-import { callbackClip, isLanguage, type Language } from '@open-northland/data';
+import { isLanguage, type Language } from '@open-northland/data';
 import { type AssetId, assetReferences, type PageId, type SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../model/index.js';
 
@@ -41,10 +41,9 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
   }));
   const uses = new Map<AssetId, AssetUse[]>();
   const seen = new Set<string>();
-  /** The uses of each page's pictures and of its recordings in each language, in the page's order. */
+  /** The uses of each page's pictures and of its recordings in each language, in the page's order,
+   *  which is the order the format reads them in. */
   const shown = new Map<string, Placed[]>();
-  /** The clip a converted page plays a recording as: its callbacks' order is the order it plays in. */
-  const clips = new Map<Placed, number>();
   for (const { at, path, id, kind } of assetReferences(map, briefings)) {
     if (at.document !== 'briefing') {
       // The menu picture is the first reference the format reads.
@@ -71,20 +70,11 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
       of: 0,
     };
     together.push(use);
-    if (language !== null && 'converted' in page) {
-      const order = (page.converted[language] ?? []).flatMap((block) =>
-        block.kind === 'callback' ? (callbackClip(block.args) ?? []) : [],
-      );
-      // A clip no callback speaks stands after those the page plays, by its number.
-      const played = order.indexOf(Number(path.at(-1)));
-      clips.set(use, played < 0 ? order.length + Number(path.at(-1)) : played);
-    }
     const list = uses.get(id);
     if (list === undefined) uses.set(id, [use]);
     else list.push(use);
   }
   for (const together of shown.values()) {
-    together.sort((a, b) => (clips.get(a) ?? 0) - (clips.get(b) ?? 0));
     for (const [at, use] of together.entries()) {
       use.at = at + 1;
       use.of = together.length;

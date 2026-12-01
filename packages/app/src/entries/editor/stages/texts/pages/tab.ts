@@ -1,4 +1,4 @@
-import type { BriefingViewTarget, HypertextColor, Language } from '@open-northland/data';
+import type { HypertextColor, Language } from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
@@ -21,6 +21,7 @@ import {
   joinParagraph,
   type MapTextEntry,
   type MapTexts,
+  type MoveTarget,
   moveRowTo,
   removeRows,
   renamePage,
@@ -523,7 +524,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
 
   /** The move of the game's view of row `key`, or the one waiting for where it goes, goes to `target`:
    *  the keyboard lands on it. False when the map refused the change and the page stands as it was. */
-  function setMove(key: string, target: BriefingViewTarget): boolean {
+  function setMove(key: string, target: MoveTarget): boolean {
     const held = targetOf(key);
     const where = held?.kind === 'move' ? blockAt(held.at) : null;
     if (held?.kind !== 'move' || where === null) return false;
@@ -804,7 +805,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const words =
       'converted' in page
         ? shown.flatMap((language) =>
-            (page.converted[language] ?? []).flatMap((block) => (block.kind === 'text' ? [block.text] : [])),
+            (page.converted[language] ?? []).flatMap((block) =>
+              block.kind === 'paragraph' ? [block.words] : [],
+            ),
           )
         : pageTextIds(page).flatMap((text) => {
             const held = texts.entryOf({ kind: 'record', subMap: row.subMap, text })?.words ?? {};

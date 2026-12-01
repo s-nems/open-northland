@@ -1,5 +1,5 @@
-import { type AssetKind, assetKindOf, type PictureType } from '../assets.js';
-import { blockTexts, convertedPictureAsset } from '../briefing.js';
+import { type AssetKind, assetKindOf } from '../assets.js';
+import { blockTexts, type ConvertedBlock, type PageView } from '../briefing.js';
 import { computerReferences } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../lines.js';
@@ -19,6 +19,10 @@ const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
 };
 const PICTURE: AssetKind = 'picture';
 const RECORDING: AssetKind = 'recording';
+/** The groups a view of a person names. */
+const PEOPLE: readonly Group['kind'][] = ['people'];
+/** The groups a move of the game's view looks at: the game moves it to people, vehicles or buildings. */
+const LOOKED_AT: readonly Group['kind'][] = ['people', 'vehicles', 'buildings'];
 
 /** Whether a slot that reads `expected` groups takes a group of `kind`: a slot reading animals also
  *  takes a `buildings` group, since the two share their numbers, and only warns. */
@@ -39,11 +43,11 @@ export function referenceRefusals(
   const assets = new Map(map.meta.assets.map((asset) => [asset.id, asset.type]));
   const subMaps = new Set<string>(map.meta.subMaps.map((subMap) => subMap.id));
   const starts: SubMapStart[] = [];
-  for (const { at, path, id, kind, type } of assetReferences(map, scopes)) {
+  for (const { at, path, id, kind } of assetReferences(map, scopes)) {
     const found = assets.get(id);
     if (found === undefined) refusals.push(refusal('references.dangling', at, path, { id }));
-    else if (assetKindOf(found) !== kind || (type !== undefined && found !== type))
-      refusals.push(refusal('references.wrongKind', at, path, { id, expected: type ?? kind, found }));
+    else if (assetKindOf(found) !== kind)
+      refusals.push(refusal('references.wrongKind', at, path, { id, expected: kind, found }));
   }
 
   for (const { subMap, documents, ids } of scopes) {
@@ -123,21 +127,35 @@ export function referenceRefusals(
     for (const { path, id } of moduleTexts(script.modules)) known(['modules', ...path], id, ids.texts);
 
     const pages: FindingDocument = { document: 'briefing', subMap };
+    const group = (path: FindingPath, id: string, takes: readonly Group['kind'][]) => {
+      const found = ids.groups.get(id);
+      if (found === undefined) refusals.push(refusal('references.dangling', pages, path, { id }));
+      else if (!takes.includes(found))
+        refusals.push(refusal('references.wrongKind', pages, path, { id, expected: takes.join('|'), found }));
+    };
+    const view = (path: FindingPath, shows: PageView | { readonly kind: 'empty' }) => {
+      if (shows.kind === 'person' || shows.kind === 'portrait')
+        group([...path, 'group'], shows.group, PEOPLE);
+    };
     for (const [pageAt, page] of briefing.pages.entries()) {
-      if (!('layout' in page)) continue;
+      if ('converted' in page) {
+        for (const [language, blocks] of Object.entries(page.converted) as [string, ConvertedBlock[]][]) {
+          for (const [blockAt, block] of blocks.entries()) {
+            const path = ['pages', pageAt, 'converted', language, blockAt];
+            if (block.kind === 'lookAtGroup') group([...path, 'group'], block.group, LOOKED_AT);
+            if (block.kind !== 'views') continue;
+            for (const [viewAt, shows] of block.views.entries()) view([...path, 'views', viewAt], shows);
+          }
+        }
+        continue;
+      }
       for (const [blockAt, block] of page.layout.entries()) {
         for (const { field, id } of blockTexts(block)) {
           if (ids.texts.has(id)) continue;
           const path = ['pages', pageAt, 'layout', blockAt, field];
           refusals.push(refusal('references.dangling', pages, path, { id }));
         }
-        if (block.kind !== 'view' || block.shows.kind === 'node') continue;
-        const id = block.shows.group;
-        const found = ids.groups.get(id);
-        const path = ['pages', pageAt, 'layout', blockAt, 'shows', 'group'];
-        if (found === undefined) refusals.push(refusal('references.dangling', pages, path, { id }));
-        else if (found !== 'people')
-          refusals.push(refusal('references.wrongKind', pages, path, { id, expected: 'people', found }));
+        if (block.kind === 'view') view(['pages', pageAt, 'layout', blockAt, 'shows'], block.shows);
       }
     }
   }
@@ -151,9 +169,6 @@ export interface AssetReference {
   readonly path: FindingPath;
   readonly id: string;
   readonly kind: AssetKind;
-  /** The one type a converted page's picture file names by its extension; a place that takes any
-   *  type of its kind has none. */
-  readonly type?: PictureType;
 }
 
 /** The documents that name assets: the meta document, and each scope's briefing. */
@@ -163,8 +178,7 @@ type BriefingScope = {
   readonly documents: Pick<ValidatedScope['documents'], 'briefing'>;
 };
 
-/** Every asset the map names: its menu picture, and the pictures and recordings of its pages. A
- *  converted page names a picture by its file, the asset's id with its type's extension. */
+/** Every asset the map names: its menu picture, and the pictures and recordings of its pages. */
 export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope[]): AssetReference[] {
   const references: AssetReference[] = [];
   if (map.meta.picture !== undefined) {
@@ -201,17 +215,13 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
         }
         continue;
       }
-      for (const [language, blocks] of Object.entries(page.converted)) {
+      for (const [language, blocks] of Object.entries(page.converted) as [string, ConvertedBlock[]][]) {
         for (const [blockAt, block] of blocks.entries()) {
-          if (block.kind !== 'picture') continue;
-          const { id, type } = convertedPictureAsset(block.file);
-          const filePath = [...path, 'converted', language, blockAt, 'file'];
-          references.push({ at, path: filePath, id, kind: PICTURE, type });
-        }
-      }
-      for (const [language, clips] of Object.entries(page.voices ?? {})) {
-        for (const [clip, id] of Object.entries(clips)) {
-          references.push({ at, path: [...path, 'voices', language, clip], id, kind: RECORDING });
+          const blockPath = [...path, 'converted', language, blockAt, 'asset'];
+          if (block.kind === 'picture')
+            references.push({ at, path: blockPath, id: block.asset, kind: PICTURE });
+          if (block.kind === 'voice' && block.asset !== undefined)
+            references.push({ at, path: blockPath, id: block.asset, kind: RECORDING });
         }
       }
     }

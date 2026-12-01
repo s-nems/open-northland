@@ -1,5 +1,5 @@
-import type { BriefingViewTarget } from '@open-northland/data';
 import type { GroupId } from '@open-northland/data/map-format';
+import type { MoveTarget } from '@open-northland/editor/texts';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,
@@ -26,7 +26,7 @@ const NO_GROUP = 'none';
 
 export interface SheetMoveEvents {
   /** The move takes the game's view to `target` from now on. */
-  moveView(target: BriefingViewTarget): void;
+  moveView(target: MoveTarget): void;
   /** Arm the map for the place the move goes to. */
   pickPlace(): void;
   remove(): void;
@@ -71,7 +71,7 @@ export function createSheetMove(words: TextsWords, events: SheetMoveEvents): She
       // A move already to this kind keeps its group; another starts with the scope's first one.
       const [first] = object.groups[kind];
       if (object.shows?.kind !== kind && first !== undefined)
-        events.moveView({ kind: 'group', group: kind, id: first.number });
+        events.moveView({ kind: 'group', group: first.id });
     });
     kinds.append(node);
     return { kind, node };
@@ -93,9 +93,7 @@ export function createSheetMove(words: TextsWords, events: SheetMoveEvents): She
     onPick: (id) => {
       const object = shown;
       if (object === null || id === NO_GROUP) return;
-      const kind = groupKind(object);
-      const chosen = object.groups[kind].find((group) => group.id === id);
-      if (chosen !== undefined) events.moveView({ kind: 'group', group: kind, id: chosen.number });
+      events.moveView({ kind: 'group', group: id });
     },
   });
   groups.root.classList.add('on-res-field', 'editor-sheet__viewgroup');

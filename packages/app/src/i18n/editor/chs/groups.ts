@@ -78,6 +78,7 @@ export const groups = {
     lines: anyCount('规则中有 {count} 行使用它。'),
     members: anyCount('地图上的 {count} 个成员将不再属于任何群组。'),
     views: anyCount('简报中有 {count} 个地图视图显示这个群组：它们会随之消失。'),
+    moves: anyCount('{count} camera moves in the briefings go to this group: they go with it.'),
     computer: '电脑计划（{seats}）将失去这个群组。',
   },
 } as const satisfies EditorMessages['rules']['groups'];

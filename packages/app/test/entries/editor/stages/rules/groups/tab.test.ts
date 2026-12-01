@@ -180,7 +180,7 @@ describe('the Grupy tab', () => {
     const page = {
       id: 'pg9',
       label: 'Widoki',
-      layout: [{ kind: 'view', shows: { kind: 'human', group: 'g1' } }],
+      layout: [{ kind: 'view', shows: { kind: 'person', group: 'g1' } }],
     } satisfies Page;
     model.setDocument(
       null,

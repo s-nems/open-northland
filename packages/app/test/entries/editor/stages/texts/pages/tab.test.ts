@@ -151,23 +151,23 @@ const blockOf = (model: MapModel, at: number) => {
 };
 const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
-const pictureBlock = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+const pictureBlock = (id: string) => ({ kind: 'picture', asset: id }) as const;
 type Converted = Extract<Page, { readonly converted: unknown }>['converted'];
 /** A centred red title, two pictures and a view of the map in Polish, and the same blocks in English. */
 const RICH_PAGE: Converted = {
   pol: [
-    { kind: 'text', style: 'title', text: 'Wyprawa', align: 'center', color: 'red' },
+    { kind: 'paragraph', style: 'title', words: 'Wyprawa', align: 'center', color: 'red' },
     pictureBlock(PICTURE),
-    { kind: 'text', style: 'body', text: 'Płyniemy na pułnoc.' },
+    { kind: 'paragraph', style: 'body', words: 'Płyniemy na pułnoc.' },
     pictureBlock(VOICE_PL),
-    { kind: 'icons', icons: [[1, 4, 4, 0]] },
+    { kind: 'views', views: [{ kind: 'node', hx: 4, hy: 4 }] },
   ],
   eng: [
-    { kind: 'text', style: 'title', text: 'Voyage' },
+    { kind: 'paragraph', style: 'title', words: 'Voyage' },
     pictureBlock(PICTURE),
-    { kind: 'text', style: 'body', text: 'We sail north.' },
+    { kind: 'paragraph', style: 'body', words: 'We sail north.' },
     pictureBlock(VOICE_PL),
-    { kind: 'icons', icons: [[1, 4, 4, 0]] },
+    { kind: 'views', views: [{ kind: 'node', hx: 4, hy: 4 }] },
   ],
 };
 /** Makes the converted page `pg2` hold `converted` and draws the tab again. */
@@ -584,9 +584,9 @@ describe('the sheet of a page', () => {
     const { model } = await open();
     setConverted(model, {
       pol: [
-        { kind: 'text', style: 'title', text: 'Wyprawa' },
-        { kind: 'text', style: 'body', text: 'Eryk: Płyniemy na północ.' },
-        { kind: 'text', style: 'body', text: '~~ Stworzone przez Eryka ~~' },
+        { kind: 'paragraph', style: 'title', words: 'Wyprawa' },
+        { kind: 'paragraph', style: 'body', words: 'Eryk: Płyniemy na północ.' },
+        { kind: 'paragraph', style: 'body', words: '~~ Stworzone przez Eryka ~~' },
       ],
     });
     click(row('Stara strona'));
@@ -601,12 +601,12 @@ describe('the sheet of a page', () => {
       'Stworzone przez Eryka',
     ]);
     change(fields()[1] as HTMLElement, 'Zostajemy.');
-    expect(converted()[1]).toMatchObject({ text: 'Eryk: Zostajemy.' });
+    expect(converted()[1]).toMatchObject({ words: 'Eryk: Zostajemy.' });
     caret(fields()[1] as HTMLElement, 0);
     pick(styleSelect(), 'signature');
-    expect(converted()[1]).toMatchObject({ text: '~~ Zostajemy. ~~' });
+    expect(converted()[1]).toMatchObject({ words: '~~ Zostajemy. ~~' });
     pick(styleSelect(), 'text');
-    expect(converted()[1]).toMatchObject({ text: 'Zostajemy.' });
+    expect(converted()[1]).toMatchObject({ words: 'Zostajemy.' });
   });
 
   it('takes translations alone on the second sheet: no split, no style, the base words greyed where one lacks', async () => {
@@ -639,14 +639,14 @@ describe('the sheet of a page', () => {
       const page = model.main.briefing.pages.find((each) => each.id === 'pg2');
       return page !== undefined && 'converted' in page ? page.converted : {};
     };
-    expect(converted().pol?.[2]).toMatchObject({ text: 'Płyniemy na północ.' });
-    expect(converted().eng?.[2]).toMatchObject({ text: 'We sail north.' });
+    expect(converted().pol?.[2]).toMatchObject({ words: 'Płyniemy na północ.' });
+    expect(converted().eng?.[2]).toMatchObject({ words: 'We sail north.' });
     // „Wskaż na mapie” takes the place the map is clicked at, in every language laid alike.
     click(view()?.querySelector('.editor-sheet__viewplace .on-button') as Element);
     picks.at(-1)?.picked({ col: 30, row: 8 }, 0, { alt: false, clientX: 0, clientY: 0 });
     expect([converted().pol?.[4], converted().eng?.[4]]).toEqual([
-      { kind: 'icons', icons: [[1, 30, 8, 0]] },
-      { kind: 'icons', icons: [[1, 30, 8, 0]] },
+      { kind: 'views', views: [{ kind: 'node', hx: 30, hy: 8 }] },
+      { kind: 'views', views: [{ kind: 'node', hx: 30, hy: 8 }] },
     ]);
     expect(document.activeElement).toBe(view());
     // An undo of a change of its layout opens the page on the block, whichever language reads it.
@@ -681,7 +681,7 @@ describe('the sheet of a page', () => {
       ...(view?.querySelectorAll<HTMLElement>('.editor-sheet__viewcontrols .editor-sheet__tool') ?? []),
     ];
     click(kinds[2] as HTMLElement);
-    expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'figure', group: 'g1' } });
+    expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'portrait', group: 'g1' } });
     expect(view?.getAttribute('aria-label')).toBe('Postać z grupy nr 200');
     history.undo();
     expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'node', hx: 12, hy: 40 } });
@@ -721,7 +721,7 @@ describe('the sheet of a page', () => {
     // A person instead: the view shows the group's first person and the map waits no longer.
     click(kinds(waiting())[1] as HTMLElement);
     expect([blockOf(model, 3), armed()]).toEqual([
-      { kind: 'view', shows: { kind: 'human', group: 'g1' } },
+      { kind: 'view', shows: { kind: 'person', group: 'g1' } },
       null,
     ]);
     // Taken off the page while the map waits, the view takes the wait with it.
@@ -731,8 +731,8 @@ describe('the sheet of a page', () => {
     expect([waiting(), armed()]).toEqual([null, null]);
     // A camera move waits the same way, and another page opened ends its wait.
     setConverted(model, {
-      pol: [{ kind: 'text', style: 'body', text: 'Płyniemy.' }],
-      eng: [{ kind: 'text', style: 'body', text: 'We sail.' }],
+      pol: [{ kind: 'paragraph', style: 'body', words: 'Płyniemy.' }],
+      eng: [{ kind: 'paragraph', style: 'body', words: 'We sail.' }],
     });
     click(row('Stara strona'));
     caret(fields()[0] as HTMLElement, 0);
@@ -750,8 +750,8 @@ describe('the sheet of a page', () => {
     const { model, picks } = await open();
     const insertMove = 'Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor';
     expect(tool(insertMove).getAttribute('aria-disabled')).toBe('true');
-    const toPeople = { kind: 'callback' as const, args: [1001, 200, 0] satisfies [number, number, number] };
-    const paragraph = (text: string) => ({ kind: 'text', style: 'body', text }) as const;
+    const toPeople = { kind: 'lookAtGroup', group: 'g1' } as const;
+    const paragraph = (words: string) => ({ kind: 'paragraph', style: 'body', words }) as const;
     setConverted(model, {
       pol: [toPeople, paragraph('Płyniemy.')],
       eng: [toPeople, paragraph('We sail.')],
@@ -766,7 +766,7 @@ describe('the sheet of a page', () => {
     // „Miejsce” arms the map, and the place clicked is where the camera goes in every language.
     click(move()?.querySelector('.editor-sheet__movecontrols .editor-sheet__tool') as Element);
     picks.at(-1)?.picked({ col: 30, row: 8 }, 0, { alt: false, clientX: 0, clientY: 0 });
-    const toPlace = { kind: 'callback', args: [1000, 30, 8] };
+    const toPlace = { kind: 'lookAt', hx: 30, hy: 8 };
     expect([converted().pol?.[0], converted().eng?.[0]]).toEqual([toPlace, toPlace]);
     expect(document.activeElement).toBe(move());
     // A new move under the caret's paragraph starts with its place, picked on the map.
@@ -774,8 +774,8 @@ describe('the sheet of a page', () => {
     click(tool(insertMove));
     picks.at(-1)?.picked({ col: 12, row: 40 }, 0, { alt: false, clientX: 0, clientY: 0 });
     expect([converted().pol?.[2], converted().eng?.[2]]).toEqual([
-      { kind: 'callback', args: [1000, 12, 40] },
-      { kind: 'callback', args: [1000, 12, 40] },
+      { kind: 'lookAt', hx: 12, hy: 40 },
+      { kind: 'lookAt', hx: 12, hy: 40 },
     ]);
   });
 

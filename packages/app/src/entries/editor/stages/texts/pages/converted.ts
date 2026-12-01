@@ -1,15 +1,6 @@
-import {
-  type BriefingViewTarget,
-  callbackClip,
-  callbackView,
-  type HypertextAlign,
-  type HypertextBlock,
-  type HypertextColor,
-  type HypertextUserIcon,
-  type Language,
-} from '@open-northland/data';
-import { type AssetId, convertedPictureAsset } from '@open-northland/data/map-format';
-import { type ConvertedPage, laidLike } from '@open-northland/editor/texts';
+import type { HypertextAlign, HypertextColor, Language } from '@open-northland/data';
+import type { AssetId, ConvertedBlock, ConvertedView } from '@open-northland/data/map-format';
+import { type ConvertedPage, laidLike, type MoveTarget, moveOf } from '@open-northland/editor/texts';
 
 /** A paragraph of a converted page in one language: the block that holds it and its text. */
 export interface ParagraphCell {
@@ -26,14 +17,12 @@ export interface ParagraphCell {
 
 /** A block of a converted page the editor shows and does not edit. */
 export type ConvertedMark =
-  /** Views of the map and figures of its people, side by side. */
-  | { readonly kind: 'view'; readonly icons: readonly HypertextUserIcon[] }
-  /** A recording starts: the clip it speaks in `language`. */
-  | { readonly kind: 'voice'; readonly language: Language; readonly clip: number }
+  /** Views of the map and portraits of its people, side by side. */
+  | { readonly kind: 'view'; readonly views: readonly ConvertedView[] }
+  /** A recording starts, null where the map holds none for it. */
+  | { readonly kind: 'voice'; readonly asset: AssetId | null }
   /** The main view moves as the page is read. */
-  | { readonly kind: 'move'; readonly target: BriefingViewTarget }
-  /** Another call to the game. */
-  | { readonly kind: 'other' };
+  | { readonly kind: 'move'; readonly target: MoveTarget };
 
 /** A line of a converted page as its block list shows it, top down: a block of the language it is read
  *  in, at its place `at` among that language's blocks, or a paragraph of the other shown language that
@@ -52,7 +41,7 @@ export type ConvertedRow =
   | { readonly kind: 'mark'; readonly at: number; readonly mark: ConvertedMark };
 
 /** A converted page as its block list shows it in the shown languages. */
-export interface ConvertedView {
+export interface ConvertedRows {
   readonly rows: readonly ConvertedRow[];
   /** The shown languages the page holds blocks in, in the order they are shown: the first is the one
    *  its blocks are read in. */
@@ -62,18 +51,23 @@ export interface ConvertedView {
 }
 
 /** What tells one block that stands between paragraphs from another: two languages hold the same one
- *  where these are equal. Empty lines tell nothing apart, so they are no such block. */
-function anchorKey(block: HypertextBlock): string | null {
+ *  where these are equal. Empty lines tell nothing apart, so they are no such block. A voice plays
+ *  each language's own recording, so it is told by its place among the language's voices. */
+function anchorKey(block: ConvertedBlock, voice: number): string | null {
   switch (block.kind) {
-    case 'text':
+    case 'paragraph':
     case 'blank':
       return null;
     case 'picture':
-      return `picture/${block.file}`;
-    case 'icons':
-      return `icons/${block.icons.join(';')}`;
-    case 'callback':
-      return `callback/${block.args.join(',')}`;
+      return `picture/${block.asset}`;
+    case 'views':
+      return `views/${JSON.stringify(block.views)}`;
+    case 'voice':
+      return `voice/${voice}`;
+    case 'lookAt':
+      return `lookAt/${block.hx},${block.hy}`;
+    case 'lookAtGroup':
+      return `lookAtGroup/${block.group}`;
   }
 }
 
@@ -92,14 +86,16 @@ interface SharedAnchor {
  * left out, since the page does not say which block of the other language it is.
  */
 function sharedAnchors(
-  lead: readonly HypertextBlock[],
-  other: readonly HypertextBlock[],
+  lead: readonly ConvertedBlock[],
+  other: readonly ConvertedBlock[],
 ): { readonly anchors: readonly SharedAnchor[]; readonly length: number } {
-  const anchors = (blocks: readonly HypertextBlock[]) =>
-    blocks.flatMap((block, at) => {
-      const key = anchorKey(block);
+  const anchors = (blocks: readonly ConvertedBlock[]) => {
+    let voices = 0;
+    return blocks.flatMap((block, at) => {
+      const key = anchorKey(block, block.kind === 'voice' ? voices++ : voices);
       return key === null ? [] : [{ at, key }];
     });
+  };
   const a = anchors(lead);
   const b = anchors(other);
   const width = b.length + 1;
@@ -143,13 +139,13 @@ function cellsOf(page: ConvertedPage, language: Language): ReadonlyMap<number, P
   const cells = new Map<number, ParagraphCell>();
   const counts = { title: 0, body: 0 };
   for (const [block, held] of (page.converted[language] ?? []).entries()) {
-    if (held.kind !== 'text') continue;
+    if (held.kind !== 'paragraph') continue;
     const number = ++counts[held.style];
-    const { text, style } = held;
+    const { words, style } = held;
     cells.set(block, {
       language,
       block,
-      text,
+      text: words,
       style,
       align: held.align ?? null,
       color: held.color ?? null,
@@ -159,29 +155,23 @@ function cellsOf(page: ConvertedPage, language: Language): ReadonlyMap<number, P
   return cells;
 }
 
-/** The row of block `at` of the language the page is read in, `lead`; null for a paragraph, whose row
- *  pairs it. */
-function blockRow(block: HypertextBlock, at: number, lead: Language): ConvertedRow | null {
+/** The row of block `at`; null for a paragraph, whose row pairs it. */
+function blockRow(block: ConvertedBlock, at: number): ConvertedRow | null {
+  const move = moveOf(block);
+  if (move !== null) return { kind: 'mark', at, mark: { kind: 'move', target: move } };
   switch (block.kind) {
-    case 'text':
+    case 'paragraph':
+    case 'lookAt':
+    case 'lookAtGroup':
       return null;
     case 'blank':
       return { kind: 'blank', at, lines: block.lines };
     case 'picture':
-      return { kind: 'picture', at, asset: convertedPictureAsset(block.file).id };
-    case 'icons':
-      return { kind: 'mark', at, mark: { kind: 'view', icons: block.icons } };
-    case 'callback': {
-      const clip = callbackClip(block.args);
-      const target = callbackView(block.args);
-      const mark: ConvertedMark =
-        clip !== null
-          ? { kind: 'voice', language: lead, clip }
-          : target !== null
-            ? { kind: 'move', target }
-            : { kind: 'other' };
-      return { kind: 'mark', at, mark };
-    }
+      return { kind: 'picture', at, asset: block.asset };
+    case 'views':
+      return { kind: 'mark', at, mark: { kind: 'view', views: block.views } };
+    case 'voice':
+      return { kind: 'mark', at, mark: { kind: 'voice', asset: block.asset ?? null } };
   }
 }
 
@@ -189,7 +179,7 @@ function blockRow(block: HypertextBlock, at: number, lead: Language): ConvertedR
  * `page` as its block list shows it in `required` and `beside`: every block of the first of them the
  * page holds, top down. The other language's paragraph stands beside one where the page's own blocks
  * say it is the same paragraph: everywhere when both languages hold blocks of the same kinds in the
- * same order, else within a stretch between two pictures, views or callbacks both languages surely hold
+ * same order, else within a stretch between two pictures, views, voices or moves both languages surely hold
  * as the same blocks, with no such block in doubt between them, where both hold as many paragraphs of
  * the same styles. In any other stretch the other language's paragraphs follow the first one's, alone.
  */
@@ -197,7 +187,7 @@ export function convertedView(
   page: ConvertedPage,
   required: Language,
   beside: Language | null,
-): ConvertedView {
+): ConvertedRows {
   const shown = [required, ...(beside === null ? [] : [beside])];
   const held = shown.filter((language) => page.converted[language] !== undefined);
   const [lead, other] = held;
@@ -214,7 +204,7 @@ export function convertedView(
     const block = blocks[at];
     const cell = leadCells.get(at);
     if (block === undefined) return null;
-    if (cell === undefined) return blockRow(block, at, lead);
+    if (cell === undefined) return blockRow(block, at);
     return { kind: 'paragraph', at, cells: pair === undefined ? [cell] : [cell, pair] };
   };
   const push = (made: ConvertedRow | null): void => {

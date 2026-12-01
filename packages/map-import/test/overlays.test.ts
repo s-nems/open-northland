@@ -39,7 +39,7 @@ function briefedMap(extra: Record<string, string | Uint8Array> = {}): ReturnType
 function pageText(map: ConvertedMap, lang: Language): string {
   const page = map.documents.briefing.pages.find((candidate) => candidate.id === 'pg0');
   return ((page !== undefined && 'converted' in page ? page.converted[lang] : undefined) ?? [])
-    .flatMap((block) => (block.kind === 'text' ? [block.text] : []))
+    .flatMap((block) => (block.kind === 'paragraph' ? [block.words] : []))
     .join('\n');
 }
 

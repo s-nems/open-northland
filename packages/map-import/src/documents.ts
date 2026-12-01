@@ -4,6 +4,7 @@ import {
   type AssetId,
   assetIdOf,
   type BriefingDocument,
+  type GroupId,
   type MapAssetFile,
   MapAssets,
   type MetaDocument,
@@ -18,6 +19,7 @@ import type { MapFolder } from './folder.js';
 import { MIB } from './limits.js';
 import { liftMeta, type MapStringTables } from './meta.js';
 import { type EncodedPicture, pictureAsset } from './pictures.js';
+import { pageGroupKey } from './script/lift.js';
 import { liftStrings } from './text.js';
 
 /** A converted map's documents beside its terrain and script. */
@@ -37,6 +39,8 @@ export interface MapDocumentSources {
   readonly tables: MapStringTables;
   /** The text ids the script document names. */
   readonly namedTexts: Iterable<TextId>;
+  /** The script's group of each group the pages name, by `pageGroupKey`. */
+  readonly pageGroups: ReadonlyMap<string, GroupId>;
   /** The cutscene ids the script opens, ascending. */
   readonly cutscenes: readonly number[];
   readonly briefing: ResolvedBriefing | undefined;
@@ -88,7 +92,10 @@ export function liftMapDocuments(
     source.mapId,
     source.cutscenes,
     source.briefing?.pages ?? {},
-    (voice) => recordings.get(briefingVoiceKey(voice)),
+    {
+      recordingOf: (voice) => recordings.get(briefingVoiceKey(voice)),
+      groupOf: (group) => source.pageGroups.get(pageGroupKey(group)),
+    },
     (message) => folder.warn(message),
   );
   const meta = liftMeta(

@@ -5,8 +5,8 @@ import {
   convertedView,
 } from '../../../../../../src/entries/editor/stages/texts/pages/converted.js';
 
-const text = (style: 'title' | 'body', words: string) => ({ kind: 'text', style, text: words }) as const;
-const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+const text = (style: 'title' | 'body', words: string) => ({ kind: 'paragraph', style, words }) as const;
+const picture = (id: string) => ({ kind: 'picture', asset: id }) as const;
 const FIRST = '0123456789abcdef';
 const SECOND = '1111111111111111';
 
@@ -137,7 +137,7 @@ describe('a converted page as its block list shows it', () => {
     ]);
   });
 
-  it('shows each picture`s file and marks the views, a recording, a move of the view and another call', () => {
+  it('shows each picture`s file and marks the views, a recording, one the map lacks and the moves of the view', () => {
     const view = convertedView(
       page({
         pol: [
@@ -146,15 +146,16 @@ describe('a converted page as its block list shows it', () => {
           picture(FIRST),
           picture(SECOND),
           {
-            kind: 'icons',
-            icons: [
-              [1, 4, 4, 0],
-              [0, 7, 0, 0],
+            kind: 'views',
+            views: [
+              { kind: 'node', hx: 4, hy: 4 },
+              { kind: 'portrait', group: 'g7' },
             ],
           },
-          { kind: 'callback', args: [2000, 3, 0] },
-          { kind: 'callback', args: [1001, 7, 0] },
-          { kind: 'callback', args: [5, 0, 0] },
+          { kind: 'voice', asset: FIRST },
+          { kind: 'voice' },
+          { kind: 'lookAtGroup', group: 'g7' },
+          { kind: 'lookAt', hx: 1, hy: 2 },
         ],
       }),
       'pol',
@@ -170,14 +171,15 @@ describe('a converted page as its block list shows it', () => {
       SECOND,
       {
         kind: 'view',
-        icons: [
-          [1, 4, 4, 0],
-          [0, 7, 0, 0],
+        views: [
+          { kind: 'node', hx: 4, hy: 4 },
+          { kind: 'portrait', group: 'g7' },
         ],
       },
-      { kind: 'voice', language: 'pol', clip: 3 },
-      { kind: 'move', target: { kind: 'group', group: 'human', id: 7 } },
-      { kind: 'other' },
+      { kind: 'voice', asset: FIRST },
+      { kind: 'voice', asset: null },
+      { kind: 'move', target: { kind: 'group', group: 'g7' } },
+      { kind: 'move', target: { kind: 'node', hx: 1, hy: 2 } },
     ]);
   });
 

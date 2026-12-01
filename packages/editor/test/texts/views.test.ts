@@ -1,5 +1,4 @@
-import type { HypertextBlock } from '@open-northland/data';
-import { BriefingDocument, type Page, type ScriptDocument } from '@open-northland/data/map-format';
+import { BriefingDocument, type ConvertedBlock, type Page } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
@@ -12,9 +11,8 @@ import {
 } from '../../src/texts/index.js';
 import { textsFixture } from '../fixtures/texts.js';
 
-/** The fixture's people group `g1`, known to the game as number 200. */
+/** The fixture's people group. */
 const GROUP = 'g1';
-const NUMBER = 200;
 
 function opened(): { model: MapModel; history: ReturnType<typeof createHistory> } {
   const { map } = textsFixture();
@@ -49,24 +47,24 @@ describe('the map views of a page', () => {
     commitTextEdit(
       model,
       history,
-      made(setBlockView(model, at(2, 'pg1'), { kind: 'figure', group: GROUP }, false)),
+      made(setBlockView(model, at(2, 'pg1'), { kind: 'portrait', group: GROUP }, false)),
     );
-    expect(layoutOf(model)[2]).toEqual({ kind: 'view', shows: { kind: 'figure', group: GROUP } });
+    expect(layoutOf(model)[2]).toEqual({ kind: 'view', shows: { kind: 'portrait', group: GROUP } });
     expect(BriefingDocument.safeParse(model.main.briefing).success).toBe(true);
     history.undo();
     expect(layoutOf(model)[2]).toEqual({ kind: 'view', shows: { kind: 'node', hx: 40, hy: 12 } });
     // A view is changed only where one stands.
-    expect(setBlockView(model, at(0, 'pg1'), { kind: 'human', group: GROUP }, false)).toBeNull();
+    expect(setBlockView(model, at(0, 'pg1'), { kind: 'person', group: GROUP }, false)).toBeNull();
   });
 
-  it('holds a converted page`s view as the original pages do, a person by his group`s number, in every language laid alike', () => {
+  it('holds a converted page`s view in a centred row of one view, in every language laid alike', () => {
     const { model, history } = opened();
     commitTextEdit(
       model,
       history,
-      made(setBlockView(model, at(1, 'pg2'), { kind: 'human', group: GROUP }, true)),
+      made(setBlockView(model, at(1, 'pg2'), { kind: 'person', group: GROUP }, true)),
     );
-    const row = { kind: 'icons', icons: [[2, NUMBER, 0, 0]], align: 'center' };
+    const row = { kind: 'views', views: [{ kind: 'person', group: GROUP }], align: 'center' };
     expect(convertedOf(model).pol?.[1]).toEqual(row);
     expect(convertedOf(model).eng?.[1]).toEqual(row);
     commitTextEdit(
@@ -74,17 +72,17 @@ describe('the map views of a page', () => {
       history,
       made(setBlockView(model, at(1, 'pg2'), { kind: 'node', hx: 3, hy: 4 }, false)),
     );
-    expect(convertedOf(model).eng?.[1]).toEqual({ ...row, icons: [[1, 3, 4, 0]] });
-    // The game finds a person by the number of a people group of the page's map alone.
-    expect(setBlockView(model, at(1, 'pg2'), { kind: 'human', group: 'g404' }, false)).toBeNull();
+    expect(convertedOf(model).eng?.[1]).toEqual({ ...row, views: [{ kind: 'node', hx: 3, hy: 4 }] });
+    // A view of a person names a people group of the page's map.
+    expect(setBlockView(model, at(1, 'pg2'), { kind: 'person', group: 'g404' }, false)).toBeNull();
     // English holding a row of several views in its place keeps it, and the edit says why it made none.
     const page = pageOf(model, 'pg2');
     if (page === undefined || !('converted' in page)) throw new Error('the fixture`s page pg2 is converted');
-    const several: HypertextBlock = {
-      kind: 'icons',
-      icons: [
-        [1, 3, 4, 0],
-        [0, NUMBER, 0, 0],
+    const several: ConvertedBlock = {
+      kind: 'views',
+      views: [
+        { kind: 'node', hx: 3, hy: 4 },
+        { kind: 'portrait', group: GROUP },
       ],
       align: 'center',
     };
@@ -93,15 +91,15 @@ describe('the map views of a page', () => {
       (each): Page => (each.id === 'pg2' ? { ...page, converted: { ...page.converted, eng } } : each),
     );
     model.setDocument(null, 'briefing', { ...model.main.briefing, pages }, []);
-    expect(setBlockView(model, at(1, 'pg2'), { kind: 'figure', group: GROUP }, false)).toBe('severalViews');
+    expect(setBlockView(model, at(1, 'pg2'), { kind: 'portrait', group: GROUP }, false)).toBe('severalViews');
   });
 
-  it('takes off with a deleted people group every view of its person, and none while another group keeps its number', () => {
+  it('takes off with a deleted group every view of its person and every move of the game view to it', () => {
     const { model, history } = opened();
     commitTextEdit(
       model,
       history,
-      made(setBlockView(model, at(0, 'pg1'), { kind: 'human', group: GROUP }, true)),
+      made(setBlockView(model, at(0, 'pg1'), { kind: 'person', group: GROUP }, true)),
     );
     commitTextEdit(
       model,
@@ -114,17 +112,18 @@ describe('the map views of a page', () => {
       label: 'Stara strona',
       converted: {
         pol: [
-          { kind: 'icons', icons: [[2, NUMBER, 0, 0]], align: 'center' },
+          { kind: 'views', views: [{ kind: 'person', group: GROUP }], align: 'center' },
           {
-            kind: 'icons',
-            icons: [
-              [0, NUMBER, 0, 0],
-              [0, 5, 0, 0],
+            kind: 'views',
+            views: [
+              { kind: 'portrait', group: GROUP },
+              { kind: 'node', hx: 5, hy: 0 },
             ],
             align: 'center',
           },
+          { kind: 'lookAtGroup', group: GROUP },
         ],
-        eng: [{ kind: 'icons', icons: [[0, NUMBER, 0, 0]], align: 'center' }],
+        eng: [{ kind: 'views', views: [{ kind: 'portrait', group: GROUP }], align: 'center' }],
       },
     };
     const pages = briefing.pages.map((page) => (page.id === 'pg2' ? converted : page));
@@ -133,23 +132,15 @@ describe('the map views of a page', () => {
     if (group === undefined) throw new Error('the fixture names group g1');
 
     const gone = groupViewsGone(model, null, group);
-    // The editor page's one view, and the converted page's two Polish ones, the English one among them.
-    expect(gone?.count).toBe(3);
+    // The editor page's one view, the converted page's two Polish ones, the English one among them.
+    expect([gone?.views, gone?.moves]).toEqual([3, 1]);
     commitTextEdit(model, history, made(gone?.edit ?? null));
     expect(layoutOf(model)[0]).toEqual({ kind: 'view', shows: { kind: 'node', hx: 1, hy: 2 } });
     expect(layoutOf(model).some((block) => block.kind === 'view' && block.shows.kind !== 'node')).toBe(false);
     expect(convertedOf(model)).toEqual({
-      pol: [{ kind: 'icons', icons: [[0, 5, 0, 0]], align: 'center' }],
+      pol: [{ kind: 'views', views: [{ kind: 'node', hx: 5, hy: 0 }], align: 'center' }],
       eng: [],
     });
-
-    const twin: ScriptDocument['groups'][number] = { ...group, id: 'g2', label: 'Bliźniak' };
-    model.setDocument(
-      null,
-      'script',
-      { ...model.main.script, groups: [...model.main.script.groups, twin] },
-      [],
-    );
     expect(groupViewsGone(model, null, group)).toBeNull();
   });
 });

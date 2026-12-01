@@ -8,20 +8,19 @@ import { movedApart, nodesIn, pathOf } from '../../support/node-walk.js';
 
 /** The map the briefing shows: 160 x 140 nodes. */
 const SIZE = { width: 80, height: 70 } as const;
-/** The briefing's callback kinds: a view onto a node, onto a group of humans, and a spoken clip. */
-const [ONTO_NODE, ONTO_HUMANS, VOICE] = [1000, 1001, 2000];
-/** User icons: the map round a node, and the person of group number 7 on a card. */
-const ICON_AT_NODE = (hx: number, hy: number): [number, number, number, number] => [1, hx, hy, 0];
-const FIGURE: [number, number, number, number] = [0, 7, 0, 0];
+const lookAt = (hx: number, hy: number) => ({ kind: 'lookAt', hx, hy }) as const;
+const mapAt = (hx: number, hy: number) => ({ kind: 'node', hx, hy }) as const;
+const PORTRAIT = { kind: 'portrait', group: 'g1' } as const;
+const RECORDING = '0123456789abcdef';
 
 /** A page laid out in the editor with a map view round a node near the north-west corner and one of a
  *  person, a converted page in two languages whose moves of the view look at a node near the north-west
- *  corner, one near the south-east corner, one off the map past its east, a group of humans, with a
- *  spoken clip and an English map view round a node near the south-east corner beside a figure, and an
+ *  corner, one near the south-east corner, one off the map past its east, a group of people, with a
+ *  voice and an English map view round a node near the south-east corner beside a portrait, and an
  *  editor page whose one view shows a person. */
 function briefing(): BriefingDocument {
   const { header } = openedFixture().map.main.briefing;
-  const text = (value: string) => ({ kind: 'text', style: 'body', text: value }) as const;
+  const text = (value: string) => ({ kind: 'paragraph', style: 'body', words: value }) as const;
   return BriefingDocument.parse({
     header,
     pages: [
@@ -31,7 +30,7 @@ function briefing(): BriefingDocument {
         layout: [
           { kind: 'title', text: 't1' },
           { kind: 'view', shows: { kind: 'node', hx: 10, hy: 12 } },
-          { kind: 'view', shows: { kind: 'human', group: 'g1' } },
+          { kind: 'view', shows: { kind: 'person', group: 'g1' } },
         ],
       },
       {
@@ -39,18 +38,18 @@ function briefing(): BriefingDocument {
         label: 'Strona 2',
         converted: {
           eng: [
-            { kind: 'callback', args: [ONTO_NODE, 10, 12] },
+            lookAt(10, 12),
             text('Here.'),
-            { kind: 'callback', args: [ONTO_NODE, 150, 130] },
+            lookAt(150, 130),
             text('There.'),
-            { kind: 'icons', icons: [ICON_AT_NODE(150, 130), FIGURE], align: 'center' },
+            { kind: 'views', views: [mapAt(150, 130), PORTRAIT], align: 'center' },
           ],
           pol: [
-            { kind: 'callback', args: [ONTO_NODE, 10, 12] },
-            { kind: 'callback', args: [VOICE, 3, 0] },
+            lookAt(10, 12),
+            { kind: 'voice', asset: RECORDING },
             text('Tu.'),
-            { kind: 'callback', args: [ONTO_HUMANS, 7, 0] },
-            { kind: 'callback', args: [ONTO_NODE, 170, 20] },
+            { kind: 'lookAtGroup', group: 'g1' },
+            lookAt(170, 20),
             text('Daleko.'),
           ],
         },
@@ -58,7 +57,7 @@ function briefing(): BriefingDocument {
       {
         id: 'pg3',
         label: 'Strona 3',
-        layout: [{ kind: 'view', shows: { kind: 'figure', group: 'g1' } }],
+        layout: [{ kind: 'view', shows: { kind: 'portrait', group: 'g1' } }],
       },
     ],
   });
@@ -68,9 +67,9 @@ describe('moved briefing', () => {
   it('finds the views onto a node by their shape', () => {
     const shapes = new Set(nodesIn(briefing()).map(({ path, keys }) => `${pathOf(path)} ${keys.join(',')}`));
     expect([...shapes].sort()).toEqual([
-      'pages.#.converted.eng.#.args 1,2',
-      'pages.#.converted.eng.#.icons.# 1,2',
-      'pages.#.converted.pol.#.args 1,2',
+      'pages.#.converted.eng.# hx,hy',
+      'pages.#.converted.eng.#.views.# hx,hy',
+      'pages.#.converted.pol.# hx,hy',
       'pages.#.layout.#.shows hx,hy',
     ]);
   });
@@ -97,22 +96,22 @@ describe('moved briefing', () => {
     const made = moved.pages[0];
     expect(made !== undefined && 'layout' in made ? made.layout : null).toEqual([
       { kind: 'title', text: 't1' },
-      { kind: 'view', shows: { kind: 'human', group: 'g1' } },
+      { kind: 'view', shows: { kind: 'person', group: 'g1' } },
     ]);
     const page = moved.pages[1];
     expect(page !== undefined && 'converted' in page ? page.converted : null).toEqual({
       eng: [
-        { kind: 'text', style: 'body', text: 'Here.' },
-        { kind: 'callback', args: [ONTO_NODE, 110, 110] },
-        { kind: 'text', style: 'body', text: 'There.' },
-        { kind: 'icons', icons: [ICON_AT_NODE(110, 110), FIGURE], align: 'center' },
+        { kind: 'paragraph', style: 'body', words: 'Here.' },
+        lookAt(110, 110),
+        { kind: 'paragraph', style: 'body', words: 'There.' },
+        { kind: 'views', views: [mapAt(110, 110), PORTRAIT], align: 'center' },
       ],
       pol: [
-        { kind: 'callback', args: [VOICE, 3, 0] },
-        { kind: 'text', style: 'body', text: 'Tu.' },
-        { kind: 'callback', args: [ONTO_HUMANS, 7, 0] },
-        { kind: 'callback', args: [ONTO_NODE, 130, 0] },
-        { kind: 'text', style: 'body', text: 'Daleko.' },
+        { kind: 'voice', asset: RECORDING },
+        { kind: 'paragraph', style: 'body', words: 'Tu.' },
+        { kind: 'lookAtGroup', group: 'g1' },
+        lookAt(130, 0),
+        { kind: 'paragraph', style: 'body', words: 'Daleko.' },
       ],
     });
     expect(BriefingDocument.safeParse(moved).success).toBe(true);

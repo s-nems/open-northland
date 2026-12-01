@@ -175,8 +175,8 @@ describe('deleting a briefing page', () => {
 
 /** A title as long as a label holds, so its repeat is cut to make room for its number. */
 const LONG_TITLE = 'T'.repeat(MAX_LABEL_CHARS);
-const paragraph = (style: 'title' | 'body', words: string) => ({ kind: 'text', style, text: words }) as const;
-const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+const paragraph = (style: 'title' | 'body', words: string) => ({ kind: 'paragraph', style, words }) as const;
+const picture = (id: string) => ({ kind: 'picture', asset: id }) as const;
 
 /** The fixture's briefing with `page` in place of its converted page `pg2`. */
 function withConverted(model: MapModel, page: Page): BriefingDocument {
@@ -196,12 +196,11 @@ describe('a paragraph of a converted page', () => {
         { ...paragraph('title', 'Wyprawa'), align: 'center', color: 'red' },
         picture(PICTURE),
         paragraph('body', 'Płyniemy na pułnoc.\nJutro.'),
-        { kind: 'icons', icons: [[1, 4, 4, 0]] },
-        { kind: 'callback', args: [2000, 1, 0] },
+        { kind: 'views', views: [{ kind: 'node', hx: 4, hy: 4 }] },
+        { kind: 'voice', asset: VOICE_PL },
       ],
       eng: [paragraph('title', 'Voyage'), paragraph('body', 'North.')],
     },
-    voices: { pol: { '1': VOICE_PL } },
   };
 
   it('takes the new text and keeps every other block, language and recording as it was', () => {
@@ -214,7 +213,6 @@ describe('a paragraph of a converted page', () => {
     expect(after.converted.pol?.[2]).toEqual(paragraph('body', 'Płyniemy na północ.\nJutro.'));
     for (const at of [0, 1, 3, 4]) expect(after.converted.pol?.[at]).toBe(page.converted.pol?.[at]);
     expect(after.converted.eng).toBe(page.converted.eng);
-    expect(after.voices).toBe(page.voices);
     expect(model.main.briefing.pages[0]).toBe(before.pages[0]);
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageText', params: {} });
     expect(valid(model, stored)).toBe(true);
@@ -264,7 +262,7 @@ describe('a paragraph of a converted page', () => {
     commitTextEdit(model, history, made(setConvertedText(model, SUB_MAP, 'pg7', 'pol', 0, 'Jasno.')));
     expect(model.main.briefing).toBe(main);
     expect(model.subMaps.get(SUB_MAP)?.briefing.pages.at(-1)).toMatchObject({
-      converted: { pol: [{ text: 'Jasno.' }] },
+      converted: { pol: [{ words: 'Jasno.' }] },
     });
     expect(history.nextUndo?.subMap).toBe(SUB_MAP);
     history.undo();
@@ -300,12 +298,11 @@ describe('a translation of a converted page started from its layout', () => {
         { kind: 'blank', lines: 2 },
         picture(PICTURE),
         paragraph('body', 'Płyniemy.'),
-        { kind: 'icons', icons: [[1, 4, 4, 0]] },
-        { kind: 'callback', args: [1000, 4, 6] },
-        { kind: 'callback', args: [2000, 1, 0] },
+        { kind: 'views', views: [{ kind: 'node', hx: 4, hy: 4 }] },
+        { kind: 'lookAt', hx: 4, hy: 6 },
+        { kind: 'voice', asset: VOICE_PL },
       ],
     },
-    voices: { pol: { '1': VOICE_PL } },
   };
 
   it('copies the layout with empty paragraphs in one step, and the map still loads with the same files in use', () => {
@@ -325,9 +322,14 @@ describe('a translation of a converted page started from its layout', () => {
       throw new Error('converted');
     expect(Object.keys(after.converted)).toEqual(['pol', 'ger']);
     expect(after.converted.pol).toBe(page.converted.pol);
-    expect(after.voices).toBe(page.voices);
     expect(after.converted.ger).toEqual(
-      page.converted.pol?.map((block) => (block.kind === 'text' ? { ...block, text: '' } : block)),
+      page.converted.pol?.map((block) =>
+        block.kind === 'paragraph'
+          ? { ...block, words: '' }
+          : block.kind === 'voice'
+            ? { kind: 'voice' }
+            : block,
+      ),
     );
     expect(history.nextUndo?.name).toEqual({
       key: 'texts.steps.startTranslation',

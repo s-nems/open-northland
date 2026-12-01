@@ -98,6 +98,11 @@ export const groups = {
       '{count} вида карты в брифингах показывают эту группу: они исчезнут вместе с ней.',
       '{count} видов карты в брифингах показывают эту группу: они исчезнут вместе с ней.',
     ),
+    moves: forms(
+      '{count} camera move in the briefings goes to this group: it goes with it.',
+      '{count} camera moves in the briefings go to this group: they go with it.',
+      '{count} camera moves in the briefings go to this group: they go with it.',
+    ),
     computer: 'План компьютера ({seats}) потеряет эту группу.',
   },
 } as const satisfies EditorMessages['rules']['groups'];

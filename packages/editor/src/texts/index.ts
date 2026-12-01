@@ -28,7 +28,7 @@ export {
   type TextPlace,
 } from './map-texts.js';
 export { isMissing } from './missing.js';
-export { setBlockMove } from './moves.js';
+export { type MoveTarget, moveOf, setBlockMove } from './moves.js';
 export {
   addPage,
   type ConvertedPage,
@@ -54,4 +54,4 @@ export {
   writeParagraphs,
 } from './sheet.js';
 export { type TextUse, textUses } from './uses.js';
-export { type GroupViews, groupViewsGone, setBlockView, soleIcon } from './views.js';
+export { type GroupViews, groupViewsGone, setBlockView, soleView } from './views.js';

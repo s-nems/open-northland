@@ -1,5 +1,6 @@
-import type { BriefingViewTarget, Language } from '@open-northland/data';
+import type { Language } from '@open-northland/data';
 import type { AssetId, PageView } from '@open-northland/data/map-format';
+import type { MoveTarget } from '@open-northland/editor/texts';
 import { displayTitle, quotedWords } from '../../../../../hud/dom/mission-book/page-segments.js';
 import {
   element,
@@ -68,7 +69,7 @@ export interface SheetEvents {
   /** The map view of row `key` shows `shows` from now on. */
   view(key: string, shows: PageView): void;
   /** The move of the game's view of row `key` goes to `target` from now on. */
-  moveView(key: string, target: BriefingViewTarget): void;
+  moveView(key: string, target: MoveTarget): void;
   /** Arm the map for the place the map view of row `key` shows or its move goes to. */
   pickPlace(key: string): void;
   toggle(id: AssetId): void;

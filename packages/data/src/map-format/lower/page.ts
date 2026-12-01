@@ -1,59 +1,94 @@
 import { type Language, textReadingOrder } from '../../languages.js';
 import type { HypertextBlock, HypertextParagraph } from '../../schema/gui/hypertext.js';
-import { callbackClip, voiceCallback } from '../../schema/maps/briefing.js';
+import {
+  type BriefingViewTarget,
+  briefingVoiceKey,
+  viewCallback,
+  voiceCallback,
+} from '../../schema/maps/briefing.js';
 import { type Asset, isPictureAsset } from '../assets.js';
 import { MAX_LIST_ENTRIES } from '../bounded.js';
-import { type BriefingDocument, convertedPictureFile, type Page, viewIcon } from '../briefing.js';
-import type { PageId, TextId } from '../ids.js';
+import {
+  type BriefingDocument,
+  bookPictureFile,
+  type ConvertedBlock,
+  type Page,
+  viewIcon,
+} from '../briefing.js';
+import type { AssetId, PageId, TextId } from '../ids.js';
 import type { Group } from '../script.js';
 import type { StringsDocument } from '../strings.js';
 
 /** A briefing page made in the editor: one layout, its texts in the strings document. */
 export type LayoutPage = Extract<Page, { readonly layout: unknown }>;
+/** A converted page: its blocks in each language it is written in. */
+export type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
 
-/**
- * The clip each voice block of an editor page speaks in the game, per page in block order. They are
- * numbered on from the largest clip a converted page names, page by page in document order, so one table
- * of the map's recordings by language and clip serves every page.
- */
-export function editorPageClips(briefing: BriefingDocument): ReadonlyMap<PageId, readonly number[]> {
-  let last = 0;
-  for (const page of briefing.pages) {
-    if ('layout' in page) continue;
-    for (const blocks of Object.values(page.converted)) {
-      for (const block of blocks) {
-        const clip = block.kind === 'callback' ? callbackClip(block.args) : null;
-        if (clip !== null) last = Math.max(last, clip);
-      }
-    }
-    for (const clips of Object.values(page.voices ?? {})) {
-      for (const key of Object.keys(clips)) {
-        // A clip number no callback can name is left out, so it cannot push the numbering past use.
-        const clip = Number(key);
-        if (Number.isSafeInteger(clip)) last = Math.max(last, clip);
-      }
-    }
-  }
-  const clips = new Map<PageId, readonly number[]>();
-  for (const page of briefing.pages) {
-    if (!('layout' in page)) continue;
-    const voices = page.layout.filter((block) => block.kind === 'voice');
-    if (voices.length > 0)
-      clips.set(
-        page.id,
-        voices.map(() => ++last),
-      );
-  }
-  return clips;
+/** The clips a briefing's voice blocks speak in the game, and the recording each plays. */
+export interface BriefingVoices {
+  /** The clip of each voice block of page `page` in block order: an editor page's for `language`
+   *  null, a converted page's in `language`. */
+  clips(page: PageId, language: Language | null): readonly number[];
+  /** The recording each clip plays in each language, by `briefingVoiceKey`. */
+  readonly recordings: ReadonlyMap<string, AssetId>;
 }
 
-/** What an editor page reads beside its layout: its scope's texts, the map's assets, the clips
- *  `editorPageClips` gives its scope's voice blocks, and its scope's groups, which a view of a person
- *  names. */
+/** A voice block of a converted page with no recording plays no clip a map holds, so the first clip
+ *  number is the first above it. */
+const SILENT_CLIPS = 0;
+
+/**
+ * The clip each voice block of `briefing` speaks, numbered from 1 in document order: one per
+ * recording the converted pages play, which every block that plays it shares, and one for each other
+ * voice block, a converted one without a recording or an editor page's, which plays its recording in
+ * each language it holds one in.
+ */
+export function briefingVoices(briefing: Pick<BriefingDocument, 'pages'>): BriefingVoices {
+  let last = SILENT_CLIPS;
+  const byAsset = new Map<AssetId, number>();
+  const clips = new Map<string, readonly number[]>();
+  const recordings = new Map<string, AssetId>();
+  const play = (lang: Language, clip: number, asset: AssetId): void => {
+    recordings.set(briefingVoiceKey({ lang, id: clip }), asset);
+  };
+  for (const page of briefing.pages) {
+    if ('layout' in page) {
+      const numbered = page.layout.flatMap((block) => {
+        if (block.kind !== 'voice') return [];
+        const clip = ++last;
+        for (const [lang, asset] of Object.entries(block.assets) as [Language, AssetId][])
+          play(lang, clip, asset);
+        return [clip];
+      });
+      clips.set(clipsKey(page.id, null), numbered);
+      continue;
+    }
+    for (const [lang, blocks] of Object.entries(page.converted) as [Language, ConvertedBlock[]][]) {
+      const numbered = blocks.flatMap((block) => {
+        if (block.kind !== 'voice') return [];
+        if (block.asset === undefined) return [++last];
+        let clip = byAsset.get(block.asset);
+        if (clip === undefined) {
+          clip = ++last;
+          byAsset.set(block.asset, clip);
+        }
+        play(lang, clip, block.asset);
+        return [clip];
+      });
+      clips.set(clipsKey(page.id, lang), numbered);
+    }
+  }
+  return { clips: (page, language) => clips.get(clipsKey(page, language)) ?? [], recordings };
+}
+
+const clipsKey = (page: PageId, language: Language | null): string => `${page}/${language ?? ''}`;
+
+/** What a page reads beside its blocks: its scope's texts, the map's assets, the clips `briefingVoices`
+ *  gives its scope's voice blocks, and its scope's groups, which a view and a move name. */
 export interface PageSources {
   readonly strings: StringsDocument | null;
   readonly assets: readonly Asset[];
-  readonly clips: ReadonlyMap<PageId, readonly number[]>;
+  readonly voices: BriefingVoices;
   readonly groups: readonly Pick<Group, 'id' | 'kind' | 'number'>[];
 }
 
@@ -134,17 +169,17 @@ function addBody(blocks: BookBlock[], text: string, set: ParagraphSet): void {
  * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): each text reads
  * along the reader's text order, a title and each paragraph of a body with its alignment and colour,
  * a signature and a spoken line as one paragraph each, the book told which; a picture by the asset
- * that holds it, each voice block a callback speaking its clip of `sources.clips`, and each view a
+ * that holds it, each voice block a callback speaking its clip of `sources.voices`, and each view a
  * centred row of one user icon, as the original pages hold them. The page reads
  * in the language its first paragraph is shown in, else its first title, else the reader's.
  */
 export function lowerPage(
   page: LayoutPage,
-  { strings, assets, clips: scopeClips, groups }: PageSources,
+  { strings, assets, voices, groups }: PageSources,
   lang: Language,
 ): PageText {
   const order = textReadingOrder(lang);
-  const clips = scopeClips.get(page.id) ?? [];
+  const clips = voices.clips(page.id, null);
   const read = (id: TextId): { readonly text: string; readonly lang: Language } | null => {
     const words = strings?.texts[id];
     for (const code of order) {
@@ -186,10 +221,8 @@ export function lowerPage(
         break;
       }
       case 'picture': {
-        const asset = assets.find((each) => each.id === block.asset);
-        if (asset === undefined || !isPictureAsset(asset)) break;
-        const file = convertedPictureFile(asset);
-        blocks.push({ kind: 'picture', file, width: asset.width, height: asset.height });
+        const picture = pictureBlock(assets, block.asset);
+        if (picture !== null) blocks.push(picture);
         break;
       }
       case 'voice': {
@@ -208,4 +241,94 @@ export function lowerPage(
     }
   }
   return { blocks, lang: bodyLang ?? titleLang ?? lang };
+}
+
+/** The book's picture block of asset `id` among `assets`, or null for an id that names no picture. */
+function pictureBlock(assets: readonly Asset[], id: AssetId): HypertextBlock | null {
+  const asset = assets.find((each) => each.id === id);
+  if (asset === undefined || !isPictureAsset(asset)) return null;
+  return { kind: 'picture', file: bookPictureFile(asset), width: asset.width, height: asset.height };
+}
+
+/** The game's view a group of each kind moves to; an animal group's none. */
+const LOOKED_AT_GROUPS: Readonly<Record<Group['kind'], CentredGroup | null>> = {
+  people: 'human',
+  vehicles: 'vehicle',
+  buildings: 'house',
+  animals: null,
+};
+type CentredGroup = Extract<BriefingViewTarget, { kind: 'group' }>['group'];
+
+/**
+ * Block `block` of a converted page as the book reads it: a paragraph as a hypertext one, a picture by
+ * the asset that holds it, a voice as a callback speaking `clip`, a move of the game's view as the
+ * callback that makes it, a group's by its number, and a row of views as a row of user icons. Null
+ * for a voice without a clip, and for a block that names an asset or a group the scope lacks.
+ */
+export function lowerConvertedBlock(
+  block: ConvertedBlock,
+  { assets, groups }: Pick<PageSources, 'assets' | 'groups'>,
+  clip: number | undefined,
+): HypertextBlock | null {
+  switch (block.kind) {
+    case 'paragraph': {
+      const { style, words, align, color } = block;
+      return {
+        kind: 'text',
+        style,
+        text: words,
+        ...(align === undefined ? {} : { align }),
+        ...(color === undefined ? {} : { color }),
+      };
+    }
+    case 'blank':
+      return block;
+    case 'picture':
+      return pictureBlock(assets, block.asset);
+    case 'voice':
+      return clip === undefined ? null : { kind: 'callback', args: voiceCallback(clip) };
+    case 'lookAt':
+      return { kind: 'callback', args: viewCallback({ kind: 'node', hx: block.hx, hy: block.hy }) };
+    case 'lookAtGroup': {
+      const group = groups.find((each) => each.id === block.group);
+      const centred = group === undefined ? null : LOOKED_AT_GROUPS[group.kind];
+      if (group === undefined || centred === null) return null;
+      return { kind: 'callback', args: viewCallback({ kind: 'group', group: centred, id: group.number }) };
+    }
+    case 'views': {
+      const icons = block.views.flatMap((view) => {
+        const icon = viewIcon(view, groups);
+        return icon === null ? [] : [icon];
+      });
+      if (icons.length === 0) return null;
+      return { kind: 'icons', icons, ...(block.align === undefined ? {} : { align: block.align }) };
+    }
+  }
+}
+
+/** Converted page `page`'s blocks in `language` as the book reads them, each voice speaking its clip
+ *  of `sources.voices`. */
+function lowerConvertedBlocks(
+  page: ConvertedPage,
+  language: Language,
+  sources: PageSources,
+): HypertextBlock[] {
+  const clips = sources.voices.clips(page.id, language);
+  let voice = 0;
+  return (page.converted[language] ?? []).flatMap((block) => {
+    const lowered = lowerConvertedBlock(block, sources, block.kind === 'voice' ? clips[voice++] : undefined);
+    return lowered === null ? [] : [lowered];
+  });
+}
+
+/** Page `page` for a reader of `lang`: an editor page rendered from its texts, a converted page in the
+ *  first language along the reader's text order that holds blocks; null for a converted page with
+ *  none. */
+export function lowerBriefingPage(page: Page, sources: PageSources, lang: Language): PageText | null {
+  if ('layout' in page) return lowerPage(page, sources, lang);
+  for (const candidate of textReadingOrder(lang)) {
+    if ((page.converted[candidate]?.length ?? 0) === 0) continue;
+    return { blocks: lowerConvertedBlocks(page, candidate, sources), lang: candidate };
+  }
+  return null;
 }

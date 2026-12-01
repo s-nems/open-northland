@@ -28,7 +28,7 @@ export const TEXTS_CONTENT: MapContentNames = { ...CONTENT_NAMES, goods: ['wood'
  * line `t6`, asks the tribute described by `t7` and names group `g1` with `t5`, which is also the
  * group's name; rule `r2`, skipped, lists `t8`; a gear step's notice says `t9`; the editor page `pg1`
  * shows the title `t10` and body `t11` with a Polish and an English recording; the converted page
- * `pg2` holds Polish and English blocks and an English clip. Nothing names `t12` or the empty `t13`.
+ * `pg2` holds Polish and English blocks and a voice, recorded in English alone. Nothing names `t12` or the empty `t13`.
  * The meta document holds a title, a description, the sub-map's title and the mode's name and
  * detail. English misses: the description, the sub-map title, the mode's detail, `t4`, `t6`, `t7`,
  * `t8` (skipped) and `t11`.
@@ -117,7 +117,7 @@ function stringsDocument(): StringsDocument {
 }
 
 function briefingDocument(): BriefingDocument {
-  const text = (words: string) => ({ kind: 'text', style: 'body', text: words });
+  const text = (words: string) => ({ kind: 'paragraph', style: 'body', words });
   return BriefingDocument.parse({
     header: header('briefing'),
     pages: [
@@ -134,8 +134,10 @@ function briefingDocument(): BriefingDocument {
       {
         id: 'pg2',
         label: 'Stara strona',
-        converted: { pol: [text('Stara strona')], eng: [text('Old page')] },
-        voices: { eng: { 1: VOICE_EN } },
+        converted: {
+          pol: [text('Stara strona'), { kind: 'voice' }],
+          eng: [text('Old page'), { kind: 'voice', asset: VOICE_EN }],
+        },
       },
     ],
   });

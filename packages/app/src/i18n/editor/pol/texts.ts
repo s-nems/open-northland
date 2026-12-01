@@ -118,8 +118,8 @@ export const texts = {
     marks: {
       view: 'Widok mapy',
       viewNode: 'Widok mapy wokół hexu x {x}, y {y}',
-      viewHuman: 'Widok mapy wokół postaci z grupy {id}',
-      viewFigure: 'Postać z grupy {id}',
+      viewPerson: 'Widok mapy wokół postaci z grupy {id}',
+      viewPortrait: 'Postać z grupy {id}',
       viewsJoiner: ', ',
       voice: 'Nagranie lektora: {name}',
       voiceNone: 'Nagranie lektora, którego mapa nie ma w tym języku',
@@ -130,13 +130,11 @@ export const texts = {
         house: 'Widok gry przesuwa się na budynki z grupy {id}',
       },
       inFiles: 'Pokaż w Plikach',
-      other: 'Edytor nie zna tego polecenia.',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Kilka widoków z gry obok siebie. Własna strona robi to samo: wstaw przyciskiem „Widok mapy” kilka widoków jeden pod drugim, a księga postawi je obok siebie.',
         voice:
           'Od tego miejsca lektor czyta stronę. Na własnej stronie wstawisz nagranie przyciskiem „Nagranie”.',
-        other: 'Polecenie oryginalnej gry, którego edytor nie zna. Zostaje na stronie tak, jak przyszło.',
       },
     },
     convertedAbsent: '{language}: tej strony nie ma w tym języku. Gracz zobaczy ją {inShown}.',
@@ -183,7 +181,6 @@ export const texts = {
       plain: 'Księga misji nie zna pogrubień ani kursywy.',
       notes: {
         centredLeft: 'Większość akapitów stoi na środku, więc księga składa je do lewej, tak jak tutaj.',
-        link: 'Ten akapit jest odsyłaczem do innej strony księgi. Edytor nie tworzy nowych odsyłaczy.',
         quote: 'Cytat pod obrazem księga składa obok niego, jako słowa postaci z portretu.',
       },
       offs: {
@@ -211,12 +208,12 @@ export const texts = {
       moveWaits: 'Wskaż miejsce na mapie albo wybierz grupę poniżej',
       view: {
         shows: 'Co pokazuje',
-        kinds: { node: 'Mapę wokół miejsca', human: 'Mapę wokół postaci', figure: 'Samą postać' },
+        kinds: { node: 'Mapę wokół miejsca', person: 'Mapę wokół postaci', portrait: 'Samą postać' },
         explain: {
           node: 'Księga pokaże żywy obraz mapy wokół tego miejsca, a pod nim przycisk „Pokaż na mapie”.',
-          human:
+          person:
             'Księga pokaże żywy obraz mapy wokół pierwszej postaci z grupy i będzie za nią podążać. Gdy w grupie nikogo nie ma, nic tu nie pokaże.',
-          figure:
+          portrait:
             'Księga pokaże samą postać z grupy na małej karcie. Kilka takich widoków jeden pod drugim stanie w księdze obok siebie.',
         },
         place: 'Miejsce: hex x {x}, y {y}',

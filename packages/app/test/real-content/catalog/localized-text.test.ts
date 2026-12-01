@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HypertextBook } from '@open-northland/data';
-import { BriefingDocument } from '@open-northland/data/map-format';
+import { BriefingDocument, briefingVoices } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { GuiStrings } from '../../../src/content/gui/gfx.js';
 import { originalNameOverlay } from '../../../src/content/gui/original-names.js';
@@ -49,7 +49,7 @@ describe.runIf(hasRealIr())('generated localized text', () => {
         for (const page of briefing.pages) {
           if (!('converted' in page) || page.converted[lang] === undefined) continue;
           const id = Number(page.id.slice('pg'.length));
-          const sources = { strings: null, assets: [], clips: new Map(), groups: [] };
+          const sources = { strings: null, assets: [], voices: briefingVoices(briefing), groups: [] };
           expect(briefingPage(briefing, sources, lang, id)?.lang, `${file}:${id}`).toBe(lang);
           pages++;
         }

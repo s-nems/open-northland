@@ -122,7 +122,7 @@ interface Lane {
   | `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions | 512; 500 (the original map file's fish table); 19; 8; 10 | |
   | a record keyed by language | the 7 languages; another key refuses it | |
   | a module's lists | the module schema's own, 4,096 where it states none | |
-  | every other list or record: a rule's `conditions` and `actions`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, a group's palettes and trades, a unit's stock and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 240 relations, 61 actions in a rule, 60 papers, 40 tasks of a computer seat |
+  | every other list or record: a rule's `conditions` and `actions`, `folders`, `pages`, a page's blocks, a computer seat's `conditions` and `tasks`, a group's palettes and trades, a unit's stock and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 240 relations, 61 actions in a rule, 60 papers, 40 tasks of a computer seat |
 
   A reader also stops checking a list once 8 of its entries have failed (`MAX_REFUSED_ENTRIES`) and
   says how many it checked. That bound holds per list and compounds per level of nesting, so one
@@ -162,8 +162,8 @@ A writer emits every document in one form, so equal content gives equal bytes:
 - The script document writes who plays and the rules first and the placed units last: `header`,
   `seats`, `lobby`, `victory`, `relations`, `relationFlags`, `start`, `places`, `groups`, `signals`,
   `tributes`, `folders`, `computer`, `modules`, `units`, `families`.
-- Record keys (`texts`, `MapText`, per-language maps, a converted page's clips) in ascending order:
-  ids and clip numbers by their number, languages in `LANGUAGES` order (`packages/data/src/languages.ts`).
+- Record keys (`texts`, `MapText`, per-language maps) in ascending order: ids by their number,
+  languages in `LANGUAGES` order (`packages/data/src/languages.ts`).
 - Lists in the order this file states (seats ascending, units in placement order, rules in run order);
   a list with no stated order keeps the order the author made.
 - A list that is a set parses sorted, so equal sets give equal bytes: seats, computer seats and lobby
@@ -1336,11 +1336,11 @@ interface BriefingDocument {
 }
 type Page = { readonly id: PageId; readonly label: string } & (   // label 1..256 characters, unique in the document; the editor offers 64
   | { readonly layout: readonly PageBlock[] }      // made in the editor: one layout, translated texts
-  | { readonly converted: Partial<Record<Language, readonly HypertextBlock[]>>;   // a converted page, as rendered today
-      readonly voices?: Partial<Record<Language, Readonly<Record<string, AssetId>>>> });  // clip number to recording; at least one language, each with a clip
+  | { readonly converted: Partial<Record<Language, readonly ConvertedBlock[]>> });   // converted: its blocks in each language
+type TextAlign = 'justify' | 'center' | 'right';
+type TextColor = 'dark' | 'red' | 'white' | 'dimmed';
 type PageBlock =
-  | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: 'justify' | 'center' | 'right';
-      readonly color?: 'dark' | 'red' | 'white' | 'dimmed' }   // as a HypertextBlock paragraph's
+  | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: TextAlign; readonly color?: TextColor }
   | { readonly kind: 'signature'; readonly text: TextId }   // the author's signature
   | { readonly kind: 'speech'; readonly speaker: TextId; readonly text: TextId }   // a line the speaker says
   | { readonly kind: 'picture'; readonly asset: AssetId }
@@ -1349,33 +1349,41 @@ type PageBlock =
   | { readonly kind: 'view'; readonly shows: PageView };
 type PageView =                                     // what the book draws, live
   | { readonly kind: 'node'; readonly hx: number; readonly hy: number }   // the map round the node
-  | { readonly kind: 'human' | 'figure'; readonly group: GroupId };   // the map round the group's first person, following him, or him alone on a card
+  | { readonly kind: 'person' | 'portrait'; readonly group: GroupId };   // the map round the group's first person, following him, or him alone on a portrait card
+type ConvertedBlock =
+  | { readonly kind: 'paragraph'; readonly style: 'title' | 'body'; readonly words: string;
+      readonly align?: TextAlign; readonly color?: TextColor }
+  | { readonly kind: 'blank'; readonly lines: number }   // 1 or more
+  | { readonly kind: 'picture'; readonly asset: AssetId }
+  | { readonly kind: 'voice'; readonly asset?: AssetId }   // the language's recording; absent where the map lacks it
+  | { readonly kind: 'lookAt'; readonly hx: number; readonly hy: number }   // the game's view moves to the node
+  | { readonly kind: 'lookAtGroup'; readonly group: GroupId }   // to the mean place of a people, vehicles or buildings group
+  | { readonly kind: 'views'; readonly views: readonly (PageView | { readonly kind: 'empty' })[];   // 1 or more, side by side
+      readonly align?: TextAlign };
 ```
 
-A converted page keeps its `HypertextBlock`s; a `picture` block's `file` is `<assetId>.png` or
-`<assetId>.webp`, the extension of the type `meta.assets` lists it as, and a
-voice callback `[2000, clip, 0]` finds its recording in `voices[language][clip]`. `HypertextBlock` is
-today's block type (`packages/data/src/schema/gui/hypertext.ts`). A key of `voices[language]` is the
-clip number in decimal without leading zeros. An empty `voices`, a language in it with no clip, or a
-voice block with no recording refuses the map. The importer labels a converted page with its first
+A converted page holds its blocks in each language it is written in, a language's own words in its
+`paragraph`s and its own recording in its `voice`s. A `voice` without an `asset` is a line the original
+page speaks from a recording the map lacks: it plays nothing, and like any voice it still stops a
+move of the view the book read before it on the same spread. A `lookAtGroup` names a group of kind
+`people`, `vehicles` or `buildings` and a `person` or `portrait` view one of kind `people`, which the
+scope's script holds. An `empty` view is where the original page holds a picture its mission window
+draws nothing for: it leaves its line empty. The importer labels a converted page with its first
 title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`. The editor writes the
-`text` of a converted page's `text` block in one language, which holds no empty line. It sets a
-block's `style`, `align`, `color`, a `blank` block's `lines`, a `picture`, the one icon of an
-`icons` row that holds one and where a callback that moves the main view takes it, and adds, moves
-and removes blocks, in the language the author reads the page in and in each other language whose
-blocks are of the same kinds in the same order; a language laid out otherwise keeps its blocks. A
-block it adds is a `text` with an empty `text`, a `blank`, a `picture`, a centred `icons` row of one
-icon, as an editor page's `view` lowers, or a callback that moves the main view, `[1000, hx, hy]` or
-`[1001 | 1002 | 1003, number, 0]`; it adds no voice callback. A callback it retargets is written anew
-in that form. A `view` names a group of kind `people`, which the scope's script holds. Unlike a unit's,
-its node may lie off the map, as a converted page's may: nothing refuses it, and a resize moves it on
-with the map.
-The book passes over a `text` with an empty `text`, except that a page's first `title` is its title
-even then, and a later `title` only a sub-heading. So in each language other than the author's, a
-heading the editor adds, or an empty `body` it makes a heading, before that language's first `title`
-is an empty `body` there. An edit that leaves no callback of a language playing a clip drops that
-clip from `voices[language]`. The editor gives a page a language it lacks as a copy of another
-language's blocks whose `text`s are empty.
+`words` of a converted page's `paragraph` in one language, which hold no empty line. It sets a
+block's `style`, `align`, `color`, a `blank` block's `lines`, a `picture`, the one view of a `views`
+row that holds one and where a `lookAt` or `lookAtGroup` takes the view, and adds, moves and removes
+blocks, in the language the author reads the page in and in each other language whose blocks are of
+the same kinds in the same order; a language laid out otherwise keeps its blocks. A block it adds is
+a `paragraph` with empty `words`, a `blank`, a `picture`, a centred `views` row of one view, a
+`lookAt` or a `lookAtGroup`; it adds no `voice`. Unlike a unit's, the node of a view or a `lookAt` may
+lie off the map, as an original page's may: nothing refuses it, and a resize moves it on with the
+map. Deleting a group deletes the views of its person and the moves to it with it.
+The book passes over a `paragraph` with empty `words`, except that a page's first `title` is its
+title even then, and a later `title` only a sub-heading. So in each language other than the
+author's, a heading the editor adds, or an empty `body` it makes a heading, before that language's
+first `title` is an empty `body` there. The editor gives a page a language it lacks as a copy of
+another language's blocks whose `paragraph`s are empty and whose `voice`s hold no recording.
 
 A page's `label` is the name the author and the rules' `{page}` slot see; the player never sees
 it. A layout's blocks stand in book order, any number of each kind; the editor starts a page with a
@@ -1520,14 +1528,20 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    a walker can stand on into the sim's road network before the first tick; any other node stays in
    the document and is not laid.
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`; each module becomes
-   the game's module row of this build's revision. An editor page is
-   rendered for the reader's language into `HypertextBlock`s (`lowerPage`), each paragraph with the
-   role its block states (`prose`, `signature`, `speech` with the speaker's name), each voice block into a
-   callback whose clip is numbered on from the largest clip any converted page names, page by page in
-   document order and in block order within a page (`editorPageClips`), so the map's one table of
-   recordings by language and clip serves every page. Each view becomes a centred `icons` row of one
-   user icon, as the original pages hold them: `[1, hx, hy, 0]` for a node, `[2, n, 0, 0]` round a
-   person and `[0, n, 0, 0]` for him alone, `n` the number of the view's group.
+   the game's module row of this build's revision. A page is lowered for the reader's language into
+   the `HypertextBlock`s the mission book reads (`lowerBriefingPage`): an editor page from its texts
+   (`lowerPage`), each paragraph with the role its block states (`prose`, `signature`, `speech` with
+   the speaker's name); a converted page in the first language along the reader's text order that
+   holds blocks, each `paragraph` as a hypertext paragraph. Every voice block becomes a callback
+   `[2000, clip, 0]` (`briefingVoices`): clips are numbered from 1 in document order, one for each
+   recording the converted pages play, shared by every block that plays it, and one for each other
+   voice block, so the map's one table of recordings by language and clip serves every page. A
+   `lookAt` becomes `[1000, hx, hy]`, a `lookAtGroup` `[1001 | 1002 | 1003, n, 0]` for a people,
+   vehicles or buildings group of number `n`. A picture names its asset's file with its size, as
+   the original pages hold them. A view becomes a user icon, a row of views a centred `icons` row:
+   `[1, hx, hy, 0]` for a node, `[2, n, 0, 0]` round a person and `[0, n, 0, 0]` for his portrait,
+   `n` the number of the view's group, and `[36, 25, 0, 0]` for an `empty` view, the icon the
+   original pages hold there.
 
 Lowering refuses a document with a reason and the path of the value (`ScriptNotLowered`): an empty
 field, an id that names nothing, an id used twice, a name the content has no record for. The game
@@ -1723,7 +1737,7 @@ form everywhere; no reader finishes a conversion another one started.
 | point and point-range tokens | places, one point per distinct `(hx, hy)`, one area per distinct `(hx, hy, range)`, and for `SetWeather` one square per distinct `(hx, hy, range)` |
 | `SetExternalFlag` flags and `OnExternal` slots; tribute slots | signals; tributes; one per slot used, an `OnExternal` condition naming its slot's signal |
 | string tables per language | `texts`, inverted per text id; an empty record for each text id the script names and no table has |
-| `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus at 32 kbit/s, "Recording conversion"); a `converted` page with no language for each page a `PlayCutscene` names and the folder lacks |
+| `.hlt` pages | `converted` pages, each block named (Briefing document); pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus at 32 kbit/s, "Recording conversion"), a callback's clip the folder lacks a `voice` without a recording; a group number a callback or a user icon names becomes the script's group of that number and kind, made when no line or row names it; a `converted` page with no language for each page a `PlayCutscene` names and the folder lacks |
 | AI ticks, codes, 100000, 100001, player 20 | seconds, a time between two whole seconds as the nearer one (`roundedTime`: 3 of the corpus's 129 times, one map); slugs and names; `'always'`, `'never'`, `'any'` |
 | AI task priority 0, a soldiers' cap of 0, no `AI_UnitLimit` | `inactive` with `weight` 1; no `max`; the original's 80 stored as the format's default, so left out |
 | `[specialItems]` kind and param | the paper of that kind with the house type, job or good the param names; a kind that names nothing with a param other than 0 is lost (`valueOutOfRange`) |

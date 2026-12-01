@@ -116,7 +116,7 @@ function count(
   }
 }
 
-/** The languages a briefing holds beside its texts: converted pages and recordings. */
+/** The languages a briefing holds beside its texts: converted pages and editor pages' recordings. */
 function briefingLanguagesOf(briefing: BriefingDocument): Set<Language> {
   const found = new Set<Language>();
   const add = (record: object) => {
@@ -127,7 +127,6 @@ function briefingLanguagesOf(briefing: BriefingDocument): Set<Language> {
       for (const block of page.layout) if (block.kind === 'voice') add(block.assets);
     } else {
       add(page.converted);
-      add(page.voices ?? {});
     }
   }
   return found;

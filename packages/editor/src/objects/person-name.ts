@@ -1,6 +1,4 @@
-import { iconSubject, LANGUAGES } from '@open-northland/data';
 import type {
-  BriefingDocument,
   Group,
   GroupId,
   ScriptDocument,
@@ -140,7 +138,7 @@ export function setPersonName(
     if (added.id === null) return refusedEdit(added.refused ?? 'noFreeId');
     const ownGroup = added.id;
     group = ownGroup;
-    const number = freeNumber(script, scopeOf(map, subMap).briefing);
+    const number = freeNumber(script);
     next = withGroup(added.script, ownGroup, (row) => ({ ...row, number, name: textId }));
     // A group holds only people, and a person always may join one.
     next = {
@@ -158,21 +156,10 @@ export function setPersonName(
   };
 }
 
-/** The lowest people group number from 1 that no people group of `script` carries and no person's
- *  picture of a converted briefing page shows, so a new name names nobody another place points at. */
-function freeNumber(script: ScriptDocument, briefing: BriefingDocument): number {
+/** The lowest people group number from 1 that no people group of `script` carries, so a new name
+ *  names nobody another place points at. */
+function freeNumber(script: ScriptDocument): number {
   const taken = new Set(script.groups.flatMap((group) => (group.kind === 'people' ? [group.number] : [])));
-  for (const page of briefing.pages) {
-    if ('layout' in page) continue;
-    for (const language of LANGUAGES)
-      for (const block of page.converted[language] ?? []) {
-        if (block.kind !== 'icons') continue;
-        for (const icon of block.icons) {
-          const subject = iconSubject(icon);
-          if (subject !== null && subject.kind !== 'node') taken.add(subject.id);
-        }
-      }
-  }
   let number = FIRST_GROUP_NUMBER;
   while (taken.has(number)) number += 1;
   return number;

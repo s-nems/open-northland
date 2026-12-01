@@ -30,15 +30,15 @@ describe('the moves of the game view on a page', () => {
       history,
       made(setBlockMove(model, at(1, 'pg2'), { kind: 'node', hx: 40, hy: 12 }, true)),
     );
-    const move = { kind: 'callback', args: [1000, 40, 12] };
+    const move = { kind: 'lookAt', hx: 40, hy: 12 };
     expect([convertedOf(model).pol?.[1], convertedOf(model).eng?.[1]]).toEqual([move, move]);
     expect(convertedOf(model).pol).toHaveLength(before + 1);
     commitTextEdit(
       model,
       history,
-      made(setBlockMove(model, at(1, 'pg2'), { kind: 'group', group: 'vehicle', id: 7 }, false)),
+      made(setBlockMove(model, at(1, 'pg2'), { kind: 'group', group: 'g1' }, false)),
     );
-    expect(convertedOf(model).eng?.[1]).toEqual({ kind: 'callback', args: [1002, 7, 0] });
+    expect(convertedOf(model).eng?.[1]).toEqual({ kind: 'lookAtGroup', group: 'g1' });
     expect(history.nextUndo?.name.key).toBe('texts.steps.pageMove');
     expect(BriefingDocument.safeParse(model.main.briefing).success).toBe(true);
     history.undo();

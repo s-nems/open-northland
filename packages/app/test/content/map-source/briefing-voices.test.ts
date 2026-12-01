@@ -10,11 +10,18 @@ const FINGERPRINT = '0'.repeat(64);
 const RECORDING = 'aaaaaaaaaaaaaaaa';
 const OTHER_RECORDING = 'bbbbbbbbbbbbbbbb';
 
-/** A briefing whose one converted page speaks `voices`. */
-function briefing(voices: Partial<Record<Language, Record<string, AssetId>>>): BriefingDocument {
+/** A briefing whose one converted page plays `voices` in each language, in order; the clips number
+ *  each recording from 1. */
+function briefing(voices: Partial<Record<Language, readonly AssetId[]>>): BriefingDocument {
+  const converted = Object.fromEntries(
+    Object.entries(voices).map(([lang, assets]) => [
+      lang,
+      assets.map((asset) => ({ kind: 'voice', asset }) as const),
+    ]),
+  );
   return {
     header: { document: 'briefing', format: 1, map: 'island' },
-    pages: [{ id: 'pg0', label: 'Strona 0', converted: {}, voices }],
+    pages: [{ id: 'pg0', label: 'Strona 0', converted }],
   };
 }
 
@@ -29,12 +36,12 @@ function source(files: typeof fetch, stale = false) {
 describe('mapBriefingVoices', () => {
   it('reads the recording a page lists for a clip through the map`s own fetch once', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([7, 8])));
-    const listed = briefing({ pol: { '1': RECORDING }, eng: { '2': RECORDING } });
+    const listed = briefing({ pol: [RECORDING], eng: [RECORDING] });
     const voices = mapBriefingVoices(listed, source(files));
     expect(voices.has({ lang: 'pol', id: 1 })).toBe(true);
-    expect(voices.has({ lang: 'eng', id: 1 })).toBe(false);
+    expect(voices.has({ lang: 'pol', id: 2 })).toBe(false);
     expect(await voices.load({ lang: 'pol', id: 1 })).toEqual(new Uint8Array([7, 8]));
-    await voices.load({ lang: 'eng', id: 2 });
+    await voices.load({ lang: 'eng', id: 1 });
     expect(files).toHaveBeenCalledOnce();
     expect(files).toHaveBeenCalledWith(`/maps/island.asset-${RECORDING}.ogg`);
   });
@@ -42,22 +49,22 @@ describe('mapBriefingVoices', () => {
   it('reads an editor page`s recordings by the clips its voice blocks speak, past the converted ones', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([5])));
     const made: BriefingDocument = {
-      ...briefing({ pol: { '3': RECORDING } }),
+      ...briefing({ pol: [RECORDING] }),
       pages: [
-        ...briefing({ pol: { '3': RECORDING } }).pages,
+        ...briefing({ pol: [RECORDING] }).pages,
         { id: 'pg1', label: 'Wstęp', layout: [{ kind: 'voice', assets: { eng: OTHER_RECORDING } }] },
       ],
     };
     const voices = mapBriefingVoices(made, source(files));
-    expect(voices.has({ lang: 'eng', id: 4 })).toBe(true);
-    expect(voices.has({ lang: 'pol', id: 4 })).toBe(false);
-    await voices.load({ lang: 'eng', id: 4 });
+    expect(voices.has({ lang: 'eng', id: 2 })).toBe(true);
+    expect(voices.has({ lang: 'pol', id: 2 })).toBe(false);
+    await voices.load({ lang: 'eng', id: 2 });
     expect(files).toHaveBeenCalledWith(`/maps/island.asset-${OTHER_RECORDING}.ogg`);
   });
 
   it('notes a listed recording the map`s files lack', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(null, { status: 404 }));
-    const voices = mapBriefingVoices(briefing({ pol: { '1': RECORDING } }), source(files));
+    const voices = mapBriefingVoices(briefing({ pol: [RECORDING] }), source(files));
     const before = diag.entries().length;
     expect(await voices.load({ lang: 'pol', id: 1 })).toBeNull();
     expect(diag.entries().slice(before)).toEqual([
@@ -72,8 +79,8 @@ describe('mapBriefingVoices', () => {
   it('asks for no clip the pages leave out, nor for a map awaiting a rebuild or none at all', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([1])));
     const voice = { lang: 'pol', id: 1 } as const;
-    const pol = briefing({ pol: { '1': RECORDING } });
-    const unlisted = mapBriefingVoices(briefing({ eng: { '1': OTHER_RECORDING } }), source(files));
+    const pol = briefing({ pol: [RECORDING] });
+    const unlisted = mapBriefingVoices(briefing({ eng: [OTHER_RECORDING] }), source(files));
     expect(await unlisted.load(voice)).toBeNull();
     expect(await mapBriefingVoices(pol, source(files, true)).load(voice)).toBeNull();
     expect(await mapBriefingVoices(pol, null).load(voice)).toBeNull();
@@ -225,7 +232,7 @@ describe('briefingVoicePlayer', () => {
 
   it('drives a plain map`s clip: pause, resume, seek, and a replay once the line went idle', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([5])));
-    const voices = mapBriefingVoices(briefing({ eng: { '2': RECORDING } }), source(files));
+    const voices = mapBriefingVoices(briefing({ eng: [OTHER_RECORDING, RECORDING] }), source(files));
     const sink = fakeSink();
     const player = briefingVoicePlayer(voices, sink);
     const voice = { lang: 'eng', id: 2 } as const;

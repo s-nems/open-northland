@@ -185,7 +185,7 @@ describe('the „Pliki” tab', () => {
   it('names a file by the page that uses it, by its place among several, and by its number when nothing does', async () => {
     const { model } = await open();
     const briefing = model.main.briefing;
-    const shown = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+    const shown = (id: string) => ({ kind: 'picture', asset: id }) as const;
     const pages = briefing.pages.map(
       (each): Page =>
         each.id !== 'pg2'

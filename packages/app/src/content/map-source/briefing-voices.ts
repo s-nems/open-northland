@@ -4,8 +4,8 @@ import {
   type NarrationState,
   type SoundDriver,
 } from '@open-northland/audio';
-import { type BriefingVoice, briefingVoiceKey, isLanguage } from '@open-northland/data';
-import { type AssetId, type BriefingDocument, editorPageClips } from '@open-northland/data/map-format';
+import { type BriefingVoice, briefingVoiceKey } from '@open-northland/data';
+import { type AssetId, type BriefingDocument, briefingVoices } from '@open-northland/data/map-format';
 import { diag } from '../../diag/log.js';
 import type { ContentFetch } from '../url.js';
 import { assetFileSuffix, type MapFileSource, mapFilePath } from './files.js';
@@ -38,36 +38,7 @@ export function mapBriefingVoices(
   files: MapFileSource | null,
 ): BriefingVoiceLoader {
   if (briefing === null || files === null) return SILENT;
-  return recordedVoices(files.mapId, voiceRecordings(briefing), files.fetch);
-}
-
-/** The recording each clip a page speaks plays, by `briefingVoiceKey`. A converted map numbers its
- *  clips per language across the map, as its source's `sfx/<lang>/` folder does, and an editor page's
- *  voice blocks speak the clips `editorPageClips` numbers on from them, so one table serves every page. */
-export function voiceRecordings(briefing: BriefingDocument): ReadonlyMap<string, AssetId> {
-  const recordings = new Map<string, AssetId>();
-  const add = (lang: string, clip: number, asset: AssetId): void => {
-    if (!isLanguage(lang)) return;
-    const key = briefingVoiceKey({ lang, id: clip });
-    if (!recordings.has(key)) recordings.set(key, asset);
-  };
-  const editorClips = editorPageClips(briefing);
-  for (const page of briefing.pages) {
-    if ('layout' in page) {
-      const clips = editorClips.get(page.id) ?? [];
-      const voices = page.layout.filter((block) => block.kind === 'voice');
-      voices.forEach((block, at) => {
-        const clip = clips[at];
-        if (clip === undefined) return;
-        for (const [lang, asset] of Object.entries(block.assets)) add(lang, clip, asset);
-      });
-      continue;
-    }
-    for (const [lang, clips] of Object.entries(page.voices ?? {})) {
-      for (const [clip, asset] of Object.entries(clips)) add(lang, Number(clip), asset);
-    }
-  }
-  return recordings;
+  return recordedVoices(files.mapId, briefingVoices(briefing).recordings, files.fetch);
 }
 
 /** Loads the `recordings` through `files`, each at most once per world. */

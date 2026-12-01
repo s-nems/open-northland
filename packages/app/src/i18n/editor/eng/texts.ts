@@ -123,8 +123,8 @@ export const texts = {
     marks: {
       view: 'Map view',
       viewNode: 'Map view around hex x {x}, y {y}',
-      viewHuman: 'Map view around the person of group {id}',
-      viewFigure: 'The person of group {id}',
+      viewPerson: 'Map view around the person of group {id}',
+      viewPortrait: 'The person of group {id}',
       viewsJoiner: ', ',
       voice: 'Voice recording: {name}',
       voiceNone: 'A voice recording the map lacks in this language',
@@ -135,13 +135,11 @@ export const texts = {
         house: 'The game view moves to the buildings of group {id}',
       },
       inFiles: 'Show in Files',
-      other: 'The editor does not know this call.',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Several views of the game side by side. Your own page does the same: insert several views one under another with "Map view", and the book sets them side by side.',
         voice:
           'From here the narrator reads the page. On your own page you insert a recording with the "Recording" button.',
-        other: 'A command of the original game the editor does not know. It stays on the page as it came.',
       },
     },
     convertedAbsent: '{language}: the page does not exist in this language. The player sees it {inShown}.',
@@ -185,7 +183,6 @@ export const texts = {
       plain: 'The mission book has no bold or italics.',
       notes: {
         centredLeft: 'Most paragraphs are centred, so the book sets them to the left, as shown here.',
-        link: 'This paragraph links another page of the book. The editor makes no new links.',
         quote: 'The book sets a quote under a picture beside it, as the words of the figure in the portrait.',
       },
       offs: {
@@ -213,12 +210,12 @@ export const texts = {
       moveWaits: 'Pick a spot on the map or choose a group below',
       view: {
         shows: 'Shows',
-        kinds: { node: 'Map around a spot', human: 'Map around a person', figure: 'The person alone' },
+        kinds: { node: 'Map around a spot', person: 'Map around a person', portrait: 'The person alone' },
         explain: {
           node: 'The book shows a live picture of the map around this spot, with a "Show on map" button under it.',
-          human:
+          person:
             'The book shows a live picture of the map around the first person of the group and follows them. With nobody in the group it shows nothing here.',
-          figure:
+          portrait:
             'The book shows the person of the group alone on a small card. Several such views one under another stand side by side in the book.',
         },
         place: 'Spot: hex x {x}, y {y}',

@@ -25,17 +25,23 @@ describe('canonical writer', () => {
     );
     expect(writeMapDocument(StringsDocument, reordered)).toBe(writeMapDocument(StringsDocument, strings));
 
-    const page = (voices: object) =>
+    const page = (converted: object) =>
       BriefingDocument.parse({
         header: { document: 'briefing', format: 1, map: MAP, subMap: 's1' },
-        pages: [{ converted: {}, voices, label: 'Strona 3', id: 'pg3' }],
+        pages: [{ converted, label: 'Strona 3', id: 'pg3' }],
       });
-    const briefing = page({ eng: { '12': OTHER_VOICE }, pol: { '12': VOICE, '3': OTHER_VOICE } });
+    const briefing = page({
+      eng: [{ asset: OTHER_VOICE, kind: 'voice' }],
+      pol: [{ asset: VOICE, kind: 'voice' }],
+    });
     expect(writeMapDocument(BriefingDocument, briefing)).toBe(
       '{"header":{"document":"briefing","format":1,"map":"magiczny_las","subMap":"s1"},' +
-        `"pages":[{"id":"pg3","label":"Strona 3","converted":{},"voices":{"pol":{"3":"${OTHER_VOICE}","12":"${VOICE}"},"eng":{"12":"${OTHER_VOICE}"}}}]}`,
+        `"pages":[{"id":"pg3","label":"Strona 3","converted":{"pol":[{"kind":"voice","asset":"${VOICE}"}],"eng":[{"kind":"voice","asset":"${OTHER_VOICE}"}]}}]}`,
     );
-    const reorderedBriefing = page({ pol: { '3': OTHER_VOICE, '12': VOICE }, eng: { '12': OTHER_VOICE } });
+    const reorderedBriefing = page({
+      pol: [{ kind: 'voice', asset: VOICE }],
+      eng: [{ kind: 'voice', asset: OTHER_VOICE }],
+    });
     expect(writeMapDocument(BriefingDocument, reorderedBriefing)).toBe(
       writeMapDocument(BriefingDocument, briefing),
     );

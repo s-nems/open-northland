@@ -1,5 +1,11 @@
-import { type HypertextBlock, LANGUAGES, type Language } from '@open-northland/data';
-import { blockTexts, MAX_BLANK_LINES, type PageBlock, type TextId } from '@open-northland/data/map-format';
+import { LANGUAGES, type Language } from '@open-northland/data';
+import {
+  blockTexts,
+  type ConvertedBlock,
+  MAX_BLANK_LINES,
+  type PageBlock,
+  type TextId,
+} from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';
 import { freeId, type MapContent } from '../model/index.js';
 import { type BlockAt, pageAt, relaid, textNamedOnlyByBlock } from './blocks.js';
@@ -112,8 +118,8 @@ export function reshapePage(
     return next;
   };
 
-  const converted = (blocks: readonly HypertextBlock[], language: Language) => {
-    const next: HypertextBlock[] = [];
+  const converted = (blocks: readonly ConvertedBlock[], language: Language) => {
+    const next: ConvertedBlock[] = [];
     for (const piece of pieces) {
       if ('blank' in piece) {
         if (piece.blank > 0) next.push(blankOf(piece.blank));
@@ -121,11 +127,11 @@ export function reshapePage(
       }
       if ('paragraph' in piece) {
         const like = piece.like === undefined ? undefined : blocks[piece.like];
-        const { align, color } = like?.kind === 'text' ? like : {};
+        const { align, color } = like?.kind === 'paragraph' ? like : {};
         next.push({
-          kind: 'text',
+          kind: 'paragraph',
           style: 'body',
-          text: language === lead ? piece.paragraph.trim() : '',
+          words: language === lead ? piece.paragraph.trim() : '',
           ...(align === undefined ? {} : { align }),
           ...(color === undefined ? {} : { color }),
         });
@@ -133,14 +139,14 @@ export function reshapePage(
       }
       const block = blocks[piece.keep];
       if (block === undefined) return null;
-      if (block.kind !== 'text') {
+      if (block.kind !== 'paragraph') {
         next.push(block);
         continue;
       }
       const taking = piece.absorbs === undefined ? undefined : blocks[piece.absorbs];
-      let text = taking?.kind === 'text' ? joined(block.text, taking.text) : block.text;
-      if (language === lead && piece.text !== undefined) text = piece.text.trim();
-      next.push(text === block.text ? block : { ...block, text });
+      let words = taking?.kind === 'paragraph' ? joined(block.words, taking.words) : block.words;
+      if (language === lead && piece.text !== undefined) words = piece.text.trim();
+      next.push(words === block.words ? block : { ...block, words });
     }
     return next;
   };
@@ -155,7 +161,7 @@ function kindsAt(map: MapContent, where: SheetAt): readonly string[] | null {
   return blocks.map((block) => block.kind);
 }
 
-const WORDS: ReadonlySet<string | undefined> = new Set(['title', 'body', 'signature', 'speech', 'text']);
+const WORDS: ReadonlySet<string | undefined> = new Set(['title', 'body', 'signature', 'speech', 'paragraph']);
 const isWords = (kind: string | undefined): boolean => WORDS.has(kind);
 const keeps = (from: number, to: number): SheetPiece[] =>
   Array.from({ length: Math.max(0, to - from) }, (_, at) => ({ keep: from + at }));

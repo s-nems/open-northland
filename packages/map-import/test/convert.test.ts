@@ -416,10 +416,10 @@ describe('mapFiles', () => {
       onWarning: (message) => warnings.push(message),
     });
     const [page] = map.documents.briefing.pages;
-    const recording = page !== undefined && 'voices' in page ? page.voices?.pol?.['1'] : undefined;
-    expect(page !== undefined && 'voices' in page ? page.voices : undefined).toEqual({
-      pol: { '1': recording },
-    });
+    const blocks = page !== undefined && 'converted' in page ? page.converted : {};
+    const recording = blocks.pol?.[0]?.kind === 'voice' ? blocks.pol[0].asset : undefined;
+    expect(recording).toEqual(expect.any(String));
+    expect(blocks.eng?.filter((block) => block.kind === 'voice')).toEqual([{ kind: 'voice' }]);
     expect(map.documents.meta.assets).toEqual([
       { id: recording, type: 'audio/ogg', bytes: expect.any(Number) },
     ]);
@@ -449,9 +449,12 @@ describe('mapFiles', () => {
       onWarning: (message) => warnings.push(message),
     });
     const [page] = map.documents.briefing.pages;
-    expect(
-      Object.keys((page !== undefined && 'voices' in page ? page.voices?.pol : undefined) ?? {}),
-    ).toEqual(['3']);
+    const voices = (page !== undefined && 'converted' in page ? page.converted.pol : undefined) ?? [];
+    expect(voices.map((block) => block.kind === 'voice' && block.asset !== undefined)).toEqual([
+      false,
+      false,
+      true,
+    ]);
     expect(warnings).toEqual([
       expect.stringContaining('sfx/pol/0001.wav is not a playable wav'),
       expect.stringContaining('sfx/pol/0002.wav holds no sound'),

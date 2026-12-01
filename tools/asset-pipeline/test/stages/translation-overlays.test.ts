@@ -186,7 +186,7 @@ describe('base maps stage, an edit of a community map', () => {
     );
     const [converted] = briefing.pages;
     const blocks = converted !== undefined && 'converted' in converted ? converted.converted.pol : undefined;
-    const text = (blocks ?? []).flatMap((block) => (block.kind === 'text' ? [block.text] : []));
+    const text = (blocks ?? []).flatMap((block) => (block.kind === 'paragraph' ? [block.words] : []));
     expect(text).toEqual(['Samouczek\nZbuduj farme.']);
   });
 });

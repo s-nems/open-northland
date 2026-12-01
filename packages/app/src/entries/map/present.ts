@@ -1,5 +1,5 @@
 import { mapLobbySlots } from '@open-northland/data';
-import { editorPageClips, type PageSources } from '@open-northland/data/map-format';
+import { briefingVoices, type PageSources } from '@open-northland/data/map-format';
 import {
   DEFAULT_DAY_NIGHT_MODE,
   DEFAULT_WEATHER_MODE,
@@ -261,7 +261,7 @@ export async function presentMapWorld(
   const pageSources: PageSources = {
     strings: world.strings,
     assets: meta?.assets ?? [],
-    clips: world.briefing === null ? new Map() : editorPageClips(world.briefing),
+    voices: briefingVoices(world.briefing ?? { pages: [] }),
     groups: world.groups,
   };
   const missionVoices = mapBriefingVoices(world.briefing, mapFiles);

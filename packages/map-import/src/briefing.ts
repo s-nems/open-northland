@@ -1,17 +1,26 @@
 import {
+  type BriefingViewTarget,
   type BriefingVoice,
+  callbackView,
   callbackVoice,
   decodeOriginalResult,
   type HypertextBlock,
+  type HypertextUserIcon,
+  iconSubject,
   type Language,
   MAP_TEXT_LANGUAGES,
   type MapOverlay,
   type MapScript,
+  UNDRAWN_ICON,
 } from '@open-northland/data';
 import {
   Asset,
   type AssetId,
   type BriefingDocument,
+  bookPictureAsset,
+  type ConvertedBlock,
+  type ConvertedView,
+  type GroupId,
   MAP_FORMAT_VERSION,
   MAX_LABEL_CHARS,
   type Page,
@@ -37,6 +46,7 @@ import {
   STRING_TABLE_DIR,
 } from './layout.js';
 import { collectPagePictures, type EncodedPicture, pictureAsset } from './pictures.js';
+import { type PageGroup, pageGroupKey } from './script/lift.js';
 import { decodeMapText } from './text.js';
 
 /** The cutscene ids the map's mission results play, ascending and deduplicated. Results decode as the
@@ -180,17 +190,125 @@ function readPage(folder: MapFolder, lang: string, id: number): string | undefin
   }
 }
 
+/** The group kind each view move of the original looks at by number. */
+const LOOKED_AT_KINDS: Readonly<
+  Record<Extract<BriefingViewTarget, { kind: 'group' }>['group'], PageGroup['kind']>
+> = { human: 'people', vehicle: 'vehicles', house: 'buildings' };
+
+/** The group a page's view move or user icon names by number, or null for one that names none. */
+function blockGroups(block: HypertextBlock): PageGroup[] {
+  if (block.kind === 'callback') {
+    const target = callbackView(block.args);
+    return target?.kind === 'group' ? [{ kind: LOOKED_AT_KINDS[target.group], number: target.id }] : [];
+  }
+  if (block.kind !== 'icons') return [];
+  return block.icons.flatMap((icon) => {
+    const subject = iconSubject(icon);
+    return subject === null || subject.kind === 'node'
+      ? []
+      : [{ kind: 'people' as const, number: subject.id }];
+  });
+}
+
+/** Every group the pages name by number, once each, in language then page order. */
+export function pageGroupsOf(pages: RenderedPages): PageGroup[] {
+  const groups = new Map<string, PageGroup>();
+  for (const lang of MAP_TEXT_LANGUAGES) {
+    for (const blocks of Object.values(pages[lang] ?? {})) {
+      for (const block of blocks)
+        for (const group of blockGroups(block)) groups.set(pageGroupKey(group), group);
+    }
+  }
+  return [...groups.values()];
+}
+
+/** What the briefing's blocks name beside themselves: the recording of a clip and the group of a
+ *  number; undefined for one the map does not hold. */
+export interface PageNames {
+  readonly recordingOf: (voice: BriefingVoice) => AssetId | undefined;
+  readonly groupOf: (group: PageGroup) => GroupId | undefined;
+}
+
+const sameIcon = (a: HypertextUserIcon, b: HypertextUserIcon): boolean => a.every((n, at) => n === b[at]);
+
+/** The view a user icon draws, or null for one the book draws nothing for that is not the original's
+ *  one undrawn icon, or one of a group the map does not hold. */
+function iconView(icon: HypertextUserIcon, names: PageNames): ConvertedView | null {
+  if (sameIcon(icon, UNDRAWN_ICON)) return { kind: 'empty' };
+  const subject = iconSubject(icon);
+  if (subject === null) return null;
+  if (subject.kind === 'node') return { kind: 'node', hx: subject.hx, hy: subject.hy };
+  const group = names.groupOf({ kind: 'people', number: subject.id });
+  return group === undefined ? null : { kind: subject.kind, group };
+}
+
+/**
+ * A rendered page's block in `lang` as the format's block: a paragraph by its words, a picture by the
+ * asset its file names, a callback as the voice or the move of the game's view it makes, a row of
+ * user icons as a row of views. Null, with a warning, for a block the format holds no form of: a
+ * callback or an icon of a kind the game does nothing for, a move to or a view of a group number the
+ * map's groups of other kinds hold, and a link, which no converted map page holds.
+ */
+function convertedBlock(
+  block: HypertextBlock,
+  lang: Language,
+  names: PageNames,
+  warn: (message: string) => void,
+): ConvertedBlock | null {
+  switch (block.kind) {
+    case 'text': {
+      const { style, text, align, color, link } = block;
+      if (link !== undefined) warn(`a page paragraph links to ${link}; the link is left out`);
+      return {
+        kind: 'paragraph',
+        style,
+        words: text,
+        ...(align === undefined ? {} : { align }),
+        ...(color === undefined ? {} : { color }),
+      };
+    }
+    case 'blank':
+      return block;
+    case 'picture':
+      return { kind: 'picture', asset: bookPictureAsset(block.file).id };
+    case 'callback': {
+      const voice = callbackVoice(lang, block.args);
+      if (voice !== null) {
+        const asset = names.recordingOf(voice);
+        return asset === undefined ? { kind: 'voice' } : { kind: 'voice', asset };
+      }
+      const target = callbackView(block.args);
+      if (target?.kind === 'node') return { kind: 'lookAt', hx: target.hx, hy: target.hy };
+      const group =
+        target === null
+          ? undefined
+          : names.groupOf({ kind: LOOKED_AT_KINDS[target.group], number: target.id });
+      if (group === undefined) warn(`a page callback ${block.args.join(',')} is left out`);
+      return group === undefined ? null : { kind: 'lookAtGroup', group };
+    }
+    case 'icons': {
+      const views = block.icons.flatMap((icon) => {
+        const view = iconView(icon, names);
+        if (view === null) warn(`a page picture ${icon.join(',')} is left out`);
+        return view === null ? [] : [view];
+      });
+      if (views.length === 0) return null;
+      return { kind: 'views', views, ...(block.align === undefined ? {} : { align: block.align }) };
+    }
+  }
+}
+
 /**
  * The briefing document of the pages `ids` names, in that order: each page converted as `pages`
- * renders it per language, with the recording `recordingOf` gives each clip its callbacks speak. A
- * page no language renders stays, with no language, so a script that opens it still finds it. An id
- * no page id can hold is left out with a warning.
+ * renders it per language, its voices, pictures and groups named as `names` gives them. A page no
+ * language renders stays, with no language, so a script that opens it still finds it. An id no page
+ * id can hold is left out with a warning.
  */
 export function briefingDocument(
   mapId: string,
   ids: readonly number[],
   pages: RenderedPages,
-  recordingOf: (voice: BriefingVoice) => AssetId | undefined,
+  names: PageNames,
   warn: (message: string) => void,
 ): BriefingDocument {
   const labels = new Set<string>();
@@ -202,36 +320,24 @@ export function briefingDocument(
   return {
     header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: mapId },
     pages: pageIds.map((id): Page => {
-      const converted: Partial<Record<Language, HypertextBlock[]>> = {};
-      const voices: Partial<Record<Language, Record<string, AssetId>>> = {};
+      const converted: Partial<Record<Language, ConvertedBlock[]>> = {};
       for (const lang of MAP_TEXT_LANGUAGES) {
         const blocks = pages[lang]?.[String(id)];
         if (blocks === undefined) continue;
-        converted[lang] = blocks;
-        for (const block of blocks) {
-          const voice = block.kind === 'callback' ? callbackVoice(lang, block.args) : null;
-          const recording = voice === null ? undefined : recordingOf(voice);
-          if (voice === null || recording === undefined) continue;
-          voices[lang] = { ...voices[lang], [String(voice.id)]: recording };
-        }
+        converted[lang] = blocks.flatMap((block) => convertedBlock(block, lang, names, warn) ?? []);
       }
       const label = uniqueLabel(firstTitleLine(converted) ?? untitledPageLabel(id), labels);
-      return {
-        id: `pg${id}`,
-        label,
-        converted,
-        ...(Object.keys(voices).length === 0 ? {} : { voices }),
-      };
+      return { id: `pg${id}`, label, converted };
     }),
   };
 }
 
 /** The first line a title paragraph of the page shows, in the first language it is written in. */
-function firstTitleLine(converted: Partial<Record<Language, readonly HypertextBlock[]>>): string | undefined {
+function firstTitleLine(converted: Partial<Record<Language, readonly ConvertedBlock[]>>): string | undefined {
   const blocks = MAP_TEXT_LANGUAGES.map((lang) => converted[lang]).find((page) => page !== undefined);
   for (const block of blocks ?? []) {
-    if (block.kind !== 'text' || block.style !== 'title') continue;
-    const line = block.text
+    if (block.kind !== 'paragraph' || block.style !== 'title') continue;
+    const line = block.words
       .split('\n')
       .map((text) => text.trim())
       .find((text) => text !== '');
@@ -242,8 +348,11 @@ function firstTitleLine(converted: Partial<Record<Language, readonly HypertextBl
 
 /** The languages the briefing's recordings speak, in registry order. */
 export function narratedLanguages(briefing: BriefingDocument): Language[] {
-  const spoken = new Set(
-    briefing.pages.flatMap((page) => ('voices' in page ? Object.keys(page.voices ?? {}) : [])),
-  );
+  const spoken = new Set<string>();
+  for (const page of briefing.pages) {
+    if ('layout' in page) continue;
+    for (const [lang, blocks] of Object.entries(page.converted))
+      if (blocks.some((block) => block.kind === 'voice' && block.asset !== undefined)) spoken.add(lang);
+  }
   return MAP_TEXT_LANGUAGES.filter((lang) => spoken.has(lang));
 }

@@ -152,7 +152,7 @@ describe('the Texts stage', () => {
       'converted' in page
         ? {
             ...page,
-            converted: { ...page.converted, eng: [{ kind: 'text', style: 'body', text: '' } as const] },
+            converted: { ...page.converted, eng: [{ kind: 'paragraph', style: 'body', words: '' } as const] },
           }
         : page,
     );

@@ -1,5 +1,5 @@
 import type { HypertextPicture } from '@open-northland/data';
-import { type Asset, assetIdOf, convertedPictureFile } from '@open-northland/data/map-format';
+import { type Asset, assetIdOf, bookPictureFile } from '@open-northland/data/map-format';
 import {
   type HypertextBudget,
   type IncludeResolver,
@@ -68,7 +68,7 @@ export async function collectPagePictures(
         continue;
       }
       const converted = await convertPicture(bytes, maxPixels);
-      const file = convertedPictureFile({ id: assetIdOf(converted.png), type: 'image/png' });
+      const file = bookPictureFile({ id: assetIdOf(converted.png), type: 'image/png' });
       pictures.set(name, { kind: 'picture', file, width: converted.width, height: converted.height });
       files.set(file, converted);
     } catch (err) {

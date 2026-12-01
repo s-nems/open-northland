@@ -116,8 +116,8 @@ export const texts = {
     marks: {
       view: 'Kartenansicht',
       viewNode: 'Kartenansicht um Hexfeld x {x}, y {y}',
-      viewHuman: 'Kartenansicht um die Figur der Gruppe {id}',
-      viewFigure: 'Die Figur der Gruppe {id}',
+      viewPerson: 'Kartenansicht um die Figur der Gruppe {id}',
+      viewPortrait: 'Die Figur der Gruppe {id}',
       viewsJoiner: ', ',
       voice: 'Sprecheraufnahme: {name}',
       voiceNone: 'Eine Sprecheraufnahme, die der Karte in dieser Sprache fehlt',
@@ -128,14 +128,11 @@ export const texts = {
         house: 'Die Spielansicht schwenkt auf die Gebäude der Gruppe {id}',
       },
       inFiles: 'In Dateien zeigen',
-      other: 'Der Editor kennt diesen Befehl nicht.',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Mehrere Ansichten des Spiels nebeneinander. Deine eigene Seite kann das auch: Füge mit „Kartenansicht“ mehrere Ansichten untereinander ein, und das Buch stellt sie nebeneinander.',
         voice:
           'Ab hier liest der Sprecher die Seite vor. Auf deiner eigenen Seite fügst du eine Aufnahme mit der Schaltfläche „Aufnahme“ ein.',
-        other:
-          'Ein Befehl des Originalspiels, den der Editor nicht kennt. Er bleibt so auf der Seite, wie er kam.',
       },
     },
     convertedAbsent:
@@ -181,7 +178,6 @@ export const texts = {
       notes: {
         centredLeft:
           'Die meisten Absätze sind zentriert, darum setzt das Buch sie linksbündig, wie hier gezeigt.',
-        link: 'Dieser Absatz verweist auf eine andere Seite des Buchs. Der Editor legt keine neuen Verweise an.',
         quote: 'Ein Zitat unter einem Bild setzt das Buch daneben, als Worte der Figur im Porträt.',
       },
       offs: {
@@ -209,12 +205,12 @@ export const texts = {
       moveWaits: 'Wähle einen Ort auf der Karte oder unten eine Gruppe',
       view: {
         shows: 'Zeigt',
-        kinds: { node: 'Karte um einen Ort', human: 'Karte um eine Figur', figure: 'Nur die Figur' },
+        kinds: { node: 'Karte um einen Ort', person: 'Karte um eine Figur', portrait: 'Nur die Figur' },
         explain: {
           node: 'Das Buch zeigt ein lebendiges Bild der Karte um diesen Ort, darunter eine Schaltfläche „Auf der Karte zeigen“.',
-          human:
+          person:
             'Das Buch zeigt ein lebendiges Bild der Karte um die erste Figur der Gruppe und folgt ihr. Ist niemand in der Gruppe, zeigt es hier nichts.',
-          figure:
+          portrait:
             'Das Buch zeigt die Figur der Gruppe allein auf einem kleinen Kärtchen. Mehrere solche Ansichten untereinander stehen im Buch nebeneinander.',
         },
         place: 'Ort: Hexfeld x {x}, y {y}',

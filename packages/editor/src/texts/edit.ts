@@ -291,15 +291,12 @@ function pageWithout(
     });
     return voices === 0 ? unchanged : { page: { ...page, layout }, texts: 0, voices };
   }
-  const languages = new Set([...Object.keys(page.converted), ...Object.keys(page.voices ?? {})]);
-  if (!languages.has(language) || languages.size === 1) return unchanged;
-  const { [language]: dropped, ...converted } = page.converted;
-  const { [language]: clips, ...otherVoices } = page.voices ?? {};
-  const { voices: _, ...rest } = page;
+  if (page.converted[language] === undefined || Object.keys(page.converted).length === 1) return unchanged;
+  const { [language]: dropped = [], ...converted } = page.converted;
   return {
-    page: { ...rest, converted, ...(Object.keys(otherVoices).length === 0 ? {} : { voices: otherVoices }) },
-    texts: dropped === undefined ? 0 : 1,
-    voices: clips === undefined ? 0 : Object.keys(clips).length,
+    page: { ...page, converted },
+    texts: 1,
+    voices: dropped.filter((block) => block.kind === 'voice' && block.asset !== undefined).length,
   };
 }
 

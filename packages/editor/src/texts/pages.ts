@@ -1,6 +1,8 @@
-import { type HypertextBlock, LANGUAGES, type Language, textReadingOrder } from '@open-northland/data';
+import { LANGUAGES, type Language, textReadingOrder } from '@open-northland/data';
 import {
   type BriefingDocument,
+  type ConvertedBlock,
+  type ConvertedPage,
   clipText,
   idNumber,
   type LayoutPage,
@@ -18,8 +20,7 @@ import { clearPage } from '../rules/script/delete.js';
 import { type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
 
-/** A page of a converted map, which keeps the blocks it renders in each language. */
-export type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
+export type { ConvertedPage };
 
 /** A page the editor made, and the edit that adds it. */
 export interface NewPage {
@@ -188,13 +189,13 @@ export function setConvertedText(
   if (scope === undefined || page === undefined || !('converted' in page)) return null;
   const blocks = page.converted[language];
   const held = blocks?.[block];
-  if (blocks === undefined || held?.kind !== 'text') return null;
+  if (blocks === undefined || held?.kind !== 'paragraph') return null;
   const { briefing } = scope;
-  const text = value.replace(LINE_END, '\n').trim();
-  if (EMPTY_LINE_WITHIN.test(text)) return 'emptyLine';
-  const written = blocks.map((each, at) => (at === block ? { ...held, text } : each));
+  const words = value.replace(LINE_END, '\n').trim();
+  if (EMPTY_LINE_WITHIN.test(words)) return 'emptyLine';
+  const written = blocks.map((each, at) => (at === block ? { ...held, words } : each));
   const next =
-    text === held.text
+    words === held.words
       ? briefing
       : withPage(briefing, id, { ...page, converted: { ...page.converted, [language]: written } });
   return {
@@ -225,8 +226,12 @@ export function startPageTranslation(
   if (scope === undefined || page === undefined || !('converted' in page)) return null;
   const blocks = page.converted[from];
   if (blocks === undefined || page.converted[language] !== undefined) return null;
-  const copied = blocks.map((block) => (block.kind === 'text' ? { ...block, text: '' } : block));
-  const converted: Partial<Record<Language, HypertextBlock[]>> = {};
+  const copied = blocks.map((block): ConvertedBlock => {
+    if (block.kind === 'paragraph') return { ...block, words: '' };
+    // A language plays no recording until the map holds one for it.
+    return block.kind === 'voice' ? { kind: 'voice' } : block;
+  });
+  const converted: Partial<Record<Language, ConvertedBlock[]>> = {};
   for (const each of LANGUAGES) {
     const held = each === language ? copied : page.converted[each];
     if (held !== undefined) converted[each] = held;
@@ -272,7 +277,7 @@ export function missingParagraphs(briefing: BriefingDocument, language: Language
     const from = textReadingOrder(language).find((each) => (page.converted[each]?.length ?? 0) > 0);
     const blocks = held ?? (from === undefined ? [] : (page.converted[from] ?? []));
     return blocks.flatMap((block, at) =>
-      block.kind === 'text' && (held === undefined || block.text === '')
+      block.kind === 'paragraph' && (held === undefined || block.words === '')
         ? [{ page: page.id, block: at, absent: held === undefined }]
         : [],
     );

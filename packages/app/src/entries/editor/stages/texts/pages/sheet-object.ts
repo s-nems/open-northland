@@ -1,5 +1,6 @@
-import type { BriefingViewTarget, Language } from '@open-northland/data';
+import type { Language } from '@open-northland/data';
 import type { AssetId, PageView } from '@open-northland/data/map-format';
+import type { MoveTarget } from '@open-northland/editor/texts';
 import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -30,7 +31,7 @@ export interface SheetObjectEvents {
   /** A map view shows `shows` from now on. */
   view(shows: PageView): void;
   /** A converted page's move takes the game's view to `target` from now on. */
-  moveView(target: BriefingViewTarget): void;
+  moveView(target: MoveTarget): void;
   /** Arm the map for the place a map view shows or a move goes to. */
   pickPlace(): void;
   /** Take the object off the page, as Delete does. */

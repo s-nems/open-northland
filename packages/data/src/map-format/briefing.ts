@@ -1,35 +1,25 @@
 import { z } from 'zod';
-import {
-  HypertextAlign,
-  HypertextBlank,
-  HypertextCallback,
-  HypertextColor,
-  HypertextIconRow,
-  HypertextParagraph,
-  HypertextPicture,
-  type HypertextUserIcon,
-} from '../schema/gui/hypertext.js';
-import { subjectIcon } from '../schema/maps/briefing.js';
+import { HypertextAlign, HypertextColor, type HypertextUserIcon } from '../schema/gui/hypertext.js';
+import { subjectIcon, UNDRAWN_ICON } from '../schema/maps/briefing.js';
 import { ASSET_EXTENSIONS, PICTURE_TYPES, type PictureAsset } from './assets.js';
-import { boundedLists, MAX_LIST_ENTRIES } from './bounded.js';
-import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
+import { boundedLists } from './bounded.js';
+import { holdsEntries, languageRecord } from './canonical.js';
 import { documentHeader } from './header.js';
-import { ASSET_ID_HEX_DIGITS, AssetId, GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
+import { AssetId, GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
 import type { Group } from './script.js';
 import { clipText } from './strings.js';
 
 /** The most empty lines one blank block of an editor page holds. */
 export const MAX_BLANK_LINES = 20;
 
-/** The file a converted page's picture block names asset `asset` by: its id with its type's
- *  extension. */
-export function convertedPictureFile(asset: Pick<PictureAsset, 'id' | 'type'>): string {
+/** The file the mission book shows a picture asset by: its id with its type's extension. */
+export function bookPictureFile(asset: Pick<PictureAsset, 'id' | 'type'>): string {
   return `${asset.id}${ASSET_EXTENSIONS[asset.type]}`;
 }
 
-/** The asset a converted page's picture file names and the type its extension gives it. The schema
- *  admits only an asset id with a picture type's extension, so any other file is a caller's error. */
-export function convertedPictureAsset(file: string): Pick<PictureAsset, 'id' | 'type'> {
+/** The asset a picture file of the mission book names and the type its extension gives it. Throws for
+ *  any other file, which no lowered page names. */
+export function bookPictureAsset(file: string): Pick<PictureAsset, 'id' | 'type'> {
   const dot = file.lastIndexOf('.');
   const extension = file.slice(dot);
   const type = PICTURE_TYPES.find((each) => ASSET_EXTENSIONS[each] === extension);
@@ -37,45 +27,62 @@ export function convertedPictureAsset(file: string): Pick<PictureAsset, 'id' | '
   return { id: file.slice(0, dot), type };
 }
 
-const PICTURE_EXTENSIONS = PICTURE_TYPES.map((type) => `\\${ASSET_EXTENSIONS[type]}`).join('|');
+const node = { hx: z.number().int(), hy: z.number().int() };
 
-/** A converted page's picture, named by the asset that holds it. */
-const ConvertedPicture = HypertextPicture.extend({
-  file: z.string().regex(new RegExp(`^[0-9a-f]{${ASSET_ID_HEX_DIGITS}}(?:${PICTURE_EXTENSIONS})$`)),
-});
-
-/** A block of a converted page: a hypertext block whose picture is one of the map's assets. */
-const ConvertedBlock = z.discriminatedUnion('kind', [
-  HypertextParagraph,
-  HypertextBlank,
-  ConvertedPicture,
-  HypertextIconRow,
-  HypertextCallback,
-]);
-
-/** The clip number of a converted page's voice callback `[2000, clip, 0]`, in decimal. */
-const ClipNumber = z.string().regex(/^(0|[1-9][0-9]*)$/);
-
-/** What a view of an editor page shows, as the book draws it: the map round half-cell node (hx, hy),
- *  the map round the first placed person of people group `group`, following him, or that person alone
- *  on a card. */
+/** What a view of a page shows, as the book draws it: the map round half-cell node (hx, hy), the map
+ *  round the first placed person of people group `group`, following him, or that person alone on a
+ *  portrait card. */
 export const PageView = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('node'), hx: z.number().int(), hy: z.number().int() }),
-  z.strictObject({ kind: z.literal('human'), group: GroupId }),
-  z.strictObject({ kind: z.literal('figure'), group: GroupId }),
+  z.strictObject({ kind: z.literal('node'), ...node }),
+  z.strictObject({ kind: z.literal('person'), group: GroupId }),
+  z.strictObject({ kind: z.literal('portrait'), group: GroupId }),
 ]);
 export type PageView = z.infer<typeof PageView>;
+
+/** A view of a converted page: a `PageView`, or `empty`, where the original page holds a picture its
+ *  mission window draws nothing for, leaving the line empty. */
+const ConvertedView = z.union([PageView, z.strictObject({ kind: z.literal('empty') })]);
+export type ConvertedView = z.infer<typeof ConvertedView>;
 
 /** The user icon that draws `view` in the book, a person's by the number of his people group among
  *  `groups`; null for a group that is no people group of the scope. */
 export function viewIcon(
-  view: PageView,
+  view: ConvertedView,
   groups: readonly Pick<Group, 'id' | 'kind' | 'number'>[],
 ): HypertextUserIcon | null {
   if (view.kind === 'node') return subjectIcon(view);
+  if (view.kind === 'empty') return UNDRAWN_ICON;
   const group = groups.find((each) => each.id === view.group && each.kind === 'people');
   return group === undefined ? null : subjectIcon({ kind: view.kind, id: group.number });
 }
+
+/**
+ * A block of a converted page, in the language whose list holds it, as the book reads it top down: a
+ * paragraph of the words written there; empty lines; a picture; a recording the line plays, or none
+ * where the original names one the map lacks, which still stops a view move read before it on the
+ * same spread; a move of the game's view to a node or to the mean place of a group of people,
+ * vehicles or buildings; a row of views.
+ */
+const ConvertedBlock = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('paragraph'),
+    style: z.enum(['title', 'body']),
+    words: z.string(),
+    align: HypertextAlign.optional(),
+    color: HypertextColor.optional(),
+  }),
+  z.strictObject({ kind: z.literal('blank'), lines: z.number().int().positive() }),
+  z.strictObject({ kind: z.literal('picture'), asset: AssetId }),
+  z.strictObject({ kind: z.literal('voice'), asset: AssetId.optional() }),
+  z.strictObject({ kind: z.literal('lookAt'), ...node }),
+  z.strictObject({ kind: z.literal('lookAtGroup'), group: GroupId }),
+  z.strictObject({
+    kind: z.literal('views'),
+    views: z.array(ConvertedView).min(1),
+    align: HypertextAlign.optional(),
+  }),
+]);
+export type ConvertedBlock = z.infer<typeof ConvertedBlock>;
 
 const PageBlock = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -155,20 +162,9 @@ const pageName = { id: PageId, label: Label };
 /** A page made in the editor: one layout, its texts translated in the strings document. */
 const LayoutPage = z.strictObject({ ...pageName, layout: z.array(PageBlock) });
 
-/** A converted page as the game renders it today, per language; a picture block's `file` is
- *  `convertedPictureFile` of its asset. A page with no language stands for one a converted script
- *  names and its folder lacks. */
-const ConvertedPage = z.strictObject({
-  ...pageName,
-  converted: languageRecord(z.array(ConvertedBlock)),
-  /** Per language, the recording each voice callback's clip number plays; every language listed
-   *  holds a clip. */
-  voices: languageRecord(
-    numberedRecord(ClipNumber, AssetId, MAX_LIST_ENTRIES).refine(holdsEntries, 'holds no clip'),
-  )
-    .refine(holdsEntries, 'holds no language')
-    .optional(),
-});
+/** A converted page: its blocks in each language it is written in. A page with no language stands
+ *  for one a converted script names and its folder lacks. */
+const ConvertedPage = z.strictObject({ ...pageName, converted: languageRecord(z.array(ConvertedBlock)) });
 
 const Page = z.union([LayoutPage, ConvertedPage]);
 export type Page = z.infer<typeof Page>;

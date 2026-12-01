@@ -37,7 +37,7 @@ import {
   scriptWithPeople,
   terrainWithObjectEdits,
 } from './additions.js';
-import { cutsceneIdsOf, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
+import { cutsceneIdsOf, pageGroupsOf, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
 import { sha256Hex } from './digest.js';
 import { type ConvertedDocuments, liftMapDocuments } from './documents.js';
 import { errorMessage, MapImportError } from './errors.js';
@@ -55,7 +55,7 @@ import {
   planMapOverlays,
 } from './overlays.js';
 import type { EncodedPicture } from './pictures.js';
-import { type LiftedScript, liftScript } from './script/lift.js';
+import { type LiftedScript, liftScript, type ScriptSource } from './script/lift.js';
 import { liftWarnings, type ScriptLiftReport } from './script/report.js';
 import { resolveMapScript } from './script/resolve.js';
 import type { ConversionTables } from './tables.js';
@@ -291,15 +291,14 @@ function readEntities(
 function liftFolderScript(
   folder: MapFolder,
   id: string,
-  script: MapScript | undefined,
-  entities: MapStaticObjects | undefined,
+  source: Pick<ScriptSource, 'script' | 'entities' | 'pageGroups'>,
   cells: Pick<MapDatTerrainFile, 'width' | 'height'>,
   tables: ConversionTables,
 ): LiftedScript {
   const lattice = { width: cells.width * HALF_CELLS_PER_CELL, height: cells.height * HALF_CELLS_PER_CELL };
   let lifted: LiftedScript;
   try {
-    lifted = liftScript({ id, script, entities, lattice }, tables.script);
+    lifted = liftScript({ id, ...source, lattice }, tables.script);
   } catch (err) {
     throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
   }
@@ -433,10 +432,6 @@ export async function convertMapFolder(
   }
   if (additions !== undefined) script = scriptWithModules(folder, additions, script, terrain, stringTables);
 
-  let lifted = liftFolderScript(folder, id, script, entities, terrain, options.tables);
-  if (additions !== undefined)
-    lifted = scriptWithPeople(folder, additions, lifted, terrain, stringTables, options.tables.script);
-
   report('briefing');
   const availableCharacters = Math.min(
     limits.hypertextCharacters ?? DEFAULT_IMPORT_LIMITS.hypertextCharacters,
@@ -463,6 +458,11 @@ export async function convertMapFolder(
     resolved === undefined
       ? new Map<string, Uint8Array>()
       : await convertBriefingVoices(folder, resolved.pages, options.opus);
+
+  const pageGroups = resolved === undefined ? [] : pageGroupsOf(resolved.pages);
+  let lifted = liftFolderScript(folder, id, { script, entities, pageGroups }, terrain, options.tables);
+  if (additions !== undefined)
+    lifted = scriptWithPeople(folder, additions, lifted, terrain, stringTables, options.tables.script);
 
   report('picture');
   let picture: EncodedPicture | undefined;
@@ -494,6 +494,7 @@ export async function convertMapFolder(
       script,
       tables: stringTables,
       namedTexts: lifted.texts,
+      pageGroups: lifted.pageGroups,
       cutscenes,
       briefing: resolved,
       recordings,

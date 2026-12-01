@@ -1,16 +1,9 @@
-import {
-  callbackClip,
-  type HypertextAlign,
-  type HypertextBlock,
-  type HypertextColor,
-  LANGUAGES,
-  type Language,
-} from '@open-northland/data';
+import { type HypertextAlign, type HypertextColor, LANGUAGES, type Language } from '@open-northland/data';
 import {
   type AssetId,
   type BlockText,
   blockTexts,
-  convertedPictureFile,
+  type ConvertedBlock,
   type Page,
   type PageBlock,
   type PageId,
@@ -26,10 +19,8 @@ import { BRIEFING_PARTS, recordsSwap } from './records.js';
 import { isTextBlock, type TextBlock, textUses } from './uses.js';
 
 /** A converted page's blocks in one language. */
-type Blocks = readonly HypertextBlock[];
+type Blocks = readonly ConvertedBlock[];
 type Voices = Readonly<Partial<Record<Language, AssetId>>>;
-/** A converted page's recordings: per language, the asset each clip number plays. */
-type PageClips = NonNullable<ConvertedPage['voices']>;
 
 /** A block of a page: the scope and the page, and its place among the blocks the editor shows of the
  *  page, which for a converted page are those it holds in `lead`, the language the author reads it in. */
@@ -68,43 +59,7 @@ export interface Relay {
 /** Whether a title paragraph at `at` of `blocks` stands before their first title, which the book
  *  reads as the page's title even without words, a later one only as a sub-heading. */
 function precedesFirstTitle(blocks: Blocks, at: number): boolean {
-  return blocks.findIndex((block) => block.kind === 'text' && block.style === 'title') >= at;
-}
-
-/** The clip numbers the voice callbacks of `blocks` play, in decimal as a page's `voices` keys them. */
-function playedClips(blocks: Blocks): Set<string> {
-  const played = new Set<string>();
-  for (const block of blocks) {
-    const clip = block.kind === 'callback' ? callbackClip(block.args) : null;
-    if (clip !== null) played.add(String(clip));
-  }
-  return played;
-}
-
-/**
- * `page` holding `converted` as its blocks, without each clip a callback of a language played and none
- * plays there now; one table of recordings serves every page, so a clip none of its callbacks played
- * stays. A language left with no clip goes, and the recordings with their last language.
- */
-function withConverted(page: ConvertedPage, converted: ConvertedPage['converted']): ConvertedPage {
-  const { voices, ...rest } = page;
-  if (voices === undefined) return { ...page, converted };
-  const kept: PageClips = {};
-  let dropped = false;
-  for (const language of LANGUAGES) {
-    const clips = voices[language];
-    if (clips === undefined) continue;
-    const before = page.converted[language] ?? [];
-    const after = converted[language] ?? [];
-    const played = playedClips(before);
-    const playing = after === before ? played : playedClips(after);
-    const left = Object.entries(clips).filter(([clip]) => !played.has(clip) || playing.has(clip));
-    const whole = left.length === Object.keys(clips).length;
-    dropped ||= !whole;
-    if (left.length > 0) kept[language] = whole ? clips : Object.fromEntries(left);
-  }
-  if (!dropped) return { ...page, converted };
-  return Object.keys(kept).length === 0 ? { ...rest, converted } : { ...rest, converted, voices: kept };
+  return blocks.findIndex((block) => block.kind === 'paragraph' && block.style === 'title') >= at;
 }
 
 /** The page at `where`, or undefined without that scope or page. */
@@ -134,7 +89,7 @@ export function relaid(
   } else {
     const languages = laidLike(page, where.lead);
     if (languages.length === 0) return null;
-    const converted: Partial<Record<Language, HypertextBlock[]>> = { ...page.converted };
+    const converted: Partial<Record<Language, ConvertedBlock[]>> = { ...page.converted };
     let changed = false;
     for (const language of languages) {
       const held = page.converted[language] ?? [];
@@ -144,7 +99,7 @@ export function relaid(
       converted[language] = [...blocks];
       changed = true;
     }
-    if (changed) next = withConverted(page, converted);
+    if (changed) next = { ...page, converted };
   }
   const { briefing, strings } = scope;
   const briefingNext = next === page ? briefing : withPage(briefing, page.id, next);
@@ -304,11 +259,11 @@ export function setTextLook(
     },
     converted: (blocks, language) =>
       each(blocks, (block, at) => {
-        if (!rows.includes(at) || block.kind !== 'text') return block;
+        if (!rows.includes(at) || block.kind !== 'paragraph') return block;
         const untitles =
           paragraphStyle === 'title' &&
           language !== where.lead &&
-          block.text.trim() === '' &&
+          block.words.trim() === '' &&
           precedesFirstTitle(blocks, at);
         const kept = paragraphStyle === undefined || block.style === paragraphStyle || untitles;
         return set(kept ? block : { ...block, style: paragraphStyle });
@@ -330,46 +285,35 @@ export function setBlockPicture(
   name: string,
 ): TextEdit | null {
   const params = { name };
-  const shown = (block: Blocks[number] | undefined): HypertextBlock | null =>
-    picture === null
-      ? null
-      : block?.kind === 'picture' && block.file === convertedPictureFile(picture)
-        ? block
-        : {
-            kind: 'picture',
-            file: convertedPictureFile(picture),
-            width: picture.width,
-            height: picture.height,
-          };
   if (adds) {
-    const made = shown(undefined);
-    if (picture === null || made === null) return null;
+    if (picture === null) return null;
+    const made = { kind: 'picture', asset: picture.id } as const;
     return relaid(
       map,
       where,
       'pagePicture',
       {
-        layout: (layout) => inserted<PageBlock>(layout, where.at, { kind: 'picture', asset: picture.id }),
-        converted: (blocks) => inserted(blocks, where.at, made),
+        layout: (layout) => inserted<PageBlock>(layout, where.at, made),
+        converted: (blocks) => inserted<ConvertedBlock>(blocks, where.at, made),
       },
       undefined,
       params,
     );
   }
+  const made = picture === null ? null : ({ kind: 'picture', asset: picture.id } as const);
+  /** The picture block at `where` showing `picture`, or null where that block is none. */
+  const shown = (held: PageBlock | ConvertedBlock | undefined) =>
+    held?.kind !== 'picture' ? null : made === null || held.asset === made.asset ? held : made;
   const relay: Relay = {
     layout: (layout) => {
-      const held = layout[where.at];
-      if (held?.kind !== 'picture') return null;
-      if (picture === null) return removedAt(layout, where.at);
-      return changedAt(layout, where.at, () =>
-        held.asset === picture.id ? held : { kind: 'picture', asset: picture.id },
-      );
+      const next = shown(layout[where.at]);
+      if (next === null) return null;
+      return made === null ? removedAt(layout, where.at) : changedAt(layout, where.at, () => next);
     },
     converted: (blocks) => {
-      const held = blocks[where.at];
-      if (held?.kind !== 'picture') return null;
-      const next = shown(held);
-      return next === null ? removedAt(blocks, where.at) : changedAt(blocks, where.at, () => next);
+      const next = shown(blocks[where.at]);
+      if (next === null) return null;
+      return made === null ? removedAt(blocks, where.at) : changedAt(blocks, where.at, () => next);
     },
   };
   return relaid(map, where, 'pagePicture', relay, undefined, params);

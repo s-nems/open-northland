@@ -56,8 +56,10 @@ describe('mapsIndexEntry', () => {
     const voiced = {
       id: 'pg1' as const,
       label: 'Strona 1',
-      converted: {},
-      voices: { eng: { 1: ASSET }, pol: { 1: ASSET } },
+      converted: {
+        eng: [{ kind: 'voice' as const, asset: ASSET }],
+        pol: [{ kind: 'voice' as const, asset: ASSET }],
+      },
     };
     const row = mapsIndexEntry({
       provenance: { kind: 'mod', folder: 'arena' },

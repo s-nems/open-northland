@@ -1,6 +1,6 @@
-import { type HypertextBlock, voiceCallback } from '@open-northland/data';
 import {
   BriefingDocument,
+  type ConvertedBlock,
   MAX_BLANK_LINES,
   MetaDocument,
   type PageBlock,
@@ -227,9 +227,9 @@ describe('the blocks of an editor page', () => {
 
 describe('the blocks of a converted page', () => {
   const text = (words: string, style: 'title' | 'body' = 'body') =>
-    ({ kind: 'text', style, text: words }) as const;
-  const picture = { kind: 'picture', file: `${PICTURE.id}.png`, width: 64, height: 64 } as const;
-  const view: HypertextBlock = { kind: 'icons', icons: [[1, 4, 4, 0]] };
+    ({ kind: 'paragraph', style, words }) as const;
+  const picture = { kind: 'picture', asset: PICTURE.id } as const;
+  const view: ConvertedBlock = { kind: 'views', views: [{ kind: 'node', hx: 4, hy: 4 }] };
   /** Polish and English laid out alike, German with a paragraph of its own. */
   const page: ConvertedPage = {
     id: 'pg2',
@@ -256,7 +256,7 @@ describe('the blocks of a converted page', () => {
     commitTextEdit(model, history, made(setTextLook(model, at(2, 'pg2'), [2], { align: 'right' })));
     commitTextEdit(model, history, made(setTextLook(model, at(2, 'pg2'), [2], { color: 'dimmed' })));
     commitTextEdit(model, history, made(swapRows(model, at(3, 'pg2'), 1)));
-    const added = { kind: 'text', style: 'body', text: '', align: 'right', color: 'dimmed' };
+    const added = { kind: 'paragraph', style: 'body', words: '', align: 'right', color: 'dimmed' };
     expect(convertedOf(model)).toEqual({
       pol: [text('Wyprawa', 'title'), picture, added, view, text('Płyniemy.')],
       eng: [text('Voyage', 'title'), picture, added, view, text('We sail.')],
@@ -295,54 +295,34 @@ describe('the blocks of a converted page', () => {
     expect(opening()).toEqual([text('', 'title'), text('Prologue', 'title')]);
   });
 
-  it('lets a recording go with the last callback that plays it in a language', () => {
+  it('takes a converted voice away with its recording, the page staying valid', () => {
     const { model, stored, history } = withPage();
-    const speech = (clip: number): HypertextBlock => ({ kind: 'callback', args: voiceCallback(clip) });
     const voiced: ConvertedPage = {
       ...page,
       converted: {
-        pol: [text('Wyprawa', 'title'), speech(3), text('Płyniemy.'), speech(4), speech(3)],
-        eng: [text('Voyage', 'title'), speech(3), text('We sail.'), speech(4), speech(3)],
-        ger: [text('Reise', 'title'), speech(4)],
+        pol: [text('Wyprawa', 'title'), { kind: 'voice', asset: VOICE_PL }, text('Płyniemy.')],
+        eng: [text('Voyage', 'title'), { kind: 'voice', asset: VOICE_EN }, text('We sail.')],
       },
-      voices: { pol: { 3: VOICE_PL, 4: VOICE_PL }, eng: { 3: VOICE_EN }, ger: { 4: VOICE_EN } },
     };
     const briefing = model.main.briefing;
     const pages = briefing.pages.map((each) => (each.id === 'pg2' ? voiced : each));
     model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts']);
-    const voicesOf = () => {
-      const held = model.main.briefing.pages.find((each) => each.id === 'pg2');
-      return held !== undefined && 'converted' in held ? held.voices : undefined;
-    };
-
-    // Another callback still plays clip 3.
     commitTextEdit(model, history, made(removeRows(model, at(1, 'pg2'), [1])));
-    expect(voicesOf()).toBe(voiced.voices);
-    commitTextEdit(model, history, made(removeRows(model, at(3, 'pg2'), [3])));
-    expect(voicesOf()).toEqual({ pol: { 4: VOICE_PL }, ger: { 4: VOICE_EN } });
-    commitTextEdit(model, history, made(removeRows(model, at(2, 'pg2'), [2])));
-    commitTextEdit(model, history, made(removeRows(model, { ...at(1, 'pg2'), lead: 'ger' }, [1])));
-    expect(voicesOf()).toBeUndefined();
-    expect(valid(model, stored)).toBe(true);
-    for (let step = 0; step < 4; step++) history.undo();
-    expect(voicesOf()).toBe(voiced.voices);
-  });
-
-  it('keeps a recording no callback of the page played', () => {
-    const { model, history } = opened();
-    commitTextEdit(model, history, made(setGapBefore(model, at(0, 'pg2'), 1)));
-    const held = model.main.briefing.pages.find((each) => each.id === 'pg2');
-    expect(held !== undefined && 'converted' in held ? held.voices : undefined).toEqual({
-      eng: { 1: VOICE_EN },
+    expect(convertedOf(model)).toEqual({
+      pol: [text('Wyprawa', 'title'), text('Płyniemy.')],
+      eng: [text('Voyage', 'title'), text('We sail.')],
     });
+    expect(valid(model, stored)).toBe(true);
+    history.undo();
+    expect(convertedOf(model)).toEqual(voiced.converted);
   });
 
-  it('takes a picture into a block and adds one with the picture`s size, and sets no recording', () => {
+  it('takes a picture into a block and adds one, and sets no recording', () => {
     const { model, history } = withPage();
     const wide: PictureAsset = { ...PICTURE, id: 'fedcba9876543210', width: 320, height: 200 };
     commitTextEdit(model, history, made(setBlockPicture(model, at(1, 'pg2'), wide, false, 'mapa.png')));
     commitTextEdit(model, history, made(setBlockPicture(model, at(0, 'pg2'), PICTURE, true, 'fiord.png')));
-    const shown = { kind: 'picture', file: `${wide.id}.png`, width: 320, height: 200 };
+    const shown = { kind: 'picture', asset: wide.id };
     expect(convertedOf(model).pol?.slice(0, 3)).toEqual([picture, text('Wyprawa', 'title'), shown]);
     expect(convertedOf(model).ger?.[0]).toEqual(text('Reise', 'title'));
     expect(setBlockVoice(model, at(0, 'pg2'), 'pol', VOICE_PL, true, 'wstep.wav')).toBeNull();

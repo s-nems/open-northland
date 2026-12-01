@@ -107,8 +107,8 @@ export const texts = {
     marks: {
       view: '地图视图',
       viewNode: '位置 x {x}，y {y} 周围的地图视图',
-      viewHuman: '群组 {id} 号中人物周围的地图视图',
-      viewFigure: '群组 {id} 号中的人物',
+      viewPerson: '群组 {id} 号中人物周围的地图视图',
+      viewPortrait: '群组 {id} 号中的人物',
       viewsJoiner: '、',
       voice: '旁白录音：{name}',
       voiceNone: '地图在这种语言中没有的旁白录音',
@@ -119,12 +119,10 @@ export const texts = {
         house: '游戏视角移到群组 {id} 号的建筑',
       },
       inFiles: '在“文件”中显示',
-      other: '编辑器不认识这个命令。',
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: '几个游戏画面并排显示。你自己的页面也能这样做：用“地图视图”按钮上下插入几个视图，任务之书会把它们并排显示。',
         voice: '旁白从这里开始朗读这一页。在你自己的页面上，用“录音”按钮插入录音。',
-        other: '编辑器不认识的原版游戏命令。它按原样留在页面上。',
       },
     },
     convertedAbsent: '{language}：这一页没有这种语言的版本。玩家会看到{inShown}版本。',
@@ -167,7 +165,6 @@ export const texts = {
       plain: '任务之书没有粗体和斜体。',
       notes: {
         centredLeft: '大多数段落是居中的，所以书把它们排成左对齐，如这里所示。',
-        link: '这个段落链接到书中的另一页。编辑器不会创建新链接。',
         quote: '图片下方的引文，书会把它排在图片旁边，作为肖像中人物的话。',
       },
       offs: {
@@ -194,12 +191,13 @@ export const texts = {
       moveWaits: '在地图上指定位置，或在下方选择群组',
       view: {
         shows: '显示内容',
-        kinds: { node: '某位置周围的地图', human: '某人周围的地图', figure: '单独的人物' },
+        kinds: { node: '某位置周围的地图', person: '某人周围的地图', portrait: '单独的人物' },
         explain: {
           node: '任务之书会显示这个位置周围的实时地图画面，下方带有“在地图上显示”按钮。',
-          human:
+          person:
             '任务之书会显示群组中第一个人周围的实时地图画面，并跟随他们。群组中没有人时，这里什么也不显示。',
-          figure: '任务之书会在一张小卡片上单独显示群组中的人物。上下排列的几个这样的视图会在书中并排显示。',
+          portrait:
+            '任务之书会在一张小卡片上单独显示群组中的人物。上下排列的几个这样的视图会在书中并排显示。',
         },
         place: '位置：格 x {x}，y {y}',
         pick: '在地图上指定',

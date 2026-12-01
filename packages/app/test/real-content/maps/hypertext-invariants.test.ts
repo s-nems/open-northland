@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type HypertextBlock, HypertextBook } from '@open-northland/data';
-import { assetSuffix, BriefingDocument, convertedPictureAsset } from '@open-northland/data/map-format';
+import { HypertextBook } from '@open-northland/data';
+import { assetOfSuffix, BriefingDocument, type ConvertedBlock } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr, mapOfStem } from '../helpers.js';
 
@@ -12,9 +12,6 @@ import { contentDir, hasRealIr, mapOfStem } from '../helpers.js';
  * decoder's line, underscore and picture heuristics are proved against synthetic pages elsewhere; this
  * is the hold against the real corpus. Skips without generated content (see `helpers.ts`).
  */
-
-/** The `<usericon:…>` kind the mission window draws as the map around half-cell node (a, b). */
-const ICON_MAP_AT_NODE = 1;
 
 /**
  * Map pictures the original German authoring places past their own map, kept by every translation:
@@ -35,9 +32,9 @@ const AUTHORED_OFF_MAP_NODES: ReadonlyMap<string, readonly (readonly [number, nu
   ['saga-campaign_04_05.briefing.json', [[581, 291]]],
 ]);
 
-/** A page that only acts: every block an `<onscreencallback:…>`, nothing to draw. */
-function callbackOnly(blocks: readonly HypertextBlock[]): boolean {
-  return blocks.every((b) => b.kind === 'callback');
+/** A page that only acts: every block a voice or a move of the game's view, nothing to draw. */
+function actsOnly(blocks: readonly ConvertedBlock[]): boolean {
+  return blocks.every((b) => b.kind === 'voice' || b.kind === 'lookAt' || b.kind === 'lookAtGroup');
 }
 
 function pictureFile(file: string): string {
@@ -45,7 +42,7 @@ function pictureFile(file: string): string {
 }
 
 /** Every converted page of a briefing document in each language it holds, as `[where, blocks]`. */
-function convertedPages(raw: unknown): (readonly [string, readonly HypertextBlock[]])[] {
+function convertedPages(raw: unknown): (readonly [string, readonly ConvertedBlock[]])[] {
   return BriefingDocument.parse(raw).pages.flatMap((page) =>
     'converted' in page
       ? Object.entries(page.converted).map(([lang, blocks]) => [`${lang}/${page.id}`, blocks] as const)
@@ -53,8 +50,8 @@ function convertedPages(raw: unknown): (readonly [string, readonly HypertextBloc
   );
 }
 
-function textOf(block: HypertextBlock): string | null {
-  return block.kind === 'text' ? block.text : null;
+function textOf(block: ConvertedBlock): string | null {
+  return block.kind === 'paragraph' ? block.words : null;
 }
 
 describe.runIf(hasRealIr())('decoded hypertext', () => {
@@ -69,17 +66,22 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
         expect(blocks.length, where).toBeGreaterThan(0);
         // `saga-campaign_04_04.sub-s1` pages 500 and 600, which its script plays when a hero dies, include
         // `briefings.txt` sections 500 and 600 the file lacks (it holds 100 and 200), so only their
-        // camera callback is left, in the original German as in every translation.
+        // camera move is left, in the original German as in every translation.
         expect(
-          callbackOnly(blocks) ||
-            blocks.some((b) => (textOf(b) ?? '').trim() !== '' || b.kind === 'picture' || b.kind === 'icons'),
+          actsOnly(blocks) ||
+            blocks.some((b) => (textOf(b) ?? '').trim() !== '' || b.kind === 'picture' || b.kind === 'views'),
           where,
         ).toBe(true);
+        // A sub-map's pages name the assets its map holds.
+        const held = new Set(
+          readdirSync(dir).flatMap((name) =>
+            name.startsWith(`${mapOfStem(mapId)}.`)
+              ? [assetOfSuffix(name.slice(mapOfStem(mapId).length))?.id]
+              : [],
+          ),
+        );
         for (const block of blocks) {
-          if (block.kind !== 'picture') continue;
-          // A sub-map's pages name the assets its map holds.
-          const asset = resolve(dir, `${mapOfStem(mapId)}${assetSuffix(convertedPictureAsset(block.file))}`);
-          expect(existsSync(asset), where).toBe(true);
+          if (block.kind === 'picture') expect(held.has(block.asset), where).toBe(true);
         }
       }
     }
@@ -97,9 +99,10 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
       const offMap = AUTHORED_OFF_MAP_NODES.get(file) ?? [];
       for (const [, blocks] of pages) {
         for (const block of blocks) {
-          if (block.kind !== 'icons') continue;
-          for (const [kind, hx, hy] of block.icons) {
-            if (kind !== ICON_MAP_AT_NODE) continue;
+          if (block.kind !== 'views') continue;
+          for (const view of block.views) {
+            if (view.kind !== 'node') continue;
+            const { hx, hy } = view;
             pictures++;
             if (hx >= width || hy >= height) pastCellGrid++;
             if (offMap.some(([x, y]) => x === hx && y === hy)) {

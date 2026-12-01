@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BriefingDocument,
-  convertedPictureAsset,
-  convertedPictureFile,
+  bookPictureAsset,
+  bookPictureFile,
   uniqueLabel,
 } from '../../src/map-format/briefing.js';
 import { MAX_LABEL_CHARS } from '../../src/map-format/ids.js';
@@ -38,39 +38,44 @@ describe('briefing pages', () => {
     expect(accepts({ kind: 'signature', text: 't2', color: 'red' })).toBe(false);
   });
 
-  it('gives every voice at least one language, and every language of a converted page a clip', () => {
+  it('gives every editor page voice at least one language, and a converted voice one recording or none', () => {
     const accepts = (page: object) => BriefingDocument.safeParse({ header, pages: [page] }).success;
-    const converted = { id: 'pg2', label: 'Strona 2', converted: { pol: [] } };
-    expect(accepts({ ...converted, voices: { pol: { '12': '0123456789abcdef' } } })).toBe(true);
-    expect(accepts({ ...converted, voices: {} })).toBe(false);
-    expect(accepts({ ...converted, voices: { pol: {} } })).toBe(false);
+    const converted = (block: object) => ({ id: 'pg2', label: 'Strona 2', converted: { pol: [block] } });
+    expect(accepts(converted({ kind: 'voice', asset: '0123456789abcdef' }))).toBe(true);
+    expect(accepts(converted({ kind: 'voice' }))).toBe(true);
+    expect(accepts(converted({ kind: 'voice', assets: { pol: '0123456789abcdef' } }))).toBe(false);
     expect(accepts({ id: 'pg1', label: 'Wstęp', layout: [{ kind: 'voice', assets: {} }] })).toBe(false);
   });
 
-  it('names a converted page`s picture by the asset that holds it', () => {
-    const accepts = (file: string) =>
+  it('names a converted page`s blocks, with no tuple and no number the game reads as a code', () => {
+    const accepts = (block: object) =>
       BriefingDocument.safeParse({
         header,
-        pages: [
-          {
-            id: 'pg2',
-            label: 'Strona 2',
-            converted: { pol: [{ kind: 'picture', file, width: 3, height: 2 }] },
-          },
-        ],
+        pages: [{ id: 'pg2', label: 'Strona 2', converted: { pol: [block] } }],
       }).success;
-    expect(accepts('0123456789abcdef.png')).toBe(true);
-    expect(accepts('0123456789abcdef.webp')).toBe(true);
-    expect(accepts('0123456789abcdef.ogg')).toBe(false);
-    expect(accepts('0123456789abcdef.webp.png')).toBe(false);
-    expect(accepts('abc.png')).toBe(false);
+    expect(accepts({ kind: 'paragraph', style: 'body', words: 'Eryk', align: 'center', color: 'red' })).toBe(
+      true,
+    );
+    expect(accepts({ kind: 'picture', asset: '0123456789abcdef' })).toBe(true);
+    expect(accepts({ kind: 'lookAt', hx: 4, hy: 6 })).toBe(true);
+    expect(accepts({ kind: 'lookAtGroup', group: 'g2' })).toBe(true);
+    expect(accepts({ kind: 'views', views: [{ kind: 'node', hx: 1, hy: 2 }, { kind: 'empty' }] })).toBe(true);
+    expect(accepts({ kind: 'views', views: [] })).toBe(false);
+    expect(accepts({ kind: 'text', style: 'body', text: 'Eryk' })).toBe(false);
+    expect(accepts({ kind: 'paragraph', style: 'body', words: 'Eryk', link: 'pg3' })).toBe(false);
+    expect(accepts({ kind: 'picture', file: '0123456789abcdef.png', width: 3, height: 2 })).toBe(false);
+    expect(accepts({ kind: 'callback', args: [1000, 4, 6] })).toBe(false);
+    expect(accepts({ kind: 'icons', icons: [[1, 4, 6, 0]] })).toBe(false);
+    expect(accepts({ kind: 'lookAtGroup', group: 7 })).toBe(false);
+  });
+
+  it('names the mission book`s picture file by the asset that holds it', () => {
     for (const type of ['image/png', 'image/webp'] as const) {
       const id = '0123456789abcdef';
-      expect(convertedPictureAsset(convertedPictureFile({ id, type }))).toEqual({ id, type });
+      expect(bookPictureAsset(bookPictureFile({ id, type }))).toEqual({ id, type });
     }
-    expect(() => convertedPictureAsset('0123456789abcdef.ogg')).toThrow();
-    expect(() => convertedPictureAsset('0123456789abcdef')).toThrow();
-    expect(accepts('mythology_01.png')).toBe(false);
+    expect(() => bookPictureAsset('0123456789abcdef.ogg')).toThrow();
+    expect(() => bookPictureAsset('0123456789abcdef')).toThrow();
   });
 
   it('makes a taken label unique within the label length, never cutting a character in half', () => {

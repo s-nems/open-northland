@@ -1,11 +1,18 @@
 import { MapScript, type TerrainEntities } from '@open-northland/data';
-import { MAP_FORMAT_VERSION, type MapId, ScriptDocument, type TextId } from '@open-northland/data/map-format';
+import {
+  type Group,
+  type GroupId,
+  MAP_FORMAT_VERSION,
+  type MapId,
+  ScriptDocument,
+  type TextId,
+} from '@open-northland/data/map-format';
 import { liftComputer } from './computer.js';
 import { liftGroupRows } from './groups.js';
 import { liftModules } from './modules.js';
 import type { ScriptNames } from './names.js';
 import { ScriptRegistry } from './registry.js';
-import { LiftTally, type ScriptLiftReport, ScriptRefused } from './report.js';
+import { LiftTally, type ScriptLiftReport, ScriptRefused, Unstorable } from './report.js';
 import { liftRoster } from './roster.js';
 import { buildingSlotNumbers, liftRules } from './rules.js';
 import { type Lattice, liftUnits } from './units.js';
@@ -19,13 +26,27 @@ export interface ScriptSource {
   readonly entities?: TerrainEntities | undefined;
   /** The size of the map's lattice in nodes, which every unit must lie on. */
   readonly lattice: Lattice;
+  /** The groups the map's briefing pages look at or show by number. */
+  readonly pageGroups?: readonly PageGroup[];
 }
+
+/** A group a briefing page names by its kind and the game's number. */
+export interface PageGroup {
+  readonly kind: Exclude<Group['kind'], 'animals'>;
+  readonly number: number;
+}
+
+/** The key of a page's group among `LiftedScript.pageGroups`. */
+export const pageGroupKey = ({ kind, number }: PageGroup): string => `${kind}:${number}`;
 
 export interface LiftedScript {
   readonly document: ScriptDocument;
   /** Every text id the document names, for the strings document to hold a record of. */
   readonly texts: ReadonlySet<TextId>;
   readonly report: ScriptLiftReport;
+  /** The group each page group of the source is, by `pageGroupKey`; one whose number a group of
+   *  another kind holds is absent. */
+  readonly pageGroups: ReadonlyMap<string, GroupId>;
 }
 
 /**
@@ -34,11 +55,12 @@ export interface LiftedScript {
  * content's slugs, joined as the world build joins them, so `names` decides what resolves. What the
  * typed form cannot hold is left out, as lost where the game reads it and as dropped where the game
  * skips it too, or, for a rule's line, is resolved as `ResolvedLine` says, each counted by reason in
- * `report`. A map without a script lifts to an empty one. Throws `ScriptRefused` (`script:` prefix) for
+ * `report`. A map without a script lifts to an empty one. The groups `pageGroups` names that no line
+ * or row does are listed after the others. Throws `ScriptRefused` (`script:` prefix) for
  * a script no document holds: something the game reads is past a list's cap.
  */
 export function liftScript(
-  { id, script: source, entities, lattice }: ScriptSource,
+  { id, script: source, entities, lattice, pageGroups = [] }: ScriptSource,
   names: ScriptNames,
 ): LiftedScript {
   const script = source ?? MapScript.parse({});
@@ -59,6 +81,14 @@ export function liftScript(
   const computer = liftComputer(context, script.ai);
   const roster = liftRoster(context, script);
   const modules = liftModules(script.modules, texts);
+  const pages = new Map<string, GroupId>();
+  for (const group of pageGroups) {
+    try {
+      pages.set(pageGroupKey(group), registry.group(group.kind, group.number));
+    } catch (error) {
+      if (!(error instanceof Unstorable)) throw error;
+    }
+  }
 
   const parsed = ScriptDocument.safeParse({
     header: { document: 'script', format: MAP_FORMAT_VERSION, map: id },
@@ -76,5 +106,5 @@ export function liftScript(
   }
   const { buildings = [], humans = [], animals = [], vehicles = [], guides = [] } = entities ?? {};
   const sourceUnits = buildings.length + humans.length + animals.length + vehicles.length + guides.length;
-  return { document: parsed.data, texts: named, report: tally.report(sourceUnits) };
+  return { document: parsed.data, texts: named, report: tally.report(sourceUnits), pageGroups: pages };
 }

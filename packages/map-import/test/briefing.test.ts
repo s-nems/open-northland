@@ -1,10 +1,16 @@
 import type { HypertextBlock } from '@open-northland/data';
-import { assetIdOf } from '@open-northland/data/map-format';
+import { assetIdOf, type GroupId } from '@open-northland/data/map-format';
 import { DecodeLimitError } from '@open-northland/formats/limit';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
-import { briefingDocument, cutsceneIdsOf, resolveMapBriefing } from '../src/briefing.js';
+import {
+  briefingDocument,
+  cutsceneIdsOf,
+  type PageNames,
+  pageGroupsOf,
+  resolveMapBriefing,
+} from '../src/briefing.js';
 import { type TestFolder, testFolder } from './support/folder.js';
 
 /**
@@ -134,6 +140,8 @@ describe('briefingDocument', () => {
   const title = (text: string): HypertextBlock => ({ kind: 'text', style: 'title', text });
   const say = (clip: number): HypertextBlock => ({ kind: 'callback', args: [2000, clip, 0] });
   const RECORDING = 'aaaaaaaaaaaaaaaa';
+  const PICTURE = 'bbbbbbbbbbbbbbbb';
+  const NO_NAMES: PageNames = { recordingOf: () => undefined, groupOf: () => undefined };
 
   it('labels a page with its first title line, unique in the document, else by its number', () => {
     const document = briefingDocument(
@@ -147,7 +155,7 @@ describe('briefingDocument', () => {
           '2': [{ kind: 'blank', lines: 1 }],
         },
       },
-      () => undefined,
+      NO_NAMES,
       () => undefined,
     );
     expect(document.pages.map((page) => page.label)).toEqual([
@@ -158,12 +166,15 @@ describe('briefingDocument', () => {
     ]);
   });
 
-  it('keeps a page no language renders, with no language, and the recordings each language speaks', () => {
+  it('keeps a page no language renders, with no language, and each voice with its recording or without', () => {
     const document = briefingDocument(
       'wyspa',
       [5, 9],
       { pol: { '5': [say(1), say(2)] }, eng: { '5': [say(1)] } },
-      (voice) => (voice.lang === 'pol' && voice.id === 2 ? undefined : RECORDING),
+      {
+        ...NO_NAMES,
+        recordingOf: (voice) => (voice.lang === 'pol' && voice.id === 2 ? undefined : RECORDING),
+      },
       () => undefined,
     );
     expect(document).toEqual({
@@ -172,24 +183,114 @@ describe('briefingDocument', () => {
         {
           id: 'pg5',
           label: 'Strona 5',
-          converted: { pol: [say(1), say(2)], eng: [say(1)] },
-          voices: { pol: { '1': RECORDING }, eng: { '1': RECORDING } },
+          converted: {
+            pol: [{ kind: 'voice', asset: RECORDING }, { kind: 'voice' }],
+            eng: [{ kind: 'voice', asset: RECORDING }],
+          },
         },
         { id: 'pg9', label: 'Strona 9', converted: {} },
       ],
     });
   });
 
+  it('names every block, a picture by its asset and a group by the script`s group of its number', () => {
+    const warnings: string[] = [];
+    const groups = new Map([
+      ['people:7', 'g1'],
+      ['vehicles:3', 'g2'],
+      ['buildings:5', 'g3'],
+    ]);
+    const document = briefingDocument(
+      'wyspa',
+      [1],
+      {
+        pol: {
+          '1': [
+            { kind: 'text', style: 'body', text: 'Eryk', align: 'center', color: 'red' },
+            { kind: 'picture', file: `${PICTURE}.png`, width: 4, height: 4 },
+            { kind: 'callback', args: [1000, 40, 12] },
+            { kind: 'callback', args: [1001, 7, 361] },
+            { kind: 'callback', args: [1002, 3, 0] },
+            { kind: 'callback', args: [1003, 5, 0] },
+            { kind: 'callback', args: [1001, 8, 0] },
+            { kind: 'callback', args: [3000, 1, 1] },
+            {
+              kind: 'icons',
+              icons: [
+                [1, 4, 6, 0],
+                [2, 7, 0, 0],
+                [0, 7, 0, 0],
+                [36, 25, 0, 0],
+                [9, 1, 0, 0],
+              ],
+              align: 'center',
+            },
+          ],
+        },
+      },
+      { ...NO_NAMES, groupOf: (group) => groups.get(`${group.kind}:${group.number}`) as GroupId | undefined },
+      (message) => warnings.push(message),
+    );
+    expect(document.pages[0]).toEqual({
+      id: 'pg1',
+      label: 'Strona 1',
+      converted: {
+        pol: [
+          { kind: 'paragraph', style: 'body', words: 'Eryk', align: 'center', color: 'red' },
+          { kind: 'picture', asset: PICTURE },
+          { kind: 'lookAt', hx: 40, hy: 12 },
+          { kind: 'lookAtGroup', group: 'g1' },
+          { kind: 'lookAtGroup', group: 'g2' },
+          { kind: 'lookAtGroup', group: 'g3' },
+          {
+            kind: 'views',
+            views: [
+              { kind: 'node', hx: 4, hy: 6 },
+              { kind: 'person', group: 'g1' },
+              { kind: 'portrait', group: 'g1' },
+              { kind: 'empty' },
+            ],
+            align: 'center',
+          },
+        ],
+      },
+    });
+    expect(warnings).toEqual([
+      'a page callback 1001,8,0 is left out',
+      'a page callback 3000,1,1 is left out',
+      'a page picture 9,1,0,0 is left out',
+    ]);
+  });
+
+  it('lists the groups the pages name by number once each, for the script to hold them', () => {
+    expect(
+      pageGroupsOf({
+        pol: {
+          '1': [
+            { kind: 'callback', args: [1001, 7, 0] },
+            {
+              kind: 'icons',
+              icons: [
+                [2, 7, 0, 0],
+                [0, 8, 0, 0],
+                [1, 7, 7, 0],
+              ],
+            },
+          ],
+        },
+        eng: { '1': [{ kind: 'callback', args: [1002, 7, 0] }] },
+      }),
+    ).toEqual([
+      { kind: 'people', number: 7 },
+      { kind: 'people', number: 8 },
+      { kind: 'vehicles', number: 7 },
+    ]);
+  });
+
   it('leaves out a cutscene past the page ids a map holds, with a warning', () => {
     const warnings: string[] = [];
     const past = 1_000_000_000;
-    const document = briefingDocument(
-      'wyspa',
-      [5, past],
-      {},
-      () => undefined,
-      (message) => warnings.push(message),
-    );
+    const document = briefingDocument('wyspa', [5, past], {}, NO_NAMES, (message) => warnings.push(message));
     expect(document.pages.map((page) => page.id)).toEqual(['pg5']);
     expect(warnings).toEqual([expect.stringContaining(`cutscene ${past}`)]);
   });

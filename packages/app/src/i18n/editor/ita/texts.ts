@@ -116,8 +116,8 @@ export const texts = {
     marks: {
       view: 'Vista della mappa',
       viewNode: "Vista della mappa attorno all'esagono x {x}, y {y}",
-      viewHuman: 'Vista della mappa attorno al personaggio del gruppo {id}',
-      viewFigure: 'Il personaggio del gruppo {id}',
+      viewPerson: 'Vista della mappa attorno al personaggio del gruppo {id}',
+      viewPortrait: 'Il personaggio del gruppo {id}',
       viewsJoiner: ', ',
       voice: 'Registrazione del narratore: {name}',
       voiceNone: 'Una registrazione del narratore che la mappa non ha in questa lingua',
@@ -128,14 +128,11 @@ export const texts = {
         house: 'La vista di gioco si sposta sugli edifici del gruppo {id}',
       },
       inFiles: 'Mostra nella scheda File',
-      other: "L'editor non conosce questo comando.",
       /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: "Più viste del gioco affiancate. La tua pagina fa lo stesso: con «Vista della mappa» inserisci più viste una sotto l'altra, e il libro le affianca.",
         voice:
           'Da qui il narratore legge la pagina. Nella tua pagina inserisci una registrazione con il pulsante «Registrazione».',
-        other:
-          "Un comando del gioco originale che l'editor non conosce. Resta sulla pagina così com'è arrivato.",
       },
     },
     convertedAbsent: '{language}: la pagina non esiste in questa lingua. Il giocatore la vedrà {inShown}.',
@@ -184,7 +181,6 @@ export const texts = {
       notes: {
         centredLeft:
           'La maggior parte dei paragrafi è centrata, quindi il libro li allinea a sinistra, come qui.',
-        link: "Questo paragrafo rimanda a un'altra pagina del libro. L'editor non crea nuovi rimandi.",
         quote:
           "Il libro mette una citazione sotto un'immagine accanto a essa, come parole della figura del ritratto.",
       },
@@ -220,14 +216,14 @@ export const texts = {
         shows: 'Cosa mostra',
         kinds: {
           node: 'Mappa attorno a un punto',
-          human: 'Mappa attorno a un personaggio',
-          figure: 'Solo il personaggio',
+          person: 'Mappa attorno a un personaggio',
+          portrait: 'Solo il personaggio',
         },
         explain: {
           node: "Il libro mostra un'immagine viva della mappa attorno a questo punto, con sotto il pulsante «Mostra sulla mappa».",
-          human:
+          person:
             "Il libro mostra un'immagine viva della mappa attorno al primo personaggio del gruppo e lo segue. Se nel gruppo non c'è nessuno, qui non mostra nulla.",
-          figure:
+          portrait:
             "Il libro mostra solo il personaggio del gruppo su una piccola scheda. Più viste di questo tipo una sotto l'altra stanno affiancate nel libro.",
         },
         place: 'Punto: esagono x {x}, y {y}',

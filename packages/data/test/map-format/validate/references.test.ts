@@ -251,54 +251,53 @@ describe('references stage', () => {
         { kind: 'picture', asset: voice.id },
         { kind: 'voice', assets: { pol: image.id, eng: voice.id } },
         { kind: 'speech', speaker: 't2', text: 't1' },
-        { kind: 'view', shows: { kind: 'human', group: 'g99' } },
-        { kind: 'view', shows: { kind: 'figure', group: 'g5' } },
+        { kind: 'view', shows: { kind: 'person', group: 'g99' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'g5' } },
       ],
     };
     const converted = {
       id: 'pg2',
       label: 'Koniec',
-      converted: { pol: [{ kind: 'picture', file: `${'f'.repeat(16)}.png`, width: 4, height: 4 }] },
-      voices: { pol: { 3: image.id } },
+      converted: {
+        pol: [
+          { kind: 'picture', asset: 'f'.repeat(16) },
+          { kind: 'voice', asset: image.id },
+          { kind: 'lookAtGroup', group: 'g5' },
+          { kind: 'lookAtGroup', group: 'g6' },
+          { kind: 'lookAtGroup', group: 'g98' },
+          {
+            kind: 'views',
+            views: [
+              { kind: 'node', hx: 1, hy: 1 },
+              { kind: 'person', group: 'g5' },
+            ],
+          },
+        ],
+      },
     };
     const listed = meta({ assets: [image.row, voice.row], picture: voice.id });
-    // A view shows a person, so its group is a people group.
-    const groups = script({ groups: [{ id: 'g5', kind: 'buildings', number: 5 }] });
+    // A view shows a person, so its group is a people group; a move goes to people, vehicles or buildings.
+    const groups = script({
+      groups: [
+        { id: 'g5', kind: 'buildings', number: 5 },
+        { id: 'g6', kind: 'animals', number: 6 },
+      ],
+    });
     const map = draft({ meta: listed, assets, script: groups, briefing: briefing([page, converted]) });
     expect(refusalsOf(map)).toEqual([
       'references.wrongKind @ meta picture',
       'references.wrongKind @ briefing pages.0.layout.1.asset',
       'references.wrongKind @ briefing pages.0.layout.2.assets.pol',
-      'references.dangling @ briefing pages.1.converted.pol.0.file',
-      'references.wrongKind @ briefing pages.1.voices.pol.3',
+      'references.dangling @ briefing pages.1.converted.pol.0.asset',
+      'references.wrongKind @ briefing pages.1.converted.pol.1.asset',
       'references.dangling @ briefing pages.0.layout.0.text',
       'references.dangling @ briefing pages.0.layout.3.speaker',
       'references.dangling @ briefing pages.0.layout.3.text',
       'references.dangling @ briefing pages.0.layout.4.shows.group',
       'references.wrongKind @ briefing pages.0.layout.5.shows.group',
-    ]);
-  });
-
-  it('takes a picture of either type, and the file of a converted page only of the type it names', () => {
-    const image = picture(1);
-    const pictureAt = (file: string) => ({
-      id: 'pg1',
-      label: 'Koniec',
-      converted: { pol: [{ kind: 'picture', file, width: 4, height: 4 }] },
-    });
-    const webp = { ...image.row, type: 'image/webp' } as const;
-    const asWebp = { [image.id]: { type: 'image/webp', bytes: image.file.bytes } as const };
-    const refused = (file: string) =>
-      refusalsOf(
-        draft({
-          meta: meta({ assets: [webp], picture: image.id }),
-          assets: asWebp,
-          briefing: briefing([pictureAt(file)]),
-        }),
-      ).filter((reason) => reason.startsWith('references.'));
-    expect(refused(`${image.id}.webp`)).toEqual([]);
-    expect(refused(`${image.id}.png`)).toEqual([
-      'references.wrongKind @ briefing pages.0.converted.pol.0.file',
+      'references.wrongKind @ briefing pages.1.converted.pol.3.group',
+      'references.dangling @ briefing pages.1.converted.pol.4.group',
+      'references.wrongKind @ briefing pages.1.converted.pol.5.views.1.group',
     ]);
   });
 });

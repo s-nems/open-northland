@@ -1,4 +1,3 @@
-import { subjectIcon } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { commitDocumentEdit, createHistory, type History } from '../../src/history/index.js';
@@ -98,7 +97,7 @@ describe('a placed person’s name', () => {
     expect(personName(model.main.script, 'u2')).toEqual({ kind: 'named', group: 'g2', text: 't1' });
   });
 
-  it('copies a shared text for a person of his own, and gives a new group a number no briefing picture shows', () => {
+  it('copies a shared text for a person of his own, and gives a new group a number no people group holds', () => {
     const model = modelWith((script) => ({
       ...script,
       groups: [
@@ -116,31 +115,19 @@ describe('a placed person’s name', () => {
     expect(model.main.strings.texts[own.text]).toEqual({ pol: 'Witaj' });
     expect(nameShares(model, null, 'u1')).toBe(1);
 
-    // A converted page shows the people of numbers 1 and 3, so a new name's group skips them.
+    // The people groups hold numbers 1 and 3, so a new name's group takes 2.
     const shown = openMapModel(openedFixture().map);
     shown.setDocument(
       null,
-      'briefing',
+      'script',
       {
-        ...shown.main.briefing,
-        pages: [
-          ...shown.main.briefing.pages,
-          {
-            id: 'pg2',
-            label: 'Strona 2',
-            converted: {
-              pol: [
-                {
-                  kind: 'icons',
-                  icons: [subjectIcon({ kind: 'human', id: 1 }), subjectIcon({ kind: 'human', id: 3 })],
-                  align: 'center',
-                },
-              ],
-            },
-          },
+        ...shown.main.script,
+        groups: [
+          { id: 'g1', kind: 'people', number: 1 },
+          { id: 'g2', kind: 'people', number: 3 },
         ],
       },
-      ['texts', 'assets'],
+      ['units'],
     );
     const named = setPersonName(shown, null, 'u1', 'Bjarni');
     commit(shown, createHistory(), named);

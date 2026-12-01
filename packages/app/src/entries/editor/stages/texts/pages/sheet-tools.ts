@@ -68,11 +68,9 @@ export function toolbarView(
   const colour: ColourChoice = row.color === 'red' ? 'red' : row.color === 'dimmed' ? 'dimmed' : 'ink';
   const note = centredLeft
     ? words.notes.centredLeft
-    : row.link !== null
-      ? words.notes.link
-      : look.kind === 'speech' && look.speaker === null
-        ? words.notes.quote
-        : null;
+    : look.kind === 'speech' && look.speaker === null
+      ? words.notes.quote
+      : null;
   return {
     style: { value: style, off: null },
     title,

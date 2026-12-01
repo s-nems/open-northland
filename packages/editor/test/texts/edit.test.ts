@@ -93,7 +93,7 @@ describe('removing a language', () => {
   it('takes its words from every text and its recordings from every page, and counts them', () => {
     const { model, history, stored } = opened();
     const removal = removeLanguage(model, 'eng', 'English');
-    // Title, mode name, t1, t2, t5, t9, t10 and t12; the converted page; the voice and the clip.
+    // Title, mode name, t1, t2, t5, t9, t10 and t12; the converted page; both pages' voices.
     expect([removal.texts, removal.pages, removal.voices]).toEqual([8, 1, 2]);
     expect(removal.edit.step).toEqual({ key: 'texts.steps.removeLanguage', params: { language: 'English' } });
     commitTextEdit(model, history, removal.edit);
@@ -107,7 +107,7 @@ describe('removing a language', () => {
     expect(converted).toEqual({
       id: 'pg2',
       label: 'Stara strona',
-      converted: { pol: [{ kind: 'text', style: 'body', text: 'Stara strona' }] },
+      converted: { pol: [{ kind: 'paragraph', style: 'body', words: 'Stara strona' }, { kind: 'voice' }] },
     });
     expect(revalidated(model, stored).ok).toBe(true);
   });
@@ -144,7 +144,7 @@ describe('removing a language', () => {
     commitTextEdit(model, history, englishOnlyBriefing(model));
     commitTextEdit(model, history, removeLanguage(model, 'eng', 'English').edit);
     expect(model.meta.title).toEqual({ eng: 'Fjord' });
-    expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{ text: 'Old page' }] } });
+    expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{ words: 'Old page' }, {}] } });
   });
 
   it('removes a voice block whose only recording was in the language', () => {

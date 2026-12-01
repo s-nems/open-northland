@@ -1,8 +1,8 @@
 import {
   type Asset,
   type BriefingDocument,
-  convertedPictureAsset,
-  convertedPictureFile,
+  bookPictureAsset,
+  bookPictureFile,
   isPictureAsset,
 } from '@open-northland/data/map-format';
 import { hypertextPictureUrl } from '../gui/gfx.js';
@@ -10,7 +10,7 @@ import { contentUrl } from '../url.js';
 import { assetFileSuffix, type MapFileSource, mapFilePath } from './files.js';
 
 /** The map's stored file a page's picture file names. */
-const pictureSuffix = (file: string) => assetFileSuffix(convertedPictureAsset(file));
+const pictureSuffix = (file: string) => assetFileSuffix(bookPictureAsset(file));
 
 /**
  * Where the mission book shows a map's pictures from. A page's picture is one of the map's assets:
@@ -50,22 +50,19 @@ export async function mapBriefingPictures(
   return result;
 }
 
-/** The picture files the pages show in any language, each once; an editor page's picture goes by the
- *  file its rendering names its listed asset by. */
+/** The picture files the pages show in any language, each once: the file the book names each listed
+ *  picture asset by. */
 function pictureFiles(briefing: BriefingDocument, assets: readonly Asset[]): Set<string> {
   const files = new Set<string>();
   const pictures = new Map(assets.filter(isPictureAsset).map((asset) => [asset.id, asset]));
+  const add = (block: { readonly kind: string; readonly asset?: string | undefined }): void => {
+    const asset =
+      block.kind === 'picture' && block.asset !== undefined ? pictures.get(block.asset) : undefined;
+    if (asset !== undefined) files.add(bookPictureFile(asset));
+  };
   for (const page of briefing.pages) {
-    if ('layout' in page) {
-      for (const block of page.layout) {
-        const asset = block.kind === 'picture' ? pictures.get(block.asset) : undefined;
-        if (asset !== undefined) files.add(convertedPictureFile(asset));
-      }
-      continue;
-    }
-    for (const blocks of Object.values(page.converted)) {
-      for (const block of blocks) if (block.kind === 'picture') files.add(block.file);
-    }
+    if ('layout' in page) page.layout.forEach(add);
+    else for (const blocks of Object.values(page.converted)) blocks.forEach(add);
   }
   return files;
 }

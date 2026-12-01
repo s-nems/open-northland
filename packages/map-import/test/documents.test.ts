@@ -19,6 +19,7 @@ function sources(fields: Partial<MapDocumentSources> = {}): MapDocumentSources {
     script: undefined,
     tables: { pol: { 0: 'Wyspa' } },
     namedTexts: [],
+    pageGroups: new Map(),
     cutscenes: [0],
     briefing: {
       pages: {
@@ -53,7 +54,9 @@ describe('liftMapDocuments', () => {
     const id = assetIdOf(kept);
     expect(MetaDocument.parse(documents.meta).assets).toEqual([{ id, type: 'audio/ogg', bytes: 100 }]);
     expect(assets).toEqual(new Map([[id, { type: 'audio/ogg', bytes: kept }]]));
-    expect(documents.briefing.pages[0]).toMatchObject({ voices: { pol: { '1': id } } });
+    expect(documents.briefing.pages[0]).toMatchObject({
+      converted: { pol: [{ kind: 'voice', asset: id }, { kind: 'voice' }] },
+    });
     expect(dir.warnings).toEqual([expect.stringContaining("recording pol:2 is over a map's caps")]);
   });
 

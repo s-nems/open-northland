@@ -2,7 +2,6 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   BriefingDocument,
-  convertedPictureFile,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   type MetaDocument,
@@ -229,33 +228,26 @@ describe('replacing a file', () => {
     expect(history.nextUndo?.name.key).toBe('texts.steps.replaceFile');
   });
 
-  it('gives a converted page’s picture block the new file and its size', () => {
+  it('gives a converted page’s picture block the new file, of either picture type', () => {
     const { model, history } = opened();
     const pages = model.main.briefing.pages.map((page) =>
       'converted' in page
         ? {
             ...page,
             converted: {
-              pol: [
-                {
-                  kind: 'picture' as const,
-                  file: convertedPictureFile({ id: PICTURE, type: 'image/png' }),
-                  width: 1,
-                  height: 1,
-                },
-              ],
+              pol: [{ kind: 'picture' as const, asset: PICTURE }],
             },
           }
         : page,
     );
     const briefing = BriefingDocument.parse({ ...model.main.briefing, pages });
     model.setDocument(null, 'briefing', briefing, []);
-    // A converted page's PNG may give way to a WebP, which its file then names.
+    // A converted page's PNG may give way to a WebP.
     const picture = stored(model, new Uint8Array([3]), 'image/webp');
     commitDocumentEdit(model, history, accepted(replaceAsset(model, PICTURE, picture, 'stary')));
     const converted = model.main.briefing.pages[1];
     expect(converted !== undefined && 'converted' in converted ? converted.converted.pol : null).toEqual([
-      { kind: 'picture', file: `${picture.id}.webp`, width: SIDE, height: SIDE },
+      { kind: 'picture', asset: picture.id },
     ]);
   });
 

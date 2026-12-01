@@ -235,7 +235,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         const name = nameOf(group);
         const said = own.deleting;
         const placed = membersOf(group).length;
-        const views = groupViewsGone(deps.model, scope.subMap, group)?.count ?? 0;
+        const gone = groupViewsGone(deps.model, scope.subMap, group);
         const counted = (count: number, forms: typeof said.members): string[] =>
           count === 0 ? [] : [formatMessage(pluralForm(count, forms, tag), { count })];
         return {
@@ -243,11 +243,15 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
           confirm: said.confirm,
           deleted: formatMessage(said.deleted, { name }),
           lines: said.lines,
-          notes: [...counted(placed, said.members), ...counted(views, said.views)],
+          notes: [
+            ...counted(placed, said.members),
+            ...counted(gone?.views ?? 0, said.views),
+            ...counted(gone?.moves ?? 0, said.moves),
+          ],
           computer: said.computer,
         };
       },
-      // The briefing's views of a person of the group go with it, in the same step.
+      // The briefing's views of a person of the group and moves to it go with it, in the same step.
       commitDeletion(group, edit) {
         const views = groupViewsGone(deps.model, scope.subMap, group);
         if (views === null) deps.commit(edit);

@@ -165,18 +165,14 @@ describe('the sheet of a converted page', () => {
   it('splits a paragraph in the language it is read in and gives the other an empty one', () => {
     const { model, run } = opened();
     run(writeParagraphs(model, at(0, 'pg2'), ['Stara', 'strona']));
-    expect(converted(model).pol?.map((block) => (block.kind === 'text' ? block.text : block.kind))).toEqual([
-      'Stara',
-      'blank',
-      'strona',
-    ]);
-    expect(converted(model).eng?.map((block) => (block.kind === 'text' ? block.text : block.kind))).toEqual([
-      'Old page',
-      'blank',
-      '',
-    ]);
+    expect(
+      converted(model).pol?.map((block) => (block.kind === 'paragraph' ? block.words : block.kind)),
+    ).toEqual(['Stara', 'blank', 'strona', 'voice']);
+    expect(
+      converted(model).eng?.map((block) => (block.kind === 'paragraph' ? block.words : block.kind)),
+    ).toEqual(['Old page', 'blank', '', 'voice']);
     run(joinParagraph(model, at(2, 'pg2'), 'Stara strona'));
-    expect(converted(model).pol).toHaveLength(1);
-    expect(converted(model).eng?.[0]).toMatchObject({ text: 'Old page' });
+    expect(converted(model).pol).toHaveLength(2);
+    expect(converted(model).eng?.[0]).toMatchObject({ words: 'Old page' });
   });
 });

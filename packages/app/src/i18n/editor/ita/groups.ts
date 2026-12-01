@@ -101,6 +101,10 @@ export const groups = {
       '{count} vista della mappa nei briefing mostra questo gruppo: sparisce insieme a esso.',
       '{count} viste della mappa nei briefing mostrano questo gruppo: spariscono insieme a esso.',
     ),
+    moves: counted(
+      '{count} camera move in the briefings goes to this group: it goes with it.',
+      '{count} camera moves in the briefings go to this group: they go with it.',
+    ),
     computer: 'Il piano del computer ({seats}) perde questo gruppo.',
   },
 } as const satisfies EditorMessages['rules']['groups'];
