@@ -149,7 +149,12 @@ interface IndexSet {            // a gap-coded node or cell set
 
 A writer emits every document in one form, so equal content gives equal bytes:
 
-- `JSON.stringify` without indentation or trailing newline, UTF-8 without a byte order mark.
+- `JSON.stringify` without indentation, UTF-8 without a byte order mark, except for line breaks: one
+  stands before each top-level key, before the closing brace of the document, and before each entry
+  of a list or record named `units`, `places`, `groups`, `rules`, `pages`, `texts` or `assets`,
+  wherever it stands, so a save diffs as the lines of the entries it changed. No other whitespace is
+  written, and no line break ends the file. The fingerprints hash the parsed documents, so a layout
+  changes none.
 - Object keys in the order the type in this file declares them; an optional field that is absent is
   left out, never written as `null` (an unfilled field of a typed line or a computer seat is the one
   `null`, "Typed lines" and "Computer seats"). An optional list or field holding its neutral value is

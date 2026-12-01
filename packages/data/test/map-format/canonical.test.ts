@@ -1,13 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { BriefingDocument } from '../../src/map-format/briefing.js';
 import { writeMapDocument } from '../../src/map-format/canonical.js';
+import { MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from '../../src/map-format/files.js';
+import { mapRulesFingerprint } from '../../src/map-format/fingerprint.js';
 import { MetaDocument } from '../../src/map-format/meta.js';
+import { ScriptDocument } from '../../src/map-format/script.js';
 import { StringsDocument } from '../../src/map-format/strings.js';
+import { TerrainDocument } from '../../src/map-format/terrain.js';
+import { decodeTerrain } from '../../src/map-format/terrain-lanes.js';
+import { committedMap } from '../support/committed-map.js';
 import { reversed } from './reversed.js';
 
 const MAP = 'magiczny_las';
 const VOICE = '0123456789abcdef';
 const OTHER_VOICE = 'fedcba9876543210';
+const SCRIPT_SUFFIX = MAP_DOCUMENT_SUFFIXES.script;
+const TERRAIN_SUFFIX = MAP_DOCUMENT_SUFFIXES.terrain;
+
+/** The text of the committed map's document stored under `suffix`. */
+function committedText(suffix: MapFileSuffix): string {
+  const text = committedMap().texts.get(suffix);
+  if (text === undefined) throw new Error(`the committed map holds no ${suffix}`);
+  return text;
+}
 
 describe('canonical writer', () => {
   it('writes keys in declared order and records by number and language, whatever the key order', () => {
@@ -20,8 +35,8 @@ describe('canonical writer', () => {
       texts: { t9: { pol: 'Dziewięć', ger: 'Neun' }, t10: { pol: 'Dziesięć', eng: 'Ten' } },
     });
     expect(writeMapDocument(StringsDocument, strings)).toBe(
-      '{"header":{"document":"strings","format":1,"map":"magiczny_las"},' +
-        '"texts":{"t9":{"pol":"Dziewięć","ger":"Neun"},"t10":{"pol":"Dziesięć","eng":"Ten"}}}',
+      '{\n"header":{"document":"strings","format":1,"map":"magiczny_las"},' +
+        '\n"texts":{\n"t9":{"pol":"Dziewięć","ger":"Neun"},\n"t10":{"pol":"Dziesięć","eng":"Ten"}}\n}',
     );
     expect(writeMapDocument(StringsDocument, reordered)).toBe(writeMapDocument(StringsDocument, strings));
 
@@ -35,8 +50,8 @@ describe('canonical writer', () => {
       pol: [{ asset: VOICE, kind: 'voice' }],
     });
     expect(writeMapDocument(BriefingDocument, briefing)).toBe(
-      '{"header":{"document":"briefing","format":1,"map":"magiczny_las","subMap":"s1"},' +
-        `"pages":[{"id":"pg3","label":"Strona 3","converted":{"pol":[{"kind":"voice","asset":"${VOICE}"}],"eng":[{"kind":"voice","asset":"${OTHER_VOICE}"}]}}]}`,
+      '{\n"header":{"document":"briefing","format":1,"map":"magiczny_las","subMap":"s1"},' +
+        `\n"pages":[\n{"id":"pg3","label":"Strona 3","converted":{"pol":[{"kind":"voice","asset":"${VOICE}"}],"eng":[{"kind":"voice","asset":"${OTHER_VOICE}"}]}}]\n}`,
     );
     const reorderedBriefing = page({
       pol: [{ kind: 'voice', asset: VOICE }],
@@ -66,9 +81,37 @@ describe('canonical writer', () => {
       '"origin":{"kind":"original","folder":"maps/magiczny_las","copyOf":{"map":"kraina_lodu","revision":2}}',
     );
     expect(text).toContain(
-      `"assets":[{"id":"${VOICE}","type":"image/png","bytes":2048,"width":318,"height":230},` +
-        `{"id":"${OTHER_VOICE}","type":"audio/ogg","bytes":4096}]`,
+      `"assets":[\n{"id":"${VOICE}","type":"image/png","bytes":2048,"width":318,"height":230},` +
+        `\n{"id":"${OTHER_VOICE}","type":"audio/ogg","bytes":4096}]`,
     );
     expect(writeMapDocument(MetaDocument, MetaDocument.parse(reversed(meta)))).toBe(text);
+  });
+  it('sets each top-level key and each entry of a named list on a line of its own, wherever it stands', () => {
+    const text = committedText(SCRIPT_SUFFIX);
+    const script = ScriptDocument.parse(JSON.parse(text));
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('{');
+    expect(lines.at(-1)).toBe('}');
+    const starts = (prefix: string) => lines.filter((line) => line.startsWith(prefix)).length;
+    expect(starts('"header":')).toBe(1);
+    expect(starts('"units":[')).toBe(1);
+    expect(starts('{"id":"u')).toBe(script.units.length);
+    expect(starts('{"id":"p') + starts('{"id":"a') + starts('{"id":"sq')).toBe(script.places.length);
+    expect(starts('{"id":"g')).toBe(script.groups.length);
+    const rules = script.folders.flatMap((folder) => folder.rules);
+    expect(starts('{"id":"r')).toBe(rules.length);
+    expect(lines.filter((line) => line.includes('"rules":[')).length).toBe(script.folders.length);
+  });
+
+  it('reads any layout and writes it back byte for byte, its fingerprint unchanged', () => {
+    const text = committedText(SCRIPT_SUFFIX);
+    const terrain = decodeTerrain(TerrainDocument.parse(JSON.parse(committedText(TERRAIN_SUFFIX))));
+    const read = (layout: string) => ScriptDocument.parse(JSON.parse(layout));
+    const spread = JSON.stringify(JSON.parse(text), null, 2);
+    expect(writeMapDocument(ScriptDocument, read(text))).toBe(text);
+    expect(writeMapDocument(ScriptDocument, read(spread))).toBe(text);
+    const rules = (layout: string) => mapRulesFingerprint({ terrain, script: read(layout) });
+    expect(rules(spread)).toBe(rules(text));
+    expect(rules(JSON.stringify(JSON.parse(text)))).toBe(rules(text));
   });
 });

@@ -140,10 +140,13 @@ describe('script document', () => {
     expect(writeMapDocument(ScriptDocument, ScriptDocument.parse(reversed(script)))).toBe(text);
     expect(text).toContain('"conditions":[{"kind":"peopleInArea","people":"g3","area":"a2"}]');
     expect(text).toContain(
-      '"places":[{"id":"a2","kind":"area","hx":120,"hy":88,"range":10,"label":"Plaża"},',
+      '"places":[\n{"id":"a2","kind":"area","hx":120,"hy":88,"range":10,"label":"Plaża"},\n',
     );
-    expect(text).toContain('"groups":[{"id":"g3","kind":"people","number":200,"label":"Bjarni","name":"t7",');
-    expect(text).toContain('"units":[{"id":"u1","kind":"building","hx":60,"hy":40,"seat":0,');
+    expect(text).toContain(
+      '"groups":[\n{"id":"g3","kind":"people","number":200,"label":"Bjarni","name":"t7",',
+    );
+    expect(text).toContain('"units":[\n{"id":"u1","kind":"building","hx":60,"hy":40,"seat":0,');
+    expect(text).toContain('"rules":[\n{"id":');
     expect(text).toContain('"start":{"papers":[{"seat":0,"kind":"placeHouse","houseType":"tower"}],"bans":[');
   });
 

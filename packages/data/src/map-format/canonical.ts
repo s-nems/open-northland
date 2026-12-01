@@ -59,20 +59,58 @@ export function someSetOf<Item extends z.ZodType>(item: Item, ...keys: SetKeys<I
   return z.array(item).min(1).transform(sortedBy(keys)).optional();
 }
 
+/** The lists and records whose entries a written document sets one to a line, wherever they stand. */
+const ENTRY_LINES: ReadonlySet<string> = new Set([
+  'units',
+  'places',
+  'groups',
+  'rules',
+  'pages',
+  'texts',
+  'assets',
+]);
+const LINE = '\n';
+
 /**
- * A map document in canonical form: `JSON.stringify` without indentation of the document as `schema`
- * parses it, stored as UTF-8 without a byte order mark. Parsing writes object keys in the order the
- * schema declares them, leaves absent fields out, orders records as {@link languageRecord} and
- * {@link numberedRecord} do and sets as {@link setOf} does, so equal documents give equal text whatever
- * their key and set order. Lanes are written as they stand, so a terrain document is canonical only as
- * `encodeTerrain` returns it.
+ * A map document in canonical form: the document as `schema` parses it, written as `JSON.stringify`
+ * writes it without indentation, except that a line break stands before each top-level key, before the
+ * closing brace of the document and before each entry of a list or record named in
+ * {@link ENTRY_LINES}; stored as UTF-8 without a byte order mark. Parsing writes object keys in the
+ * order the schema declares them, leaves absent fields out, orders records as {@link languageRecord}
+ * and {@link numberedRecord} do and sets as {@link setOf} does, so equal documents give equal text
+ * whatever their key and set order. Lanes are written as they stand, so a terrain document is canonical
+ * only as `encodeTerrain` returns it.
  */
 export function writeMapDocument<Schema extends z.ZodType>(
   schema: Schema,
   document: z.output<Schema>,
 ): string {
-  return JSON.stringify(schema.parse(document));
+  const parsed: unknown = schema.parse(document);
+  if (!isPlainObject(parsed)) return written(parsed, '');
+  const members = present(parsed).map(
+    ([key, value]) => `${LINE}${JSON.stringify(key)}:${written(value, key)}`,
+  );
+  return `{${members.join(',')}${LINE}}`;
 }
+
+/** `value` as `JSON.stringify` writes it, each entry on a line of its own where `key` is one of
+ *  {@link ENTRY_LINES}. */
+function written(value: unknown, key: string): string {
+  const lead = ENTRY_LINES.has(key) ? LINE : '';
+  if (Array.isArray(value)) return `[${value.map((item) => `${lead}${written(item, '')}`).join(',')}]`;
+  if (!isPlainObject(value)) return JSON.stringify(value) ?? 'null';
+  const members = present(value).map(
+    ([name, entry]) => `${lead}${JSON.stringify(name)}:${written(entry, name)}`,
+  );
+  return `{${members.join(',')}}`;
+}
+
+const isPlainObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The members `JSON.stringify` writes of an object: those not undefined. */
+const present = (record: Readonly<Record<string, unknown>>): [string, unknown][] =>
+  Object.entries(record).filter(([, value]) => value !== undefined);
 
 function inLanguageOrder<Value>(record: Readonly<Record<string, Value>>): LanguageRecord<Value> {
   const ordered: Record<string, Value> = {};
