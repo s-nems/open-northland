@@ -335,7 +335,7 @@ interface TransitionLayer { readonly a: Lane; readonly b: Lane }
 | --- | --- | --- | --- | --- |
 | `materials.cells` | cell | index < `materials.names.length` | u8, u16 past 256 names | brush source of truth |
 | `ground.a`, `.b` | cell | index < `ground.names.length` | u8, u16 past 256 patterns | the content has 927 patterns |
-| `transitions.layers[].a`, `.b` | cell | 0 none; else `v - 1 = record * 6 + pair`, `record < names.length`, pair 0..5 | u8 up to 42 records, then u16 | the original's u8 caps a map at 42 records |
+| `transitions.layers[].a`, `.b` | cell | 0 none; else `v - 1 = record * 6 + pair`, `record < names.length`, pair 0..5 (`TRANSITION_VARIANTS`) | u8 up to 42 records, then u16 | the original's u8 caps a map at 42 records |
 | `elevation` | cell | 0..255; the editor writes at most 250, the highest value original maps hold | u8 | |
 | `tints` | cell | < `VERTEX_PALETTE_ENTRIES` | u8 | |
 | `shade`, `roughness` (`cells` or `nodes` / `values`) | exception | gap-coded set / shade 0..255, roughness 0..15 (`ROUGHNESS_MAX`) | u32 or narrower / u8 | |
@@ -347,6 +347,10 @@ interface TransitionLayer { readonly a: Lane; readonly b: Lane }
 
 - A dictionary holds at most 65,536 names and `transitions.names` at most 10,922 records, the most
   a u16 lane indexes; a reader keeps these index lanes at u16 whatever width the file used.
+- A transition record has six corner variants in a transition value, a fixed property of format
+  version 1 (`TRANSITION_VARIANTS` in `packages/data/src/map-format/terrain-lanes.ts`): a record
+  with more or fewer variants takes another format version. The game reads the lowered lanes as
+  they stand, so its own count of corner pairs must be the same, which the build checks.
 
 - `objects.levels` is 1..255 and means what the landscape class of the object's `[GfxLandscape]`
   record reads it as; the renderer and the sim read it as the lowered terrain's `objects.levels`. A stage is one of

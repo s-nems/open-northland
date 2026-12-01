@@ -1,5 +1,10 @@
-import { HALF_CELLS_PER_CELL, ROUGHNESS_MAX, SHADE_MAX, TRANSITION_PAIRS } from '@open-northland/data';
-import { type DecodedTerrain, SEAT_MAX, type TerrainDocument } from '@open-northland/data/map-format';
+import { HALF_CELLS_PER_CELL, ROUGHNESS_MAX, SHADE_MAX } from '@open-northland/data';
+import {
+  type DecodedTerrain,
+  SEAT_MAX,
+  type TerrainDocument,
+  TRANSITION_VARIANTS,
+} from '@open-northland/data/map-format';
 import type { ModelPart } from './parts.js';
 
 // A lane's largest value marks a cell or node that holds nothing in it.
@@ -22,8 +27,8 @@ export interface TerrainLanes {
   /** The pattern of the cell's top and bottom triangle, an index into `names.patterns`. */
   readonly groundA: Uint16Array;
   readonly groundB: Uint16Array;
-  /** An overlay layer of a triangle as the document holds it: `NO_OVERLAY`, or `record * 6 + pair + 1`
-   *  into `names.transitions`. */
+  /** An overlay layer of a triangle as the document holds it: `NO_OVERLAY`, or `overlayValue` of a
+   *  record of `names.transitions` and its pair. */
   readonly transitionsA1: Uint16Array;
   readonly transitionsB1: Uint16Array;
   readonly transitionsA2: Uint16Array;
@@ -134,7 +139,7 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
     case 'transitionsB1':
     case 'transitionsA2':
     case 'transitionsB2':
-      return value <= names.transitions.length * TRANSITION_PAIRS;
+      return value <= names.transitions.length * TRANSITION_VARIANTS;
     case 'shade':
       return value <= SHADE_MAX || value === NO_SHADE_EXCEPTION;
     case 'roughness':

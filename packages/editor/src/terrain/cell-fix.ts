@@ -1,9 +1,10 @@
-import { BRIGHTNESS_NEUTRAL, SHADE_MAX, TRANSITION_PAIRS } from '@open-northland/data';
+import { BRIGHTNESS_NEUTRAL, SHADE_MAX } from '@open-northland/data';
 import {
   NO_OVERLAY,
   overlayValue,
   type SubMapId,
   shadeRule,
+  TRANSITION_VARIANTS,
   transitionRef,
 } from '@open-northland/data/map-format';
 import { growBox } from '@open-northland/render/data';
@@ -151,7 +152,7 @@ export function cellFixAt(terrain: EditorTerrain, rules: GroundRules, cell: Cell
   const kind = kinds.find((known) => known !== undefined && transitions.recordsOf(known).length > 0);
   const records = kind === undefined ? [] : transitions.recordsOf(kind);
   const variants = records.flatMap((record) =>
-    Array.from({ length: TRANSITION_PAIRS }, (_, pair) => ({ record, pair })),
+    Array.from({ length: TRANSITION_VARIANTS }, (_, pair) => ({ record, pair })),
   );
   const [heldA = null, heldB = null] = held;
   const shadeException = lanes.shade[index] ?? NO_SHADE_EXCEPTION;

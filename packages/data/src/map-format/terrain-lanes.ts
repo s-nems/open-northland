@@ -23,7 +23,7 @@ export const TERRAIN_LANE_MEMORY = {
   materials: 'u16',
   ground: 'u16',
   objectType: 'u16',
-  /** 0 or `record * 6 + pair + 1`: u16 past 42 records. */
+  /** 0 or `record * TRANSITION_VARIANTS + pair + 1`: u16 past 42 records. */
   transitions: 'u16',
   elevation: 'u8',
   tints: 'u8',
@@ -38,29 +38,39 @@ type Kept<Kind extends keyof typeof TERRAIN_LANE_MEMORY> = LaneArrays[(typeof TE
 const KEPT_INDEX_MAX = 0xffff;
 /** The most names a dictionary holds: every index its u16 lane reaches. */
 export const MAX_DICTIONARY_NAMES = KEPT_INDEX_MAX + 1;
-/** The most transition records whose values `record * 6 + pair + 1` stay within u16. */
-export const MAX_TRANSITION_RECORDS = Math.floor(KEPT_INDEX_MAX / TRANSITION_PAIRS);
+/**
+ * The corner variants of one transition record a document's transition value counts, a fixed property
+ * of format version 1: a value is 0 or `record * TRANSITION_VARIANTS + pair + 1`. Lowering copies the
+ * lanes as they stand, so the game's `TRANSITION_PAIRS` must be the same count, which `satisfies`
+ * checks at build time.
+ */
+export const TRANSITION_VARIANTS = 6 satisfies typeof TRANSITION_PAIRS;
 
-/** The transition value that draws no overlay; any other is `record * 6 + pair + 1`. */
+/** The most transition records whose values stay within u16. */
+export const MAX_TRANSITION_RECORDS = Math.floor(KEPT_INDEX_MAX / TRANSITION_VARIANTS);
+
+/** The transition value that draws no overlay. */
 export const NO_OVERLAY = 0;
-/** How far a document's transition value sits above the stored `record * 6 + pair`. */
+/** How far a transition value sits above `record * TRANSITION_VARIANTS + pair`. */
 const OVERLAY_OFFSET = 1;
 
 /** The transition value that draws pair `pair` of the record at `record` of the map's dictionary. */
 export function overlayValue(record: number, pair: number): number {
-  return record * TRANSITION_PAIRS + pair + OVERLAY_OFFSET;
+  return record * TRANSITION_VARIANTS + pair + OVERLAY_OFFSET;
 }
 
-/** The transition value a document holds for a stored `emt` value, whose 255 draws no overlay. */
+/** The transition value a document holds for an original map's `emt` value, `record *
+ *  TRANSITION_PAIRS + pair`, whose 255 draws no overlay. */
 export function documentTransition(stored: number): number {
-  return stored === TRANSITION_NONE ? NO_OVERLAY : stored + OVERLAY_OFFSET;
+  if (stored === TRANSITION_NONE) return NO_OVERLAY;
+  return overlayValue(Math.floor(stored / TRANSITION_PAIRS), stored % TRANSITION_PAIRS);
 }
 
 /** The record and pair variant a document transition value draws; none for {@link NO_OVERLAY}. */
 export function transitionRef(value: number): { readonly record: number; readonly pair: number } | undefined {
   if (value === NO_OVERLAY) return undefined;
-  const stored = value - OVERLAY_OFFSET;
-  return { record: Math.floor(stored / TRANSITION_PAIRS), pair: stored % TRANSITION_PAIRS };
+  const variant = value - OVERLAY_OFFSET;
+  return { record: Math.floor(variant / TRANSITION_VARIANTS), pair: variant % TRANSITION_VARIANTS };
 }
 
 const ELEVATION_MAX = 255;
@@ -129,7 +139,7 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
   const transition = (lane: Lane, path: string) =>
     cellLane(
       lane,
-      { max: transitions.names.length * TRANSITION_PAIRS },
+      { max: transitions.names.length * TRANSITION_VARIANTS },
       TERRAIN_LANE_MEMORY.transitions,
       path,
     );
