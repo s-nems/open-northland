@@ -29,7 +29,7 @@ describe.runIf(hasRealIr())('the capture-the-flag map', () => {
       return index;
     };
     const { sim, ir } = await realMapWorld({ mapId: MAP, machineSeats: [TRADER], humanSeats: SEATS });
-    const civilian = ir.jobs?.find((job) => job.id === 'civilist')?.typeId;
+    const civilian = ir.jobs?.find((job) => job.id === 'civilian')?.typeId;
     const viking = ir.tribes?.find((tribe) => tribe.id === 'viking')?.typeId;
     if (civilian === undefined || viking === undefined) throw new Error('no civilian viking in the content');
     const losers = SEATS.filter((seat) => seat !== WINNER);
