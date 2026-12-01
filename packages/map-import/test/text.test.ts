@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, MAX_TEXT_CHARS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../formats/test/fixtures/cif.js';
 import { resolveMapBriefing } from '../src/briefing.js';
@@ -99,5 +99,14 @@ describe('liftStrings', () => {
       texts: { t0: { pol: 'Wyspa', eng: 'Island' }, t1: {}, t7: { pol: 'Opis' }, t12: {} },
     });
     expect(warnings).toEqual(['string id(s) no text id can name skipped: -1']);
+  });
+
+  it('cuts a string past the format`s longest text, with a warning', () => {
+    const warnings: string[] = [];
+    const strings = liftStrings('wyspa', { pol: { 3: 'x'.repeat(MAX_TEXT_CHARS + 1) } }, [], (message) =>
+      warnings.push(message),
+    );
+    expect(strings.texts).toEqual({ t3: { pol: 'x'.repeat(MAX_TEXT_CHARS) } });
+    expect(warnings).toEqual([`string(s) cut to ${MAX_TEXT_CHARS} characters: 3`]);
   });
 });

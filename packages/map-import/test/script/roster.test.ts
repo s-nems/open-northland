@@ -58,7 +58,7 @@ describe('roster', () => {
         'playeroption 17 #PLAYER_TYPE_AI\nplayerhideinmenu 2\nplayerfixcolors 1\n#PLAYER_TYPE_NONE\n' +
         '[misc_multiplayer_goals]\ngoalwonwhengoods 1 500 2 30\ngoalwonwheninhabitants 40 1\n' +
         'goalwonwheninhabitants 20 0\ngoalwonbymission\ngoallostbymission\n' +
-        'goalwonwhengoods 99 5\ngoalwonwheninhabitants 0 0\n' +
+        'goalwonwhengoods 99 5\ngoalwonwheninhabitants 0 0\ngoalwonwhengoods\n' +
         '[specialItems]\nadd 0 2\nadd 1 3 3\nadd 1 3 999\nadd 1 6 8\nadd 1 7 2\nadd 0 2 5\nadd 16 2\n' +
         '[allowedthings]\nforbidjob 0 1 8\nallowhouse 1 2 3\nforbidhouse 1 2 3\nforbidgood 0 1 2\nforbidjob 0 1 36\n' +
         '[misc_weather]\nsetsnowrectangle 10 12 4 6 5000\nsetrainrectangle 0 0 4 4 20000\n' +
@@ -107,6 +107,8 @@ describe('roster', () => {
       // A count of no inhabitants, a parameter on a paper that names nothing, a density past full.
       valueOutOfRange: 3,
       allowRow: 1,
+      // A goods row naming no goods.
+      goalOfNoGoods: 1,
     });
     expect(report.dropped).toEqual({
       // The lobby's continuation line and the start position.

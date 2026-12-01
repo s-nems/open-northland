@@ -40,8 +40,7 @@
           "maxItems": 65536,
           "type": "array",
           "items": {
-            "type": "string",
-            "maxLength": 256
+            "$ref": "#/$defs/Label"
           },
           "x-checks": ["a check of its own"]
         },
@@ -70,8 +69,7 @@
           "maxItems": 65536,
           "type": "array",
           "items": {
-            "type": "string",
-            "maxLength": 256
+            "$ref": "#/$defs/Label"
           },
           "x-checks": ["a check of its own"]
         },
@@ -114,8 +112,7 @@
           "maxItems": 10922,
           "type": "array",
           "items": {
-            "type": "string",
-            "maxLength": 256
+            "$ref": "#/$defs/Label"
           },
           "x-checks": ["a check of its own"]
         },
@@ -339,8 +336,7 @@
           "maxItems": 65536,
           "type": "array",
           "items": {
-            "type": "string",
-            "maxLength": 256
+            "$ref": "#/$defs/Label"
           },
           "x-checks": ["a check of its own"]
         },
@@ -441,13 +437,13 @@
         "properties": {
           "hx": {
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "minimum": 0,
+            "maximum": 4096
           },
           "hy": {
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "minimum": 0,
+            "maximum": 4096
           },
           "count": {
             "type": "integer",
@@ -491,6 +487,11 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
     "MapId": {
       "type": "string",
       "pattern": "^[a-z0-9_-]{1,128}$"

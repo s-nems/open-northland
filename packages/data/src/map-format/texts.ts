@@ -5,6 +5,10 @@ import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
 import { TextId } from './ids.js';
 
+/** The longest translation of a record of the texts document and of a converted page's paragraph:
+ *  twice the longest whole page a shipped map holds. */
+export const MAX_TEXT_CHARS = 16_384;
+
 /** A text in each language it is written in. An emptied translation is removed, never stored empty. */
 const translations = (value: z.ZodString) => languageRecord(value.min(1));
 
@@ -19,7 +23,7 @@ export function mapText(maxChars: number) {
  *  {@link TextsDocument} bounds its lists. */
 export const TextsShape = z.strictObject({
   header: documentHeader('texts'),
-  texts: numberedRecord(TextId, translations(z.string()), MAX_LONG_LIST_ENTRIES),
+  texts: numberedRecord(TextId, translations(z.string().max(MAX_TEXT_CHARS)), MAX_LONG_LIST_ENTRIES),
 });
 export const TextsDocument = boundedLists(TextsShape);
 export type TextsDocument = z.infer<typeof TextsDocument>;

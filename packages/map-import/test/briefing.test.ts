@@ -1,5 +1,12 @@
 import type { HypertextBlock } from '@open-northland/data';
-import { assetIdOf, type GroupId, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import {
+  assetIdOf,
+  type GroupId,
+  INT32_MAX,
+  MAP_FORMAT_VERSION,
+  MAX_CONVERTED_BLANK_LINES,
+  MAX_TEXT_CHARS,
+} from '@open-northland/data/map-format';
 import { DecodeLimitError } from '@open-northland/formats/limit';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { describe, expect, it } from 'vitest';
@@ -285,6 +292,29 @@ describe('briefingDocument', () => {
       { kind: 'people', number: 8 },
       { kind: 'vehicles', number: 7 },
     ]);
+  });
+
+  it('holds a page to the format`s bounds, each change with a warning', () => {
+    const warnings: string[] = [];
+    const past = INT32_MAX + 1;
+    /** The callback that moves the view to a node, and the user icon that shows one. */
+    const VIEW_TO_NODE = 1000;
+    const ICON_OF_NODE = 1;
+    const blocks: HypertextBlock[] = [
+      { kind: 'text', style: 'body', text: 'x'.repeat(MAX_TEXT_CHARS + 1) },
+      { kind: 'blank', lines: MAX_CONVERTED_BLANK_LINES + 1 },
+      { kind: 'callback', args: [VIEW_TO_NODE, past, 0] },
+      { kind: 'icons', icons: [[ICON_OF_NODE, 0, past, 0]] },
+    ];
+    const document = briefingDocument('wyspa', [5], { pol: { '5': blocks } }, NO_NAMES, (message) =>
+      warnings.push(message),
+    );
+    const [page] = document.pages;
+    expect(page !== undefined && 'converted' in page ? page.converted.pol : undefined).toEqual([
+      { kind: 'paragraph', style: 'body', words: 'x'.repeat(MAX_TEXT_CHARS) },
+      { kind: 'blank', lines: MAX_CONVERTED_BLANK_LINES },
+    ]);
+    expect(warnings).toHaveLength(blocks.length);
   });
 
   it('leaves out a cutscene past the page ids a map holds, with a warning', () => {

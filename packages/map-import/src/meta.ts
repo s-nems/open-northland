@@ -16,6 +16,7 @@ import {
   type ListingType,
   MAP_FORMAT_VERSION,
   MAX_DESCRIPTION_CHARS,
+  MAX_SOURCE_FOLDER_CHARS,
   MAX_TITLE_CHARS,
   MapId,
   type MetaDocument,
@@ -210,14 +211,18 @@ export interface MetaSource {
 
 /**
  * The meta document of a converted original. A title the folder lacks is the map's id, as the menu
- * lists it. A text over the format's caps, a music code past the game's and a mode naming no map id
- * are left out with a warning.
+ * lists it. A text over the format's caps, a source folder path past its length, a music code past
+ * the game's and a mode naming no map id are left out with a warning.
  */
 export function liftMeta(source: MetaSource, warn: (message: string) => void): MetaDocument {
   const { mapId, meta, texts } = source;
   const language = textLanguages(texts)[0] ?? LANGUAGES[0];
   const title = boundedText(meta.name, MAX_TITLE_CHARS, 'name', warn) ?? { [language]: mapId };
   const description = boundedText(meta.description, MAX_DESCRIPTION_CHARS, 'description', warn);
+  const { folder } = source.provenance;
+  const folderFits = folder.length <= MAX_SOURCE_FOLDER_CHARS;
+  if (!folderFits)
+    warn(`the source folder path is past ${MAX_SOURCE_FOLDER_CHARS} characters; the map names none`);
   return {
     header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
     // A converter knows neither when nor with which release the original was made, nor checks its
@@ -229,7 +234,7 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
     language,
     origin: {
       kind: 'original',
-      folder: source.provenance.folder,
+      ...(folderFits ? { folder } : {}),
       ...(meta.game === undefined ? {} : { game: meta.game }),
     },
     listing: liftListing(meta, warn),

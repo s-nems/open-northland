@@ -35,7 +35,7 @@ export function rowsSetting(rows: readonly VictoryRow[], choice: Ending): Ending
   if (row === undefined || rest.length > 0) return null;
   switch (choice) {
     case 'goods':
-      return row.kind === 'goods' && row.goods.length > 0 ? { choice, goods: row.goods } : null;
+      return row.kind === 'goods' ? { choice, goods: row.goods } : null;
     case 'inhabitants':
     case 'soldiers':
       return row.kind === 'inhabitants' && (row.soldiers === true) === (choice === 'soldiers')

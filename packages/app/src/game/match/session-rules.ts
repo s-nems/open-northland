@@ -1,4 +1,5 @@
-import { type MapRoomDefaults, RESOURCE_YIELD_GOODS } from '@open-northland/data';
+import { RESOURCE_YIELD_GOODS } from '@open-northland/data';
+import type { RoomDefaults } from '@open-northland/data/map-format';
 import {
   DAY_NIGHT_MODES,
   type DayNightMode,
@@ -71,12 +72,12 @@ export function resourceYieldParam(
 const AUTHORED_YIELD = 1;
 
 /** The room defaults whose unmet wish the log has said, so each map's listing says it once. */
-const toldWishes = new WeakSet<MapRoomDefaults>();
+const toldWishes = new WeakSet<RoomDefaults>();
 
 /** The ore richness a lobby starts at for a map with these room defaults, and counts as its standard:
  *  of the room's offers and the authored stock the one nearest the map's wish, the smaller of two as
  *  near. A wish no offer meets is said in the log once, never refused. Null keeps the authored stock. */
-export function mapOreYield(defaults: MapRoomDefaults | undefined): ResourceYieldFactor | null {
+export function mapOreYield(defaults: RoomDefaults | undefined): ResourceYieldFactor | null {
   const wish = defaults?.oreYield;
   if (wish === undefined) return null;
   let nearest: ResourceYieldFactor | null = null;
@@ -91,7 +92,7 @@ export function mapOreYield(defaults: MapRoomDefaults | undefined): ResourceYiel
 }
 
 /** A new room's `rules` with the ore richness its map starts at, where the launch names none. */
-export function withMapOreYield(rules: SessionRules, defaults: MapRoomDefaults | undefined): SessionRules {
+export function withMapOreYield(rules: SessionRules, defaults: RoomDefaults | undefined): SessionRules {
   return { ...rules, oreYield: rules.oreYield ?? mapOreYield(defaults) };
 }
 

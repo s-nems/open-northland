@@ -1,5 +1,11 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { SubMapId, TextId, TextsDocument } from '@open-northland/data/map-format';
+import {
+  clipText,
+  MAX_TEXT_CHARS,
+  type SubMapId,
+  type TextId,
+  type TextsDocument,
+} from '@open-northland/data/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
 import { freeId, type IdRefusal } from '../model/index.js';
 
@@ -17,10 +23,10 @@ export function newTextId(strings: TextsDocument): TextId | null {
   return freeId('t', Object.keys(strings.texts));
 }
 
-/** `words` with `value` in `language`, trimmed, the languages in registry order; an empty value
- *  removes the language. `words` itself when that changes nothing. */
+/** `words` with `value` in `language`, trimmed and cut to the format's longest text, the languages in
+ *  registry order; an empty value removes the language. `words` itself when that changes nothing. */
 export function withWords(words: TextWords, language: Language, value: string): TextWords {
-  const text = value.trim();
+  const text = clipText(value.trim(), MAX_TEXT_CHARS);
   if ((words[language] ?? '') === text) return words;
   const next: Partial<Record<Language, string>> = {};
   for (const each of LANGUAGES) {

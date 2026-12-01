@@ -701,7 +701,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const block = target.cells[language];
     if (block === undefined) return;
     const edit = setConvertedText(model, row.subMap, row.id, language, block, value);
-    if (edit !== null && edit !== 'emptyLine') deps.commit(edit);
+    if (edit === null || edit === 'emptyLine') return;
+    deps.commit(edit);
+    if (edit.clipped) deps.toast(words.texts.map.clipped);
   }
 
   /** Puts the caret in the paragraph block `block` of the open converted page holds in `language`. */

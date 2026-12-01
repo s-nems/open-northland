@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { SubMapId } from '@open-northland/data/map-format';
+import { MAX_TEXT_CHARS, type SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
 import { isMissing, type MapTextEntry, type TextWords } from '@open-northland/editor/texts';
 import { foldText } from '../../../../hud/dom/parts/name-search.js';
@@ -108,8 +108,9 @@ export function rowSearchText(
   return foldText(parts.join('\n'));
 }
 
-/** The longest text the editor offers in a row's field, or null where it offers no bound of its own. */
-function offeredLength(row: TextRow): number | null {
+/** The longest text the editor offers in a row's field: the format's own for a record of the texts
+ *  document. */
+function offeredLength(row: TextRow): number {
   switch (row.kind) {
     case 'mapName':
     case 'subMapTitle':
@@ -120,7 +121,7 @@ function offeredLength(row: TextRow): number | null {
     case 'modeDescription':
       return OFFERED_DESCRIPTION_CHARS;
     default:
-      return null;
+      return MAX_TEXT_CHARS;
   }
 }
 

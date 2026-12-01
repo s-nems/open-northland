@@ -1,9 +1,11 @@
 import { z } from 'zod';
-import { MAX_NAME_CHARS } from '../map-format/module-limits.js';
-import { UINT32_MAX } from '../map-format/values.js';
+import { Seat } from '../map-format/ids.js';
+import { MAX_AUTHOR_CHARS, RoomDefaults } from '../map-format/meta-fields.js';
+import { MAX_ID_NUMBER, MAX_NAME_CHARS } from '../map-format/module-limits.js';
+import { PersonEquipment } from '../map-format/script.js';
+import { TERRAIN_LANE_BOUNDS } from '../map-format/terrain-lanes.js';
+import { MapPoint, UINT32_MAX } from '../map-format/values.js';
 import { PLACED_SCALE_FULL_PCT, PlacedHitpoints, PlacedScalePct } from '../schema/actors/body.js';
-import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
-import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 import { MapModules } from './schema.js';
 
 /** The file a map folder may hold beside the original's own: what this engine adds to the map. Its
@@ -13,59 +15,38 @@ export const MAP_ADDITIONS_VERSION = 1;
 
 /** The longest folder name a mode may name its map by. */
 const MAX_FOLDER_NAME = 128;
-const stringId = z.number().int().nonnegative();
+/** An id of the map's string tables, as a text id of the map format names it. */
+const stringId = z.number().int().min(0).max(MAX_ID_NUMBER);
 
 /** The most landscape object edits one file may list. */
 const MAX_OBJECT_EDITS = 1000;
-/** The largest half-cell coordinate an edit may name; the import holds it to the map's own size. */
-const MAX_MAP_POINT = 4096;
-/** The levels an object holds, as the map format's `objects.levels` lane bounds them: no landscape
- *  class takes 0. */
-const MIN_OBJECT_LEVEL = 1;
-const MAX_OBJECT_LEVEL = 255;
+/** The levels an object holds, as the map format's `objects.levels` lane bounds them. */
+const { min: MIN_OBJECT_LEVEL, max: MAX_OBJECT_LEVEL } = TERRAIN_LANE_BOUNDS.objectLevel;
 /** The most people one file may add. */
 const MAX_ADDED_PEOPLE = 50;
-/** The longest author credit a map may carry. */
-const MAX_AUTHOR = 64;
 /** Who made a map, as its author signs: a nickname or several joined by `&`. */
-export const MapAuthor = z.string().trim().min(1).max(MAX_AUTHOR);
+export const MapAuthor = z.string().trim().min(1).max(MAX_AUTHOR_CHARS);
 
 /** One landscape object of the map: its `[GfxLandscape]` EditName, its level and the player slot that
  *  owns it, null for nobody's. */
 export const MapObject = z.strictObject({
   type: z.string().min(1).max(MAX_NAME_CHARS),
   level: z.number().int().min(MIN_OBJECT_LEVEL).max(MAX_OBJECT_LEVEL),
-  owner: z
-    .number()
-    .int()
-    .min(0)
-    .max(MAP_PLAYER_SLOTS - 1)
-    .nullable(),
+  owner: Seat.nullable(),
 });
 export type MapObject = z.infer<typeof MapObject>;
 
 /** The object at half-cell node (`hx`, `hy`) changed from `from` to `to`; null on either side is no
  *  object. `from` must describe what `map.dat` holds there, so an edit written for another map fails. */
 export const MapObjectEdit = z.strictObject({
-  hx: z.number().int().min(0).max(MAX_MAP_POINT),
-  hy: z.number().int().min(0).max(MAX_MAP_POINT),
+  hx: MapPoint,
+  hy: MapPoint,
   from: MapObject.nullable(),
   to: MapObject.nullable(),
 });
 export type MapObjectEdit = z.infer<typeof MapObjectEdit>;
 
 const slug = z.string().min(1).max(MAX_NAME_CHARS);
-
-/** What an added person holds from the start, goods by slug: a good per slot and up to the game's
- *  carried goods in `misc`. A soldier's weapon is his job's class weapon, so no slot names it. */
-const MapAddedEquipment = z
-  .strictObject({
-    armor: slug.optional(),
-    boots: slug.optional(),
-    tool: slug.optional(),
-    misc: z.array(slug).min(1).max(EQUIP_MISC_PLACES).optional(),
-  })
-  .refine((equipment) => Object.values(equipment).some((held) => held !== undefined), 'holds nothing');
 
 /**
  * A person the file places beside the ones the script places, after them, as the map's own placed
@@ -75,19 +56,15 @@ const MapAddedEquipment = z
  * own, as on a person the editor places; absent keeps his people's.
  */
 export const MapAddedPerson = z.strictObject({
-  seat: z
-    .number()
-    .int()
-    .min(0)
-    .max(MAP_PLAYER_SLOTS - 1),
+  seat: Seat,
   tribe: slug,
   job: slug,
-  hx: z.number().int().min(0).max(MAX_MAP_POINT),
-  hy: z.number().int().min(0).max(MAX_MAP_POINT),
+  hx: MapPoint,
+  hy: MapPoint,
   behaviour: z.number().int().min(1).max(UINT32_MAX).optional(),
   hitpoints: PlacedHitpoints.optional(),
   scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
-  equipment: MapAddedEquipment.optional(),
+  equipment: PersonEquipment.optional(),
   name: stringId.optional(),
 });
 export type MapAddedPerson = z.infer<typeof MapAddedPerson>;
@@ -107,14 +84,6 @@ export const ORIGINAL_GAMES = ['asgard', 'northland', 'wonder'] as const;
 export const OriginalGame = z.enum(ORIGINAL_GAMES);
 export type OriginalGame = z.infer<typeof OriginalGame>;
 
-/** The room settings a lobby starts at when the map is chosen, each a wish the lobby takes the
- *  nearest of its own offers for; the host may still change them. */
-export const MapRoomDefaults = z.strictObject({
-  /** What the map-placed ore starts with, times its authored amount. */
-  oreYield: z.number().int().positive().optional(),
-});
-export type MapRoomDefaults = z.infer<typeof MapRoomDefaults>;
-
 /**
  * `opennorthland.json` as a map folder holds it. A reader accepts exactly its own `version`; each
  * module carries a version of its own beside it.
@@ -126,7 +95,7 @@ export const MapAdditionsFile = z.strictObject({
   game: OriginalGame.optional(),
   /** Who made the map, for a community map whose author is known. */
   author: MapAuthor.optional(),
-  roomDefaults: MapRoomDefaults.optional(),
+  roomDefaults: RoomDefaults.optional(),
   /** Edits to the landscape objects `map.dat` places, applied in order as the map is read. */
   objects: z.array(MapObjectEdit).min(1).max(MAX_OBJECT_EDITS).optional(),
   /** People placed after the script's own, in this order. */

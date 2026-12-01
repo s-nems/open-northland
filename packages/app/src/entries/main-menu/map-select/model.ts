@@ -1,6 +1,5 @@
 import type {
   MapProvenance,
-  MapRoomDefaults,
   MapSeatRelation,
   MapsIndexEntry,
   MapsIndexPlayerSlot,
@@ -8,6 +7,7 @@ import type {
   OriginalGame,
 } from '@open-northland/data';
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
+import type { RoomDefaults } from '@open-northland/data/map-format';
 import { assetFileSuffix, mapFilePath, minimapUrl } from '../../../content/map-source/files.js';
 import {
   catalogEntryThumbnailUrl,
@@ -108,7 +108,7 @@ export interface MapSelectItem {
   /** Who made the map, when its folder says. */
   readonly author?: string;
   /** The room settings a lobby starts at when this map is chosen. */
-  readonly roomDefaults?: MapRoomDefaults;
+  readonly roomDefaults?: RoomDefaults;
   /** The modes {@link foldMapModes} attached to this base map, by name. */
   readonly modes: readonly MapSelectItem[];
 }

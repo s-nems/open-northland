@@ -59,6 +59,7 @@ const LOST: Readonly<Record<LostReason, ConversionLoss>> = {
   externalOfRepeatedSlot: 'lostRows',
   ruleHeaderOutOfRange: 'lostRows',
   allowRow: 'lostRows',
+  goalOfNoGoods: 'lostRows',
 };
 /** A row left out; null for one that loses nothing the author meant: a line nothing reads, a row
  *  written twice, a pair of one seat. */

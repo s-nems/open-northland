@@ -1,5 +1,11 @@
 import { MAP_TEXT_LANGUAGES, type MapText } from '@open-northland/data';
-import { MAP_FORMAT_VERSION, TextId, type TextsDocument } from '@open-northland/data/map-format';
+import {
+  clipText,
+  MAP_FORMAT_VERSION,
+  MAX_TEXT_CHARS,
+  TextId,
+  type TextsDocument,
+} from '@open-northland/data/map-format';
 import { parseIniSections, type RuleSection } from '@open-northland/formats/ini';
 import type { MapStringTables } from './meta.js';
 
@@ -41,7 +47,7 @@ export function scriptFileSections(bytes: Uint8Array): RuleSection[] {
  * of every language whose table carries it. An empty translation is not stored, so a string every
  * table leaves empty keeps a record with no language, and so does each text of `named`, the ids the
  * script names, that no table has. A string id no text id can name (negative, or longer than an
- * id's digits) is left out with a warning.
+ * id's digits) is left out, and a text past the format's length cut to it, each with a warning.
  */
 export function liftStrings(
   mapId: string,
@@ -51,6 +57,7 @@ export function liftStrings(
 ): TextsDocument {
   const texts: Record<TextId, MapText> = {};
   const unnamed = new Set<string>();
+  const cut = new Set<string>();
   for (const lang of MAP_TEXT_LANGUAGES) {
     for (const [stringId, text] of Object.entries(tables[lang] ?? {})) {
       const id = TextId.safeParse(`t${stringId}`);
@@ -60,10 +67,13 @@ export function liftStrings(
       }
       const record = texts[id.data] ?? {};
       texts[id.data] = record;
-      if (text !== '') record[lang] = text;
+      const fitted = clipText(text, MAX_TEXT_CHARS);
+      if (fitted !== text) cut.add(stringId);
+      if (fitted !== '') record[lang] = fitted;
     }
   }
   for (const id of named) texts[id] ??= {};
   if (unnamed.size > 0) warn(`string id(s) no text id can name skipped: ${[...unnamed].join(', ')}`);
+  if (cut.size > 0) warn(`string(s) cut to ${MAX_TEXT_CHARS} characters: ${[...cut].join(', ')}`);
   return { header: { document: 'texts', format: MAP_FORMAT_VERSION, map: mapId }, texts };
 }

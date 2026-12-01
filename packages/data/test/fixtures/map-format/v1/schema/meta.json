@@ -24,9 +24,7 @@
       "type": "object",
       "properties": {
         "revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "$ref": "#/$defs/Amount"
         },
         "created": {
           "type": "object",
@@ -124,7 +122,9 @@
               "const": "original"
             },
             "folder": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
             },
             "game": {
               "type": "string",
@@ -137,9 +137,7 @@
                   "$ref": "#/$defs/MapId"
                 },
                 "revision": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 9007199254740991
+                  "$ref": "#/$defs/Amount"
                 }
               },
               "required": ["map"],
@@ -163,9 +161,7 @@
                   "$ref": "#/$defs/MapId"
                 },
                 "revision": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 9007199254740991
+                  "$ref": "#/$defs/Amount"
                 }
               },
               "required": ["map"],
@@ -389,6 +385,11 @@
   "additionalProperties": false,
   "x-checks": ["a check of its own"],
   "$defs": {
+    "Amount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
     "AssetId": {
       "type": "string",
       "pattern": "^[0-9a-f]{16}$"

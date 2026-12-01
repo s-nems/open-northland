@@ -4,7 +4,7 @@ import {
   MapModules,
   MISSION_BEHAVIOUR,
 } from '@open-northland/data';
-import { lowerScript } from '@open-northland/data/map-format';
+import { lowerScript, MAX_ROOM_FACTOR } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
@@ -19,6 +19,8 @@ const BASE_FOLDER = 'SPECJALNA- FORTECA';
 const NAME_STRING = 0;
 const DESCRIPTION_STRING = 1;
 const UNKNOWN_STRING = 99;
+/** The largest string id a text id names. */
+const MAX_TEXT_STRING = 999_999_999;
 /** The roster seat `plaintextMap` gives the computer, and one it has none at. */
 const AI_SEAT = 1;
 const MISSING_SEAT = 5;
@@ -102,6 +104,12 @@ describe('a map folder with opennorthland.json', () => {
     });
   });
 
+  it('takes the room defaults the meta document holds, up to its largest factor', async () => {
+    const map = await convert(additions({ roomDefaults: { oreYield: MAX_ROOM_FACTOR } }));
+
+    expect(map.documents.meta.listing.roomDefaults).toEqual({ oreYield: MAX_ROOM_FACTOR });
+  });
+
   it("keeps a mode without a base map as the name of the map's own rules", async () => {
     const map = await convert(additions({ mode: { name: NAME_STRING } }));
 
@@ -158,6 +166,8 @@ describe('a map folder with opennorthland.json', () => {
       [convert(additions({ people: [{ ...PERSON, equipment: { armor: 'mail' } }] })), 'equipment.armor'],
       [convert(additions({ people: [{ ...PERSON, name: UNKNOWN_STRING }] })), `string ${UNKNOWN_STRING}`],
       [convert(additions({ mode: { of: '--', name: NAME_STRING } })), 'mode.of'],
+      [convert(additions({ roomDefaults: { oreYield: MAX_ROOM_FACTOR + 1 } })), 'roomDefaults.oreYield'],
+      [convert(additions({ people: [{ ...PERSON, name: MAX_TEXT_STRING + 1 }] })), 'people.0.name'],
       [
         convert(
           additions({

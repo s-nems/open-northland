@@ -28,7 +28,9 @@ A **cell** is one diamond of the `W x H` grid; cell lanes are row-major, index `
 **node** is one half-cell node of the `2W x 2H` lattice, the unit of every coordinate (`hx`, `hy`) a
 script, a page or a module holds; cell `(c, r)` sits at node `(2c + (r & 1), 2r)`, and node lanes are
 indexed `hy * 2W + hx`. A **hex** is one step between neighbouring nodes in the hexagon metric, the
-Knowledge articles' "hex"; every `range` is in hexes. Times are seconds of game time. A length in
+Knowledge articles' "hex"; every `range` is in hexes. A coordinate that must lie on the map (a unit, a
+fish swarm, a module point) is 0..4096 (`MAX_MAP_POINT`); one the game reads anywhere (a place, a
+weather rectangle, a page's view) is a 32-bit integer. Times are seconds of game time. A length in
 **characters** counts UTF-16 code units, as a JavaScript string's `length` does.
 
 ### Version
@@ -277,7 +279,8 @@ in that order, then the others by code.
 
 A **`MapText`** is a language record of strings: at least one language, no empty value (an emptied
 translation is removed). The one exception is a record of the texts document, which may hold no
-language. A text missing in `meta.language` warns; the game falls back along the registry order.
+language; each of its translations holds at most 16,384 characters (`MAX_TEXT_CHARS`), as does a
+converted page's paragraph. A text missing in `meta.language` warns; the game falls back along the registry order.
 
 ### Content names
 
@@ -409,7 +412,7 @@ and a finding cuts any text it carries to 300 characters.
 | `roughness` | `{ nodes: set, values }` | required | nodes whose walking roughness differs from the computed one, and that roughness |
 | `roads` | `{ nodes: set }` | required | the nodes the road covers |
 | `objects` | `{ names, nodes: set, types, levels, owners: { nodes: set, seats } }` | required | landscape objects, one per node: trees, stones, deposits, crops, decor, shore waves, walls and gates |
-| `fish` | `{ hx, hy, count }[]` | required | fish swarms, at most 500, each at a node of the lattice with 1..30 fish |
+| `fish` | `{ hx, hy, count }[]` | required | fish swarms, at most 500, each at a node of the lattice (`hx`, `hy` 0..4096) with 1..30 fish |
 | `picks` | `{ transitions: set }` | required | editor-only: cells whose transition overlays the author picked by hand |
 
 | Lane | Per | Values | Width a writer reaches |
@@ -423,8 +426,8 @@ and a finding cuts any text it carries to 300 characters.
 | `objects.owners.seats` | owned object | seat 0..15; `owners.nodes` is a subset of `objects.nodes` | u8 |
 | every set | | gap-coded indexes | u32 or narrower |
 
-- A name dictionary holds each name once, at most 65,536 names, `transitions.names` at most 10,922
-  records, the most a u16 lane indexes; a repeated name refuses the map. A reader keeps the index
+- A name dictionary holds each name once, none empty, at most 65,536 names, `transitions.names` at
+  most 10,922 records, the most a u16 lane indexes; a repeated name refuses the map. A reader keeps the index
   lanes at u16 whatever width the file used.
 - Six corner variants per transition record (`TRANSITION_VARIANTS`) is a fixed property of format
   version 1: the game reads the lowered lanes as they stand, so its own count must be the same, which
@@ -593,7 +596,7 @@ A victory row (`victory[]`):
 
 | `kind` | Fields | Holds for a seat when |
 | --- | --- | --- |
-| `goods` | `goods`: `{ good, amount }[]`, at most 8, amount 1..2147483647 | it holds the goods |
+| `goods` | `goods`: `{ good, amount }[]`, 1 to 8, amount 1..2147483647 | it holds the goods |
 | `inhabitants` | `count` 1..2147483647; `soldiers: true` (absent none) counts soldiers only | it has that many people |
 | `wonByRule` | | a rule's `winMatch` named it |
 | `lostByRule` | | a rule's `loseMatch` named it |
@@ -612,7 +615,7 @@ A victory row (`victory[]`):
 
 ### Places, groups, units
 
-A place (`places[]`); `hx`, `hy` are integers, a node outside the lattice warns:
+A place (`places[]`); `hx`, `hy` are 32-bit integers, a node outside the lattice warns:
 
 | `kind` | Id | Fields | Meaning |
 | --- | --- | --- | --- |
@@ -640,7 +643,8 @@ A group's `number` stays explicit because the game also gives numbers at run tim
 `'none'` ("Typed lines"). A building joins a `buildings` group, an animal an `animals` group, a person
 a `people` group, a vehicle a `vehicles` group.
 
-A unit (`units[]`). Every unit has `id` (`u<n>`), `kind`, `hx`, `hy` and an optional `label`:
+A unit (`units[]`). Every unit has `id` (`u<n>`), `kind`, `hx`, `hy` (0..4096, on the map) and an
+optional `label`:
 
 | `kind` | Fields | Absent | Meaning |
 | --- | --- | --- | --- |
@@ -745,7 +749,7 @@ A building's one named trait, which `setBuildingBehavior` sets alone, is bit 0, 
 | --- | --- | --- |
 | `papers` | Paper[] | the papers each seat starts with, in the order the game hands them out |
 | `bans` | Ban[] | what a seat may not learn, build or make |
-| `weather` | `{ kind: 'rain' \| 'snow' \| 'sand', min: { hx, hy }, max: { hx, hy }, density }[]` | weather rectangles, `min` and `max` their corner nodes, `density` 0..10000 for full (`MAP_WEATHER_DENSITY_FULL`) |
+| `weather` | `{ kind: 'rain' \| 'snow' \| 'sand', min: { hx, hy }, max: { hx, hy }, density }[]` | weather rectangles, `min` and `max` their corner nodes (32-bit integers), `density` 0..10000 for full (`MAP_WEATHER_DENSITY_FULL`) |
 
 A paper is `{ seat, kind }` and, by kind, a name:
 
@@ -1340,16 +1344,16 @@ Strict: an unknown field refuses the map.
 | Field | Type | Absent | Meaning |
 | --- | --- | --- | --- |
 | `header` | Header without `subMap` | required | `document: 'meta'`; `header.map` is the map's id |
-| `identity.revision` | integer 1 or more | required | 1 on creation or import, one more on every save that changes a document |
+| `identity.revision` | 1..2147483647 (`MAX_REVISION`) | required | 1 on creation or import, one more on every save that changes a document, held at the highest |
 | `identity.created`, `identity.saved` | `{ release, at }` | none: exactly on a converted original | the release (`[0-9A-Za-z.+-]{1,32}`) and UTC instant (`YYYY-MM-DDTHH:MM:SSZ`) the map was made and last saved with |
 | `title` | `MapText`, each 1..256 characters | required | the editor offers 40 |
 | `description` | `MapText`, each 1..4096 characters | none | the editor offers 240 |
 | `author` | `{ name }`, 1..64 characters | none | display name, never contact data |
 | `language` | language code | required | the language every text must carry |
 | `checkedAgainst` | `{ pack }`, 64 lowercase hex | none: exactly on a converted original | SHA-256 of the data pack the content names were checked against |
-| `origin` | `{ kind: 'original' \| 'editor' \| 'generator', folder?, game?, copyOf? }` | required | where the map came from; `folder` (the source folder or archive path) and `game` (`'asgard' \| 'northland' \| 'wonder'`, the original game it ships with) only on `original`, absent none |
-| `origin.copyOf` | `{ map: map id, revision? }` | none | the map a copy was made from, and its revision where known |
-| `listing.types` | list of `'campaign' \| 'singlePlayer' \| 'demo' \| 'multiplayer' \| 'userSinglePlayer' \| 'userMultiplayer'` | required | the menu lists that show the map |
+| `origin` | `{ kind: 'original' \| 'editor' \| 'generator', folder?, game?, copyOf? }` | required | where the map came from; `folder` (the source folder or archive path, 1..1024 characters) and `game` (`'asgard' \| 'northland' \| 'wonder'`, the original game it ships with) only on `original`, absent none |
+| `origin.copyOf` | `{ map: map id, revision?: 1..2147483647 }` | none | the map a copy was made from, and its revision where known |
+| `listing.types` | list of `'campaign' \| 'singlePlayer' \| 'demo' \| 'multiplayer' \| 'userSinglePlayer' \| 'userMultiplayer'` | required | the menu lists that show the map; empty lists it in none, as a converted original whose `[misc_maptype]` names no list |
 | `listing.multiplayerOnly` | `true` | none | |
 | `listing.music` | 0..38 (`DM_MUSIC_TYPE_*`) | standard: the game's choice | |
 | `listing.campaignMission` | `{ campaign, mission }` | none | a converted campaign map's place in its campaign |
@@ -1427,8 +1431,8 @@ its own list; a page with no language stands for one a converted script names an
 
 | `kind` | Fields | Meaning |
 | --- | --- | --- |
-| `paragraph` | `style: 'title' \| 'body'`, `words`: string, `align?`, `color?` | a paragraph of the language's words |
-| `blank` | `lines` 1 or more | empty lines |
+| `paragraph` | `style: 'title' \| 'body'`, `words`: string of at most 16,384 characters, `align?`, `color?` | a paragraph of the language's words |
+| `blank` | `lines` 1..32 (`MAX_CONVERTED_BLANK_LINES`; the shipped pages hold 29 at most) | empty lines |
 | `picture` | `asset` | a picture |
 | `voice` | `asset?` | the language's recording; absent where the map lacks it, which plays nothing but still stops a view move read before it on the same spread |
 | `lookAt` | `hx`, `hy` | the game's view moves to the node |
@@ -1442,7 +1446,8 @@ keeps that form when it edits a converted page, and edits it in the language the
 and in each other language whose blocks are of the same kinds in the same order; a language laid out
 otherwise keeps its blocks.
 
-- A node of a view or a `lookAt` may lie off the map, as an original page's may; nothing refuses it.
+- A node of a view or a `lookAt` is a 32-bit integer pair and may lie off the map, as an original
+  page's may; nothing refuses it.
   Deleting a group deletes the views of its person and the moves to it.
 - An editor page's text holds at most 4096 paragraphs in each language ("Validation" stage 8).
 - The importer labels a converted page with its first title line, or `Strona <n>`, made unique with
@@ -1765,7 +1770,14 @@ holds what matters for fidelity.
   field (group number, behavior mask, stock or experience amount, building level); experience on a
   track with no record that is none of the original's fight, catapult and training tracks; a landscape
   object at level 0; an animal placed with the number of a `buildings` group; a placement whose name
-  joins a record no slug leads back to. None in the corpus.
+  joins a record no slug leads back to; an empty name in a `map.dat` name dictionary. None in the
+  corpus.
+- **Held to the format's bounds**, each with a warning: a string or a page paragraph past 16,384
+  characters is cut, a run of empty page lines past 32 is held to 32, a page's view or view move of a
+  node past a 32-bit integer is left out, and a source folder path past 1,024 characters is not named.
+  A `goalwonwhengoods` row naming no goods, which every seat meets at once, is lost
+  (`goalOfNoGoods`). None in the corpus: the largest are a paragraph of 3,387 characters, a whole
+  page of 8,613, a string of 767 and 29 empty lines.
 - **Sub-maps**: a map's `StartSubMission` pairs resolve within its source (the data pack, a catalogue
   archive, a local folder or archive) among the maps the game resolves them among. A target joins as
   sub-map `s<k>`, `k` counting targets in the order the script first starts them (`joinSubMaps`,

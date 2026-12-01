@@ -86,7 +86,7 @@ describe('the editor document', () => {
 
   it('reads a skirmish`s ending off its first victory row, or the last one standing where no rule decides', () => {
     expect(defaultEditorDocument(MAP_ID, skirmish([])).kind).toBe('skirmish');
-    expect(endingOf([{ kind: 'goods', goods: [] }])).toBe('goods');
+    expect(endingOf([{ kind: 'goods', goods: [{ good: 'wood', amount: 1 }] }])).toBe('goods');
     expect(endingOf([{ kind: 'inhabitants', count: 50, soldiers: true }])).toBe('soldiers');
     expect(endingOf([{ kind: 'inhabitants', count: 50 }])).toBe('inhabitants');
     expect(endingOf([])).toBe('eliminate');
@@ -94,7 +94,9 @@ describe('the editor document', () => {
     // A rule that declares a player won or lost takes the game's last-one-standing rule away.
     expect(endingOf([], 'winMatch')).toBe('ownRules');
     expect(endingOf([], 'loseMatch')).toBe('ownRules');
-    expect(endingOf([{ kind: 'wonByRule' }, { kind: 'goods', goods: [] }])).toBe('ownRules');
+    expect(endingOf([{ kind: 'wonByRule' }, { kind: 'goods', goods: [{ good: 'wood', amount: 1 }] }])).toBe(
+      'ownRules',
+    );
   });
 });
 

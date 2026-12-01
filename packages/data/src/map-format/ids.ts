@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
+import { ID_DIGITS } from './module-limits.js';
 import { Int32 } from './values.js';
 
-/** `n` of a numbered id: a decimal integer without leading zeros, at most 9 digits. */
-const ID_NUMBER = '(0|[1-9][0-9]{0,8})';
+/** `n` of a numbered id: a decimal integer without leading zeros, at most {@link ID_DIGITS} digits. */
+const ID_NUMBER = `(0|[1-9][0-9]{0,${ID_DIGITS - 1}})`;
 
 /** An id `<prefix><n>`, typed as the template literal the editor names it by. */
 function numberedId<const Prefix extends string>(prefix: Prefix) {

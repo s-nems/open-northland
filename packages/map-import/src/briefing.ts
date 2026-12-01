@@ -20,9 +20,12 @@ import {
   bookPictureAsset,
   type ConvertedBlock,
   type ConvertedView,
+  clipText,
   type GroupId,
   MAP_FORMAT_VERSION,
+  MAX_CONVERTED_BLANK_LINES,
   MAX_LABEL_CHARS,
+  MAX_TEXT_CHARS,
   type Page,
   PageId,
   uniqueLabel,
@@ -47,6 +50,7 @@ import {
 } from './layout.js';
 import { collectPagePictures, type EncodedPicture, pictureAsset } from './pictures.js';
 import { type PageGroup, pageGroupKey } from './script/lift.js';
+import { isInt32 } from './script/values.js';
 import { decodeMapText } from './text.js';
 
 /** The cutscene ids the map's mission results play, ascending and deduplicated. Results decode as the
@@ -237,7 +241,10 @@ function iconView(icon: HypertextUserIcon, names: PageNames): ConvertedView | nu
   if (sameIcon(icon, UNDRAWN_ICON)) return { kind: 'empty' };
   const subject = iconSubject(icon);
   if (subject === null) return null;
-  if (subject.kind === 'node') return { kind: 'node', hx: subject.hx, hy: subject.hy };
+  if (subject.kind === 'node')
+    return isInt32(subject.hx) && isInt32(subject.hy)
+      ? { kind: 'node', hx: subject.hx, hy: subject.hy }
+      : null;
   const group = names.groupOf({ kind: 'people', number: subject.id });
   return group === undefined ? null : { kind: subject.kind, group };
 }
@@ -247,7 +254,9 @@ function iconView(icon: HypertextUserIcon, names: PageNames): ConvertedView | nu
  * asset its file names, a callback as the voice or the move of the game's view it makes, a row of
  * user icons as a row of views. Null, with a warning, for a block the format holds no form of: a
  * callback or an icon of a kind the game does nothing for, a move to or a view of a group number the
- * map's groups of other kinds hold, and a link, which no converted map page holds.
+ * map's groups of other kinds hold or of a node past the game's numbers, and a link, which no
+ * converted map page holds. Words past the format's length are cut and empty lines past its count
+ * held to it, with a warning.
  */
 function convertedBlock(
   block: HypertextBlock,
@@ -259,16 +268,20 @@ function convertedBlock(
     case 'text': {
       const { style, text, align, color, link } = block;
       if (link !== undefined) warn(`a page paragraph links to ${link}; the link is left out`);
+      const words = clipText(text, MAX_TEXT_CHARS);
+      if (words !== text) warn(`a page paragraph of ${text.length} characters is cut to ${MAX_TEXT_CHARS}`);
       return {
         kind: 'paragraph',
         style,
-        words: text,
+        words,
         ...(align === undefined ? {} : { align }),
         ...(color === undefined ? {} : { color }),
       };
     }
     case 'blank':
-      return block;
+      if (block.lines <= MAX_CONVERTED_BLANK_LINES) return block;
+      warn(`${block.lines} empty page lines are held to ${MAX_CONVERTED_BLANK_LINES}`);
+      return { kind: 'blank', lines: MAX_CONVERTED_BLANK_LINES };
     case 'picture':
       return { kind: 'picture', asset: bookPictureAsset(block.file).id };
     case 'callback': {
@@ -278,9 +291,10 @@ function convertedBlock(
         return asset === undefined ? { kind: 'voice' } : { kind: 'voice', asset };
       }
       const target = callbackView(block.args);
-      if (target?.kind === 'node') return { kind: 'lookAt', hx: target.hx, hy: target.hy };
+      if (target?.kind === 'node' && isInt32(target.hx) && isInt32(target.hy))
+        return { kind: 'lookAt', hx: target.hx, hy: target.hy };
       const group =
-        target === null
+        target === null || target.kind === 'node'
           ? undefined
           : names.groupOf({ kind: LOOKED_AT_KINDS[target.group], number: target.id });
       if (group === undefined) warn(`a page callback ${block.args.join(',')} is left out`);

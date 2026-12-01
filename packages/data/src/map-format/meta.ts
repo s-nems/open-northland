@@ -6,13 +6,16 @@ import { boundedLists } from './bounded.js';
 import { LanguageCode } from './canonical.js';
 import { documentHeader } from './header.js';
 import { AssetId, CampaignPair, MapId, SubMapId } from './ids.js';
+import { MAX_AUTHOR_CHARS, RoomDefaults } from './meta-fields.js';
 import { mapText } from './texts.js';
+import { INT32_MAX } from './values.js';
 import { RELEASE_PATTERN } from './version.js';
 
 /** The longest title and description the format holds, in characters. */
 export const MAX_TITLE_CHARS = 256;
 export const MAX_DESCRIPTION_CHARS = 4096;
-export const MAX_AUTHOR_CHARS = 64;
+/** The longest source folder or archive path a converted original names. */
+export const MAX_SOURCE_FOLDER_CHARS = 1024;
 /** The most sub-maps one map joins; the content maps hold at most a handful. */
 export const MAX_SUB_MAPS = 256;
 
@@ -21,6 +24,10 @@ export const Release = z.string().regex(RELEASE_PATTERN);
 /** A UTC instant to the second, `YYYY-MM-DDTHH:MM:SSZ`. */
 const Instant = z.iso.datetime({ precision: 0 });
 const Stamp = z.strictObject({ release: Release, at: Instant });
+/** The highest revision a map holds: a save past it keeps it. */
+export const MAX_REVISION = INT32_MAX;
+/** A map's revision: 1 on creation or import, one more on every save. */
+const Revision = z.number().int().min(1).max(MAX_REVISION);
 const Title = mapText(MAX_TITLE_CHARS);
 const Description = mapText(MAX_DESCRIPTION_CHARS);
 const MusicType = z
@@ -33,14 +40,14 @@ const MetaHeader = documentHeader('meta').omit({ subMap: true });
 
 /** The map a copy was made from, and its revision then where it was known: information about the
  *  copy's lineage, which need not name a map the reader holds. */
-const CopyOf = z.strictObject({ map: MapId, revision: z.number().int().min(1).optional() });
+const CopyOf = z.strictObject({ map: MapId, revision: Revision.optional() });
 
 /** Where the map came from. `folder`, the source folder or archive path, and `game`, the original game
  *  it ships with, belong to a converted original only; `copyOf` names the map a copy was made from. */
 const Origin = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('original'),
-    folder: z.string().optional(),
+    folder: z.string().min(1).max(MAX_SOURCE_FOLDER_CHARS).optional(),
     game: OriginalGame.optional(),
     copyOf: CopyOf.optional(),
   }),
@@ -69,16 +76,6 @@ export const LISTING_TYPE_CODES: Readonly<Record<ListingType, number>> = {
 /** The lists of maps a network plays. */
 const MULTIPLAYER_LISTINGS: ReadonlySet<ListingType> = new Set(['multiplayer', 'userMultiplayer']);
 
-/** The most a room preset may multiply a setting by. */
-export const MAX_ROOM_FACTOR = 10;
-/** The room settings a lobby starts at when the map is chosen, each a wish the lobby takes the
- *  nearest of its own offers for; the host may still change them. */
-export const RoomDefaults = z.strictObject({
-  /** What the map-placed ore starts with, times its authored amount. */
-  oreYield: z.number().int().min(1).max(MAX_ROOM_FACTOR).optional(),
-});
-export type RoomDefaults = z.infer<typeof RoomDefaults>;
-
 const Listing = z.strictObject({
   /** The menu lists that show the map. */
   types: z.array(z.enum(LISTING_TYPES)),
@@ -106,7 +103,7 @@ export const MetaShape = z
     header: MetaHeader,
     identity: z.strictObject({
       /** 1 on creation or import, one more on every save that changes a document. */
-      revision: z.number().int().min(1),
+      revision: Revision,
       created: Stamp.optional(),
       saved: Stamp.optional(),
     }),

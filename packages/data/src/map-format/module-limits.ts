@@ -39,6 +39,11 @@ export const MIN_INTERVAL = 1;
 /** The most characters of a content name a map or a map folder's file holds, a module's included: a
  *  slug or an EditName. The content's longest name has 38. */
 export const MAX_NAME_CHARS = 256;
+/** The most digits `n` of a numbered id has, a text id's among them. */
+export const ID_DIGITS = 9;
+/** The largest `n` of a numbered id, so the largest string id a module's notice or a map folder's file
+ *  names. */
+export const MAX_ID_NUMBER = 10 ** ID_DIGITS - 1;
 /** A list a module cannot run without holds one entry at least. */
 export const MIN_ENTRIES = 1;
 /** The least chance a gear grant is drawn with, in percent; a grant never drawn would give nothing. */

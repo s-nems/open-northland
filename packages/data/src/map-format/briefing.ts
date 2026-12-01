@@ -7,10 +7,13 @@ import { holdsEntries, languageRecord } from './canonical.js';
 import { documentHeader } from './header.js';
 import { AssetId, GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
 import type { Group } from './script.js';
-import { clipText } from './texts.js';
+import { clipText, MAX_TEXT_CHARS } from './texts.js';
+import { Int32 } from './values.js';
 
 /** The most empty lines one blank block of an editor page holds. */
 export const MAX_BLANK_LINES = 20;
+/** The most empty lines one blank block of a converted page holds; the shipped pages hold 29 at most. */
+export const MAX_CONVERTED_BLANK_LINES = 32;
 
 /** The file the mission book shows a picture asset by: its id with its type's extension. */
 export function bookPictureFile(asset: Pick<PictureAsset, 'id' | 'type'>): string {
@@ -27,7 +30,8 @@ export function bookPictureAsset(file: string): Pick<PictureAsset, 'id' | 'type'
   return { id: file.slice(0, dot), type };
 }
 
-const node = { hx: z.number().int(), hy: z.number().int() };
+/** A half-cell node as the game reads it, on the map or off it. */
+const node = { hx: Int32, hy: Int32 };
 
 /** What a view of a page shows, as the book draws it: the map round half-cell node (hx, hy), the map
  *  round the first placed person of people group `group`, following him, or that person alone on a
@@ -67,11 +71,11 @@ const ConvertedBlock = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('paragraph'),
     style: z.enum(['title', 'body']),
-    words: z.string(),
+    words: z.string().max(MAX_TEXT_CHARS),
     align: HypertextAlign.optional(),
     color: HypertextColor.optional(),
   }),
-  z.strictObject({ kind: z.literal('blank'), lines: z.number().int().positive() }),
+  z.strictObject({ kind: z.literal('blank'), lines: z.number().int().min(1).max(MAX_CONVERTED_BLANK_LINES) }),
   z.strictObject({ kind: z.literal('picture'), asset: AssetId }),
   z.strictObject({ kind: z.literal('voice'), asset: AssetId.optional() }),
   z.strictObject({ kind: z.literal('lookAt'), ...node }),

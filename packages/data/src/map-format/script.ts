@@ -39,7 +39,7 @@ import {
 import { ActionLine, ConditionLine } from './lines.js';
 import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
 import { Modules } from './modules.js';
-import { Amount, ContentName, Count, Stance } from './values.js';
+import { Amount, ContentName, Count, Int32, MapPoint, Stance } from './values.js';
 
 /** A placed building's place on its chain, counted from 0. */
 const MAX_BUILDING_LEVEL = 255;
@@ -71,8 +71,10 @@ const someOf = <Item extends z.ZodType>(item: Item) => z.array(item).min(1).opti
 const flag = z.literal(true).optional();
 const bySeat = (row: { readonly seat: number }) => row.seat;
 
-/** A half-cell node of the lattice. */
-const node = { hx: z.number().int(), hy: z.number().int() };
+/** A half-cell node as the game reads it, on the lattice or off it. */
+const node = { hx: Int32, hy: Int32 };
+/** A half-cell node a unit stands on, which lies on the map. */
+const mapNode = { hx: MapPoint, hy: MapPoint };
 /** Who plays a seat: a person, the computer, or nobody. */
 const SeatControl = z.enum(['human', 'computer', 'none']);
 /** The roster's player type of each seat control and lobby choice: the game calls the computer `ai`. */
@@ -118,7 +120,7 @@ const Lobby = z.strictObject({
 
 /** One row of the victory table; `soldiers` counts only soldiers. */
 const VictoryRow = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('goods'), goods: z.array(Goods).max(MAP_GOAL_GOODS_MAX) }),
+  z.strictObject({ kind: z.literal('goods'), goods: z.array(Goods).min(1).max(MAP_GOAL_GOODS_MAX) }),
   z.strictObject({ kind: z.literal('inhabitants'), count: Amount, soldiers: flag }),
   z.strictObject({ kind: z.literal('wonByRule') }),
   z.strictObject({ kind: z.literal('lostByRule') }),
@@ -199,7 +201,13 @@ export const PersonEquipment = z
 export type PersonEquipment = z.infer<typeof PersonEquipment>;
 
 /** Where a placed person stands and whose he is. */
-const personPlace = { id: UnitId, kind: z.literal('person'), label: Label.optional(), ...node, seat: Seat };
+const personPlace = {
+  id: UnitId,
+  kind: z.literal('person'),
+  label: Label.optional(),
+  ...mapNode,
+  seat: Seat,
+};
 /** What a placed person holds beside his people and trade. */
 const personDetails = {
   group: GroupId.optional(),
@@ -248,7 +256,7 @@ export const Unit = z.discriminatedUnion('kind', [
     id: UnitId,
     kind: z.literal('building'),
     label: Label.optional(),
-    ...node,
+    ...mapNode,
     seat: Seat,
     house: ContentName,
     level: z.number().int().min(0).max(MAX_BUILDING_LEVEL),
@@ -262,7 +270,7 @@ export const Unit = z.discriminatedUnion('kind', [
     id: UnitId,
     kind: z.literal('animal'),
     label: Label.optional(),
-    ...node,
+    ...mapNode,
     seat: seatOr('wild'),
     /** An animal tribe, with or without a living record. */
     species: ContentName,
@@ -273,14 +281,20 @@ export const Unit = z.discriminatedUnion('kind', [
     id: UnitId,
     kind: z.literal('vehicle'),
     label: Label.optional(),
-    ...node,
+    ...mapNode,
     seat: Seat,
     tribe: ContentName,
     vehicleType: ContentName,
     group: GroupId.optional(),
     stock: someOf(Goods),
   }),
-  z.strictObject({ id: UnitId, kind: z.literal('signpost'), label: Label.optional(), ...node, seat: Seat }),
+  z.strictObject({
+    id: UnitId,
+    kind: z.literal('signpost'),
+    label: Label.optional(),
+    ...mapNode,
+    seat: Seat,
+  }),
 ]);
 
 /** What a ban names: a job, a house type or a good, each by its slug in the field of that name. */

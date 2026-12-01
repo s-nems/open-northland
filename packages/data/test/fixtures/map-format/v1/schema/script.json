@@ -116,6 +116,7 @@
                 "const": "goods"
               },
               "goods": {
+                "minItems": 1,
                 "maxItems": 8,
                 "type": "array",
                 "items": {
@@ -427,14 +428,10 @@
                 "type": "object",
                 "properties": {
                   "hx": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "$ref": "#/$defs/Int32"
                   },
                   "hy": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "$ref": "#/$defs/Int32"
                   }
                 },
                 "required": ["hx", "hy"],
@@ -444,14 +441,10 @@
                 "type": "object",
                 "properties": {
                   "hx": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "$ref": "#/$defs/Int32"
                   },
                   "hy": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "$ref": "#/$defs/Int32"
                   }
                 },
                 "required": ["hx", "hy"],
@@ -488,14 +481,10 @@
                 "const": "point"
               },
               "hx": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "$ref": "#/$defs/Int32"
               },
               "hy": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "$ref": "#/$defs/Int32"
               },
               "label": {
                 "$ref": "#/$defs/Label"
@@ -515,14 +504,10 @@
                 "const": "area"
               },
               "hx": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "$ref": "#/$defs/Int32"
               },
               "hy": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "$ref": "#/$defs/Int32"
               },
               "range": {
                 "$ref": "#/$defs/Count"
@@ -545,14 +530,10 @@
                 "const": "square"
               },
               "hx": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "$ref": "#/$defs/Int32"
               },
               "hy": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "$ref": "#/$defs/Int32"
               },
               "range": {
                 "$ref": "#/$defs/Count"
@@ -7839,13 +7820,13 @@
               },
               "hx": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "hy": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "seat": {
                 "$ref": "#/$defs/Seat"
@@ -7903,13 +7884,13 @@
                   },
                   "hx": {
                     "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "minimum": 0,
+                    "maximum": 4096
                   },
                   "hy": {
                     "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "minimum": 0,
+                    "maximum": 4096
                   },
                   "seat": {
                     "$ref": "#/$defs/Seat"
@@ -8044,13 +8025,13 @@
                   },
                   "hx": {
                     "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "minimum": 0,
+                    "maximum": 4096
                   },
                   "hy": {
                     "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "minimum": 0,
+                    "maximum": 4096
                   },
                   "seat": {
                     "$ref": "#/$defs/Seat"
@@ -8188,13 +8169,13 @@
               },
               "hx": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "hy": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "seat": {
                 "$ref": "#/$defs/line.seat"
@@ -8242,13 +8223,13 @@
               },
               "hx": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "hy": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "seat": {
                 "$ref": "#/$defs/Seat"
@@ -8299,13 +8280,13 @@
               },
               "hx": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "hy": {
                 "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 4096
               },
               "seat": {
                 "$ref": "#/$defs/Seat"

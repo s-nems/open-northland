@@ -2,6 +2,7 @@ import { LANGUAGES, type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data
 import {
   BriefingDocument,
   MAX_AUTHOR_CHARS,
+  MAX_TEXT_CHARS,
   MAX_TITLE_CHARS,
   MetaDocument,
   TextsDocument,
@@ -196,7 +197,7 @@ function englishOnlyBriefing(model: MapModel): TextEdit {
 }
 
 describe('the bounds of a text', () => {
-  it('cuts a text to the length the format holds there and says so; a record has no bound', () => {
+  it('cuts a text to the length the format holds there and says so', () => {
     const { model } = opened();
     const long = `${'ż'.repeat(MAX_TITLE_CHARS - 1)}😀tail`;
     const title = setText(model, entryOf(model, 'title'), 'pol', long);
@@ -205,6 +206,11 @@ describe('the bounds of a text', () => {
     // The emoji's two halves would end past the bound, so the text ends before it.
     expect(meta?.title.pol).toBe('ż'.repeat(MAX_TITLE_CHARS - 1));
     expect(setText(model, entryOf(model, 'record', 't1'), 'pol', long).clipped).toBe(false);
+    const record = setText(model, entryOf(model, 'record', 't1'), 'pol', 'x'.repeat(MAX_TEXT_CHARS + 1));
+    expect(record.clipped).toBe(true);
+    const swap = record.swaps[0];
+    const written = swap?.document === 'textRecords' ? swap.records.get('t1')?.after?.pol : undefined;
+    expect(written).toHaveLength(MAX_TEXT_CHARS);
     expect(setAuthor(model, 'x'.repeat(MAX_AUTHOR_CHARS + 5)).clipped).toBe(true);
   });
 

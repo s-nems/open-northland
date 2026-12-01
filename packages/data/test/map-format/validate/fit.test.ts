@@ -11,7 +11,7 @@ describe('fit stage', () => {
     const units = [
       { ...PERSON, hx: EDGE, hy: EDGE },
       { ...PERSON, id: 'u2', hx: PAST },
-      { ...PERSON, id: 'u3', hy: -1 },
+      { ...PERSON, id: 'u3', hy: PAST },
     ];
     expect(refusalsOf(draft({ script: script({ units }) }))).toEqual([
       'fit.offMap @ script units.1',
@@ -29,7 +29,7 @@ describe('fit stage', () => {
   });
 
   it("refuses an editor page's text with more paragraphs than the book sets, in any language", () => {
-    const paragraphs = (count: number) => 'akapit\n\n'.repeat(count);
+    const paragraphs = (count: number) => 'a\n\n'.repeat(count);
     const page = { id: 'pg1', label: 'Wstęp', layout: [{ kind: 'body', text: 't1' }] };
     const texts = { t1: { pol: paragraphs(MAX_PAGE_PARAGRAPHS), eng: paragraphs(MAX_PAGE_PARAGRAPHS + 1) } };
     expect(refusalsOf(draft({ texts: textsDocument(texts), briefing: briefing([page]) }))).toEqual([

@@ -131,6 +131,7 @@ may change play. The reasons are `LostReason`, and no shipped map has one:
 | `externalOfRepeatedSlot` | is a second `OnExternal` line of a computer seat's slot, whose raised flag the game reads |
 | `ruleHeaderOutOfRange` | is a rule's `description` that is no text id |
 | `allowRow` | is an `[allowedthings]` row that allows; the format holds bans |
+| `goalOfNoGoods` | is a `goalwonwhengoods` row naming no goods, which every seat meets at once; a goods row of the format names one good at least |
 
 **Left out.** A row the game gives no effect is dropped. The reasons are `DropReason`:
 
@@ -169,9 +170,10 @@ those limits and the counts over the shipped maps).
 
 ## `opennorthland.json`
 
-UTF-8 JSON, strict: an unknown key, a wrong type or a value out of its bounds refuses the whole map
-with the reason, because a mode converted without its rules would be another map under the same
-name. A reader accepts exactly its own `version`.
+UTF-8 JSON, strict: an unknown key, a wrong type or a value out of its bounds refuses the whole map,
+naming each refused field and why, because a mode converted without its rules would be another map
+under the same name. Every field the import stores in the map format takes the format's own bounds,
+so the file refuses what the format would. A reader accepts exactly its own `version`.
 
 ```json
 {
@@ -193,8 +195,9 @@ name. A reader accepts exactly its own `version`.
 | `people` | people placed after the script's own, at most 50, for what a `sethuman` line cannot carry (below) |
 | `modules` | rules the simulation runs over the map's script (below) |
 
-Every key but `version` is optional. Every string id the file names must exist in the map's string
-tables; every seat must be in the script's roster; every point must lie on the map. These are checked
+Every key but `version` is optional. A string id is 0..999999999, the numbers a text id names, and
+must exist in the map's string tables; a seat is 0..15 and must be in the script's roster; a point is
+0..4096 and must lie on the map. These are checked
 at import. Content names (jobs, tribes, buildings, goods, vehicles, by their slug in the game's data)
 are checked when the world is assembled, where the content is known.
 

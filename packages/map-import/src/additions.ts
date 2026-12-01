@@ -32,17 +32,24 @@ import type { MapTree } from './tree.js';
 
 /**
  * The folder's `opennorthland.json`, or undefined when it holds none. A file that is not this
- * version's document fails the map with `decode-failed`: a mode converted without its rules would be
- * another map under the same name.
+ * version's document fails the map with `decode-failed`, naming each field it refuses and why: a mode
+ * converted without its rules would be another map under the same name.
  */
 export function readMapAdditions(folder: MapFolder): MapAdditionsFile | undefined {
   const bytes = folder.read([MAP_ADDITIONS_FILE]);
   if (bytes === undefined) return undefined;
+  let json: unknown;
   try {
-    return MapAdditionsFile.parse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
+    json = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch (err) {
     throw refusal(folder, errorMessage(err));
   }
+  const parsed = MapAdditionsFile.safeParse(json);
+  if (parsed.success) return parsed.data;
+  const issues = parsed.error.issues.map(({ path, message }) =>
+    path.length === 0 ? message : `${path.join('.')}: ${message}`,
+  );
+  throw refusal(folder, issues.join('; '));
 }
 
 /** The original game the `opennorthland.json` of folder `key` names; refuses a bad file as

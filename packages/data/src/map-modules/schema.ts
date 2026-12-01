@@ -4,6 +4,7 @@ import {
   MAX_CREW,
   MAX_GEAR_STEPS,
   MAX_GUARD_MEN,
+  MAX_ID_NUMBER,
   MAX_JOB_WEIGHT,
   MAX_LAUNCH_MEN,
   MAX_LAUNCHES,
@@ -45,8 +46,8 @@ const crew = z.number().int().min(0).max(MAX_CREW);
 const pct = z.number().int().min(0).max(FULL_PCT);
 /** A content slug: a job, tribe, building, good or vehicle by its name in the game's data. */
 const slug = z.string().min(1).max(MAX_NAME_CHARS);
-/** An id in the map's own string table. */
-const stringId = z.number().int().nonnegative();
+/** An id in the map's own string table, as a text id of the map format names it. */
+const stringId = z.number().int().min(0).max(MAX_ID_NUMBER);
 /** The contract revision of one module; a game reads exactly the revision it was built for. */
 const revision = <N extends number>(n: N) => z.literal(n);
 

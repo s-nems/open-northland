@@ -27,6 +27,7 @@ export {
   type ConvertedBlock,
   type ConvertedView,
   MAX_BLANK_LINES,
+  MAX_CONVERTED_BLANK_LINES,
   type Page,
   type PageBlock,
   PageView,
@@ -124,16 +125,16 @@ export {
   LISTING_TYPES,
   type ListingType,
   listedForMultiplayer,
-  MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
-  MAX_ROOM_FACTOR,
+  MAX_REVISION,
+  MAX_SOURCE_FOLDER_CHARS,
   MAX_SUB_MAPS,
   MAX_TITLE_CHARS,
   MetaDocument,
   MetaShape,
   Release,
-  RoomDefaults,
 } from './meta.js';
+export { MAX_AUTHOR_CHARS, MAX_ROOM_FACTOR, RoomDefaults } from './meta-fields.js';
 export {
   FORMAT_STEPS,
   type FormatStep,
@@ -202,7 +203,7 @@ export {
   type TextDocumentKind,
   type TextDocuments,
 } from './text-documents.js';
-export { clipText, TextsDocument, textLanguages } from './texts.js';
+export { clipText, MAX_TEXT_CHARS, TextsDocument, textLanguages } from './texts.js';
 export { assetRefusals } from './validate/assets.js';
 export {
   CONTENT_NAME_KINDS,
@@ -236,6 +237,7 @@ export {
   ContentName,
   INT32_MAX,
   INT32_MIN,
+  MapPoint,
   Stance,
   stanceCode,
   stanceOfCode,

@@ -1,8 +1,12 @@
 import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '../../../src/map-format/assets.js';
+import { MAX_CONVERTED_BLANK_LINES } from '../../../src/map-format/briefing.js';
 import type { SubMapDocumentKind } from '../../../src/map-format/files.js';
 import { SUB_MAP_CAMPAIGN_ID } from '../../../src/map-format/ids.js';
 import { bitOfName, MASK_BITS, PERSON_TRAITS } from '../../../src/map-format/masks.js';
-import { MAX_LAUNCH_MEN } from '../../../src/map-format/module-limits.js';
+import { MAX_REVISION, MAX_SOURCE_FOLDER_CHARS } from '../../../src/map-format/meta.js';
+import { MAX_LAUNCH_MEN, MAX_MAP_POINT } from '../../../src/map-format/module-limits.js';
+import { MAX_TEXT_CHARS } from '../../../src/map-format/texts.js';
+import { INT32_MIN } from '../../../src/map-format/values.js';
 
 type Json = Record<string, unknown>;
 
@@ -81,7 +85,127 @@ const launchedAgainst = (count: number, landPeople: number) => (script: Json) =>
 /** The fewest people on foot per target that pass the cap against three targets. */
 const PAST_CAP_PEOPLE = Math.floor(MAX_LAUNCH_MEN / TARGETS.length) + 1;
 
+/** A bound the schema states, sampled on both sides: `set` writes `inside`, which the reader accepts,
+ *  and `outside`, which it refuses with `message`. */
+function boundary<Value>(
+  site: Omit<CheckSample, 'edit' | 'refusedWith'>,
+  set: (document: Json, value: Value) => void,
+  inside: Value,
+  outside: Value,
+  message: string,
+): CheckSample[] {
+  return [
+    { ...site, refusedWith: null, edit: (document) => set(document, inside) },
+    { ...site, refusedWith: message, edit: (document) => set(document, outside) },
+  ];
+}
+/** The converted page of Frost Bay, in Polish. */
+const convertedBlocks = (briefing: Json): Json[] => {
+  const blocks = at(briefing, 'pages', 1, 'converted').pol;
+  if (!Array.isArray(blocks)) throw new Error('Frost Bay has no Polish converted page');
+  return blocks as Json[];
+};
+const convertedBlock = (briefing: Json, kind: string): Json => {
+  const block = convertedBlocks(briefing).find((each) => each.kind === kind);
+  if (block === undefined) throw new Error(`Frost Bay's converted page has no ${kind} block`);
+  return block;
+};
+const TOO_LONG_TEXT = `Too big: expected string to have <=${MAX_TEXT_CHARS} characters`;
+/** What the reader says of a page that is neither an editor page nor a converted one. */
+const NO_PAGE = 'Invalid input';
+const PAST_MAP_POINT = `Too big: expected number to be <=${MAX_MAP_POINT}`;
+
 export const CHECK_SAMPLES: readonly CheckSample[] = [
+  ...boundary(
+    { check: 'script.victory.goods', map: FROST_BAY, document: 'script' },
+    (script, goods: readonly Json[]) => {
+      at(script, 'victory', 0).goods = goods;
+    },
+    [{ good: 'timber', amount: 1 }],
+    [],
+    'Too small: expected array to have >=1 items',
+  ),
+  ...boundary(
+    { check: 'script.units.hx', map: FROST_BAY, document: 'script' },
+    (script, hx: number) => {
+      at(script, 'units', 0).hx = hx;
+    },
+    MAX_MAP_POINT,
+    MAX_MAP_POINT + 1,
+    PAST_MAP_POINT,
+  ),
+  ...boundary(
+    { check: 'script.places.hx', map: FROST_BAY, document: 'script' },
+    (script, hx: number) => {
+      at(script, 'places', 0).hx = hx;
+    },
+    INT32_MIN,
+    INT32_MIN - 1,
+    `Too small: expected number to be >=${INT32_MIN}`,
+  ),
+  ...boundary(
+    { check: 'terrain.fish.hy', map: FROST_BAY, document: 'terrain' },
+    (terrain, hy: number) => {
+      at(terrain, 'fish', 0).hy = hy;
+    },
+    MAX_MAP_POINT,
+    MAX_MAP_POINT + 1,
+    PAST_MAP_POINT,
+  ),
+  ...boundary(
+    { check: 'terrain.objects.names', map: FROST_BAY, document: 'terrain' },
+    (terrain, name: string) => {
+      at(terrain, 'objects').names = ['birch', 'boulder', name];
+    },
+    'palisade',
+    '',
+    'Too small: expected string to have >=1 characters',
+  ),
+  ...boundary(
+    { check: 'texts.texts', map: FROST_BAY, document: 'texts' },
+    (texts, length: number) => {
+      at(texts, 'texts', 't1').pol = 'a'.repeat(length);
+    },
+    MAX_TEXT_CHARS,
+    MAX_TEXT_CHARS + 1,
+    TOO_LONG_TEXT,
+  ),
+  ...boundary(
+    { check: 'briefing.converted.paragraph.words', map: FROST_BAY, document: 'briefing' },
+    (briefing, length: number) => {
+      convertedBlock(briefing, 'paragraph').words = 'a'.repeat(length);
+    },
+    MAX_TEXT_CHARS,
+    MAX_TEXT_CHARS + 1,
+    NO_PAGE,
+  ),
+  ...boundary(
+    { check: 'briefing.converted.blank.lines', map: FROST_BAY, document: 'briefing' },
+    (briefing, lines: number) => {
+      convertedBlock(briefing, 'blank').lines = lines;
+    },
+    MAX_CONVERTED_BLANK_LINES,
+    MAX_CONVERTED_BLANK_LINES + 1,
+    NO_PAGE,
+  ),
+  ...boundary(
+    { check: 'meta.identity.revision', map: EVERY_KIND, document: 'meta' },
+    (meta, revision: number) => {
+      at(meta, 'identity').revision = revision;
+    },
+    MAX_REVISION,
+    MAX_REVISION + 1,
+    `Too big: expected number to be <=${MAX_REVISION}`,
+  ),
+  ...boundary(
+    { check: 'meta.origin.folder', map: COLD_FJORD, document: 'meta' },
+    (meta, length: number) => {
+      at(meta, 'origin').folder = 'a'.repeat(length);
+    },
+    MAX_SOURCE_FOLDER_CHARS,
+    MAX_SOURCE_FOLDER_CHARS + 1,
+    `Too big: expected string to have <=${MAX_SOURCE_FOLDER_CHARS} characters`,
+  ),
   ...[
     ['terrain.materials.names', ['heath', 'Heath']],
     ['terrain.transitions.names', ['heath shore 1', 'Heath shore 1']],

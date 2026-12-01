@@ -6,7 +6,6 @@ export {
   MapAuthor,
   MapObject,
   MapObjectEdit,
-  MapRoomDefaults,
   ORIGINAL_GAMES,
   OriginalGame,
 } from './additions.js';

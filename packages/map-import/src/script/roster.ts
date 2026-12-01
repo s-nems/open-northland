@@ -125,14 +125,16 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
   };
 }
 
-/** The `[misc_multiplayer_goals]` rows whose goods the content has and whose counts start at 1. */
+/** The `[misc_multiplayer_goals]` rows whose goods the content has and whose counts start at 1; a
+ *  goods row names one good at least. */
 function liftVictory(
   { names, tally }: RosterContext,
   rows: NonNullable<MapScript['multiplayerGoals']>,
 ): VictoryRow[] {
   const victory: VictoryRow[] = [];
   for (const goal of rows) {
-    if (goal.kind === 'goods') {
+    if (goal.kind === 'goods' && goal.goods.length === 0) tally.lost('goalOfNoGoods');
+    else if (goal.kind === 'goods') {
       const goods = goal.goods.map(({ good, amount }) => ({ good: names.good.typed(good)?.slug, amount }));
       const typed = goods.flatMap(({ good, amount }) =>
         good === undefined || !isAmount(amount) ? [] : [{ good, amount }],

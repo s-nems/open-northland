@@ -7,6 +7,7 @@ import {
   idNumber,
   type LayoutPage,
   MAX_LABEL_CHARS,
+  MAX_TEXT_CHARS,
   type Page,
   type PageId,
   type SubMapId,
@@ -171,10 +172,10 @@ export type ParagraphRefusal = 'emptyLine';
 
 /**
  * The map with the paragraph at `block` of converted page `id` of scope `subMap` reading `value` in
- * `language`, its ends trimmed and its line ends plain; an empty value leaves the paragraph in place
- * without text. Every other block, language and recording of the page keeps its object, so the page
- * keeps its layout, pictures, map views and colours. A value with an empty line inside is refused: one
- * paragraph is one block. Null where the page holds no paragraph there, as when it went meanwhile.
+ * `language`, its ends trimmed, its line ends plain and cut to the format's longest text; an empty
+ * value leaves the paragraph in place without text. Every other block, language and recording of the
+ * page keeps its object, so the page keeps its layout, pictures, map views and colours. A value with an
+ * empty line inside is refused: one paragraph is one block. Null where the page holds no paragraph there, as when it went meanwhile.
  */
 export function setConvertedText(
   map: MapContent,
@@ -191,8 +192,9 @@ export function setConvertedText(
   const held = blocks?.[block];
   if (blocks === undefined || held?.kind !== 'paragraph') return null;
   const { briefing } = scope;
-  const words = value.replace(LINE_END, '\n').trim();
-  if (EMPTY_LINE_WITHIN.test(words)) return 'emptyLine';
+  const typed = value.replace(LINE_END, '\n').trim();
+  if (EMPTY_LINE_WITHIN.test(typed)) return 'emptyLine';
+  const words = clipText(typed, MAX_TEXT_CHARS);
   const written = blocks.map((each, at) => (at === block ? { ...held, words } : each));
   const next =
     words === held.words
@@ -202,7 +204,7 @@ export function setConvertedText(
     step: textStep(language === map.meta.language ? 'pageText' : 'translation'),
     subMap,
     swaps: [{ document: 'briefing', subMap, base: briefing, next, parts: TEXT_PARTS }],
-    clipped: false,
+    clipped: words !== typed,
   };
 }
 

@@ -2,7 +2,9 @@ import { LANGUAGES, type Language } from '@open-northland/data';
 import {
   blockTexts,
   type ConvertedBlock,
+  clipText,
   MAX_BLANK_LINES,
+  MAX_TEXT_CHARS,
   type PageBlock,
   type TextId,
 } from '@open-northland/data/map-format';
@@ -39,6 +41,9 @@ const blankOf = (lines: number) =>
 function joined(own: string, other: string): string {
   return own === '' || other === '' ? `${own}${other}` : `${own}${JOINER}${other}`;
 }
+
+/** A converted paragraph's words, trimmed and cut to the format's longest text. */
+const paragraphWords = (words: string): string => clipText(words.trim(), MAX_TEXT_CHARS);
 
 /**
  * The map with the page at `where` laid out as `pieces`, as one step `step`: a block no piece keeps
@@ -131,7 +136,7 @@ export function reshapePage(
         next.push({
           kind: 'paragraph',
           style: 'body',
-          words: language === lead ? piece.paragraph.trim() : '',
+          words: language === lead ? paragraphWords(piece.paragraph) : '',
           ...(align === undefined ? {} : { align }),
           ...(color === undefined ? {} : { color }),
         });
@@ -144,8 +149,9 @@ export function reshapePage(
         continue;
       }
       const taking = piece.absorbs === undefined ? undefined : blocks[piece.absorbs];
-      let words = taking?.kind === 'paragraph' ? joined(block.words, taking.words) : block.words;
-      if (language === lead && piece.text !== undefined) words = piece.text.trim();
+      let words =
+        taking?.kind === 'paragraph' ? paragraphWords(joined(block.words, taking.words)) : block.words;
+      if (language === lead && piece.text !== undefined) words = paragraphWords(piece.text);
       next.push(words === block.words ? block : { ...block, words });
     }
     return next;

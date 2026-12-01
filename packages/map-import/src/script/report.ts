@@ -35,7 +35,9 @@ export type LostReason =
   /** A rule's `description` that is no text id. */
   | 'ruleHeaderOutOfRange'
   /** An `[allowedthings]` row that allows: the format holds bans. */
-  | 'allowRow';
+  | 'allowRow'
+  /** A `goalwonwhengoods` row naming no goods, which every seat meets at once: a goods row holds one. */
+  | 'goalOfNoGoods';
 
 /** Why a source row is left out of the document. Each is without effect on play, for the reason its
  *  line gives, but a builder's attachment, which the format does not hold. */

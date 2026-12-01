@@ -2,6 +2,7 @@ import {
   BriefingDocument,
   type DocumentTexts,
   encodeTerrain,
+  MAX_REVISION,
   type MapDocumentKind,
   MetaDocument,
   ScriptDocument,
@@ -20,6 +21,9 @@ import {
 } from '../model/index.js';
 
 type Identity = MetaDocument['identity'];
+
+/** The revision a save writes over `identity`: one more, held at the format's highest. */
+const nextRevision = (identity: Identity): number => Math.min(identity.revision + 1, MAX_REVISION);
 
 /** A map's documents as its store serves them, in the shapes `MapFiles` carries them; a document the
  *  store lacks is absent. Its meta document holds the map's identity. */
@@ -89,7 +93,7 @@ export function saveDocuments(
   }
   if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp);
   const identity = storedIdentity(stored);
-  const next = { ...identity, revision: identity.revision + 1, saved: stamp };
+  const next = { ...identity, revision: nextRevision(identity), saved: stamp };
   writes.push({ subMap: null, document: 'meta', text: metaText(map, next) });
   const all = withEditor(writes);
   return { writes: all, stored: storedAfter(stored, all, map) };
@@ -107,7 +111,7 @@ export function newMapDocuments(map: MapContent, stamp: SaveStamp): DocumentsSav
  *  stored identity at its next revision and `stamp` as its saved time. */
 export function rewrittenDocuments(map: MapContent, stored: StoredMap, stamp: SaveStamp): DocumentsSave {
   const identity = storedIdentity(stored);
-  return everyDocument(map, { ...identity, revision: identity.revision + 1, saved: stamp });
+  return everyDocument(map, { ...identity, revision: nextRevision(identity), saved: stamp });
 }
 
 /** Every document of `map` written out, the meta document under `identity`, and the editor's. */

@@ -18,7 +18,8 @@
   its own schemas and defaults (`src/map-format/modules.ts`, `src/map-format/defaults.ts`, the meta's
   room defaults) and imports no balance constant of the IR's, so a change to the IR's module rows
   changes no stored map. The IR's module rows read their bounds from the format's
-  `src/map-format/module-limits.ts`. A schema or table the format still imports from outside (colour
+  `src/map-format/module-limits.ts`, and a map folder's `opennorthland.json` takes the format's own
+  schema or bound for every field the import stores (`src/map-format/meta-fields.ts` for the meta's). A schema or table the format still imports from outside (colour
   names, weather kinds, hypertext alignment, the mission tables its rule lines are built from) is part
   of the format: the contract test names a change to it like any other.
 

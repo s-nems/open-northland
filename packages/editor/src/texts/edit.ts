@@ -4,6 +4,7 @@ import {
   clipText,
   MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
+  MAX_TEXT_CHARS,
   MAX_TITLE_CHARS,
   type Page,
   type PageBlock,
@@ -88,16 +89,15 @@ export interface TextEdit {
 
 /** The fields the format requires once present, which keep their last language. */
 const REQUIRED_FIELDS: ReadonlySet<TextPlace['kind']> = new Set(['title', 'subMapTitle', 'modeTitle']);
-/** The longest text each place holds in one language, the format's own bounds; a record of the
- *  texts document has none of its own. */
-const PLACE_CHARS: Readonly<Record<TextPlace['kind'], number | null>> = {
+/** The longest text each place holds in one language, the format's own bounds. */
+const PLACE_CHARS: Readonly<Record<TextPlace['kind'], number>> = {
   title: MAX_TITLE_CHARS,
   subMapTitle: MAX_TITLE_CHARS,
   modeTitle: MAX_TITLE_CHARS,
   description: MAX_DESCRIPTION_CHARS,
   subMapDescription: MAX_DESCRIPTION_CHARS,
   modeDescription: MAX_DESCRIPTION_CHARS,
-  record: null,
+  record: MAX_TEXT_CHARS,
 };
 
 const isEmpty = (words: TextWords): boolean => Object.keys(words).length === 0;
@@ -161,7 +161,7 @@ export function setText(map: MapContent, entry: MapTextEntry, language: Language
   const { place } = entry;
   const trimmed = value.trim();
   const max = PLACE_CHARS[place.kind];
-  const fitted = max === null ? trimmed : clipText(trimmed, max);
+  const fitted = clipText(trimmed, max);
   const clipped = fitted !== trimmed;
   if (place.kind === 'record') {
     const { texts } = scopeOf(map, place.subMap);

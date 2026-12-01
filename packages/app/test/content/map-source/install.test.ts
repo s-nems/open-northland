@@ -10,6 +10,7 @@ import {
   assetIdOf,
   decodeTerrain,
   MAX_MAP_DOCUMENT_BYTES,
+  MAX_TEXT_CHARS,
   mapRulesFingerprint,
   ScriptDocument,
   TerrainDocument,
@@ -365,12 +366,20 @@ describe('installing a catalogue entry', () => {
   it("refuses a map whose documents, its sub-maps' included, pass the format's cap together", async () => {
     const entry = listedEntry('cn-big', withSubMapFingerprint('cn-big'));
     const meta = metaDocument('cn-big', { subMaps: [{ id: 's1', ...LISTED_SUB_MAP }] });
+    // Texts of `full` records as long as the format lets one be, then one of `rest` characters.
+    const texts = (full: number, rest: number) =>
+      textsDocument('cn-big', {
+        ...Object.fromEntries(
+          Array.from({ length: full }, (_, at) => [`t${at}`, { pol: 'x'.repeat(MAX_TEXT_CHARS) }]),
+        ),
+        [`t${full}`]: { pol: 'x'.repeat(rest) },
+      });
+    const HALF_RECORDS = MAX_MAP_DOCUMENT_BYTES / 2 / MAX_TEXT_CHARS;
     // Two halves, each far under the cap on one file, so only the cap on all of them refuses.
-    const half = 'x'.repeat(MAX_MAP_DOCUMENT_BYTES / 2);
-    const served = (padding: number): Record<string, unknown> => ({
+    const served = (full: number, rest: number): Record<string, unknown> => ({
       'cn-big.meta.json': meta,
-      'cn-big.texts.json': textsDocument('cn-big', { t0: { pol: half } }),
-      ...subMapFiles('cn-big', textsDocument('cn-big', { t0: { pol: 'x'.repeat(padding) } })),
+      'cn-big.texts.json': texts(HALF_RECORDS, 1),
+      ...subMapFiles('cn-big', texts(full, rest)),
     });
     const sizeOf = (documents: Record<string, unknown>): number =>
       Object.values(documents).reduce<number>(
@@ -383,13 +392,20 @@ describe('installing a catalogue entry', () => {
       script: scriptDocument('cn-big'),
       briefing: briefingDocument('cn-big'),
     };
-    const padding = MAX_MAP_DOCUMENT_BYTES - sizeOf(own) - sizeOf(served(0));
+    const sizeAt = (full: number, rest: number) => sizeOf(own) + sizeOf(served(full, rest));
+    // The sub-map's full records, then the last one's characters, that fill the cap exactly.
+    const perRecord = sizeAt(1, 1) - sizeAt(0, 1);
+    let full = Math.floor((MAX_MAP_DOCUMENT_BYTES - sizeAt(0, 1)) / perRecord);
+    // The last record keeps room for one character more, so only the cap refuses that.
+    while (MAX_MAP_DOCUMENT_BYTES - sizeAt(full, 1) >= MAX_TEXT_CHARS - 1) full++;
+    const rest = 1 + MAX_MAP_DOCUMENT_BYTES - sizeAt(full, 1);
+    expect(sizeAt(full, rest)).toBe(MAX_MAP_DOCUMENT_BYTES);
     const { store: target, records } = store();
     const install = (documents: Record<string, unknown>) =>
       installChecked(entry, { api: API, store: target, fetchImpl: catalogServer([entry], documents) });
-    await expect(install(served(padding + 1))).rejects.toThrow(/size/);
+    await expect(install(served(full, rest + 1))).rejects.toThrow(/size/);
     expect(records.size).toBe(0);
-    await install(served(padding));
+    await install(served(full, rest));
     expect([...records.keys()]).toEqual(['cn-big']);
   });
 

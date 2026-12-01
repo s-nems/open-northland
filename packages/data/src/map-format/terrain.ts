@@ -3,7 +3,7 @@ import { boundedLists, MAX_REFUSED_ENTRIES } from './bounded.js';
 import { documentHeader } from './header.js';
 import { GAP_CODING, type IndexSet, LANE_ENCODINGS, type Lane } from './lanes.js';
 import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS } from './terrain-lanes.js';
-import { MAX_NAME_CHARS } from './values.js';
+import { MAX_NAME_CHARS, MapPoint } from './values.js';
 
 /** The longest side of a map, in cells. */
 const MAX_MAP_SIDE = 1024;
@@ -25,11 +25,11 @@ const StoredSet = z.strictObject({
   coding: z.literal(GAP_CODING),
   data: z.string(),
 }) satisfies z.ZodType<IndexSet>;
-/** A name dictionary that a lane indexes: each name once. It names as many repeats as a list may
- *  have wrong entries and looks no further. */
+/** A name dictionary that a lane indexes: each name once, none empty. It names as many repeats as a
+ *  list may have wrong entries and looks no further. */
 const names = (max: number) =>
   z
-    .array(z.string().max(MAX_NAME_CHARS))
+    .array(z.string().min(1).max(MAX_NAME_CHARS))
     .max(max)
     .superRefine((list, context) => {
       const seen = new Set<string>();
@@ -92,8 +92,8 @@ export const TerrainShape = z.strictObject({
   fish: z
     .array(
       z.strictObject({
-        hx: z.number().int(),
-        hy: z.number().int(),
+        hx: MapPoint,
+        hy: MapPoint,
         count: z.number().int().min(1).max(MAX_FISH_PER_SWARM),
       }),
     )
