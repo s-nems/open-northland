@@ -99,7 +99,6 @@ export const itContent = {
     wonder_zeus_statue: 'Statua di Zeus',
     wonder_pyramid_of_gizeh: 'Piramide',
     wonder_8th_wonder: 'Ottava meraviglia',
-    work_murek: 'Muro difensivo',
     defence_wall: 'Muro difensivo',
   },
   goods: {

@@ -98,7 +98,6 @@ export const ruContent = {
     wonder_zeus_statue: 'Статуя Зевса',
     wonder_pyramid_of_gizeh: 'Пирамида',
     wonder_8th_wonder: '8-е чудо',
-    work_murek: 'Стена',
     defence_wall: 'Стена',
   },
   goods: {

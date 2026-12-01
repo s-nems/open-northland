@@ -99,7 +99,6 @@ export const chsContent = {
     wonder_zeus_statue: '奥林匹亚宙斯神像',
     wonder_pyramid_of_gizeh: '胡夫金字塔',
     wonder_8th_wonder: '世界第八奇迹',
-    work_murek: '防御墙',
     defence_wall: '防御墙',
   },
   goods: {

@@ -53,7 +53,6 @@ export function buildingHitpoints(building: KnowledgeBuilding, tribe: number): n
 
 const PERCENT = 100;
 const NON_GOODS: ReadonlySet<string> = new Set(['anything', 'chest']);
-const UNLISTED_BUILDINGS: ReadonlySet<string> = new Set(['work_murek']);
 /** The ox-less cart is a stage of the ox cart, never a vehicle of its own. */
 const UNLISTED_VEHICLES: ReadonlySet<string> = new Set(['cart_no_ox']);
 /** A dish is a meal once it leaves the bakery, so a recipe naming the meal shows the dish. */
@@ -207,38 +206,35 @@ function buildBuildings(joins: Joins): KnowledgeBuilding[] {
           goods: row.goods.map((id) => ({ id: shownType(id), name: goodNameOf(id) })),
         };
   };
-  return content.buildings
-    .filter((b) => !UNLISTED_BUILDINGS.has(b.id))
-    .map(withShelterCapacity)
-    .map((b) => ({
-      typeId: b.typeId,
-      id: b.id,
-      name: buildingNameOf(b),
-      kind: b.kind,
-      row: b,
-      help: help?.houses[b.typeId] ?? null,
-      homeSize: b.homeSize,
-      furnishedFamilies: b.furnishedFamilies,
-      schoolSize: b.schoolSize ?? 0,
-      shelterCapacity: b.shelterCapacity,
-      hitpoints: b.hitpoints ?? null,
-      upgradeTarget: b.upgradeTarget ?? null,
-      workers: b.workers.map((w) => ({
-        jobType: w.jobType,
-        name: jobNameByType(w.jobType),
-        count: w.count,
-      })),
-      cost: shownQuantities(b.construction),
-      produces: b.produces.map(shownType),
-      recipes: b.recipes.map((r) => ({
-        inputs: shownQuantities(r.inputs),
-        outputs: shownQuantities(r.outputs),
-        madeGood: r.outputs[0]?.goodType ?? null,
-        fallbackTicks: r.ticks,
-      })),
-      stock: b.stock.map((s) => ({ goodType: s.goodType, capacity: s.capacity })),
-      tech: techOf(b.typeId),
-    }));
+  return content.buildings.map(withShelterCapacity).map((b) => ({
+    typeId: b.typeId,
+    id: b.id,
+    name: buildingNameOf(b),
+    kind: b.kind,
+    row: b,
+    help: help?.houses[b.typeId] ?? null,
+    homeSize: b.homeSize,
+    furnishedFamilies: b.furnishedFamilies,
+    schoolSize: b.schoolSize ?? 0,
+    shelterCapacity: b.shelterCapacity,
+    hitpoints: b.hitpoints ?? null,
+    upgradeTarget: b.upgradeTarget ?? null,
+    workers: b.workers.map((w) => ({
+      jobType: w.jobType,
+      name: jobNameByType(w.jobType),
+      count: w.count,
+    })),
+    cost: shownQuantities(b.construction),
+    produces: b.produces.map(shownType),
+    recipes: b.recipes.map((r) => ({
+      inputs: shownQuantities(r.inputs),
+      outputs: shownQuantities(r.outputs),
+      madeGood: r.outputs[0]?.goodType ?? null,
+      fallbackTicks: r.ticks,
+    })),
+    stock: b.stock.map((s) => ({ goodType: s.goodType, capacity: s.capacity })),
+    tech: techOf(b.typeId),
+  }));
 }
 
 /** The name an experience requirement shows; the fight buckets have no track row, and a school course's

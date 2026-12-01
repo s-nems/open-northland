@@ -98,7 +98,6 @@ export const plContent = {
     wonder_zeus_statue: 'Statua Zeusa',
     wonder_pyramid_of_gizeh: 'Piramida',
     wonder_8th_wonder: '8. Cud',
-    work_murek: 'Mur obronny',
     defence_wall: 'Mur obronny',
   },
   goods: {

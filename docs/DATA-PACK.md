@@ -91,6 +91,8 @@ converts an original map's spelling to the pack's (`LEGACY_SPELLINGS`,
   joins the first job that bore it.
 - The palette recipe `nword` is `dark skin`.
 - The landscape object `noird`, the ice statue a Northland briefing calls Njord, is `njord`.
+- The house type `work_murek` (type 55), a record without workers, graphics or production, is
+  removed; the wall is `defence_wall` (type 56).
 
 The initial materials derive from CNMod 1.3.2. That is provenance, not the pack identity or an
 assumption made by the conversion stages. The pack builder translates upstream paths before

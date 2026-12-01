@@ -98,7 +98,6 @@ export const deContent = {
     wonder_zeus_statue: 'Zeus-Statue',
     wonder_pyramid_of_gizeh: 'Pyramide',
     wonder_8th_wonder: '8. Wunder',
-    work_murek: 'Mauer',
     defence_wall: 'Mauer',
   },
   goods: {

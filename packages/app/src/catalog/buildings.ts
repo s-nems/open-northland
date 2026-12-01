@@ -12,8 +12,7 @@ import { TERRAIN_OPEN } from './terrain.js';
  * catalog's name. Level suffixes are 1-based for the player even though the ids stay 0-indexed.
  *
  * Scope is the 41 real viking buildings (`typeId` 1..41) and the defence wall (56), every one with a
- * decoded bob. `work_murek` (typeId 55) is omitted because the mod binds no viking bob for it, so it would
- * draw the fallback house. Vehicles (42..46) and wonders (47..54) are not buildings.
+ * decoded bob. Vehicles (42..46) and wonders (47..54) are not buildings.
  */
 
 /** The viking `[GfxHouse]` `LogicTribeType`, the tribe every building here belongs to. */

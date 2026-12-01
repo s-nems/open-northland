@@ -182,7 +182,7 @@ export interface BuildingPanelModel {
   readonly foreign: boolean;
   /** Another seat's owner line, or the civilization while the seat keeps houses of several. */
   readonly meta: string | null;
-  /** Null for a type declaring no hitpoints (`work_murek`). */
+  /** Null for a type declaring no hitpoints. */
   readonly health: { readonly hitpoints: number; readonly max: number } | null;
   readonly status: BuildingStatusModel;
   readonly orders: BuildingOrdersModel | null;

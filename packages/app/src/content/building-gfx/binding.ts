@@ -137,7 +137,7 @@ export function growingBuildingBinding(
 }
 
 /** The bob a type is bound to for its own tribe, as the house `record` where the binding draws it, then
- *  for the sheet's base tribe; `undefined` when no civilization skins it (the wonders and `work_murek`),
+ *  for the sheet's base tribe; `undefined` when no civilization skins it (the wonders),
  *  where the total `resolveBuildingDraw` would hand back the default house. */
 export function boundBuildingRef(
   binding: number | BuildingTypeBinding,

@@ -80,10 +80,6 @@ describe('the knowledge base goods', () => {
 });
 
 describe('the knowledge base buildings', () => {
-  it('leaves the wall piece out', () => {
-    expect(base().buildingById.has('work_murek')).toBe(false);
-  });
-
   it("reads a building's durability per tribe, the lowest tribe's for the rest", () => {
     const smithy = base().buildingById.get('work_smithy_00');
     expect(smithy).toBeDefined();

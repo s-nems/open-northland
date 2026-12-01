@@ -99,7 +99,6 @@ export const enContent = {
     wonder_zeus_statue: 'Zeus Statue',
     wonder_pyramid_of_gizeh: 'Pyramid',
     wonder_8th_wonder: '8th Wonder',
-    work_murek: 'Defence wall',
     defence_wall: 'Defence wall',
   },
   goods: {

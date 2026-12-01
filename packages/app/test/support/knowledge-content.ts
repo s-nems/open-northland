@@ -49,7 +49,6 @@ export const HOUSE = {
   druid: 35,
   yard: 42,
   school: 38,
-  murek: 55,
 } as const;
 
 const MILL_FLOUR = { goodType: GOOD.flour, amount: 1 };
@@ -142,7 +141,6 @@ export function knowledgeContent(): ContentSet {
         kind: 'vehicle',
         construction: [{ goodType: GOOD.wood, amount: 7 }],
       },
-      { typeId: HOUSE.murek, id: 'work_murek', kind: 'workplace' },
     ],
     weapons: [
       {
