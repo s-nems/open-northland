@@ -92,7 +92,9 @@ export interface ActiveRow {
 
 export interface Sheet {
   readonly element: HTMLElement;
-  show(view: SheetView, ruled: boolean): void;
+  /** Draw `view`; `ruled` says a rule shows the page, `picking` names the row whose place the armed
+   *  map waits for. */
+  show(view: SheetView, ruled: boolean, picking: string | null): void;
   /** The row the caret was last in; null before any. */
   active(): ActiveRow | null;
   /** The rows the toolbar acts on: those selected, else the caret's. */
@@ -195,6 +197,7 @@ export function createSheet(
   const parts = new Map<string, Parts>();
   let view: SheetView | null = null;
   let ruled = false;
+  let picking: string | null = null;
   let order: string[] = [];
   let active: { readonly key: string; readonly side: SheetSide } | null = null;
   /** The rows selected as wholes, from `anchor` on. */
@@ -353,7 +356,13 @@ export function createSheet(
       if (each.beside !== undefined) setHidden(each.beside.element, beside === null);
       return;
     }
-    const objectView = { object: row, look: each.look, pending: row.pending, ruled };
+    const objectView = {
+      object: row,
+      look: each.look,
+      pending: row.pending,
+      picking: picking === row.key,
+      ruled,
+    };
     each.object?.show(objectView);
     const besides = shown.languages.beside;
     each.mirror = besides === null ? null : mirrorObject(words, objectView, besides, events.toggle);
@@ -780,9 +789,10 @@ export function createSheet(
 
   return {
     element: root,
-    show(next, nowRuled) {
+    show(next, nowRuled, nowPicking) {
       view = next;
       ruled = nowRuled;
+      picking = nowPicking;
       order = next.rows.map((row) => row.key);
       const keys = new Set(order);
       for (const [key, held] of parts) {

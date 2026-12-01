@@ -8,6 +8,7 @@ import {
   setAttribute,
   setChildren,
   setDisabled,
+  setHidden,
   setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
@@ -34,7 +35,9 @@ export interface SheetMoveEvents {
 export interface SheetMovePart {
   /** What the panel offers: where the view goes, its place or group, and „Usuń przesunięcie”. */
   readonly controls: HTMLElement;
-  show(object: MoveObject, pending: boolean): void;
+  /** Show `object`, `pending` while it waits for where it goes, `picking` while the armed map waits
+   *  for its place. */
+  show(object: MoveObject, pending: boolean, picking: boolean): void;
 }
 
 /**
@@ -106,20 +109,28 @@ export function createSheetMove(words: TextsWords, events: SheetMoveEvents): She
 
   return {
     controls,
-    show(object, pending) {
+    show(object, pending, picking) {
       shown = object;
       const { shows } = object;
+      // While the map waits for a click, the place is the choice, and the line says where to click.
+      const chosen = picking ? 'node' : (shows?.kind ?? null);
       for (const { kind, node } of kindButtons) {
-        setAttribute(node, 'aria-pressed', String(shows?.kind === kind));
+        setAttribute(node, 'aria-pressed', String(chosen === kind));
         const none = kind !== 'node' && object.groups[kind].length === 0;
         setDisabled(node, none);
         setTip(node, none ? own.noGroups : own.explain[kind]);
       }
-      const toGroup = shows !== null && shows.kind !== 'node';
+      const toGroup = !picking && shows !== null && shows.kind !== 'node';
+      place.dataset.waits = String(picking);
       write(
         placeText,
-        shows?.kind === 'node' ? formatMessage(viewWords.place, { x: shows.hx, y: shows.hy }) : '',
+        picking
+          ? own.banner
+          : shows?.kind === 'node'
+            ? formatMessage(viewWords.place, { x: shows.hx, y: shows.hy })
+            : '',
       );
+      setHidden(pick, picking);
       const kind = groupKind(object);
       write(groupCaption, own.groups[kind]);
       setAttribute(groups.button, 'aria-label', own.groups[kind]);

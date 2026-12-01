@@ -38,6 +38,7 @@
     .editor-sheet__view,
     .editor-sheet__viewcontrols,
     .editor-sheet__viewplace,
+    .editor-sheet__viewplace > .on-button,
     .editor-sheet__viewgroup,
     .editor-sheet__panel > .on-button
   )[hidden] {
@@ -545,6 +546,11 @@
   align-items: center;
   gap: 8px;
   margin: 0;
+}
+/* The armed map waits for the place: the line says where to click in the colour of the map's frame. */
+.on-hud .editor-sheet__viewplace[data-waits="true"] {
+  color: var(--active);
+  font-weight: 700;
 }
 .on-hud .editor-sheet__viewgroup {
   width: 100%;

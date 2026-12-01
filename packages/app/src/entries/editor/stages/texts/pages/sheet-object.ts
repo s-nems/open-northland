@@ -41,6 +41,8 @@ export interface SheetObjectView {
   readonly object: SheetObject;
   readonly look: RowLook;
   readonly pending: boolean;
+  /** The armed map waits for the place of this map view or move. */
+  readonly picking: boolean;
   /** A rule shows the page, so a move of the game's view offers the way to it. */
   readonly ruled: boolean;
 }
@@ -276,7 +278,7 @@ export function createSheetObject(
           break;
         }
         case 'view': {
-          view.show(object, shownView.pending);
+          view.show(object, shownView.pending, shownView.picking);
           write(waits, sheet.viewWaits);
           const { shows } = object;
           write(explain, shows === null ? '' : sheet.view.explain[shows.kind]);
@@ -284,7 +286,7 @@ export function createSheetObject(
           break;
         }
         case 'move':
-          move.show(object, shownView.pending);
+          move.show(object, shownView.pending, shownView.picking);
           write(waits, sheet.moveWaits);
           write(chip, object.label);
           write(explain, object.explain);

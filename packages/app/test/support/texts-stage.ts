@@ -61,6 +61,8 @@ export interface OpenedTexts {
   readonly toasts: readonly string[];
   /** Every pick the stage armed the map for, the last one last. */
   readonly picks: readonly MapPick[];
+  /** The pick the map waits on now, null once it landed, was cancelled or was released. */
+  readonly armed: () => MapPick | null;
 }
 
 /** A converter for tests no upload reaches. */
@@ -136,6 +138,33 @@ export async function openTextsStage(
   const openedPlayers: number[] = [];
   const toasts: string[] = [];
   const picks: MapPick[] = [];
+  let armed: MapPick | null = null;
+  // As the shell's armed map: arming again cancels the pick before, and a pick that does not stay ends
+  // as it lands.
+  const arm = (pick: MapPick): void => {
+    const before = armed;
+    armed = null;
+    before?.cancelled();
+    if (pick.tool === true) {
+      armed = pick;
+      picks.push(pick);
+      return;
+    }
+    const lands =
+      <Args extends unknown[]>(answer: (...args: Args) => void) =>
+      (...args: Args): void => {
+        if (armed === held && !pick.stays) armed = null;
+        answer(...args);
+      };
+    const { enter } = pick;
+    const held: MapPick = {
+      ...pick,
+      picked: lands(pick.picked),
+      ...(enter === undefined ? {} : { enter: lands(enter) }),
+    };
+    armed = held;
+    picks.push(held);
+  };
   const stage = createTextsStage({
     words,
     model,
@@ -146,7 +175,10 @@ export async function openTextsStage(
     openRule: (rule, from) => opened.push({ rule, from }),
     openRuleIn: (subMap, rule) => openedElsewhere.push({ subMap, rule }),
     showNodes: (subMap, nodes) => shownNodes.push({ subMap, nodes }),
-    arm: (pick) => picks.push(pick),
+    arm,
+    release: () => {
+      armed = null;
+    },
     openInRules: (thing) => openedThings.push(thing),
     openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
@@ -167,6 +199,7 @@ export async function openTextsStage(
     openedPlayers,
     toasts,
     picks,
+    armed: () => armed,
   };
 }
 

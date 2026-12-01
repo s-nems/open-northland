@@ -105,6 +105,8 @@ export interface TextsStageDeps {
   ) => void;
   /** Arm the map the view shows for `pick`: the place a map view of a page shows. */
   readonly arm: (pick: MapPick) => void;
+  /** End the armed pick without calling it cancelled: the row it waited for shows otherwise or went. */
+  readonly release: () => void;
   /** Open the Rules stage on a people group or an add-on of the main map, leaving the trail `trail`
    *  back here. */
   readonly openInRules: (thing: RulesThing, trail: string) => void;
@@ -385,6 +387,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     },
     showNodes: deps.showNodes,
     arm: deps.arm,
+    release: deps.release,
   });
   panels.pages.append(pages.element);
 

@@ -59,6 +59,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     scale: () => 1,
     openRule: () => {},
     arm: () => {},
+    release: () => {},
     showNodes: () => {},
     openRuleIn: () => {},
     openInRules: () => {},

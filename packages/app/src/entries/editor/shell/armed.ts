@@ -5,6 +5,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { setCanvasCursor } from '../../../view/cursors/element.js';
 import type { CursorState } from '../../../view/cursors/model.js';
 import type { Tile } from '../../../view/picking.js';
+import { createFlash } from './flash.js';
 
 const LEFT_BUTTON = 0;
 /** A banner pick's press and release this far apart on screen or nearer is a click; farther, a drag
@@ -135,6 +136,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   write(cancelButton, deps.words.armedCancel);
   banner.append(text, cancelButton);
   deps.view.prepend(banner);
+  const lit = createFlash();
 
   let pick: MapPick | null = null;
   /** The pointer's last node, which a pick armed while it stays still takes at once. */
@@ -282,6 +284,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
 
   return {
     arm(next) {
+      const before = pick;
       cancel();
       pick = next;
       if (next.tool === true) {
@@ -299,6 +302,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       // The keyboard waits on the banner, whose Esc and Enter answer the pick, never on a control the
       // armed layout hides.
       banner.focus({ preventScroll: true });
+      // Armed again for the same purpose, the map would look as it did: the banner lights up instead.
+      if (before !== null && before.tool !== true && before.purpose === next.purpose) lit.show(banner);
     },
     cancel,
     release: end,
@@ -312,6 +317,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     refresh: hover,
     dispose() {
       lifetime.abort();
+      lit.dispose();
       banner.remove();
     },
   };

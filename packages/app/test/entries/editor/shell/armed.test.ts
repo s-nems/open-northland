@@ -113,6 +113,15 @@ describe('the armed map', () => {
     expect(map.current()).toBeNull();
   });
 
+  it('lights the banner up when a control arms the map again for the purpose it waits for already', async () => {
+    const { view, map } = await armedMap();
+    const banner = view.querySelector<HTMLElement>('.editor-armed');
+    map.arm(pick(null).spec);
+    expect(banner?.dataset.flash).toBeUndefined();
+    map.arm(pick(null).spec);
+    expect(banner?.dataset.flash).toBe('');
+  });
+
   it('picks nothing on a press the camera grabs with Space, and drops a press the browser takes back', async () => {
     const grabbed = await armedMap(true);
     const area = pick('range');

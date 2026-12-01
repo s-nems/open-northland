@@ -688,6 +688,65 @@ describe('the sheet of a page', () => {
     expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'node', hx: 12, hy: 40 } });
   });
 
+  it('shows a new map view or camera move waiting on the map as its place chosen, and ends that wait once the row shows otherwise or goes', async () => {
+    const { model, picks, armed } = await open();
+    /** The controls of the object's kind: a map view's or a move's. */
+    const SHOWN_CONTROLS = '.editor-sheet__viewcontrols:not([hidden])';
+    const waiting = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
+    const kinds = (object: HTMLElement | null) => [
+      ...(object?.querySelectorAll<HTMLElement>(
+        `${SHOWN_CONTROLS} .editor-sheet__group .editor-sheet__tool`,
+      ) ?? []),
+    ];
+    const pressed = (object: HTMLElement | null) =>
+      kinds(object).flatMap((kind) =>
+        kind.getAttribute('aria-pressed') === 'true' ? [kind.textContent] : [],
+      );
+    const placeLine = (object: HTMLElement | null) =>
+      object?.querySelector<HTMLElement>(`${SHOWN_CONTROLS} .editor-sheet__viewplace:not([hidden])`);
+    /** The words of the place line, which name the place or say where to click. */
+    const placeWords = (object: HTMLElement | null) => placeLine(object)?.firstElementChild?.textContent;
+    const pickButton = (object: HTMLElement | null) =>
+      placeLine(object)?.querySelector<HTMLElement>('.on-button:not([hidden])') ?? null;
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool('Wstaw widok mapy pod akapitem, w którym stoi kursor'));
+    // The map waits for the place: the panel says so where the author looks, the place chosen.
+    expect([pressed(waiting()), placeWords(waiting()), pickButton(waiting())]).toEqual([
+      ['Mapę wokół miejsca'],
+      'Kliknij miejsce, wokół którego księga pokaże mapę',
+      null,
+    ]);
+    // Choosing it again arms the map again, still the place chosen.
+    click(kinds(waiting())[0] as HTMLElement);
+    expect([picks.length, armed(), pressed(waiting())]).toEqual([2, picks[1], ['Mapę wokół miejsca']]);
+    // A person instead: the view shows the group's first person and the map waits no longer.
+    click(kinds(waiting())[1] as HTMLElement);
+    expect([blockOf(model, 3), armed()]).toEqual([
+      { kind: 'view', shows: { kind: 'human', group: 'g1' } },
+      null,
+    ]);
+    // Taken off the page while the map waits, the view takes the wait with it.
+    caret(fields()[1] as HTMLElement, 0);
+    click(tool('Wstaw widok mapy pod akapitem, w którym stoi kursor'));
+    press(waiting() as HTMLElement, 'Delete');
+    expect([waiting(), armed()]).toEqual([null, null]);
+    // A camera move waits the same way, and another page opened ends its wait.
+    setConverted(model, {
+      pol: [{ kind: 'text', style: 'body', text: 'Płyniemy.' }],
+      eng: [{ kind: 'text', style: 'body', text: 'We sail.' }],
+    });
+    click(row('Stara strona'));
+    caret(fields()[0] as HTMLElement, 0);
+    click(tool('Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor'));
+    expect([pressed(waiting()), placeWords(waiting()), armed()]).toEqual([
+      ['Miejsce'],
+      'Kliknij miejsce, na które przesunie się kamera gry',
+      picks.at(-1),
+    ]);
+    click(row('Wstęp'));
+    expect(armed()).toBeNull();
+  });
+
   it('retargets and adds a converted page`s camera move as it does a map view, and leaves an own page`s camera to its rule', async () => {
     const { model, picks } = await open();
     const insertMove = 'Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor';

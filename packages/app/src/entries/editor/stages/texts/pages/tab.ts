@@ -125,6 +125,8 @@ export interface PagesTabDeps {
   ) => void;
   /** Arm the map the view shows for `pick`, which a map view of a page of that map takes its place by. */
   readonly arm: (pick: MapPick) => void;
+  /** End the armed pick without calling it cancelled. */
+  readonly release: () => void;
 }
 
 export interface PagesTab {
@@ -198,6 +200,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
    *  `uploading` names the slot a file converts for, its language or null for the picture. */
   let pending: (PendingObject & { readonly uploading?: { readonly language: Language | null } }) | null =
     null;
+  /** The map view or move whose place the armed map waits for: its page's key and its row's. */
+  let picking: { readonly page: string; readonly key: string } | null = null;
   /** The pages the list's search found when its words last changed; null while it reads nothing. */
   let found: ReadonlySet<string> | null = null;
 
@@ -473,8 +477,15 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         if (place !== null) deps.files.dismiss(place);
         editor.sheet.focusSlot(key, language, 'near');
       },
-      view: setView,
-      moveView: setMove,
+      // A group chosen in the panel is the row's answer: the map waits for its place no longer.
+      view(key, shows) {
+        endPick(key);
+        if (!setView(key, shows)) redraw();
+      },
+      moveView(key, target) {
+        endPick(key);
+        if (!setMove(key, target)) redraw();
+      },
       pickPlace,
       toggle: (id) => deps.files.media.toggle(id),
       openFile: (id) => deps.openFile(id),
@@ -494,39 +505,41 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   }
 
   /** The map view of row `key`, or the one waiting for what it shows, shows `shows`: the keyboard lands
-   *  on it. */
-  function setView(key: string, shows: PageView): void {
+   *  on it. False when the map refused the change and the page stands as it was. */
+  function setView(key: string, shows: PageView): boolean {
     const target = targetOf(key);
     const where = target?.kind === 'view' ? blockAt(target.at) : null;
-    if (target?.kind !== 'view' || where === null) return;
+    if (target?.kind !== 'view' || where === null) return false;
     const edit = setBlockView(model, where, shows, target.adds);
     if (edit === 'severalViews') deps.toast(words.texts.pages.sheet.view.severalViews);
-    if (edit === null || edit === 'severalViews') return;
+    if (edit === null || edit === 'severalViews') return false;
     // The waiting row goes before the step draws the page.
     if (target.adds) pending = null;
     commit(edit);
     const landed = target.adds ? keyAt(where.at) : key;
     if (landed === null || !editor.sheet.focus(landed)) list.focusCurrent();
+    return true;
   }
 
   /** The move of the game's view of row `key`, or the one waiting for where it goes, goes to `target`:
-   *  the keyboard lands on it. */
-  function setMove(key: string, target: BriefingViewTarget): void {
+   *  the keyboard lands on it. False when the map refused the change and the page stands as it was. */
+  function setMove(key: string, target: BriefingViewTarget): boolean {
     const held = targetOf(key);
     const where = held?.kind === 'move' ? blockAt(held.at) : null;
-    if (held?.kind !== 'move' || where === null) return;
+    if (held?.kind !== 'move' || where === null) return false;
     const edit = setBlockMove(model, where, target, held.adds);
-    if (edit === null) return;
+    if (edit === null) return false;
     // The waiting row goes before the step draws the page.
     if (held.adds) pending = null;
     commit(edit);
     const landed = held.adds ? keyAt(where.at) : key;
     if (landed === null || !editor.sheet.focus(landed)) list.focusCurrent();
+    return true;
   }
 
   /** „Wskaż na mapie” of the map view or the move of row `key`: the map arms, and the place clicked is
-   *  the one the view shows or the move goes to. A page of another map than the one the view shows says
-   *  so instead. */
+   *  the one the view shows or the move goes to; until then the row shows a place as its choice and says
+   *  where to click. A page of another map than the one the view shows says so instead. */
   function pickPlace(key: string): void {
     const row = current();
     if (row === undefined) return;
@@ -537,10 +550,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     }
     const moves = targetOf(key)?.kind === 'move';
     const own = moves ? sheetWords.move : sheetWords.view;
+    const waits = { page: row.key, key };
     const place = (at: { readonly col: number; readonly row: number }): void => {
+      if (picking === waits) picking = null;
       const node = { kind: 'node', hx: at.col, hy: at.row } as const;
-      if (moves) setMove(key, node);
-      else setView(key, node);
+      if (!(moves ? setMove(key, node) : setView(key, node))) redraw();
     };
     deps.arm({
       purpose: own.banner,
@@ -550,9 +564,36 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       picked: place,
       enter: place,
       cancelled: () => {
+        if (picking === waits) {
+          picking = null;
+          redraw();
+        }
         if (!editor.sheet.focus(key)) list.focusCurrent();
       },
     });
+    picking = waits;
+    redraw();
+  }
+
+  /** The armed map stops waiting for the place of row `key` of the open page, or of any row for null. */
+  function endPick(key: string | null = null): void {
+    if (picking === null || (key !== null && (picking.key !== key || picking.page !== current()?.key)))
+      return;
+    picking = null;
+    deps.release();
+  }
+
+  /** The armed map stops waiting for a row the open page no longer holds as a map view or a move:
+   *  its click would land nowhere. */
+  function endStalePick(): void {
+    const target = picking !== null && picking.page === current()?.key ? targetOf(picking.key) : undefined;
+    if (target?.kind !== 'view' && target?.kind !== 'move') endPick();
+  }
+
+  /** Draw the open page again, as a pick of the map started or ended. */
+  function redraw(): void {
+    const row = current();
+    if (row !== undefined) editor.show(editorView(row));
   }
 
   function toolbarEvents(): PageEditorEvents['toolbar'] {
@@ -796,9 +837,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       },
       pending,
     );
+    endStalePick();
     return {
       label: row.page.label,
       sheet: sheet.view,
+      picking: picking?.key ?? null,
       uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use) })),
     };
   }
@@ -860,6 +903,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     setHidden(empty, row !== undefined);
     if (row === undefined) {
       sheet = null;
+      endStalePick();
       showEmpty();
       return;
     }

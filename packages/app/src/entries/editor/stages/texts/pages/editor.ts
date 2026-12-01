@@ -35,6 +35,8 @@ export interface PageUseView {
 export interface PageEditorView {
   readonly label: string;
   readonly sheet: SheetView;
+  /** The row whose place the armed map waits for, null while it waits for none of this page's. */
+  readonly picking: string | null;
   readonly uses: readonly PageUseView[];
 }
 
@@ -175,7 +177,7 @@ export function createPageEditor(
       absent.show(view.sheet.absent);
       setHidden(toolbar.element, !view.sheet.editable);
       setHidden(sheet.element, !view.sheet.editable);
-      sheet.show(view.sheet, view.uses.length > 0);
+      sheet.show(view.sheet, view.uses.length > 0, view.picking);
       showTools();
       showUses(view);
     },

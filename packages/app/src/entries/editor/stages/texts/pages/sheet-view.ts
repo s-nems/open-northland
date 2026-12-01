@@ -38,7 +38,9 @@ export interface SheetViewPart {
   readonly lens: HTMLElement;
   /** What the panel under it offers: what it shows, its place or group, and „Usuń widok”. */
   readonly controls: HTMLElement;
-  show(object: ViewObject, pending: boolean): void;
+  /** Show `object`, `pending` while it waits for what it shows, `picking` while the armed map waits
+   *  for its place. */
+  show(object: ViewObject, pending: boolean, picking: boolean): void;
 }
 
 /** The book's view of `object` in `host`: a lens the size the book draws it in its mat, dark where
@@ -135,19 +137,30 @@ export function createSheetView(words: TextsWords, events: SheetViewEvents): She
   return {
     lens,
     controls,
-    show(object, pending) {
+    show(object, pending, picking) {
       shown = object;
       drawLens(lens, object);
       const { shows } = object;
       const none = object.groups.length === 0;
+      // While the map waits for a click, the place is the choice, and the line says where to click.
+      const chosen = picking ? 'node' : (shows?.kind ?? null);
       for (const { kind, node } of kindButtons) {
-        setAttribute(node, 'aria-pressed', String(shows?.kind === kind));
+        setAttribute(node, 'aria-pressed', String(chosen === kind));
         setDisabled(node, kind !== 'node' && none);
         setTip(node, kind !== 'node' && none ? own.noGroups : own.explain[kind]);
       }
-      setHidden(place, shows?.kind !== 'node' && !pending);
-      write(placeText, shows?.kind === 'node' ? formatMessage(own.place, { x: shows.hx, y: shows.hy }) : '');
-      setHidden(groups.root, shows?.kind === 'node' || none);
+      setHidden(place, chosen !== 'node' && !pending);
+      place.dataset.waits = String(picking);
+      write(
+        placeText,
+        picking
+          ? own.banner
+          : shows?.kind === 'node'
+            ? formatMessage(own.place, { x: shows.hx, y: shows.hy })
+            : '',
+      );
+      setHidden(pick, picking);
+      setHidden(groups.root, chosen === 'node' || none);
       groups.setEntries([
         { id: NO_GROUP, label: own.noGroup },
         ...object.groups.map((group) => ({ id: group.id, label: group.name })),
