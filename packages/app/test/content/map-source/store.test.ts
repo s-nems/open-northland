@@ -29,6 +29,7 @@ import {
   retainedEntries,
 } from '../../../src/content/map-source/index.js';
 import {
+  holdsEditorDocument,
   InstalledMapChangedError,
   type RecordStep,
   type SavedCheck,
@@ -494,7 +495,12 @@ async function authoredAcrossALayoutChange(storage: InstalledMapStorage): Promis
   const lifted = (await store.list()).find((item) => item.mapId === MAP_ID);
   expect(lifted).toEqual({ ...authored.record, languages: ['pol'] });
   if (lifted === undefined) throw new Error('the older record does not lift');
-  const opened = await loadMapDocuments(MAP_ID, CONTENT_NAMES, store.fetchFor(lifted));
+  const opened = await loadMapDocuments(
+    MAP_ID,
+    CONTENT_NAMES,
+    store.fetchFor(lifted),
+    holdsEditorDocument(lifted),
+  );
   expect(opened.map?.subMaps.size).toBe(1);
   const registry = createMapSourceRegistry({
     shipped: async () => [],

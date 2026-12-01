@@ -311,7 +311,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     // An installed catalogue map loads from its own store; every other map from the page's `/maps/`.
     const stored =
       verified === undefined && mapId !== null && plan.served !== undefined
-        ? await readMapFiles(mapId, plan.served.fetch)
+        ? await readMapFiles(mapId, plan.served.fetch, plan.served.editorDocument)
         : null;
     // The rules of the very files the world is built from, which its saves record: for a relayed world
     // the room fingerprint, which every member holds of the main map a room plays.

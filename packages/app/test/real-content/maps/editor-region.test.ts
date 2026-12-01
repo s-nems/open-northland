@@ -113,7 +113,7 @@ async function openSample(mapId: string) {
   const ir = rawIrUnderTest() as ContentIr;
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the IR under test has no ground rows');
-  const loaded = await loadMapDocuments(mapId, names, await mapFetch(mapId));
+  const loaded = await loadMapDocuments(mapId, names, await mapFetch(mapId), false);
   if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
   return { ir, names, model: openMapModel(loaded.map, loaded.assets) };
 }

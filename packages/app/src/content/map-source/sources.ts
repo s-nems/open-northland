@@ -6,7 +6,13 @@ import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 import type { MapFileSource } from './files.js';
-import { type CheckedStage, convertedFor, type InstalledMapRecord, inBin } from './installed.js';
+import {
+  type CheckedStage,
+  convertedFor,
+  holdsEditorDocument,
+  type InstalledMapRecord,
+  inBin,
+} from './installed.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
 /** What a running build checks a map with: its own stages, and the data pack and content version
@@ -69,6 +75,8 @@ export interface MapSource {
   /** Set on a map the editor saved: its stored documents are the map itself, which the editor opens
    *  and saves over. */
   readonly editor?: true;
+  /** Set on an installed map whose store holds the editor's document; the shipped content holds none. */
+  readonly editorDocument?: true;
   /** Converted for another content version or map format: must be rebuilt or downloaded before playing. */
   readonly stale: boolean;
   /** Set on a listed map the game will not play, with the reason. */
@@ -110,6 +118,7 @@ export function mergeMapSources(
         irVersion: record.irVersion,
       },
       ...(record.source === 'editor' ? { editor: true } : {}),
+      ...(holdsEditorDocument(record) ? { editorDocument: true } : {}),
       // A newer map lists with its release: no build of this one plays it.
       stale: refused?.kind !== 'newer' && !convertedFor(record, running.irVersion, running.formatSteps),
       ...(refused === null ? {} : { refused }),
@@ -139,6 +148,9 @@ export interface MapSourceDeps {
  *  refuses its files once a later save or install replaced them. */
 export interface ServedMap {
   readonly fetch: ContentFetch;
+  /** Whether that fetch serves the editor's document of the map, which only an installed map's store
+   *  may hold. */
+  readonly editorDocument: boolean;
   /** As installing or saving the map verified it, or as the shipped list names it; null for a map
    *  the game does not serve. */
   readonly rules: string | null;
@@ -181,14 +193,16 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
   const served = async (mapId: string, fallback: ContentFetch = contentFetch): Promise<ServedMap> => {
     const key = mapId.toLowerCase();
     const source = (await sources(fallback)).find((item) => item.entry.id.toLowerCase() === key);
-    if (source === undefined) return { fetch: fallback, rules: null };
+    if (source === undefined) return { fetch: fallback, editorDocument: false, rules: null };
     const installed = source.catalog ?? source.local;
     // A shipped map's fetch is `fallback` itself.
-    if (installed === undefined) return { fetch: source.fetch, rules: source.entry.fingerprint };
-    if (source.stale) return { fetch: fallback, rules: null };
+    if (installed === undefined)
+      return { fetch: source.fetch, editorDocument: false, rules: source.entry.fingerprint };
+    if (source.stale) return { fetch: fallback, editorDocument: false, rules: null };
     // An editor map's stored fingerprint may be another build's: the map's start waits for this one's.
     const fresh = source.editor === true ? await deps.store()?.fresh(source.entry.id) : null;
-    return { fetch: source.fetch, rules: fresh?.fingerprint ?? installed.fingerprint };
+    const editorDocument = source.editorDocument === true;
+    return { fetch: source.fetch, editorDocument, rules: fresh?.fingerprint ?? installed.fingerprint };
   };
   return {
     sources: () => sources(),

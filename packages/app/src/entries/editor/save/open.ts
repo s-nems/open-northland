@@ -10,7 +10,7 @@ import { type CellSize, type MapModel, openMapModel } from '@open-northland/edit
 import type { MapKind } from '@open-northland/editor/players';
 import { blankMap, type GroundPlan, type GroundRules, plannedMap } from '@open-northland/editor/terrain';
 import { DATA_PACK, GAME_VERSION } from '../../../build-version.js';
-import { findMapSource, mapFetch } from '../../../content/map-source/index.js';
+import { findMapSource, servedMap as servedMapFiles } from '../../../content/map-source/index.js';
 import { loadMapDocuments, type MapLoad } from './documents.js';
 
 const MILLISECONDS = /\.\d{3}Z$/;
@@ -28,7 +28,8 @@ export function copyStamp(): CopyStamp | null {
 
 /** Map `mapId` read and checked on the page's thread, through the fetch its map source serves. */
 export async function servedMap(mapId: string, content: MapContentNames): Promise<MapLoad> {
-  return loadMapDocuments(mapId, content, await mapFetch(mapId));
+  const { fetch, editorDocument } = await servedMapFiles(mapId);
+  return loadMapDocuments(mapId, content, fetch, editorDocument);
 }
 
 /** What the open map was made of, as its notice tells: a copy of a campaign mission, with sub-maps or

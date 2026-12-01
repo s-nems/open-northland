@@ -1,6 +1,7 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
+import { holdsEditorDocument } from '../../../../src/content/map-source/installed.js';
 import { createInstalledMapStore } from '../../../../src/content/map-source/store.js';
 import { loadMapDocuments } from '../../../../src/entries/editor/save/documents.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
@@ -35,7 +36,12 @@ describe('a library map opened in the worker', () => {
     if (record === undefined) throw new Error('the map was not stored');
     const client = libraryClientOver(open);
     const loaded = await client.load(COPY_ID);
-    const onPage = await loadMapDocuments(COPY_ID, CONTENT_NAMES, store.fetchFor(record));
+    const onPage = await loadMapDocuments(
+      COPY_ID,
+      CONTENT_NAMES,
+      store.fetchFor(record),
+      holdsEditorDocument(record),
+    );
     if (loaded.map === null || onPage.map === null) throw new Error('the saved map does not open');
     expect(loaded).toEqual(onPage);
     expect([...loaded.map.subMaps.keys()]).toEqual([SUB_MAP]);

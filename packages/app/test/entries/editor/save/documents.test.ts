@@ -37,7 +37,8 @@ async function serve(path: string): Promise<Response> {
   return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
 }
 
-const loadMapDocuments = (mapId: string, content: typeof CONTENT_NAMES) => loadServed(mapId, content, serve);
+const loadMapDocuments = (mapId: string, content: typeof CONTENT_NAMES) =>
+  loadServed(mapId, content, serve, false);
 
 /** The fixture's main map as a store serves it, its meta listing `assets`. */
 function mainMap(assets: readonly unknown[] = []): Record<MapDocumentKind, string> {

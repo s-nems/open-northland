@@ -5,7 +5,7 @@ import { loadIr } from '../../content/ir/load.js';
 import { readMapFiles } from '../../content/map/documents.js';
 import { lowerMapScript, mapContentNamesOf } from '../../content/map/loader.js';
 import { MapRefusedError, refusalNaming } from '../../content/map/refusal-text.js';
-import { findMapSource, mapFetch } from '../../content/map-source/index.js';
+import { findMapSource, servedMap } from '../../content/map-source/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, seedParam } from '../../game/match/session-url.js';
@@ -27,7 +27,11 @@ interface RoomCreation {
  *  the map allows it and every other seat open, and the search's seed, rules and tempo, the ore
  *  richness defaulting to the map's own. A map the game's loader refuses is refused with the reason. */
 export async function roomCreation(params: URLSearchParams, mapId: string): Promise<RoomCreation> {
-  const [{ files }, ir] = await Promise.all([readMapFiles(mapId, await mapFetch(mapId)), loadIr()]);
+  const served = await servedMap(mapId);
+  const [{ files }, ir] = await Promise.all([
+    readMapFiles(mapId, served.fetch, served.editorDocument),
+    loadIr(),
+  ]);
   const names = ir === null ? null : mapContentNamesOf(ir);
   if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
   const checked = validateMap(files, names);

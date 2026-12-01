@@ -30,6 +30,7 @@ import {
   loadTerrainMap,
 } from '../../../src/content/map/loader.js';
 import {
+  holdsEditorDocument,
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,
 } from '../../../src/content/map-source/installed.js';
@@ -190,7 +191,7 @@ describe('a map stored in an older format', () => {
     const fetchFile = served.fetch;
 
     // A start: the whole map with its sub-maps, then one sub-map's documents on their own.
-    const { files, absent } = await readMapFiles(mapId, fetchFile);
+    const { files, absent } = await readMapFiles(mapId, fetchFile, served.editorDocument);
     expect(absent).toEqual([]);
     expect(validateMap(files, NAMES)).toEqual(current);
     expect(await loadScriptDocument(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.script);
@@ -219,7 +220,7 @@ describe('a map stored in an older format', () => {
     ).toEqual(validateMap({ ...committed.files }, NAMES));
 
     // The editor: open, edit, save. The save writes every document, and the store keeps the older ones.
-    const opened = await loadMapDocuments(mapId, NAMES, fetchFile);
+    const opened = await loadMapDocuments(mapId, NAMES, fetchFile, served.editorDocument);
     if (opened.map === null) throw new Error('the editor opens no map');
     expect(opened.map).toEqual(read);
     expect(opened.assets.size).toBe(read.meta.assets.length);
@@ -260,7 +261,13 @@ describe('a map stored in an older format', () => {
 
     // Reopened by a build without the step, and exported from the open editor.
     const plain = createInstalledMapStore(browserInstalledMapStorage(), { budget: null });
-    const reopened = await loadMapDocuments(mapId, NAMES, plain.fetchFor(await listed(plain)));
+    const stored = await listed(plain);
+    const reopened = await loadMapDocuments(
+      mapId,
+      NAMES,
+      plain.fetchFor(stored),
+      holdsEditorDocument(stored),
+    );
     expect(reopened.map?.meta.title).toEqual({ pol: `${NEW_TITLE} II` });
     expect(reopened.map?.subMaps).toEqual(read.subMaps);
     const written = await saver.exportZip();
@@ -284,7 +291,7 @@ describe('a map stored in an older format', () => {
     const store = storeOf([failing]);
     const record = await listed(store);
     expect(record.fingerprint).toBe(STALE_FINGERPRINT);
-    const { files } = await readMapFiles(mapId, store.fetchFor(record));
+    const { files } = await readMapFiles(mapId, store.fetchFor(record), holdsEditorDocument(record));
     expect(validateMap(files, NAMES, [failing])).toMatchObject({
       ok: false,
       stage: 'version',
@@ -348,7 +355,12 @@ describe('a map stored in an older format', () => {
         running: RUNNING,
       });
       expect((await registry.find(mapId))?.refused).toEqual({ kind: 'newer', release: '0.8.0' });
-      expect(validateMap((await readMapFiles(mapId, store.fetchFor(record))).files, NAMES)).toMatchObject({
+      expect(
+        validateMap(
+          (await readMapFiles(mapId, store.fetchFor(record), holdsEditorDocument(record))).files,
+          NAMES,
+        ),
+      ).toMatchObject({
         stage: 'version',
         refusals: [{ reason: 'version.newer', params: { format: NEWER } }],
       });

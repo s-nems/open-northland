@@ -1,5 +1,6 @@
 import { isLanguage, MAP_FINGERPRINT, MapsIndexEntry, type MapTextLanguage } from '@open-northland/data';
 import {
+  EDITOR_DOCUMENT_SUFFIX,
   type FormatStep,
   isMapFileSuffix,
   isRefusalReason,
@@ -120,6 +121,11 @@ export interface InstalledMapRecord {
   readonly suffixes: readonly MapFileSuffix[];
   /** Present exactly on a map of the editor. A converted map is checked when it is installed. */
   readonly editor?: EditorMapFacts;
+}
+
+/** Whether `record`'s store holds the editor's document of the map, which its listed files name. */
+export function holdsEditorDocument(record: Pick<InstalledMapRecord, 'suffixes'>): boolean {
+  return record.suffixes.includes(EDITOR_DOCUMENT_SUFFIX);
 }
 
 /** Whether the author moved a map of the editor into the bin. */

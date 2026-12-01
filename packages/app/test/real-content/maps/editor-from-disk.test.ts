@@ -94,7 +94,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the journey of a map from 
       const { real, merge } = await loadContentUnderTest();
       const lowering = loweringRowsOf(ir);
       const view = conversionViewUnderTest();
-      const served = await loadMapDocuments(mapId, names, servedFile);
+      const served = await loadMapDocuments(mapId, names, servedFile, false);
       if (served.map === null) throw new Error(`${mapId} does not open`);
       const logicTypes = new Map(view.patterns.map(({ editName, logicType }) => [editName, logicType]));
       const { 'map.dat': _authored, ...roster } = plaintextMap(mapId);
@@ -128,7 +128,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the journey of a map from 
       const stored = loaded.map.mapId;
       const read = async () => {
         const fetchFile = libraryFetch(stored, (await library.storage.readMap(stored)).files);
-        return { fetchFile, load: await loadMapDocuments(stored, names, fetchFile) };
+        return { fetchFile, load: await loadMapDocuments(stored, names, fetchFile, true) };
       };
 
       // Opened from the library, edited and saved over what the entrance stored.

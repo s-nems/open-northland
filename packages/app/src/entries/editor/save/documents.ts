@@ -29,14 +29,16 @@ export type MapLoad =
 /**
  * Map `mapId` as its store serves it, an installed map's from its own store: the documents of the
  * map and of every sub-map it lists that pass the format's shape stage, so a map the game refuses to
- * play still opens, and the files of the assets its meta document lists.
+ * play still opens, the files of the assets its meta document lists, and the editor's document where
+ * `editorDocument` says the store holds one.
  */
 export async function loadMapDocuments(
   mapId: string,
   content: MapContentNames,
   fetchFile: ContentFetch,
+  editorDocument: boolean,
 ): Promise<MapLoad> {
-  const { files, absent } = await readMapFiles(mapId, fetchFile);
+  const { files, absent } = await readMapFiles(mapId, fetchFile, editorDocument);
   const read = validateMap(files, content);
   if (read.map === null) {
     // Without its meta document the map is not there; its other files are not worth naming then.

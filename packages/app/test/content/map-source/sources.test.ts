@@ -10,6 +10,7 @@ import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,
   type InstalledMapStore,
+  mergeMapSources,
   storedMapFetch,
 } from '../../../src/content/map-source/index.js';
 import type { CheckedStage } from '../../../src/content/map-source/installed.js';
@@ -264,9 +265,35 @@ describe('the map source layer', () => {
         files: new Map([['.terrain.json', new TextEncoder().encode(JSON.stringify(TINY_MAP))]]),
       },
     ]);
-    await expect(readMapFiles('cn-a', served.fetch)).rejects.toThrow(/changed before loading/);
-    expect(await registry.served('wyspa', page)).toEqual({ fetch: page, rules: TINY_FINGERPRINT });
-    expect(await registry.served('unknown', page)).toEqual({ fetch: page, rules: null });
+    await expect(readMapFiles('cn-a', served.fetch, served.editorDocument)).rejects.toThrow(
+      /changed before loading/,
+    );
+    expect(await registry.served('wyspa', page)).toEqual({
+      fetch: page,
+      editorDocument: false,
+      rules: TINY_FINGERPRINT,
+    });
+    expect(await registry.served('unknown', page)).toEqual({
+      fetch: page,
+      editorDocument: false,
+      rules: null,
+    });
+  });
+
+  it("knows which installed map's store holds the editor's document, and that the shipped ones hold none", () => {
+    const withEditor = { ...record('cn-a', 'cn-a'), suffixes: ['.terrain.json', '.editor.json'] as const };
+    const installed = [withEditor, record('cn-b', 'cn-b')].map((item) => ({
+      record: item,
+      fetch: page,
+      pictureUrl: null,
+    }));
+    const sources = mergeMapSources(shipped, installed, RUNNING, page);
+    expect(sources.map((source) => [source.entry.id, source.editorDocument === true])).toEqual([
+      ['wyspa', false],
+      ['cn-clash', false],
+      ['cn-a', true],
+      ['cn-b', false],
+    ]);
   });
 
   it('lists the shipped maps alone when the installed store fails or is missing', async () => {

@@ -23,6 +23,7 @@ import { mapAssetsProblem } from '../../../content/map-source/asset-check.js';
 import { assetFileSuffix } from '../../../content/map-source/files.js';
 import {
   checkedStage,
+  holdsEditorDocument,
   type InstalledMapRecord,
   MapStorageFullError,
 } from '../../../content/map-source/installed.js';
@@ -58,7 +59,12 @@ export async function storedMapZip(
   if (meta === undefined) throw new Error('The stored map has no meta document');
   const lacking = readMeta(meta, record.mapId)?.assets.find((asset) => !files.has(assetFileSuffix(asset)));
   if (lacking === undefined) return mapZip(record.mapId, mapFormatFiles(files));
-  const loaded = await loadMapDocuments(record.mapId, names, store.fetchFor(record));
+  const loaded = await loadMapDocuments(
+    record.mapId,
+    names,
+    store.fetchFor(record),
+    holdsEditorDocument(record),
+  );
   const use =
     loaded.map === null ? undefined : assetUses(openMapModel(loaded.map, loaded.assets)).get(lacking.id)?.[0];
   return { type: lacking.type, use: use ?? null };

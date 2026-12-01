@@ -29,7 +29,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the editor’s check of a 
     const choices = playerChoices(real, { content: (_kind, id) => id, stance: (stance) => stance });
     const found: string[] = [];
     for (const id of MAPS) {
-      const served = await loadMapDocuments(id, names, servedFile);
+      const served = await loadMapDocuments(id, names, servedFile, false);
       if (served.map === null) throw new Error(`map ${id} does not open`);
       const model = openMapModel(served.map, served.assets);
       const { width, height, names: terrainNames, lanes } = model.main.terrain;

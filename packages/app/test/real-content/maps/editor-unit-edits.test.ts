@@ -62,7 +62,7 @@ describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is r
       const ir = rawIrUnderTest() as ContentIr;
       const names = mapContentNamesOf(ir);
       if (names === null) throw new Error('the IR under test has no ground rows');
-      const loaded = await loadMapDocuments(mapId, names, fetchServed);
+      const loaded = await loadMapDocuments(mapId, names, fetchServed, false);
       if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
       const model = openMapModel(loaded.map, loaded.assets);
       const { merge } = await loadContentUnderTest();

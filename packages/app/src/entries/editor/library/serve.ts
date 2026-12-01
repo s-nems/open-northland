@@ -10,6 +10,7 @@ import { openMapModel } from '@open-northland/editor/model';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { mapFilePath } from '../../../content/map-source/files.js';
 import {
+  holdsEditorDocument,
   type InstalledMapRecord,
   inBin,
   MapStorageFullError,
@@ -130,7 +131,7 @@ async function loadStored(session: Session, mapId: string): Promise<MapLoad> {
   const record = await listed(store, mapId);
   return record === undefined
     ? { map: null, missing: [] }
-    : loadMapDocuments(mapId, session.names, store.fetchFor(record));
+    : loadMapDocuments(mapId, session.names, store.fetchFor(record), holdsEditorDocument(record));
 }
 
 async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps): Promise<string> {
@@ -138,7 +139,12 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
   const record = await listed(store, order.mapId);
   if (record === undefined) throw new CopyRefused({ kind: 'removed' });
   if (record.revision !== order.revision) throw new CopyRefused({ kind: 'changed' });
-  const loaded = await loadMapDocuments(order.mapId, session.names, store.fetchFor(record));
+  const loaded = await loadMapDocuments(
+    order.mapId,
+    session.names,
+    store.fetchFor(record),
+    holdsEditorDocument(record),
+  );
   if (loaded.map === null) throw new CopyRefused({ kind: 'unreadable' });
   const editor = loaded.editor?.kind === 'read' ? { editor: loaded.editor.document } : {};
   const model = openMapModel(copyAsEditorMap({ ...loaded.map, ...editor }, order.copy), loaded.assets);

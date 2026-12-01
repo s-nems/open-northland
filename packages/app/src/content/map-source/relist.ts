@@ -11,7 +11,7 @@ import {
 import { ownMapsIndexRow } from '@open-northland/map-import/index-entry';
 import { readMapFiles } from '../map/documents.js';
 import type { ContentFetch } from '../url.js';
-import { checkOf, type InstalledMapRecord, type SavedCheck } from './installed.js';
+import { checkOf, holdsEditorDocument, type InstalledMapRecord, type SavedCheck } from './installed.js';
 
 /** What an editor map's record caches of its documents, as a save writes it. */
 export type ListingCache = Pick<InstalledMapRecord, 'fingerprint' | 'irVersion' | 'languages' | 'index'> & {
@@ -40,7 +40,7 @@ export async function rebuiltListing(
   fetchFile: ContentFetch,
   content: RelistContent,
 ): Promise<ListingCache | null> {
-  const { files } = await readMapFiles(record.mapId, fetchFile);
+  const { files } = await readMapFiles(record.mapId, fetchFile, holdsEditorDocument(record));
   const read = validateMap(files, content.names, content.formatSteps);
   const { map } = read;
   if (map === null) return null;

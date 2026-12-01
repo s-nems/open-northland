@@ -28,7 +28,7 @@ function serveMap(): void {
   vi.spyOn(sources, 'findMapSource').mockImplementation(async () =>
     library.editor ? ({ editor: true } as MapSource) : null,
   );
-  vi.spyOn(sources, 'mapFetch').mockImplementation(async () => async (path: string) => {
+  const serveFile = async (path: string): Promise<Response> => {
     const { documents } = storedFiles();
     const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[]; listing: object };
     const listing = library.mission
@@ -43,7 +43,12 @@ function serveMap(): void {
     );
     const body = kind === undefined ? undefined : served[kind];
     return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
-  });
+  };
+  vi.spyOn(sources, 'servedMap').mockImplementation(async () => ({
+    fetch: serveFile,
+    editorDocument: false,
+    rules: null,
+  }));
 }
 
 const COPY = { id: COPY_ID, made: MADE, pack: PACK };

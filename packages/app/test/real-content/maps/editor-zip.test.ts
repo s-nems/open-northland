@@ -23,14 +23,19 @@ import { hasRealIr, mapsDir, rawIrUnderTest } from '../helpers.js';
  * makes.
  */
 
-vi.mock('../../../src/content/map-source/index.js', async (original) => ({
-  ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
-  findMapSource: async () => null,
-  mapFetch: async () => async (path: string) => {
+vi.mock('../../../src/content/map-source/index.js', async (original) => {
+  const served = async (path: string) => {
     const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
     return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-  },
-}));
+  };
+  return {
+    ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+    findMapSource: async () => null,
+    mapFetch: async () => served,
+    // A shipped map's store holds no editor's document.
+    servedMap: async () => ({ fetch: served, editorDocument: false, rules: null }),
+  };
+});
 
 const SMALL = 'magiczny_las';
 const CAMPAIGN = 'wonder-campaign_03_03';

@@ -104,6 +104,7 @@ const SERVED: ServedMap = {
     const body = mocks.served.get(path);
     return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
   },
+  editorDocument: false,
   rules: null,
 };
 

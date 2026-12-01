@@ -26,7 +26,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the start check over the s
     const refused: string[] = [];
     let subMaps = 0;
     for (const { id } of index) {
-      const { files, absent } = await readMapFiles(id, servedMaps);
+      const { files, absent } = await readMapFiles(id, servedMaps, false);
       const checked = validateMap(files, names);
       if (checked.ok) subMaps += checked.map.subMaps.size;
       else refused.push(`${id}: ${checked.stage} ${checked.refusals[0]?.reason} ${absent.join(' ')}`);

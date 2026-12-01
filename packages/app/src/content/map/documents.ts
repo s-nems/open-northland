@@ -25,10 +25,16 @@ export interface ReadMapFiles {
 /**
  * Map `mapId`'s documents and those of every sub-map its meta document lists, as `fetchFile` serves
  * them: a whole copy for the format's validator, which refuses documents too large together and
- * bounds every size they name. Each file is read whole first, as its store serves it. An id that names
- * no single file fetches nothing, and the validator finds every document missing.
+ * bounds every size they name. Each file is read whole first, as its store serves it. The editor's
+ * document is read only where `editorDocument` says the store holds it, so no read asks for a file the
+ * store lacks. An id that names no single file fetches nothing, and the validator finds every
+ * document missing.
  */
-export async function readMapFiles(mapId: string, fetchFile: ContentFetch): Promise<ReadMapFiles> {
+export async function readMapFiles(
+  mapId: string,
+  fetchFile: ContentFetch,
+  editorDocument: boolean,
+): Promise<ReadMapFiles> {
   const absent: string[] = [];
   const text = async (suffix: MapFileSuffix, required = true): Promise<string | undefined> => {
     if (!isMapId(mapId)) return undefined;
@@ -61,7 +67,7 @@ export async function readMapFiles(mapId: string, fetchFile: ContentFetch): Prom
     ),
   );
   // A map without the editor's document is whole: the editor makes one of its documents.
-  const editor = await text(editorDocumentSuffix(null), false);
+  const editor = editorDocument ? await text(editorDocumentSuffix(null), false) : undefined;
   return {
     files: { copy: 'whole', documents, subMaps, assets: null, ...(editor === undefined ? {} : { editor }) },
     absent: absent.sort(),

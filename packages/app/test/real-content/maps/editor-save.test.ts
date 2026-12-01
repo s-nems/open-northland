@@ -42,15 +42,20 @@ import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } 
  * the edited documents does.
  */
 
-vi.mock('../../../src/content/map-source/index.js', async (original) => ({
-  ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
-  // No served map is one the editor saved.
-  findMapSource: async () => null,
-  mapFetch: async () => async (path: string) => {
+vi.mock('../../../src/content/map-source/index.js', async (original) => {
+  const served = async (path: string) => {
     const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
     return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-  },
-}));
+  };
+  return {
+    ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+    // No served map is one the editor saved.
+    findMapSource: async () => null,
+    mapFetch: async () => served,
+    // A shipped map's store holds no editor's document.
+    servedMap: async () => ({ fetch: served, editorDocument: false, rules: null }),
+  };
+});
 
 /** A multiplayer map with a picture, a campaign mission with a long script, briefing files and three
  *  sub-maps, and a mission with one sub-map. */

@@ -213,7 +213,7 @@ async function readEveryMap(): Promise<Corpus> {
   const journeyed: Journeyed[] = [];
   const played = new Map<string, Played>();
   for (const id of mapIds().filter((stem) => !stem.includes('.'))) {
-    const served = await loadMapDocuments(id, names, servedFile);
+    const served = await loadMapDocuments(id, names, servedFile, false);
     if (served.map === null) throw new Error(`map ${id} does not open`);
     const original = openMapModel(served.map, served.assets);
     const originalFindings = findingsOf(original, content);
@@ -249,8 +249,8 @@ async function readEveryMap(): Promise<Corpus> {
     const second = saveMap(copy, copy.edited(generation), save.saved, deps);
     const files = storedFiles(save, second);
     const [before, after] = await Promise.all([
-      loadMapDocuments(COPY.id, names, storeFetch(storedFiles(save, null))),
-      loadMapDocuments(COPY.id, names, storeFetch(files)),
+      loadMapDocuments(COPY.id, names, storeFetch(storedFiles(save, null)), true),
+      loadMapDocuments(COPY.id, names, storeFetch(files), true),
     ]);
     journeyed.push({
       id,
