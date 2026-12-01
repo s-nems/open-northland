@@ -18,7 +18,7 @@ export interface CounterModifiers {
   readonly tens: boolean;
 }
 
-/** What a Ctrl press moves the counter by. */
+/** What a Shift press moves the counter by. */
 export const COUNTER_TENS_STEP = 10;
 
 /**
@@ -54,13 +54,10 @@ export function counterText(range: CounterRange, value: number): string {
   return range.unlimited !== undefined && value >= range.unlimited ? '∞' : String(value);
 }
 
-/** Which key jumps to the end: Shift by default, Ctrl (or Cmd) on a production counter, where Shift then
- *  steps by tens. Original behavior: Ctrl takes a worker's production straight to unlimited or none. */
-export type CounterJumpKey = 'shift' | 'ctrl';
-
-export function counterModifiers(event: MouseEvent, jumpKey: CounterJumpKey = 'shift'): CounterModifiers {
-  const ctrl = event.ctrlKey || event.metaKey;
-  return jumpKey === 'ctrl' ? { jump: ctrl, tens: event.shiftKey } : { jump: event.shiftKey, tens: ctrl };
+/** Ctrl (or Cmd) jumps and Shift steps by tens, on every counter. Original behavior: Ctrl takes a worker's
+ *  production straight to unlimited or none. */
+export function counterModifiers(event: MouseEvent): CounterModifiers {
+  return { jump: event.ctrlKey || event.metaKey, tens: event.shiftKey };
 }
 
 export interface CounterModel {
@@ -80,11 +77,7 @@ export interface Counter {
   update(model: CounterModel): void;
 }
 
-export function createCounter(
-  range: CounterRange,
-  onChange: (next: number) => void,
-  jumpKey: CounterJumpKey = 'shift',
-): Counter {
+export function createCounter(range: CounterRange, onChange: (next: number) => void): Counter {
   const root = element('span', 'on-counter');
   const less = button('on-counter__step', GLYPH.minus);
   const value = element('b', 'on-counter__value');
@@ -94,7 +87,7 @@ export function createCounter(
   let current = 0;
   const press = (delta: 1 | -1, event: MouseEvent): void => {
     if (isDisabled(delta > 0 ? more : less)) return;
-    const next = counterStep(range, current, delta, counterModifiers(event, jumpKey));
+    const next = counterStep(range, current, delta, counterModifiers(event));
     if (next !== current) onChange(next);
   };
   onPress(less, (event) => press(-1, event));

@@ -40,12 +40,12 @@ describe('the counter part', () => {
     expect(counterStep(RANGE, RANGE.unlimited, 1, PLAIN)).toBe(0);
   });
 
-  it('jumps to the arrow end with Shift', () => {
+  it('jumps to the arrow end with the jump key', () => {
     expect(counterStep(RANGE, 4, 1, JUMP)).toBe(RANGE.unlimited);
     expect(counterStep(RANGE, 4, -1, JUMP)).toBe(0);
   });
 
-  it('steps by tens with Ctrl, clamped to the finite range and wrapping at its ends', () => {
+  it('steps by tens with the tens key, clamped to the finite range and wrapping at its ends', () => {
     expect(counterStep(RANGE, 30, 1, TENS)).toBe(30 + COUNTER_TENS_STEP);
     expect(counterStep(RANGE, 30, -1, TENS)).toBe(30 - COUNTER_TENS_STEP);
     expect(counterStep(RANGE, 95, 1, TENS)).toBe(RANGE.max);
@@ -74,14 +74,12 @@ describe('the counter part', () => {
     expect(counterText(reserve, 0)).toBe('0');
   });
 
-  it('reads Shift as the jump by default and Ctrl or Cmd as the jump on a production counter', () => {
+  it('reads Ctrl or Cmd as the jump and Shift as the tens', () => {
     const click = (mods: Partial<MouseEvent>): MouseEvent =>
       ({ shiftKey: false, ctrlKey: false, metaKey: false, ...mods }) as MouseEvent;
-    expect(counterModifiers(click({ shiftKey: true }))).toEqual(JUMP);
-    expect(counterModifiers(click({ ctrlKey: true }))).toEqual(TENS);
-    expect(counterModifiers(click({ ctrlKey: true }), 'ctrl')).toEqual(JUMP);
-    expect(counterModifiers(click({ metaKey: true }), 'ctrl')).toEqual(JUMP);
-    expect(counterModifiers(click({ shiftKey: true }), 'ctrl')).toEqual(TENS);
+    expect(counterModifiers(click({ ctrlKey: true }))).toEqual(JUMP);
+    expect(counterModifiers(click({ metaKey: true }))).toEqual(JUMP);
+    expect(counterModifiers(click({ shiftKey: true }))).toEqual(TENS);
   });
 });
 

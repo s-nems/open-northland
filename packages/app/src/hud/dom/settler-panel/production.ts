@@ -101,11 +101,7 @@ export function createProductionSection(
       deps.icons,
     );
     const name = element('span', 'on-prod-row__name');
-    const counter = createCounter(
-      COUNTER_RANGE,
-      (next) => actions.setProductionCount(id(), goodType, next),
-      'ctrl',
-    );
+    const counter = createCounter(COUNTER_RANGE, (next) => actions.setProductionCount(id(), goodType, next));
     // A seal over the good's button, not a control: the button's tooltip already says why it is locked.
     const lock = element('span', 'on-prod-row__lock', GLYPH.lock);
     lock.setAttribute('aria-hidden', 'true');
