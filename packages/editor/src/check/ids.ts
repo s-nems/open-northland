@@ -45,6 +45,7 @@ export const CHECKS = {
   'players.closedWithUnits': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
   'players.closedNamedByRules': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
   'players.offerAtNoComputer': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
+  'players.defendWithoutCap': { severity: 'warning', reads: ['seats'] },
   'players.foreignBuildings': { severity: 'warning', reads: ['seats', 'units'] },
   'players.unreachableStart': { severity: 'warning', reads: GROUND },
   'players.unlistedSeat': { severity: 'warning', reads: WHOLE_MAP },

@@ -113,6 +113,37 @@ function seatFindings(
 }
 
 /**
+ * A plan's defence that takes at least one soldier and sets no cap: the game shares the free soldiers
+ * only to a defence with a cap or without a least, so it gets nobody. A row per task, leading to its
+ * cap.
+ */
+export const planTraps: Check<MapModel> = {
+  ids: ['players.defendWithoutCap'],
+  run(model) {
+    return scopesOf(model).flatMap(({ subMap, script }) =>
+      script.computer.flatMap((plan) =>
+        plan.tasks.flatMap((task, at) =>
+          task.kind === 'defend' && task.min > 0 && task.max === undefined
+            ? [
+                finding(
+                  model,
+                  'players.defendWithoutCap',
+                  scopeSubject(subMap, { kind: 'seat', seat: plan.seat }),
+                  {
+                    key: 'players.defendWithoutCap',
+                    params: { seat: plan.seat, task: at + 1, min: task.min },
+                  },
+                  { kind: 'plan', seat: plan.seat, path: ['tasks', at, 'max'] },
+                ),
+              ]
+            : [],
+        ),
+      ),
+    );
+  },
+};
+
+/**
  * The buildings of a seat that are of another people than the seat's, one row per seat with their count.
  * The game stands, draws and staffs such a building as its own people's, but its owner raises it a level
  * only where the professions' progression opens that people's buildings to it, which it does not by

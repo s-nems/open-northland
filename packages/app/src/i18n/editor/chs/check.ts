@@ -113,6 +113,8 @@ export const check = {
         '玩家 {seat}（{seatName}）已关闭，但在地图上有单位（{units}）。这些都不会出现在对局中。',
       closedNamedByRules:
         '玩家 {seat}（{seatName}）已关闭，但有规则使用它（{rules}）。这些规则找不到它的人和建筑。',
+      defendWithoutCap:
+        'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
       offerAtNoComputer:
         '玩家 {seat}（{seatName}）有交易报价，但游戏只在电脑控制的玩家的建筑里交易：这些报价不起作用。',
       foreignBuildings:

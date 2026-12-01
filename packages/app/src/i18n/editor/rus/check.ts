@@ -124,6 +124,8 @@ export const check = {
         'Игрок {seat} ({seatName}) закрыт, но у него есть юниты на карте ({units}). Ничего из этого не появится в игре.',
       closedNamedByRules:
         'Игрок {seat} ({seatName}) закрыт, но его используют правила ({rules}). Эти правила не найдут его людей и зданий.',
+      defendWithoutCap:
+        'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
       offerAtNoComputer:
         'У игрока {seat} ({seatName}) есть торговые предложения, но игра торгует только в зданиях игроков, которыми управляет компьютер: эти предложения не работают.',
       foreignBuildings:

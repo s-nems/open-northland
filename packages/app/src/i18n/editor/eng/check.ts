@@ -121,6 +121,8 @@ export const check = {
         'Player {seat} ({seatName}) is closed but has units on the map ({units}). None of them appear in the match.',
       closedNamedByRules:
         'Player {seat} ({seatName}) is closed but rules use it ({rules}). Those rules find none of its people or buildings.',
+      defendWithoutCap:
+        'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
       offerAtNoComputer:
         'Player {seat} ({seatName}) has trade offers, but the game trades only at buildings of players the computer runs: these offers do not work.',
       foreignBuildings:

@@ -126,6 +126,47 @@ describe('the seat checks', () => {
     ]);
   });
 
+  it('names a defence that takes soldiers without a cap, which the game gives nobody, leading to its cap', () => {
+    const plan = (tasks: readonly object[]) =>
+      mapOf(
+        playersScript({
+          seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
+          places: [{ id: 'a1', kind: 'area', hx: 4, hy: 4, range: 2 }],
+          computer: [
+            {
+              seat: 1,
+              allDisabled: false,
+              computerDisabled: false,
+              disabledModules: [],
+              conditions: [],
+              tasks,
+              unparsed: [],
+            },
+          ],
+        }),
+      );
+    const defend = { kind: 'defend', weight: 1, condition: 'always', area: 'a1' };
+    expect(
+      checked(
+        plan([
+          { ...defend, min: 0 },
+          { ...defend, min: 3, max: 5 },
+        ]),
+        'players.defendWithoutCap',
+      ),
+    ).toEqual([]);
+    const attack = { ...defend, kind: 'attack', min: 3, rally: null, stance: 'attack' };
+    expect(checked(plan([attack, { ...defend, min: 3 }]), 'players.defendWithoutCap')).toEqual([
+      {
+        check: 'players.defendWithoutCap',
+        subject: '/seat1',
+        message: 'players.defendWithoutCap',
+        params: { seat: 1, task: 2, min: 3 },
+        to: { kind: 'plan', seat: 1, path: ['tasks', 1, 'max'] },
+      },
+    ]);
+  });
+
   it("names a seat's buildings of another people, counted, and none of its own people's", () => {
     const frankHome = (id: string) => ({ ...hq(id, 0), hx: 8, house: 'frank home' });
     const model = mapOf(
