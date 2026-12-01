@@ -19,14 +19,14 @@ type PinnedList = Exclude<keyof MapContentNames, 'materials' | 'equipment' | 'bo
 const PINNED: Readonly<Record<PinnedList, { readonly count: number; readonly sha256: string }>> = {
   tribes: { count: 42, sha256: 'a6120f380c68fa0b6c5c0158b3374482e4e8bcafa01e2b7199eb5fae5e2c35a9' },
   species: { count: 34, sha256: '60a2abd6c20c1c640906e38a1ef5a080555457137aae109ecae1eeec75d3e931' },
-  jobs: { count: 50, sha256: 'c2374a1e4350555edea63a292539515083f4d71707c7564b341add09ce589e29' },
+  jobs: { count: 50, sha256: '0ab69e006a763a5a8d880afbcb75002b23d3e4a21dd3df646d64cbef16712700' },
   goods: { count: 65, sha256: '7073bc4ede6a8396bda02a10e02989e6a254ad551c20a9f038bf752191d336ca' },
   vehicles: { count: 6, sha256: '423d39063ef98d9dd586d7446d68d3d7adffd982037d459e2d3da1bb46ec9e93' },
   buildings: { count: 56, sha256: '6ecc900128dd72ba341a01536f7ad3697df63cb374a0722d37f4d59ae7b1eac6' },
   experienceTracks: { count: 69, sha256: '9310124882d4b7b53142e561d8d2a22c8339fe7917b6b5fe4571048455476417' },
   palettes: { count: 327, sha256: '626309b2ca604c0176bcfc75adeb43bfa0c738f04ad7c87127cc48fe895a669d' },
   houses: { count: 274, sha256: '5bbaa7edbbfe78101cbc7b7aaf016800990d168b41f9b9aabd742ce6b7a616db' },
-  landscape: { count: 866, sha256: '438f33a4452b7eb45a587519ff4fec3c372b4416624ad51aec6fcf1531c99364' },
+  landscape: { count: 862, sha256: 'd70d6fbf8f1a78f1b2b7865280b37d3707e952026aabbc7a5bceefa3416fb83e' },
   patterns: { count: 927, sha256: '62af6712308e6d4db28cfffffae53151139fe4948ba86070b96d997d598950f4' },
   transitions: { count: 38, sha256: 'fce6f60ac0de86b54f1e6f10aabcc9112184a84aa9c530c0593e72b597ce5f56' },
 };
