@@ -58,7 +58,7 @@ export const first = {
       size: '{width} × {height} 地块的地图',
       template: '下载模板',
       templateTip: '一张 {side} × {side} 像素的 PCX 图片：全是草地，调色板中带有图例颜色，可在绘图软件中绘制',
-      templateFile: 'map-template.pcx',
+      templateFile: '地图模板.pcx',
       legend: '图例：颜色和地面',
       colourTip: '{ground}：颜色 {hex}，模板调色板中的第 {index} 号',
       strange:

@@ -11,9 +11,9 @@ export const mapFile = {
   saveFailed: '无法保存地图文件。',
   editorDropped: {
     newer:
-      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      '这张地图的编辑器记录来自较新的版本，因此已略去：其中的“有意为之”标记和对局的结束方式将从地图重新读取。保存地图时，会用编辑器当前的记录替换它们。',
     unreadable:
-      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      '无法读取这张地图的编辑器记录，因此已略去：其中的“有意为之”标记和对局的结束方式将从地图重新读取。保存地图时，会用编辑器当前的记录替换它们。',
   },
   missing: {
     mapPicture: '未保存文件：缺少地图的图片。',
@@ -44,7 +44,7 @@ export const mapFile = {
     sameName: '文件中有两个同名条目。',
     severalMaps: '文件中有两张或更多地图。请把每张地图分别从单独的文件载入。',
     assets: '其中缺少地图的图片或录音，或其中之一已损坏。',
-    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
+    language: '它的文本使用了这个版本的编辑器不认识的语言：{language}。',
     full: '空间不足，无法保存这张地图（{needs} MiB）。',
     failed: '无法载入地图。',
     noDataPack: '此版本的游戏不知道自己的数据包，因此无法从文件载入地图。',
@@ -84,17 +84,17 @@ export const mapFile = {
     terrainOnly: '只载入了地形。要载入整张地图，请选择它的文件夹，而不是单个 map.dat 文件。',
     draft: '这个副本是草稿。在你修正以下问题之前，游戏不会载入它：{reason}',
     lost: '未转入',
-    resolved: 'Rule lines left out or replaced',
+    resolved: '被略去或替换的规则行',
     resolvedLine: {
-      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
-      always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
-      never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+      dropped: '规则 {rule}，动作 {line}：已略去，因为游戏无法执行它。',
+      always: '规则 {rule}，条件 {line}：已保存为“立即”，因为游戏总是认为它已满足。',
+      never: '规则 {rule}，条件 {line}：已保存为“永不”，因为游戏从不认为它已满足。',
     },
     changed: '转换时更改',
     recordings: '以 Ogg Opus 格式保存的旁白录音：{count} 个，共 {size} MiB。',
     roads: '绘制的道路现在都是居民会走的道路。',
     neverHolds: '游戏永远无法满足其条件的规则已保存为永不触发的规则：{count} 条。',
-    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
+    roundedTimes: '电脑计划中不在整秒上的时间，已四舍五入到最接近的秒：{count}。',
     ok: '确定',
     whole: '地图“{name}”已作为新格式的副本载入。全部已转入。',
   },

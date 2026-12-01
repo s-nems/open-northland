@@ -43,7 +43,7 @@ export const addons = {
       from: '{label}（至少 {min}）',
       between: '{label}（{min} 到 {max}）',
     },
-    units: { men: '人', percent: '%', hexes: '格', nodes: 'nodes' },
+    units: { men: '人', percent: '%', hexes: '格', nodes: '节点' },
     bounds: '从 {min} 到 {max}',
     timeTip: '对局时间，格式为 mm:ss、h:mm:ss 或秒数，从 {min} 到 {max}',
     pointTip: '地图上的一个点，以格计：x 为 0 到 {x}，y 为 0 到 {y}',
@@ -68,9 +68,8 @@ export const addons = {
   },
   siege: {
     frozen:
-      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
-    leftOut:
-      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
+      '围城正在重做。编辑器制作的地图暂时还不能包含围城：只有游戏自带的地图有，并会照旧进行。这类地图的副本不包含围城。',
+    leftOut: '副本略去了这张地图的围城：编辑器制作的地图暂时还不能包含围城。游戏中的地图仍然保留它。',
     needsSeats: '围城至少需要三名玩家：要塞的玩家、一个进攻目标和进攻它的进攻者。请在“玩家”阶段添加。',
     timelineLabel: '第一个小时内的进攻：{times}',
     timelineNone: '第一个小时内没有进攻。',

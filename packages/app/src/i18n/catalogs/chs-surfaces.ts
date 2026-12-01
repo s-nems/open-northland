@@ -42,7 +42,7 @@ export const chsSurfaces = {
     },
     originalGame: {
       message: '本游戏需要已安装以下任意一款游戏：',
-      games: ['Cultures 2: The Gates of Asgard', 'Cultures: Northland', 'Cultures - 8th Wonder of the World'],
+      games: ['Cultures 2：仙宫之门', 'Cultures：北国风云', 'Cultures：第八世界奇迹'],
       pick: '选择游戏文件夹',
       checking: '正在检查文件夹…',
       notRecognized: '该文件夹中没有 Cultures 游戏数据',

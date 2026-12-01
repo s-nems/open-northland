@@ -114,7 +114,7 @@ export const check = {
       closedNamedByRules:
         '玩家 {seat}（{seatName}）已关闭，但有规则使用它（{rules}）。这些规则找不到它的人和建筑。',
       defendWithoutCap:
-        'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
+        '在玩家 {seat}（{seatName}）的计划中，任务 {task} 用至少 {min} 名士兵防守一个区域且没有上限，而游戏不会给这样的防守分配任何人。请设置它的最多士兵，或把最少士兵设为 0。',
       offerAtNoComputer:
         '玩家 {seat}（{seatName}）有交易报价，但游戏只在电脑控制的玩家的建筑里交易：这些报价不起作用。',
       foreignBuildings:
@@ -156,7 +156,7 @@ export const check = {
       endingWaiting: '游戏结束方式在等待玩家：等地图上有了人类玩家和对手，它的规则才会写入。',
       endingOutdated: '游戏结束的规则是为另一种地图或与现在不同的玩家写的：请重新选择结束方式。',
       victoryWithoutLobby:
-        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
+        '这张地图不是遭遇战，却有目标表中的行：游戏只在遭遇战中读取这些行，所以这里只由规则决定对局如何结束。',
       neverSwitchedOn: {
         one: '{count} 条规则开局时未启用，也没有其他规则启用：永远不会触发。',
         few: '{count} 条规则开局时未启用，也没有其他规则启用：永远不会触发。',
@@ -263,12 +263,11 @@ export const check = {
   conversion: {
     noScript: '地图没有脚本：没有玩家、建筑、人物或规则。',
     noTexts: '地图没有文本：没有简介、规则文本或简报页。',
-    lostRows:
-      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
+    lostRows: '原版中地图格式无法容纳的行，已略去；地图可能因此玩起来不同：{count}。',
     resolvedLines:
-      'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
+      '转换时被略去或替换的规则行：游戏无法执行的动作已略去，游戏总是同样判断的条件已保存为“立即”或“永不”：{count}。',
     unreadSeatRows:
-      'Rows about the seats left out because the game does nothing with them (a name or flag of a seat the map lacks, a relation to a player that is no seat, a ban of something the game does not have, a repeated computer condition): {count}.',
+      '关于玩家的行，因游戏不会使用而略去（地图上没有的玩家的名称或标志、与非玩家的关系、禁止游戏中没有的东西、重复的电脑条件）：{count}。',
     skippedUnits:
       '与游戏一样略去的建筑、人物和动物（游戏数据中没有其名称，或位于地图之外或已被占用的位置）：{count}。',
     droppedDetails:

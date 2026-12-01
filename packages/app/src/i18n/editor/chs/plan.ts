@@ -40,7 +40,7 @@ export const planVocabulary = {
     finishedOnly: '（不算工地）',
     raised: '（开局时已发出）',
     once: '，仅一次',
-    inactive: ' (off: the game does not run it)',
+    inactive: '（已关闭：游戏不执行它）',
   },
   require: {
     all: '全部满足',
@@ -64,7 +64,7 @@ export const planVocabulary = {
     anyPlayer: '其他玩家',
     anyHouse: '任意建筑',
     noSignal: '无信号',
-    noCap: 'any number of',
+    noCap: '任意多',
     ordersNone: '无',
     ordersFlee: '逃跑',
   },
@@ -135,7 +135,7 @@ export const planWords = {
     unusedTip: '计划中没有任何一行使用它。',
     usedBy: '{user}使用它。转到那里。',
     seldom: '游戏每 {seconds} 秒检查一次这个条件。范围不包括其边缘。',
-    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
+    noSignal: '地图中没有这个条件所等待的信号。请选择一个信号。',
     kinds: {
       soldierCount: '玩家的士兵',
       someoneInArea: '区域内有人',
@@ -200,7 +200,7 @@ export const planWords = {
     orders: '士兵模式',
     count: '数量',
     min: '最少士兵',
-    max: 'most soldiers (0: no limit)',
+    max: '最多士兵（0：不限）',
     weight: '权重',
     seconds: '时间',
     delaySeconds: '时间',
@@ -210,7 +210,7 @@ export const planWords = {
   name: {
     clear: '无名称',
     note: '任务按这个名称选择条件。没有名称时，条件以自己的编号称呼：移动或删除其他条件不会改变这个编号；选择信号则可能改变它，并会提示。',
-    taskNote: 'Your own note for this task. The game does not read it, and two tasks may share one.',
+    taskNote: '你为这项任务写的备注。游戏不会读取它，两项任务也可以使用相同的备注。',
   },
   choices: {
     always: '整局游戏都满足',
@@ -219,7 +219,7 @@ export const planWords = {
     combinedAdd: '再组合一个条件',
     groupNone: '无群组',
     addSignal: '新信号',
-    nameAdd: 'Give this task a name',
+    nameAdd: '为这项任务命名',
   },
   renumbered: { line: '选择信号改变了条件的编号：{changes}。', each: '{from}现在是{to}' },
   taskName: '任务 {number}',
@@ -238,6 +238,6 @@ export const planWords = {
       label: '重复',
       tip: '重复：只要这个条件满足，计划中任何条件每次改变时，增援都会再次到来。关闭：增援只来一次。',
     },
-    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
+    inactive: { label: '关闭', tip: '关闭：游戏不执行这项任务。计划保留它的权重。' },
   },
 } as const satisfies EditorMessages['players']['plan'];
