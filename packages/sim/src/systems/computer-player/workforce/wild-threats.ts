@@ -48,7 +48,7 @@ export const HUNTERS_PER_WILD_THREAT = 2;
 /** The most hunters the seat holds hired for defence, beside the hunters its base employs. */
 export const WILD_DEFENCE_HIRES_MAX = 2;
 /** The strongest adult animal type, in hitpoints, the hunters are sent at: twice a wolf's 1000. Lions
- *  (9000-10000) and the evil hares (20000) outlast two bows and are left to the towers and the army. */
+ *  (9000-10000) and the polar bears (25000) outlast two bows and are left to the towers and the army. */
 export const HUNTERS_PREY_MAX_HITPOINTS = 2000;
 
 /** The decision's wildlife answer: its commands, and the spare men it took out of the pool. */

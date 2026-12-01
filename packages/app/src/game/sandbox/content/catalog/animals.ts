@@ -1,5 +1,5 @@
 /**
- * `Data/logic/animaltypes.ini` records extracted verbatim onto their real tribe ids, so a scene's
+ * The data pack's `Data/logic/animaltypes.ini` records extracted verbatim onto their real tribe ids, so a scene's
  * spawns hit the same species rows a real-content run resolves art and behaviour by.
  */
 
@@ -86,10 +86,10 @@ export function buildSandboxAnimals(): readonly SandboxAnimal[] {
       tribeType: ANIMAL_TRIBE_BEARS,
       getAngry: true,
       angryGameTime: 240,
-      hitpointsAdult: 15000,
-      hitpointsBaby: 15000,
+      hitpointsAdult: 20000,
+      hitpointsBaby: 20000,
       maximumGroupSize: 3,
-      maximumCadaverSize: 4,
+      maximumCadaverSize: 10,
       maximumLeaderDistance: 20,
       maximumDistanceToStayPoint: 20,
       maximumDistanceToBirthPoint: 40,
@@ -101,10 +101,10 @@ export function buildSandboxAnimals(): readonly SandboxAnimal[] {
       aggressive: true,
       getAngry: true,
       angryGameTime: 240,
-      hitpointsAdult: 20000,
-      hitpointsBaby: 20000,
+      hitpointsAdult: 25000,
+      hitpointsBaby: 25000,
       maximumGroupSize: 3,
-      maximumCadaverSize: 4,
+      maximumCadaverSize: 10,
       maximumLeaderDistance: 20,
       maximumDistanceToStayPoint: 10,
       maximumDistanceToBirthPoint: 30,
