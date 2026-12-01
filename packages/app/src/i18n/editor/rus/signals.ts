@@ -90,8 +90,11 @@ export const signals = {
       'Используется в {count} строках правил.',
       'Используется в {count} строках правил.',
     ),
-    waits:
-      'The computer conditions that wait for this signal go with it, and the tasks that waited for them will need filling in.',
+    waits: 'The computer conditions that wait for this signal go with it: {conditions}.',
+    emptied: 'What waited for them will need filling in: {rows}.',
+    counted:
+      'This signal cannot be deleted: other conditions count time from the conditions that wait for it: {rows}. Change those first.',
+    seatRow: '{seat}, {row}',
     confirmTribute: 'Удалить дань',
     confirmSignal: 'Удалить сигнал',
     deletedTribute: 'Дань {name} удалена.',

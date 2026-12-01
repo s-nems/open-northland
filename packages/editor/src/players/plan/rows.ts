@@ -27,6 +27,7 @@ import {
   rowField,
   type TaskKind,
 } from './fields.js';
+import { slotUsers } from './read.js';
 
 /**
  * Why a plan stays as it was: every condition slot or the task list is full, a name another condition
@@ -213,25 +214,38 @@ export function removeCondition(plan: ComputerSeat, index: number, signals: Sign
   return { plan: slot === undefined ? kept : retargeted(kept, new Map([[slot, null]])) };
 }
 
+/** What leans on the conditions of a plan that wait for a signal, by index: the delays counted from
+ *  one, which keep the signal from going, and the combined conditions and tasks that wait for one,
+ *  which its going leaves unfilled. */
+export interface SignalWaitUsers {
+  readonly delays: readonly number[];
+  readonly joined: readonly number[];
+  readonly tasks: readonly number[];
+}
+
+/** The rows of `plan` that lean on its conditions waiting for `signal`. */
+export function signalWaitUsers(plan: ComputerSeat, signal: SignalId, signals: SignalSlots): SignalWaitUsers {
+  const slot = signals.get(signal);
+  const waits = plan.conditions.some((row) => row.kind === 'onExternal' && row.signal === signal);
+  if (slot === undefined || !waits) return { delays: [], joined: [], tasks: [] };
+  const users = slotUsers(plan, slot);
+  const kinded = (kind: ConditionKind) => users.conditions.filter((at) => plan.conditions[at]?.kind === kind);
+  return { delays: kinded('onConditionChangeDelayed'), joined: kinded('onConditions'), tasks: users.tasks };
+}
+
 /**
  * `plan` without its conditions that wait for signal `signal`, for a signal that goes: every task and
- * combined condition that waited for one waits for an unfilled one, and a delay counted from one counts
- * from a slot no condition holds.
+ * combined condition that waited for one waits for an unfilled one, as removing the condition leaves
+ * them. Throws while a delay counts from one ({@link signalWaitUsers}), which the caller refuses first.
  */
 export function withoutSignalWaits(plan: ComputerSeat, signal: SignalId, signals: SignalSlots): ComputerSeat {
+  if (signalWaitUsers(plan, signal, signals).delays.length > 0)
+    throw new RangeError(`plan: a delay counts from a condition waiting for ${signal}`);
   const slot = signals.get(signal);
   const waits = (row: PlanCondition) => row.kind === 'onExternal' && row.signal === signal;
-  if (!plan.conditions.some(waits)) return plan;
-  const conditions = plan.conditions.filter((row) => !waits(row));
-  const tasks = plan.tasks.map((task) =>
-    task.condition === slot && slot !== undefined ? { ...task, condition: null } : task,
-  );
-  const unjoined = conditions.map((row) =>
-    row.kind === 'onConditions' && slot !== undefined && row.slots.includes(slot)
-      ? { ...row, slots: row.slots.map((ref) => (ref === slot ? null : ref)) }
-      : row,
-  );
-  return { ...plan, conditions: unjoined, tasks };
+  if (slot === undefined || !plan.conditions.some(waits)) return plan;
+  const kept = { ...plan, conditions: plan.conditions.filter((row) => !waits(row)) };
+  return retargeted(kept, new Map([[slot, null]]));
 }
 
 /** `list` with the entry at `index` moved `by` places; the same list past either end. */

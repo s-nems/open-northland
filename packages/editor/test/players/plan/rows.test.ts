@@ -14,6 +14,7 @@ import {
   setSignal,
   setTaskField,
   signalForCondition,
+  signalWaitUsers,
   withoutSignalWaits,
 } from '../../../src/players/plan/rows.js';
 import { playersScript } from '../../fixtures/players.js';
@@ -57,6 +58,14 @@ function plan(fields: Partial<ComputerSeat> = {}): ComputerSeat {
     ...fields,
   });
 }
+
+/** `seat` with its delay counting from slot `source`. */
+const setDelaySource = (seat: ComputerSeat, source: number): ComputerSeat => ({
+  ...seat,
+  conditions: seat.conditions.map((row) =>
+    row.kind === 'onConditionChangeDelayed' ? { ...row, source } : row,
+  ),
+});
 
 const changed = (change: ReturnType<typeof addCondition>): ComputerSeat => {
   if (!('plan' in change)) throw new Error(`refused: ${change.refused}`);
@@ -118,6 +127,7 @@ describe('a computer plan', () => {
   });
 
   it('takes away the conditions that wait for a signal that goes, emptying what waited for them', () => {
+    expect(signalWaitUsers(plan(), 'sg1', SIGNALS)).toEqual({ delays: [], joined: [3], tasks: [0] });
     const gone = withoutSignalWaits(plan(), 'sg1', SIGNALS);
     expect(gone.conditions.map((row) => row.kind)).toEqual([
       'onTimer',
@@ -127,6 +137,10 @@ describe('a computer plan', () => {
     expect(gone.tasks[0]?.condition).toBeNull();
     expect(gone.conditions[2]).toMatchObject({ slots: [null, 5] });
     expect(withoutSignalWaits(plan(), 'sg3', SIGNALS)).toEqual(plan());
+    // A delay counted from a waiting condition keeps the signal, as it keeps the condition.
+    const counted = setDelaySource(plan(), 3);
+    expect(signalWaitUsers(counted, 'sg1', SIGNALS).delays).toEqual([2]);
+    expect(() => withoutSignalWaits(counted, 'sg1', SIGNALS)).toThrow(RangeError);
   });
 
   it("stores a task's cap of none and a running task as the absent fields", () => {

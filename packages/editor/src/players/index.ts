@@ -139,12 +139,14 @@ export {
   removeCombined,
   removeCondition,
   removeTask,
+  type SignalWaitUsers,
   setCombinedMode,
   setConditionField,
   setConditionLabel,
   setSignal,
   setTaskField,
   signalForCondition,
+  signalWaitUsers,
   withoutSignalWaits,
 } from './plan/rows.js';
 export {

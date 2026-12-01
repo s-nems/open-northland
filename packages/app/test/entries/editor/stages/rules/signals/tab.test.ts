@@ -444,6 +444,44 @@ describe('the Trybuty i sygnały tab', () => {
     expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ tribute: 'tr1' });
   });
 
+  it('deletes the computer conditions that wait for a signal with it, naming what they leave unfilled', async () => {
+    await openTab();
+    click(row('Atak'));
+    click(deleteButton());
+    const notes = [...(document.querySelector('dialog')?.querySelectorAll('p') ?? [])].map(
+      (note) => note.textContent,
+    );
+    expect(notes).toContain(
+      'Znikną warunki komputerów, które czekają na ten sygnał: gracz 1 (czerwony), warunek nr 3.',
+    );
+    expect(notes).toContain('Trzeba będzie uzupełnić to, co na nie czekało: gracz 1 (czerwony), zadanie 1.');
+  });
+
+  it('refuses to delete a signal while a delay counts from a condition that waits for it', async () => {
+    const base = tributes();
+    const computer = base.computer[0];
+    if (computer === undefined) throw new Error('no computer');
+    const delay = {
+      slot: 7,
+      kind: 'onConditionChangeDelayed',
+      sticky: false,
+      source: 3,
+      onActivation: true,
+      delaySeconds: 5,
+    } as const;
+    const { model, toasts } = await openTab({
+      ...base,
+      computer: [{ ...computer, conditions: [...computer.conditions, delay] }],
+    });
+    click(row('Atak'));
+    click(deleteButton());
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(toasts.at(-1)).toBe(
+      'Tego sygnału nie da się usunąć: od warunków, które na niego czekają, liczą czas inne warunki: gracz 1 (czerwony), warunek 8. Najpierw je zmień.',
+    );
+    expect(model.main.script.signals.map((signal) => signal.id)).toEqual(['sg1']);
+  });
+
   it("shows a signal's senders and the computers that wait for it, and whether a rule reaches them", async () => {
     const script = tributes();
     const computer = script.computer[0];

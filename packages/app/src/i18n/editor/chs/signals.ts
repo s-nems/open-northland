@@ -85,8 +85,11 @@ export const signals = {
     tribute: '删除贡品{name}？',
     signal: '删除信号{name}？',
     lines: anyCount('规则中有 {count} 行使用它。'),
-    waits:
-      'The computer conditions that wait for this signal go with it, and the tasks that waited for them will need filling in.',
+    waits: 'The computer conditions that wait for this signal go with it: {conditions}.',
+    emptied: 'What waited for them will need filling in: {rows}.',
+    counted:
+      'This signal cannot be deleted: other conditions count time from the conditions that wait for it: {rows}. Change those first.',
+    seatRow: '{seat}, {row}',
     confirmTribute: '删除贡品',
     confirmSignal: '删除信号',
     deletedTribute: '已删除贡品{name}。',

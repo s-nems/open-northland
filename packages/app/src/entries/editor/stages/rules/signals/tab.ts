@@ -4,14 +4,18 @@ import {
   Label,
   type RuleId,
   type ScriptDocument,
+  type SignalId,
+  signalSlots,
   TributeId,
 } from '@open-northland/data/map-format';
 import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
+import { signalWaitUsers } from '@open-northland/editor/players';
 import {
   addRuleWith,
   addSignal,
   addTribute,
   addTributeOpening,
+  conditionNames,
   hasFreeSlot,
   type LinedRuleStep,
   type ListedLine,
@@ -27,7 +31,7 @@ import type { Note } from '../../../shell/note.js';
 import { noteCard } from '../../../shell/panels.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
-import type { RuleReading } from '../reading.js';
+import { GAP, type RuleReading } from '../reading.js';
 import type { PlanUse, ThingLine } from '../things/lines.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
@@ -95,6 +99,53 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
   /** A tribute without a name is titled by what it asks; null for a signal or a tribute that asks none. */
   const titleOf = (thing: Thing): string | null =>
     isTribute(thing) ? tributeAsks(index, thing.id, reading.names, askWords(words.rules)) : null;
+
+  /** What deleting signal `id` at `slot` does to the computer plans: the conditions that wait for it
+   *  go and what waited for them is left to fill in; refused while a delay counts from one of them. */
+  function signalDeletion(
+    id: SignalId,
+    slot: number,
+  ): { readonly notes: readonly string[]; readonly refused?: string } {
+    const current = script();
+    const slots = signalSlots(current.signals);
+    const delays: string[] = [];
+    const emptied: string[] = [];
+    for (const plan of current.computer) {
+      const users = signalWaitUsers(plan, id, slots);
+      const seat = reading.names.seatText(plan.seat);
+      const named = conditionNames(plan, reading.context, slots);
+      // A combined condition and a delay hold a slot of their own.
+      const condition = (at: number) => {
+        const row = plan.conditions[at];
+        const held = row === undefined || row.kind === 'onExternal' ? undefined : named(row.slot);
+        return formatMessage(own.deleting.seatRow, { seat, row: held ?? GAP });
+      };
+      delays.push(...users.delays.map(condition));
+      emptied.push(
+        ...users.joined.map(condition),
+        ...users.tasks.map((at) =>
+          formatMessage(own.deleting.seatRow, {
+            seat,
+            row: formatMessage(words.players.plan.taskName, { number: at + 1 }),
+          }),
+        ),
+      );
+    }
+    if (delays.length > 0)
+      return { notes: [], refused: formatMessage(own.deleting.counted, { rows: delays.join(values.list) }) };
+    const waits = signalWaits(current, id).map((wait) =>
+      formatMessage(own.wait, { seat: reading.names.seatText(wait.seat), slot }),
+    );
+    if (waits.length === 0) return { notes: [] };
+    return {
+      notes: [
+        formatMessage(own.deleting.waits, { conditions: waits.join(values.list) }),
+        ...(emptied.length === 0
+          ? []
+          : [formatMessage(own.deleting.emptied, { rows: emptied.join(values.list) })]),
+      ],
+    };
+  }
 
   /** A tribute or a signal as running text names it: „„Okup””, or „nr 3” without a name. */
   const nameOf = (thing: Thing): string =>
@@ -271,7 +322,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       },
       deleting(thing) {
         const tribute = isTribute(thing);
-        const waiting = !isTribute(thing) && signalWaits(script(), thing.id).length > 0;
+        const leaning = isTribute(thing) ? null : signalDeletion(thing.id, thing.slot);
         return {
           title: formatMessage(tribute ? own.deleting.tribute : own.deleting.signal, { name: nameOf(thing) }),
           confirm: tribute ? own.deleting.confirmTribute : own.deleting.confirmSignal,
@@ -279,7 +330,8 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
             name: nameOf(thing),
           }),
           lines: own.deleting.lines,
-          notes: waiting ? [own.deleting.waits] : [],
+          notes: leaning?.notes ?? [],
+          ...(leaning?.refused === undefined ? {} : { refused: leaning.refused }),
         };
       },
       documents: () => [scope.strings, scope.briefing],

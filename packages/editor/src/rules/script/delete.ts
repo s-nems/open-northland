@@ -87,7 +87,8 @@ export function deleteFolder(script: ScriptDocument, id: FolderId): ScriptDocume
  * The script without the place, group, tribute or signal `id`. Every field that names it is emptied:
  * a line's or a computer seat's field holds null, which the game refuses until the author fills it, and
  * a unit or a created creature leaves the group. A computer condition that waits for a signal goes with
- * it, as removing it from the plan goes.
+ * it, as removing it from the plan goes; throws while a delay counts from one (`signalWaitUsers`), which
+ * the caller refuses first.
  */
 export function deleteFromScript(script: ScriptDocument, id: ScriptThing): ScriptEdit {
   const keep = <Row extends { readonly id: string }>(rows: Row[]) => {
@@ -203,11 +204,13 @@ function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: Delet
 const isGone = (referent: Referent | undefined, gone: ReadonlySet<Referent>): boolean =>
   referent !== undefined && gone.has(referent);
 
-/** A computer seat with each place it names among `gone` emptied and a group among them left out. */
+/** A computer seat with each place it names among `gone` emptied and a group among them left out. A
+ *  condition waiting for a gone signal went before, with the signal (`withoutSignalWaits`). */
 function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
   let next: unknown = seat;
   for (const reference of computerReferences(seat)) {
-    if (reference.names === 'condition' || reference.value === null || !gone.has(reference.value)) continue;
+    const named = reference.names === 'place' || reference.names === 'group';
+    if (!named || reference.value === null || !gone.has(reference.value)) continue;
     next = replacedAt(next, reference.path, reference.names === 'place' ? null : undefined);
   }
   // Only fields the format lets hold null or be left out changed.

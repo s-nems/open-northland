@@ -88,8 +88,11 @@ export const signals = {
     tribute: 'Eliminare il tributo {name}?',
     signal: 'Eliminare il segnale {name}?',
     lines: counted('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
-    waits:
-      'The computer conditions that wait for this signal go with it, and the tasks that waited for them will need filling in.',
+    waits: 'The computer conditions that wait for this signal go with it: {conditions}.',
+    emptied: 'What waited for them will need filling in: {rows}.',
+    counted:
+      'This signal cannot be deleted: other conditions count time from the conditions that wait for it: {rows}. Change those first.',
+    seatRow: '{seat}, {row}',
     confirmTribute: 'Elimina il tributo',
     confirmSignal: 'Elimina il segnale',
     deletedTribute: 'Tributo {name} eliminato.',
