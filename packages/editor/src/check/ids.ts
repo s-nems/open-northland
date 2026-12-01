@@ -80,7 +80,7 @@ export const CHECKS = {
   'texts.convertedNoTexts': { severity: 'warning', reads: [] },
   'rules.convertedLines': { severity: 'warning', reads: [] },
   'rules.convertedLost': { severity: 'warning', reads: [] },
-  'rules.convertedUnread': { severity: 'warning', reads: [] },
+  'players.convertedUnread': { severity: 'warning', reads: [] },
   'objects.convertedSkipped': { severity: 'warning', reads: [] },
   'objects.convertedDetails': { severity: 'warning', reads: [] },
   'texts.convertedMissingTexts': { severity: 'warning', reads: [] },

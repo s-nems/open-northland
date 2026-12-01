@@ -60,7 +60,7 @@ describe('the notes of a converted map', () => {
     expect(notes.lost).toEqual([
       { kind: 'resolvedLines', count: 3 },
       { kind: 'lostRows', count: 3 },
-      { kind: 'unreadRows', count: 1 },
+      { kind: 'unreadSeatRows', count: 1 },
       { kind: 'skippedUnits', count: 3 },
       { kind: 'droppedDetails', count: 4 },
       { kind: 'missingTexts', count: 2 },
@@ -72,7 +72,11 @@ describe('the notes of a converted map', () => {
     expect(rows.map((row) => [row.section, row.check, row.message])).toEqual([
       ['warning', 'rules.convertedLines', { key: 'check.conversion.resolvedLines', params: { count: 3 } }],
       ['warning', 'rules.convertedLost', { key: 'check.conversion.lostRows', params: { count: 3 } }],
-      ['warning', 'rules.convertedUnread', { key: 'check.conversion.unreadRows', params: { count: 1 } }],
+      [
+        'warning',
+        'players.convertedUnread',
+        { key: 'check.conversion.unreadSeatRows', params: { count: 1 } },
+      ],
       ['warning', 'objects.convertedSkipped', { key: 'check.conversion.skippedUnits', params: { count: 3 } }],
       [
         'warning',

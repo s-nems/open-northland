@@ -1844,7 +1844,7 @@ form everywhere; no reader finishes a conversion another one started.
   | --- | --- | --- |
   | `undecodedLine` | a line of a script section, of the lobby table or of a rule that no reader decodes: `startposition`, a `setpalette` under `[misc_humannames]`, a `playerhideinmenu` under `[playermisc]`, a `tradeagreement` short of its numbers, a switch without a seat, a stray key | nothing read it |
   | `banOfNothing` | a `forbid*` row of a job, house type or good the content has no record of (8 rows, the retired trades 36 to 39) | the ban is asked for a type the content holds, so it gated nothing |
-  | `relationOfNoSeat` | a `diplomacy` row to or from a player that is no seat (1 row, toward player 20) | a stance is kept between two seats only |
+  | `relationOfNoSeat` | a `diplomacy` row or a relation flag naming a player that is no seat (1 row, a stance toward player 20) | the game sets a stance and a flag between two seats only |
   | `flagOfUnlistedSeat` | a `playerneverdies` line of a seat the roster lacks (1 line) | only a seat of the roster plays |
   | `pairOfOneSeat` | a relation or relation flag of a seat with itself | no pair is asked for it |
 
@@ -1854,8 +1854,9 @@ form everywhere; no reader finishes a conversion another one started.
 
   | Reason | Row |
   | --- | --- |
-  | `seatPastSeats` | a roster, lobby, paper, ban or relation flag row of a seat above 15, and the whole `[AIData]` program of such a seat |
+  | `seatPastSeats` | a roster, lobby, paper or ban row of a seat above 15, and the whole `[AIData]` program of such a seat |
   | `nameWithoutRecord` | a seat's tribe, a victory good, a paper's house type, job or good, a trade's good, or a computer row's tribe, trade or house type that no slug stands for (two type ids that share one slug, as the trades 50 to 53 do, among them) |
+  | `nameUnfaithful` | a `forbid*` row of a job, house type or good the content has under a slug another record takes, so no name leads back to it; the game still banned it |
   | `valueOutOfRange` | a number outside its stored field: a victory count of none, a trade of no amount, a weather density past 10000, a paper of a kind that names nothing with a parameter, a `setname` or `setpalette` row no group holds, a computer condition, task, limit or post with such a value |
   | `groupOfOtherKind` | a trade on the number of an animals group |
   | `externalOfRepeatedSlot` | a second `OnExternal` line of a slot, whose raised flag the game reads |
@@ -1886,6 +1887,9 @@ form everywhere; no reader finishes a conversion another one started.
   importer writes an empty record for each (a text with no language, a `converted` page with no
   language, labelled `Strona <n>`), so every reference resolves and the lowered program keeps the
   same numbers.
+- **A section header** is read as the original reads one: its name runs from `[` to the first `]`
+  and the rest of the line is ignored. One shipped map numbers four of its headers
+  (`[MissionData] 4` to `[MissionData] 7`); each opens a rule of its own.
 - **Not read, as today**: nothing reads `[misc_startpositions]`, so its `startposition` lines are
   left out (`undecodedLine`); a seat's start is the derived one ("Places, groups, units"). So are the
   lines of a script section that make no row: `setpalette` lines under `[misc_humannames]`, which

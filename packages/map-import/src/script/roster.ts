@@ -57,6 +57,9 @@ const PAPER_KINDS: ReadonlyMap<number, PaperKind> = new Map(
   Object.entries(PAPER_KIND_CODES).map(([kind, code]) => [code, kind as PaperKind]),
 );
 
+/** How many tokens a seat's name line is read by: the seat and the text. */
+const NAME_LINE_TOKENS = 2;
+
 /** The integers `tokens` hold, or undefined when one of them is none. */
 function integers(tokens: readonly string[]): number[] | undefined {
   const numbers = tokens.map((token) =>
@@ -88,7 +91,7 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
   const flags = new Map<string, ScriptDocument['relationFlags'][number]>();
   const flag = (kind: FlagKind, first: number, second: number): void => {
     const [a, b] = first < second ? [first, second] : [second, first];
-    if (!isSeat(a) || !isSeat(b)) tally.lost('seatPastSeats');
+    if (!isSeat(a) || !isSeat(b)) tally.dropped('relationOfNoSeat');
     else if (a === b) tally.dropped('pairOfOneSeat');
     else if (flags.has(`${kind}:${a}:${b}`)) tally.dropped('repeatedRow');
     else flags.set(`${kind}:${a}:${b}`, { kind, a, b });
@@ -99,7 +102,7 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
 
   const relations = new Map<string, ScriptDocument['relations'][number]>();
   for (const { from, to, state } of script.diplomacy) {
-    // Original behavior: a stance is kept between two seats and no other players.
+    // The game keeps a stance between two seats and ignores a row naming any other player.
     if (!isSeat(from) || !isSeat(to)) tally.dropped('relationOfNoSeat');
     else if (from === to) tally.dropped('pairOfOneSeat');
     else {
@@ -168,12 +171,15 @@ function liftStart({ names, tally }: RosterContext, script: MapScript): ScriptDo
     else if (tribeSlug === undefined) tally.lost('nameWithoutRecord');
     else {
       const whose = { seat: player, tribe: tribeSlug };
+      const table = { job: names.job, house: names.houseType, good: names.good }[kind];
       const job = kind === 'job' ? subject(names.job) : undefined;
       const houseType = kind === 'house' ? subject(names.houseType) : undefined;
       const good = kind === 'good' ? subject(names.good) : undefined;
       if (job !== undefined) bans.push({ ...whose, kind: 'job', job });
       else if (houseType !== undefined) bans.push({ ...whose, kind: 'houseType', houseType });
       else if (good !== undefined) bans.push({ ...whose, kind: 'good', good });
+      // A record no slug leads back to is still banned in the game, so its ban is a loss.
+      else if (table.recorded(typeId)) tally.lost('nameUnfaithful');
       else tally.dropped('banOfNothing');
     }
   }
@@ -240,12 +246,15 @@ function seatLine(
   seats: Map<number, SeatEntry>,
   flag: (kind: FlagKind, a: number, b: number) => void,
 ): void {
-  const numbers = MAP_SEAT_LINE_SECTIONS.has(line.section) ? integers(line.values) : undefined;
-  const [seat, second] = numbers ?? [];
-  const pair = seat !== undefined && second !== undefined && numbers?.length === 2;
+  const read = MAP_SEAT_LINE_SECTIONS.has(line.section);
+  // A name or flag line is read by its first tokens, and what follows them is passed over.
+  const first = (count: number) => (read ? integers(line.values.slice(0, count)) : undefined);
   const nameField = SEAT_NAME_FIELDS.get(line.key);
-  if (line.key === FIRST_SEEN_KEY && pair) flag('firstMeetingSilent', seat, second);
-  else if (nameField !== undefined && pair) {
+  const [seat, second] = first(nameField === undefined ? line.values.length : NAME_LINE_TOKENS) ?? [];
+  const [flagged] = first(1) ?? [];
+  if (line.key === FIRST_SEEN_KEY && seat !== undefined && second !== undefined && line.values.length === 2)
+    flag('firstMeetingSilent', seat, second);
+  else if (nameField !== undefined && seat !== undefined && second !== undefined) {
     const entry = seats.get(seat);
     const text = TextId.safeParse(`t${second}`).data;
     if (entry === undefined) tally.dropped('nameOfUnlistedSeat');
@@ -255,11 +264,10 @@ function seatLine(
       seats.set(seat, { ...entry, [nameField]: text });
       texts(text);
     }
-  } else if (line.key === SEAT_LINE_KEYS.neverDies && seat !== undefined) {
-    // The game reads the first seat of a `playerneverdies` line and passes over what follows.
-    const entry = seats.get(seat);
+  } else if (line.key === SEAT_LINE_KEYS.neverDies && flagged !== undefined) {
+    const entry = seats.get(flagged);
     if (entry === undefined) tally.dropped('flagOfUnlistedSeat');
-    else seats.set(seat, { ...entry, neverDies: true });
+    else seats.set(flagged, { ...entry, neverDies: true });
   } else tally.dropped('undecodedLine');
 }
 

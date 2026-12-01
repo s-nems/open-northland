@@ -43,7 +43,7 @@ export const addons = {
       from: '{label}（至少 {min}）',
       between: '{label}（{min} 到 {max}）',
     },
-    units: { men: '人', percent: '%', hexes: '格' },
+    units: { men: '人', percent: '%', hexes: '格', nodes: 'nodes' },
     bounds: '从 {min} 到 {max}',
     timeTip: '对局时间，格式为 mm:ss、h:mm:ss 或秒数，从 {min} 到 {max}',
     pointTip: '地图上的一个点，以格计：x 为 0 到 {x}，y 为 0 到 {y}',

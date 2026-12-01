@@ -22,6 +22,8 @@ export type LostReason =
   | 'seatPastSeats'
   /** A row naming a tribe, job, house type or good no slug of the content stands for. */
   | 'nameWithoutRecord'
+  /** A ban of a record the content has but no slug leads back to, as when two records share one. */
+  | 'nameUnfaithful'
   /** A row with a number outside its stored field's range. */
   | 'valueOutOfRange'
   /** A trade on the number of an animals group. */
@@ -44,7 +46,8 @@ export type DropReason =
   | 'flagOfUnlistedSeat'
   /** A relation or relation flag of a seat with itself, which the game asks for no pair. */
   | 'pairOfOneSeat'
-  /** A relation to or from a player that is no seat: the game keeps stances between seats only. */
+  /** A relation or relation flag naming a player that is no seat: the game keeps both between seats
+   *  only. */
   | 'relationOfNoSeat'
   /** A ban of a job, house type or good the content has no record of: nothing can be asked for it. */
   | 'banOfNothing'

@@ -90,6 +90,17 @@ describe('parseIniSections', () => {
     expect(sections[0]?.props).toEqual([{ key: 'transition', values: ['3', '80', '2', '-1', '9'] }]);
   });
 
+  it('names a section from `[` to the first `]` and ignores the rest of its line', () => {
+    const sections = parseIniSections('[MissionData]\nactive 1\n[MissionData] 4\nactive 0\n[a]b] c\nkey 1\n');
+    expect(sections.map((section) => section.name)).toEqual(['MissionData', 'MissionData', 'a']);
+    expect(sections[1]?.props).toEqual([{ key: 'active', values: ['0'] }]);
+  });
+
+  it('reads a line that opens a bracket it never closes as a property', () => {
+    const sections = parseIniSections('[t]\n[open 1\n');
+    expect(sections).toEqual([{ name: 't', props: [{ key: '[open', values: ['1'] }] }]);
+  });
+
   it('keeps a `//` that lives inside a quoted value', () => {
     const [sec] = parseIniSections('[t]\nname "a // b"\n');
     expect(sec?.props.find((p) => p.key === 'name')?.values).toEqual(['a // b']);

@@ -85,8 +85,7 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
  * The main map or sub-map `scope` without seat `seat`, as one step: its roster row, its attitudes and
  * their flags, its lobby rows, start papers, map bans and plan, its units with every link other units
  * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a
- * building, a converted map's start positions of it, and its name's texts where nothing else names
- * them. Every rule field that names it goes
+ * building, and its name's texts where nothing else names them. Every rule field that names it goes
  * empty; the siege loses the targets it is in, or goes off with its stronghold; the gear schedule and
  * the death drops leave it out; an add-on that would keep no seat goes off.
  * No other seat's number changes. A seat the roster lacks deletes nothing.

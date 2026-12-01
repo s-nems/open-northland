@@ -285,7 +285,8 @@ export const check = {
       'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
     resolvedLines:
       'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
-    unreadRows: 'Пропущенные строки правил, которые игра никогда не читает: {count}.',
+    unreadSeatRows:
+      'Rows about the seats left out because the game does nothing with them (a name or flag of a seat the map lacks, a relation to a player that is no seat, a ban of something the game does not have, a repeated computer condition): {count}.',
     skippedUnits:
       'Пропущенные здания, люди и животные, которые пропускает и игра: их названия нет в данных игры, или они стоят за пределами карты или на занятом месте: {count}.',
     droppedDetails:

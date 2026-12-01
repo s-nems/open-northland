@@ -268,7 +268,7 @@ function permissionRow(
 
 /** The section of a seat's authored start positions, `startposition <seat> <x> <y>`, which nothing
  *  reads: its lines are kept. */
-export const START_POSITIONS_SECTION = 'misc_startpositions';
+const START_POSITIONS_SECTION = 'misc_startpositions';
 
 /**
  * Folds the lines of one script section into `rows`; `section` is its lower-cased name, and `code`

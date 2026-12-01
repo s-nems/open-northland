@@ -121,6 +121,7 @@ may change play. The reasons are `LostReason`, and no shipped map has one:
 | --- | --- |
 | `seatPastSeats` | names a seat past 15, or is the computer program of such a seat |
 | `nameWithoutRecord` | names a tribe, job, house type or good no slug of the content stands for |
+| `nameUnfaithful` | forbids a job, house type or good the content has, but under a slug another record takes, so no name leads back to it; the game still bans it |
 | `valueOutOfRange` | has a number outside its stored field's range |
 | `groupOfOtherKind` | is a trade on an animals group's number |
 | `externalOfRepeatedSlot` | is a second `OnExternal` line of a computer seat's slot, whose raised flag the game reads |
@@ -135,7 +136,7 @@ may change play. The reasons are `LostReason`, and no shipped map has one:
 | `nameOfUnlistedSeat` | names a seat the roster lacks |
 | `flagOfUnlistedSeat` | is a `playerneverdies` line of a seat the roster lacks |
 | `pairOfOneSeat` | is a relation or relation flag of a seat with itself |
-| `relationOfNoSeat` | is a `diplomacy` row to or from a player that is no seat; the game keeps stances between seats only |
+| `relationOfNoSeat` | is a `diplomacy` row or a relation flag naming a player that is no seat; the game keeps both between seats only |
 | `banOfNothing` | forbids a job, house type or good the content has no record of, which nothing can be asked for |
 | `repeatedRow` | is written again; the one the game keeps is stored |
 | `repeatedConditionSlot` | is a second computer condition for one slot; the game keeps the first |

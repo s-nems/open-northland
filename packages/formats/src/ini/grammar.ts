@@ -53,7 +53,8 @@ function stripInlineComment(line: string): string {
 /**
  * Parses readable `.ini` text into sections. Skips blank lines and the `<CULTURES_CIF_BEGIN>`
  * header, and strips `//` comments (full-line and inline). Properties appearing before the first
- * `[section]` are ignored.
+ * `[section]` are ignored. Original behavior: a section's name runs from `[` to the first `]` and the
+ * rest of its line is ignored, so `[MissionData] 4` opens a `MissionData` section.
  */
 export function parseIniSections(text: string): RuleSection[] {
   const sections: { name: string; props: RuleProp[] }[] = [];
@@ -61,8 +62,9 @@ export function parseIniSections(text: string): RuleSection[] {
   for (const rawLine of text.split(/\r?\n/)) {
     const line = stripInlineComment(rawLine).trim();
     if (line === '' || line.startsWith('<')) continue;
-    if (line.startsWith('[') && line.endsWith(']')) {
-      current = { name: line.slice(1, -1).trim(), props: [] };
+    const close = line.startsWith('[') ? line.indexOf(']') : -1;
+    if (close !== -1) {
+      current = { name: line.slice(1, close).trim(), props: [] };
       sections.push(current);
       continue;
     }

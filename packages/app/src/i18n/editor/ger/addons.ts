@@ -47,7 +47,7 @@ export const addons = {
       tip: 'Der Editor hat hier vorerst einen Wert eingetragen: setze den Punkt dorthin, wo er hingehört.',
     },
     ranges: { to: '{label} (bis {max})', from: '{label} (ab {min})', between: '{label} ({min} bis {max})' },
-    units: { men: 'Männer', percent: '%', hexes: 'Hexfelder' },
+    units: { men: 'Männer', percent: '%', hexes: 'Hexfelder', nodes: 'nodes' },
     bounds: 'Von {min} bis {max}',
     timeTip: 'Spielzeit als mm:ss, h:mm:ss oder in Sekunden, von {min} bis {max}',
     pointTip: 'Ein Knoten der Karte in Hexfeldern: x von 0 bis {x}, y von 0 bis {y}',

@@ -50,7 +50,7 @@ export const addons = {
       from: '{label} (from {min})',
       between: '{label} ({min} to {max})',
     },
-    units: { men: 'men', percent: '%', hexes: 'hexes' },
+    units: { men: 'men', percent: '%', hexes: 'hexes', nodes: 'nodes' },
     bounds: 'From {min} to {max}',
     timeTip: 'Match time as mm:ss, h:mm:ss or in seconds, from {min} to {max}',
     pointTip: 'A node of the map in hexes: x from 0 to {x}, y from 0 to {y}',

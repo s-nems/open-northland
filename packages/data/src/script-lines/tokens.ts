@@ -14,10 +14,6 @@ export function isDecimal(token: string): boolean {
   return /^-?\d+$/.test(token);
 }
 
-/** A token of a source without macros: a decimal integer and nothing else. */
-export const decimalCode: TokenCode = (token) =>
-  token !== undefined && isDecimal(token) ? safeInt(token) : undefined;
-
 /** Whether one of `tokens` spells an integer a number cannot hold exactly. A reader that takes a
  *  missing number as 0 would read such a line as another line, so it leaves the line unread. */
 export function holdsUnsafeInt(tokens: readonly string[]): boolean {

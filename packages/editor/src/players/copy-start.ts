@@ -36,6 +36,7 @@ function copiedUnit(
     if (record === undefined) return null;
     return {
       kind: 'building',
+      ...(unit.label === undefined ? {} : { label: unit.label }),
       seat,
       ...record,
       ...(unit.stock === undefined ? {} : { stock: unit.stock }),

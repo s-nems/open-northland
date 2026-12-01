@@ -115,6 +115,32 @@ describe('roster', () => {
     });
   });
 
+  it('reads a name and a flag line by its first tokens, as the game passes over what follows', () => {
+    const { document, report } = liftIni(
+      `${ROSTER}[playermisc]\nnametribe 0 50 extra\nplayerneverdies 1 x\nplayerneverdies x 1\n`,
+    );
+    expect(document.seats[0]).toMatchObject({ seat: 0, name: 't50' });
+    expect(document.seats[1]).toMatchObject({ seat: 1, neverDies: true });
+    expect(report.dropped).toEqual({ undecodedLine: 1 });
+  });
+
+  it('counts a flag of a pair with a player that is no seat as it counts such a relation', () => {
+    const { document, report } = liftIni(`${ROSTER}[playermisc]\nrelationhide 0 20\n`);
+    expect(document.relationFlags).toEqual([]);
+    expect(report.dropped).toEqual({ relationOfNoSeat: 1 });
+    expect(report.lost).toEqual({});
+  });
+
+  it('loses the ban of a trade the content has under a slug another trade takes', () => {
+    const { document, report } = liftIni(
+      `${ROSTER}[allowedthings]\nforbidjob 0 #TRIBE_TYPE_HUMAN_VIKING 51\nforbidjob 0 #TRIBE_TYPE_HUMAN_VIKING 99\n`,
+    );
+    expect(document.start.bans).toEqual([]);
+    // The game still bans trade 51, so the author hears of it; trade 99 is no trade at all.
+    expect(report.lost).toEqual({ nameUnfaithful: 1 });
+    expect(report.dropped).toEqual({ banOfNothing: 1 });
+  });
+
   it('lifts a table without hidden seats or fixed colors to one without the fields', () => {
     const { document } = liftIni(`${ROSTER}[multiplayer]\nplayeroption 0 #PLAYER_TYPE_HUMAN\n`);
     expect(document.lobby).toEqual({ offers: [{ seat: 0, allowed: ['human'] }] });

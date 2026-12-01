@@ -45,7 +45,7 @@ export const addons = {
       tip: 'Редактор пока вписал сюда значение: поставьте точку туда, где она должна быть.',
     },
     ranges: { to: '{label} (до {max})', from: '{label} (от {min})', between: '{label} ({min} до {max})' },
-    units: { men: 'чел.', percent: '%', hexes: 'гексов' },
+    units: { men: 'чел.', percent: '%', hexes: 'гексов', nodes: 'nodes' },
     bounds: 'От {min} до {max}',
     timeTip: 'Время игры как мм:сс, ч:мм:сс или в секундах, от {min} до {max}',
     pointTip: 'Позиция на карте в гексах: x от 0 до {x}, y от 0 до {y}',

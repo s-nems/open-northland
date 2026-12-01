@@ -18,6 +18,8 @@ export interface NameTable {
   named(name: string): NamedRecord | undefined;
   /** The record of type `typeId`, or undefined where no slug stands for it. */
   typed(typeId: number): NamedRecord | undefined;
+  /** Whether the content has a record of type `typeId`, a slug leading back to it or not. */
+  recorded(typeId: number): boolean;
   /** The record a script token names: a name, or the bare type id maps author in its place, a
    *  retired id as the record played in its place. */
   resolve(ref: MissionNameRef): NamedRecord | undefined;
@@ -131,7 +133,12 @@ function nameTable(
     const typeId = join(name);
     return typeId === undefined ? undefined : faithful(typed(typeId));
   };
-  return { named, typed, resolve: (ref) => (ref.ref === 'id' ? typed(played(ref.id)) : named(ref.name)) };
+  return {
+    named,
+    typed,
+    recorded: (typeId) => slugs.has(typeId),
+    resolve: (ref) => (ref.ref === 'id' ? typed(played(ref.id)) : named(ref.name)),
+  };
 }
 
 function houseName(joins: ContentJoins, name: string, level: number): string | undefined {

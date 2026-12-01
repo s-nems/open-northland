@@ -280,7 +280,8 @@ export const check = {
       'Wiersze oryginału, których format mapy nie mieści, pominięte; mapa może przez to grać inaczej: {count}.',
     resolvedLines:
       'Linie reguł pominięte albo zastąpione przy konwersji: skutek, którego gra nie może wykonać, pominięto, a warunek, który gra ocenia zawsze tak samo, zapisano jako „od razu” albo „nigdy”: {count}.',
-    unreadRows: 'Pominięte wiersze reguł, których gra nie czyta: {count}.',
+    unreadSeatRows:
+      'Pominięte wiersze o graczach, z którymi gra nic nie robi (nazwa lub flaga gracza, którego mapa nie ma, relacja z kimś, kto nie jest graczem, zakaz czegoś, czego gra nie zna, powtórzony warunek komputera): {count}.',
     skippedUnits:
       'Pominięte budynki, ludzie i zwierzęta, które pomija też gra, bo ich nazwy nie ma w danych gry albo stoją poza mapą lub na zajętym miejscu: {count}.',
     droppedDetails:

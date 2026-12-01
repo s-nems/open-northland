@@ -70,9 +70,8 @@ function drawUndrawnLevels(props: readonly RuleProp[]): readonly RuleProp[] {
 }
 
 /**
- * Splits one `[GfxHouse]` section into its constituent house records. The mod packs several houses under
- * a single bracket, each sub-house delimited only by a fresh `EditName` line, and `parseIniSections`
- * opens a section only on a `[...]` header. Props before the first `EditName` are ignored.
+ * Splits one `[GfxHouse]` section into its house records: a section that holds several opens each
+ * with a fresh `EditName` line. Props before the first `EditName` are ignored.
  */
 function splitGfxHouseRecords(sec: RuleSection): RuleSection[] {
   const records: RuleProp[][] = [];

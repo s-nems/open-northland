@@ -50,7 +50,7 @@ export const addons = {
       from: '{label} (da {min})',
       between: '{label} (da {min} a {max})',
     },
-    units: { men: 'uomini', percent: '%', hexes: 'esagoni' },
+    units: { men: 'uomini', percent: '%', hexes: 'esagoni', nodes: 'nodes' },
     bounds: 'Da {min} a {max}',
     timeTip: 'Tempo di gioco come mm:ss, h:mm:ss o in secondi, da {min} a {max}',
     pointTip: 'Un nodo della mappa in esagoni: x da 0 a {x}, y da 0 a {y}',

@@ -3,7 +3,7 @@ import { assertNode, assertSlug, assertWithin, type Bounds, type ModuleNode } fr
 import { type Siege, type SiegeEdit, type SiegeField, type SiegePart, siegeEdit, siegeOf } from './siege.js';
 
 /** What a number of the siege counts. */
-export type SiegeUnit = 'men' | 'seconds' | 'percent' | 'hexes';
+export type SiegeUnit = 'men' | 'seconds' | 'percent' | 'hexes' | 'nodes';
 /** A content name of the siege: a building, a tribe or a vehicle by its slug. */
 export type SiegeName = 'keepHouseType' | 'tribe' | 'shipType' | 'cartType';
 /** A point of the siege. */
@@ -165,7 +165,7 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
     write: (siege, peoplePerShip) => landings(siege, { peoplePerShip }),
   },
   revealRange: {
-    unit: 'hexes',
+    unit: 'nodes',
     min: 0,
     max: revealNodes,
     read: (siege) => siege.landings?.revealNodes,
@@ -196,7 +196,7 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
     write: (siege, count) => porters(siege, { count }),
   },
   porterRange: {
-    unit: 'hexes',
+    unit: 'nodes',
     min: 0,
     max: mapPoint,
     read: (siege) => siege.porters?.rangeNodes,
@@ -286,8 +286,8 @@ export function setSiegePlace(script: ScriptDocument, field: SiegePlace, point: 
 const MINUTE = 60;
 
 /** The parts of a siege switched on when the form kept none for the session: small ships of 20 men
- *  each that reveal 12 hexes around them, catapults back after 10:00, 8 builders, three handcart
- *  porters whose flag at the keep reaches 40 hexes, two archers per tower; the content's siege map's
+ *  each that reveal 12 nodes around them, catapults back after 10:00, 8 builders, three handcart
+ *  porters whose flag at the keep reaches 40 nodes, two archers per tower; the content's siege map's
  *  values, the porters' reach and the archers smaller. Editor design values. */
 const NEW_LANDINGS = { vehicleType: 'ship_small', peoplePerShip: 20, revealNodes: 12 } as const;
 const NEW_CATAPULTS = { respawnSeconds: 10 * MINUTE } as const;

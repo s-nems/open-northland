@@ -56,15 +56,16 @@ describe('a lifted script, lowered', () => {
     expect(script.multiplayerGoals).toEqual([goods, byMission]);
     expect(lines(script.misc)).toEqual(['nametribe 0 50', 'playerneverdies 1', 'noseenfirstmessage 0 1']);
     expect(report.lost).toEqual({
-      // Seat 17 in the roster and the lobby, and a lock toward seat 19.
-      seatPastSeats: 3,
+      // Seat 17 in the roster and the lobby.
+      seatPastSeats: 2,
       // A seat's tribe, a paper's house type, a trade's good and a victory good the content lacks.
       nameWithoutRecord: 4,
       // A weather density past full.
       valueOutOfRange: 1,
       allowRow: 1,
     });
-    expect(report.dropped).toEqual({ relationOfNoSeat: 1, pairOfOneSeat: 1, banOfNothing: 1 });
+    // A stance toward player 20 and a lock toward seat 19, which the game sets for seats only.
+    expect(report.dropped).toEqual({ relationOfNoSeat: 2, pairOfOneSeat: 1, banOfNothing: 1 });
   });
 
   it('carries a color past the original ten through the game script and back', () => {

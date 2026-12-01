@@ -15,14 +15,14 @@ import type { EditorCheckId } from './ids.js';
 /**
  * What a copy lacks of the original-format map it was converted from: lines of its rules no line of
  * the editor holds, an action the game cannot act on left out and a condition stored as one always or
- * never met, rows the game reads that the map format cannot hold, rows of its rules the game never
- * reads and so left out, units and their details the game
+ * never met, rows the game reads that the map format cannot hold, rows about its seats the game does
+ * nothing with and so left out, units and their details the game
  * skips, texts and briefing pages its rules name and the folder lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
  */
 export type ConversionLoss =
   | 'resolvedLines'
   | 'lostRows'
-  | 'unreadRows'
+  | 'unreadSeatRows'
   | 'skippedUnits'
   | 'droppedDetails'
   | 'missingTexts'
@@ -53,6 +53,7 @@ export interface ConversionNotes {
 const LOST: Readonly<Record<LostReason, ConversionLoss>> = {
   seatPastSeats: 'lostRows',
   nameWithoutRecord: 'lostRows',
+  nameUnfaithful: 'lostRows',
   valueOutOfRange: 'lostRows',
   groupOfOtherKind: 'lostRows',
   externalOfRepeatedSlot: 'lostRows',
@@ -63,13 +64,13 @@ const LOST: Readonly<Record<LostReason, ConversionLoss>> = {
  *  written twice, a pair of one seat. */
 const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
   undecodedLine: null,
-  nameOfUnlistedSeat: 'unreadRows',
-  flagOfUnlistedSeat: 'unreadRows',
+  nameOfUnlistedSeat: 'unreadSeatRows',
+  flagOfUnlistedSeat: 'unreadSeatRows',
   pairOfOneSeat: null,
-  relationOfNoSeat: 'unreadRows',
-  banOfNothing: 'unreadRows',
+  relationOfNoSeat: 'unreadSeatRows',
+  banOfNothing: 'unreadSeatRows',
   repeatedRow: null,
-  repeatedConditionSlot: 'unreadRows',
+  repeatedConditionSlot: 'unreadSeatRows',
   unitNameUnresolved: 'skippedUnits',
   unitOffMap: 'skippedUnits',
   buildingOnTakenNode: 'skippedUnits',
@@ -107,7 +108,7 @@ const CONVERSION_CHECKS: Readonly<Record<ConversionLoss, EditorCheckId>> = {
   noTexts: 'texts.convertedNoTexts',
   resolvedLines: 'rules.convertedLines',
   lostRows: 'rules.convertedLost',
-  unreadRows: 'rules.convertedUnread',
+  unreadSeatRows: 'players.convertedUnread',
   skippedUnits: 'objects.convertedSkipped',
   droppedDetails: 'objects.convertedDetails',
   missingTexts: 'texts.convertedMissingTexts',
