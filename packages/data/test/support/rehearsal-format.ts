@@ -3,6 +3,13 @@
  * the meta document's `title` `caption` and keeps the briefing's pages in the strings document, with
  * no briefing document of its own. Its one step lifts it to format 1.
  */
+import {
+  documentOfSuffix,
+  MAP_DOCUMENT_SUFFIXES,
+  type MapFileSuffix,
+  subMapDocumentSuffix,
+} from '../../src/map-format/files.js';
+import type { MapDocumentKind } from '../../src/map-format/header.js';
 import type { FormatStep, StepScope } from '../../src/map-format/migrate/steps.js';
 
 export const REHEARSAL_FORMAT = 0;
@@ -55,6 +62,29 @@ function liftScope(scope: StepScope): StepScope {
 /** The documents of a format 1 map, as JSON by scope and name, as the rehearsal format holds them. */
 export function inRehearsalFormat<Scope extends StepScope>(scope: Scope): StepScope {
   return lowerScope(scope);
+}
+
+/** A format 1 map's stored documents, their texts by suffix, as a store holds the same map in the
+ *  rehearsal format: without the briefing documents. */
+export function rehearsalTexts(texts: ReadonlyMap<MapFileSuffix, string>): Map<MapFileSuffix, string> {
+  const scopes = new Map<string | null, Record<string, unknown>>();
+  for (const [suffix, text] of texts) {
+    const place = documentOfSuffix(suffix);
+    if (place === null) continue;
+    scopes.set(place.subMap, { ...scopes.get(place.subMap), [place.document]: JSON.parse(text) });
+  }
+  const stored = new Map<MapFileSuffix, string>();
+  for (const [subMap, scope] of scopes) {
+    for (const [name, document] of Object.entries(lowerScope(scope))) {
+      const kind = name as MapDocumentKind;
+      const suffix =
+        subMap === null || kind === 'meta'
+          ? MAP_DOCUMENT_SUFFIXES[kind]
+          : subMapDocumentSuffix(subMap as `s${number}`, kind);
+      stored.set(suffix, JSON.stringify(document));
+    }
+  }
+  return stored;
 }
 
 export const REHEARSAL_STEP: FormatStep = {

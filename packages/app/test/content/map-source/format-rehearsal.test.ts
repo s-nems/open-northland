@@ -1,0 +1,321 @@
+import {
+  documentOfSuffix,
+  type FormatStep,
+  keptCopySuffix,
+  type LoweringRows,
+  MAP_DOCUMENT_SUFFIXES,
+  MAP_FORMAT_VERSION,
+  type MapFileSuffix,
+  mapRulesFingerprint,
+  validateMap,
+  versionEnvelope,
+} from '@open-northland/data/map-format';
+import { storedMapOf } from '@open-northland/editor/io';
+import { openMapModel } from '@open-northland/editor/model';
+import { readMapZip } from '@open-northland/map-import/map-zip';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { COMMITTED_MAP_NAMES, committedMap } from '../../../../data/test/support/committed-map.js';
+import {
+  REHEARSAL_FORMAT,
+  REHEARSAL_STEP,
+  rehearsalTexts,
+} from '../../../../data/test/support/rehearsal-format.js';
+import { readMapFiles } from '../../../src/content/map/documents.js';
+import {
+  loadMapMeta,
+  loadMapStrings,
+  loadScriptDocument,
+  loadTerrainMap,
+} from '../../../src/content/map/loader.js';
+import {
+  INSTALLED_MAP_RECORD_VERSION,
+  type InstalledMapRecord,
+} from '../../../src/content/map-source/installed.js';
+import { rebuiltListing } from '../../../src/content/map-source/relist.js';
+import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
+import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';
+import { createInstalledMapStore, type InstalledMapStore } from '../../../src/content/map-source/store.js';
+import {
+  loadVerifiedMapDocuments,
+  rawVerifiedMapDocuments,
+  roomCopyRefusal,
+  verifyMapDocuments,
+} from '../../../src/content/transfer/documents.js';
+import { storedMapZip } from '../../../src/entries/editor/library/map-file.js';
+import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
+import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
+import { directLink, SAVED, storeRevision } from '../../entries/editor/save/support.js';
+
+/**
+ * The rehearsal of a map format change, kept for the releases that ship none: the committed map is
+ * stored as an older format holds it (`rehearsal-format.ts`), and every path of the app that reads a
+ * stored map runs over it with that format's one step. A reader that parses stored documents by
+ * itself, or a save that leaves a map in two formats, fails here before a real step exists.
+ */
+const STEPS: readonly FormatStep[] = [REHEARSAL_STEP];
+const NAMES = COMMITTED_MAP_NAMES;
+/** No row of content: the map's script does not lower, so it lists as a draft does, without seats. */
+const ROWS: LoweringRows = { tribes: [], jobs: [] };
+const OLD = { build: 'build-before', irVersion: 1 };
+const RUNNING = { build: 'build-now', pack: null, irVersion: 2, formatSteps: STEPS };
+const STALE_FINGERPRINT = 'e'.repeat(64);
+const SUB_MAP = 's1';
+const NEW_TITLE = 'Po zmianie formatu';
+
+const committed = committedMap();
+const { mapId } = committed;
+const current = validateMap(committed.files, NAMES);
+if (current.map === null) throw new Error('the committed map does not read');
+const read = current.map;
+const fingerprint = mapRulesFingerprint(
+  read.main,
+  [...read.subMaps].map(([id, scope]) => ({ id, ...scope })),
+);
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+/** The committed map's files as a store of the older release holds them. */
+function olderFiles(): Map<MapFileSuffix, Uint8Array> {
+  const documents = [...rehearsalTexts(committed.texts)].map(
+    ([suffix, text]) => [suffix, encoder.encode(text)] as const,
+  );
+  return new Map([...documents, ...committed.assets]);
+}
+
+/** The record the older release left: its row in a shape this build does not read, its fingerprint
+ *  of the older documents, its check by another build. */
+function olderRecord(files: ReadonlyMap<MapFileSuffix, Uint8Array>, mapFormat: number): InstalledMapRecord {
+  const record: InstalledMapRecord = {
+    version: INSTALLED_MAP_RECORD_VERSION,
+    source: 'editor',
+    revision: storeRevision(),
+    mapId,
+    entryId: mapId,
+    fingerprint: STALE_FINGERPRINT,
+    irVersion: OLD.irVersion,
+    mapFormat,
+    languages: ['pol'],
+    index: { id: mapId, fingerprint: STALE_FINGERPRINT, minimap: false },
+    installedAt: 1,
+    size: [...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0),
+    suffixes: [...files.keys()],
+    editor: {
+      width: read.main.terrain.width,
+      height: read.main.terrain.height,
+      copyOf: null,
+      binnedAt: null,
+      check: { pack: null, release: '0.8.0', build: OLD.build, refused: [] },
+    },
+  };
+  // Stored as it is: the storage takes what a build wrote, whatever this one reads of it.
+  return {
+    ...record,
+    index: { id: mapId, caption: 'a row of another layout' },
+  } as unknown as InstalledMapRecord;
+}
+
+/** A store of this build over the browser's storage, lifting by `steps`. */
+function storeOf(steps: readonly FormatStep[] = STEPS): InstalledMapStore {
+  return createInstalledMapStore(browserInstalledMapStorage(), {
+    budget: null,
+    formatSteps: steps,
+    relist: {
+      running: RUNNING,
+      rebuilt: (record, fetchFile) =>
+        rebuiltListing(record, fetchFile, { ...RUNNING, names: NAMES, rows: ROWS, formatSteps: steps }),
+    },
+  });
+}
+
+async function storeOlderMap(mapFormat: number = REHEARSAL_FORMAT): Promise<void> {
+  const files = olderFiles();
+  await browserInstalledMapStorage().commit([], [{ record: olderRecord(files, mapFormat), files }], {
+    drop: [],
+  });
+}
+
+/** The formats the stored documents of the map name, each once. */
+async function storedFormats(): Promise<number[]> {
+  const { files } = await browserInstalledMapStorage().readMap(mapId);
+  const formats = [...files].flatMap(([suffix, bytes]) =>
+    documentOfSuffix(suffix) === null ? [] : [versionEnvelope(decoder.decode(bytes))?.format],
+  );
+  return [...new Set(formats)].map((format) => format ?? Number.NaN);
+}
+
+async function listed(store: InstalledMapStore): Promise<InstalledMapRecord> {
+  const record = (await store.list()).find((item) => item.mapId === mapId);
+  if (record === undefined) throw new Error('the store does not list the map');
+  return record;
+}
+
+describe('a map stored in an older format', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lists, plays, travels to a room, opens, saves whole and exports as the map it is in this format', async () => {
+    await storeOlderMap();
+    const store = storeOf();
+
+    // The list: the row and the fingerprint are made again from the lifted documents, and kept.
+    const record = await listed(store);
+    expect(record).toMatchObject({
+      fingerprint,
+      irVersion: RUNNING.irVersion,
+      mapFormat: REHEARSAL_FORMAT,
+      index: { id: mapId, fingerprint, name: read.meta.title, provenance: { kind: 'user' } },
+      editor: { check: { build: RUNNING.build, refused: [] } },
+    });
+    expect(await listed(createInstalledMapStore(browserInstalledMapStorage(), { budget: null }))).toEqual(
+      record,
+    );
+    const registry = createMapSourceRegistry({
+      shipped: async () => [],
+      store: () => store,
+      running: RUNNING,
+    });
+    const served = await registry.served(mapId);
+    expect(served.rules).toBe(fingerprint);
+    expect((await registry.find(mapId))?.stale).toBe(false);
+    const fetchFile = served.fetch;
+
+    // A start: the whole map with its sub-maps, then one sub-map's documents on their own.
+    const { files, absent } = await readMapFiles(mapId, fetchFile);
+    expect(absent).toEqual([]);
+    expect(validateMap(files, NAMES)).toEqual(current);
+    expect(await loadScriptDocument(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.script);
+    expect(await loadMapStrings(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.strings);
+    expect(await loadMapMeta(mapId, fetchFile)).toEqual(read.meta);
+    expect(await loadTerrainMap(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.terrain);
+
+    // A room: the host's copy, and the documents a joining player is sent.
+    const host = await loadVerifiedMapDocuments(mapId, fetchFile);
+    if (host === null) throw new Error('the host reads no map');
+    expect(roomCopyRefusal(host, NAMES)).toBeNull();
+    const sent = rawVerifiedMapDocuments(host);
+    for (const document of Object.values(sent))
+      expect(versionEnvelope(JSON.stringify(document))?.format).toBe(MAP_FORMAT_VERSION);
+    const joined = verifyMapDocuments(mapId, sent.map, sent.script, sent);
+    expect(joined.fingerprint).toBe(host.fingerprint);
+    expect(roomCopyRefusal(joined, NAMES)).toBeNull();
+
+    // An export from the library, before any save: the map in this format.
+    const early = await storedMapZip(store, record, NAMES);
+    if (!(early instanceof Uint8Array)) throw new Error('the library wrote no zip');
+    const earlyZip = await readMapZip(early);
+    if (!earlyZip.ok) throw new Error(`the zip does not read: ${earlyZip.refusal}`);
+    expect(
+      validateMap({ copy: 'whole', ...storedMapOf(earlyZip.texts), assets: earlyZip.assets }, NAMES),
+    ).toEqual(validateMap({ ...committed.files }, NAMES));
+
+    // The editor: open, edit, save. The save writes every document, and the store keeps the older ones.
+    const opened = await loadMapDocuments(mapId, NAMES, fetchFile);
+    if (opened.map === null) throw new Error('the editor opens no map');
+    expect(opened.map).toEqual(read);
+    expect(opened.assets.size).toBe(read.meta.assets.length);
+    const model = openMapModel(opened.map, opened.assets);
+    const saver = createMapSaver({
+      model,
+      stored: true,
+      content: ROWS,
+      names: NAMES,
+      connect: () => directLink(() => ({ store, fullOf: 'browser' })),
+      desktopPort: () => null,
+      stamp: () => SAVED,
+      revision: storeRevision,
+      copyTitle: async () => null,
+    });
+    expect(await storedFormats()).toEqual([REHEARSAL_FORMAT]);
+    model.setMeta({ ...model.meta, title: { pol: NEW_TITLE } }, ['texts']);
+    expect(await saver.save()).toMatchObject({ saved: true, mapId });
+    expect(await storedFormats()).toEqual([MAP_FORMAT_VERSION]);
+    const saved = await listed(store);
+    const copy = keptCopySuffix(REHEARSAL_FORMAT);
+    expect(saved).toMatchObject({
+      mapFormat: MAP_FORMAT_VERSION,
+      fingerprint,
+      index: { name: { pol: NEW_TITLE } },
+    });
+    expect(saved.suffixes).toContain(copy);
+    expect(saved.suffixes).toContain(MAP_DOCUMENT_SUFFIXES.briefing);
+    const kept = await readMapZip((await store.servedFiles(saved)).get(copy) ?? new Uint8Array());
+    if (!kept.ok) throw new Error(`the kept copy does not read: ${kept.refusal}`);
+    expect(new Map(kept.texts)).toEqual(rehearsalTexts(committed.texts));
+
+    // A second save writes what changed and keeps the copy; the map stays in one format.
+    model.setMeta({ ...model.meta, title: { pol: `${NEW_TITLE} II` } }, ['texts']);
+    expect(await saver.save()).toMatchObject({ saved: true });
+    expect(await storedFormats()).toEqual([MAP_FORMAT_VERSION]);
+    expect((await listed(store)).suffixes).toContain(copy);
+
+    // Reopened by a build without the step, and exported from the open editor.
+    const plain = createInstalledMapStore(browserInstalledMapStorage(), { budget: null });
+    const reopened = await loadMapDocuments(mapId, NAMES, plain.fetchFor(await listed(plain)));
+    expect(reopened.map?.meta.title).toEqual({ pol: `${NEW_TITLE} II` });
+    expect(reopened.map?.subMaps).toEqual(read.subMaps);
+    const written = await saver.exportZip();
+    if (written.kind !== 'zip') throw new Error(`the editor wrote no zip (${written.kind})`);
+    const zip = await readMapZip(written.zip);
+    if (!zip.ok) throw new Error(`the zip does not read: ${zip.refusal}`);
+    expect(zip.texts.has(copy)).toBe(false);
+    expect(
+      validateMap({ copy: 'whole', ...storedMapOf(zip.texts), assets: zip.assets }, NAMES).map?.meta.title,
+    ).toEqual({ pol: `${NEW_TITLE} II` });
+  });
+
+  it('stays stored, listed and exportable as it is when its step throws', async () => {
+    await storeOlderMap();
+    const failing: FormatStep = {
+      from: REHEARSAL_FORMAT,
+      lift: () => {
+        throw new TypeError('rules.map is not a function');
+      },
+    };
+    const store = storeOf([failing]);
+    const record = await listed(store);
+    expect(record.fingerprint).toBe(STALE_FINGERPRINT);
+    const { files } = await readMapFiles(mapId, store.fetchFor(record));
+    expect(validateMap(files, NAMES, [failing])).toMatchObject({
+      ok: false,
+      stage: 'version',
+      refusals: [{ reason: 'version.unliftable', params: { format: REHEARSAL_FORMAT } }],
+    });
+    const zip = await storedMapZip(store, record, NAMES);
+    if (!(zip instanceof Uint8Array)) throw new Error('the library wrote no zip');
+    const unzipped = await readMapZip(zip);
+    expect(unzipped.ok && new Map(unzipped.texts)).toEqual(rehearsalTexts(committed.texts));
+  });
+
+  it('is written as it is stored when a newer release made it', async () => {
+    const newer = MAP_FORMAT_VERSION + 1;
+    const files = new Map(committed.assets);
+    const texts = new Map<MapFileSuffix, string>();
+    for (const [suffix, text] of committed.texts) {
+      const document = JSON.parse(text) as { header: object };
+      texts.set(
+        suffix,
+        JSON.stringify({ ...document, header: { ...document.header, format: newer }, added: 1 }),
+      );
+    }
+    for (const [suffix, text] of texts) files.set(suffix, encoder.encode(text));
+    await browserInstalledMapStorage().commit([], [{ record: olderRecord(files, newer), files }], {
+      drop: [],
+    });
+    const store = storeOf();
+    const record = await listed(store);
+    expect(validateMap((await readMapFiles(mapId, store.fetchFor(record))).files, NAMES)).toMatchObject({
+      stage: 'version',
+      refusals: [{ reason: 'version.newer', params: { format: newer } }],
+    });
+    const zip = await storedMapZip(store, record, NAMES);
+    if (!(zip instanceof Uint8Array)) throw new Error('the library wrote no zip');
+    const unzipped = await readMapZip(zip);
+    expect(unzipped.ok && new Map(unzipped.texts)).toEqual(texts);
+    expect(unzipped.ok && unzipped.assets.size).toBe(committed.assets.size);
+  });
+});
