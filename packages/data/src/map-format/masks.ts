@@ -71,8 +71,10 @@ export type BuildingTrait = MaskName<typeof BUILDING_TRAITS>;
 const UNNAMED_BIT = /^bit(0|[1-9][0-9]?)$/;
 const UNNAMED_PREFIX = 'bit';
 
-/** The position of the one bit `value` sets. */
-const positionOf = (value: number): number => Math.log2(value);
+/** The position of the highest bit of a 32-bit mask. */
+const TOP_BIT = MASK_BITS - 1;
+/** The position of the one bit `value` sets, counted in integers. */
+const positionOf = (value: number): number => TOP_BIT - Math.clz32(value);
 
 /** The position of the bit `name` stands for in `table`'s mask, or undefined for a name of no bit.
  *  `bit<n>` stands for bit `n` whether or not the table names it, so a name a later release gives a
