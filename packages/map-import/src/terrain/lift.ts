@@ -20,6 +20,7 @@ import {
   NO_OVERLAY,
   TerrainDocument,
 } from '@open-northland/data/map-format';
+import { spelledNow } from '../legacy-spellings.js';
 import type { MapDatTerrainFile } from './index.js';
 import { PLACEMENT_FIELDS } from './objects.js';
 
@@ -58,8 +59,9 @@ export interface TerrainSource {
 }
 
 /**
- * The v1 terrain document of an original map, its materials inferred over `tables.materials`.
- * `shade` and `roughness` hold the cells and nodes whose stored `embr` and `lmpr` values differ from
+ * The v1 terrain document of an original map, its materials inferred over `tables.materials` and its
+ * ground patterns, transitions and object types spelled as the pack spells them now. `shade` and
+ * `roughness` hold the cells and nodes whose stored `embr` and `lmpr` values differ from
  * the rules', over `tables.grounds`; a map without either lane holds none. A map without elevation
  * lifts flat; a ground pattern of no material goes to `warn`. Throws (`mapdat:` prefix) on a map
  * without ground, objects without levels, or lanes the document refuses.
@@ -71,7 +73,8 @@ export function liftTerrain(
 ): TerrainDocument {
   const { width, height, ground, transitions } = terrain;
   if (ground === undefined) throw new Error('mapdat: no ground lanes, which a terrain document needs');
-  const unknown = ground.patterns.filter((name) => materials.materialOf(name) === undefined);
+  const patterns = ground.patterns.map((name) => spelledNow('patterns', name));
+  const unknown = patterns.filter((name) => materials.materialOf(name) === undefined);
   if (unknown.length > 0)
     warn(`ground patterns the content lacks or gives no edit group, lifted as void: ${unknown.join(', ')}`);
   const cells = width * height;
@@ -84,10 +87,10 @@ export function liftTerrain(
     header: { document: 'terrain', format: MAP_FORMAT_VERSION, map: id },
     width,
     height,
-    materials: inferMaterials({ width, height, names: ground.patterns, a: ground.a, b: ground.b }, materials),
-    ground: { names: ground.patterns, a: Uint16Array.from(ground.a), b: Uint16Array.from(ground.b) },
+    materials: inferMaterials({ width, height, names: patterns, a: ground.a, b: ground.b }, materials),
+    ground: { names: patterns, a: Uint16Array.from(ground.a), b: Uint16Array.from(ground.b) },
     transitions: {
-      names: transitions?.types ?? [],
+      names: (transitions?.types ?? []).map((name) => spelledNow('transitions', name)),
       layers: [
         { a: overlay(transitions?.a1), b: overlay(transitions?.b1) },
         { a: overlay(transitions?.a2), b: overlay(transitions?.b2) },
@@ -161,7 +164,7 @@ function liftObjects({ width, objects }: LiftedLanes): DecodedTerrain['objects']
     seats.push(owner);
   }
   return {
-    names: objects?.types ?? [],
+    names: (objects?.types ?? []).map((name) => spelledNow('landscape', name)),
     nodes,
     types,
     levels: Uint8Array.from(levels ?? []),

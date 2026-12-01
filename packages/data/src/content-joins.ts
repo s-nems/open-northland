@@ -1,7 +1,6 @@
 import { LEGACY_HOUSE_NAMES } from './catalog/legacy-house-names.js';
-import { LEGACY_SPELLINGS } from './catalog/legacy-spellings.js';
 import { LEGACY_JOBS, LEGACY_UNITS } from './catalog/legacy-unit-names.js';
-import { CONTENT_NAME_ALIASES, type ContentNameSpace } from './map-format/content-aliases.js';
+import type { ContentNameAliases, ContentNameSpace } from './map-format/content-aliases.js';
 
 /** The decoded body choices of one authored house, in palette order. */
 export interface AuthoredBuildingGraphics {
@@ -77,20 +76,22 @@ function houseKey(editName: string, level: number): string {
   return `${editName.replace(/[A-Z]/g, (c) => c.toLowerCase())}${HOUSE_KEY_SEPARATOR}${level}`;
 }
 
-/** Each old spelling of `space` the joins resolve as the record its spelling now names: an original's
- *  ({@link LEGACY_SPELLINGS}) and a published name the pack renamed ({@link CONTENT_NAME_ALIASES}). */
-function renamings(space: ContentNameSpace): [old: string, now: string][] {
-  return [LEGACY_SPELLINGS, CONTENT_NAME_ALIASES].flatMap((table) => Object.entries(table[space] ?? {}));
+/** Each old spelling of `space` in `spellings`, with the spelling the pack gives it now. */
+function renamings(
+  spellings: readonly ContentNameAliases[],
+  space: ContentNameSpace,
+): [old: string, now: string][] {
+  return spellings.flatMap((table) => Object.entries(table[space] ?? {}));
 }
 
 /** Adds each old spelling of `space` under `key` as the record its spelling now keys, wherever no
  *  record claims the old key itself. */
 function addRenamings(
   table: Map<string, number>,
-  space: ContentNameSpace,
+  renamed: readonly [old: string, now: string][],
   key: (name: string) => string,
 ): void {
-  for (const [old, now] of renamings(space)) {
+  for (const [old, now] of renamed) {
     const typeId = table.get(key(now));
     if (typeId !== undefined && !table.has(key(old))) table.set(key(old), typeId);
   }
@@ -104,9 +105,10 @@ function addRenamings(
 function addLegacyHouseNames(
   bobByNameLevel: Map<string, AuthoredBuildingMatch>,
   buildingByName: Map<string, number>,
+  renamed: readonly [old: string, now: string][],
 ): void {
   const legacyByTarget = new Map<string, string[]>();
-  for (const [legacy, target] of [...LEGACY_HOUSE_NAMES, ...renamings('houses')]) {
+  for (const [legacy, target] of [...LEGACY_HOUSE_NAMES, ...renamed]) {
     legacyByTarget.set(target, [...(legacyByTarget.get(target) ?? []), legacy]);
     const typeId = buildingByName.get(normalizeRoleKey(target));
     const slug = normalizeRoleKey(legacy);
@@ -137,7 +139,8 @@ function catalogKey(name: string): string {
  * editor fields; tribe and good names go through {@link catalogKey}. Each table keeps the first row
  * a key resolves to, because the shipped catalog repeats display names (two `oxcart` vehicle records)
  * and one edit name across a building's levels; the vehicle table is the exception, keyed in type-id
- * order the way the original resolves a name. An old spelling resolves as the record it names now.
+ * order the way the original resolves a name. An old spelling the caller passes resolves as the record
+ * it names now.
  */
 export interface ContentJoins {
   /** A `sethouse` name and level, the only join that is level-specific. A legacy name no house table
@@ -172,7 +175,13 @@ export interface AuthoredUnit {
   readonly job: number;
 }
 
-export function contentJoins(rows: AuthoredJoinRows): ContentJoins {
+/** The joins of `rows`; a name of `spellings` resolves as the record its spelling now names, which only
+ *  a conversion of an original asks for: a map of the format holds the pack's spellings. */
+export function contentJoins(
+  rows: AuthoredJoinRows,
+  ...spellings: readonly ContentNameAliases[]
+): ContentJoins {
+  const renamed = (space: ContentNameSpace) => renamings(spellings, space);
   const bobByNameLevel = new Map<string, AuthoredBuildingMatch>();
   const buildingByName = new Map<string, number>();
   const flagPoints = new Map(
@@ -216,10 +225,10 @@ export function contentJoins(rows: AuthoredJoinRows): ContentJoins {
     const slug = b.id === undefined ? undefined : normalizeRoleKey(b.id);
     if (slug !== undefined && !buildingByName.has(slug)) buildingByName.set(slug, b.typeId);
   }
-  addLegacyHouseNames(bobByNameLevel, buildingByName);
-  addRenamings(buildingByName, 'buildings', normalizeRoleKey);
+  addLegacyHouseNames(bobByNameLevel, buildingByName, renamed('houses'));
+  addRenamings(buildingByName, renamed('buildings'), normalizeRoleKey);
   const jobByName = byNormalizedName(rows.jobs ?? []);
-  addRenamings(jobByName, 'jobs', normalizeRoleKey);
+  addRenamings(jobByName, renamed('jobs'), normalizeRoleKey);
   const jobIds = new Set((rows.jobs ?? []).flatMap((j) => (j.typeId === undefined ? [] : [j.typeId])));
   const legacyJobById = new Map<number, number>();
   for (const legacy of LEGACY_JOBS) {
@@ -234,14 +243,14 @@ export function contentJoins(rows: AuthoredJoinRows): ContentJoins {
   const vehicleByName = byNormalizedName(
     [...(rows.vehicles ?? [])].sort((a, b) => (a.typeId ?? 0) - (b.typeId ?? 0)),
   );
-  addRenamings(vehicleByName, 'vehicles', normalizeRoleKey);
+  addRenamings(vehicleByName, renamed('vehicles'), normalizeRoleKey);
   const tribeByName = new Map<string, number>();
   for (const t of rows.tribes ?? []) {
     if (t.id === undefined || t.typeId === undefined) continue;
     const key = catalogKey(t.id);
     if (!tribeByName.has(key)) tribeByName.set(key, t.typeId);
   }
-  addRenamings(tribeByName, 'tribes', catalogKey);
+  addRenamings(tribeByName, renamed('tribes'), catalogKey);
   const unitByPair = new Map<string, AuthoredUnit>();
   for (const { from, to } of LEGACY_UNITS) {
     const fromTribe = tribeByName.get(catalogKey(from.tribe));
@@ -261,16 +270,16 @@ export function contentJoins(rows: AuthoredJoinRows): ContentJoins {
   const tribesIn = (ids: ReadonlySet<number>) =>
     (rows.tribes ?? []).filter((t) => t.typeId !== undefined && ids.has(t.typeId));
   const speciesByKey = byNormalizedName(tribesIn(animalTribes));
-  addRenamings(speciesByKey, 'tribes', normalizeRoleKey);
+  addRenamings(speciesByKey, renamed('tribes'), normalizeRoleKey);
   const ambientSpeciesByKey = byNormalizedName(tribesIn(ambientTribes));
-  addRenamings(ambientSpeciesByKey, 'tribes', normalizeRoleKey);
+  addRenamings(ambientSpeciesByKey, renamed('tribes'), normalizeRoleKey);
   const landscapeByName = new Map<string, number>();
   for (const row of rows.landscapeGfx ?? []) {
     if (row.editName === undefined) continue;
     const key = catalogKey(row.editName);
     if (!landscapeByName.has(key)) landscapeByName.set(key, row.index);
   }
-  addRenamings(landscapeByName, 'landscape', catalogKey);
+  addRenamings(landscapeByName, renamed('landscape'), catalogKey);
   const goodByName = new Map<string, number>();
   const goodTypeIds = new Set<number>();
   for (const g of rows.goods ?? []) {
@@ -281,7 +290,7 @@ export function contentJoins(rows: AuthoredJoinRows): ContentJoins {
     }
     if (g.typeId !== undefined) goodTypeIds.add(g.typeId);
   }
-  addRenamings(goodByName, 'goods', catalogKey);
+  addRenamings(goodByName, renamed('goods'), catalogKey);
   return {
     buildingBob: (name, level) => bobByNameLevel.get(houseKey(name, level)),
     buildingKind: (typeId) => kindByType.get(typeId),

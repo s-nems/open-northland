@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { type AuthoredJoinRows, contentJoins, LEGACY_SPELLINGS } from '@open-northland/data';
+import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
 import type { ContentNameSpace, MapContentNames } from '@open-northland/data/map-format';
+import { LEGACY_SPELLINGS } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf } from '../../../src/content/map/loader.js';
@@ -98,7 +99,7 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
     expect(repeated((ir.gfxPatternTransitions ?? []).map((row) => row.editName))).toEqual([]);
   });
 
-  it("joins each of the original's old spellings as the record the pack names now", () => {
+  it("joins each of the original's old spellings as the record the pack names now, in a conversion only", () => {
     const listed: Readonly<Record<ContentNameSpace, readonly string[]>> = {
       ...names,
       houses: names.houses.map((house) => house.name),
@@ -112,11 +113,23 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
         expect(listed[space], `${space} ${old}`).not.toContain(old);
       }
     }
+    const converting = contentJoins(joinRows, LEGACY_SPELLINGS);
     const { goods = {}, jobs = {}, tribes = {}, houses = {} } = LEGACY_SPELLINGS;
-    for (const [old, now] of Object.entries(goods)) expect(joins.good(old), old).toBe(joins.good(now));
-    for (const [old, now] of Object.entries(jobs)) expect(joins.job(old), old).toBe(joins.job(now));
-    for (const [old, now] of Object.entries(tribes)) expect(joins.tribe(old), old).toBe(joins.tribe(now));
-    for (const [old, now] of Object.entries(houses))
-      expect(joins.buildingBob(old, 0), old).toEqual(joins.buildingBob(now, 0));
+    for (const [old, now] of Object.entries(goods)) {
+      expect(converting.good(old), old).toBe(joins.good(now));
+      expect(joins.good(old), old).toBeUndefined();
+    }
+    for (const [old, now] of Object.entries(jobs)) {
+      expect(converting.job(old), old).toBe(joins.job(now));
+      expect(joins.job(old), old).toBeUndefined();
+    }
+    for (const [old, now] of Object.entries(tribes)) {
+      expect(converting.tribe(old), old).toBe(joins.tribe(now));
+      expect(joins.tribe(old), old).toBeUndefined();
+    }
+    for (const [old, now] of Object.entries(houses)) {
+      expect(converting.buildingBob(old, 0), old).toEqual(joins.buildingBob(now, 0));
+      expect(joins.buildingBob(old, 0), old).toBeUndefined();
+    }
   });
 });

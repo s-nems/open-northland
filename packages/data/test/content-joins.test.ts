@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type AuthoredJoinRows, contentJoins } from '../src/content-joins.js';
+import type { ContentNameAliases } from '../src/map-format/content-aliases.js';
 
 const BYZANTINE = 3;
 const DRAGON = 42;
@@ -75,47 +76,59 @@ describe('contentJoins legacy units', () => {
 
 const SWORD_SHORT = 41;
 const CART_CREW = 50;
-const SHIP_CREW = 52;
 const DEER = 12;
 const MANSION = 27;
-/** A good of its own a pack might still spell as the original does. */
+/** A good of its own a pack might still spell as the old spelling does. */
 const OLD_SPELLING_GOOD = 99;
 
-/** A pack spelling the records the original's maps spell otherwise as the pack does. */
+/** Old spellings a conversion of an original passes the joins. */
+const OLD_SPELLINGS: ContentNameAliases = {
+  goods: { sword_shord: 'sword_short' },
+  jobs: { vehicle_cart: 'vehicle_handcart' },
+  tribes: { deers: 'deer' },
+  houses: { 'byzantine manson': 'byzantine mansion' },
+};
+
+/** A pack spelling the records the old spellings name as the pack does now. */
 const RENAMED_PACK: AuthoredJoinRows = {
   goods: [{ typeId: SWORD_SHORT, id: 'sword_short', name: 'sword_short' }],
-  jobs: [
-    { typeId: CART_CREW, id: 'vehicle_handcart', name: 'vehicle_handcart' },
-    { typeId: SHIP_CREW, id: 'vehicle_ship_small', name: 'vehicle_ship_small' },
-  ],
+  jobs: [{ typeId: CART_CREW, id: 'vehicle_handcart', name: 'vehicle_handcart' }],
   tribes: [
     { typeId: BYZANTINE, id: 'byzantine' },
-    { typeId: DRAGON, id: 'dragon' },
     { typeId: DEER, id: 'deer', name: 'deer' },
   ],
   animals: [{ tribeType: DEER, hitpointsAdult: 1 }],
   buildingBobs: [{ editName: 'byzantine mansion', level: 0, typeId: MANSION, tribeId: BYZANTINE }],
 };
 
-describe('contentJoins legacy spellings', () => {
-  it("joins the original's spelling of a renamed record as the record, in any case", () => {
-    const joins = contentJoins(RENAMED_PACK);
+describe('contentJoins old spellings', () => {
+  it('joins an old spelling it is given as the record, in any case', () => {
+    const joins = contentJoins(RENAMED_PACK, OLD_SPELLINGS);
     expect(joins.good('SWORD_SHORD')).toBe(SWORD_SHORT);
     expect(joins.job('vehicle_cart')).toBe(CART_CREW);
-    expect(joins.job('vehicle_ship')).toBe(SHIP_CREW);
     expect(joins.tribe('deers')).toBe(DEER);
     expect(joins.species('Deers')).toBe(DEER);
     expect(joins.buildingBob('Byzantine Manson', 0)).toEqual(joins.buildingBob('byzantine mansion', 0));
     expect(joins.buildingType('byzantine manson')).toBe(MANSION);
   });
 
+  it('joins no old spelling it is not given, as for a map of the format', () => {
+    const joins = contentJoins(RENAMED_PACK);
+    expect(joins.good('sword_shord')).toBeUndefined();
+    expect(joins.tribe('deers')).toBeUndefined();
+    expect(joins.buildingBob('byzantine manson', 0)).toBeUndefined();
+  });
+
   it('keeps an old spelling the pack still defines as its own record', () => {
-    const joins = contentJoins({
-      goods: [
-        ...(RENAMED_PACK.goods ?? []),
-        { typeId: OLD_SPELLING_GOOD, id: 'sword_shord', name: 'sword_shord' },
-      ],
-    });
+    const joins = contentJoins(
+      {
+        goods: [
+          ...(RENAMED_PACK.goods ?? []),
+          { typeId: OLD_SPELLING_GOOD, id: 'sword_shord', name: 'sword_shord' },
+        ],
+      },
+      OLD_SPELLINGS,
+    );
     expect(joins.good('sword_shord')).toBe(OLD_SPELLING_GOOD);
   });
 });

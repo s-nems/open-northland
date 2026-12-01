@@ -1,5 +1,6 @@
 import { BUILDING_KIND, type ContentJoins, contentJoins, type MissionNameRef } from '@open-northland/data';
-import type { ConversionJoinRows } from '@open-northland/data/map-format';
+import { CONTENT_NAME_ALIASES, type ConversionJoinRows } from '@open-northland/data/map-format';
+import { LEGACY_SPELLINGS } from '../legacy-spellings.js';
 import { Unstorable } from './report.js';
 
 /** A content record as a document names it, with the type id the game knows it by. */
@@ -66,7 +67,8 @@ export interface ScriptNames {
 
 /** The names of `rows`, built once for every map a conversion lifts. */
 export function scriptNames(rows: ConversionJoinRows): ScriptNames {
-  const joins = contentJoins(rows);
+  // An original spells a record as the original or as an older pack did.
+  const joins = contentJoins(rows, LEGACY_SPELLINGS, CONTENT_NAME_ALIASES);
   const tribe = nameTable(rows.tribes, (name) => joins.tribe(name) ?? joins.species(name));
   const job = nameTable(
     rows.jobs,

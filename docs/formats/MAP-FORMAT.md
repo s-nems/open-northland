@@ -285,11 +285,11 @@ Modules name tribes, jobs, goods, vehicles and house types by the same slugs. Th
 Within a space each name joins one record under the folding the content joins use, and a name is
 never renamed or removed. A rename adds the old name to `CONTENT_NAME_ALIASES`
 (`packages/data/src/map-format/content-aliases.ts`): validation checks a map's names as the pack
-spells them now, lowering writes them so, and the importer's joins resolve the old name too, so a
-rename needs no format version. The real-content tier pins each space's count and digest. The
-original's spellings the pack fixed before 0.9.0 (`LEGACY_SPELLINGS`) and the names it retired or
-plays as another record (`LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`, `LEGACY_UNITS`) serve the importer
-only ("Import of original maps").
+spells them now, lowering writes them so, and the importer writes the new name, so a rename needs no
+format version. The real-content tier pins each space's count and digest. The original's spellings
+the pack fixed before 0.9.0 (`LEGACY_SPELLINGS`, `packages/map-import`) serve the importer only, which
+writes the pack's spelling ("Import of original maps"); a map naming an old spelling is refused like
+any name the pack lacks.
 
 ## Terrain document
 
@@ -1835,10 +1835,12 @@ form everywhere; no reader finishes a conversion another one started.
 - **Names**: the importer writes canonical slugs through the same joins the world build uses, numeric
   names included (867 corpus lines such as `EnableHouse 0 "viking" 41`). Those joins (`contentJoins`,
   `packages/data/src/content-joins.ts`) live in `packages/data`, which `packages/map-import` can
-  import. It applies `LEGACY_SPELLINGS` (the original's spellings of records the pack renamed, such
-  as the good `sword_shord`, in a line, a palette or a folder's module), `LEGACY_HOUSE_NAMES`,
-  `LEGACY_JOBS` and `LEGACY_UNITS` (the Byzantine wooden spearman placed and spawned as the dragon)
-  once, so the world build no longer rewrites authored units.
+  import. It passes the joins `LEGACY_SPELLINGS` (`packages/map-import/src/legacy-spellings.ts`: the
+  original's spellings of records the pack renamed, such as the good `sword_shord`) and writes every
+  name as the pack spells it now, a palette, a folder module's slug and a terrain dictionary's names
+  too. It applies `LEGACY_HOUSE_NAMES`, `LEGACY_JOBS` and `LEGACY_UNITS` (the Byzantine wooden
+  spearman placed and spawned as the dragon) once, so the world build no longer rewrites authored
+  units.
 - **Lossy cases**, all without a change in play: token-count mismatches (308 lines) import typed with
   missing tokens as 0 and surplus tokens dropped, as the decoder reads them; `ExploreArea` with any
   zero (403 lines) becomes `'wholeMap'`; a `combined` condition's `require` or reference the game never
