@@ -1,14 +1,15 @@
 import {
   type AssetId,
   assetOfSuffix,
-  assetSuffix,
+  keptCopyFormat,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
   type MapAssetFile,
   type MapContentNames,
   type MapDocuments,
   type MapFileSuffix,
-  MetaDocument,
+  type MetaDocument,
+  placedTextDocument,
   validateMap,
 } from '@open-northland/data/map-format';
 import { assetUses } from '@open-northland/editor/assets';
@@ -17,7 +18,7 @@ import { copyAsEditorMap, saveMap, storedMapOf } from '@open-northland/editor/io
 import { openMapModel } from '@open-northland/editor/model';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { mapAssetsProblem } from '../../../content/map-source/asset-check.js';
-import { mapFilePath } from '../../../content/map-source/files.js';
+import { assetFileSuffix } from '../../../content/map-source/files.js';
 import {
   checkedStage,
   type InstalledMapRecord,
@@ -39,32 +40,36 @@ export class ImportRefused extends Error {
 }
 
 /**
- * The zip of `record`'s map, every file its record lists as the store serves it but the terrain
- * preview, no file of the map format, which the editor bakes again at a save; or, for a map that lists
- * a picture or recording its store lacks, that file, named by where the map uses it as its documents
- * read against `names`: the import refuses a map without it.
+ * The zip of `record`'s map, every file of the map format as the store serves it: neither the terrain
+ * preview, which the editor bakes again at a save, nor a copy the store keeps of older documents. A
+ * map of a newer release, or one this build does not read, is written as it is stored. For a map this
+ * build reads that lists a picture or recording its store lacks, that file instead, named by where
+ * the map uses it as its documents read against `names`: the import refuses a map without it.
  */
 export async function storedMapZip(
   store: InstalledMapStore,
   record: InstalledMapRecord,
   names: MapContentNames,
 ): Promise<Uint8Array<ArrayBuffer> | MissingFile> {
-  const fetchFile = store.fetchFor(record);
-  const files = new Map<MapFileSuffix, Uint8Array>();
-  for (const suffix of record.suffixes) {
-    const response = await fetchFile(mapFilePath(record.mapId, suffix));
-    if (!response.ok) throw new Error(`The stored map lacks its file ${suffix}`);
-    files.set(suffix, new Uint8Array(await response.arrayBuffer()));
-  }
+  const files = await store.servedFiles(record);
   const meta = files.get(MAP_DOCUMENT_SUFFIXES.meta);
   if (meta === undefined) throw new Error('The stored map has no meta document');
-  const { assets } = MetaDocument.parse(JSON.parse(new TextDecoder().decode(meta)));
-  const lacking = assets.find((asset) => !record.suffixes.some((suffix) => suffix === assetSuffix(asset)));
+  const lacking = readMeta(meta, record.mapId)?.assets.find((asset) => !files.has(assetFileSuffix(asset)));
   if (lacking === undefined) return mapZip(record.mapId, mapFormatFiles(files));
-  const loaded = await loadMapDocuments(record.mapId, names, fetchFile);
+  const loaded = await loadMapDocuments(record.mapId, names, store.fetchFor(record));
   const use =
     loaded.map === null ? undefined : assetUses(openMapModel(loaded.map, loaded.assets)).get(lacking.id)?.[0];
   return { type: lacking.type, use: use ?? null };
+}
+
+/** The meta document `bytes` hold as this build reads it, or null for any other bytes. */
+function readMeta(bytes: Uint8Array, mapId: string): MetaDocument | null {
+  try {
+    const read = placedTextDocument('meta', JSON.parse(new TextDecoder().decode(bytes)), mapId);
+    return read.ok ? read.document : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The asset ids a meta document's text lists, read without its schema, which a newer build's may
@@ -88,17 +93,17 @@ function listedAssetIds(meta: Uint8Array | undefined): ReadonlySet<string> | nul
   );
 }
 
-/** The files of a map the format holds: every one but an asset its meta document does not list, as
- *  the editor's terrain preview is; a meta document that cannot be read keeps every file. */
+/** The files of a map the format holds: every one but a copy its store keeps of older documents and
+ *  an asset its meta document does not list, as the editor's terrain preview is; a meta document
+ *  that cannot be read keeps every asset. */
 export function mapFormatFiles(
   files: ReadonlyMap<MapFileSuffix, Uint8Array>,
 ): ReadonlyMap<MapFileSuffix, Uint8Array> {
   const listed = listedAssetIds(files.get(MAP_DOCUMENT_SUFFIXES.meta));
-  if (listed === null) return files;
   return new Map(
     [...files].filter(([suffix]) => {
       const asset = assetOfSuffix(suffix);
-      return asset === null || listed.has(asset.id);
+      return keptCopyFormat(suffix) === null && (asset === null || listed === null || listed.has(asset.id));
     }),
   );
 }

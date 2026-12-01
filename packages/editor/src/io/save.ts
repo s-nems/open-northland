@@ -4,6 +4,7 @@ import {
   assetIdOf,
   assetOfSuffix,
   assetSuffix,
+  documentOfSuffix,
   isMapFileSuffix,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
@@ -13,19 +14,13 @@ import {
   type MapFileSuffix,
   MetaDocument,
   mapRulesFingerprint,
-  ScriptNotLowered,
   SUB_MAP_DOCUMENTS,
   type SubMapDocumentKind,
   SubMapId,
-  subMapDocumentOfSuffix,
   subMapDocumentSuffix,
   textLanguages,
 } from '@open-northland/data/map-format';
-import {
-  draftMapsIndexRow,
-  type MapsIndexRowSource,
-  mapsIndexRow,
-} from '@open-northland/map-import/index-entry';
+import { ownMapsIndexRow } from '@open-northland/map-import/index-entry';
 import {
   type DocumentRef,
   decodedTerrainOf,
@@ -33,7 +28,13 @@ import {
   type MapScopeModel,
   scopeOf,
 } from '../model/index.js';
-import { newMapDocuments, type SaveStamp, type StoredMap, saveDocuments } from './save-documents.js';
+import {
+  newMapDocuments,
+  rewrittenDocuments,
+  type SaveStamp,
+  type StoredMap,
+  saveDocuments,
+} from './save-documents.js';
 
 /** A map as its store holds it between two saves. */
 export interface SavedMap {
@@ -76,7 +77,8 @@ export interface MapSaveDeps {
 /**
  * What saving `map` over `last` writes, or null when it changes nothing in the store. A map the
  * store holds nothing of (`last` null) writes every document; any other writes the `edited`
- * documents that differ from the stored ones (`saveDocuments`). An asset is written once, when the
+ * documents that differ from the stored ones (`saveDocuments`), and over a map its store holds in an
+ * older format (`StoredMap.lifted`) every document as soon as it writes anything. An asset is written once, when the
  * meta document lists it and the store lacks it, and leaves the store when the meta document lists
  * it no more; a listed asset nobody holds the bytes of is left out, and the map opens without it.
  * The rules fingerprint, the main map's and every sub-map's together, is read again only when a
@@ -90,7 +92,7 @@ export function saveMap(
   last: SavedMap | null,
   deps: MapSaveDeps,
 ): MapSave | null {
-  const { writes, stored } =
+  const documents =
     last === null ? newMapDocuments(map, deps.stamp) : saveDocuments(map, edited, last.stored, deps.stamp);
   const kept = new Set<MapFileSuffix>();
   const assets = new Map<MapFileSuffix, Uint8Array>();
@@ -109,7 +111,12 @@ export function saveMap(
   const previewMoved = preview?.suffix !== last?.preview;
   if (preview?.bytes !== undefined && previewMoved && !listed.has(preview.suffix))
     assets.set(preview.suffix, preview.bytes);
-  if (writes.length === 0 && assets.size === 0 && !dropped && !previewMoved) return null;
+  if (documents.writes.length === 0 && assets.size === 0 && !dropped && !previewMoved) return null;
+  // A save that writes only files still leaves no map in two formats.
+  const { writes, stored } =
+    documents.writes.length === 0 && last?.stored.lifted === true
+      ? rewrittenDocuments(map, last.stored, deps.stamp)
+      : documents;
   const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
   const fingerprint =
     last === null || rules || relisted(map, last.stored) ? rulesFingerprint(map) : last.fingerprint;
@@ -144,7 +151,7 @@ export function storedMapOf(texts: ReadonlyMap<MapFileSuffix, string>): StoredMa
   const documents: { [Kind in MapDocumentKind]?: string } = {};
   const subMaps = new Map<string, { [Kind in SubMapDocumentKind]?: string }>();
   for (const [suffix, text] of texts) {
-    const place = DOCUMENT_OF_SUFFIX.get(suffix) ?? subMapDocumentOfSuffix(suffix);
+    const place = documentOfSuffix(suffix);
     if (place === null) continue;
     if (place.subMap === null) documents[place.document] = text;
     else subMaps.set(place.subMap, { ...subMaps.get(place.subMap), [place.document]: text });
@@ -174,10 +181,6 @@ export function storedTexts(stored: StoredMap): Map<MapFileSuffix, string> {
   return texts;
 }
 
-const DOCUMENT_OF_SUFFIX: ReadonlyMap<string, DocumentRef> = new Map(
-  MAP_DOCUMENTS.map((document) => [MAP_DOCUMENT_SUFFIXES[document], { subMap: null, document }]),
-);
-
 /** Whether `map` lists other sub-maps, or in another order, than the meta document `stored` holds:
  *  the order numbers them in the rules fingerprint. */
 function relisted(map: MapContent, stored: StoredMap): boolean {
@@ -199,30 +202,21 @@ function rulesFingerprint(map: MapContent): string {
   );
 }
 
-/** The map's row as the game lists a player's own map; a draft's when the content cannot lower its
- *  script. It is one map with its own sub-maps, not a joined one; a map without a picture of its own
- *  names its terrain `preview` as its picture, in place of the minimap a shipped map has. */
+/** The map's row as the game lists a player's own map, its terrain `preview` named as its picture
+ *  where it has none of its own. */
 function listingRow(
   map: MapContent,
   fingerprint: string,
   content: LoweringRows,
   preview: MapFileSuffix | null,
 ): MapsIndexEntry {
-  const source: MapsIndexRowSource = {
-    provenance: { kind: 'user', folder: map.meta.identity.id },
-    script: map.main.script,
-    documents: { meta: map.meta, strings: map.main.strings, briefing: map.main.briefing },
-    content,
-    minimap: false,
-  };
-  const row = (): MapsIndexEntry => {
-    try {
-      return mapsIndexRow(source, fingerprint);
-    } catch (error) {
-      if (!(error instanceof ScriptNotLowered)) throw error;
-      return draftMapsIndexRow(source, fingerprint);
-    }
-  };
-  const picture = preview === null ? undefined : assetOfSuffix(preview)?.id;
-  return picture === undefined ? row() : { ...row(), picture };
+  return ownMapsIndexRow(
+    {
+      script: map.main.script,
+      documents: { meta: map.meta, strings: map.main.strings, briefing: map.main.briefing },
+      content,
+    },
+    fingerprint,
+    preview === null ? undefined : assetOfSuffix(preview)?.id,
+  );
 }

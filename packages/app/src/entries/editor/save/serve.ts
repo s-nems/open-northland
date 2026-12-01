@@ -2,8 +2,11 @@ import {
   type AssetId,
   assetOfSuffix,
   assetSuffix,
+  documentOfSuffix,
   isMapFileSuffix,
+  keptCopyFormat,
   type LoweringRows,
+  MAP_FORMAT_VERSION,
   type MapAssetFile,
   type MapContentNames,
   type MapFileSuffix,
@@ -14,7 +17,6 @@ import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } fro
 import type { DocumentRef, MapContent } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { mapZip } from '@open-northland/map-import/map-zip';
-import { mapFilePath } from '../../../content/map-source/files.js';
 import {
   InstalledMapChangedError,
   type InstalledMapRecord,
@@ -233,18 +235,21 @@ async function readStored(session: Session, expected: number, restore: boolean):
   const record = (await store.list()).find((item) => item.mapId === mapId && item.source === 'editor');
   if (record === undefined) throw new SaveRefused({ kind: 'removed' });
   if (inBin(record) && !restore) throw new SaveRefused({ kind: 'binned' });
-  const fetchFile = store.fetchFor(record);
+  const lifted = record.mapFormat < MAP_FORMAT_VERSION;
+  const files = await store.servedFiles(record);
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const texts = new Map<MapFileSuffix, string>();
   const sizes = new Map<MapFileSuffix, number>();
-  for (const suffix of record.suffixes) {
-    const response = await fetchFile(mapFilePath(mapId, suffix));
-    if (!response.ok) throw new Error(`The stored map lacks its file ${suffix}`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
+  for (const [suffix, bytes] of files) {
+    // A copy the store keeps of older documents is none of the map's files.
+    if (keptCopyFormat(suffix) !== null) continue;
     sizes.set(suffix, bytes.byteLength);
-    if (assetOfSuffix(suffix) === null) texts.set(suffix, decoder.decode(bytes));
+    if (documentOfSuffix(suffix) !== null) texts.set(suffix, decoder.decode(bytes));
   }
-  const stored = storedMapOf(texts);
+  // A lift may leave a document of the older format out; any other listed file must be there.
+  const lacking = lifted ? undefined : record.suffixes.find((suffix) => !files.has(suffix));
+  if (lacking !== undefined) throw new Error(`The stored map lacks its file ${lacking}`);
+  const stored = { ...storedMapOf(texts), ...(lifted ? { lifted: true as const } : {}) };
   const { meta } = stored.documents;
   const preview = storedPreview(
     record,
@@ -297,14 +302,16 @@ async function write(
   const { store } = session.save;
   try {
     // A map the store holds nothing of yet goes in only while no other write took its id.
-    if (last === null) await store.installNew(mapId, [{ record, files }]);
-    else await store.update(record, files, last.record.revision);
+    if (last === null) {
+      await store.installNew(mapId, [{ record, files }]);
+      return { record, saved: save.saved, sizes };
+    }
+    return { record: await store.update(record, files, last.record.revision), saved: save.saved, sizes };
   } catch (error) {
     // The save reads the store again for a write against a revision the map has left.
     if (error instanceof InstalledMapChangedError) throw error;
     throw new SaveRefused(storeFailure(error, session.save.fullOf, record.size));
   }
-  return { record, saved: save.saved, sizes };
 }
 
 /** A write the store refused, with what the author is told. */

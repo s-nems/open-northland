@@ -15,11 +15,14 @@ import { type DocumentRef, decodedTerrainOf, type MapContent, scopeOf } from '..
 
 type Identity = MetaDocument['identity'];
 
-/** A map's documents as its store holds them, in the shapes `MapFiles` carries them; a document the
+/** A map's documents as its store serves them, in the shapes `MapFiles` carries them; a document the
  *  store lacks is absent. Its meta document holds the map's identity. */
 export interface StoredMap {
   readonly documents: DocumentTexts<MapDocumentKind>;
   readonly subMaps: ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>>;
+  /** Set while the store holds the documents in an older map format and serves them lifted: a save
+   *  over them writes every document, so the stored map is never in two formats. */
+  readonly lifted?: true;
 }
 
 /** A save's time and the game release that made it. */
@@ -40,8 +43,9 @@ export interface DocumentsSave {
  * whose canonical text differs from the stored one is written, and then the meta document with the
  * next revision and `stamp` as its saved time. A save whose candidates all equal the stored documents
  * writes nothing and keeps the revision, so an edit undone before the save costs no write. Only the
- * candidates are written out, a terrain through a pass over its lanes. The identity is the stored
- * meta document's: the model's lends every other field.
+ * candidates are written out, a terrain through a pass over its lanes; over a `lifted` map a save
+ * that writes anything writes every document. The identity is the stored meta document's: the
+ * model's lends every other field.
  */
 export function saveDocuments(
   map: MapContent,
@@ -62,6 +66,7 @@ export function saveDocuments(
   if (writes.length === 0 && !metaEdited) return { writes, stored };
   const identity = storedIdentity(stored);
   if (writes.length === 0 && metaText(map, identity) === stored.documents.meta) return { writes, stored };
+  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp);
   const next = { ...identity, revision: identity.revision + 1, saved: stamp };
   writes.push({ subMap: null, document: 'meta', text: metaText(map, next) });
   return { writes, stored: storedAfter(stored, writes, map) };
@@ -72,14 +77,25 @@ export function saveDocuments(
  * meta document with the map's own identity and `stamp` as its saved time.
  */
 export function newMapDocuments(map: MapContent, stamp: SaveStamp): DocumentsSave {
+  return everyDocument(map, { ...map.meta.identity, saved: stamp });
+}
+
+/** What a save writes that writes every document of `map` over `stored`: the meta document with the
+ *  stored identity at its next revision and `stamp` as its saved time. */
+export function rewrittenDocuments(map: MapContent, stored: StoredMap, stamp: SaveStamp): DocumentsSave {
+  const identity = storedIdentity(stored);
+  return everyDocument(map, { ...identity, revision: identity.revision + 1, saved: stamp });
+}
+
+/** Every document of `map` written out, the meta document under `identity`. */
+function everyDocument(map: MapContent, identity: Identity): DocumentsSave {
   const writes: DocumentWrite[] = [];
   for (const { subMap } of [map.main, ...map.subMaps.values()]) {
     for (const document of SUB_MAP_DOCUMENTS) {
       writes.push({ subMap, document, text: scopeDocumentText(map, { subMap, document }) });
     }
   }
-  const text = metaText(map, { ...map.meta.identity, saved: stamp });
-  writes.push({ subMap: null, document: 'meta', text });
+  writes.push({ subMap: null, document: 'meta', text: metaText(map, identity) });
   return { writes, stored: storedAfter({ documents: {}, subMaps: new Map() }, writes, map) };
 }
 
