@@ -360,6 +360,7 @@ export const texts = {
     subMapMusicNote:
       "Without a piece the player hears their nation's music. A sub-map does not take the main map's piece.",
     clipped: 'The text was longer than the map holds there and was cut.',
+    joinTooLong: 'The joined paragraph would be longer than the map holds, so the paragraphs stay apart.',
   },
   /** The tab „Pliki” and the file slot of the other tabs. */
   files: {

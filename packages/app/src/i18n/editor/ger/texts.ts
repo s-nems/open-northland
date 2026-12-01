@@ -358,6 +358,7 @@ export const texts = {
     subMapMusicNote:
       'Ohne Musikstück hört der Spieler die Musik seines Volkes. Eine Unterkarte übernimmt das Stück der Hauptkarte nicht.',
     clipped: 'Der Text war länger, als die Karte hier fasst, und wurde gekürzt.',
+    joinTooLong: 'The joined paragraph would be longer than the map holds, so the paragraphs stay apart.',
   },
   files: {
     budget: 'Dateien: {used} von {max}',

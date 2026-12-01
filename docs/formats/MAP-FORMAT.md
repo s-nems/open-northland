@@ -1770,11 +1770,12 @@ holds what matters for fidelity.
   field (group number, behavior mask, stock or experience amount, building level); experience on a
   track with no record that is none of the original's fight, catapult and training tracks; a landscape
   object at level 0; an animal placed with the number of a `buildings` group; a placement whose name
-  joins a record no slug leads back to; an empty name in a `map.dat` name dictionary. None in the
-  corpus.
+  joins a record no slug leads back to. None in the corpus.
 - **Held to the format's bounds**, each with a warning: a string or a page paragraph past 16,384
   characters is cut, a run of empty page lines past 32 is held to 32, a page's view or view move of a
-  node past a 32-bit integer is left out, and a source folder path past 1,024 characters is not named.
+  node past a 32-bit integer is left out, a source folder path past 1,024 characters is not named, a
+  `map.dat` name dictionary entry without a name is named `unnamed` (numbered on where taken), which no
+  pack record has, and a fish swarm off the lattice is left out.
   A `goalwonwhengoods` row naming no goods, which every seat meets at once, is lost
   (`goalOfNoGoods`). None in the corpus: the largest are a paragraph of 3,387 characters, a whole
   page of 8,613, a string of 767 and 29 empty lines.

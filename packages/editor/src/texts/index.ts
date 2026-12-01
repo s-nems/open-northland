@@ -45,6 +45,7 @@ export {
 export { type TextWords, type WrittenText, writtenText } from './records.js';
 export {
   addParagraph,
+  type JoinRefusal,
   joinParagraph,
   moveRowTo,
   removeRows,

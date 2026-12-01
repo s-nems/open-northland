@@ -1,5 +1,10 @@
 import { MAP_TYPE } from '@open-northland/data';
-import { MAP_FORMAT_VERSION, MetaDocument, type TextsDocument } from '@open-northland/data/map-format';
+import {
+  MAP_FORMAT_VERSION,
+  MAX_SOURCE_FOLDER_CHARS,
+  MetaDocument,
+  type TextsDocument,
+} from '@open-northland/data/map-format';
 import { parseIniSections } from '@open-northland/formats/ini';
 import { describe, expect, it } from 'vitest';
 import {
@@ -245,6 +250,14 @@ describe('liftMeta', () => {
       expect.stringContaining('mode of Not An Id'),
       expect.stringContaining('campaign 2147483648 mission 1'),
     ]);
+  });
+
+  it('names no source folder whose path passes the format`s length, with a warning', () => {
+    const folder = 'x'.repeat(MAX_SOURCE_FOLDER_CHARS + 1);
+    const { meta, warnings } = lift({ provenance: { kind: 'mod', folder } });
+    expect(MetaDocument.safeParse(meta).success).toBe(true);
+    expect(meta.origin).toEqual({ kind: 'original' });
+    expect(warnings).toEqual([expect.stringContaining(`past ${MAX_SOURCE_FOLDER_CHARS} characters`)]);
   });
 
   it('takes the first registry language for a map without any text', () => {

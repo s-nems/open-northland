@@ -39,6 +39,25 @@ type LiftedLanes = Pick<
   | 'fishSwarms'
 >;
 
+/** The name a dictionary entry `map.dat` leaves empty takes, numbered on where the map holds it: a
+ *  name no pack record has, so the entry stays as unknown to the game as before. */
+const UNNAMED = 'unnamed';
+const FIRST_REPEAT = 2;
+
+/** `names` with each empty one named {@link UNNAMED}, unique in the list, with a warning: a
+ *  dictionary of the format names every entry. */
+function namedEntries(names: readonly string[], what: string, warn: (message: string) => void): string[] {
+  const taken = new Set(names);
+  return names.map((name, at) => {
+    if (name !== '') return name;
+    let unique = UNNAMED;
+    for (let repeat = FIRST_REPEAT; taken.has(unique); repeat++) unique = `${UNNAMED} ${repeat}`;
+    taken.add(unique);
+    warn(`${what} entry ${at} of map.dat has no name and is named ${unique}, which no pack record has`);
+    return unique;
+  });
+}
+
 /** The content tables the lift reads, each built once from the conversion view. */
 export interface TerrainTables {
   readonly materials: MaterialTable;
@@ -63,7 +82,8 @@ export interface TerrainSource {
  * ground patterns, transitions and object types spelled as the pack spells them now. `shade` and
  * `roughness` hold the cells and nodes whose stored `embr` and `lmpr` values differ from
  * the rules', over `tables.grounds`; a map without either lane holds none. A map without elevation
- * lifts flat; a ground pattern of no material goes to `warn`. Throws (`mapdat:` prefix) on a map
+ * lifts flat; a ground pattern of no material, a dictionary entry without a name and a fish swarm off
+ * the lattice go to `warn`. Throws (`mapdat:` prefix) on a map
  * without ground, objects without levels, or lanes the document refuses.
  */
 export function liftTerrain(
@@ -73,7 +93,11 @@ export function liftTerrain(
 ): TerrainDocument {
   const { width, height, ground, transitions } = terrain;
   if (ground === undefined) throw new Error('mapdat: no ground lanes, which a terrain document needs');
-  const patterns = ground.patterns.map((name) => spelledNow('patterns', name));
+  const patterns = namedEntries(
+    ground.patterns.map((name) => spelledNow('patterns', name)),
+    'ground pattern',
+    warn,
+  );
   const unknown = patterns.filter((name) => materials.materialOf(name) === undefined);
   if (unknown.length > 0)
     warn(`ground patterns the content lacks or gives no edit group, lifted as void: ${unknown.join(', ')}`);
@@ -90,7 +114,11 @@ export function liftTerrain(
     materials: inferMaterials({ width, height, names: patterns, a: ground.a, b: ground.b }, materials),
     ground: { names: patterns, a: Uint16Array.from(ground.a), b: Uint16Array.from(ground.b) },
     transitions: {
-      names: (transitions?.types ?? []).map((name) => spelledNow('transitions', name)),
+      names: namedEntries(
+        (transitions?.types ?? []).map((name) => spelledNow('transitions', name)),
+        'transition',
+        warn,
+      ),
       layers: [
         { a: overlay(transitions?.a1), b: overlay(transitions?.b1) },
         { a: overlay(transitions?.a2), b: overlay(transitions?.b2) },
@@ -101,8 +129,8 @@ export function liftTerrain(
     shade: { cells: new Uint32Array(0), values: new Uint8Array(0) },
     roughness: { nodes: new Uint32Array(0), values: new Uint8Array(0) },
     roads: { nodes: roads },
-    objects: liftObjects(terrain),
-    fish: terrain.fishSwarms ?? [],
+    objects: liftObjects(terrain, warn),
+    fish: fishOnLattice(terrain, warn),
     picks: { transitions: new Uint32Array(0) },
   };
   const computed = derivedLanes(
@@ -141,8 +169,22 @@ function documentRefusal(document: TerrainDocument): string | null {
   return null;
 }
 
+/** The fish swarms on the map's lattice; one past it, which nobody can fish, is left out with a
+ *  warning. */
+function fishOnLattice({ width, height, fishSwarms = [] }: LiftedLanes, warn: (message: string) => void) {
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  const nodeHeight = height * HALF_CELLS_PER_CELL;
+  const kept = fishSwarms.filter(({ hx, hy }) => hx >= 0 && hy >= 0 && hx < nodeWidth && hy < nodeHeight);
+  const off = fishSwarms.length - kept.length;
+  if (off > 0) warn(`${off} fish swarm(s) off the map's lattice left out`);
+  return kept;
+}
+
 /** The placement triples as an object list keyed by node, with their levels and owners as columns. */
-function liftObjects({ width, objects }: LiftedLanes): DecodedTerrain['objects'] {
+function liftObjects(
+  { width, objects }: LiftedLanes,
+  warn: (message: string) => void,
+): DecodedTerrain['objects'] {
   const placements = objects?.placements ?? [];
   const count = placements.length / PLACEMENT_FIELDS;
   const levels = objects?.levels;
@@ -164,7 +206,11 @@ function liftObjects({ width, objects }: LiftedLanes): DecodedTerrain['objects']
     seats.push(owner);
   }
   return {
-    names: (objects?.types ?? []).map((name) => spelledNow('landscape', name)),
+    names: namedEntries(
+      (objects?.types ?? []).map((name) => spelledNow('landscape', name)),
+      'landscape object',
+      warn,
+    ),
     nodes,
     types,
     levels: Uint8Array.from(levels ?? []),

@@ -1,12 +1,15 @@
+import { MAX_TEXT_CHARS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import {
   type BlockAt,
   commitTextEdit,
+  type JoinRefusal,
   joinParagraph,
   moveRowTo,
   removeRows,
+  setConvertedText,
   setGapBefore,
   setTextLook,
   swapRows,
@@ -18,8 +21,8 @@ import { textsFixture } from '../fixtures/texts.js';
 function opened() {
   const model = openMapModel(textsFixture().map);
   const history = createHistory();
-  const run = (edit: TextEdit | null): void => {
-    if (edit === null) throw new Error('nothing made');
+  const run = (edit: TextEdit | JoinRefusal | null): void => {
+    if (edit === null || edit === 'tooLong') throw new Error('nothing made');
     commitTextEdit(model, history, edit);
   };
   return { model, history, run };
@@ -70,6 +73,25 @@ describe('the sheet of an editor page', () => {
     const { model, run } = opened();
     run(writeParagraphs(model, at(2), ['Raz.', 'Dwa.', 'Trzy.']));
     expect(sheet(model).slice(2, 7)).toEqual(['body:Raz.', 'blank:1', 'body:Dwa.', 'blank:1', 'body:Trzy.']);
+  });
+
+  it('cuts a pasted paragraph past the format`s longest text and says so', () => {
+    const { model } = opened();
+    const edit = writeParagraphs(model, at(2), ['Raz.', 'x'.repeat(MAX_TEXT_CHARS + 1)]);
+    expect(edit?.clipped).toBe(true);
+    expect(writeParagraphs(model, at(2), ['Raz.', 'Dwa.'])?.clipped).toBe(false);
+  });
+
+  it('refuses a join whose words would pass the format`s longest text, changing nothing', () => {
+    const { model, run } = opened();
+    const half = 'x'.repeat(MAX_TEXT_CHARS / 2);
+    run(writeParagraphs(model, at(2), [half, half]));
+    const before = sheet(model);
+    const lower = before.indexOf(`body:${half}`, before.indexOf(`body:${half}`) + 1);
+    expect(joinParagraph(model, at(lower), `${half} ${half}`)).toBe('tooLong');
+    expect(sheet(model)).toEqual(before);
+    // The words of the two fit together.
+    expect(joinParagraph(model, at(lower), `${half}${half}`)).not.toBe('tooLong');
   });
 
   it('joins a paragraph to the one above with its translation, and drops its text', () => {
@@ -174,5 +196,18 @@ describe('the sheet of a converted page', () => {
     run(joinParagraph(model, at(2, 'pg2'), 'Stara strona'));
     expect(converted(model).pol).toHaveLength(2);
     expect(converted(model).eng?.[0]).toMatchObject({ words: 'Old page' });
+  });
+
+  it('refuses a join whose words pass the format`s longest text in a language laid out alike', () => {
+    const { model, run } = opened();
+    run(writeParagraphs(model, at(0, 'pg2'), ['Stara', 'strona']));
+    const long = 'x'.repeat(MAX_TEXT_CHARS / 2 + 1);
+    for (const block of [0, 2]) {
+      const edit = setConvertedText(model, null, 'pg2', 'eng', block, long);
+      if (edit === 'emptyLine') throw new Error('no paragraph');
+      run(edit);
+    }
+    expect(joinParagraph(model, at(2, 'pg2'), 'Stara strona')).toBe('tooLong');
+    expect(converted(model).pol).toHaveLength(4);
   });
 });

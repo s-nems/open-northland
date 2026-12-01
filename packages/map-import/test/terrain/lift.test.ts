@@ -82,6 +82,37 @@ describe('liftTerrain', () => {
     expect([lifted.shade.cells, lifted.roughness.nodes]).toEqual([new Uint32Array(0), new Uint32Array(0)]);
   });
 
+  it('names a dictionary entry the map.dat leaves empty, and leaves out a fish swarm off the lattice', () => {
+    const terrain = mapDatToTerrain(liftableMapDat());
+    const { objects, transitions, ground } = terrain;
+    if (objects === undefined || transitions === undefined || ground === undefined)
+      throw new Error('the synthetic map has no dictionaries');
+    const { lifted, warnings } = lift({
+      ...terrain,
+      ground: { ...ground, patterns: [ground.patterns[0] ?? '', ''] },
+      transitions: { ...transitions, types: [''] },
+      objects: { ...objects, types: ['', 'wall h'] },
+      fishSwarms: [
+        { hx: 1, hy: 1, count: 5 },
+        { hx: 4, hy: 0, count: 5 },
+      ],
+    });
+    expect([lifted.ground.names, lifted.transitions.names, lifted.objects.names]).toEqual([
+      ['meadow 01', 'unnamed'],
+      ['unnamed'],
+      ['unnamed', 'wall h'],
+    ]);
+    expect(lifted.fish).toEqual([{ hx: 1, hy: 1, count: 5 }]);
+    expect(warnings).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('ground pattern entry 1'),
+        expect.stringContaining('transition entry 0'),
+        expect.stringContaining('landscape object entry 0'),
+        "1 fish swarm(s) off the map's lattice left out",
+      ]),
+    );
+  });
+
   it('refuses a map without ground and objects without levels', () => {
     expect(() => lift({ width: 1, height: 1, typeIds: [1] })).toThrow(/no ground lanes/);
     const ground = { patterns: ['meadow 01'], a: [0], b: [0] };

@@ -358,6 +358,7 @@ export const texts = {
     subMapMusicNote:
       'Bez utworu gracz słyszy muzykę swojej nacji. Mapa podrzędna nie przejmuje utworu mapy głównej.',
     clipped: 'Tekst był dłuższy, niż mapa tu mieści, więc go skrócono.',
+    joinTooLong: 'Połączony akapit byłby dłuższy, niż mapa mieści, więc akapity zostały osobno.',
   },
   files: {
     budget: 'Pliki: {used} z {max}',

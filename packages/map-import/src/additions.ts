@@ -11,6 +11,7 @@ import {
   type OriginalGame,
 } from '@open-northland/data';
 import {
+  clipText,
   type Group,
   type GroupId,
   maskNames,
@@ -30,6 +31,16 @@ import type { MapDatTerrainFile } from './terrain/index.js';
 import { applyMapObjectEdits } from './terrain/object-edits.js';
 import type { MapTree } from './tree.js';
 
+/** The most refused fields a refusal of the file names, and the most characters it shows of each,
+ *  so a hostile file cannot fill the message with its own input. */
+const MAX_SHOWN_ISSUES = 8;
+const MAX_ISSUE_CHARS = 200;
+
+/** `text` cut to {@link MAX_ISSUE_CHARS}, saying it was. */
+function shown(text: string): string {
+  return text.length <= MAX_ISSUE_CHARS ? text : `${clipText(text, MAX_ISSUE_CHARS)}…`;
+}
+
 /**
  * The folder's `opennorthland.json`, or undefined when it holds none. A file that is not this
  * version's document fails the map with `decode-failed`, naming each field it refuses and why: a mode
@@ -42,14 +53,16 @@ export function readMapAdditions(folder: MapFolder): MapAdditionsFile | undefine
   try {
     json = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch (err) {
-    throw refusal(folder, errorMessage(err));
+    throw refusal(folder, shown(errorMessage(err)));
   }
   const parsed = MapAdditionsFile.safeParse(json);
   if (parsed.success) return parsed.data;
-  const issues = parsed.error.issues.map(({ path, message }) =>
-    path.length === 0 ? message : `${path.join('.')}: ${message}`,
-  );
-  throw refusal(folder, issues.join('; '));
+  const { issues } = parsed.error;
+  const named = issues
+    .slice(0, MAX_SHOWN_ISSUES)
+    .map(({ path, message }) => shown(path.length === 0 ? message : `${path.join('.')}: ${message}`));
+  const more = issues.length - named.length;
+  throw refusal(folder, [...named, ...(more > 0 ? [`${more} more`] : [])].join('; '));
 }
 
 /** The original game the `opennorthland.json` of folder `key` names; refuses a bad file as

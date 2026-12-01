@@ -303,6 +303,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   function commit(edit: TextEdit | null): boolean {
     if (edit === null) return false;
     deps.commit(edit);
+    if (edit.clipped) deps.toast(words.texts.map.clipped);
     return true;
   }
   /** Puts the caret in the row of block `at`, or the keyboard on its object. */
@@ -379,7 +380,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         const at = sheet?.view.rows.findIndex((each) => each.key === key) ?? -1;
         const above = sheet?.view.rows[at - 1];
         if (where === null || above === undefined || above.at === null) return;
-        if (commit(joinParagraph(model, where, text))) land(above.at, caret);
+        const joined = joinParagraph(model, where, text);
+        if (joined === 'tooLong') deps.toast(words.texts.map.joinTooLong);
+        else if (commit(joined)) land(above.at, caret);
       },
       gap(key, lines) {
         const where = whereOf(key);

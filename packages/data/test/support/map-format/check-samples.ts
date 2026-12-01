@@ -6,7 +6,7 @@ import { bitOfName, MASK_BITS, PERSON_TRAITS } from '../../../src/map-format/mas
 import { MAX_REVISION, MAX_SOURCE_FOLDER_CHARS } from '../../../src/map-format/meta.js';
 import { MAX_LAUNCH_MEN, MAX_MAP_POINT } from '../../../src/map-format/module-limits.js';
 import { MAX_TEXT_CHARS } from '../../../src/map-format/texts.js';
-import { INT32_MIN } from '../../../src/map-format/values.js';
+import { INT32_MAX, INT32_MIN } from '../../../src/map-format/values.js';
 
 type Json = Record<string, unknown>;
 
@@ -110,10 +110,16 @@ const convertedBlock = (briefing: Json, kind: string): Json => {
   if (block === undefined) throw new Error(`Frost Bay's converted page has no ${kind} block`);
   return block;
 };
+/** Where Frost Bay's Polish converted page holds the first block of each kind a sample edits. */
+const CONVERTED_AT = { paragraph: 0, blank: 1, views: 3, lookAt: 5 } as const;
+/** Where Every Kind's editor page shows a node. */
+const NODE_VIEW_AT = 3;
 const TOO_LONG_TEXT = `Too big: expected string to have <=${MAX_TEXT_CHARS} characters`;
-/** What the reader says of a page that is neither an editor page nor a converted one. */
-const NO_PAGE = 'Invalid input';
 const PAST_MAP_POINT = `Too big: expected number to be <=${MAX_MAP_POINT}`;
+const PAST_INT32 = `Too big: expected number to be <=${INT32_MAX}`;
+/** What the reader says of a converted page's block: the place of the field in the page, and why. */
+const convertedReason = (kind: keyof typeof CONVERTED_AT, field: string, message: string): string =>
+  `converted.pol.${CONVERTED_AT[kind]}.${field}: ${message}`;
 
 export const CHECK_SAMPLES: readonly CheckSample[] = [
   ...boundary(
@@ -177,7 +183,7 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
     },
     MAX_TEXT_CHARS,
     MAX_TEXT_CHARS + 1,
-    NO_PAGE,
+    convertedReason('paragraph', 'words', TOO_LONG_TEXT),
   ),
   ...boundary(
     { check: 'briefing.converted.blank.lines', map: FROST_BAY, document: 'briefing' },
@@ -186,7 +192,63 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
     },
     MAX_CONVERTED_BLANK_LINES,
     MAX_CONVERTED_BLANK_LINES + 1,
-    NO_PAGE,
+    convertedReason('blank', 'lines', `Too big: expected number to be <=${MAX_CONVERTED_BLANK_LINES}`),
+  ),
+  ...boundary(
+    { check: 'briefing.converted.lookAt.hx', map: FROST_BAY, document: 'briefing' },
+    (briefing, hx: number) => {
+      convertedBlock(briefing, 'lookAt').hx = hx;
+    },
+    INT32_MAX,
+    INT32_MAX + 1,
+    convertedReason('lookAt', 'hx', PAST_INT32),
+  ),
+  ...boundary(
+    { check: 'briefing.converted.views.hy', map: FROST_BAY, document: 'briefing' },
+    (briefing, hy: number) => {
+      at(convertedBlock(briefing, 'views'), 'views', 0).hy = hy;
+    },
+    INT32_MAX,
+    INT32_MAX + 1,
+    convertedReason('views', 'views.0.hy', PAST_INT32),
+  ),
+  ...boundary(
+    { check: 'briefing.layout.view.shows.hx', map: EVERY_KIND, document: 'briefing' },
+    (briefing, hx: number) => {
+      at(briefing, 'pages', 0, 'layout', NODE_VIEW_AT, 'shows').hx = hx;
+    },
+    INT32_MAX,
+    INT32_MAX + 1,
+    `layout.${NODE_VIEW_AT}.shows.hx: ${PAST_INT32}`,
+  ),
+  ...(['min', 'max'] as const).flatMap((corner) =>
+    boundary(
+      { check: `script.start.weather.${corner}`, map: FROST_BAY, document: 'script' },
+      (script, hx: number) => {
+        at(script, 'start', 'weather', 0, corner).hx = hx;
+      },
+      INT32_MAX,
+      INT32_MAX + 1,
+      PAST_INT32,
+    ),
+  ),
+  ...boundary(
+    { check: 'meta.origin.copyOf.revision', map: COLD_FJORD, document: 'meta' },
+    (meta, revision: number) => {
+      at(meta, 'origin', 'copyOf').revision = revision;
+    },
+    MAX_REVISION,
+    MAX_REVISION + 1,
+    `Too big: expected number to be <=${MAX_REVISION}`,
+  ),
+  ...boundary(
+    { check: 'meta.origin.folder', map: COLD_FJORD, document: 'meta' },
+    (meta, folder: string) => {
+      at(meta, 'origin').folder = folder;
+    },
+    'a',
+    '',
+    'Too small: expected string to have >=1 characters',
   ),
   ...boundary(
     { check: 'meta.identity.revision', map: EVERY_KIND, document: 'meta' },

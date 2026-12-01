@@ -170,7 +170,21 @@ const LayoutPage = z.strictObject({ ...pageName, layout: z.array(PageBlock) });
  *  for one a converted script names and its folder lacks. */
 const ConvertedPage = z.strictObject({ ...pageName, converted: languageRecord(z.array(ConvertedBlock)) });
 
-const Page = z.union([LayoutPage, ConvertedPage]);
+/** The kinds of page by the key that holds their blocks, in the union's order. */
+const PAGE_KEYS = ['layout', 'converted'] as const;
+
+/** Why a page is refused: the first reason of the kind its key names, where a union would say only
+ *  that the page is neither kind. */
+function pageRefusal(issue: z.core.$ZodRawIssue): string | undefined {
+  if (issue.code !== 'invalid_union' || typeof issue.input !== 'object' || issue.input === null)
+    return undefined;
+  const { input } = issue;
+  const kind = PAGE_KEYS.findIndex((key) => key in input);
+  const [reason] = issue.errors[kind] ?? [];
+  return reason === undefined ? undefined : `${reason.path.join('.')}: ${reason.message}`;
+}
+
+const Page = z.union([LayoutPage, ConvertedPage], { error: pageRefusal });
 export type Page = z.infer<typeof Page>;
 
 /** The briefing document's shape before `boundedLists` bounds its lists. */

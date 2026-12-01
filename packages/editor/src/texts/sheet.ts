@@ -44,12 +44,26 @@ function joined(own: string, other: string): string {
 
 /** A converted paragraph's words, trimmed and cut to the format's longest text. */
 const paragraphWords = (words: string): string => clipText(words.trim(), MAX_TEXT_CHARS);
+/** Whether `words` pass the format's longest text once trimmed. */
+const tooLong = (words: string): boolean => words.trim().length > MAX_TEXT_CHARS;
+
+/** Why a join of two paragraphs does not happen: their words together pass the format's longest text
+ *  in some language. */
+export type JoinRefusal = 'tooLong';
+
+/** A sheet edit, and whether a piece that takes in another's words would hold more than the format
+ *  does in some language. */
+interface Reshaped {
+  readonly edit: TextEdit | null;
+  readonly overflows: boolean;
+}
 
 /**
  * The map with the page at `where` laid out as `pieces`, as one step `step`: a block no piece keeps
  * goes, an editor page's texts with it where nothing else names one and no words are left in it. A
- * converted page's languages laid out like its lead follow, a new paragraph empty in them. Null
- * without the page, for a piece that names no block, and once the text ids ran out.
+ * converted page's languages laid out like its lead follow, a new paragraph empty in them. Words past
+ * the format's longest text are cut, and the edit says so. Null without the page, for a piece that
+ * names no block, and once the text ids ran out.
  */
 export function reshapePage(
   map: MapContent,
@@ -57,10 +71,30 @@ export function reshapePage(
   step: TextStep,
   pieces: readonly SheetPiece[],
 ): TextEdit | null {
+  return reshaped(map, where, step, pieces).edit;
+}
+
+function reshaped(map: MapContent, where: SheetAt, step: TextStep, pieces: readonly SheetPiece[]): Reshaped {
+  const none: Reshaped = { edit: null, overflows: false };
+  const { lead } = where;
+  let clipped = false;
+  let overflows = false;
+  /** `words` as written, noting a cut the format's length makes of them. */
+  const typed = (words: string): string => {
+    if (tooLong(words)) clipped = true;
+    return words;
+  };
+  /** `own` with `other` after it in `language`, noting a join the format's length cannot hold; the
+   *  lead language takes the piece's own text where it has one, which the caller checks. */
+  const joinedIn = (language: Language, piece: SheetPiece, own: string, other: string): string => {
+    const words = joined(own, other);
+    const written = language === lead && 'text' in piece && piece.text !== undefined;
+    if (!written && tooLong(words)) overflows = true;
+    return words;
+  };
   const scope = where.subMap === null ? map.main : map.subMaps.get(where.subMap);
   const page = pageAt(map, { ...where, at: 0 });
-  if (scope === undefined || page === undefined) return null;
-  const { lead } = where;
+  if (scope === undefined || page === undefined) return none;
   const records = new Map<TextId, RecordChange>();
   const texts = scope.texts.texts;
   const taken = Object.keys(texts);
@@ -85,7 +119,7 @@ export function reshapePage(
         const like = piece.like === undefined ? undefined : blocks[piece.like];
         // A paragraph after a signature or a spoken line is prose, as the book sets them their own way.
         const { align, color } = like?.kind === 'title' || like?.kind === 'body' ? like : {};
-        records.set(id, { before: undefined, after: withWords({}, lead, piece.paragraph) });
+        records.set(id, { before: undefined, after: withWords({}, lead, typed(piece.paragraph)) });
         next.push({
           kind: 'body',
           text: id,
@@ -104,11 +138,15 @@ export function reshapePage(
       if (isTextBlock(taking)) {
         const other = wordsOf(taking.text);
         for (const language of LANGUAGES)
-          words = withWords(words, language, joined(words[language] ?? '', other[language] ?? ''));
+          words = withWords(
+            words,
+            language,
+            joinedIn(language, piece, words[language] ?? '', other[language] ?? ''),
+          );
         if (textNamedOnlyByBlock(map, { ...where, at: piece.absorbs ?? 0 }) !== null)
           records.set(taking.text, { before: texts[taking.text], after: undefined });
       }
-      if (piece.text !== undefined) words = withWords(words, lead, piece.text);
+      if (piece.text !== undefined) words = withWords(words, lead, typed(piece.text));
       write(block.text, words);
     }
     for (const [at, block] of blocks.entries()) {
@@ -136,7 +174,7 @@ export function reshapePage(
         next.push({
           kind: 'paragraph',
           style: 'body',
-          words: language === lead ? paragraphWords(piece.paragraph) : '',
+          words: language === lead ? paragraphWords(typed(piece.paragraph)) : '',
           ...(align === undefined ? {} : { align }),
           ...(color === undefined ? {} : { color }),
         });
@@ -150,13 +188,16 @@ export function reshapePage(
       }
       const taking = piece.absorbs === undefined ? undefined : blocks[piece.absorbs];
       let words =
-        taking?.kind === 'paragraph' ? paragraphWords(joined(block.words, taking.words)) : block.words;
-      if (language === lead && piece.text !== undefined) words = paragraphWords(piece.text);
+        taking?.kind === 'paragraph'
+          ? paragraphWords(joinedIn(language, piece, block.words, taking.words))
+          : block.words;
+      if (language === lead && piece.text !== undefined) words = paragraphWords(typed(piece.text));
       next.push(words === block.words ? block : { ...block, words });
     }
     return next;
   };
-  return relaid(map, { ...where, at: 0 }, step, { layout, converted }, records);
+  const edit = relaid(map, { ...where, at: 0 }, step, { layout, converted }, records);
+  return { edit: edit === null ? null : { ...edit, clipped }, overflows };
 }
 
 /** The blocks of the page at `where` in its lead language, by kind: what a sheet edit counts. */
@@ -205,19 +246,22 @@ export function writeParagraphs(map: MapContent, where: BlockAt, texts: readonly
 
 /**
  * The map with the heading or paragraph at `where` joined to the one above it, which then holds `text`
- * in the lead language and both their words in every other; the empty lines between them go. Null
- * where the block above is none of words.
+ * in the lead language and both their words in every other; the empty lines between them go. Refused,
+ * nothing changed, where the joined words pass the format's longest text in some language. Null where
+ * the block above is none of words.
  */
-export function joinParagraph(map: MapContent, where: BlockAt, text: string): TextEdit | null {
+export function joinParagraph(map: MapContent, where: BlockAt, text: string): TextEdit | JoinRefusal | null {
   const kinds = kindsAt(map, where);
   if (kinds === null || !isWords(kinds[where.at])) return null;
   const above = neighbour(kinds, where.at, -1);
   if (!isWords(kinds[above])) return null;
-  return reshapePage(map, where, 'removeBlock', [
+  if (tooLong(text)) return 'tooLong';
+  const { edit, overflows } = reshaped(map, where, 'removeBlock', [
     ...keeps(0, above),
     { keep: above, text, absorbs: where.at },
     ...keeps(where.at + 1, kinds.length),
   ]);
+  return overflows ? 'tooLong' : edit;
 }
 
 /** The map with a new paragraph without words before the block at `where`, or at the page's end for

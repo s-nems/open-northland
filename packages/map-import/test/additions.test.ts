@@ -187,6 +187,18 @@ describe('a map folder with opennorthland.json', () => {
     }
   });
 
+  it('names a bounded part of what it refuses, however long the file', async () => {
+    const LONG_KEY = 100_000;
+    const MOST_ISSUES = 8;
+    const MOST_ISSUE_CHARS = 200;
+    const long = await refusal(convert({ ...additions(), roomDefaults: { ['k'.repeat(LONG_KEY)]: 1 } }));
+    expect(long.message.length).toBeLessThan(MOST_ISSUE_CHARS * 2);
+    const people = Array.from({ length: MOST_ISSUES + 2 }, () => ({ ...PERSON, seat: -1 }));
+    const many = await refusal(convert(additions({ people })));
+    expect(many.message.split('; ')).toHaveLength(MOST_ISSUES + 1);
+    expect(many.message).toMatch(/; 2 more$/);
+  });
+
   it('converts a folder without the file as before', async () => {
     const map = await convertMapFolder(treeOf(plaintextMap(NAME)), '', {
       opus: testOpus,
