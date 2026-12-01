@@ -1,4 +1,10 @@
-import { assetOfSuffix, isPictureType, type MapFileSuffix } from '@open-northland/data/map-format';
+import {
+  assetOfSuffix,
+  type FormatStep,
+  isPictureType,
+  type MapFileSuffix,
+} from '@open-northland/data/map-format';
+import { diag } from '../../diag/log.js';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import { localInputBytes } from '../local-import/input.js';
 import {
@@ -16,6 +22,7 @@ import {
   type InstalledMapRecord,
   installedRecord,
   liftedRecord,
+  listingDue,
   MAX_INSTALLED_MAP_BYTES,
   newerRecord,
   RECORD_STEPS,
@@ -24,7 +31,10 @@ import {
   retainedEntries,
   storedRevision,
 } from './installed.js';
+import { withKeptCopies } from './kept-copy.js';
+import { type ListingRefresh, pageListingRefresh } from './listing-refresh.js';
 import { shownMapPicture } from './picture.js';
+import { servedMapFiles } from './served-files.js';
 import { browserInstalledMapStorage, desktopInstalledMapStorage } from './storage.js';
 
 export { browserInstalledMapStorage, desktopInstalledMapStorage } from './storage.js';
@@ -115,16 +125,24 @@ export interface InstalledMapStore {
    *  `InstalledMapChangedError` and removes nothing. */
   remove(entryId: string, revision?: string): Promise<void>;
   /** Stores `record` over the stored map at revision `base`, writing `files` and keeping the other
-   *  files `record` lists, in one step. A stored asset is never written again. The caller owns
-   *  `record.size`, the bytes of every file the record lists after the write, and the store does not
-   *  check it: the web budget counts it, so a size too small lets the store outgrow its budget and one
-   *  too large evicts downloads or refuses the write early. */
+   *  files `record` lists, in one step, and answers the record as stored. A stored asset is never
+   *  written again. A write whose record names a newer map format than the stored one must hold
+   *  every document, so no map is left in two formats; the store then keeps the documents as they
+   *  stood, once per older format, as a zip under `keptCopySuffix`, which the stored record lists
+   *  from then on whatever a later record says. The caller owns `record.size`, the bytes of every
+   *  file the record lists after the write but a kept copy, and the store does not check it: the web
+   *  budget counts it, so a size too small lets the store outgrow its budget and one too large
+   *  evicts downloads or refuses the write early. */
   update(
     record: InstalledMapRecord,
     files: ReadonlyMap<MapFileSuffix, Uint8Array>,
     base: string,
-  ): Promise<void>;
-  /** A fetch that serves the map's `/maps/` paths. */
+  ): Promise<InstalledMapRecord>;
+  /** The files the store serves of the map, by suffix: the stored files its record lists, and for a
+   *  map stored in an older format its documents lifted to this one (`servedMapFiles`). Rejects for a
+   *  map no longer at the record's revision. */
+  servedFiles(record: InstalledMapRecord): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>>;
+  /** A fetch that serves the map's `/maps/` paths from `servedFiles`, read once. */
   fetchFor(record: InstalledMapRecord): ContentFetch;
   /** Where the picture the map's row names shows from: the author's, or an editor map's terrain
    *  preview; null without one, or for a file `shownMapPicture` refuses. */
@@ -137,6 +155,12 @@ export interface InstalledMapStoreOptions {
   /** The steps an older editor record is lifted by, `RECORD_STEPS` unless a test reads a layout of
    *  its own. */
   readonly steps?: readonly RecordStep[];
+  /** The steps a map stored in an older format is lifted by, the format's own unless a test stands
+   *  a format in. */
+  readonly formatSteps?: readonly FormatStep[];
+  /** Makes again what an editor map's record caches of its documents, when a list finds it due;
+   *  without it a list shows every record as stored. */
+  readonly relist?: ListingRefresh;
 }
 
 function rawMapId(raw: unknown): string | null {
@@ -149,6 +173,8 @@ function rawMapId(raw: unknown): string | null {
 interface StoredRecords {
   /** One record per map id: this layout's first, then the older editor records lifted. */
   readonly valid: readonly InstalledMapRecord[];
+  /** The map ids of the editor records whose cache of their documents is due (`listingDue`). */
+  readonly due: ReadonlySet<string>;
   /** Map ids of the reproducible records this build cannot read, a newer build's left out: the next
    *  write drops them. */
   readonly rebuilt: readonly string[];
@@ -210,13 +236,17 @@ export class LocalSourceChangedError extends Error {
 
 const STORE_LOCK = 'open-northland-installed-maps';
 let pending: Promise<void> = Promise.resolve();
-function mutate(run: () => Promise<void>): Promise<void> {
-  const result = pending.then(() =>
-    typeof navigator !== 'undefined' && navigator.locks !== undefined
-      ? navigator.locks.request(STORE_LOCK, run)
-      : run(),
+function mutate<T = void>(run: () => Promise<T>): Promise<T> {
+  const result = pending.then(
+    (): Promise<T> =>
+      typeof navigator !== 'undefined' && navigator.locks !== undefined
+        ? navigator.locks.request(STORE_LOCK, run)
+        : run(),
   );
-  pending = result.catch(() => undefined);
+  pending = result.then(
+    () => undefined,
+    () => undefined,
+  );
   return result;
 }
 
@@ -231,21 +261,24 @@ export function createInstalledMapStore(
     const raw = await storage.records();
     const valid: InstalledMapRecord[] = [];
     const taken = new Set<string>();
+    const due = new Set<string>();
     const sources: LocalSourceRecord[] = [];
     const others: unknown[] = [];
-    const take = (record: InstalledMapRecord | null): boolean => {
+    const take = (record: InstalledMapRecord | null, item: unknown): boolean => {
       if (record === null || taken.has(record.mapId)) return false;
       taken.add(record.mapId);
       valid.push(record);
+      if (options.relist !== undefined && listingDue(record, item, options.relist.running))
+        due.add(record.mapId);
       return true;
     };
     for (const item of raw) {
       const source = localSourceRecord(item);
       if (source !== null) sources.push(source);
-      else if (!take(installedRecord(item))) others.push(item);
+      else if (!take(installedRecord(item), item)) others.push(item);
     }
     // An older editor record never takes the id of a record of this layout.
-    const unread = others.filter((item) => !take(liftedRecord(item, steps)));
+    const unread = others.filter((item) => !take(liftedRecord(item, steps), item));
     const keptSources = new Set(sources.map((item) => item.entryId));
     const unreadable: UnreadableRecord[] = [];
     for (const item of unread) {
@@ -259,7 +292,7 @@ export function createInstalledMapStore(
     const rebuilt = unreadable
       .filter((record) => record.reproducible && record.why !== 'newer')
       .map((record) => record.mapId);
-    return { valid, rebuilt, unreadable, sources };
+    return { valid, due, rebuilt, unreadable, sources };
   };
   const forgetPictures = (mapIds: readonly string[]): void => {
     for (const [key, picture] of pictures)
@@ -269,6 +302,63 @@ export function createInstalledMapStore(
           if (url !== null) URL.revokeObjectURL(url);
         });
       }
+  };
+  // One rebuild per stored revision, so a list asked for again waits for the first.
+  const relists = new Map<string, Promise<InstalledMapRecord>>();
+  /** `record` with its cache made again and stored, its files as they are; as it is when its
+   *  documents do not read. A record written since keeps what its writer stored. */
+  const relist = async (record: InstalledMapRecord, refresh: ListingRefresh): Promise<InstalledMapRecord> => {
+    if (record.editor === undefined) return record;
+    try {
+      const cache = await refresh.rebuilt(record, fetchFor(record));
+      if (cache === null) return record;
+      const { check, ...listing } = cache;
+      const next = { ...record, ...listing, editor: { ...record.editor, check } };
+      await mutate(async () => {
+        const current = (await read()).valid.find((item) => item.mapId === record.mapId);
+        if (current?.revision !== record.revision) return;
+        const keep = { revision: record.revision, suffixes: record.suffixes };
+        await storage.commit([], [{ record: next, files: new Map(), keep }], { drop: [] });
+      });
+      return next;
+    } catch (error) {
+      diag.warn('content', 'an editor map lists as stored', { mapId: record.mapId, error: String(error) });
+      return record;
+    }
+  };
+  /** The readable records, each whose cache is due with it made again. */
+  const listed = async (stored: StoredRecords): Promise<readonly InstalledMapRecord[]> => {
+    const refresh = options.relist;
+    if (refresh === undefined || stored.due.size === 0) return stored.valid;
+    const records: InstalledMapRecord[] = [];
+    for (const record of stored.valid) {
+      if (!stored.due.has(record.mapId)) {
+        records.push(record);
+        continue;
+      }
+      const key = `${record.mapId}:${record.revision}`;
+      let made = relists.get(key);
+      if (made === undefined) {
+        made = relist(record, refresh);
+        relists.set(key, made);
+      }
+      records.push(await made);
+    }
+    return records;
+  };
+  const servedFiles = async (record: InstalledMapRecord): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> => {
+    const stored = await storage.readMap(record.mapId);
+    // The revision names the stored files, whatever layout their record was lifted from.
+    if (storedRevision(stored.record) !== record.revision)
+      throw new Error('Installed map changed before loading');
+    return servedMapFiles(stored.files, record.suffixes, options.formatSteps);
+  };
+  const fetchFor = (record: InstalledMapRecord): ContentFetch => {
+    let snapshot: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
+    return storedMapFetch(record.mapId, async (suffix) => {
+      snapshot ??= servedFiles(record);
+      return (await snapshot).get(suffix) ?? null;
+    });
   };
   /** Replaces one complete map pack; with `absent`, only while the store holds nothing of it. */
   const put = (
@@ -353,10 +443,12 @@ export function createInstalledMapStore(
     });
   return {
     async list() {
-      return (await read()).valid;
+      return listed(await read());
     },
     async inventory() {
-      const [{ valid, unreadable }, present] = await Promise.all([read(), storage.fileSuffixes()]);
+      const [stored, present] = await Promise.all([read(), storage.fileSuffixes()]);
+      const { unreadable } = stored;
+      const valid = await listed(stored);
       if (present === null) return { maps: valid, unreadable, missing: null };
       const missing = new Map<string, readonly MapFileSuffix[]>();
       for (const record of valid) {
@@ -411,14 +503,22 @@ export function createInstalledMapStore(
         const stored = await read();
         const current = stored.valid.find((item) => item.mapId === record.mapId);
         if (current?.revision !== base) throw new InstalledMapChangedError();
-        const kept = record.suffixes.filter((suffix) => !files.has(suffix));
-        if (current.entryId !== record.entryId || kept.some((suffix) => !current.suffixes.includes(suffix)))
+        if (current.entryId !== record.entryId)
+          throw new Error('An update keeps only files of the stored map');
+        const write = await withKeptCopies(
+          record,
+          files,
+          current,
+          async () => (await storage.readMap(record.mapId)).files,
+        );
+        const kept = write.record.suffixes.filter((suffix) => !write.files.has(suffix));
+        if (kept.some((suffix) => !current.suffixes.includes(suffix)))
           throw new Error('An update keeps only files of the stored map');
         if (written.some((suffix) => assetOfSuffix(suffix) !== null && current.suffixes.includes(suffix)))
           throw new Error('A stored asset is never written again');
         const entry = stored.valid
           .filter((item) => item.entryId === record.entryId)
-          .map((item) => (item.mapId === record.mapId ? record : item));
+          .map((item) => (item.mapId === record.mapId ? write.record : item));
         const keep =
           options.budget === null
             ? null
@@ -437,25 +537,15 @@ export function createInstalledMapStore(
               .map((item) => item.entryId),
           ),
         );
-        await storage.commit(drop.maps, [{ record, files, keep: { revision: base, suffixes: kept } }], {
+        await storage.commit(drop.maps, [{ ...write, keep: { revision: base, suffixes: kept } }], {
           drop: drop.sources,
         });
         forgetPictures([...drop.maps, record.mapId]);
+        return write.record;
       });
     },
-    fetchFor(record) {
-      let snapshot: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
-      return storedMapFetch(record.mapId, async (suffix) => {
-        snapshot ??= storage.readMap(record.mapId).then((stored) => {
-          // The revision names the stored files, whatever layout their record was lifted from.
-          if (storedRevision(stored.record) !== record.revision)
-            throw new Error('Installed map changed before loading');
-          return stored.files;
-        });
-        const files = await snapshot;
-        return record.suffixes.includes(suffix) ? (files.get(suffix) ?? null) : null;
-      });
-    },
+    servedFiles,
+    fetchFor,
     pictureUrl(record) {
       const id = record.index.picture;
       // The listing names the picture by its id alone; its file says whether it is a PNG or a WebP.
@@ -498,7 +588,11 @@ export function installedMapStore(): InstalledMapStore | null {
     desktop === null
       ? createInstalledMapStore(browserInstalledMapStorage(), {
           budget: MAX_INSTALLED_MAP_BYTES,
+          relist: pageListingRefresh(),
         })
-      : createInstalledMapStore(desktopInstalledMapStorage(desktop), { budget: null });
+      : createInstalledMapStore(desktopInstalledMapStorage(desktop), {
+          budget: null,
+          relist: pageListingRefresh(),
+        });
   return platformStore;
 }

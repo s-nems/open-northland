@@ -6,12 +6,14 @@ import {
   mapSeatRelations,
 } from '@open-northland/data';
 import {
+  type AssetId,
   type DecodedTerrain,
   LISTING_TYPE_CODES,
   type LoweringRows,
   lowerScript,
   mapRulesFingerprint,
   type ScriptDocument,
+  ScriptNotLowered,
   type SubMapRules,
 } from '@open-northland/data/map-format';
 import { narratedLanguages } from './briefing.js';
@@ -60,6 +62,32 @@ export function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): Maps
  *  shows the map and no lobby seats it. */
 export function draftMapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
   return listedMap(map, fingerprint, null);
+}
+
+/**
+ * The row of a player's own map as the game lists it; a draft's when the content cannot lower its
+ * script. It is one map with its own sub-maps, not a joined one. `picture`, the asset of its terrain
+ * preview, stands where a shipped map has its minimap, for a map without a picture of its own.
+ */
+export function ownMapsIndexRow(
+  map: Pick<MapsIndexRowSource, 'script' | 'documents' | 'content'>,
+  fingerprint: string,
+  picture?: AssetId,
+): MapsIndexEntry {
+  const source: MapsIndexRowSource = {
+    ...map,
+    provenance: { kind: 'user', folder: map.documents.meta.identity.id },
+    minimap: false,
+  };
+  const row = (): MapsIndexEntry => {
+    try {
+      return mapsIndexRow(source, fingerprint);
+    } catch (error) {
+      if (!(error instanceof ScriptNotLowered)) throw error;
+      return draftMapsIndexRow(source, fingerprint);
+    }
+  };
+  return picture === undefined ? row() : { ...row(), picture };
 }
 
 /** The row of `map`, its seats read off `script`; none for a null one. */

@@ -1,5 +1,6 @@
 import { isLanguage, MAP_FINGERPRINT, MapsIndexEntry, type MapTextLanguage } from '@open-northland/data';
 import {
+  type FormatStep,
   isMapFileSuffix,
   isRefusalReason,
   MAP_FORMAT_VERSION,
@@ -93,11 +94,13 @@ export interface InstalledMapRecord {
   readonly mapId: string;
   readonly entryId: string;
   readonly fingerprint: string;
-  /** The content version the files were converted for, or an editor map last saved under; another
-   *  build rebuilds a converted map from its source or downloads it again. */
+  /** The content version the files were converted for, or an editor map's row was made for; another
+   *  build rebuilds a converted map from its source or downloads it again, and makes an editor map's
+   *  row again (`listingDue`). */
   readonly irVersion: number;
-  /** The `MAP_FORMAT_VERSION` the documents were written in, which another build treats as it treats
-   *  another content version. */
+  /** The `MAP_FORMAT_VERSION` the stored documents are written in. Another build treats a converted
+   *  map of another format as it treats another content version, and serves an editor map of an
+   *  older one lifted. */
   readonly mapFormat: number;
   /** The languages the catalogue listed for a download, a local import's converted table's otherwise; a
    *  catalogue map whose listing gained or lost one since (a translation overlay) is an update. */
@@ -105,9 +108,10 @@ export interface InstalledMapRecord {
   /** The `maps-index.json` row, with its `catalog` or `user` provenance. */
   readonly index: MapsIndexEntry;
   readonly installedAt: number;
-  /** The bytes of every stored file. */
+  /** The bytes of every stored file but a kept copy of older documents. */
   readonly size: number;
-  /** The map's documents, its sub-maps' and its assets. */
+  /** The map's documents, its sub-maps' and its assets, and the copies the store keeps of its
+   *  documents as they stood in an older format. */
   readonly suffixes: readonly MapFileSuffix[];
   /** Present exactly on a map of the editor. A converted map is checked when it is installed. */
   readonly editor?: EditorMapFacts;
@@ -126,8 +130,9 @@ export function savedCheck(
   files: Extract<MapFiles, { readonly copy: 'whole' }>,
   names: MapContentNames,
   stamp: Pick<SavedCheck, 'pack' | 'release' | 'build'>,
+  steps?: readonly FormatStep[],
 ): SavedCheck {
-  const read = validateMap(files, names);
+  const read = validateMap(files, names, steps);
   const stages: readonly StageRefusals[] = read.ok
     ? []
     : read.map === null
@@ -149,14 +154,15 @@ export function checkedStage({ stage, refusals, omitted }: StageRefusals): Check
 
 /** Whether this build plays an installed map as stored: a converted map's documents are in this
  *  build's map format and were converted for content of `irVersion`; an editor map's are in a format
- *  this build reads, migrated as they load. An editor map names its content by slug, so a content
+ *  this build reads, lifted by `steps` as its store serves them. An editor map names its content by slug, so a content
  *  rebuild never hides it. */
 export function convertedFor(
   record: Pick<InstalledMapRecord, 'source' | 'irVersion' | 'mapFormat'>,
   irVersion: number,
+  steps?: readonly FormatStep[],
 ): boolean {
   return record.source === 'editor'
-    ? readsMapFormat(record.mapFormat)
+    ? readsMapFormat(record.mapFormat, steps)
     : record.mapFormat === MAP_FORMAT_VERSION && record.irVersion === irVersion;
 }
 
@@ -265,6 +271,45 @@ function readCheck(raw: unknown): SavedCheck {
   return { pack, release: release.success ? release.data : '', build, refused };
 }
 
+/** The listing row a stored record holds: null for one whose shape this build does not read, and
+ *  `'foreign'` for a row of another map or of a provenance its record may not have. */
+function listingRow(r: Readonly<Record<string, unknown>>): MapsIndexEntry | 'foreign' | null {
+  const index = MapsIndexEntry.safeParse(r.index);
+  if (!index.success) return null;
+  const kind = index.data.provenance?.kind;
+  const own =
+    index.data.id === r.mapId &&
+    (kind === 'catalog' || kind === 'user') &&
+    // The editor's maps are their author's own.
+    (r.source !== 'editor' || kind === 'user');
+  return own ? index.data : 'foreign';
+}
+
+/** The row an editor map lists by while the one its record holds does not read. */
+function unlistedRow(mapId: string, fingerprint: string): MapsIndexEntry {
+  return { id: mapId, fingerprint, minimap: false, provenance: { kind: 'user', folder: mapId } };
+}
+
+/**
+ * Whether what an editor map's record caches of its documents has to be made again: its fingerprint,
+ * row, languages and check. They are made by one build for one content version, both of which a map
+ * format follows, so a record another build or content version wrote is due, and so is `raw`, the
+ * record as stored, when its row does not read.
+ */
+export function listingDue(
+  record: InstalledMapRecord,
+  raw: unknown,
+  running: { readonly build: string | null; readonly irVersion: number },
+): boolean {
+  if (record.editor === undefined) return false;
+  return (
+    record.editor.check.build !== running.build ||
+    record.irVersion !== running.irVersion ||
+    !isRecordOf(raw) ||
+    listingRow(raw) === null
+  );
+}
+
 /** A stored record this build reads, or null. */
 export function installedRecord(raw: unknown): InstalledMapRecord | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -288,15 +333,10 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     !isSuffixList(r.suffixes)
   )
     return null;
-  const index = MapsIndexEntry.safeParse(r.index);
-  if (
-    !index.success ||
-    index.data.id !== r.mapId ||
-    (index.data.provenance?.kind !== 'catalog' && index.data.provenance?.kind !== 'user') ||
-    // The editor's maps are their author's own.
-    (r.source === 'editor' && index.data.provenance.kind !== 'user')
-  )
-    return null;
+  // An editor map's row is a cache of its documents: one that does not read is no reason to hide the
+  // author's map, so the map lists by its id until the row is made again.
+  const index = listingRow(r) ?? (r.source === 'editor' ? unlistedRow(r.mapId, r.fingerprint) : null);
+  if (index === null || index === 'foreign') return null;
   const editor = r.source === 'editor' ? editorFacts(r.editor) : null;
   if (r.source === 'editor' ? editor === null : r.editor !== undefined) return null;
   return {
@@ -309,7 +349,7 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     irVersion: r.irVersion,
     mapFormat: r.mapFormat,
     languages: r.languages,
-    index: index.data,
+    index,
     installedAt: r.installedAt,
     size: r.size,
     suffixes: r.suffixes,

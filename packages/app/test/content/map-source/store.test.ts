@@ -546,8 +546,8 @@ describe('a record layout change', () => {
     // Under other keys: an older editor record and a download's record, both naming `mine`.
     records.set('twin', older('mine'));
     records.set('evil', { ...record('mine', 'mine', 1, 1), version: OLDER });
-    // The editor's own source with a catalogue id, wrong types, a huge name, a step that throws, an
-    // id no store takes, and an editor map whose script the store lacks.
+    // The editor's own source with a catalogue id, wrong types, a row no schema reads, a step that
+    // throws, an id no store takes, and an editor map whose script the store lacks.
     records.set('cn-claim', older('cn-claim', { index: catalogue('cn-claim') }));
     records.set('types', {
       version: OLDER,
@@ -566,11 +566,18 @@ describe('a record layout change', () => {
     const store = createInstalledMapStore(storage, { budget: null, steps: OLDER_STEPS });
 
     const { maps, unreadable } = await store.inventory();
-    expect(maps.map((item) => item.mapId).sort()).toEqual(['lacking', 'mine']);
+    expect(maps.map((item) => item.mapId).sort()).toEqual(['huge', 'lacking', 'mine']);
     expect(maps.find((item) => item.mapId === 'mine')).toEqual(mine);
+    // A row that does not read is no reason to hide the map: it lists by its id.
+    expect(maps.find((item) => item.mapId === 'huge')?.index).toEqual({
+      id: 'huge',
+      fingerprint: TINY_FINGERPRINT,
+      minimap: false,
+      provenance: { kind: 'user', folder: 'huge' },
+    });
     expect(
       unreadable.map(({ mapId, why, reproducible }) => `${mapId} ${why} ${reproducible}`).sort(),
-    ).toEqual(['boom older false', 'cn-claim older false', 'huge older false', 'types older false']);
+    ).toEqual(['boom older false', 'cn-claim older false', 'types older false']);
     const lacking = maps.find((item) => item.mapId === 'lacking');
     if (lacking === undefined) throw new Error('the lacking map does not list');
     expect((await store.fetchFor(lacking)('/maps/lacking.script.json')).status).toBe(404);

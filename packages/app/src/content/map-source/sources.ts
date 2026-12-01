@@ -1,6 +1,6 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { type FormatStep, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
 import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';
@@ -15,6 +15,8 @@ export interface RunningContent {
   readonly build: string | null;
   readonly pack: string | null;
   readonly irVersion: number;
+  /** The steps it lifts an older map format by, the format's own when absent. */
+  readonly formatSteps?: readonly FormatStep[];
 }
 
 /** This build's own. */
@@ -109,7 +111,7 @@ export function mergeMapSources(
       },
       ...(record.source === 'editor' ? { editor: true } : {}),
       // A newer map lists with its release: no build of this one plays it.
-      stale: refused?.kind !== 'newer' && !convertedFor(record, running.irVersion),
+      stale: refused?.kind !== 'newer' && !convertedFor(record, running.irVersion, running.formatSteps),
       ...(refused === null ? {} : { refused }),
       fetch: files,
       ...(pictureUrl === null ? {} : { pictureUrl }),
