@@ -33,7 +33,7 @@ import { startAtomic } from '../settlers/atomics/system/support.js';
 const ANIMAL_TRIBE = 13;
 
 // The animal remains fixture: the wolves (9) and the bear (10) are no prey, the cow (13) is (meat 21 x4),
-// and the `meat` logic landscape (type 44) shows its `meat pile 01` record (index 215), as decoded.
+// and the `meat` logic landscape (type 44) shows its `meat pile 01` record (index 214), as corrected.
 const WOLVES = 9;
 const BEAR = 10;
 const COW = 13;
@@ -44,7 +44,7 @@ const MEAT = 21;
 /** The cadaver's first pluck: a hunter's kill lays its leather stage first. */
 const LEATHER = 22;
 const MEAT_LANDSCAPE_TYPE = 44;
-const MEAT_PILE_GFX = 215;
+const MEAT_PILE_GFX = 214;
 const REMAINS_MAP = {
   ...grassNodeMap(16, 16),
   landscapes: { types: [{ typeId: MEAT_PILE_GFX, walk: [], build: [], groups: [] }], placements: [] },

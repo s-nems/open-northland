@@ -2,17 +2,20 @@ import { readFile } from 'node:fs/promises';
 import { normalizeAssetPath } from '@open-northland/formats/ini';
 import { collectSourceFiles, resolveSourceFile, type SourceFile, type SourceRoots } from '../roots.js';
 
-/**
- * Reads a source file as shipped, without corrections (`readSourceFile` in `roots.ts` applies them),
- * every path segment resolving case-insensitively through the pipeline's one source-path rule
- * ({@link resolveSourceFile}). Throws when absent.
- */
-export async function readShippedSourceFile(roots: SourceRoots, relPath: string): Promise<Uint8Array> {
+/** The on-disk path of `relPath` through the pipeline's one source-path rule ({@link resolveSourceFile});
+ *  throws when absent. */
+export async function requireSourceFile(roots: SourceRoots, relPath: string): Promise<string> {
   const path = await resolveSourceFile(roots, relPath);
   if (path === undefined) {
     throw new Error(`${relPath} not found under ${roots.data}`);
   }
-  return readFile(path);
+  return path;
+}
+
+/** Reads a source file as shipped, without corrections (`readSourceFile` in `roots.ts` applies them);
+ *  throws when absent. */
+export async function readShippedSourceFile(roots: SourceRoots, relPath: string): Promise<Uint8Array> {
+  return readFile(await requireSourceFile(roots, relPath));
 }
 
 /** A normalized asset reference ({@link normalizeAssetPath}) → the source file that carries it. */

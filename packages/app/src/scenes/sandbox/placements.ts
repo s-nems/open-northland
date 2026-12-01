@@ -134,10 +134,9 @@ export const CAMPS: readonly GatherCamp[] = [
   },
 ];
 
-/** Forage decor; `BUSH_FRUITS_GFX` is the fruited-bush `[GfxLandscape]` variant. */
+/** Forage decor: fruited berry bushes. */
 export const BERRY_PATCH = { x: 60, y: 52 } as const;
 export const BERRY_BUSHES = 6;
-export const BUSH_FRUITS_GFX = 802;
 
 export const GATHERER_BY_GOOD: ReadonlyMap<number, GathererSpec> = new Map(GATHERERS.map((g) => [g.good, g]));
 

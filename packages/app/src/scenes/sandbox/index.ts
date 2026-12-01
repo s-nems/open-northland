@@ -23,7 +23,6 @@ import {
 import {
   BERRY_BUSHES,
   BERRY_PATCH,
-  BUSH_FRUITS_GFX,
   CAMPS,
   GATHERER_BY_GOOD,
   MINE_DEPOSIT_SCALE,
@@ -72,7 +71,7 @@ function buildResourceBase(sim: Simulation, ox: number, oy: number): void {
     }
   }
   for (let i = 0; i < BERRY_BUSHES; i++) {
-    placeSandboxBerryBush(sim, ox + BERRY_PATCH.x + i * 2, oy + BERRY_PATCH.y + (i % 2), BUSH_FRUITS_GFX);
+    placeSandboxBerryBush(sim, ox + BERRY_PATCH.x + i * 2, oy + BERRY_PATCH.y + (i % 2));
   }
 }
 

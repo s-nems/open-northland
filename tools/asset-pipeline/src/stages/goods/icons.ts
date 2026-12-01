@@ -4,7 +4,8 @@ import {
   extractLandscapeGfx,
   iniBytesToSections,
 } from '@open-northland/formats/ini';
-import { readCifSourceLines, readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
+import { readCifSourceLines, readSourceFile, type SourceRoots } from '../../roots.js';
+import { requireSourceFile } from '../source-files.js';
 
 /** The plaintext good table (good `name`/`type`/`landscapetype`). */
 const GOODTYPES_INI = 'Data/logic/goodtypes.ini';
@@ -99,7 +100,7 @@ export async function buildGoodIcons(
   goods: readonly GoodLike[],
 ): Promise<Record<string, GoodIcon>> {
   const sections = cifLinesToSections(
-    await readCifSourceLines(roots, await sourcePath(roots, LANDSCAPES_CIF)),
+    await readCifSourceLines(roots, await requireSourceFile(roots, LANDSCAPES_CIF)),
   );
   const landscapeGfx = extractLandscapeGfx(sections, {
     file: LANDSCAPES_CIF,
@@ -110,13 +111,8 @@ export async function buildGoodIcons(
 
 /** Parse `goodtypes.ini` into the goods list (the id/landscapeType the icon join keys off). */
 export async function loadGoods(roots: SourceRoots): Promise<readonly GoodLike[]> {
-  const sections = iniBytesToSections(await readSourceFile(roots, await sourcePath(roots, GOODTYPES_INI)));
+  const sections = iniBytesToSections(
+    await readSourceFile(roots, await requireSourceFile(roots, GOODTYPES_INI)),
+  );
   return extractGoods(sections, { file: GOODTYPES_INI, layer: 'base' });
-}
-
-/** The on-disk path of the table `rel`; throws when the pack lacks it. */
-async function sourcePath(roots: SourceRoots, rel: string): Promise<string> {
-  const path = await resolveSourceFile(roots, rel);
-  if (path === undefined) throw new Error(`${rel} not found under ${roots.data}`);
-  return path;
 }

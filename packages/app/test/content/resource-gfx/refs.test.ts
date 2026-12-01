@@ -187,6 +187,12 @@ describe('resolveGatheringRefs - the goods-manifest pile/trunk binding (every go
     expect(refs.trunksByGood[21]).toEqual({ stem: 'ls_goods.goods01', levels: [[0]] });
   });
 
+  it('draws a dropped dish with no pile of its own, as a fisherman drops fish, as the edible it becomes', () => {
+    const food = new Map([['food_simple', { frame: 80, palette: 'goods_food', fillFrames: [80, 81] }]]);
+    const refs = resolveGatheringRefs([{ typeId: 22, id: 'fish' }], IR, food);
+    expect(refs.pilesByGood[22]).toEqual({ stem: 'ls_goods.goods_food', fillBobs: [80, 81] });
+  });
+
   it("does NOT override a gathered good's richer pipeline pile with the manifest frames", () => {
     const wood = new Map([['wood', { frame: 99, palette: 'goodsX', fillFrames: [99] }]]);
     const refs = resolveGatheringRefs(GOODS, IR, wood);
