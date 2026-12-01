@@ -25,6 +25,7 @@ export const CONTENT_NAME_KINDS = [
   'houseType',
   'house',
   'landscape',
+  'pattern',
   'experienceTrack',
   'palette',
 ] as const;

@@ -216,10 +216,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   ];
 
   function header(unit: OwnedUnit): HTMLElement {
-    const owner =
-      unit.seat === 'wild'
-        ? own.wild
-        : (deps.owners().find((choice) => choice.seat === unit.seat) ?? String(unit.seat));
+    const owner = deps.owners().find((choice) => choice.seat === unit.seat) ?? String(unit.seat);
     const kind = deps.names.unitName(unit);
     // A person the game names stands under his name, his trade beside what he is.
     const given = givenName(scope, unit, deps.model.meta.language);

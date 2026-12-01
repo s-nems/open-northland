@@ -227,7 +227,7 @@ export const players = {
   },
   bans: {
     title: 'Divieti della mappa',
-    kinds: { job: 'Professioni', house: 'Edifici', good: 'Prodotti' },
+    kinds: { job: 'Professioni', houseType: 'Edifici', good: 'Prodotti' },
     otherTribe: '{name} [tribù: {tribe}]',
     remove: 'Togli il divieto: {name}',
     allowedRows: 'Righe «permesso» della mappa, che non vietano niente: {count}',

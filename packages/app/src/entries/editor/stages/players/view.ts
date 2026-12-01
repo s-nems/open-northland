@@ -1,10 +1,10 @@
 import type { Language } from '@open-northland/data';
-import {
-  type MetaDocument,
-  ofNoPeople,
-  type ScriptDocument,
-  type Seat,
-  type StringsDocument,
+import type {
+  MetaDocument,
+  Person,
+  ScriptDocument,
+  Seat,
+  StringsDocument,
 } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -130,12 +130,8 @@ export function contentName(
 
 /** A person by trade as the game names it, a monster by the monster's name; a man of no people by that
  *  name. */
-export function personName(
-  words: EditorMessages,
-  choices: PlayerChoices,
-  person: { readonly tribe: string; readonly job: string },
-): string {
-  if (ofNoPeople(person.tribe, person.job)) return words.objects.properties.noPeople;
+export function personName(words: EditorMessages, choices: PlayerChoices, person: Person): string {
+  if (person.noPeople === true) return words.objects.properties.noPeople;
   const monster = choices.monsters.find(({ tribe, job }) => tribe === person.tribe && job === person.job);
   return monster?.name ?? contentName(words, choices, 'job', person.job);
 }

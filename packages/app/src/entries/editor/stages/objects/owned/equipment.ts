@@ -1,6 +1,5 @@
 import { EQUIP_MISC_PLACES, type EquipCategory } from '@open-northland/data';
 import {
-  ofNoPeople,
   PERSON_EQUIPMENT_SLOTS,
   type PersonEquipmentSlot,
   type ScriptDocument,
@@ -190,7 +189,7 @@ export function peopleHolder(
   script: () => ScriptDocument,
   commit: (next: ScriptDocument) => void,
 ): EquipmentHolder | null {
-  const equipped = people.filter((person) => !ofNoPeople(person.tribe, person.job));
+  const equipped = people.flatMap((person) => (person.noPeople === true ? [] : [person]));
   if (equipped.length === 0) return null;
   const ids = new Set(equipped.map((person) => person.id));
   const held = equipped.map((person) => person.equipment);

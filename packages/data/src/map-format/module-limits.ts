@@ -36,8 +36,9 @@ export const FULL_PCT = 100;
 export const MIN_END_PCT = 1;
 /** The shortest time between two beats of a schedule, in seconds. */
 export const MIN_INTERVAL = 1;
-/** The longest content slug a module names. */
-export const MAX_MODULE_SLUG = 64;
+/** The most characters of a content name a map or a map folder's file holds, a module's included: a
+ *  slug or an EditName. The content's longest name has 38. */
+export const MAX_NAME_CHARS = 256;
 /** A list a module cannot run without holds one entry at least. */
 export const MIN_ENTRIES = 1;
 /** The least chance a gear grant is drawn with, in percent; a grant never drawn would give nothing. */
@@ -66,7 +67,7 @@ export const SIEGE_BOUNDS = {
   seats: MAP_PLAYER_SLOTS,
   jobWeight: MAX_JOB_WEIGHT,
   minJobWeight: MIN_JOB_WEIGHT,
-  slug: MAX_MODULE_SLUG,
+  slug: MAX_NAME_CHARS,
   ships: MAX_SHIPS,
 } as const;
 
@@ -79,7 +80,7 @@ export const GEAR_SCHEDULE_BOUNDS = {
   seconds: MAX_SCHEDULE_SECONDS,
   percent: FULL_PCT,
   minChancePct: MIN_CHANCE_PCT,
-  slug: MAX_MODULE_SLUG,
+  slug: MAX_NAME_CHARS,
 } as const;
 
 /** The bounds of the death drops' seats. */

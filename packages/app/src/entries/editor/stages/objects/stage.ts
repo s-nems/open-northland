@@ -733,7 +733,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         count: cleared.nodes.size + cleared.shoals.size + cleared.units.size,
         action: 'remove',
         whole: true,
-        ...(seat === null || seat === 'wild' ? {} : { keeps: new Set([seat]) }),
+        ...(seat === null ? {} : { keeps: new Set([seat]) }),
         isHeadquarters: deps.choices.isHeadquarters,
         scale: deps.map.scale(),
         confirmed: commit,

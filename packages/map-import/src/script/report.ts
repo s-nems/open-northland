@@ -38,7 +38,7 @@ export type UnparsedReason =
   | 'ruleHeaderOutOfRange';
 
 /** Why a source row is left out of the document. Each is without effect on play, for the reason its
- *  line gives. */
+ *  line gives, but a builder's attachment, which the format does not hold. */
 export type DropReason =
   /** A name line for a seat the roster lacks: the game names only the seats of the roster. */
   | 'nameOfUnlistedSeat'
@@ -53,7 +53,7 @@ export type DropReason =
   | 'unitOffMap'
   /** A building on a node an earlier building stands on: the world build skips it. */
   | 'buildingOnTakenNode'
-  /** A vehicle or signpost of a player that is no seat: the world build skips it. */
+  /** A unit other than an animal of a player that is no seat: the world build skips it. */
   | 'unitOfNoSeat'
   /** A stocked or gathered good the game joins to no record: the world build drops the good and
    *  keeps the unit. */
@@ -61,6 +61,16 @@ export type DropReason =
   /** An attachment or crew place naming no placed building or vehicle, which the world build drops,
    *  and a family link whose node no placed person stands on, which links nobody. */
   | 'linkToNothing'
+  /** An attachment of a role a later row of the person takes: the game keeps the last. */
+  | 'repeatedRole'
+  /** An attachment whose role column is none the game reads, which attaches nothing. */
+  | 'linkOfNoRole'
+  /** A home attachment to no home, or a work attachment to a home, which attaches nothing. */
+  | 'linkUnfit'
+  /** A builder's attachment to a construction site, which the format does not hold. */
+  | 'builderLink'
+  /** Experience on the original's training track, which nothing reads. */
+  | 'unreadExperience'
   /** A line nothing reads, past the lines an `unparsed` list holds. */
   | 'unreadLinePastCap'
   /** The tokens of a line past the tokens a kept line holds: no reader of the game reads that far. */
@@ -116,7 +126,7 @@ export type ChangeKind =
   | 'surplusConditionSlots'
   /** A combinator or a condition reference the game never holds, stored as `never`. */
   | 'neverHolds'
-  /** A unit of a player that is neither a seat nor 20, stored as `wild`: the game gives neither an
+  /** An animal of a player that is neither a seat nor 20, stored as `wild`: the game gives neither an
    *  owner. */
   | 'ownerless'
   /** A computer condition's time between two whole seconds, stored as the nearer one: it runs up to

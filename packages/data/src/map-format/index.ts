@@ -105,6 +105,7 @@ export {
   WEATHER_SECTION,
 } from './lower/script.js';
 export { lowerTerrain } from './lower/terrain.js';
+export { NO_PEOPLE_NAME, ofNoPeople } from './lower/units.js';
 export * from './materials.js';
 export {
   LISTING_TYPE_CODES,
@@ -147,22 +148,25 @@ export {
   webpPicture,
 } from './picture.js';
 export {
+  CATAPULT_TRACK,
+  ENGINE_TRACKS,
   type Family,
-  FIRST_FIGHT_TRACK,
+  FIGHT_TRACK,
   FIRST_SEEN_KEY,
   type Folder,
   type Group,
-  LAST_FIGHT_TRACK,
   LOBBY_HIDDEN_KEY,
   LOCK_LINE_KEYS,
   NO_GOAL_TEXT,
-  NO_PEOPLE_NAME,
-  ofNoPeople,
   PAPER_KIND_CODES,
   Paper,
   type PaperKind,
+  PERMISSION_KINDS,
+  PERMISSION_ROW_KINDS,
   PERSON_BODY_FIELDS,
   PERSON_EQUIPMENT_SLOTS,
+  type PermissionKind,
+  type Person,
   type PersonBodyField,
   PersonEquipment,
   type PersonEquipmentSlot,

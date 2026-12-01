@@ -37,6 +37,7 @@ const NAME_KINDS: Readonly<Record<ContentNameKind, NameKind>> = {
   houseType: 'building',
   house: 'building',
   landscape: 'landscape',
+  pattern: 'ground',
   experienceTrack: 'experienceTrack',
   palette: 'palette',
 };

@@ -39,7 +39,7 @@ function refusalOf(
   const type = rules.vehicle(vehicle.vehicle);
   if (type === undefined) return 'noSeats';
   if (person.seat !== vehicle.seat) return 'otherOwner';
-  if (!type.admits(person.job)) return 'job';
+  if (person.job === undefined || !type.admits(person.job)) return 'job';
   return seated >= type.seats ? 'full' : null;
 }
 

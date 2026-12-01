@@ -39,6 +39,7 @@ export function ruledMap(rules: GroundRules): { readonly model: MapModel; readon
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   edit.nameIndex('objects', 'tree 01');
   edit.set('objectType', RULED_TREE.hy * nodeWidth + RULED_TREE.hx, 0);
+  edit.set('objectLevel', RULED_TREE.hy * nodeWidth + RULED_TREE.hx, 1);
   edit.set('roads', RULED_ROAD.hy * nodeWidth + RULED_ROAD.hx, 1);
   edit.finish(STEP);
   return { model, history: createHistory() };

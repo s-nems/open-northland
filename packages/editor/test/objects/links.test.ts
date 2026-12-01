@@ -32,7 +32,8 @@ const building = (id: Unit['id'], house: string, seat = 0): Unit => ({
   house,
   level: 0,
 });
-const person = (id: Unit['id'], job: string, attachedTo?: Unit['id'][], seat = 0): Unit => ({
+type Links = { readonly home?: Unit['id']; readonly work?: Unit['id'] };
+const person = (id: Unit['id'], job: string, links: Links = {}, seat = 0): Unit => ({
   id,
   kind: 'person',
   hx: 20,
@@ -40,13 +41,16 @@ const person = (id: Unit['id'], job: string, attachedTo?: Unit['id'][], seat = 0
   seat,
   tribe: 'viking',
   job,
-  ...(attachedTo === undefined ? {} : { attachedTo }),
+  ...links,
 });
 const scriptOf = (units: readonly Unit[]) =>
   playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units });
-const attached = (script: ScriptDocument, id: string) => {
+/** The links a person holds: the fields he stores, and none other. */
+const attached = (script: ScriptDocument, id: string): Links | undefined => {
   const unit = script.units.find((each) => each.id === id);
-  return unit?.kind === 'person' ? unit.attachedTo : undefined;
+  if (unit?.kind !== 'person') return undefined;
+  const { home, work } = unit;
+  return { ...(home === undefined ? {} : { home }), ...(work === undefined ? {} : { work }) };
 };
 const changed = (change: ReturnType<typeof linkTo>): ScriptDocument => {
   if ('refused' in change) throw new Error(`refused: ${change.refused}`);
@@ -54,22 +58,26 @@ const changed = (change: ReturnType<typeof linkTo>): ScriptDocument => {
 };
 
 describe('a person’s home and workplace', () => {
-  it('reads the first home and the first workplace, in units order, as the game binds them', () => {
+  it('reads the home and then the work, in units order, each in the role its field names', () => {
     const script = scriptOf([
       building('u1', 'hut'),
       building('u2', 'farm'),
-      building('u3', 'hut'),
-      person('u4', 'farmer', ['u2', 'u1', 'u3']),
-      person('u5', 'farmer', ['u1']),
+      person('u4', 'farmer', { home: 'u1', work: 'u2' }),
+      person('u5', 'farmer', { home: 'u1' }),
+      person('u6', 'farmer', { home: 'u2', work: 'u1' }),
     ]);
     const index = linkIndex(script, RULES);
     expect(index.of('u4').map((link) => [link.building, link.role, link.refused])).toEqual([
-      ['u2', 'work', null],
       ['u1', 'home', null],
-      ['u3', 'home', 'secondOfRole'],
+      ['u2', 'work', null],
     ]);
     // The hut houses one family, which the earlier person took.
     expect(index.of('u5')[0]?.refused).toBe('full');
+    // A home link to a farm and a work link to a hut attach nothing.
+    expect(index.of('u6').map((link) => [link.role, link.refused])).toEqual([
+      ['home', 'notHome'],
+      ['work', 'homeAsWork'],
+    ]);
     expect(index.at('u2').map(({ person, role }) => [person.id, role])).toEqual([['u4', 'work']]);
   });
 
@@ -78,11 +86,17 @@ describe('a person’s home and workplace', () => {
       building('u1', 'hut'),
       building('u2', 'farm'),
       building('u3', 'farm'),
-      person('u4', 'farmer', ['u1', 'u2']),
+      person('u4', 'farmer', { home: 'u1', work: 'u2' }),
     ]);
-    const next = changed(linkTo(script, 'u4', 'u3', RULES));
-    expect(attached(next, 'u4')).toEqual(['u1', 'u3']);
-    expect(changed(linkTo(next, 'u4', 'u3', RULES))).toBe(next);
+    const next = changed(linkTo(script, 'u4', 'u3', 'work', RULES));
+    expect(attached(next, 'u4')).toEqual({ home: 'u1', work: 'u3' });
+    expect(changed(linkTo(next, 'u4', 'u3', 'work', RULES))).toBe(next);
+  });
+
+  it('refuses a home link to no home and a work link to a home', () => {
+    const script = scriptOf([building('u1', 'hut'), building('u2', 'farm'), person('u4', 'farmer')]);
+    expect(linkTo(script, 'u4', 'u2', 'home', RULES)).toEqual({ refused: 'notHome' });
+    expect(linkTo(script, 'u4', 'u1', 'work', RULES)).toEqual({ refused: 'homeAsWork' });
   });
 
   it('refuses what the game would ignore: wrong trade, a woman’s workplace, a child’s home, another player, a full one', () => {
@@ -95,17 +109,17 @@ describe('a person’s home and workplace', () => {
       person('u5', 'woman'),
       person('u6', 'child_male'),
       person('u7', 'farmer'),
-      person('u8', 'carrier', ['u2']),
+      person('u8', 'carrier', { work: 'u2' }),
       person('u10', 'carrier'),
     ]);
-    expect(linkTo(script, 'u4', 'u2', RULES)).toEqual({ refused: 'notWorker' });
-    expect(linkTo(script, 'u5', 'u2', RULES)).toEqual({ refused: 'notWorker' });
-    expect(linkTo(script, 'u6', 'u1', RULES)).toEqual({ refused: 'notHomeable' });
-    expect(linkTo(script, 'u7', 'u3', RULES)).toEqual({ refused: 'otherOwner' });
-    expect(linkTo(script, 'u7', 'u9', RULES)).toEqual({ refused: 'unknownHouse' });
-    expect(linkTo(script, 'u7', 'u4', RULES)).toEqual({ refused: 'notBuilding' });
+    expect(linkTo(script, 'u4', 'u2', 'work', RULES)).toEqual({ refused: 'notWorker' });
+    expect(linkTo(script, 'u5', 'u2', 'work', RULES)).toEqual({ refused: 'notWorker' });
+    expect(linkTo(script, 'u6', 'u1', 'home', RULES)).toEqual({ refused: 'notHomeable' });
+    expect(linkTo(script, 'u7', 'u3', 'work', RULES)).toEqual({ refused: 'otherOwner' });
+    expect(linkTo(script, 'u7', 'u9', 'work', RULES)).toEqual({ refused: 'unknownHouse' });
+    expect(linkTo(script, 'u7', 'u4', 'work', RULES)).toEqual({ refused: 'notBuilding' });
     // The farm's one carrier post is held by the earlier carrier.
-    expect(linkTo(script, 'u10', 'u2', RULES)).toEqual({ refused: 'full' });
+    expect(linkTo(script, 'u10', 'u2', 'work', RULES)).toEqual({ refused: 'full' });
     expect(freePosts(script, 'u2', RULES)).toEqual([{ job: 'farmer', posts: 2 }]);
   });
 
@@ -113,23 +127,23 @@ describe('a person’s home and workplace', () => {
     const script = scriptOf([
       building('u1', 'hut'),
       building('u2', 'farm', 1),
-      person('u4', 'farmer', ['u1', 'u2']),
+      person('u4', 'farmer', { home: 'u1', work: 'u2' }),
     ]);
-    expect(attached(unlink(script, 'u4', 'ignored', RULES), 'u4')).toEqual(['u1']);
+    expect(attached(unlink(script, 'u4', 'ignored', RULES), 'u4')).toEqual({ home: 'u1' });
     const homeless = unlink(script, 'u4', 'home', RULES);
-    expect(attached(homeless, 'u4')).toEqual(['u2']);
-    expect(attached(unlink(homeless, 'u4', 'work', RULES), 'u4')).toBeUndefined();
+    expect(attached(homeless, 'u4')).toEqual({ work: 'u2' });
+    expect(attached(unlink(homeless, 'u4', 'work', RULES), 'u4')).toEqual({});
     expect(unlink(homeless, 'u4', 'home', RULES)).toBe(homeless);
   });
 
   it('loses its links with the building taken off the map', () => {
-    const script = scriptOf([building('u1', 'hut'), person('u4', 'farmer', ['u1'])]);
-    expect(attached(withoutUnits(script, new Set(['u1'])), 'u4')).toBeUndefined();
+    const script = scriptOf([building('u1', 'hut'), person('u4', 'farmer', { home: 'u1' })]);
+    expect(attached(withoutUnits(script, new Set(['u1'])), 'u4')).toEqual({});
   });
 
   it('is a warning of the check where the game ignores a link, whose fix shows the person', () => {
     const findings = findingsOf(
-      mapOf(scriptOf([building('u2', 'farm', 1), person('u4', 'farmer', ['u2'])])),
+      mapOf(scriptOf([building('u2', 'farm', 1), person('u4', 'farmer', { work: 'u2' })])),
       RULES,
     ).filter((finding) => finding.check === 'objects.ignoredLink');
     expect(findings.map((finding) => [finding.message.key, finding.fix?.to])).toEqual([

@@ -140,7 +140,7 @@ describe('references stage', () => {
   it('puts a unit into a group of its kind, a person into buildings and a vehicle, a family of people', () => {
     const cart = { id: 'u3', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'viking', vehicle: 'handcart' };
     const units = [
-      { ...PERSON, group: 'g2', attachedTo: ['u2', 'u3', 'u9'], crews: { vehicle: 'u2', inside: true } },
+      { ...PERSON, group: 'g2', home: 'u3', work: 'u9', crews: { vehicle: 'u2', inside: true } },
       { ...HOUSE, group: 'g9' },
       cart,
     ];
@@ -150,8 +150,8 @@ describe('references stage', () => {
     ];
     expect(refused({ units, families, groups: [group('g2', 'buildings', 2)] })).toEqual([
       'references.wrongKind @ script units.0.group',
-      'references.wrongKind @ script units.0.attachedTo.1',
-      'references.dangling @ script units.0.attachedTo.2',
+      'references.wrongKind @ script units.0.home',
+      'references.dangling @ script units.0.work',
       'references.wrongKind @ script units.0.crews.vehicle',
       'references.dangling @ script units.1.group',
       'references.wrongKind @ script families.0.man',

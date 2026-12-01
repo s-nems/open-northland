@@ -131,18 +131,15 @@ describe('player technology discoveries', () => {
     expect(startingExperience(sim.content, HERO, lines)).toEqual([]);
   });
 
-  it("folds a map's per-weapon-class fight lines into the personal counter, capped at full", () => {
+  it("counts a map's fight lines in points of the personal counter, summed and capped at full", () => {
     const { sim } = setup();
-    /** The original's spear and bow fight buckets, which a map's `setexpierence` may still name. */
-    const SPEAR_BUCKET = 72;
-    const BOW_BUCKET = 75;
-    const SPEAR_HITS = 30;
-    const BOW_HITS = 150;
-    const lines = [{ track: SPEAR_BUCKET, amount: SPEAR_HITS }];
+    const FIRST_POINTS = 30;
+    const MORE_POINTS = 150;
+    const lines = [{ track: FIGHT_EXPERIENCE_TYPE.PERSONAL, amount: FIRST_POINTS }];
     expect(startingExperience(sim.content, WOODCUTTER, lines)).toEqual([
-      [FIGHT_EXPERIENCE_TYPE.PERSONAL, fightUnitsOfPoints(SPEAR_HITS)],
+      [FIGHT_EXPERIENCE_TYPE.PERSONAL, fightUnitsOfPoints(FIRST_POINTS)],
     ]);
-    const capped = [...lines, { track: BOW_BUCKET, amount: BOW_HITS }];
+    const capped = [...lines, { track: FIGHT_EXPERIENCE_TYPE.PERSONAL, amount: MORE_POINTS }];
     expect(startingExperience(sim.content, WOODCUTTER, capped)).toEqual([
       [FIGHT_EXPERIENCE_TYPE.PERSONAL, fightUnitsOfPoints(FIGHT_EXPERIENCE_FULL)],
     ]);

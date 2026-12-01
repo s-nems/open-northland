@@ -1,8 +1,10 @@
 import {
+  CATAPULT_FIGHT_TRACK,
   type ContentSet,
   DEFAULT_BASE_REPEAT_COUNTER,
   type HumanJobExperienceType,
   MISSION_BEHAVIOUR,
+  PERSONAL_FIGHT_TRACK,
 } from '@open-northland/data';
 import {
   hasMissionBehaviour,
@@ -99,8 +101,8 @@ function accrueTrack(world: World, settler: Entity, track: HumanJobExperienceTyp
 /**
  * A placed settler's starting experience as a `spawnSettler` payload: each `(track, repeats)` line in the
  * factor-scaled encoding, a repeated track summed under its cap. A track content lacks counts raw, as the
- * `needfor*` readers count it. A line on one of the original's per-weapon-class fight buckets counts points
- * of the personal fight counter, all such lines summed under {@link FIGHT_EXPERIENCE_FULL}.
+ * `needfor*` readers count it. A line on the personal fight counter counts its points, all such lines
+ * summed under {@link FIGHT_EXPERIENCE_FULL}.
  * Original behavior: a map's `setexpierence` is skipped for a hero, counts in `needfor*` units and adds
  * to the same per-track counter whether or not a track record exists.
  */
@@ -113,13 +115,12 @@ export function startingExperience(
   const xp = new Map<number, number>();
   for (const { track, amount } of lines) {
     if (amount <= 0) continue;
-    const id = CLASS_FIGHT_EXPERIENCE_TYPES.has(track) ? FIGHT_EXPERIENCE_TYPE.PERSONAL : track;
-    const personal = id === FIGHT_EXPERIENCE_TYPE.PERSONAL;
+    const personal = track === FIGHT_EXPERIENCE_TYPE.PERSONAL;
     const factor = personal
       ? FIGHT_EXPERIENCE_UNITS_PER_POINT
-      : (contentIndex(content).jobExperience.get(id)?.experienceFactor ?? RAW_EXPERIENCE_FACTOR);
+      : (contentIndex(content).jobExperience.get(track)?.experienceFactor ?? RAW_EXPERIENCE_FACTOR);
     const cap = personal ? FIGHT_EXPERIENCE_FULL_UNITS : factor * MAX_EXPERIENCE_REPEATS;
-    xp.set(id, Math.min(cap, (xp.get(id) ?? 0) + factor * amount));
+    xp.set(track, Math.min(cap, (xp.get(track) ?? 0) + factor * amount));
   }
   return [...xp].filter(([, amount]) => amount > 0);
 }
@@ -185,28 +186,14 @@ export function grantTradeExperience(world: World, ctx: SystemContext, settler: 
 /**
  * The fight-experience buckets, which back no `HumanJobExperienceType` record. Our rule, a departure from
  * the original's per-weapon-class buckets: every person keeps one personal fight counter that every
- * weapon but the catapult trains and reads, so a change of weapon keeps it. `PERSONAL` is our own id, past
- * the original's fight and training buckets (71..77), so no map line or content track names it. The
- * catapult keeps its own bucket (`logicdefines.inc` `JOB_EXPERIENCE_TYPE_FIGHT_CATAPULT`), read raw as the
- * commander's aim.
+ * weapon but the catapult trains and reads, so a change of weapon keeps it; a map's fight experience
+ * lowers to it. The catapult keeps its own bucket (`logicdefines.inc`
+ * `JOB_EXPERIENCE_TYPE_FIGHT_CATAPULT`), read raw as the commander's aim.
  */
 export const FIGHT_EXPERIENCE_TYPE = {
-  PERSONAL: 78,
-  CATAPULT: 76,
+  PERSONAL: PERSONAL_FIGHT_TRACK,
+  CATAPULT: CATAPULT_FIGHT_TRACK,
 } as const;
-
-/**
- * The original's per-weapon-class fight buckets (`logicdefines.inc` `JOB_EXPERIENCE_TYPE_FIGHT_*`: fist
- * 71, spear 72, sword 73, axe 74, bow 75). Only a map's `setexpierence` lines still name them, and
- * {@link startingExperience} folds those into the personal counter.
- */
-const CLASS_FIGHT_EXPERIENCE_TYPES: ReadonlySet<number> = new Set([71, 72, 73, 74, 75]);
-
-/** Whether a map's experience line on `track` counts as personal fight experience: the personal counter
- *  itself, or a per-weapon-class bucket {@link startingExperience} folds into it. */
-export function countsAsPersonalFight(track: number): boolean {
-  return track === FIGHT_EXPERIENCE_TYPE.PERSONAL || CLASS_FIGHT_EXPERIENCE_TYPES.has(track);
-}
 
 /** The raw XP the catapult bucket gains per landed hit. Original behavior. */
 const CATAPULT_EXPERIENCE_PER_HIT = 1;

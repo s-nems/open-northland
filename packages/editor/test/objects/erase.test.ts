@@ -166,7 +166,7 @@ describe('the eraser', () => {
       seat: 0,
       tribe: 'viking',
       job: 'carrier',
-      attachedTo: ['u11' as const],
+      home: 'u11' as const,
     };
     const hidden = {
       id: 'u13',
@@ -196,7 +196,7 @@ describe('the eraser', () => {
     eraseObjects(model, history, null, marks.marked, STEP);
     const after = model.main.script;
     expect(after.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u9', 'u10', 'u12', 'u13']);
-    expect(after.units.find((unit) => unit.id === 'u12')).not.toHaveProperty('attachedTo');
+    expect(after.units.find((unit) => unit.id === 'u12')).not.toHaveProperty('home');
     expect(after.groups).toEqual([{ id: 'g1', kind: 'buildings', number: 1 }]);
   });
 });

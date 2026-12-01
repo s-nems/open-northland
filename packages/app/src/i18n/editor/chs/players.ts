@@ -202,7 +202,7 @@ export const players = {
   },
   bans: {
     title: '地图禁令',
-    kinds: { job: '职业', house: '建筑', good: '产品' },
+    kinds: { job: '职业', houseType: '建筑', good: '产品' },
     otherTribe: '{name}（民族：{tribe}）',
     remove: '解除禁令：{name}',
     allowedRows: '来自地图的“允许”行（不禁止任何东西）：{count}',

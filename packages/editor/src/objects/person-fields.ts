@@ -80,7 +80,9 @@ export function setBody(
 ): ScriptDocument {
   const stored = field === 'scalePct' && value === PLACED_SCALE_FULL_PCT ? undefined : value;
   return editPeople(script, ids, (person) =>
-    stored !== undefined && !takes(person.job) ? person : withField(person, field, stored),
+    stored !== undefined && person.job !== undefined && !takes(person.job)
+      ? person
+      : withField(person, field, stored),
   );
 }
 

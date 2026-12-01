@@ -54,7 +54,7 @@ describe('a set of objects', () => {
     expect(pasted.map((unit) => unit.id)).toEqual(['u9', 'u10', 'u11', 'u12']);
     const carrier = pasted.find((unit) => unit.kind === 'person');
     expect(carrier).toMatchObject({
-      attachedTo: ['u9'],
+      work: 'u9',
       crews: { vehicle: 'u10', inside: true },
       equipment: { misc: ['mead'] },
     });

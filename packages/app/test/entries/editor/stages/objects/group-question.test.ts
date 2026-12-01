@@ -152,9 +152,7 @@ describe('the question before erasing animals of a group', () => {
         ...script,
         groups: [{ id: 'g2', kind: 'buildings', number: 3, trades: [offer, offer] }],
         units: [
-          ...script.units.map((unit) =>
-            unit.kind === 'person' ? { ...unit, attachedTo: ['u9' as const] } : unit,
-          ),
+          ...script.units.map((unit) => (unit.kind === 'person' ? { ...unit, home: 'u9' as const } : unit)),
           { id: 'u9', kind: 'building', hx: 6, hy: 6, seat: 0, house: 'home', level: 0, group: 'g2' },
         ],
       },

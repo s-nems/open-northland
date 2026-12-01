@@ -142,9 +142,14 @@ section, and nothing reads them. A seat's start comes from its placed units
 | `unitNameUnresolved` | places a unit whose name joins to no record, other than a settler of blank tribe and job names, stored as a man of no people |
 | `unitOffMap` | places a unit outside the map |
 | `buildingOnTakenNode` | places a building on a node an earlier building stands on |
-| `unitOfNoSeat` | places a vehicle or signpost of a player that is no seat |
+| `unitOfNoSeat` | places a unit other than an animal of a player that is no seat, which the game skips |
 | `unitDetailUnresolved` | stocks or gathers a good with no record; the unit is kept without it |
 | `linkToNothing` | attaches or seats a person in nothing placed, or links a family member who is not placed |
+| `repeatedRole` | attaches a person in a role a later row of his takes; the game keeps the last |
+| `linkOfNoRole` | attaches a person in a role column other than 1, 2 and 4, which attaches nothing |
+| `linkUnfit` | attaches a person as a home's resident to no home, or as a worker to a home, which attaches nothing |
+| `builderLink` | attaches a builder to a construction site (role 4), which the format does not hold; the one row of this table the game plays (none in the corpus) |
+| `unreadExperience` | gives experience on the original's training track 77, which nothing reads |
 | `unreadLinePastCap` | is a line nothing reads past the 4,096 entries of an `unparsed` list |
 | `unreadTokensCut` | is the tokens past the 4,096 a kept line holds |
 

@@ -219,7 +219,7 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
   return references;
 }
 
-/** A unit's group, the buildings a person is attached to, the vehicle it crews, and the family links. */
+/** A unit's group, a person's home and work, the vehicle he crews, and the family links. */
 function unitReferences(
   script: ScriptDocument,
   unit: (path: FindingPath, id: string, kind: Unit['kind']) => void,
@@ -230,8 +230,8 @@ function unitReferences(
     const joins = UNIT_GROUPS[placed.kind];
     if (placed.kind !== 'signpost' && joins !== undefined) group([...path, 'group'], placed.group, joins);
     if (placed.kind !== 'person') continue;
-    for (const [at, id] of (placed.attachedTo ?? []).entries())
-      unit([...path, 'attachedTo', at], id, 'building');
+    if (placed.home !== undefined) unit([...path, 'home'], placed.home, 'building');
+    if (placed.work !== undefined) unit([...path, 'work'], placed.work, 'building');
     if (placed.crews !== undefined) unit([...path, 'crews', 'vehicle'], placed.crews.vehicle, 'vehicle');
   }
   for (const [index, family] of script.families.entries()) {

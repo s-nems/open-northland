@@ -213,7 +213,11 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
         return content.ownedPicture(image, unit.kind, type.building, tribe, HEADER_ART_PX);
       }
       case 'person':
-        return content.ownedPicture(image, unit.kind, unit.job, unit.tribe, HEADER_ART_PX);
+        // A man of no people is drawn nowhere.
+        return (
+          unit.noPeople !== true &&
+          content.ownedPicture(image, unit.kind, unit.job, unit.tribe, HEADER_ART_PX)
+        );
       case 'vehicle':
         return content.ownedPicture(image, unit.kind, unit.vehicle, unit.tribe, HEADER_ART_PX);
       case 'signpost':
@@ -318,7 +322,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;
-      const owner = unit.seat === 'wild' ? null : unit.seat;
+      const owner = unit.seat;
       switch (unit.kind) {
         case 'building': {
           const type = choices.houseType(unit.house, unit.level);
@@ -326,6 +330,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           return { kind: unit.kind, slug: type?.building ?? '', tribe, owner };
         }
         case 'person': {
+          if (unit.noPeople === true) return null;
           const kit: PersonKit = {
             equipment: unit.equipment,
             hitpoints: unit.hitpoints,

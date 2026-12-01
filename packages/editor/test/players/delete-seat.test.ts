@@ -65,7 +65,7 @@ describe('deleteSeat', () => {
         seat: 0,
         tribe: 'viking',
         job: 'carrier',
-        attachedTo: ['u1'],
+        home: 'u1',
         crews: { vehicle: 'u3', inside: false },
       },
     ];
@@ -83,7 +83,7 @@ describe('deleteSeat', () => {
       groups: [],
       start: {
         papers: [{ seat: 1, kind: 'indulgence' }],
-        permissions: [{ seat: 1, tribe: 'viking', kind: 'house', name: 'barracks', allowed: false }],
+        permissions: [{ seat: 1, tribe: 'viking', kind: 'houseType', name: 'barracks', allowed: false }],
         weather: [],
       },
       folders: [{ id: 'f1', rules: [] }],

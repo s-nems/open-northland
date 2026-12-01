@@ -48,7 +48,7 @@ export function heroField(
   const unitOf = (id: UnitId): Unit | undefined => script().units.find((each) => each.id === id);
   const unitName = (unit: Unit): string =>
     formatMessage(said.picked, {
-      job: 'job' in unit ? ctx.reading.names.content('job', unit.job) : unit.kind,
+      job: 'job' in unit && unit.job !== undefined ? ctx.reading.names.content('job', unit.job) : unit.kind,
       seat: unit.seat === 'wild' ? '' : unit.seat,
       x: unit.hx,
       y: unit.hy,

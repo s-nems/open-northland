@@ -1,5 +1,4 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
-import { ofNoPeople } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type LatticeNode,
@@ -66,10 +65,9 @@ export interface BasicsDeps {
 }
 
 /**
- * „Podstawy” of a building, person, vehicle or signpost: „Właściciel”, the players' chips, with „20 dzikie”
- * pressed for a converted unit of player 20, which can be given to a player and not back, and what the
- * change does to a crew; a building's level and its condition; a person's trade and the good a gatherer is held to; and „Pozycja (hexy)”. A refused move or
- * level says why beside its control.
+ * „Podstawy” of a building, person, vehicle or signpost: „Właściciel”, the players' chips, and what the
+ * change does to a crew; a building's level and its condition; a person's trade and the good a gatherer
+ * is held to; and „Pozycja (hexy)”. A refused move or level says why beside its control.
  */
 export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
@@ -77,15 +75,13 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
   const ownerChips = createOwnerChips(deps.words.objects, deps.words.objects.options.owner, KEYS.owner);
 
   function ownerRow(unit: OwnedUnit): HTMLElement {
-    ownerChips.show([
-      // A converted unit of player 20 shows its owner, which no other unit is offered.
-      ...(unit.seat === 'wild' ? [{ choice: { label: own.wild, tip: own.wildTip }, checked: true }] : []),
-      ...deps.owners().map((choice) => ({
+    ownerChips.show(
+      deps.owners().map((choice) => ({
         choice,
         checked: choice.seat === unit.seat,
         pick: () => deps.commit(setOwner(scope.script, new Set([unit.id]), choice.seat), 'owner', unit),
       })),
-    ]);
+    );
     return inspectorRow(deps.words.objects.options.owner, [ownerChips.element, ...crewNote(unit)]);
   }
 
@@ -160,8 +156,8 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
   }
 
   function jobRow(unit: Extract<OwnedUnit, { kind: 'person' }>): HTMLElement {
-    // A man of no people has no trade a tribe holds: he keeps his name, as no pick would write him whole.
-    if (ofNoPeople(unit.tribe, unit.job)) {
+    // A man of no people has no trade a tribe holds: he stays one, as no pick would write him whole.
+    if (unit.noPeople === true) {
       const value = element('span', 'editor-objects__fixed');
       write(value, own.noPeople);
       return inspectorRow(own.job, [value, inspectorNote(own.noPeopleNote)]);
@@ -199,7 +195,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
    *  game holds to a good, and for a person whose map names a good anyway, which says the game passes it
    *  over. */
   function gathersRow(unit: Extract<OwnedUnit, { kind: 'person' }>): HTMLElement[] {
-    const goods = deps.choices.gatherGoods(unit.job);
+    const goods = unit.job === undefined ? [] : deps.choices.gatherGoods(unit.job);
     const held = unit.gathers;
     const ignored = held !== undefined && !goods.some((good) => good.slug === held);
     if (goods.length === 0 && held === undefined) return [];

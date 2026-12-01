@@ -863,8 +863,6 @@ export const objects = {
       signpost: '路標',
     },
     kindAndTrade: '{kind} · {trade}',
-    wild: '20 野生',
-    wildTip: '轉換來的地圖中的玩家 20，即野生單位的擁有者。你可以把這個單位交給某位玩家，但不能再收回。',
     crewPerson: '此人是某載具的乘員。遊戲只讓載具擁有者的人乘坐載具：交給其他玩家後，此人會離開載具。',
     crewVehicle: {
       one: '載具上有 {count} 名乘員。遊戲只讓載具擁有者的人乘坐載具：更換擁有者後，其他玩家的人會離開載具。',
@@ -1072,7 +1070,8 @@ export const objects = {
         notPerson: '這不是人',
         notBuilding: '這不是建築',
         unknownHouse: '遊戲不認識這座建築',
-        secondOfRole: '以同類的較早指派為準',
+        notHome: 'that building is no home',
+        homeAsWork: 'a home employs no one',
         notHomeable: '兒童和英雄不分配住所',
         notWorker: '只有有職業的成年男子工作，英雄不工作',
         otherOwner: '該建築屬於另一位玩家',

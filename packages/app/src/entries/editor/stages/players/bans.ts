@@ -1,4 +1,9 @@
-import { type RuleId, type ScriptDocument, storedIn } from '@open-northland/data/map-format';
+import {
+  PERMISSION_KINDS,
+  type RuleId,
+  type ScriptDocument,
+  storedIn,
+} from '@open-northland/data/map-format';
 import {
   addBan,
   type BanKind,
@@ -14,7 +19,6 @@ import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/d
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { listHead } from '../../units/list.js';
-import type { NamedKind } from './choices.js';
 import { noteLine, type PlayersContext, ruleLink } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
@@ -22,8 +26,7 @@ type SeatEntry = ScriptDocument['seats'][number];
 type Permission = ScriptDocument['start']['permissions'][number];
 
 export const ADD_BAN_KEY = 'bans.add';
-const BAN_KINDS: readonly BanKind[] = ['job', 'house', 'good'];
-const NAME_KIND: Readonly<Record<BanKind, NamedKind>> = { job: 'job', house: 'houseType', good: 'good' };
+const BAN_KINDS: readonly BanKind[] = PERMISSION_KINDS;
 /** What each action that lifts a map ban lifts („zdejmij zakaz mapy”): the kind
  *  of ban and the field that names the thing. */
 const LIFTS: ReadonlyMap<GoalOp | ResultOp, { readonly kind: BanKind; readonly field: string }> = new Map<
@@ -31,7 +34,7 @@ const LIFTS: ReadonlyMap<GoalOp | ResultOp, { readonly kind: BanKind; readonly f
   { readonly kind: BanKind; readonly field: string }
 >([
   ['AllowJob', { kind: 'job', field: 'job' }],
-  ['AllowHouse', { kind: 'house', field: 'houseType' }],
+  ['AllowHouse', { kind: 'houseType', field: 'houseType' }],
   ['AllowGood', { kind: 'good', field: 'good' }],
 ]);
 /** The field of a lifting action that names the player. */
@@ -96,7 +99,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     const { seat, tribe } = entry;
     const rows = permissionsOf(view.script, seat);
     const bans = rows.filter(({ row }) => !row.allowed);
-    const name = (kind: BanKind, slug: string) => contentName(ctx.words, ctx.choices, NAME_KIND[kind], slug);
+    const name = (kind: BanKind, slug: string) => contentName(ctx.words, ctx.choices, kind, slug);
     const tribeName = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
 
     const title = element('h4', 'editor-players__label');

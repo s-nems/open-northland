@@ -262,9 +262,9 @@ export const check = {
         many: '{count} jednostek stoi na wodzie albo na ziemi, po której nie da się chodzić: w grze utkną.',
       },
       ignoredLink: {
-        one: '{count} osoba ma dom lub pracę, które gra pominie: inny zawód, inny gracz, pełny albo nieznany budynek.',
-        few: '{count} osoby mają dom lub pracę, które gra pominie: inny zawód, inny gracz, pełny albo nieznany budynek.',
-        many: '{count} osób ma dom lub pracę, które gra pominie: inny zawód, inny gracz, pełny albo nieznany budynek.',
+        one: '{count} osoba ma dom lub pracę, które gra pominie: dom, który nie jest domem, praca w domu, inny zawód, inny gracz, pełny albo nieznany budynek.',
+        few: '{count} osoby mają dom lub pracę, które gra pominie: dom, który nie jest domem, praca w domu, inny zawód, inny gracz, pełny albo nieznany budynek.',
+        many: '{count} osób ma dom lub pracę, które gra pominie: dom, który nie jest domem, praca w domu, inny zawód, inny gracz, pełny albo nieznany budynek.',
       },
       houseInWater: {
         one: '{count} budynek stoi w wodzie albo ma w niej drzwi: gra go nie postawi.',

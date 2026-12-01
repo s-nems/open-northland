@@ -180,7 +180,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       case 'taken': {
         const { by } = change;
         if (by === undefined || !isOwnedUnit(by)) return own.taken;
-        return takenText(deps.names.unitName(by), by.seat === 'wild' ? null : by.seat);
+        return takenText(deps.names.unitName(by), by.seat);
       }
     }
   };
@@ -216,9 +216,8 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     if (unit.hx < 0 || unit.hy < 0 || unit.hx >= width || unit.hy >= height)
       return { refusal: own.outsideMap, by: null };
     const { near, reach } = cached(width, height);
-    // A unit of player 20 has no owner in the world: its own take is waived as an ownerless one.
-    const seat = unit.seat === 'wild' ? null : unit.seat;
-    const start = seat === null ? null : joinedStart(reach(seat), unit);
+    const { seat } = unit;
+    const start = joinedStart(reach(seat), unit);
     const clearing = cleared.nodes.size > 0 || cleared.units.size > 0;
     const ground = startGround(world, choices.footprint, {
       seat,

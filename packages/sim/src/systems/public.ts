@@ -291,7 +291,6 @@ export {
 } from './progression/efficiency.js';
 export {
   BLOW_TAKEN_POINTS_RATE,
-  countsAsPersonalFight,
   FIGHT_EXPERIENCE_FULL,
   FIGHT_EXPERIENCE_FULL_UNITS,
   FIGHT_EXPERIENCE_TYPE,

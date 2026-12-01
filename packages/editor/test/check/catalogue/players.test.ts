@@ -176,7 +176,6 @@ describe('the seat checks', () => {
           hq('u0', 0),
           frankHome('u1'),
           frankHome('u2'),
-          { ...frankHome('u3'), seat: 'wild' as const },
           // A monster people has no buildings of its own, so none of its seat's is foreign.
           { ...frankHome('u4'), seat: 1 },
         ],

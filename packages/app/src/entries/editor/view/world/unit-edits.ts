@@ -67,7 +67,8 @@ function lookOf(unit: Unit): string {
         unit.tribe,
         unit.job,
         unit.behaviour,
-        unit.attachedTo,
+        unit.home,
+        unit.work,
         unit.crews ?? null,
         unit.experience,
       ]);

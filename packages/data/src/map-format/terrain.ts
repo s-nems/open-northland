@@ -7,8 +7,10 @@ import { MAX_NAME_CHARS } from './values.js';
 
 /** The longest side of a map, in cells. */
 const MAX_MAP_SIDE = 1024;
-/** The most fish swarms a terrain document lists, and the most fish one holds. */
+/** The most fish swarms a terrain document lists: the records of the original map file's fish table,
+ *  which the fullest shipped maps fill. */
 export const MAX_FISH_SWARMS = 500;
+/** The most fish one swarm holds. */
 export const MAX_FISH_PER_SWARM = 30;
 
 /** A lane as stored; `decodeTerrain` checks its bytes, length and values. */
@@ -75,7 +77,8 @@ export const TerrainDocument = boundedLists(
       types: Names,
       nodes: StoredLane,
       type: StoredLane,
-      /** A growth level, a chest's contents type, a pile's unit count or 100 for a wall, by kind. */
+      /** 1..255, read by the object's landscape class: a growth stage, a deposit's fill, a chest's
+       *  contents type, a pile's unit count, a wall's condition. */
       level: StoredLane,
       owners: z.strictObject({ nodes: StoredLane, seats: StoredLane }),
     }),

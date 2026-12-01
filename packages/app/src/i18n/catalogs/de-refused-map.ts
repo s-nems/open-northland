@@ -50,6 +50,10 @@ export const deRefusedMap = {
         one: 'Die Karte verwendet ein Landschaftsobjekt, das diese Spielversion nicht hat: {names}.',
         many: 'Die Karte verwendet Landschaftsobjekte, die diese Spielversion nicht hat: {names}.',
       },
+      ground: {
+        one: 'The map uses a kind of ground this version of the game does not have: {names}.',
+        many: 'The map uses kinds of ground this version of the game does not have: {names}.',
+      },
       experienceTrack: {
         one: 'Die Karte verwendet eine Erfahrungsart, die diese Spielversion nicht hat: {names}.',
         many: 'Die Karte verwendet Erfahrungsarten, die diese Spielversion nicht hat: {names}.',

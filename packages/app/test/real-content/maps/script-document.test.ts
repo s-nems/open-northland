@@ -231,7 +231,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     };
     for (const { id, script } of maps) {
       for (const unit of script.units)
-        if (unit.kind === 'person') played(`${id} ${unit.id}`, unit.tribe, unit.job);
+        if (unit.kind === 'person' && unit.noPeople !== true)
+          played(`${id} ${unit.id}`, unit.tribe, unit.job);
       for (const line of linesOf(script)) {
         if ((line.op === 'SetHuman' || line.op === 'SetHumanX') && line.tribe !== null && line.job !== null)
           played(`${id} ${line.op}`, line.tribe, line.job);

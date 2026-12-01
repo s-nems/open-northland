@@ -24,6 +24,9 @@ export interface OwnedNamesDeps {
   readonly signpost: string;
 }
 
+/** The kind of a man of no people, which no trade's slug spells. */
+const NO_PEOPLE_KIND = '(no people)';
+
 export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNamesDeps): OwnedNames {
   const unitName = (unit: OwnedUnit): string => {
     switch (unit.kind) {
@@ -40,11 +43,13 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
         return signpost;
     }
   };
-  /** A monster's people and trade, which it counts apart from the men of its trade by. */
-  const monsterKey = (person: { readonly tribe: string; readonly job: string }): string | null =>
-    choices.monsters.some(({ tribe, job }) => tribe === person.tribe && job === person.job)
-      ? `${person.tribe}:${person.job}`
-      : null;
+  /** A monster by its people and trade, which it counts apart from the men of its trade by, and any
+   *  other person by his trade. */
+  const personKey = (person: Extract<OwnedUnit, { kind: 'person' }>): string => {
+    if (person.noPeople === true) return NO_PEOPLE_KIND;
+    const monster = choices.monsters.some(({ tribe, job }) => tribe === person.tribe && job === person.job);
+    return monster ? `${person.tribe}:${person.job}` : person.job;
+  };
   /** The name of each key given so far: units under one key share their name. */
   const labels = new Map<string, string>();
   return {
@@ -54,7 +59,7 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
         unit.kind === 'building'
           ? (choices.houseType(unit.house, unit.level)?.building ?? `${unit.house}@${unit.level}`)
           : unit.kind === 'person'
-            ? (monsterKey(unit) ?? unit.job)
+            ? personKey(unit)
             : unit.kind === 'vehicle'
               ? unit.vehicle
               : '';

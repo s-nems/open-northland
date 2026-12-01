@@ -114,8 +114,8 @@ const script = blank({
       job: 'woodcutter',
       group: 'g3',
       behaviour: 4,
-      attachedTo: ['u1'],
-      experience: [{ track: 72, amount: 5 }],
+      work: 'u1',
+      experience: [{ track: 'fight', amount: 5 }],
     },
     { id: 'u3', kind: 'animal', hx: 90, hy: 90, seat: 'wild', species: 'wolf' },
     { id: 'u4', kind: 'vehicle', hx: 70, hy: 30, seat: 3, tribe: 'frank', vehicle: 'ship' },
@@ -192,13 +192,23 @@ describe('script document', () => {
     expect(accepts(blank({ relationLocks: [{ kind: 'hide', a: 3, b: 3 }] }))).toBe(false);
   });
 
-  it('owns buildings, people and animals by a seat or wild, vehicles and signposts by a seat', () => {
+  it('owns animals by a seat or wild, every other unit by a seat', () => {
     const unit = (kind: string, fields: object) =>
       blank({ units: [{ id: 'u1', kind, hx: 4, hy: 4, seat: 'wild', ...fields }] });
-    expect(accepts(unit('building', { house: 'HQ viking', level: 0 }))).toBe(true);
-    expect(accepts(unit('person', { tribe: 'viking', job: 'carrier' }))).toBe(true);
+    expect(accepts(unit('animal', { species: 'wolf' }))).toBe(true);
+    expect(accepts(unit('building', { house: 'HQ viking', level: 0 }))).toBe(false);
+    expect(accepts(unit('person', { tribe: 'viking', job: 'carrier' }))).toBe(false);
     expect(accepts(unit('vehicle', { tribe: 'viking', vehicle: 'cart' }))).toBe(false);
     expect(accepts(unit('signpost', {}))).toBe(false);
+  });
+
+  it('names a person by his people and trade, or marks a man of no people without them', () => {
+    const person = (fields: object) =>
+      blank({ units: [{ id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, ...fields }] });
+    expect(accepts(person({ noPeople: true }))).toBe(true);
+    expect(accepts(person({ noPeople: true, tribe: 'viking' }))).toBe(false);
+    expect(accepts(person({ noPeople: true, job: 'carrier' }))).toBe(false);
+    expect(accepts(person({ tribe: 'viking' }))).toBe(false);
   });
 
   it("holds the IR's modules without versions, naming texts by text id", () => {

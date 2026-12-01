@@ -30,7 +30,8 @@ function everyNode(): ScriptDocument {
         hx: 2,
         hy: 2,
         group: 'g1',
-        attachedTo: ['u2', 'u6'],
+        home: 'u6',
+        work: 'u2',
         crews: { vehicle: 'u5', inside: false },
       },
       { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'g2' },
@@ -192,7 +193,8 @@ describe('moved script', () => {
     expect(moved.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u7']);
     // u1's home u6 and vehicle u5 go, and both family links with u3.
     expect(lost.links).toBe(4);
-    expect(moved.units[0]).toMatchObject({ attachedTo: ['u2'] });
+    expect(moved.units[0]).toMatchObject({ work: 'u2' });
+    expect(moved.units[0]).not.toHaveProperty('home');
     expect(moved.units[0]).not.toHaveProperty('crews');
     expect(moved.families).toEqual([]);
 

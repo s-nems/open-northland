@@ -1,4 +1,5 @@
 import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
+import { relinked } from '../objects/links.js';
 import { type StartGround, shiftedNode } from './placing.js';
 import { type HouseOf, idsOf, startOf, withStock } from './start-units.js';
 import type { HeadquartersTest } from './starts.js';
@@ -42,9 +43,16 @@ function copiedUnit(
     };
   }
   if (unit.kind !== 'person') return null;
-  const { id: _, hx: __, hy: ___, attachedTo, crews: _____, group: ______, ...rest } = unit;
-  const homes = (attachedTo ?? []).filter((id) => id === from).map(() => headquarters);
-  return { ...rest, seat, tribe, ...(homes.length === 0 ? {} : { attachedTo: homes }) };
+  const {
+    id: _,
+    hx: __,
+    hy: ___,
+    crews: _____,
+    group: ______,
+    ...rest
+  } = relinked(unit, (id) => (id === from ? headquarters : undefined));
+  // A man of no people takes no people's name.
+  return rest.noPeople === true ? { ...rest, seat } : { ...rest, seat, tribe };
 }
 
 /**

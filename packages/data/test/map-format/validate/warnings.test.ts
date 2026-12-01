@@ -160,16 +160,14 @@ describe('map warnings', () => {
     expect(stale({ copy: 'room', documents: whole.documents, assets: null })).toEqual(['intended.1']);
   });
 
-  it('warns of a material, pattern or transition name the pack lacks', () => {
+  it('warns of a material or transition name the pack lacks', () => {
     const ground = terrain();
     const renamed = terrain({
       materials: { ...ground.materials, names: ['moss'] },
-      ground: { ...ground.ground, patterns: ['moss 01'] },
       transitions: { ...ground.transitions, records: ['meadow 1', 'moss 1'] },
     });
     expect(warningsOf(draft({ terrain: renamed }))).toEqual([
       'terrain.unknownMaterial @ terrain materials.names.0',
-      'terrain.unknownPattern @ terrain ground.patterns.0',
       'terrain.unknownTransition @ terrain transitions.records.1',
     ]);
   });

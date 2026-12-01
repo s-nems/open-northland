@@ -52,6 +52,10 @@ export const enRefusedMap = {
         one: 'The map uses a landscape object this version of the game does not have: {names}.',
         many: 'The map uses landscape objects this version of the game does not have: {names}.',
       },
+      ground: {
+        one: 'The map uses a kind of ground this version of the game does not have: {names}.',
+        many: 'The map uses kinds of ground this version of the game does not have: {names}.',
+      },
       experienceTrack: {
         one: 'The map uses a kind of experience this version of the game does not have: {names}.',
         many: 'The map uses kinds of experience this version of the game does not have: {names}.',

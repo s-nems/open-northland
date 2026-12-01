@@ -72,7 +72,7 @@ export const CARRIER: Unit = {
   tribe: 'viking',
   job: 'carrier',
   group: 'g1',
-  attachedTo: ['u5'],
+  work: 'u5',
   crews: { vehicle: 'u6', inside: true },
   equipment: { misc: ['mead'] },
 };

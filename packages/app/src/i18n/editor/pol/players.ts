@@ -232,7 +232,7 @@ export const players = {
   },
   bans: {
     title: 'Zakazy mapy',
-    kinds: { job: 'Zawody', house: 'Budynki', good: 'Wyroby' },
+    kinds: { job: 'Zawody', houseType: 'Budynki', good: 'Wyroby' },
     otherTribe: '{name} [plemię: {tribe}]',
     remove: 'Zdejmij zakaz: {name}',
     allowedRows: 'Wiersze „dozwolone” z mapy, które niczego nie zakazują: {count}',

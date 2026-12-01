@@ -91,7 +91,13 @@ function summary(ctx: PlayersContext, units: readonly Unit[], opened: UnitId, no
   const own = ctx.words.players.start;
   const people = tally(
     units.flatMap((unit) =>
-      unit.kind === 'person' ? [contentName(ctx.words, ctx.choices, 'job', unit.job)] : [],
+      unit.kind !== 'person'
+        ? []
+        : [
+            unit.noPeople === true
+              ? ctx.words.objects.properties.noPeople
+              : contentName(ctx.words, ctx.choices, 'job', unit.job),
+          ],
     ),
   );
   const buildings = tally(

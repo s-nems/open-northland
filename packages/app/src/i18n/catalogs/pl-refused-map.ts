@@ -49,6 +49,10 @@ export const plRefusedMap = {
         one: 'Mapa używa obiektu krajobrazu, którego nie ma w tej wersji gry: {names}.',
         many: 'Mapa używa obiektów krajobrazu, których nie ma w tej wersji gry: {names}.',
       },
+      ground: {
+        one: 'Mapa używa rodzaju podłoża, którego nie ma w tej wersji gry: {names}.',
+        many: 'Mapa używa rodzajów podłoża, których nie ma w tej wersji gry: {names}.',
+      },
       experienceTrack: {
         one: 'Mapa używa rodzaju doświadczenia, którego nie ma w tej wersji gry: {names}.',
         many: 'Mapa używa rodzajów doświadczenia, których nie ma w tej wersji gry: {names}.',

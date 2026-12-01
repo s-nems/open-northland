@@ -396,9 +396,7 @@ describe.skipIf(!hasRealIr())('a region copied on one served map', () => {
       const { script } = source.model.main;
       const seat = script.seats.find((entry) => headquartersOf(script.units, entry.seat, isHeadquarters));
       const centre =
-        script.units.find(
-          (unit) => unit.kind === 'building' && unit.seat !== 'wild' && !seats.has(unit.seat),
-        ) ??
+        script.units.find((unit) => unit.kind === 'building' && !seats.has(unit.seat)) ??
         (seat && headquartersOf(script.units, seat.seat, isHeadquarters));
       if (centre === undefined) throw new Error(`${from} has no headquarters`);
       const region = copyRegion(

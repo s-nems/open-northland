@@ -119,10 +119,10 @@ interface Lane {
   | `places`, `groups`, `units`, `families`, `start.permissions`, a folder's `rules`, `texts`, `intended` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units, 526 rules, 497 places |
   | `meta.subMaps` (`MAX_SUB_MAPS`) | 256 | 4 |
   | a name dictionary; `transitions.records` | 65,536; 10,922 | 927 patterns |
-  | `meta.assets`; `fish`; `goals`; a goal's goods; an `onConditions` line's slots | 512; 500; 19; 8; 10 | |
+  | `meta.assets`; `fish`; `goals`; a goal's goods; an `onConditions` line's slots | 512; 500 (the original map file's fish table); 19; 8; 10 | |
   | a record keyed by language | the 7 languages; another key refuses it | |
   | a module's lists | the module schema's own, 4,096 where it states none | |
-  | every other list or record: a rule's `conditions` and `actions`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, `unparsed`, a group's palettes and trades, a unit's stock, attachments and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 240 relations, 94 unparsed `misc` lines, 61 actions in a rule, 60 papers, 40 tasks of a computer seat |
+  | every other list or record: a rule's `conditions` and `actions`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, `unparsed`, a group's palettes and trades, a unit's stock and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 240 relations, 94 unparsed `misc` lines, 61 actions in a rule, 60 papers, 40 tasks of a computer seat |
 
   A reader also stops checking a list once 8 of its entries have failed (`MAX_REFUSED_ENTRIES`) and
   says how many it checked. That bound holds per list and compounds per level of nesting, so one
@@ -133,9 +133,9 @@ interface Lane {
   which every document schema passes through; a list's own `.max()` in its schema is its length.
 - **Text lengths.** A content name, a name of a terrain dictionary, and the check id and subject of
   an intended mark hold at most 256 characters (`MAX_NAME_CHARS`; the content's longest name has
-  38). Ids are bounded by their form and labels by 256. Other texts (a
-  translation) are bounded by the document cap, and a finding cuts any text it carries to 300
-  characters.
+  38); so does every content name of a module and of a map folder's `opennorthland.json`. Ids are
+  bounded by their form and labels by 256. Other texts (a translation) are bounded by the document
+  cap, and a finding cuts any text it carries to 300 characters.
 
 ### Canonical form
 
@@ -223,8 +223,7 @@ Seat values beyond the seat range have named forms, all script player 20
   of the `Info*` results, which takes `'every'` in its place. The game reads it as the owner of wild
   animals in the `player` field of `SetAnimal`, `NumberOfAnimals` and `NumberOfAnimalsInArea` and both
   player fields of `ChangeAnimalPlayerIdInArea`; in any other field it reads no seat and the check list
-  warns. An animal unit owned by `'wild'` is a wild animal; a building or person unit takes it for a
-  converted placement owned by player 20.
+  warns. An animal unit owned by `'wild'` is a wild animal; no other unit takes it.
 - `'every'`, every existing player: only the `player` field of `InfoClear`, `InfoShowString` and the
   `InfoCount*` results.
 - `'any'`, any player: only the `player` field of the three computer-player conditions that take one
@@ -262,7 +261,7 @@ interface TerrainDocument {
     readonly types: readonly string[];        // `[GfxLandscape]` EditNames, unique
     readonly nodes: Lane;                     // gap-coded node set, one object per node
     readonly type: Lane;                      // per object, index into `types`
-    readonly level: Lane;                     // per object, 0..255, meaning by object kind (below)
+    readonly level: Lane;                     // per object, 1..255, meaning by landscape class (below)
     readonly owners: { readonly nodes: Lane; readonly seats: Lane };   // owned objects only
   };
   readonly fish: readonly { readonly hx: number; readonly hy: number; readonly count: number }[];
@@ -282,30 +281,48 @@ interface TerrainDocument {
 | `roads` (`nodes`) | road node | gap-coded set | u32 or narrower | no values |
 | `objects.nodes` | object | gap-coded node set | the first index or the largest gap decides | |
 | `objects.type` | object | < `objects.types.length` | u8, u16 past 256 types | 866 landscape graphics exist |
-| `objects.level` | object | 0..255 | u8 | |
+| `objects.level` | object | 1..255 | u8 | |
 | `objects.owners.nodes` / `.seats`; `picks.transitions` | owned object; picked cell | gap-coded subset of `objects.nodes` / seat; gap-coded cell set | u32 or narrower / u8 | only walls and gates carry owners |
 
 - A dictionary holds at most 65,536 names and `transitions.records` at most 10,922 records, the most
   a u16 lane indexes; a reader keeps these index lanes at u16 whatever width the file used.
 
-- `objects.level` is a growth level counting up from the lowest state for growing objects, the
-  contents type (1..96) for a chest, the unit count (1..5 observed) for a goods pile, and a wall's or
-  a gate's condition: 1 to its row's `maximumValency` (100), the share of its hit points it starts
-  with. A damaged post stands lower in the ground; the shipped maps hold 58 such posts at 1, 40 and
-  60, all others at 100. The renderer and sim read it as today's `objects.levels`. The loader checks
-  only 0..255 and no stage checks a level against its kind; the editor writes only the levels a kind
-  has.
+- `objects.level` is 1..255 and means what the landscape class of the object's `[GfxLandscape]`
+  record reads it as; the renderer and the sim read it as today's `objects.levels`. A stage is one of
+  the graphic's drawn states, counted from the lowest; a state count, a `maxValency` and a chest's row
+  are the pack's and the engine's, so a pack that changes them changes what a stored level means on
+  every map:
+
+  | Landscape class | What `level` is | The levels the editor writes |
+  | --- | --- | --- |
+  | a plant that grows (tree, bush, crop, herb) | its growth stage; the highest is full-grown | 1 to the stage count |
+  | a deposit or a rock that yields a good | how full it is: `floor(units × level / stages)` of the graphic's `maxValency` units, at least 1 | 1 to the stage count |
+  | another object of several stages (decor, a barren rock) | the stage it draws | 1 to the stage count |
+  | an object of one stage | nothing | 1 |
+  | a goods pile | the units lying there (1..5 on the shipped maps) | 1 to the graphic's `maxValency` |
+  | a chest | its contents type: a key of the engine's chest table (`CHEST_CONTENTS`, `packages/sim/src/systems/chests/contents.ts`); 13 and 100 are rows that hand out nothing, for chests whose rule pays | a type with a row |
+  | a wall or a gate | its condition: 1 to its row's `maximumValency` (100), the share of its hit points it starts with; a damaged post stands lower in the ground (the shipped maps hold 58 such posts at 1, 40 and 60, all others at 100) | 1 to 100 |
+
+  The loader checks 1..255 only and no stage checks a level against its class; the editor writes only
+  the levels a class takes, and a level past a class's range draws its highest stage. The chest
+  table is a table maps index by number: a row is added, never renumbered, removed or given another
+  kind of reward, and a sim test pins its keys and their kinds of reward. The `vertexcolors` palette
+  that `tints` and the tint lines index is such a table too: its 256 colours do not change, and the
+  real-content tier pins its size and digest.
 - `objects.owners.seats` are seats 0..15. Only walls and gates carry an owner; the loader ignores an
   owner on any other kind, as today, and no stage warns of it. Chests have no owner.
 - `ground.patterns` and `transitions.records` hold the names the decoded map's own dictionaries
   already carry (today's `ground.patterns` and `transitions.types`), which the IR joins by `editName`.
-  A name the IR lacks warns, as today. `objects.types` are content names: one the pack lacks refuses
-  an editor or generator map at "Validation" stage 7 and warns on a converted original.
+  `ground.patterns` and `objects.types` are content names: one the pack lacks that a lane uses (a
+  triangle shows the pattern, an object is of the type) refuses an editor or generator map at
+  "Validation" stage 7, and warns on a converted original. A name no lane uses plays no part and is
+  never refused. A transition record the pack lacks only warns, since it only draws.
 - `materials` is required in every map; a writer that has none (the external generator) infers it from
   the patterns, as the importer does: a vertex stores the highest-priority material among the six
   triangles that touch it.
-- `fish`: at most 500 entries, `count` 1..30, the node inside the lattice. A swarm references no
-  continent: it belongs to the water of the computed continent at its node.
+- `fish`: at most 500 entries, the records of the original map file's fish table ([MAPDAT.md](MAPDAT.md)),
+  `count` 1..30, the node inside the lattice. A swarm references no continent: it belongs to the water
+  of the computed continent at its node.
 - `roads`: there is one road, so the lane is the set of its nodes and nothing else. The road has
   two texture variants (the transitions `overlay road 1` and `overlay road 2`); neither the document
   nor the simulation's road network carries one, and the renderer draws every road node with the
@@ -380,13 +397,20 @@ wrote them. [MAP-GROUND.md](MAP-GROUND.md) states them and how far they reproduc
 
 The game reads continents and roughness in the simulation, so their rules are integer-only and
 deterministic: no floats, no `Math.random`, no iteration order that depends on a hash map. Brightness
-only draws, but follows the same rule so the editor and the game agree byte for byte. A computed
-lane's rule is part of the format: a release that changes a rule bumps
-`MAP_FORMAT_VERSION`, and its migration step writes exceptions that keep every existing map's values.
-The rules are `packages/data/src/map-format/derive/`. Continents, brightness and roughness read the
-pack's ground tables, a pattern's logic type and a logic type's walk, water and `moveresistance`
-fields: a pack that changes them changes the computed lanes of every map, while the exceptions a map
-stores stay as written.
+only draws, but follows the same rule so the editor and the game agree byte for byte. The rules are
+`packages/data/src/map-format/derive/`.
+
+- The continent rule is part of the format's meaning: fishing, the computer player and
+  `BuildHouseOnContinent` read it, and a map stores no exception to it. It is frozen. A release that
+  must change it bumps `MAP_FORMAT_VERSION`, and its migration step adds a field that names the rule
+  an older map was made under; the engine keeps that rule's code.
+- The brightness and roughness rules are engine behaviour, as collision and balance are: a release
+  may change them and says so in its notes, with no step. A map's `shade` and `roughness` exceptions
+  stay absolute values, written over whatever the rule gives.
+
+All three read the pack's ground tables, a pattern's logic type and a logic type's walk, water and
+`moveresistance` fields: a pack that changes them changes the computed lanes of every map, while the
+exceptions a map stores stay as written.
 
 ## Script document
 
@@ -402,7 +426,7 @@ interface ScriptDocument {
   readonly groups: readonly Group[];
   readonly signals: readonly { readonly id: SignalId; readonly slot: number; readonly label?: string }[];   // slot 0..99, unique; the slot of the conditions that name it
   readonly tributes: readonly { readonly id: TributeId; readonly slot: number; readonly label?: string }[]; // slot 0..39, unique
-  readonly units: readonly Unit[];               // placement order is creation order
+  readonly units: readonly Unit[];               // in placement order ("Places, groups, units")
   readonly families: readonly Family[];          // in source order
   readonly start: Start;
   readonly folders: readonly Folder[];           // rules in run order
@@ -543,12 +567,13 @@ type Unit = {
   readonly hx: number;
   readonly hy: number;
 } & (
-  | { readonly kind: 'building'; readonly seat: Seat | 'wild'; readonly house: string; readonly level: number;   // level 0..255
+  | { readonly kind: 'building'; readonly seat: Seat; readonly house: string; readonly level: number;   // level 0..255
       readonly group?: GroupId; readonly stock?: readonly Stock[]; readonly conditionPct?: number }  // 1..99
-  | { readonly kind: 'person'; readonly seat: Seat | 'wild'; readonly tribe: string; readonly job: string;
+  | { readonly kind: 'person'; readonly seat: Seat;
+      readonly noPeople?: true; readonly tribe?: string; readonly job?: string;  // `tribe` and `job`, or `noPeople` alone
       readonly group?: GroupId; readonly behaviour?: number; readonly gathers?: string;
-      readonly attachedTo?: readonly UnitId[]; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean };
-      readonly experience?: readonly { readonly track: string | number; readonly amount: number }[];
+      readonly home?: UnitId; readonly work?: UnitId; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean };
+      readonly experience?: readonly { readonly track: string; readonly amount: number }[];
       readonly equipment?: Equipment; readonly hitpoints?: number; readonly scalePct?: number }
   | { readonly kind: 'animal'; readonly seat: Seat | 'wild'; readonly species: string;
       readonly group?: GroupId; readonly behaviour?: number }
@@ -579,22 +604,62 @@ type Family =
   player ([MISSIONS.md](MISSIONS.md) "Mission object ids"); the line's own player field
   does not narrow it. Only a field that picks by a group takes it. A field through which a line gives
   a group to what it makes, counts or renumbers takes `'none'` in its place: no group ("Typed lines").
-- `seat: 'wild'` on a building or person keeps a converted placement owned by player 20; the editor
+- Units are in placement order: the world build creates the units of each kind in that order, the
+  kinds one after another, buildings, vehicles, persons, animals, signposts, so an entity's id and the
+  random draws a spawn takes follow it within a kind. The editor appends a unit of any kind.
+- Only an animal takes `seat: 'wild'`, as a wild animal; every other unit belongs to a seat. The editor
   places buildings and people only for listed seats.
-- `house` is a `[GfxHouse]` EditName and `level` picks the building on its chain; `tribe`, `job`,
-  `species`, `vehicle`, `good` and `gathers` are IR slugs (`id`). A person whose `tribe` and `job` both
-  hold `'none'` is a man of no people: the game places him idle in tribe 0, draws him nowhere, and he
-  counts as an adult man of his seat, as the original places a `sethuman` whose names no table holds
-  ([MISSIONS.md](MISSIONS.md)). `'none'` in only one of the two refuses the map as a missing name. A building's `level` counts from 0,
-  as `sethouse` writes it (5,389 of the corpus's 6,644 placed buildings are level 0). `track` is a
-  `jobExperience` slug, or the number 71..78 of a fight track, which the IR has no record for: 226 of
-  the corpus's 655 entries name 72, 73 or 75, and the game adds them to the person's own fight
-  counter. `species` also takes an animal tribe without a living record (the butterflies, 2,935
-  placements), which the game draws and never simulates. `behaviour` is the 32-bit
-  mask the `*BehaviourFlag` results share. `attachedTo` keeps authored order; the world build takes
-  the first home as the home and the first other building as the workplace, as today.
-  `attachedTo` names building units, `crews.vehicle` a vehicle unit, a family's ids person units.
-  `experience.amount` is 1..2147483647.
+- `house` is a `[GfxHouse]` EditName and `level` picks the building on its chain: the pair is the
+  building's identity, and the pack's record at that pair gives its look, its house type and its
+  people. Everywhere else a house type is named by its slug, in a field spelled `houseType`. `tribe`,
+  `job`, `species`, `vehicle`, `good` and `gathers` are IR slugs (`id`). A building's `level` counts
+  from 0, as `sethouse` writes it (5,389 of the corpus's 6,644 placed buildings are level 0).
+  `species` also takes an animal tribe without a living record (the butterflies, 2,935 placements),
+  which the game draws and never simulates.
+- A person holds `tribe` and `job`, or `noPeople: true` and neither: a man of no people, whom the game
+  places idle in tribe 0 and draws nowhere, and who counts as an adult man of his seat, as the original
+  places a `sethuman` whose names no table holds ([MISSIONS.md](MISSIONS.md)). He has no trade: he
+  holds no equipment (stage 7 refuses one), the editor links him to no home or work, and he is a grown
+  man.
+- `home` and `work` name building units: the one he lives in and the one he works at or is posted to,
+  each attaching him in the role its field names. Original behavior: a home attachment takes only a
+  home with room for his family, a work attachment only another building that employs his trade and
+  has a free post, and one that does not fit attaches nothing. A `home` that names no home or a `work`
+  that names a home therefore attaches nothing, and the editor's check list warns of it.
+  `crews.vehicle` names a vehicle unit, a family's ids person units.
+- An `experience` row's `track` is a `jobExperience` slug, or one of the engine's own names, which no
+  slug takes: `'fight'`, the points of his one fight counter, and `'catapult'`, a catapult commander's
+  aim, each lowered to its track. The game counts the original's per-weapon fight tracks 71..75 into
+  the one fight counter, so the importer stores them as one `fight` row of their sum (the corpus's rows
+  name 72, 73 and 75), and its catapult track 76 as a `catapult` row; a sum past 2147483647 is held to
+  it. `experience.amount` is 1..2147483647.
+- `behaviour` is the 32-bit mask the `*BehaviourFlag` results share, by the original's bits. The
+  format reads these, a person's on the left and an animal's (the `setanimal` flags word) on the
+  right; [MISSIONS.md](MISSIONS.md) "Human behaviour flags" says what the game does with each. A bit
+  the table does not list is kept and ignored, and a flag of our own never takes a free bit: it
+  becomes a named field.
+
+  | Bit | Person | Animal |
+  | --- | --- | --- |
+  | 0 | needs frozen | fixed work centre |
+  | 1 | does not work | never breeds |
+  | 2 | passive | narrow stay range |
+  | 3 | invulnerable | takes no damage |
+  | 4 | raises no notices | |
+  | 5 | not controllable | |
+  | 6 | job locked | |
+  | 7 | import marker | |
+  | 8 | unlimited walk range | |
+  | 9 | walks slowly | |
+  | 11 | earns no job experience | |
+  | 12 | shoes do not wear | |
+  | 13 | hidden from animals | |
+  | 14 | ghost | |
+  | 15 | a blow raises no alarm | |
+  | 16 | a weresnake or werewolf starts defending | |
+  | 17 | walks fast | |
+  | 18 | ageless | |
+  | 19 | glows as a hero | |
 - `equipment` is what a person holds from the start, our addition: no `[StaticObjects]` verb writes it,
   so the importer writes it only on a person an original folder's `opennorthland.json` adds
   ([MAP-FOLDER.md](MAP-FOLDER.md#people)). `armor`, `boots` and `tool` hold one good each, `misc` up to the four
@@ -631,7 +696,7 @@ type Family =
 ```ts
 interface Start {
   readonly papers: readonly Paper[];  // `[specialItems]`, in the order the game hands them out
-  readonly permissions: readonly { readonly seat: Seat; readonly tribe: string; readonly kind: 'job' | 'house' | 'good'; readonly name: string; readonly allowed: boolean }[];  // `[allowedthings]`; `name` a job, house-type or good slug
+  readonly permissions: readonly { readonly seat: Seat; readonly tribe: string; readonly kind: 'job' | 'houseType' | 'good'; readonly name: string; readonly allowed: boolean }[];  // `[allowedthings]`; `name` a job, house-type or good slug
   readonly weather: readonly { readonly weather: 'rain' | 'snow' | 'sand'; readonly min: Node; readonly max: Node; readonly density: number }[];  // density 0..10000
 }
 type Node = { readonly hx: number; readonly hy: number };
@@ -1351,8 +1416,10 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    current map before it searches other maps. The `{ campaign, mission }` form lowers to its pair and
    resolves as today; its schema refuses the campaign number 2147483647, so only lowering names it.
 3. **Units** split by kind into `TerrainEntities` in stored order; unit references become anchor nodes,
-   groups `missionId` numbers, group names, palettes and trades `humanNames`, `humanPalettes` and
-   `tradeAgreements` rows.
+   a person's `home` and `work` his attachment rows, each with its role (1 home, 2 work), which the
+   world build attaches him in; groups become `missionId` numbers, group names, palettes and trades
+   `humanNames`, `humanPalettes` and `tradeAgreements` rows. A man of no people becomes a row whose
+   tribe and trade read `none`, an engine-owned experience row its track.
 4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the colour its id 0..23
    (0..9 the original's codes), `name` and `shortName` a `MapText` from the strings document (none
    for an empty record), a `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions,
@@ -1385,7 +1452,8 @@ then does not start the map and tells the player its script could not be read, i
 a room is made for it; so it does for a script file that is no script document.
 
 A map made in the editor or the generator whose typed names include one the running data pack lacks
-is refused before lowering, with the list of missing names and `meta.checkedAgainst.pack`. A converted
+is refused before lowering, with the list of missing names and `meta.checkedAgainst.pack`; of its
+terrain dictionaries, the ground patterns and object types a lane uses count. A converted
 original is never refused for content: it is converted again at each content build, where a line
 naming unknown content is resolved with a warning ("Import") and a placement the game skips is dropped.
 Names are checked against the pack's slugs only; the legacy alias tables (`LEGACY_HOUSE_NAMES`,
@@ -1560,7 +1628,7 @@ form everywhere; no reader finishes a conversion another one started.
 | `objects.placements` triples, `levels`, `owners` | `objects.nodes`, `type`, `level`, `owners` (non-null only) |
 | `opennorthland.json` objects edits | applied to the objects before lifting |
 | none | `materials` inferred per vertex: the highest-priority material among the six touching triangles' patterns |
-| `entities.*` | `units` in kind order buildings, vehicles, humans, animals, signposts; `familyLinks`, `attach`, `boardVehicleAt` from nodes to unit ids |
+| `entities.*` | `units` in kind order buildings, vehicles, humans, animals, signposts; `familyLinks`, `boardVehicleAt` from nodes to unit ids; `attachtohouse` by its role column, 1 to `home` and 2 to `work`, the last row of a role; the per-weapon fight tracks 71..75 of `setexpierence` to one `fight` row, the catapult track 76 to a `catapult` row |
 | mission object ids, `humanNames`, `humanPalettes`, `tradeAgreements` | groups per kind keeping their numbers, with names, palettes and trades |
 | `players[]`, `misc` `nametribe`, `nametribeshort`, `playerneverdies` | `seats`; copied texts dropped; other `misc` lines, `playerhideinmenu` among them, to `unparsed` |
 | `relationFlags`, `misc` `noseenfirstmessage` | `relationLocks`, each pair once with `a < b` |
@@ -1592,18 +1660,22 @@ form everywhere; no reader finishes a conversion another one started.
   seat's `unparsed`; a `not` condition keeps
   its first slot and an `either` its first two (1 line); placements the world build skips today
   (unresolved names, outside the map, a second building on an anchor) are dropped with an import
-  note, except a `sethuman` of blank tribe and job names, stored as a man of no people; the `attach` slot column, which nothing reads, is dropped; a repeated `diplomacy` row with
+  note, except a `sethuman` of blank tribe and job names, stored as a man of no people; an
+  attachment the game attaches nothing by is dropped with a note: a role column other than 1, 2 and 4,
+  a home role on no home or a work role on a home, a row of a role a later row of the person replaces;
+  so is a builder's attachment (role 4), which the format does not hold (none in the corpus), and
+  experience on the original's training track 77, which nothing reads; a repeated `diplomacy` row with
   the same stance (5 rows) and a relation row repeated or written in the other order (54 rows) are
   stored once; an empty `debuginfo` (31 rules) gives no `label`; `nametribe` and `nametribeshort` for
   a seat the roster lacks (4 lines), which the game skips, are dropped; `mapguid` is not kept (two
   pairs of corpus maps share one, so it never identified a map). Of two `diplomacy` rows for one
   pair the later stance is stored, of two name lines for one seat and of two `setname` rows for one
   number the first, each as the game reads them; a first-sighting pair written again (58 lines) is
-  stored once. A building, person or animal of a player that is neither a seat nor 20 is stored
-  `wild`, as the game gives it no owner. A vehicle or signpost of a player that is no seat, 20
-  included, is dropped, as the game places one only for a seat (none in the corpus). Nothing the game runs is left out: every reason a row is dropped for
-  (`DropReason`, `packages/map-import/src/script/report.ts`) says why the game gives the row no
-  effect.
+  stored once. An animal of a player that is neither a seat nor 20 is stored `wild`, as the game
+  gives it no owner. A building, person, vehicle or signpost of a player that is no seat, 20
+  included, is dropped, as the game places one only for a seat (none in the corpus). Nothing the game
+  runs is left out but a builder's attachment: every reason a row is dropped for (`DropReason`,
+  `packages/map-import/src/script/report.ts`) says why the game gives the row no effect.
 - **A rule that never holds**: a rule whose `successfullif` is none of 0..3 holds in the game for no
   count of conditions, yet its conditions are evaluated, it lists its goal text, and a probe of it
   answers false. It imports with its lines, visibility and goal text as `require: 'never'`, which
@@ -1647,10 +1719,11 @@ form everywhere; no reader finishes a conversion another one started.
   map skipped, only where the format has no place for something the game reads. More than 65,536
   rules, units, places, groups or permissions; more than 4,096 conditions or actions in a rule; more than 4,096
   tasks of a computer seat, palettes or trades of a group, starting papers, weather rectangles,
-  stock entries, attachments or experience entries of a unit, or rows the game reads in one
+  stock entries or experience entries of a unit, or rows the game reads in one
   `unparsed` list; a placed unit with a number outside its stored field (group number, behaviour
   mask, stock or experience amount, building level); a person with experience on a track that has
-  no record and is no fight track, which the game counts; an animal placed with the number of a
+  no record and is none of the original's fight, catapult and training tracks, which the game counts;
+  a landscape object at level 0; an animal placed with the number of a
   buildings group, since the two share their numbers and a unit joins only a group of its kind; a
   placement whose name the game joins to a record no slug leads back to; a computer condition's
   time that is no whole authored minute or second. None in the corpus.

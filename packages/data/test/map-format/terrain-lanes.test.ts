@@ -129,11 +129,13 @@ describe('terrain lanes', () => {
     expect(refusal({ ...stored, objects })).toBe('objects.type[1]: value 2 is outside 0..1');
   });
 
-  it('bounds tints by the palette, roughness by its widest value and owners by the seats', () => {
+  it('bounds tints by the palette, roughness by its widest value, levels from 1 and owners by the seats', () => {
     const stored = encodeTerrain(terrain());
     expect(refusal({ ...stored, tints: encodeLane([0, 0, 256, 0]) })).toBe(
       'tints[2] (x 0, y 1): value 256 is outside 0..255',
     );
+    const levels = { ...stored.objects, level: encodeLane([3, 0, 100]) };
+    expect(refusal({ ...stored, objects: levels })).toBe('objects.level[1]: value 0 is outside 1..255');
     const roughness = { ...stored.roughness, values: encodeLane([16]) };
     expect(refusal({ ...stored, roughness })).toBe('roughness.values[0]: value 16 is outside 0..15');
     const owners = { ...stored.objects.owners, seats: encodeLane([0, 16]) };

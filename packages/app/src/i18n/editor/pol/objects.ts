@@ -884,9 +884,6 @@ export const objects = {
       signpost: 'drogowskaz',
     },
     kindAndTrade: '{kind} · {trade}',
-    wild: '20 dzikie',
-    wildTip:
-      'Gracz 20 z przekonwertowanej mapy, właściciel dzikich. Możesz oddać tę jednostkę graczowi, ale nie odebrać.',
     crewPerson:
       'Ta osoba jest w załodze wehikułu. Gra sadza w wehikule tylko ludzi jego właściciela: oddana innemu graczowi, opuści załogę.',
     crewVehicle: {
@@ -1097,7 +1094,8 @@ export const objects = {
         notPerson: 'to nie człowiek',
         notBuilding: 'to nie budynek',
         unknownHouse: 'gra nie zna tego budynku',
-        secondOfRole: 'wygrywa wcześniejsze przypisanie tego rodzaju',
+        notHome: 'to nie jest dom',
+        homeAsWork: 'dom nikogo nie zatrudnia',
         notHomeable: 'dzieci i bohaterowie nie dostają domu',
         notWorker: 'pracują tylko dorośli mężczyźni z zawodem, bez bohaterów',
         otherOwner: 'budynek należy do innego gracza',

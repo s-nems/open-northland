@@ -164,7 +164,7 @@ export function foreignBuildings(
         );
         const foreign = new Map<Seat, number>();
         for (const unit of script.units) {
-          if (unit.kind !== 'building' || unit.seat === 'wild') continue;
+          if (unit.kind !== 'building') continue;
           const own = tribes.get(unit.seat);
           const tribe = houseTribe(unit.house, unit.level);
           if (own !== undefined && tribe !== undefined && tribe !== own)

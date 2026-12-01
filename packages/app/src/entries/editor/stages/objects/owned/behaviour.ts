@@ -161,7 +161,10 @@ export function peopleBehaviour(
   const ids = new Set(people.map((person) => person.id));
   return {
     // Original behavior: every hero is created with these bits beside its map's own.
-    given: people.length > 0 && people.every((person) => isHero(person.job)) ? systems.HERO_BEHAVIOUR : 0,
+    given:
+      people.length > 0 && people.every((person) => person.job !== undefined && isHero(person.job))
+        ? systems.HERO_BEHAVIOUR
+        : 0,
     held: (bit) => sharedBit(people, bit),
     set: (bit, on) => commit(setBehaviourBit(script(), ids, bit, on)),
   };

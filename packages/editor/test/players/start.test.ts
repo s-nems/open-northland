@@ -28,12 +28,12 @@ describe('papers', () => {
 
 describe('map bans', () => {
   it('a ban forbids for the seat and tribe; one over a row that forbade nothing replaces it', () => {
-    const allowed = { seat: 0, tribe: 'viking', kind: 'house', name: 'tower', allowed: true };
+    const allowed = { seat: 0, tribe: 'viking', kind: 'houseType', name: 'tower', allowed: true };
     const script = playersScript({
       seats: [seatRow(0, 'blue')],
       start: { papers: [], permissions: [allowed], weather: [] },
     });
-    const banned = addBan(addBan(script, 0, 'viking', 'house', 'tower'), 0, 'viking', 'job', 'carrier');
+    const banned = addBan(addBan(script, 0, 'viking', 'houseType', 'tower'), 0, 'viking', 'job', 'carrier');
     expect(banned.start.permissions).toEqual([
       { ...allowed, allowed: false },
       { seat: 0, tribe: 'viking', kind: 'job', name: 'carrier', allowed: false },

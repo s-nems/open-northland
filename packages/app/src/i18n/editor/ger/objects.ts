@@ -907,9 +907,6 @@ export const objects = {
       signpost: 'Wegweiser',
     },
     kindAndTrade: '{kind} · {trade}',
-    wild: '20 wild',
-    wildTip:
-      'Spieler 20 einer umgewandelten Karte, der Besitzer der wilden Einheiten. Du kannst diese Einheit einem Spieler geben, aber nicht zurücknehmen.',
     crewPerson:
       'Diese Person gehört zur Besatzung eines Fahrzeugs. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: einem anderen Spieler gegeben, verlässt sie die Besatzung.',
     crewVehicle: {
@@ -1125,7 +1122,8 @@ export const objects = {
         notPerson: 'das ist keine Person',
         notBuilding: 'das ist kein Gebäude',
         unknownHouse: 'das Spiel kennt dieses Gebäude nicht',
-        secondOfRole: 'eine frühere Zuweisung derselben Art hat Vorrang',
+        notHome: 'that building is no home',
+        homeAsWork: 'a home employs no one',
         notHomeable: 'Kinder und Helden bekommen kein Zuhause',
         notWorker: 'nur erwachsene Männer mit Beruf arbeiten, Helden nicht',
         otherOwner: 'das Gebäude gehört einem anderen Spieler',

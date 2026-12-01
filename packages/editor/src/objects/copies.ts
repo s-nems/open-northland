@@ -1,9 +1,9 @@
-import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
+import type { Person, ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
 import { freeId } from '../model/index.js';
+import { relinked as linkedTo, storedLinks } from './links.js';
 import type { LatticeNode } from './nodes.js';
 
 type Unit = ScriptDocument['units'][number];
-type Person = Extract<Unit, { kind: 'person' }>;
 type Family = ScriptDocument['families'][number];
 
 /** What the pasted copies of units leave out, all of which rules or other units name: homes and
@@ -85,18 +85,13 @@ function relinked(
   person: Person,
   copies: ReadonlyMap<string, UnitId>,
 ): { readonly person: Person; readonly homes: number; readonly crews: number } {
-  const { attachedTo, crews, ...rest } = person;
-  const attached = (attachedTo ?? []).flatMap((id) => {
-    const copy = copies.get(id);
-    return copy === undefined ? [] : [copy];
-  });
+  const { crews, ...rest } = linkedTo(person, (id) => copies.get(id));
   const vehicle = crews === undefined ? undefined : copies.get(crews.vehicle);
   const next: Person = { ...rest };
-  if (attached.length > 0) next.attachedTo = attached;
   if (crews !== undefined && vehicle !== undefined) next.crews = { ...crews, vehicle };
   return {
     person: next,
-    homes: (attachedTo?.length ?? 0) - attached.length,
+    homes: storedLinks(person).length - storedLinks(next).length,
     crews: crews !== undefined && vehicle === undefined ? 1 : 0,
   };
 }

@@ -32,7 +32,7 @@ describe('playerChoices', () => {
       expect(jobs).not.toContain(untaken);
     // A gathered good is offered beside the made ones.
     expect(offered.good.map((choice) => choice.slug)).toContain('wood');
-    expect(offered.house.filter((choice) => choice.name === 'Piekarnia')).toEqual([
+    expect(offered.houseType.filter((choice) => choice.name === 'Piekarnia')).toEqual([
       { slug: 'work_bakery_00', name: 'Piekarnia', detail: 'work_bakery_00' },
       { slug: 'work_bakery_01', name: 'Piekarnia', detail: 'work_bakery_01' },
     ]);

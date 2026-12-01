@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import { MISSION_BEHAVIOUR, NO_PEOPLE_TRIBE } from '@open-northland/data';
-import { ofNoPeople } from '@open-northland/data/map-format';
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr } from '../helpers.js';
@@ -17,7 +16,7 @@ const OASIS_SEATS = [0, 1, 2, 3, 4, 5];
 describe.runIf(hasRealIr() && existsSync(realMapPath(OASIS)))("a map's men of no people", () => {
   it("stores each seat's blank-named man and places him in tribe 0, unharmable as the line says", async () => {
     const stored = servedScript(OASIS).document.units.filter(
-      (unit) => unit.kind === 'person' && ofNoPeople(unit.tribe, unit.job),
+      (unit) => unit.kind === 'person' && unit.noPeople === true,
     );
     expect(stored.map((unit) => unit.seat)).toEqual(OASIS_SEATS);
 

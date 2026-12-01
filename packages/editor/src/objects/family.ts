@@ -1,7 +1,6 @@
 import {
   type Family,
   MAX_LONG_LIST_ENTRIES,
-  ofNoPeople,
   type ScriptDocument,
   type UnitId,
 } from '@open-northland/data/map-format';
@@ -29,7 +28,7 @@ const IDLE_MAN: FamilyRole = { female: false, grown: true, fighter: false };
 
 /** What `person` is to a family; undefined for one of a trade the content lacks. */
 export function familyRole(person: Person, rules: FamilyRules): FamilyRole | undefined {
-  return ofNoPeople(person.tribe, person.job) ? IDLE_MAN : rules.person(person.job);
+  return person.noPeople === true ? IDLE_MAN : rules.person(person.job);
 }
 
 /**

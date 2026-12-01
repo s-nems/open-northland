@@ -1,5 +1,5 @@
 import type { TerrainEntities } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import { NO_PEOPLE_NAME, type ScriptDocument, type UnitId } from '@open-northland/data/map-format';
 import type { ElevationField, PlacementGhost, Viewport, WorldRenderer } from '@open-northland/render';
 import type { GhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import type { CellGrid } from '../layers/cells.js';
@@ -65,7 +65,7 @@ function unitKey(unit: Unit): string {
     case 'building':
       return placedKey(unit.kind, unit.hx, unit.hy, unit.house);
     case 'person':
-      return placedKey(unit.kind, unit.hx, unit.hy, unit.job);
+      return placedKey(unit.kind, unit.hx, unit.hy, unit.noPeople === true ? NO_PEOPLE_NAME : unit.job);
     case 'vehicle':
       return placedKey(unit.kind, unit.hx, unit.hy, unit.vehicle);
     case 'animal':

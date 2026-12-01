@@ -120,10 +120,10 @@ describe('copying a start', () => {
         seat: 0,
         tribe: 'viking',
         job: 'carrier',
-        attachedTo: ['u1'],
+        home: 'u1',
         behaviour: 4,
         gathers: 'wood',
-        experience: [{ track: 72, amount: 30 }],
+        experience: [{ track: 'fight', amount: 30 }],
       },
       { id: 'u3', kind: 'building', hx: 120, hy: 120, seat: 1, house: 'hq', level: 0 },
     ];
@@ -134,10 +134,10 @@ describe('copying a start', () => {
     expect(copied).toMatchObject({
       kind: 'person',
       seat: 1,
-      attachedTo: ['u3'],
+      home: 'u3',
       behaviour: 4,
       gathers: 'wood',
-      experience: [{ track: 72, amount: 30 }],
+      experience: [{ track: 'fight', amount: 30 }],
     });
   });
 });

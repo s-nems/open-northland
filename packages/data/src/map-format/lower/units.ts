@@ -1,18 +1,42 @@
-import type { TerrainEntities } from '../../schema/maps/entities.js';
+import {
+  ATTACH_ROLE,
+  CATAPULT_FIGHT_TRACK,
+  PERSONAL_FIGHT_TRACK,
+  type TerrainEntities,
+} from '../../schema/maps/entities.js';
 import { NAMED_SEAT_PLAYER } from '../ids.js';
-import type { Family, Group, Unit } from '../script.js';
+import { CATAPULT_TRACK, type Family, FIGHT_TRACK, type Group, type Person, type Unit } from '../script.js';
 import type { LoweringNames } from './names.js';
 import { byId, named, ScriptNotLowered } from './refusal.js';
 
 type UnitKind = Unit['kind'];
 type Entities = { -readonly [Lane in keyof TerrainEntities]: TerrainEntities[Lane] };
 
-/** The `attachtohouse` slot column of a lowered attachment, which nothing reads. */
-const UNREAD_ATTACH_SLOT = 0;
+/** The track each engine-owned experience name lowers to. */
+const ENGINE_TRACK_NUMBERS: ReadonlyMap<string, number> = new Map([
+  [FIGHT_TRACK, PERSONAL_FIGHT_TRACK],
+  [CATAPULT_TRACK, CATAPULT_FIGHT_TRACK],
+]);
 
-/** The script player of a unit's seat: `wild` is player 20, whom the game gives no owner. */
+/** What a lowered person row's `tribe` and `role` both hold for a man of no people. */
+export const NO_PEOPLE_NAME = 'none';
+
+/** Whether a lowered person row of `tribe` and `role` places a man of no people. */
+export function ofNoPeople(tribe: string, role: string): boolean {
+  return tribe === NO_PEOPLE_NAME && role === NO_PEOPLE_NAME;
+}
+
+/** The script player of an animal's seat: `wild` is player 20, whom the game gives no owner. */
 function playerOf(seat: number | 'wild'): number {
   return seat === 'wild' ? NAMED_SEAT_PLAYER : seat;
+}
+
+/** The tribe and role a person's row names him by: his people's and trade's slugs, or the man of no
+ *  people's marker. */
+function peopleOf(person: Person): { readonly tribe: string; readonly role: string } {
+  return person.noPeople === true
+    ? { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME }
+    : { tribe: person.tribe, role: person.job };
 }
 
 /**
@@ -54,7 +78,7 @@ export function lowerUnits(
         entities.buildings.push({
           name: unit.house,
           level: unit.level,
-          player: playerOf(unit.seat),
+          player: unit.seat,
           hx,
           hy,
           ...missionId(unit.group, `${where}.group`),
@@ -75,23 +99,21 @@ export function lowerUnits(
         break;
       case 'person': {
         const { crews } = unit;
+        const attach = (['home', 'work'] as const).flatMap((role) => {
+          const id = unit[role];
+          return id === undefined
+            ? []
+            : [{ ...node(id, 'building', `${where}.${role}`), role: ATTACH_ROLE[role] }];
+        });
         entities.humans.push({
-          tribe: unit.tribe,
-          role: unit.job,
-          player: playerOf(unit.seat),
+          ...peopleOf(unit),
+          player: unit.seat,
           hx,
           hy,
           ...missionId(unit.group, `${where}.group`),
           ...(unit.behaviour === undefined ? {} : { behaviourFlags: unit.behaviour }),
           ...(unit.gathers === undefined ? {} : { producedGood: unit.gathers }),
-          ...(unit.attachedTo === undefined
-            ? {}
-            : {
-                attach: unit.attachedTo.map((id, at) => ({
-                  ...node(id, 'building', `${where}.attachedTo.${at}`),
-                  slot: UNREAD_ATTACH_SLOT,
-                })),
-              }),
+          ...(attach.length === 0 ? {} : { attach }),
           ...(crews === undefined
             ? {}
             : {
@@ -105,9 +127,8 @@ export function lowerUnits(
             : {
                 experience: unit.experience.map(({ track, amount }, at) => ({
                   track:
-                    typeof track === 'number'
-                      ? track
-                      : names.experienceTrack(track, `${where}.experience.${at}.track`),
+                    ENGINE_TRACK_NUMBERS.get(track) ??
+                    names.experienceTrack(track, `${where}.experience.${at}.track`),
                   amount,
                 })),
               }),

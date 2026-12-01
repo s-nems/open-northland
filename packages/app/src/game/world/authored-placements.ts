@@ -1,7 +1,7 @@
 import {
+  ATTACH_ROLE,
   type AuthoredBuildingGraphics,
   type AuthoredJoinRows,
-  BUILDING_KIND,
   contentJoins,
   type MapHumanName,
   type MapHumanPalette,
@@ -116,11 +116,9 @@ export type AuthoredPlacement =
  * owner at that point. The list holds every building, then every vehicle, before any human, so a
  * settler's authored home, workplace and seat resolve to something standing as it spawns.
  *
- * An `attachtohouse` is routed by the kind of the building standing on its anchor, not by its `slot`
- * column. An approximation: reading `slot` itself as the role (1 home, 2 workplace) fits 172 of the 180
- * resolvable rows, and the two readings differ only on six slot-2 homes in one mod map and the two
- * outlier slots. Routing by kind is the safer of the two because no building type both houses and
- * employs. The first entry of each role wins; no corpus human authors two homes or two workplaces.
+ * An `attachtohouse` attaches its settler in the role its `role` column names ({@link ATTACH_ROLE}): a
+ * home's resident or a workplace's worker; a building that cannot take him in that role is refused as he
+ * spawns. A row of any other role attaches nothing, and a later row of a role replaces the one before.
  */
 export function resolveAuthoredPlacements(
   entities: AuthoredEntities,
@@ -150,9 +148,8 @@ export function resolveAuthoredPlacements(
   let droppedGoods = 0;
   let droppedPicks = 0;
   let droppedAttachments = 0;
-  // The kind of the building placed on each anchor, the key an `attachtohouse` resolves through. Only
-  // placed buildings enter it, so an attachment naming a skipped house is dropped with it.
-  const kindByAnchor = new Map<string, string>();
+  // The anchors of the placed buildings, which an `attachtohouse` resolves through, so an attachment
+  // naming a skipped house is dropped with it.
   const buildingAnchors = new Set<string>();
   for (const b of entities.buildings) {
     const hit = joins.buildingBob(b.name, b.level);
@@ -185,8 +182,6 @@ export function resolveAuthoredPlacements(
       level: b.level,
       ...(b.conditionPct !== undefined ? { conditionPct: b.conditionPct } : {}),
     });
-    const kind = joins.buildingKind(hit.typeId);
-    if (kind !== undefined) kindByAnchor.set(key, kind);
   }
   // A `setvehicle` runs for an occupied seat only: the original's loader gates it on the seat with no
   // wild bypass, so a row naming an out-of-range player is dropped with its cargo.
@@ -256,13 +251,10 @@ export function resolveAuthoredPlacements(
     let home: { x: number; y: number } | undefined;
     let workplace: { x: number; y: number } | undefined;
     for (const a of h.attach ?? []) {
-      const kind = kindByAnchor.get(anchorKey(a.hx, a.hy));
-      if (kind === undefined) {
-        droppedAttachments++;
-        continue;
-      }
-      if (kind === BUILDING_KIND.home) home ??= { x: a.hx, y: a.hy };
-      else workplace ??= { x: a.hx, y: a.hy };
+      const at = { x: a.hx, y: a.hy };
+      if (!buildingAnchors.has(anchorKey(a.hx, a.hy))) droppedAttachments++;
+      else if (a.role === ATTACH_ROLE.home) home = at;
+      else if (a.role === ATTACH_ROLE.work) workplace = at;
     }
     // An unresolvable good only counts: the settler still spawns, without it.
     const equipment = h.equipment === undefined ? undefined : heldGoods(h.equipment, joins.good);

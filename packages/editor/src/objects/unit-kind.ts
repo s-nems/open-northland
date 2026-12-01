@@ -1,11 +1,9 @@
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { Person, ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { type CrewRules, withoutLostCrews } from './crew.js';
 import { type FamilyRules, ignoredLines } from './family.js';
-import { type LinkRole, type LinkRules, linkIndex } from './links.js';
+import { type LinkRole, type LinkRules, linkIndex, relinked } from './links.js';
 import { type OwnedUnit, setJob, type TradeRules } from './owned.js';
 
-type Unit = ScriptDocument['units'][number];
-type Person = Extract<Unit, { readonly kind: 'person' }>;
 type Vehicle = Extract<OwnedUnit, { readonly kind: 'vehicle' }>;
 
 /** What a person's change of people reads: what his trade lets him hold, and what makes his home,
@@ -65,7 +63,8 @@ const heldGoods = (person: Person): number => {
  * `script` with person `id` of people `tribe` in trade `job`, everything else of him kept where it still
  * holds: the goods and the body of his own the trade may not take go as a change of trade takes them
  * (`setJob`), and so do the links to his home and workplace, the family lines and the crew place the game
- * took before and would leave out now. Unchanged for a unit that is no person or already is so.
+ * took before and would leave out now. Unchanged for a unit that is no person, a man of no people, or
+ * already is so.
  */
 export function setPeople(
   script: ScriptDocument,
@@ -77,7 +76,8 @@ export function setPeople(
   const at = script.units.findIndex((unit) => unit.id === id);
   const unit = script.units[at];
   const none = { script, job: null, equipment: false, body: false, links: [], family: 0, crew: false };
-  if (unit?.kind !== 'person' || (unit.tribe === tribe && unit.job === job)) return none;
+  if (unit?.kind !== 'person' || unit.noPeople === true || (unit.tribe === tribe && unit.job === job))
+    return none;
   let next: ScriptDocument = {
     ...script,
     units: script.units.map((each, index) => (index === at ? { ...unit, tribe } : each)),
@@ -92,9 +92,7 @@ export function setPeople(
   let person: Person = changed;
   if (lost.length > 0) {
     const gone = new Set(lost.map((link) => link.building));
-    const { attachedTo: held, ...rest } = person;
-    const kept = (held ?? []).filter((building) => !gone.has(building));
-    person = kept.length === 0 ? rest : { ...rest, attachedTo: kept };
+    person = relinked(person, (building) => (gone.has(building) ? undefined : building));
     next = { ...next, units: next.units.map((each, index) => (index === at ? person : each)) };
   }
   const skipped = ignoredLines(script, rules.family);
@@ -107,7 +105,7 @@ export function setPeople(
   return {
     script: crews.script,
     crew: crews.lost.includes(id),
-    job: person.job === unit.job ? null : person.job,
+    job: person.job === unit.job ? null : (person.job ?? null),
     equipment: heldGoods(person) < heldGoods(unit),
     body:
       (unit.hitpoints !== undefined && person.hitpoints === undefined) ||

@@ -1,4 +1,4 @@
-import { MAX_LONG_LIST_ENTRIES, NO_PEOPLE_NAME, type ScriptDocument } from '@open-northland/data/map-format';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import { MILITARY_ROW_SPACING } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -29,12 +29,7 @@ const HOLDS_ANY = { holds: () => true, takesBody: () => true };
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: 'hq', level: 0 };
-const woman = (
-  id: Unit['id'],
-  hx: number,
-  hy: number,
-  seat: Unit['seat'] = 0,
-): Extract<Unit, { kind: 'person' }> => ({
+const woman = (id: Unit['id'], hx: number, hy: number, seat = 0): Extract<Unit, { kind: 'person' }> => ({
   id,
   kind: 'person',
   hx,
@@ -190,8 +185,8 @@ describe('editing an owned unit', () => {
   const home: Unit = { id: 'u2', kind: 'building', hx: 60, hy: 60, seat: 0, house: 'hq', level: 0 };
   const settler: Unit = {
     ...woman('u3', 40, 40),
-    attachedTo: ['u2'],
-    experience: [{ track: 72, amount: 5 }],
+    home: 'u2',
+    experience: [{ track: 'fight', amount: 5 }],
     gathers: 'wood',
   };
 
@@ -219,11 +214,9 @@ describe('editing an owned unit', () => {
     expect(setOwner(script, new Set(['u3'] as const), 0)).toBe(script);
     expect(setJob(script, 'u3', 'woodcutter', HOLDS_ANY).units[1]).toEqual({ ...settler, job: 'woodcutter' });
     expect(setJob(script, 'u2', 'woodcutter', HOLDS_ANY)).toBe(script);
-    // A man of no people takes no trade alone: his tribe holds no people's name either.
-    const noPeople = scriptOf([{ ...settler, tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME }]);
+    // A man of no people takes no trade: he has no people either.
+    const noPeople = scriptOf([{ id: 'u3', kind: 'person', hx: 40, hy: 40, seat: 0, noPeople: true }]);
     expect(setJob(noPeople, 'u3', 'woodcutter', HOLDS_ANY)).toBe(noPeople);
-    const wild: Unit = { ...home, seat: 'wild' };
-    expect(setOwner(scriptOf([wild]), new Set(['u2'] as const), 0).units[0]).toEqual({ ...home, seat: 0 });
   });
 
   it('breaks the crew ties another owner leaves across two owners, in the same edit', () => {

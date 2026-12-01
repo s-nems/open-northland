@@ -8,6 +8,7 @@ import {
   type UnitId,
 } from '@open-northland/data/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
+import { relinked, storedLinks } from '../objects/links.js';
 import {
   type PlacedShape,
   placeShapes,
@@ -122,7 +123,7 @@ export function namedUnits(script: ScriptDocument): Set<string> {
   }
   for (const unit of script.units) {
     if (unit.kind !== 'person') continue;
-    for (const id of unit.attachedTo ?? []) named.add(id);
+    for (const { building } of storedLinks(unit)) named.add(building);
     if (unit.crews !== undefined) named.add(unit.crews.vehicle);
   }
   return named;
@@ -179,7 +180,7 @@ export function removalEffects(
   ).length;
   for (const unit of script.units) {
     if (unit.kind !== 'person' || ids.has(unit.id)) continue;
-    links += (unit.attachedTo ?? []).filter((id) => ids.has(id)).length;
+    links += storedLinks(unit).filter(({ building }) => ids.has(building)).length;
     if (unit.crews !== undefined && ids.has(unit.crews.vehicle)) links += 1;
   }
   return { emptied, links };
@@ -201,7 +202,7 @@ export function startsLost(
   const removed = new Map<Seat, number>();
   const kept = new Set<Seat>();
   for (const unit of script.units) {
-    if (unit.kind !== 'building' || unit.seat === 'wild' || !isHeadquarters(unit.house, unit.level)) {
+    if (unit.kind !== 'building' || !isHeadquarters(unit.house, unit.level)) {
       continue;
     }
     if (!ids.has(unit.id)) kept.add(unit.seat);
@@ -225,12 +226,11 @@ export function withoutUnits(script: ScriptDocument, ids: ReadonlySet<string>): 
   const units = script.units.flatMap((unit): Unit[] => {
     if (ids.has(unit.id)) return [];
     if (unit.kind !== 'person') return [unit];
-    const attached = unit.attachedTo?.filter((id) => !ids.has(id));
+    const linksGone = storedLinks(unit).some(({ building }) => ids.has(building));
     const crewsGone = unit.crews !== undefined && ids.has(unit.crews.vehicle);
-    if (attached?.length === unit.attachedTo?.length && !crewsGone) return [unit];
-    const { attachedTo: _, crews, ...rest } = unit;
+    if (!linksGone && !crewsGone) return [unit];
+    const { crews, ...rest } = relinked(unit, (building) => (ids.has(building) ? undefined : building));
     const kept: Person = { ...rest };
-    if (attached !== undefined && attached.length > 0) kept.attachedTo = attached;
     if (crews !== undefined && !crewsGone) kept.crews = crews;
     return [kept];
   });

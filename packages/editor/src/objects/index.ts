@@ -102,8 +102,10 @@ export {
   type LinkRules,
   linkIndex,
   linkRoleOf,
+  linkRolesOf,
   linkTo,
   type PersonLink,
+  storedLinks,
   unlink,
 } from './links.js';
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';

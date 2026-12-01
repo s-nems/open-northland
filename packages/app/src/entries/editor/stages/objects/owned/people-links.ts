@@ -7,9 +7,11 @@ import {
   type LinkRefusal,
   type LinkRole,
   linkIndex,
+  linkRolesOf,
   linkTo,
   type NewOwnedUnit,
   type OwnedUnit,
+  storedLinks,
   unlink,
 } from '@open-northland/editor/objects';
 import { button, element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -190,15 +192,14 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     assign.setAttribute(KEY_ATTRIBUTE, KEYS.assign);
     assign.addEventListener('click', () => pickPerson(building, role, notes));
     actions.append(assign);
-    if (building.seat !== 'wild')
-      for (const [at, { job }] of free.entries()) {
-        const add = button('on-button');
-        write(add, free.length === 1 ? own.addWorker : formatMessage(own.addAs, { job: jobName(job) }));
-        setTip(add, formatMessage(own.addWorkerTip, { job: jobName(job) }));
-        add.setAttribute(KEY_ATTRIBUTE, `${KEYS.add}.${at}`);
-        add.addEventListener('click', () => addWorker(building, job, notes));
-        actions.append(add);
-      }
+    for (const [at, { job }] of free.entries()) {
+      const add = button('on-button');
+      write(add, free.length === 1 ? own.addWorker : formatMessage(own.addAs, { job: jobName(job) }));
+      setTip(add, formatMessage(own.addWorkerTip, { job: jobName(job) }));
+      add.setAttribute(KEY_ATTRIBUTE, `${KEYS.add}.${at}`);
+      add.addEventListener('click', () => addWorker(building, job, notes));
+      actions.append(add);
+    }
     rows.push(actions, notes.said(KEYS.assign));
     return {
       id: 'people',
@@ -209,7 +210,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
   }
 
   function personSection(person: Person, notes: LinkNotes): SectionView | null {
-    const can = rules.person(person.job);
+    const can = linkRolesOf(person, rules);
     const links = linkIndex(scope.script, rules).of(person.id);
     const rows: HTMLElement[] = [];
     for (const role of ['home', 'work'] as const) {
@@ -254,7 +255,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
       { purpose: formatMessage(purpose, { building: deps.names.unitName(building) }), kind: 'person' },
       KEYS.assign,
       notes,
-      (person) => ({ person: person.id, building: building.id, step: building }),
+      (person) => ({ person: person.id, building: building.id, role, step: building }),
     );
   }
 
@@ -265,7 +266,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
       { purpose: formatMessage(purpose, { person: deps.names.unitName(person) }), kind: 'building' },
       KEYS[role],
       notes,
-      (building) => ({ person: person.id, building: building.id, step: person }),
+      (building) => ({ person: person.id, building: building.id, role, step: person }),
     );
   }
 
@@ -275,11 +276,16 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     pick: { readonly purpose: string; readonly kind: 'person' | 'building' },
     key: string,
     notes: LinkNotes,
-    link: (picked: Unit) => { readonly person: UnitId; readonly building: UnitId; readonly step: OwnedUnit },
+    link: (picked: Unit) => {
+      readonly person: UnitId;
+      readonly building: UnitId;
+      readonly role: LinkRole;
+      readonly step: OwnedUnit;
+    },
   ): void {
     armPick(pick, key, notes, (picked) => {
-      const { person, building, step } = link(picked);
-      const change = linkTo(scope.script, person, building, rules);
+      const { person, building, role, step } = link(picked);
+      const change = linkTo(scope.script, person, building, role, rules);
       if ('refused' in change) notes.tell(key, refusalText(change.refused));
       else if (change.script !== scope.script) deps.commit(change.script, 'link', step);
     });
@@ -315,12 +321,12 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
    *  it, in one step. */
   function addWorker(building: Building, job: string, notes: LinkNotes): void {
     const seat = building.seat;
-    const tribe = seat === 'wild' ? undefined : scope.script.seats.find((row) => row.seat === seat)?.tribe;
-    if (seat === 'wild' || tribe === undefined) return;
+    const tribe = scope.script.seats.find((row) => row.seat === seat)?.tribe;
+    if (tribe === undefined) return;
     const door = choices.footprint(building.house, building.level, building)?.door ?? building;
     const width = scope.terrain.width * HALF_CELLS_PER_CELL;
     const height = scope.terrain.height * HALF_CELLS_PER_CELL;
-    const worker: NewOwnedUnit = { kind: 'person', seat, tribe, job, attachedTo: [building.id] };
+    const worker: NewOwnedUnit = { kind: 'person', seat, tribe, job, work: building.id };
     for (let ring = 1; ring <= WORKER_RINGS; ring++)
       for (let dy = -ring; dy <= ring; dy++)
         for (let dx = -ring; dx <= ring; dx++) {
@@ -352,13 +358,13 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
       const script = scope.script;
       if (unit === null) lines = [];
       else if (unit.kind === 'person')
-        lines = (unit.attachedTo ?? []).flatMap((id) => {
+        lines = storedLinks(unit).flatMap(({ building: id }) => {
           const building = unitOf(id);
           return building === undefined ? [] : [{ from: unit, to: building }];
         });
       else if (unit.kind === 'building')
         lines = script.units.flatMap((each) =>
-          each.kind === 'person' && each.attachedTo?.includes(unit.id) === true
+          each.kind === 'person' && storedLinks(each).some(({ building }) => building === unit.id)
             ? [{ from: each, to: unit }]
             : [],
         );

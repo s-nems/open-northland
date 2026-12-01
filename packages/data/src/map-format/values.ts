@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MapDiplomacy } from '../schema/maps/script.js';
+import { MAX_NAME_CHARS } from './module-limits.js';
 
 /** The game reads a script number as a 32-bit integer: signed, or unsigned for a mask. */
 export const INT32_MIN = -(2 ** 31);
@@ -14,9 +15,9 @@ export const Amount = z.number().int().min(1).max(INT32_MAX);
 /** A 32-bit mask of flags. */
 export const Mask = z.number().int().min(0).max(UINT32_MAX);
 
-/** The most characters of a content name, of a terrain dictionary's name, and of the check id and the
- *  subject of an intended mark; the content's longest name has 38. */
-export const MAX_NAME_CHARS = 256;
+/** Also the most characters of a terrain dictionary's name, and of the check id and the subject of an
+ *  intended mark. */
+export { MAX_NAME_CHARS };
 
 /** How one seat stands towards another. */
 export const Stance = MapDiplomacy.shape.state;

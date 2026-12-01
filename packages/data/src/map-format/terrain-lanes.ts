@@ -64,7 +64,9 @@ export function transitionRef(value: number): { readonly record: number; readonl
 }
 
 const ELEVATION_MAX = 255;
-const OBJECT_LEVEL_MAX = 255;
+/** An object's level, as its landscape class reads it (MAP-FORMAT.md "Terrain document"); no class
+ *  takes 0. */
+const OBJECT_LEVEL = { min: 1, max: 255 } as const satisfies LaneBound;
 
 /** A terrain document with its lanes decoded: value lanes in their kept width, sets as ascending
  *  indexes. `tints` stays absent where the document leaves it out. */
@@ -193,7 +195,7 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
       level: column(
         objects.level,
         objectNodes,
-        { max: OBJECT_LEVEL_MAX },
+        OBJECT_LEVEL,
         TERRAIN_LANE_MEMORY.objectLevel,
         'objects.level',
       ),

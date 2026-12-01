@@ -1,11 +1,5 @@
 import type { Language } from '@open-northland/data';
-import {
-  type GroupId,
-  ofNoPeople,
-  type ScriptDocument,
-  type TextId,
-  type UnitId,
-} from '@open-northland/data/map-format';
+import type { GroupId, ScriptDocument, TextId, UnitId } from '@open-northland/data/map-format';
 import type { DocumentSwap } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -247,15 +241,15 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     female: (job) => choices.familyRules.person(job)?.female === true,
   };
 
-  /** What a change of people `tribe` took away, in sentences; empty where it took nothing. A monster is
-   *  named as „Postaw” names it, not by its trade. */
-  function dropsOf(person: Person, tribe: string, change: PeopleChange): string {
+  /** What a change of people `tribe` from trade `job` took away, in sentences; empty where it took
+   *  nothing. A monster is named as „Postaw” names it, not by its trade. */
+  function dropsOf(job: string, tribe: string, change: PeopleChange): string {
     const monster = choices.monsters.find((each) => each.tribe === tribe);
     return joinSentences(deps.words.shell, [
       change.job === null
         ? ''
         : formatMessage(own.droppedJob, {
-            from: jobName(person.job),
+            from: jobName(job),
             to: monster?.name ?? jobName(change.job),
           }),
       change.equipment ? own.droppedEquipment : '',
@@ -268,7 +262,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
 
   /** „Lud”: the peoples and the monsters „Postaw” places a person of; a man of no people keeps his. */
   function peopleRow(person: Person): HTMLElement {
-    if (ofNoPeople(person.tribe, person.job)) {
+    if (person.noPeople === true) {
       const value = element('span', 'editor-objects__fixed');
       write(value, deps.words.objects.properties.noPeople);
       return inspectorRow(own.people, [value]);
@@ -301,7 +295,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
         });
         if (change.script === scope.script) return;
         deps.commit(change.script, 'people', person);
-        const dropped = dropsOf(person, tribe, change);
+        const dropped = dropsOf(person.job, tribe, change);
         if (dropped !== '') notes.tell(KEYS.people, dropped);
       },
     });

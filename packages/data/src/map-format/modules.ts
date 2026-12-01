@@ -12,10 +12,10 @@ import {
   MAX_LAUNCHES,
   MAX_MODULE_LIST as MAX_LIST,
   MAX_MAP_POINT,
+  MAX_NAME_CHARS,
   MAX_REVEAL_NODES,
   MAX_SCHEDULE_SECONDS as MAX_SECONDS,
   MAX_SHIPS,
-  MAX_MODULE_SLUG as MAX_SLUG,
   MAX_SPAWN_MEN,
   MIN_CHANCE_PCT,
   MIN_END_PCT,
@@ -42,7 +42,7 @@ const mapPoint = z.number().int().min(0).max(MAX_MAP_POINT);
 const men = z.number().int().min(0).max(MAX_SPAWN_MEN);
 const crew = z.number().int().min(0).max(MAX_CREW);
 const pct = z.number().int().min(0).max(FULL_PCT);
-const slug = z.string().min(1).max(MAX_SLUG);
+const slug = z.string().min(1).max(MAX_NAME_CHARS);
 
 const ascending = (values: readonly number[]) => values.every((v, i) => i === 0 || (values[i - 1] ?? v) < v);
 

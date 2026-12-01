@@ -894,9 +894,6 @@ export const objects = {
       signpost: 'знак',
     },
     kindAndTrade: '{kind} · {trade}',
-    wild: '20 дикие',
-    wildTip:
-      'Игрок 20 из конвертированной карты, владелец диких. Этот юнит можно отдать игроку, но нельзя забрать обратно.',
     crewPerson:
       'Этот человек в экипаже машины. Игра сажает в машину только людей её владельца: отданный другому игроку, он покинет экипаж.',
     crewVehicle: {
@@ -1109,7 +1106,8 @@ export const objects = {
         notPerson: 'это не человек',
         notBuilding: 'это не здание',
         unknownHouse: 'игра не знает этого здания',
-        secondOfRole: 'действует более раннее назначение того же рода',
+        notHome: 'that building is no home',
+        homeAsWork: 'a home employs no one',
         notHomeable: 'дети и герои не получают дома',
         notWorker: 'работают только взрослые мужчины с профессией, герои нет',
         otherOwner: 'здание принадлежит другому игроку',

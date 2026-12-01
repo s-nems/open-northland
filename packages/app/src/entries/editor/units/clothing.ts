@@ -141,9 +141,9 @@ export function createClothing(
     },
     figureOf(members, script) {
       const person = members.find((unit) => unit.kind === 'person');
-      if (person === undefined) return { ...STAND_IN, colour: undefined };
-      const colour =
-        person.seat === 'wild' ? undefined : script.seats.find((row) => row.seat === person.seat)?.colour;
+      // A man of no people is drawn nowhere, so the stand-in wears the look.
+      if (person === undefined || person.noPeople === true) return { ...STAND_IN, colour: undefined };
+      const colour = script.seats.find((row) => row.seat === person.seat)?.colour;
       return { job: person.job, tribe: person.tribe, colour };
     },
     paint(image, figure, worn, boxPx) {

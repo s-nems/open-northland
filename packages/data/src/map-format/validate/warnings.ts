@@ -89,16 +89,17 @@ export function mapWarnings(
       }
     };
     unknown('terrain.unknownMaterial', ['materials', 'names'], terrain.materials.names, index.materials);
-    unknown('terrain.unknownPattern', ['ground', 'patterns'], terrain.ground.patterns, index.patterns);
     unknown(
       'terrain.unknownTransition',
       ['transitions', 'records'],
       terrain.transitions.records,
       index.transitions,
     );
-    // On any other map an unknown object type is a content name the game refuses.
-    if (original)
+    // On any other map an unknown pattern or object type a lane uses is a content name the game refuses.
+    if (original) {
+      unknown('terrain.unknownPattern', ['ground', 'patterns'], terrain.ground.patterns, index.patterns);
       unknown('terrain.unknownObjectType', ['objects', 'types'], terrain.objects.types, index.landscape);
+    }
 
     for (const [id, record] of Object.entries(strings.texts)) {
       if (record[language] === undefined) {

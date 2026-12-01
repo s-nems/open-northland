@@ -10,7 +10,7 @@ describe('seatHoldings', () => {
         { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 0, house: 'hq', level: 0 },
         { id: 'u3', kind: 'building', hx: 8, hy: 8, seat: 0, house: 'hq', level: 0 },
         { id: 'u4', kind: 'signpost', hx: 2, hy: 6, seat: 1 },
-        { id: 'u5', kind: 'person', hx: 3, hy: 3, seat: 'wild', tribe: 'viking', job: 'carrier' },
+        { id: 'u5', kind: 'animal', hx: 3, hy: 3, seat: 'wild', species: 'wolves' },
       ],
     });
     const holdings = seatHoldings(units);

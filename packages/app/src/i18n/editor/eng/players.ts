@@ -222,7 +222,7 @@ export const players = {
   },
   bans: {
     title: 'Map bans',
-    kinds: { job: 'Professions', house: 'Buildings', good: 'Products' },
+    kinds: { job: 'Professions', houseType: 'Buildings', good: 'Products' },
     otherTribe: '{name} [tribe: {tribe}]',
     remove: 'Lift the ban: {name}',
     allowedRows: 'Rows “allowed” from the map, which forbid nothing: {count}',

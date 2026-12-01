@@ -94,7 +94,7 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
           id: 'u4',
           ...person,
           ...INSIDE.carrier,
-          attachedTo: ['u3'],
+          home: 'u3',
           crews: { vehicle: 'u5', inside: false },
         },
         { id: 'u5', kind: 'vehicle', ...INSIDE.cart, seat: 0, tribe: 'viking', vehicle: 'handcart' },

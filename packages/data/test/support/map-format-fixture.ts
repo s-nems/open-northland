@@ -226,7 +226,7 @@ const mainScript = {
       ],
       conditionPct: 40,
     },
-    { id: 'u2', kind: 'building', hx: 12, hy: 4, seat: 'wild', house: 'Lodge', level: 0 },
+    { id: 'u2', kind: 'building', hx: 12, hy: 4, seat: 1, house: 'Lodge', level: 0 },
     {
       id: 'u3',
       kind: 'person',
@@ -238,11 +238,12 @@ const mainScript = {
       group: 'g1',
       behaviour: 6,
       gathers: 'timber',
-      attachedTo: ['u1'],
+      home: 'u2',
+      work: 'u1',
       crews: { vehicle: 'u6', inside: false },
       experience: [
         { track: 'hauling', amount: 5 },
-        { track: 72, amount: 9 },
+        { track: 'fight', amount: 9 },
       ],
     },
     {
@@ -272,7 +273,8 @@ const mainScript = {
     { id: 'u7', kind: 'animal', hx: 2, hy: 9, seat: 'wild', species: 'elk', group: 'g4', behaviour: 1 },
     { id: 'u8', kind: 'animal', hx: 3, hy: 10, seat: 0, species: 'hare' },
     { id: 'u9', kind: 'signpost', hx: 7, hy: 3, seat: 0 },
-    { id: 'u10', kind: 'person', hx: 6, hy: 7, seat: 'wild', tribe: 'fjordfolk', job: 'porter' },
+    { id: 'u10', kind: 'person', hx: 6, hy: 7, seat: 0, tribe: 'fjordfolk', job: 'porter' },
+    { id: 'u11', kind: 'person', hx: 7, hy: 7, seat: 1, noPeople: true },
   ],
   families: [
     { kind: 'marry', woman: 'u3', man: 'u4' },
@@ -287,7 +289,7 @@ const mainScript = {
     ],
     permissions: [
       { seat: 1, tribe: 'marshfolk', kind: 'job', name: 'warden', allowed: false },
-      { seat: 0, tribe: 'fjordfolk', kind: 'house', name: 'keep', allowed: true },
+      { seat: 0, tribe: 'fjordfolk', kind: 'houseType', name: 'keep', allowed: true },
       { seat: 0, tribe: 'fjordfolk', kind: 'good', name: 'axe', allowed: false },
     ],
     weather: [

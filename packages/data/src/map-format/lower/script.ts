@@ -16,6 +16,7 @@ import {
   NO_GOAL_TEXT,
   PAPER_KIND_CODES,
   type Paper,
+  PERMISSION_ROW_KINDS,
   type RawSection,
   RULE_REQUIREMENTS,
   type Rule,
@@ -182,11 +183,11 @@ function lowerRoster(
     keptOf(PERMISSIONS_SECTION),
     (row, index) => {
       const where = `start.permissions.${index}`;
-      const typeOf = row.kind === 'job' ? names.job : row.kind === 'house' ? names.houseType : names.good;
+      const typeOf = { job: names.job, houseType: names.houseType, good: names.good }[row.kind];
       rows.permissions.push({
         player: row.seat,
         tribe: names.seatTribe(row.tribe, `${where}.tribe`),
-        kind: row.kind,
+        kind: PERMISSION_ROW_KINDS[row.kind],
         typeId: typeOf(row.name, `${where}.name`),
         allowed: row.allowed,
       });

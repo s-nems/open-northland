@@ -13,6 +13,7 @@ import {
   MAP_RELATION_FLAG_KEYS,
   MAP_WEATHER_DENSITY_FULL,
   type MapPlayerSlot,
+  type MapScript,
   MapWeatherRectangle,
   PLAYER_COLOR_NAMES,
 } from '../schema/maps/script.js';
@@ -41,19 +42,11 @@ import { Amount, ContentName, Count, Mask, Stance } from './values.js';
 
 /** A placed building's place on its chain, counted from 0. */
 const MAX_BUILDING_LEVEL = 255;
-/** The fight experience tracks, which the IR has no record for. */
-export const FIRST_FIGHT_TRACK = 71;
-export const LAST_FIGHT_TRACK = 78;
-
-/** What a person unit's `tribe` and `job` both hold for a man of no people, whom the game places idle
- *  and draws nowhere. Original behavior: a `sethuman` name no table holds reads as tribe 0 and job 0,
- *  and such a man still counts as an adult man of his seat. */
-export const NO_PEOPLE_NAME = 'none';
-
-/** Whether a person of `tribe` and `job` is a man of no people ({@link NO_PEOPLE_NAME}). */
-export function ofNoPeople(tribe: string, job: string): boolean {
-  return tribe === NO_PEOPLE_NAME && job === NO_PEOPLE_NAME;
-}
+/** The `experience` tracks the engine owns, which no `jobExperience` slug takes: the one fight counter,
+ *  and a catapult commander's aim. */
+export const FIGHT_TRACK = 'fight';
+export const CATAPULT_TRACK = 'catapult';
+export const ENGINE_TRACKS: ReadonlySet<string> = new Set([FIGHT_TRACK, CATAPULT_TRACK]);
 
 /** The `[playermisc]` line each field of a seat is read from and lowers to. */
 export const SEAT_LINE_KEYS = {
@@ -178,7 +171,6 @@ const Group = z.discriminatedUnion('kind', [
 ]);
 
 const Stock = z.strictObject({ good: ContentName, count: Amount });
-const FightTrack = z.number().int().min(FIRST_FIGHT_TRACK).max(LAST_FIGHT_TRACK);
 
 /** The slots of a placed person's equipment that hold one good each. A soldier's weapon is his job's
  *  class weapon, so no slot names it. */
@@ -200,13 +192,57 @@ export const PersonEquipment = z
   })
   .refine((equipment) => Object.values(equipment).some((held) => held !== undefined), 'holds nothing');
 export type PersonEquipment = z.infer<typeof PersonEquipment>;
+
+/** Where a placed person stands and whose he is. */
+const personPlace = { id: UnitId, kind: z.literal('person'), ...node, seat: Seat };
+/** What a placed person holds beside his people and trade. */
+const personDetails = {
+  group: GroupId.optional(),
+  behaviour: Behaviour,
+  gathers: ContentName.optional(),
+  /** The building unit he lives in. */
+  home: UnitId.optional(),
+  /** The building unit he works at or is posted to. */
+  work: UnitId.optional(),
+  crews: z.strictObject({ vehicle: UnitId, inside: z.boolean() }).optional(),
+  /** `track` is a `jobExperience` slug or one of {@link ENGINE_TRACKS}. A track without experience has no
+   *  row. */
+  experience: someOf(z.strictObject({ track: ContentName, amount: Amount })),
+  equipment: PersonEquipment.optional(),
+  /** His own hit point pool in place of his people's, which he also heals up to; a grown person's
+   *  only. Absent keeps his people's. */
+  hitpoints: PlacedHitpoints.optional(),
+  /** How large he draws, in percent of his look's size, about his feet; a grown person's only.
+   *  Absent rather than full size. */
+  scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
+};
+/** A placed person of a people and a trade, or a man of no people (`noPeople`), whom the game places
+ *  idle and draws nowhere. Original behavior: a `sethuman` whose names no table holds reads as tribe 0
+ *  and job 0, and such a man still counts as an adult man of his seat. */
+const Person = z.discriminatedUnion('noPeople', [
+  z.strictObject({
+    ...personPlace,
+    noPeople: z.undefined().optional(),
+    tribe: ContentName,
+    job: ContentName,
+    ...personDetails,
+  }),
+  z.strictObject({
+    ...personPlace,
+    noPeople: z.literal(true),
+    tribe: z.undefined().optional(),
+    job: z.undefined().optional(),
+    ...personDetails,
+  }),
+]);
+
 /** A placed building, person, animal, vehicle or signpost, in placement order. */
 export const Unit = z.discriminatedUnion('kind', [
   z.strictObject({
     id: UnitId,
     kind: z.literal('building'),
     ...node,
-    seat: seatOr('wild'),
+    seat: Seat,
     house: ContentName,
     level: z.number().int().min(0).max(MAX_BUILDING_LEVEL),
     group: GroupId.optional(),
@@ -214,30 +250,7 @@ export const Unit = z.discriminatedUnion('kind', [
     /** The share of its hit points it starts with, in percent; absent for full. */
     conditionPct: PlacedConditionPct.optional(),
   }),
-  z.strictObject({
-    id: UnitId,
-    kind: z.literal('person'),
-    ...node,
-    seat: seatOr('wild'),
-    tribe: ContentName,
-    job: ContentName,
-    group: GroupId.optional(),
-    behaviour: Behaviour,
-    gathers: ContentName.optional(),
-    /** Building units in authored order: the first home is the home, the first other the workplace. */
-    attachedTo: someOf(UnitId),
-    crews: z.strictObject({ vehicle: UnitId, inside: z.boolean() }).optional(),
-    /** `track` is a `jobExperience` slug or a fight track's number. A track without experience has
-     *  no row. */
-    experience: someOf(z.strictObject({ track: z.union([ContentName, FightTrack]), amount: Amount })),
-    equipment: PersonEquipment.optional(),
-    /** His own hit point pool in place of his people's, which he also heals up to; a grown person's
-     *  only. Absent keeps his people's. */
-    hitpoints: PlacedHitpoints.optional(),
-    /** How large he draws, in percent of his look's size, about his feet; a grown person's only.
-     *  Absent rather than full size. */
-    scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
-  }),
+  Person,
   z.strictObject({
     id: UnitId,
     kind: z.literal('animal'),
@@ -260,6 +273,17 @@ export const Unit = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ id: UnitId, kind: z.literal('signpost'), ...node, seat: Seat }),
 ]);
+
+/** What a permission row names: a job, a house type or a good, each by its slug. */
+export const PERMISSION_KINDS = ['job', 'houseType', 'good'] as const;
+export type PermissionKind = (typeof PERMISSION_KINDS)[number];
+type MapPermissionKind = NonNullable<MapScript['permissions']>[number]['kind'];
+/** The `[allowedthings]` row kind each permission kind lowers to. */
+export const PERMISSION_ROW_KINDS = {
+  job: 'job',
+  houseType: 'house',
+  good: 'good',
+} as const satisfies Readonly<Record<PermissionKind, MapPermissionKind>>;
 
 const Family = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('marry'), woman: UnitId, man: UnitId }),
@@ -299,7 +323,7 @@ const Start = z.strictObject({
       z.strictObject({
         seat: Seat,
         tribe: ContentName,
-        kind: z.enum(['job', 'house', 'good']),
+        kind: z.enum(PERMISSION_KINDS),
         name: ContentName,
         allowed: z.boolean(),
       }),
@@ -387,5 +411,6 @@ export type Rule = z.infer<typeof Rule>;
 export type Place = z.infer<typeof Place>;
 export type Group = z.infer<typeof Group>;
 export type Unit = z.infer<typeof Unit>;
+export type Person = Extract<Unit, { readonly kind: 'person' }>;
 export type Family = z.infer<typeof Family>;
 export type RawSection = z.infer<typeof RawSection>;

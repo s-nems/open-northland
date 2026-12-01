@@ -74,7 +74,13 @@ describe('seat settings', () => {
   });
 
   it('a new tribe takes the seat bans written for its former tribe and leaves the others', () => {
-    const ban = (tribe: string, name: string) => ({ seat: 0, tribe, kind: 'house', name, allowed: false });
+    const ban = (tribe: string, name: string) => ({
+      seat: 0,
+      tribe,
+      kind: 'houseType',
+      name,
+      allowed: false,
+    });
     const script = playersScript({
       seats: [seatRow(0, 'blue')],
       start: { papers: [], permissions: [ban('viking', 'barracks'), ban('frank', 'tower')], weather: [] },

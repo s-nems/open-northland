@@ -156,7 +156,7 @@ export function offersSection(deps: StorageDeps, notes: InspectorNotes): Section
     return group?.kind === 'buildings' && (group.trades?.length ?? 0) > 0;
   };
   return (unit) => {
-    if (unit.kind !== 'building' || unit.seat === 'wild') return null;
+    if (unit.kind !== 'building') return null;
     if (!stores(deps, unit) && !trades(unit)) return null;
     const seat = scope.script.seats.find((row) => row.seat === unit.seat);
     if (seat === undefined) return null;

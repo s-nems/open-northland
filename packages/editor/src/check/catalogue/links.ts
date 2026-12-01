@@ -5,8 +5,9 @@ import { finding, scopeSubject, scopesOf } from './finding.js';
 
 /**
  * The people of the main map and of each sub-map with a home or workplace link the game ignores at
- * start: a building of another trade, of another player, a full one, one of an unknown record, or a
- * second link of the same role. The fix shows the person, whose „Dom” and „Praca” remove the link.
+ * start: a home link to no home or a work link to a home, a building of another trade, of another
+ * player, a full one, or one of an unknown record. The fix shows the person, whose „Dom” and „Praca”
+ * remove the link.
  */
 export function ignoredLinks(rules: LinkRules): Check<MapModel> {
   return {

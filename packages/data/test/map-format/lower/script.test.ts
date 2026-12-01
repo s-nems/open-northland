@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { LoweringRows } from '../../../src/map-format/lower/names.js';
 import { ScriptNotLowered } from '../../../src/map-format/lower/refusal.js';
 import { lowerScript, tradeAgreementCount } from '../../../src/map-format/lower/script.js';
+import { NO_PEOPLE_NAME } from '../../../src/map-format/lower/units.js';
 import { ScriptDocument } from '../../../src/map-format/script.js';
+import {
+  ATTACH_ROLE,
+  CATAPULT_FIGHT_TRACK,
+  PERSONAL_FIGHT_TRACK,
+} from '../../../src/schema/maps/entities.js';
 import { rule, script, scriptWithRules } from '../validate/fixture.js';
 
 const ROWS: LoweringRows = {
@@ -217,7 +223,7 @@ describe('lowerScript, roster', () => {
           { seat: 2, kind: 'learnPermit', job: 'soldier' },
           { seat: 2, kind: 'producePermit', good: 'wood' },
         ],
-        permissions: [{ seat: 2, tribe: 'frank', kind: 'house', name: 'tower', allowed: false }],
+        permissions: [{ seat: 2, tribe: 'frank', kind: 'houseType', name: 'tower', allowed: false }],
         weather: [],
       },
     });
@@ -553,7 +559,7 @@ describe('lowerScript, units', () => {
           kind: 'building',
           hx: 10,
           hy: 12,
-          seat: 'wild',
+          seat: 1,
           house: 'viking home',
           level: 2,
           group: 'g2',
@@ -572,11 +578,13 @@ describe('lowerScript, units', () => {
           group: 'g1',
           behaviour: 6,
           gathers: 'wood',
-          attachedTo: ['u1'],
+          home: 'u1',
+          work: 'u7',
           crews: { vehicle: 'u2', inside: true },
           experience: [
             { track: 'carrying', amount: 5 },
-            { track: 72, amount: 9 },
+            { track: 'fight', amount: 9 },
+            { track: 'catapult', amount: 4 },
           ],
           equipment: { boots: 'shoes', misc: ['mead', 'potion_health_small'] },
           hitpoints: 9999,
@@ -585,6 +593,8 @@ describe('lowerScript, units', () => {
         { id: 'u4', kind: 'person', hx: 12, hy: 13, seat: 0, tribe: 'viking', job: 'carrier' },
         { id: 'u5', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'bears', behaviour: 1 },
         { id: 'u6', kind: 'signpost', hx: 3, hy: 3, seat: 0 },
+        { id: 'u7', kind: 'building', hx: 14, hy: 12, seat: 0, house: 'viking farm', level: 0 },
+        { id: 'u8', kind: 'person', hx: 13, hy: 13, seat: 0, noPeople: true },
       ],
       families: [
         { kind: 'marry', woman: 'u3', man: 'u4' },
@@ -596,13 +606,14 @@ describe('lowerScript, units', () => {
         {
           name: 'viking home',
           level: 2,
-          player: 20,
+          player: 1,
           hx: 10,
           hy: 12,
           missionId: 31,
           goods: [{ name: 'wood', count: 30 }],
           conditionPct: 40,
         },
+        { name: 'viking farm', level: 0, player: 0, hx: 14, hy: 12 },
       ],
       vehicles: [{ tribe: 'viking', type: 'ship', player: 0, hx: 4, hy: 4 }],
       humans: [
@@ -615,17 +626,22 @@ describe('lowerScript, units', () => {
           missionId: 200,
           behaviourFlags: 6,
           producedGood: 'wood',
-          attach: [{ hx: 10, hy: 12, slot: 0 }],
+          attach: [
+            { hx: 10, hy: 12, role: ATTACH_ROLE.home },
+            { hx: 14, hy: 12, role: ATTACH_ROLE.work },
+          ],
           boardVehicleAt: { hx: 4, hy: 4, inside: true },
           experience: [
             { track: 30, amount: 5 },
-            { track: 72, amount: 9 },
+            { track: PERSONAL_FIGHT_TRACK, amount: 9 },
+            { track: CATAPULT_FIGHT_TRACK, amount: 4 },
           ],
           equipment: { boots: 'shoes', misc: ['mead', 'potion_health_small'] },
           hitpoints: 9999,
           scalePct: 180,
         },
         { tribe: 'viking', role: 'carrier', player: 0, hx: 12, hy: 13 },
+        { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME, player: 0, hx: 13, hy: 13 },
       ],
       animals: [{ species: 'bears', player: 20, hx: 1, hy: 2, behaviour: 1 }],
       guides: [{ player: 0, hx: 3, hy: 3 }],
@@ -688,8 +704,8 @@ describe('lowerScript, refusals', () => {
     );
     expect(refusal(script({ places: [PLACES[0], PLACES[0]] }))).toBe('repeatedId places p1');
     const stranger = { id: 'u2', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' };
-    expect(refusal(script({ units: [{ ...stranger, attachedTo: ['u2'] }] }))).toBe(
-      'danglingReference units.0.attachedTo.0 (u2)',
+    expect(refusal(script({ units: [{ ...stranger, work: 'u2' }] }))).toBe(
+      'danglingReference units.0.work (u2)',
     );
     expect(refusal(script({ units: [{ ...stranger, experience: [{ track: 'flying', amount: 1 }] }] }))).toBe(
       'unknownName units.0.experience.0.track (flying)',

@@ -229,7 +229,7 @@ export const players = {
   },
   bans: {
     title: 'Kartenverbote',
-    kinds: { job: 'Berufe', house: 'Gebäude', good: 'Produkte' },
+    kinds: { job: 'Berufe', houseType: 'Gebäude', good: 'Produkte' },
     otherTribe: '{name} [Stamm: {tribe}]',
     remove: 'Verbot aufheben: {name}',
     allowedRows: 'Zeilen „erlaubt“ aus der Karte, die nichts verbieten: {count}',

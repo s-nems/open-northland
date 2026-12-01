@@ -909,9 +909,6 @@ export const objects = {
       signpost: 'cartello indicatore',
     },
     kindAndTrade: '{kind} · {trade}',
-    wild: '20 selvatici',
-    wildTip:
-      'Il giocatore 20 di una mappa convertita, il proprietario delle unità selvatiche. Puoi dare questa unità a un giocatore ma non riprenderla.',
     crewPerson:
       "Questa persona è nell'equipaggio di un veicolo. Il gioco fa salire su un veicolo solo la gente del suo proprietario: data a un altro giocatore, lascia l'equipaggio.",
     crewVehicle: {
@@ -1127,7 +1124,8 @@ export const objects = {
         notPerson: 'non è una persona',
         notBuilding: 'non è un edificio',
         unknownHouse: 'il gioco non conosce questo edificio',
-        secondOfRole: "vale un'assegnazione precedente dello stesso tipo",
+        notHome: 'that building is no home',
+        homeAsWork: 'a home employs no one',
         notHomeable: 'bambini ed eroi non ricevono una casa',
         notWorker: 'lavorano solo uomini adulti con una professione, gli eroi no',
         otherOwner: "l'edificio appartiene a un altro giocatore",

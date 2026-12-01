@@ -76,6 +76,11 @@ const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
   unitOfNoSeat: 'skippedUnits',
   unitDetailUnresolved: 'droppedDetails',
   linkToNothing: 'droppedDetails',
+  repeatedRole: 'droppedDetails',
+  linkOfNoRole: 'droppedDetails',
+  linkUnfit: 'droppedDetails',
+  builderLink: 'droppedDetails',
+  unreadExperience: 'droppedDetails',
   unreadLinePastCap: 'unreadRows',
   unreadTokensCut: 'unreadRows',
 };

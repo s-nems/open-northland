@@ -267,9 +267,9 @@ export const check = {
         many: "{count} unità stanno sull'acqua o su un terreno dove non si cammina: nella partita restano bloccate.",
       },
       ignoredLink: {
-        one: '{count} persona ha una casa o un lavoro che il gioco ignora: altra professione, altro giocatore, edificio pieno o sconosciuto.',
-        few: '{count} persone hanno una casa o un lavoro che il gioco ignora: altra professione, altro giocatore, edificio pieno o sconosciuto.',
-        many: '{count} persone hanno una casa o un lavoro che il gioco ignora: altra professione, altro giocatore, edificio pieno o sconosciuto.',
+        one: '{count} persona ha una casa o un lavoro che il gioco ignora: casa in un edificio che non è una casa, lavoro in una casa, altra professione, altro giocatore, edificio pieno o sconosciuto.',
+        few: '{count} persone hanno una casa o un lavoro che il gioco ignora: casa in un edificio che non è una casa, lavoro in una casa, altra professione, altro giocatore, edificio pieno o sconosciuto.',
+        many: '{count} persone hanno una casa o un lavoro che il gioco ignora: casa in un edificio che non è una casa, lavoro in una casa, altra professione, altro giocatore, edificio pieno o sconosciuto.',
       },
       houseInWater: {
         one: "{count} edificio sta nell'acqua o vi ha la porta: il gioco non lo posa.",

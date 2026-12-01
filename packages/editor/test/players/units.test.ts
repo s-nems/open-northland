@@ -20,7 +20,7 @@ describe('units of a seat', () => {
     const units: Unit[] = [
       { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'home', level: 0 },
       { id: 'u2', kind: 'vehicle', hx: 9, hy: 9, seat: 0, tribe: 'viking', vehicle: 'ship_small' },
-      { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 0, tribe: 'viking', job: 'woman', attachedTo: ['u1'] },
+      { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 0, tribe: 'viking', job: 'woman', home: 'u1' },
       {
         id: 'u4',
         kind: 'person',
@@ -83,7 +83,8 @@ describe('units of a seat', () => {
         seat: 0,
         tribe: 'viking',
         job: 'woman',
-        attachedTo: ['u1', 'u2'],
+        home: 'u1',
+        work: 'u2',
       },
     ];
     const groups = [

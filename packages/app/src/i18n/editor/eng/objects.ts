@@ -882,9 +882,6 @@ export const objects = {
       signpost: 'signpost',
     },
     kindAndTrade: '{kind} · {trade}',
-    wild: '20 wild',
-    wildTip:
-      'Player 20 of a converted map, the owner of the wild. You can give this unit to a player but not take it back.',
     crewPerson:
       'This person is in a vehicle’s crew. The game seats in a vehicle only its owner’s people: given to another player, the person leaves the crew.',
     crewVehicle: {
@@ -1096,7 +1093,8 @@ export const objects = {
         notPerson: 'that is no person',
         notBuilding: 'that is no building',
         unknownHouse: 'the game does not know this building',
-        secondOfRole: 'an earlier link of the same kind wins',
+        notHome: 'that building is no home',
+        homeAsWork: 'a home employs no one',
         notHomeable: 'children and heroes take no home',
         notWorker: 'only grown men with a trade work, heroes do not',
         otherOwner: 'the building belongs to another player',

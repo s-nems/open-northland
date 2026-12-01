@@ -1,5 +1,5 @@
 import { MISSION_BEHAVIOUR, PLACED_SCALE_FULL_PCT } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import { FIGHT_TRACK, type ScriptDocument, type UnitId } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { setJob } from '../../src/objects/owned.js';
 import {
@@ -91,7 +91,7 @@ describe('person fields', () => {
   });
 
   it('sets a track of starting experience, folds a track written twice, and drops an emptied list', () => {
-    const FIGHT = 72;
+    const FIGHT = FIGHT_TRACK;
     const veteran: Person = {
       ...SOLDIER,
       experience: [

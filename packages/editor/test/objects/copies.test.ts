@@ -23,7 +23,8 @@ const WOMAN: Unit = {
   seat: 0,
   tribe: 'viking',
   job: 'woman',
-  attachedTo: ['u1', 'u9'],
+  home: 'u1',
+  work: 'u9',
   crews: { vehicle: 'u2', inside: false },
 };
 const MAN: Unit = { id: 'u4', kind: 'person', hx: 10, hy: 4, seat: 0, tribe: 'viking', job: 'man' };
@@ -61,7 +62,8 @@ describe('copies of units', () => {
     ]);
     expect(pasted.units[0]).not.toHaveProperty('group');
     // The woman keeps her home among the copies and loses the workplace and the cart left behind.
-    expect(pasted.units[1]).toMatchObject({ attachedTo: ['u10'] });
+    expect(pasted.units[1]).toMatchObject({ home: 'u10' });
+    expect(pasted.units[1]).not.toHaveProperty('work');
     expect(pasted.units[1]).not.toHaveProperty('crews');
     // The man the game names by his group keeps the name on the original.
     expect(pasted.left).toEqual({ homes: 1, crews: 1, groups: 1, names: 1 });

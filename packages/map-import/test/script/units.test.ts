@@ -1,4 +1,3 @@
-import { NO_PEOPLE_NAME } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftIni } from '../support/script.js';
 
@@ -10,11 +9,13 @@ describe('units', () => {
       objects(
         'sethuman 0 "viking" "collector" 6 6 30 4',
         'setproducedgood "wood"',
-        'attachtohouse 4 4 1',
+        'attachtohouse 4 4 2',
+        'attachtohouse 14 4 1',
         'attachtovehicle 8 8',
         'moveintovehicle',
-        'setexpierence 3 40',
         'setexpierence 72 5',
+        'setexpierence 3 40',
+        'setexpierence 75 7',
         'sethuman 0 "viking" "collector" 7 7 0 0',
         'marry 6 6 7 7',
         'sethouse 0 "viking headquarters" 0 1 4 4 12',
@@ -25,6 +26,7 @@ describe('units', () => {
         'setanimal 20 "cattle" "adult" 10 10 13 0',
         'setanimal 20 "butterflies" "adult" 11 11 0 0',
         'setguide 1 12 12',
+        'sethouse 0 "viking home" 0 1 14 4 0',
       ),
     );
     expect(document.units).toEqual([
@@ -43,9 +45,10 @@ describe('units', () => {
           { good: 'stone', count: 3 },
         ],
       },
-      { id: 'u2', kind: 'vehicle', hx: 8, hy: 8, seat: 0, tribe: 'viking', vehicle: 'handcart', group: 'g2' },
+      { id: 'u2', kind: 'building', hx: 14, hy: 4, seat: 0, house: 'viking home', level: 0 },
+      { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 0, tribe: 'viking', vehicle: 'handcart', group: 'g2' },
       {
-        id: 'u3',
+        id: 'u4',
         kind: 'person',
         hx: 6,
         hy: 6,
@@ -55,19 +58,22 @@ describe('units', () => {
         group: 'g3',
         behaviour: 4,
         gathers: 'wood',
-        attachedTo: ['u1'],
-        crews: { vehicle: 'u2', inside: true },
+        // Each building takes the role its kind gives, whatever order the source attaches them in.
+        home: 'u2',
+        work: 'u1',
+        crews: { vehicle: 'u3', inside: true },
+        // The fight tracks the game counts into one counter make one row, where the first of them stood.
         experience: [
+          { track: 'fight', amount: 12 },
           { track: 'collector_wood', amount: 40 },
-          { track: 72, amount: 5 },
         ],
       },
-      { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'collector' },
-      { id: 'u5', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'g4' },
-      { id: 'u6', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
-      { id: 'u7', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
+      { id: 'u5', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'collector' },
+      { id: 'u6', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'g4' },
+      { id: 'u7', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
+      { id: 'u8', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
     ]);
-    expect(document.families).toEqual([{ kind: 'marry', woman: 'u3', man: 'u4' }]);
+    expect(document.families).toEqual([{ kind: 'marry', woman: 'u4', man: 'u5' }]);
     expect(document.groups).toEqual([
       { id: 'g1', kind: 'buildings', number: 12 },
       { id: 'g2', kind: 'vehicles', number: 9 },
@@ -91,17 +97,7 @@ describe('units', () => {
       ),
     );
     expect(lifted.document.units).toEqual([
-      {
-        id: 'u1',
-        kind: 'person',
-        hx: 4,
-        hy: 4,
-        seat: 3,
-        tribe: NO_PEOPLE_NAME,
-        job: NO_PEOPLE_NAME,
-        group: 'g1',
-        behaviour: 8315,
-      },
+      { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 3, noPeople: true, group: 'g1', behaviour: 8315 },
     ]);
     expect(lifted.report.dropped).toEqual({ unitNameUnresolved: 2 });
     expect(lifted.report.changed).toEqual({});
@@ -173,12 +169,63 @@ describe('units', () => {
     );
   });
 
-  it('keeps a unit of a player that is no seat without an owner', () => {
+  it('keeps an animal of a player that is no seat without an owner, and leaves out any other unit', () => {
     const lifted = liftIni(
-      objects('sethouse 17 "viking home" 0 1 4 4 0', 'sethuman 20 "viking" "collector" 5 5 0 0'),
+      objects(
+        'sethouse 17 "viking home" 0 1 4 4 0',
+        'sethuman 20 "viking" "collector" 5 5 0 0',
+        'setanimal 17 "cattle" "adult" 6 6 0 0',
+        'setanimal 20 "cattle" "adult" 7 7 0 0',
+      ),
     );
-    expect(lifted.document.units.map((unit) => unit.seat)).toEqual(['wild', 'wild']);
+    expect(lifted.document.units.map((unit) => [unit.kind, unit.seat])).toEqual([
+      ['animal', 'wild'],
+      ['animal', 'wild'],
+    ]);
+    expect(lifted.report.dropped).toEqual({ unitOfNoSeat: 2 });
     expect(lifted.report.changed).toEqual({ ownerless: 1 });
+  });
+
+  it('reads the role column: the last fitting row of each role, and nothing of a role that does not fit', () => {
+    const lifted = liftIni(
+      objects(
+        'sethouse 0 "viking home" 0 1 4 4 0',
+        'sethouse 0 "viking home" 1 1 6 4 0',
+        'sethouse 0 "viking headquarters" 0 1 8 4 0',
+        'sethuman 0 "viking" "collector" 5 5 0 0',
+        'attachtohouse 4 4 1',
+        'attachtohouse 6 4 1',
+        'attachtohouse 8 4 2',
+        // A home role on the headquarters and a work role on a home attach nothing.
+        'attachtohouse 8 4 1',
+        'attachtohouse 4 4 2',
+        // A builder's row, and a role the game reads as nothing.
+        'attachtohouse 8 4 4',
+        'attachtohouse 8 4 32',
+      ),
+    );
+    expect(lifted.document.units[3]).toMatchObject({ home: 'u2', work: 'u3' });
+    expect(lifted.report.dropped).toEqual({ repeatedRole: 1, linkUnfit: 2, builderLink: 1, linkOfNoRole: 1 });
+  });
+
+  it('stores fight and catapult experience under their names, summed and held to the integer range', () => {
+    const lifted = liftIni(
+      objects(
+        'sethuman 0 "viking" "collector" 5 5 0 0',
+        'setexpierence 76 5',
+        'setexpierence 72 2147483647',
+        'setexpierence 73 1',
+        'setexpierence 76 3',
+        'setexpierence 77 9',
+      ),
+    );
+    expect(lifted.document.units[0]).toMatchObject({
+      experience: [
+        { track: 'catapult', amount: 8 },
+        { track: 'fight', amount: 2147483647 },
+      ],
+    });
+    expect(lifted.report.dropped).toEqual({ unreadExperience: 1 });
   });
 
   it('lays names, palettes and trades on the groups of their numbers', () => {

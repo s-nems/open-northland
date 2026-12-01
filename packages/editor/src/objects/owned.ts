@@ -1,6 +1,5 @@
 import {
   MAX_LONG_LIST_ENTRIES,
-  ofNoPeople,
   type ScriptDocument,
   type Seat,
   type UnitId,
@@ -299,14 +298,14 @@ export interface TradeRules {
 }
 
 /** `script` with the person of `id` taking up trade `job`, its other fields kept but the goods and the
- *  body of his own the new trade may not take; a man of no people, whose tribe holds no people's name
- *  either, keeps his. */
+ *  body of his own the new trade may not take; a man of no people, who has no people, takes none. */
 export function setJob(script: ScriptDocument, id: UnitId, job: string, rules: TradeRules): ScriptDocument {
   const at = script.units.findIndex((unit) => unit.id === id);
   const unit = script.units[at];
-  if (unit?.kind !== 'person' || unit.job === job || ofNoPeople(unit.tribe, unit.job)) return script;
-  const { equipment: _held, ...rest } = bodyOfJob(unit, job, rules.takesBody);
+  if (unit?.kind !== 'person' || unit.noPeople === true || unit.job === job) return script;
+  const { equipment: _held, noPeople: _none, ...rest } = bodyOfJob(unit, job, rules.takesBody);
   const equipment = equipmentOfJob(unit.equipment, job, rules.holds);
-  const person = equipment === undefined ? { ...rest, job } : { ...rest, job, equipment };
+  const trade = { tribe: unit.tribe, job };
+  const person = equipment === undefined ? { ...rest, ...trade } : { ...rest, ...trade, equipment };
   return { ...script, units: script.units.map((each, index) => (index === at ? person : each)) };
 }

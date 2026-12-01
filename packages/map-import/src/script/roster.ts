@@ -14,6 +14,7 @@ import {
   PAPER_KIND_CODES,
   type Paper,
   type PaperKind,
+  type PermissionKind,
   type RawSection,
   type ScriptDocument,
   SEAT_LINE_KEYS,
@@ -41,6 +42,13 @@ type Roster = Pick<ScriptDocument, 'seats' | 'lobby' | 'goals' | 'relations' | '
 };
 type SeatEntry = ScriptDocument['seats'][number];
 type SeatControl = SeatEntry['type'];
+type RowKind = NonNullable<MapScript['permissions']>[number]['kind'];
+/** The permission kind each `[allowedthings]` row kind is stored as: the row's `house` is a house type. */
+const PERMISSION_KIND_OF: Readonly<Record<RowKind, PermissionKind>> = {
+  job: 'job',
+  house: 'houseType',
+  good: 'good',
+};
 type LockKind = ScriptDocument['relationLocks'][number]['kind'];
 type MatchGoal = NonNullable<ScriptDocument['goals']>[number];
 type PlayerType = MapScript['players'][number]['type'];
@@ -201,11 +209,12 @@ function liftStart(names: ScriptNames, script: MapScript, keep: Keep): ScriptDoc
   }
 
   const permissions: ScriptDocument['start']['permissions'] = [];
-  for (const { player, tribe, kind, typeId, allowed } of script.permissions ?? []) {
-    const table = kind === 'job' ? names.job : kind === 'house' ? names.houseType : names.good;
+  for (const { player, tribe, kind: rowKind, typeId, allowed } of script.permissions ?? []) {
+    const kind = PERMISSION_KIND_OF[rowKind];
+    const table = { job: names.job, houseType: names.houseType, good: names.good }[kind];
     const tribeSlug = names.placedTribe.typed(tribe)?.slug;
     const name = table.typed(typeId)?.slug;
-    const key = `${allowed ? 'allow' : 'forbid'}${kind}`;
+    const key = `${allowed ? 'allow' : 'forbid'}${rowKind}`;
     const row = [player, tribe, typeId];
     if (!isSeat(player)) keep('seatPastSeats', 'allowedthings', key, row, permissions.length);
     else if (tribeSlug === undefined || name === undefined)

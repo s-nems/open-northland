@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_NAME_CHARS } from '../map-format/module-limits.js';
 import { UINT32_MAX } from '../map-format/values.js';
 import { PLACED_SCALE_FULL_PCT, PlacedHitpoints, PlacedScalePct } from '../schema/actors/body.js';
 import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
@@ -18,13 +19,12 @@ const stringId = z.number().int().nonnegative();
 const MAX_OBJECT_EDITS = 1000;
 /** The largest half-cell coordinate an edit may name; the import holds it to the map's own size. */
 const MAX_MAP_POINT = 4096;
-/** The largest growth level or wall strength a `map.dat` stores for an object. */
+/** The levels an object holds, as the map format's `objects.level` lane bounds them: no landscape
+ *  class takes 0. */
+const MIN_OBJECT_LEVEL = 1;
 const MAX_OBJECT_LEVEL = 255;
-const MAX_OBJECT_NAME = 64;
 /** The most people one file may add. */
 const MAX_ADDED_PEOPLE = 50;
-/** The longest content slug a person names. */
-const MAX_SLUG = 64;
 /** The longest author credit a map may carry. */
 const MAX_AUTHOR = 64;
 /** Who made a map, as its author signs: a nickname or several joined by `&`. */
@@ -33,8 +33,8 @@ export const MapAuthor = z.string().trim().min(1).max(MAX_AUTHOR);
 /** One landscape object of the map: its `[GfxLandscape]` EditName, its level and the player slot that
  *  owns it, null for nobody's. */
 export const MapObject = z.strictObject({
-  type: z.string().min(1).max(MAX_OBJECT_NAME),
-  level: z.number().int().min(0).max(MAX_OBJECT_LEVEL),
+  type: z.string().min(1).max(MAX_NAME_CHARS),
+  level: z.number().int().min(MIN_OBJECT_LEVEL).max(MAX_OBJECT_LEVEL),
   owner: z
     .number()
     .int()
@@ -54,7 +54,7 @@ export const MapObjectEdit = z.strictObject({
 });
 export type MapObjectEdit = z.infer<typeof MapObjectEdit>;
 
-const slug = z.string().min(1).max(MAX_SLUG);
+const slug = z.string().min(1).max(MAX_NAME_CHARS);
 
 /** What an added person holds from the start, goods by slug: a good per slot and up to the game's
  *  carried goods in `misc`. A soldier's weapon is his job's class weapon, so no slot names it. */

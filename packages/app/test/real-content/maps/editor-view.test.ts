@@ -662,9 +662,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         commitSeatDeletion(model, history, deletion);
       }
       // An offer in the first building of a player that stays: in its group, or in a group of its own.
-      const building = model.main.script.units.find(
-        (unit) => unit.kind === 'building' && unit.seat !== 'wild',
-      );
+      const building = model.main.script.units.find((unit) => unit.kind === 'building');
       if (building === undefined) throw new Error(`${mapId} keeps a building`);
       const base = model.main.script;
       const offered = addOffer(base, building.id, NEW_OFFER, 'Faktoria');

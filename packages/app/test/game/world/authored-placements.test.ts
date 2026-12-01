@@ -268,7 +268,7 @@ describe('resolveAuthoredPlacements', () => {
     expect(droppedGoods).toBe(2);
   });
 
-  it('routes each attachtohouse by the kind of the building on its anchor, not by its slot', () => {
+  it('attaches by each attachtohouse role, a later row of a role in place of the one before', () => {
     const rows: AuthoredJoinRows = {
       ...AUTHORED_ROWS,
       buildings: [
@@ -282,7 +282,7 @@ describe('resolveAuthoredPlacements', () => {
         { name: 'viking barracks', level: 1, player: 0, hx: 2, hy: 2 }, // home kind
       ],
       humans: [
-        // The corpus pair: slot 1 names the home, slot 2 the workplace.
+        // The corpus pair: role 1 names the home, role 2 the workplace.
         {
           tribe: 'viking',
           role: 'builder',
@@ -290,13 +290,25 @@ describe('resolveAuthoredPlacements', () => {
           hx: 3,
           hy: 5,
           attach: [
-            { hx: 2, hy: 2, slot: 1 },
-            { hx: 8, hy: 4, slot: 2 },
+            { hx: 2, hy: 2, role: 1 },
+            { hx: 8, hy: 4, role: 2 },
           ],
         },
-        // One mod map authors slot 2 for a home too, and two rows carry a stray slot; the target decides.
-        { tribe: 'viking', role: 'builder', player: 0, hx: 4, hy: 5, attach: [{ hx: 2, hy: 2, slot: 2 }] },
-        { tribe: 'viking', role: 'builder', player: 0, hx: 5, hy: 5, attach: [{ hx: 8, hy: 4, slot: 32 }] },
+        // The role decides, whatever the building: the sim refuses a building that cannot take it.
+        { tribe: 'viking', role: 'builder', player: 0, hx: 4, hy: 5, attach: [{ hx: 2, hy: 2, role: 2 }] },
+        // A stray role attaches nothing.
+        { tribe: 'viking', role: 'builder', player: 0, hx: 5, hy: 5, attach: [{ hx: 8, hy: 4, role: 32 }] },
+        {
+          tribe: 'viking',
+          role: 'builder',
+          player: 0,
+          hx: 6,
+          hy: 5,
+          attach: [
+            { hx: 2, hy: 2, role: 1 },
+            { hx: 8, hy: 4, role: 1 },
+          ],
+        },
       ],
       animals: [],
     };
@@ -312,8 +324,9 @@ describe('resolveAuthoredPlacements', () => {
         home: { x: 2, y: 2 },
         workplace: { x: 8, y: 4 },
       },
-      { kind: 'human', jobType: 7, tribe: 1, x: 4, y: 5, owner: 0, home: { x: 2, y: 2 } },
-      { kind: 'human', jobType: 7, tribe: 1, x: 5, y: 5, owner: 0, workplace: { x: 8, y: 4 } },
+      { kind: 'human', jobType: 7, tribe: 1, x: 4, y: 5, owner: 0, workplace: { x: 2, y: 2 } },
+      { kind: 'human', jobType: 7, tribe: 1, x: 5, y: 5, owner: 0 },
+      { kind: 'human', jobType: 7, tribe: 1, x: 6, y: 5, owner: 0, home: { x: 8, y: 4 } },
     ]);
     expect(droppedAttachments).toBe(0);
     // Every building precedes every human, which is what lets an attachment find a standing building as
@@ -456,8 +469,8 @@ describe('resolveAuthoredPlacements', () => {
           hx: 3,
           hy: 5,
           attach: [
-            { hx: 2, hy: 2, slot: 1 }, // the skipped building
-            { hx: 7, hy: 7, slot: 2 }, // bare ground
+            { hx: 2, hy: 2, role: 1 }, // the skipped building
+            { hx: 7, hy: 7, role: 2 }, // bare ground
           ],
         },
       ],

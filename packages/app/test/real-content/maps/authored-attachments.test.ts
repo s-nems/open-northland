@@ -54,7 +54,7 @@ function slotCount(merge: Merged, editName: string, jobType: number): number {
  * silently returning every imported settler to homeless and unposted.
  */
 describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse targets', () => {
-  it('routes each attachment by the real building kind, with the slot column disagreeing', async () => {
+  it("attaches in each row's role, and a role the building cannot take attaches nothing", async () => {
     const { merge } = await loadContentUnderTest();
     // A home of its own per settler and a smithy per smith: `viking home` level 0 holds one family and
     // `viking smithy` one smith, so shared targets would refuse on capacity and hide what is being tested.
@@ -70,7 +70,7 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
         { name: SMITHY, level: 0, player: HUMAN_PLAYER, ...smithyB },
       ],
       humans: [
-        // The corpus pair: slot 1 the home, slot 2 the workplace.
+        // The corpus pair: role 1 the home, role 2 the workplace.
         {
           role: SMITH,
           tribe: VIKING,
@@ -78,20 +78,19 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
           hx: 10,
           hy: 10,
           attach: [
-            { ...homeA, slot: 1 },
-            { ...smithyA, slot: 2 },
+            { ...homeA, role: 1 },
+            { ...smithyA, role: 2 },
           ],
         },
-        // One mod map authors slot 2 for a home as well; the target's kind is what decides.
-        { role: SMITH, tribe: VIKING, player: HUMAN_PLAYER, hx: 12, hy: 12, attach: [{ ...homeB, slot: 2 }] },
-        // The stray slot the corpus carries once (32), on a workplace.
+        // A work role on a home and a home role on a smithy attach nothing.
+        { role: SMITH, tribe: VIKING, player: HUMAN_PLAYER, hx: 12, hy: 12, attach: [{ ...homeB, role: 2 }] },
         {
           role: SMITH,
           tribe: VIKING,
           player: HUMAN_PLAYER,
           hx: 14,
           hy: 14,
-          attach: [{ ...smithyB, slot: 32 }],
+          attach: [{ ...smithyB, role: 1 }],
         },
         { role: SMITH, tribe: VIKING, player: HUMAN_PLAYER, hx: 16, hy: 16 }, // nothing authored
       ],
@@ -109,17 +108,15 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
     const settlers = [...sim.world.query(Settler)];
     expect(settlers).toHaveLength(4);
     type Four = [Entity, Entity, Entity, Entity]; // the two length assertions above are the proof
-    const [houseA, houseB, forgeA, forgeB] = buildings as Four;
-    const [pair, homeBySlotTwo, workByStraySlot, unattached] = settlers as Four;
+    const [houseA, , forgeA] = buildings as Four;
+    const [pair, ...unattached] = settlers as Four;
 
     expect(sim.world.get(pair, Residence).home).toBe(houseA);
     expect(sim.world.get(pair, JobAssignment).workplace).toBe(forgeA);
-    expect(sim.world.get(homeBySlotTwo, Residence).home).toBe(houseB);
-    expect(sim.world.has(homeBySlotTwo, JobAssignment)).toBe(false);
-    expect(sim.world.get(workByStraySlot, JobAssignment).workplace).toBe(forgeB);
-    expect(sim.world.has(workByStraySlot, Residence)).toBe(false);
-    expect(sim.world.has(unattached, Residence)).toBe(false);
-    expect(sim.world.has(unattached, JobAssignment)).toBe(false);
+    for (const settler of unattached) {
+      expect(sim.world.has(settler, Residence)).toBe(false);
+      expect(sim.world.has(settler, JobAssignment)).toBe(false);
+    }
   });
 
   // 45 of the corpus's attachments post a bow soldier to a tower - the one class whose admission runs
@@ -138,7 +135,7 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
         player: HUMAN_PLAYER,
         hx: 10 + i,
         hy: 10,
-        attach: [{ ...towerAt, slot: 2 }],
+        attach: [{ ...towerAt, role: 2 }],
       })),
       animals: [],
     };

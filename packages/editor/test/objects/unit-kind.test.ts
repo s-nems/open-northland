@@ -86,7 +86,7 @@ const UNITS: Unit[] = [
     job: 'farmer',
     group: 'g1',
     behaviour: 1,
-    attachedTo: ['u1'],
+    work: 'u1',
   },
   { id: 'u3', kind: 'person', hx: 4, hy: 2, seat: 0, tribe: 'viking', job: 'woman' },
   { id: 'u4', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'deer', behaviour: 2 },
@@ -128,7 +128,7 @@ describe('what a placed unit is', () => {
 
   it('says what a new trade takes away: the workplace and the marriage the game would no longer take', () => {
     const change = setPeople(scriptOf(), 'u2', 'saracen', 'soldier', RULES);
-    const { attachedTo: _, ...rest } = UNITS[1] as Extract<Unit, { kind: 'person' }>;
+    const { work: _, ...rest } = UNITS[1] as Extract<Unit, { kind: 'person' }>;
     expect(change.script.units[1]).toEqual({ ...rest, tribe: 'saracen', job: 'soldier' });
     expect(change).toMatchObject({ job: 'soldier', links: ['work'], family: 1 });
     expect(change.script.families).toEqual([]);

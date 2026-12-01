@@ -29,7 +29,7 @@ export function seatCounts(
 ): ReadonlyMap<Seat, { readonly people: number; readonly buildings: number }> {
   const counts = new Map<Seat, { people: number; buildings: number }>();
   for (const unit of units) {
-    if (unit.seat === 'wild' || (unit.kind !== 'person' && unit.kind !== 'building')) continue;
+    if (unit.kind !== 'person' && unit.kind !== 'building') continue;
     const held = counts.get(unit.seat) ?? { people: 0, buildings: 0 };
     if (unit.kind === 'person') held.people++;
     else held.buildings++;

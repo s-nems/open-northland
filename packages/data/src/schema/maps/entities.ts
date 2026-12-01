@@ -14,6 +14,18 @@ import { EQUIP_MISC_PLACES } from '../actors/equipment.js';
 /** Absent when the verb wrote the corpus's "carries nothing" zero, as every id and mask column does. */
 const MissionObjectId = z.number().int().nonnegative().optional();
 
+/** The role an `attachtohouse` row's third column gives. Original behavior: the row attaches the settler
+ *  as a home's resident, a workplace's worker or a construction site's builder, a building that cannot
+ *  take him so attaches nothing, and any other value attaches nothing. */
+export const ATTACH_ROLE = { home: 1, work: 2, builder: 4 } as const;
+
+/** The experience track of a settler's one fight counter: our own number, past the original's fight
+ *  and training tracks 71..77, so no content track takes it. */
+export const PERSONAL_FIGHT_TRACK = 78;
+/** The experience track of a catapult commander's aim: `logicdefines.inc`'s
+ *  `JOB_EXPERIENCE_TYPE_FIGHT_CATAPULT`. */
+export const CATAPULT_FIGHT_TRACK = 76;
+
 /** Authored starting stock, the `addgoods` run after a `sethouse` or `setvehicle`: goodtype names
  *  verbatim, with the rare numeric variant kept as a digit string and resolved by typeId at load. */
 const AuthoredGoods = z
@@ -61,13 +73,13 @@ export const TerrainEntities = z.strictObject({
          *  block (goodtype name verbatim). Absent = gather every good the trade may harvest. */
         producedGood: z.string().optional(),
         /** The buildings this settler is authored into (`attachtohouse`), each naming a `sethouse` anchor
-         *  half-cell. `slot` is the source's own column, kept verbatim and read by nothing. */
+         *  half-cell, with the role it attaches him in ({@link ATTACH_ROLE}). */
         attach: z
           .array(
             z.strictObject({
               hx: z.number().int().nonnegative(),
               hy: z.number().int().nonnegative(),
-              slot: z.number().int().nonnegative(),
+              role: z.number().int().nonnegative(),
             }),
           )
           .optional(),

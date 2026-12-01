@@ -10,7 +10,7 @@ import {
   MAX_LAUNCHES,
   MAX_MAP_POINT,
   MAX_MODULE_LIST,
-  MAX_MODULE_SLUG,
+  MAX_NAME_CHARS,
   MAX_REVEAL_NODES,
   MAX_SCHEDULE_SECONDS,
   MAX_SHIPS,
@@ -32,7 +32,7 @@ const LAST_SEAT = MAP_PLAYER_SLOTS - 1;
  *  stronghold's. */
 const SEATS_PER_TARGET = 2;
 const MOST_TARGETS = Math.floor((MAP_PLAYER_SLOTS - 1) / SEATS_PER_TARGET);
-const SLUG = 'x'.repeat(MAX_MODULE_SLUG);
+const SLUG = 'x'.repeat(MAX_NAME_CHARS);
 const NOTICE = { title: 't1', detail: 't2' };
 const times = (count: number, last: number) =>
   Array.from({ length: count }, (_, at) => last - count + 1 + at);

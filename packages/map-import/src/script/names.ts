@@ -1,4 +1,4 @@
-import { type ContentJoins, contentJoins, type MissionNameRef } from '@open-northland/data';
+import { BUILDING_KIND, type ContentJoins, contentJoins, type MissionNameRef } from '@open-northland/data';
 import type { ConversionJoinRows } from '@open-northland/data/map-format';
 import { Unstorable } from './report.js';
 
@@ -46,6 +46,8 @@ export interface ScriptNames {
   readonly houseType: NameTable;
   /** The `[GfxHouse]` EditName of the house `name` at `level`. */
   house(name: string, level: number): string | undefined;
+  /** Whether the house `name` at `level` is a home, which houses the settlers attached to it. */
+  isHome(name: string, level: number): boolean;
   /** The `[GfxLandscape]` EditName `name` names. */
   landscape(name: string): string | undefined;
   /** The animal tribe `name` names, with or without a living record. */
@@ -82,6 +84,10 @@ export function scriptNames(rows: ConversionJoinRows): ScriptNames {
     vehicleType: nameTable(rows.vehicles, (name) => joins.vehicleType(name)),
     houseType: nameTable(rows.buildings, (name) => joins.buildingType(name)),
     house: (name, level) => houseName(joins, name, level),
+    isHome: (name, level) => {
+      const typeId = joins.buildingBob(name, level)?.typeId;
+      return typeId !== undefined && joins.buildingKind(typeId) === BUILDING_KIND.home;
+    },
     landscape: (name) => {
       const index = joins.landscape(name);
       if (index === undefined) return undefined;

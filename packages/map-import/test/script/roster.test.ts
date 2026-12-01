@@ -86,7 +86,7 @@ describe('roster', () => {
       ],
       permissions: [
         { seat: 0, tribe: 'viking', kind: 'job', name: 'collector', allowed: false },
-        { seat: 1, tribe: 'frank', kind: 'house', name: 'home_level_01', allowed: true },
+        { seat: 1, tribe: 'frank', kind: 'houseType', name: 'home_level_01', allowed: true },
         { seat: 0, tribe: 'viking', kind: 'good', name: 'stone', allowed: false },
       ],
       weather: [{ weather: 'snow', min: { hx: 4, hy: 6 }, max: { hx: 10, hy: 12 }, density: 5000 }],

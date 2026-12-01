@@ -197,7 +197,7 @@ const LIFE_STAGES: readonly number[] = [
 /** The one seat a vehicle keeps for its commander. */
 const COMMANDER_SEATS = 1;
 
-const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], house: [], good: [] };
+const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], houseType: [], good: [] };
 /** The tribe type no people has, which a tribe the content lacks reads as. */
 const NO_TRIBE = -1;
 
@@ -264,7 +264,7 @@ export function playerChoices(
       const allowed = tribe.permissions;
       held = {
         job: named('job', jobs.filter(has(allowed?.job))),
-        house: named('houseType', content.buildings.filter(has(allowed?.house))),
+        houseType: named('houseType', content.buildings.filter(has(allowed?.house))),
         good: named('good', goods.filter(has(allowed?.good))),
       };
       bans.set(slug, held);
@@ -329,7 +329,7 @@ export function playerChoices(
     tribes: named('tribe', systems.playableTribes(content)),
     isMonster: monsterTest(content.tribes),
     bansOf,
-    buildingsOf: (slug) => bansOf(slug).house,
+    buildingsOf: (slug) => bansOf(slug).houseType,
     isHeadquarters,
     isVehicleHouse,
     houses: {

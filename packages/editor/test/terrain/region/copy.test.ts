@@ -25,7 +25,7 @@ describe('copy region', () => {
     // The ruled map's own tree stands inside too.
     expect(objects).toEqual([
       { kind: 'tree 01', level: 3, owner: 0xff },
-      { kind: 'tree 01', level: 0, owner: 0xff },
+      { kind: 'tree 01', level: 1, owner: 0xff },
       { kind: 'stone 01', level: 1, owner: 0xff },
       { kind: 'wall 01', level: 100, owner: 1 },
     ]);

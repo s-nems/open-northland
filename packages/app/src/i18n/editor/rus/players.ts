@@ -236,7 +236,7 @@ export const players = {
   },
   bans: {
     title: 'Запреты карты',
-    kinds: { job: 'Профессии', house: 'Здания', good: 'Изделия' },
+    kinds: { job: 'Профессии', houseType: 'Здания', good: 'Изделия' },
     otherTribe: '{name} [племя: {tribe}]',
     remove: 'Снять запрет: {name}',
     allowedRows: 'Строки «разрешено» с карты, которые ничего не запрещают: {count}',

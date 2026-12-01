@@ -49,6 +49,10 @@ export const chtRefusedMap = {
         one: '地圖使用了此版本遊戲中沒有的地形物件：{names}。',
         many: '地圖使用了此版本遊戲中沒有的地形物件：{names}。',
       },
+      ground: {
+        one: 'The map uses a kind of ground this version of the game does not have: {names}.',
+        many: 'The map uses kinds of ground this version of the game does not have: {names}.',
+      },
       experienceTrack: {
         one: '地圖使用了此版本遊戲中沒有的經驗類型：{names}。',
         many: '地圖使用了此版本遊戲中沒有的經驗類型：{names}。',

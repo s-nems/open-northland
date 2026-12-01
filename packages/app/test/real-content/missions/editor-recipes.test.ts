@@ -204,10 +204,11 @@ function bare(model: MapModel): void {
   model.setDocument(null, 'script', next, ['rules', 'seats']);
 }
 
-type Person = Extract<Unit, { readonly kind: 'person' }>;
-const isPerson = (unit: Unit): unit is Person => unit.kind === 'person';
+/** A placed person of a people and a trade. */
+type Person = Extract<Unit, { readonly kind: 'person'; readonly tribe: string }>;
+const isPerson = (unit: Unit): unit is Person => unit.kind === 'person' && unit.noPeople !== true;
 
-/** The first placed person of `seat`, of `job` where given. */
+/** The first placed person of a people of `seat`, of `job` where given. */
 function unitOf(model: MapModel, seat: number, job?: string): Person {
   const found = model.main.script.units
     .filter(isPerson)
@@ -679,7 +680,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const ban = {
           seat: HUMAN,
           tribe: seat?.tribe ?? '',
-          kind: 'house',
+          kind: 'houseType',
           name: house,
           allowed: false,
         } as const;

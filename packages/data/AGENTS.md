@@ -72,6 +72,10 @@ changes the map documents does this once, before it ships:
 - Adds one step from the previous released version, `src/map-format/migrate/v<N>.ts`: a function
   (`FormatStep`) from the whole map's version `N - 1` documents, as JSON by document name, to version
   `N`, headers included, listed in `FORMAT_STEPS` (`migrate/steps.ts`).
+- Keeps the continent rule: it is part of the format's meaning. A release that must change it adds,
+  in its step, a field naming the rule an older map was made under, and keeps that rule's code. The
+  brightness and roughness rules are engine behaviour a release may change with no step; a map's
+  stored exceptions stay absolute values (MAP-FORMAT.md "Stored and computed lanes").
 - Keeps the fixture of every released version: `v<N - 1>/` is frozen and `v<N>/` is written beside
   it. A test lifts every older fixture and compares it with the current one, and lifts mutated copies
   of it (a key dropped, a type changed, a list emptied) without a throw.
@@ -82,8 +86,7 @@ A step keeps to this contract, since it runs on documents nothing has checked bu
   shape stage to name. A step that throws refuses the map (`version.unliftable`), which stays stored
   and exportable.
 - Pure and linear in its input. It carries its own rename tables and reads neither `ir.json` nor the
-  data pack, nor an asset's bytes; a changed computed-lane rule writes the exceptions that keep old
-  values.
+  data pack, nor an asset's bytes.
 - Whole-map or room copy: a room copy holds no sub-map, so a step never needs one to lift the main map.
 - It may add, drop or rename a document. A document the new version adds reads as empty when the
   older map has nothing to fill it with; a dropped document's suffix keeps its meaning, so a store

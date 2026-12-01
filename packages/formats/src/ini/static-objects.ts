@@ -25,8 +25,9 @@ export interface MapStaticObjects {
     behaviourFlags?: number;
     /** The human's authored produced good (`setproducedgood`): a good name verbatim. */
     producedGood?: string;
-    /** The buildings this human is authored into (`attachtohouse`), in source order. */
-    attach?: { hx: number; hy: number; slot: number }[];
+    /** The buildings this human is authored into (`attachtohouse`), in source order, each with the role
+     *  column: 1 home, 2 work, 4 a builder's construction site, any other nothing. */
+    attach?: { hx: number; hy: number; role: number }[];
     /** The vehicle this human crews (`attachtovehicle`), by its `setvehicle` half-cell; `inside` once a
      *  `moveintovehicle` boards him. */
     boardVehicleAt?: { hx: number; hy: number; inside: boolean };
@@ -98,7 +99,7 @@ const EMPTY_COLUMN = 0;
  * setguide   <player(0-based)> <hx> <hy>
  * addgoods   "<goodtype name>" <count>
  * setproducedgood "<goodtype name>"
- * attachtohouse <hx> <hy> <slot>
+ * attachtohouse <hx> <hy> <role>
  * attachtovehicle <hx> <hy>
  * moveintovehicle
  * setexpierence <humanjobexperiencetype> <amount>
@@ -193,13 +194,13 @@ export function extractStaticObjects(
       const [name] = p.values;
       if (humanTarget !== undefined && name !== undefined) humanTarget.producedGood = name;
     } else if (key === 'attachtohouse') {
-      const [hxRaw, hyRaw, slotRaw] = p.values;
+      const [hxRaw, hyRaw, roleRaw] = p.values;
       const hx = int(hxRaw);
       const hy = int(hyRaw);
-      const slot = int(slotRaw);
-      if (humanTarget === undefined || hx === undefined || hy === undefined || slot === undefined) continue;
+      const role = int(roleRaw);
+      if (humanTarget === undefined || hx === undefined || hy === undefined || role === undefined) continue;
       humanTarget.attach ??= [];
-      humanTarget.attach.push({ hx, hy, slot });
+      humanTarget.attach.push({ hx, hy, role });
     } else if (key === 'attachtovehicle') {
       const [hxRaw, hyRaw] = p.values;
       const hx = int(hxRaw);

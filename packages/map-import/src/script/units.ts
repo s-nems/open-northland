@@ -1,12 +1,18 @@
-import type { TerrainEntities } from '@open-northland/data';
 import {
+  ATTACH_ROLE,
+  CATAPULT_FIGHT_TRACK,
+  PERSONAL_FIGHT_TRACK,
+  type TerrainEntities,
+} from '@open-northland/data';
+import {
+  CATAPULT_TRACK,
   type Family,
-  FIRST_FIGHT_TRACK,
+  FIGHT_TRACK,
   type GroupId,
-  LAST_FIGHT_TRACK,
+  INT32_MAX,
   MAX_LONG_LIST_ENTRIES,
   NAMED_SEAT_PLAYER,
-  NO_PEOPLE_NAME,
+  type Person,
   Unit,
   type UnitId,
 } from '@open-northland/data/map-format';
@@ -29,7 +35,6 @@ export interface UnitContext {
 }
 
 type Stock = NonNullable<Extract<Unit, { kind: 'building' }>['stock']>;
-type Person = Extract<Unit, { kind: 'person' }>;
 type Experience = NonNullable<Person['experience']>;
 type GroupKind = 'people' | 'vehicles' | 'buildings' | 'animals';
 type UnitFields = Unit extends infer U ? (U extends Unit ? Omit<U, 'id'> : never) : never;
@@ -45,14 +50,27 @@ const nodeKey = (hx: number, hy: number): string => `${hx},${hy}`;
 
 const isBlankName = (name: string): boolean => name.trim() === '';
 
+/** The original's per-weapon fight tracks, which the game counts into a person's one fight counter as it
+ *  counts our own. */
+const WEAPON_FIGHT_TRACKS = { fist: 71, spear: 72, sword: 73, axe: 74, bow: 75 } as const;
+/** The original's training track, which nothing reads. */
+const TRAINING_TRACK = 77;
+/** The engine-owned name each fight track of a source is stored under. */
+const ENGINE_TRACK_OF: ReadonlyMap<number, string> = new Map([
+  ...Object.values(WEAPON_FIGHT_TRACKS).map((track) => [track, FIGHT_TRACK] as const),
+  [PERSONAL_FIGHT_TRACK, FIGHT_TRACK],
+  [CATAPULT_FIGHT_TRACK, CATAPULT_TRACK],
+]);
+
 /**
  * A map's authored placements as units, in kind order: buildings, vehicles, people, animals,
  * signposts, each kind in source order. Units name each other by id where the source names a node:
- * a person's buildings and vehicle, a family's people, each the first unit placed on that node. A
- * placement the world build skips is left out: a name that joins to no record, a node off the map,
- * a second building on a node, a vehicle or signpost of no seat. A settler the content plays as
- * another tribe and trade is stored as that one, and one of blank tribe and job names as a man of no
- * people (`NO_PEOPLE_NAME`), the one unresolved shape the world build places.
+ * a person's home and work and his vehicle, a family's people, each the first unit placed on that
+ * node; an attachment is his home or his work by its role column. A placement the world build skips
+ * is left out: a name that joins to no record, a node off the map, a second building on a node, a unit
+ * other than an animal of no seat. A settler the content plays as another tribe and trade is stored as
+ * that one, and one of blank tribe and job names as a man of no people, the one unresolved shape the
+ * world build places.
  */
 export function liftUnits(
   context: UnitContext,
@@ -70,7 +88,7 @@ export function liftUnits(
     if (!onMap(hx, hy)) throw new Dropped('unitOffMap');
     return { hx, hy };
   };
-  /** The owner the game gives a placement: a seat, or none for any other player. */
+  /** The owner the game gives an animal: a seat, or none for any other player. */
   const owner = (player: number): number | 'wild' => {
     if (isSeat(player)) return player;
     if (player !== NAMED_SEAT_PLAYER) tally.changed('ownerless');
@@ -84,9 +102,13 @@ export function liftUnits(
     if (name === undefined) throw new Dropped('unitNameUnresolved');
     return name;
   };
-  /** The tribe and trade a settler of names `tribe` and `job` is stored as. */
-  const playedAs = (tribe: string, job: string): { readonly tribe: string; readonly job: string } => {
-    if (isBlankName(tribe) && isBlankName(job)) return { tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME };
+  /** The tribe and trade a settler of names `tribe` and `job` is stored as, or the man of no people's
+   *  mark. */
+  const playedAs = (
+    tribe: string,
+    job: string,
+  ): { readonly tribe: string; readonly job: string } | { readonly noPeople: true } => {
+    if (isBlankName(tribe) && isBlankName(job)) return { noPeople: true };
     const authoredJob = named(names.job.named(job));
     const authoredTribe = named(names.placedTribe.named(tribe));
     const played = names.unit(authoredTribe, authoredJob);
@@ -145,6 +167,7 @@ export function liftUnits(
     if (id !== undefined && !at.has(key)) at.set(key, id);
   };
 
+  const homes = new Set<UnitId>();
   for (const b of entities?.buildings ?? []) {
     const id = place('building', () => {
       const node = placed(b.hx, b.hy);
@@ -153,7 +176,7 @@ export function liftUnits(
       return {
         kind: 'building',
         ...node,
-        seat: owner(b.player),
+        seat: seat(b.player),
         house,
         level: b.level,
         ...group('buildings', b.missionId),
@@ -161,7 +184,59 @@ export function liftUnits(
       };
     });
     remember(buildingAt, b.hx, b.hy, id);
+    if (id !== undefined && names.isHome(b.name, b.level)) homes.add(id);
   }
+  /** A person's home and work, by the role column of each building he is attached to. Original
+   *  behavior: a home attachment takes only a home and a work attachment only another building, a row of
+   *  any other role attaches nothing, and a later row of a role replaces the one before. */
+  const rolesOf = (
+    attach: readonly { readonly hx: number; readonly hy: number; readonly role: number }[],
+  ) => {
+    let home: UnitId | undefined;
+    let work: UnitId | undefined;
+    for (const row of attach) {
+      const building = buildingAt.get(nodeKey(row.hx, row.hy));
+      const asHome = row.role === ATTACH_ROLE.home;
+      if (building === undefined) tally.dropped('linkToNothing');
+      else if (row.role === ATTACH_ROLE.builder) tally.dropped('builderLink');
+      else if (!asHome && row.role !== ATTACH_ROLE.work) tally.dropped('linkOfNoRole');
+      else if (asHome !== homes.has(building)) tally.dropped('linkUnfit');
+      else {
+        if ((asHome ? home : work) !== undefined) tally.dropped('repeatedRole');
+        if (asHome) home = building;
+        else work = building;
+      }
+    }
+    return { ...(home === undefined ? {} : { home }), ...(work === undefined ? {} : { work }) };
+  };
+  /** A person's experience rows: each track of work as the source holds it, and the lines of each
+   *  engine-owned track as one row of their sum at the first of them, held to the integer range. */
+  const experienceOf = (lines: readonly { readonly track: number; readonly amount: number }[]) => {
+    const rows: Experience = [];
+    const engineRows = new Map<string, Experience[number]>();
+    for (const { track, amount: gained } of lines) {
+      const engine = ENGINE_TRACK_OF.get(track);
+      if (engine !== undefined) {
+        const row = engineRows.get(engine);
+        if (row !== undefined) row.amount = Math.min(INT32_MAX, row.amount + amount(gained));
+        else {
+          const added = { track: engine, amount: amount(gained) };
+          engineRows.set(engine, added);
+          rows.push(added);
+        }
+        continue;
+      }
+      if (track === TRAINING_TRACK) {
+        tally.dropped('unreadExperience');
+        continue;
+      }
+      // The game counts a track without a record too, so such a line cannot be left out.
+      const stored = names.experienceTrack(track);
+      if (stored === undefined) throw new Unstorable('nameUnresolved');
+      rows.push({ track: stored, amount: amount(gained) });
+    }
+    return rows;
+  };
   for (const v of entities?.vehicles ?? []) {
     const id = place('vehicle', () => ({
       kind: 'vehicle',
@@ -177,34 +252,23 @@ export function liftUnits(
   for (const h of entities?.humans ?? []) {
     const id = place('person', () => {
       const node = placed(h.hx, h.hy);
+      const owned = seat(h.player);
       const played = playedAs(h.tribe, h.role);
       const gathers = h.producedGood === undefined ? undefined : names.good.named(h.producedGood)?.slug;
       if (h.producedGood !== undefined && gathers === undefined) tally.dropped('unitDetailUnresolved');
-      const attachedTo = (h.attach ?? []).flatMap((anchor) => {
-        const building = buildingAt.get(nodeKey(anchor.hx, anchor.hy));
-        if (building === undefined) tally.dropped('linkToNothing');
-        return building === undefined ? [] : [building];
-      });
       const boarded = h.boardVehicleAt;
       const vehicle = boarded === undefined ? undefined : vehicleAt.get(nodeKey(boarded.hx, boarded.hy));
       if (boarded !== undefined && vehicle === undefined) tally.dropped('linkToNothing');
-      const experience: Experience = (h.experience ?? []).map(({ track, amount: gained }) => {
-        const fight = track >= FIRST_FIGHT_TRACK && track <= LAST_FIGHT_TRACK;
-        const stored = fight ? track : names.experienceTrack(track);
-        // The game counts a track without a record too, so such a line cannot be left out.
-        if (stored === undefined) throw new Unstorable('nameUnresolved');
-        return { track: stored, amount: amount(gained) };
-      });
+      const experience = experienceOf(h.experience ?? []);
       return {
         kind: 'person',
         ...node,
-        seat: owner(h.player),
-        tribe: played.tribe,
-        job: played.job,
+        seat: owned,
+        ...played,
         ...group('people', h.missionId),
         ...(h.behaviourFlags === undefined || h.behaviourFlags === 0 ? {} : { behaviour: h.behaviourFlags }),
         ...(gathers === undefined ? {} : { gathers }),
-        ...(attachedTo.length === 0 ? {} : { attachedTo }),
+        ...rolesOf(h.attach ?? []),
         ...(boarded === undefined || vehicle === undefined
           ? {}
           : { crews: { vehicle, inside: boarded.inside } }),

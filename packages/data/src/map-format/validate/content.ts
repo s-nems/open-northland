@@ -5,11 +5,12 @@ import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
 import { type LineValue, storedIn } from '../lines.js';
 import {
-  ofNoPeople,
+  ENGINE_TRACKS,
   PERSON_BODY_FIELDS,
   PERSON_EQUIPMENT_SLOTS,
+  type PermissionKind,
+  type Person,
   type PersonEquipment,
-  type Unit,
 } from '../script.js';
 import {
   type ContentNameKind,
@@ -83,10 +84,22 @@ const NAME_SETS = {
   vehicle: 'vehicles',
   houseType: 'buildings',
   landscape: 'landscape',
+  pattern: 'patterns',
   experienceTrack: 'experienceTracks',
   palette: 'palettes',
 } as const satisfies Record<Exclude<ContentNameKind, 'house'>, keyof ContentNameIndex>;
 type PlainKind = keyof typeof NAME_SETS;
+
+/** The entries of a terrain dictionary that one of `lanes` indexes, each with its place: a name no
+ *  lane draws or places plays no part in the map. */
+function indexedNames(
+  names: readonly string[],
+  ...lanes: readonly ArrayLike<number>[]
+): (readonly [number, string])[] {
+  const used = new Uint8Array(names.length);
+  for (const lane of lanes) for (let i = 0; i < lane.length; i++) used[lane[i] ?? 0] = 1;
+  return names.flatMap((name, at) => (used[at] === 1 ? [[at, name] as const] : []));
+}
 
 const LINE_NAMES: Readonly<Partial<Record<LineValue, PlainKind>>> = {
   tribe: 'tribe',
@@ -103,18 +116,17 @@ const MODULE_NAMES: Readonly<Record<ModuleContentKind, PlainKind>> = {
   goods: 'good',
   vehicles: 'vehicle',
 };
-const PERMISSION_NAMES = { job: 'job', house: 'houseType', good: 'good' } as const satisfies Record<
-  string,
-  PlainKind
->;
+const PERMISSION_NAMES = {
+  job: 'job',
+  houseType: 'houseType',
+  good: 'good',
+} as const satisfies Record<PermissionKind, PlainKind>;
 /** The field of a line that picks the building on a `house` field's chain. */
 const HOUSE_LEVEL_FIELD = 'level';
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { op: 'EquipHumans', field: 'good' } as const;
 /** `onHouseInRange` takes this in place of a house type. */
 const ANY_HOUSE_TYPE = 'any';
-
-type Person = Extract<Unit, { readonly kind: 'person' }>;
 
 /**
  * A placed person's own goods and body, at `path`: each good is one the pack has (`missing` reports
@@ -129,20 +141,21 @@ function ownFieldRefusals(
   refusals: Findings<MapRefusal>,
   missing: (where: FindingPath, good: string) => void,
 ): void {
+  // A man of no people has no trade: he holds nothing a trade may hold, and he is a grown man.
+  const job = unit.noPeople === true ? '' : unit.job;
   for (const held of heldGoods(unit.equipment ?? {})) {
     const where = [...path, ...held.path];
     missing(where, held.good);
     if (!index.goods.has(held.good)) continue;
     const fits = index.equipSlots.get(held.good) === held.slot;
-    if (!fits || index.holders.get(unit.job)?.has(held.good) !== true)
-      refusals.push(refusal('contentNames.unfitEquipment', at, where, { job: unit.job, good: held.good }));
+    if (!fits || index.holders.get(job)?.has(held.good) !== true)
+      refusals.push(refusal('contentNames.unfitEquipment', at, where, { job, good: held.good }));
   }
-  // A job the pack lacks is refused by its name already; a man of no people is a grown man.
-  const noPeople = ofNoPeople(unit.tribe, unit.job);
-  const keepsStage = !noPeople && index.jobs.has(unit.job) && !index.bodies.has(unit.job);
+  // A job the pack lacks is refused by its name already.
+  const keepsStage = index.jobs.has(job) && !index.bodies.has(job);
   for (const field of PERSON_BODY_FIELDS) {
     if (keepsStage && unit[field] !== undefined)
-      refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job: unit.job }));
+      refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job }));
   }
 }
 
@@ -193,9 +206,10 @@ export function contentNameRefusals(
   for (const { subMap, documents } of scopes) {
     const { script, terrain } = documents;
     const at: FindingDocument = { document: 'script', subMap };
-    const name = (path: FindingPath, kind: PlainKind, value: string | undefined) => {
+    const ground: FindingDocument = { document: 'terrain', subMap };
+    const name = (path: FindingPath, kind: PlainKind, value: string | undefined, where = at) => {
       if (value === undefined || index[NAME_SETS[kind]].has(value) || !once(`${kind}\n${value}`)) return;
-      refusals.push(refusal('contentNames.missing', at, path, { kind, name: value, ...checked }));
+      refusals.push(refusal('contentNames.missing', where, path, { kind, name: value, ...checked }));
     };
     const house = (path: FindingPath, value: string, level: number) => {
       const levels = index.houses.get(value);
@@ -212,16 +226,11 @@ export function contentNameRefusals(
       }
     };
 
-    for (const [objectType, value] of terrain.objects.types.entries()) {
-      if (index.landscape.has(value) || !once(`landscape\n${value}`)) continue;
-      refusals.push(
-        refusal('contentNames.missing', { document: 'terrain', subMap }, ['objects', 'types', objectType], {
-          kind: 'landscape',
-          name: value,
-          ...checked,
-        }),
-      );
-    }
+    const { ground: triangles, objects } = terrain;
+    for (const [pattern, value] of indexedNames(triangles.patterns, triangles.a, triangles.b))
+      name(['ground', 'patterns', pattern], 'pattern', value, ground);
+    for (const [objectType, value] of indexedNames(objects.types, objects.type))
+      name(['objects', 'types', objectType], 'landscape', value, ground);
     for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
     for (const [row, goal] of (script.goals ?? []).entries()) {
       if (goal.kind !== 'goods') continue;
@@ -244,10 +253,7 @@ export function contentNameRefusals(
     for (const [row, unit] of script.units.entries()) {
       const path = ['units', row];
       if (unit.kind === 'building') house([...path, 'house'], unit.house, unit.level);
-      // A man of no people holds no content name in his tribe and job.
-      const noPeople = unit.kind === 'person' && ofNoPeople(unit.tribe, unit.job);
-      if ((unit.kind === 'person' && !noPeople) || unit.kind === 'vehicle')
-        name([...path, 'tribe'], 'tribe', unit.tribe);
+      if (unit.kind === 'person' || unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
       if (unit.kind === 'animal') name([...path, 'species'], 'species', unit.species);
       if (unit.kind === 'vehicle') name([...path, 'vehicle'], 'vehicle', unit.vehicle);
       if (unit.kind === 'building' || unit.kind === 'vehicle') {
@@ -256,12 +262,11 @@ export function contentNameRefusals(
         }
       }
       if (unit.kind !== 'person') continue;
-      if (!noPeople) name([...path, 'job'], 'job', unit.job);
+      name([...path, 'job'], 'job', unit.job);
       name([...path, 'gathers'], 'good', unit.gathers);
       ownFieldRefusals(unit, path, at, index, refusals, (where, good) => name(where, 'good', good));
       for (const [entry, { track }] of (unit.experience ?? []).entries()) {
-        // A fight track is a number the content has no record for.
-        if (typeof track === 'string')
+        if (!ENGINE_TRACKS.has(track))
           name([...path, 'experience', entry, 'track'], 'experienceTrack', track);
       }
     }

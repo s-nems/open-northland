@@ -67,7 +67,7 @@ describe('extractStaticObjects', () => {
       { kind: 'marry', woman, man },
       { kind: 'childOfWoman', child: { hx: 88, hy: 197 }, woman },
     ]);
-    expect(out?.humans[0]?.attach).toEqual([{ hx: 395, hy: 314, slot: 1 }]);
+    expect(out?.humans[0]?.attach).toEqual([{ hx: 395, hy: 314, role: 1 }]);
   });
 
   it('reports each verb the loader does not read, in any case, and nothing for known or ignored ones', () => {
@@ -171,7 +171,7 @@ describe('extractStaticObjects', () => {
         hx: 359,
         hy: 366,
         producedGood: 'fish',
-        attach: [{ hx: 359, hy: 358, slot: 2 }],
+        attach: [{ hx: 359, hy: 358, role: 2 }],
         experience: [{ track: 4, amount: 13 }],
       },
       { tribe: 'viking', role: 'collector', player: 1, hx: 12, hy: 14 },
@@ -194,8 +194,8 @@ describe('extractStaticObjects', () => {
         hx: 1493,
         hy: 291,
         attach: [
-          { hx: 1490, hy: 280, slot: 1 },
-          { hx: 1514, hy: 280, slot: 2 },
+          { hx: 1490, hy: 280, role: 1 },
+          { hx: 1514, hy: 280, role: 2 },
         ],
       },
     ]);
@@ -258,7 +258,7 @@ describe('extractStaticObjects', () => {
       { level: 1, text: 'StaticObjects' },
       { level: 2, text: 'attachtohouse 10 12 1' }, // before any human - nothing to attach to
       { level: 2, text: 'sethuman 0 "viking" "smith" 10 12 0 0' },
-      { level: 2, text: 'attachtohouse 20 22' }, // no slot column - malformed
+      { level: 2, text: 'attachtohouse 20 22' }, // no role column - malformed
       { level: 2, text: 'setanimal 6 "deer" "adult" 50 60 0 0' }, // a new placement ends the block
       { level: 2, text: 'attachtohouse 30 32 2' }, // its human is out of scope - dropped
     ];
@@ -268,7 +268,7 @@ describe('extractStaticObjects', () => {
   });
 
   // The corpus authors two stray slots (one 0, one 32) beside the 1/2 pair.
-  it('keeps an unknown attachtohouse slot verbatim', () => {
+  it('keeps an unknown attachtohouse role verbatim', () => {
     const lines: CifLine[] = [
       { level: 1, text: 'StaticObjects' },
       { level: 2, text: 'sethuman 4 "viking" "smith" 344 382 0 0' },
@@ -281,7 +281,7 @@ describe('extractStaticObjects', () => {
         player: 4,
         hx: 344,
         hy: 382,
-        attach: [{ hx: 339, hy: 382, slot: 32 }],
+        attach: [{ hx: 339, hy: 382, role: 32 }],
       },
     ]);
   });

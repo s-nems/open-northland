@@ -141,7 +141,7 @@ describe("a start's reach", () => {
 
   it("„Brak” takes away every headquarters of the seat with its stock and keeps the seat's other units", () => {
     const second: Unit = { ...HQ, id: 'u8', hx: 150, stock: [{ good: 'wood', count: 5 }] };
-    const marriedTo = person('u9', 101, 100, { attachedTo: ['u1'] });
+    const marriedTo = person('u9', 101, 100, { home: 'u1' });
     const none = removeStart(scriptOf([HQ, second, marriedTo, ...units.slice(1)]), 0, isHeadquarters);
     expect(none.units.map((unit) => unit.id)).toEqual(['u9', 'u3', 'u4', 'u5', 'u6', 'u2', 'u7']);
     // The person's home in the headquarters goes with it.

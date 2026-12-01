@@ -274,9 +274,9 @@ export const check = {
         many: '{count} Einheiten stehen auf Wasser oder auf Gelände, das niemand begehen kann: Sie bleiben im Spiel stecken.',
       },
       ignoredLink: {
-        one: '{count} Person hat ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
-        few: '{count} Personen haben ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
-        many: '{count} Personen haben ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
+        one: '{count} Person hat ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: Zuhause in keinem Wohnhaus, Arbeit in einem Wohnhaus, anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
+        few: '{count} Personen haben ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: Zuhause in keinem Wohnhaus, Arbeit in einem Wohnhaus, anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
+        many: '{count} Personen haben ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: Zuhause in keinem Wohnhaus, Arbeit in einem Wohnhaus, anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
       },
       houseInWater: {
         one: '{count} Gebäude steht im Wasser oder hat dort seine Tür: Das Spiel setzt es nicht.',

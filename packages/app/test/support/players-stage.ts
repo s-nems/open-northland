@@ -48,7 +48,7 @@ const HUMAN_POOL = 5000;
 export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   isMonster: (tribe) => tribe === MONSTER,
-  bansOf: () => ({ job: [], house: [], good: [] }),
+  bansOf: () => ({ job: [], houseType: [], good: [] }),
   buildingsOf: () => [],
   isHeadquarters: (house) => house === HQ || house === FRANK_HQ,
   isVehicleHouse: (house) => house === CART_HOUSE,

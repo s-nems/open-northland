@@ -2,9 +2,10 @@
 
 import { ANIMAL_FLAG, HALF_CELLS_PER_CELL, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  CATAPULT_TRACK,
+  FIGHT_TRACK,
   groundTable,
   MAX_LONG_LIST_ENTRIES,
-  NO_PEOPLE_NAME,
   type ScriptDocument,
 } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
@@ -821,7 +822,7 @@ describe('the Objects stage', () => {
   it('selects a unit with „Zaznacz”, edits its owner and its node as one undo step each, and lets it go on Esc', async () => {
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
-    // The fixture's carrier of player 0 lives in a house, has fought and was converted for player 20.
+    // The fixture's carrier of player 0 lives in a house and has fought.
     model.setDocument(
       null,
       'script',
@@ -832,9 +833,8 @@ describe('the Objects stage', () => {
             unit.id === 'u1' && unit.kind === 'person'
               ? {
                   ...unit,
-                  seat: 'wild' as const,
-                  attachedTo: ['u9' as const],
-                  experience: [{ track: 72, amount: 3 }],
+                  home: 'u9' as const,
+                  experience: [{ track: 'fight', amount: 3 }],
                   behaviour: MISSION_BEHAVIOUR.IMPORTED,
                 }
               : unit,
@@ -852,7 +852,7 @@ describe('the Objects stage', () => {
       ['.editor-objects__title', '.editor-inspector__kind', '.editor-inspector__owner'].map(
         (part) => props()?.querySelector(part)?.textContent,
       ),
-    ).toEqual(['carrier (nie ma w grze)', 'człowiek', '20 dzikie']);
+    ).toEqual(['carrier (nie ma w grze)', 'człowiek', '0niebieski']);
     expect(seen.selected.at(-1)).toEqual([NODE_WIDTH + 1]);
     expect(props()?.textContent).toContain('W żadnej grupie.');
     // The map's fight experience stands in „Walka”, and its behaviour bit no switch offers stays the map's.
@@ -862,15 +862,12 @@ describe('the Objects stage', () => {
     expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe('Z mapy: zachowanie');
     const chips = () => [...(props()?.querySelectorAll<HTMLButtonElement>('.editor-objects__owner') ?? [])];
     expect(chips().map((chip) => [chip.textContent, chip.getAttribute('aria-checked')])).toEqual([
-      ['20 dzikie', 'true'],
-      ['0', 'false'],
+      ['0', 'true'],
       ['1', 'false'],
     ]);
-    chips()[2]?.click();
+    chips()[1]?.click();
     expect(model.main.script.units.find((unit) => unit.id === 'u1')?.seat).toBe(1);
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.owner');
-    // Given to a player, the unit is not offered back to player 20.
-    expect(chips().map((chip) => chip.textContent)).toEqual(['0', '1']);
     const x = props()?.querySelector<HTMLInputElement>('input[data-key="unit.x"]');
     if (x === null || x === undefined) throw new Error('no position field');
     x.value = '3';
@@ -2085,11 +2082,11 @@ describe('„Zaznacz” of the Objects stage', () => {
   it('names a man of no people and offers him no trade, which would leave his tribe of no people alone', async () => {
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
-    const units = script.units.map((unit) =>
-      unit.id === 'u1' && unit.kind === 'person'
-        ? { ...unit, tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME }
-        : unit,
-    );
+    const units = script.units.map((unit) => {
+      if (unit.id !== 'u1' || unit.kind !== 'person') return unit;
+      const { tribe: _tribe, job: _job, ...placed } = unit;
+      return { ...placed, noPeople: true as const };
+    });
     model.setDocument(null, 'script', { ...script, units }, ['units']);
     const { stage, canvas } = await openedStage(model);
     stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
@@ -2178,7 +2175,7 @@ describe('a building’s workers and a person’s home and work', () => {
     expect(props()?.textContent).toContain('Nikt tu nie pracuje.');
     buttonNamed(props(), 'Przypisz…')?.click();
     pickAt(seen.pick, 1, 1);
-    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ attachedTo: ['u9'] });
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ work: 'u9' });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.link');
     expect(seen.links.at(-1)).toBe(1);
     const row = props()?.querySelector('.editor-objects__linked');
@@ -2192,11 +2189,11 @@ describe('a building’s workers and a person’s home and work', () => {
       step,
     ]);
     row?.querySelector<HTMLButtonElement>('.editor-objects__link-remove')?.click();
-    expect(model.main.script.units.find((unit) => unit.id === 'u1')).not.toHaveProperty('attachedTo');
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).not.toHaveProperty('work');
     // The carrier on (4, 2) is player 1's: the game would not post him at player 0's headquarters.
     buttonNamed(props(), 'Przypisz…')?.click();
     pickAt(seen.pick, 4, 2);
-    expect(model.main.script.units.find((unit) => unit.id === 'u2')).not.toHaveProperty('attachedTo');
+    expect(model.main.script.units.find((unit) => unit.id === 'u2')).not.toHaveProperty('work');
     expect(props()?.textContent).toContain('Nie zmieniono: budynek należy do innego gracza.');
     stage.dispose();
   });
@@ -2210,7 +2207,7 @@ describe('a building’s workers and a person’s home and work', () => {
     buttonNamed(props(), 'Dodaj pracownika')?.click();
     const added = model.main.script.units.at(-1);
     expect(model.main.script.units).toHaveLength(before + 1);
-    expect(added).toMatchObject({ kind: 'person', seat: 0, job: 'carrier', attachedTo: ['u9'] });
+    expect(added).toMatchObject({ kind: 'person', seat: 0, job: 'carrier', work: 'u9' });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.addWorker');
     history.undo();
     expect(model.main.script.units).toHaveLength(before);
@@ -2222,7 +2219,7 @@ describe('a building’s workers and a person’s home and work', () => {
     );
     buttonNamed(work, 'Przypisz…')?.click();
     pickAt(seen.pick, 3, 3);
-    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ attachedTo: ['u9'] });
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ work: 'u9' });
     expect(seen.links.at(-1)).toBe(1);
     stage.dispose();
   });
@@ -2359,9 +2356,7 @@ describe('the inspector of the kinds a map rarely holds', () => {
     stage.dispose();
   });
 
-  it('sets an animal’s flag, and steps a person’s fight experience past a track the game keeps apart', async () => {
-    const CATAPULT_TRACK = 76;
-    const SPEAR_TRACK = 72;
+  it('sets an animal’s flag, and steps a person’s fight experience past the catapult’s, which the game keeps apart', async () => {
     const model = modelWith([
       { id: 'u7', kind: 'animal', hx: BEAR_AT.col, hy: BEAR_AT.row, seat: 'wild', species: 'bears' },
     ]);
@@ -2376,7 +2371,7 @@ describe('the inspector of the kinds a map rarely holds', () => {
             ? {
                 ...unit,
                 experience: [
-                  { track: SPEAR_TRACK, amount: 20 },
+                  { track: FIGHT_TRACK, amount: 20 },
                   { track: CATAPULT_TRACK, amount: 500 },
                 ],
               }
@@ -2394,13 +2389,13 @@ describe('the inspector of the kinds a map rarely holds', () => {
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.animalBehaviour', params: { count: 1 } });
     click(canvas, 1, 1);
     const field = (key: string) => inspector(stage)?.querySelector<HTMLInputElement>(`[data-key="${key}"]`);
-    expect([field('unit.experience.fight.count')?.value, field('unit.experience.76.count')?.value]).toEqual([
-      '20',
-      '500',
-    ]);
+    expect([
+      field('unit.experience.fight.count')?.value,
+      field('unit.experience.catapult.count')?.value,
+    ]).toEqual(['20', '500']);
     inspector(stage)?.querySelector<HTMLButtonElement>('[data-key="unit.experience.fight.more"]')?.click();
     expect(person(model, 'u1')?.experience).toEqual([
-      { track: SPEAR_TRACK, amount: 30 },
+      { track: FIGHT_TRACK, amount: 30 },
       { track: CATAPULT_TRACK, amount: 500 },
     ]);
     stage.dispose();

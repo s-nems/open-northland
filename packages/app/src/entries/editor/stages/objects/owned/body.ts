@@ -119,11 +119,12 @@ export function peopleBody(
   commit: (next: ScriptDocument, step: 'hitpoints' | 'scale') => void,
 ): BodyHolder {
   const ids = new Set(people.map((person) => person.id));
-  // A child never holds a body of his own, so he says nothing of what the others hold.
-  const bodied = people.filter((person) => choices.body.takes(person.job));
+  // A child never holds a body of his own, so he says nothing of what the others hold; a man of no
+  // people is a grown man of no trade.
+  const bodied = people.filter((person) => person.job === undefined || choices.body.takes(person.job));
   return {
-    jobs: [...new Set(people.map((person) => person.job))],
-    tribes: [...new Set(bodied.map((person) => person.tribe))],
+    jobs: [...new Set(people.flatMap((person) => (person.job === undefined ? [] : [person.job])))],
+    tribes: [...new Set(bodied.flatMap((person) => (person.tribe === undefined ? [] : [person.tribe])))],
     placing: false,
     held: (field) => sharedBody(bodied, field),
     set: (field, value) =>

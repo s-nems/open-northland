@@ -330,10 +330,11 @@ export function mirrorUnits({ units, families }, source, width, height) {
       copies.push({ ...unit, ...at, id });
     }
     for (const copy of copies) {
-      if (copy.attachedTo !== undefined) {
-        const attachedTo = copy.attachedTo.flatMap((id) => (copyOf.has(id) ? [copyOf.get(id)] : []));
-        if (attachedTo.length > 0) copy.attachedTo = attachedTo;
-        else delete copy.attachedTo;
+      for (const role of ['home', 'work']) {
+        if (copy[role] === undefined) continue;
+        const building = copyOf.get(copy[role]);
+        if (building === undefined) delete copy[role];
+        else copy[role] = building;
       }
       if (copy.crews !== undefined) {
         const vehicle = copyOf.get(copy.crews.vehicle);

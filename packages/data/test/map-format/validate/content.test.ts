@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../../src/map-format/lanes.js';
-import { NO_PEOPLE_NAME } from '../../../src/map-format/script.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { computerSeat } from '../computer-seat.js';
 import {
@@ -20,6 +19,8 @@ import {
 } from './fixture.js';
 
 const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
+/** The cells of the fixture's 2 x 2 terrain. */
+const CELLS = 4;
 const HOUSE = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0 };
 
 describe('content name stage', () => {
@@ -52,7 +53,7 @@ describe('content name stage', () => {
           gathers: 'clay',
           experience: [
             { track: 'sailor', amount: 3 },
-            { track: 72, amount: 3 },
+            { track: 'fight', amount: 3 },
           ],
         },
         { ...HOUSE, house: 'Castle' },
@@ -62,7 +63,7 @@ describe('content name stage', () => {
       ],
       start: {
         papers: [{ seat: 0, kind: 'placeHouse', house: 'tower' }],
-        permissions: [{ seat: 0, tribe: 'viking', kind: 'house', name: 'mill', allowed: true }],
+        permissions: [{ seat: 0, tribe: 'viking', kind: 'houseType', name: 'mill', allowed: true }],
         weather: [],
       },
       computer: [
@@ -129,14 +130,6 @@ describe('content name stage', () => {
     ]);
   });
 
-  it('takes a man of no people, both names reserved, and refuses one of them alone', () => {
-    const units = [
-      { ...PERSON, tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME },
-      { ...PERSON, id: 'u2', tribe: NO_PEOPLE_NAME },
-    ];
-    expect(refused({ units })).toEqual(['contentNames.missing @ script units.1.tribe']);
-  });
-
   it('checks the names a typed line holds, and a house with the level beside it', () => {
     const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
     const house = (name: string, level: number) => ({
@@ -185,7 +178,7 @@ describe('content name stage', () => {
     const units = [
       { ...PERSON, ...body },
       { ...PERSON, id: 'u2', job: 'child_male', ...body },
-      { ...PERSON, id: 'u3', tribe: 'none', job: 'none', ...body },
+      { id: 'u3', kind: 'person', hx: 1, hy: 1, seat: 0, noPeople: true, ...body },
     ];
     expect(refused({ units })).toEqual([
       'contentNames.unfitBody @ script units.1.hitpoints',
@@ -233,7 +226,7 @@ describe('content name stage', () => {
       types: ['tree 01', 'cactus 02'],
       nodes: encodeLane([3]),
       type: encodeLane([1]),
-      level: encodeLane([0]),
+      level: encodeLane([1]),
       owners: { nodes: encodeLane([]), seats: encodeLane([]) },
     };
     const planted = draft({ terrain: terrain({ objects }) });
@@ -242,5 +235,33 @@ describe('content name stage', () => {
     const original = { ...planted, meta: originalMeta() };
     expect(refusalsOf(original)).toEqual([]);
     expect(warningsOf(original)).toEqual(['terrain.unknownObjectType @ terrain objects.types.1']);
+  });
+
+  it('refuses a ground pattern the pack lacks that a triangle shows, and only warns on a converted original', () => {
+    const ground = terrain().ground;
+    const sides = Array.from({ length: CELLS }, (_, cell) => (cell === 0 ? 1 : 0));
+    const swamp = terrain({
+      ground: { patterns: ['meadow 01', 'swamp 01'], a: ground.a, b: encodeLane(sides) },
+    });
+    expect(refusalsOf(draft({ terrain: swamp }))).toEqual([
+      'contentNames.missing @ terrain ground.patterns.1',
+    ]);
+    expect(warningsOf(draft({ terrain: swamp }))).toEqual([]);
+    const original = { ...draft({ terrain: swamp }), meta: originalMeta() };
+    expect(refusalsOf(original)).toEqual([]);
+    expect(warningsOf(original)).toEqual(['terrain.unknownPattern @ terrain ground.patterns.1']);
+  });
+
+  it('leaves a pattern or an object type no lane uses alone', () => {
+    const ground = terrain().ground;
+    const objects = {
+      types: ['cactus 02', 'tree 01'],
+      nodes: encodeLane([3]),
+      type: encodeLane([1]),
+      level: encodeLane([1]),
+      owners: { nodes: encodeLane([]), seats: encodeLane([]) },
+    };
+    const kept = terrain({ ground: { ...ground, patterns: ['meadow 01', 'swamp 01'] }, objects });
+    expect(refusalsOf(draft({ terrain: kept }))).toEqual([]);
   });
 });

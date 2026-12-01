@@ -50,6 +50,10 @@ export const itRefusedMap = {
         one: 'La mappa usa un oggetto del paesaggio che questa versione del gioco non ha: {names}.',
         many: 'La mappa usa oggetti del paesaggio che questa versione del gioco non ha: {names}.',
       },
+      ground: {
+        one: 'The map uses a kind of ground this version of the game does not have: {names}.',
+        many: 'The map uses kinds of ground this version of the game does not have: {names}.',
+      },
       experienceTrack: {
         one: 'La mappa usa un tipo di esperienza che questa versione del gioco non ha: {names}.',
         many: 'La mappa usa tipi di esperienza che questa versione del gioco non ha: {names}.',
