@@ -133,20 +133,20 @@ export function withVehicleType(
   cargo: CargoRoom | undefined,
 ): {
   readonly unit: Vehicle;
-  readonly dropped: readonly { readonly good: string; readonly count: number }[];
+  readonly dropped: readonly { readonly good: string; readonly amount: number }[];
 } {
-  const kept: { good: string; count: number }[] = [];
-  const dropped: { good: string; count: number }[] = [];
+  const kept: { good: string; amount: number }[] = [];
+  const dropped: { good: string; amount: number }[] = [];
   let aboard = 0;
   for (const row of vehicle.stock ?? []) {
-    const stowed = cargo?.goods.has(row.good) === true ? Math.min(row.count, cargo.room - aboard) : 0;
+    const stowed = cargo?.goods.has(row.good) === true ? Math.min(row.amount, cargo.room - aboard) : 0;
     aboard += stowed;
-    if (stowed > 0) kept.push({ good: row.good, count: stowed });
-    if (stowed < row.count) dropped.push({ good: row.good, count: row.count - stowed });
+    if (stowed > 0) kept.push({ good: row.good, amount: stowed });
+    if (stowed < row.amount) dropped.push({ good: row.good, amount: row.amount - stowed });
   }
   const { stock: _, ...rest } = vehicle;
   return {
-    unit: kept.length === 0 ? { ...rest, vehicle: type } : { ...rest, vehicle: type, stock: kept },
+    unit: kept.length === 0 ? { ...rest, vehicleType: type } : { ...rest, vehicleType: type, stock: kept },
     dropped,
   };
 }

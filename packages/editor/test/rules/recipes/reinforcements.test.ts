@@ -118,13 +118,11 @@ describe('„Posiłki”', () => {
     ]);
     expect(ashore).toMatchObject({
       label: 'Posiłki wysiadają',
-      active: false,
       conditions: [{ kind: 'peopleAboard', people: men?.id, vehicles: ship?.id }],
       actions: [{ kind: 'disembarkPeople', people: men?.id }],
     });
     expect(seen).toMatchObject({
       label: 'Posiłki przybyły',
-      active: false,
       conditions: [{ kind: 'peopleInArea', people: men?.id, area: landing?.id }],
       actions: [
         { kind: 'moveCamera', point: 'p1' },

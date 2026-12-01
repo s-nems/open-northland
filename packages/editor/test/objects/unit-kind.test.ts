@@ -44,11 +44,11 @@ const CART: Extract<Unit, { kind: 'vehicle' }> = {
   hy: 8,
   seat: 0,
   tribe: 'viking',
-  vehicle: 'cart',
+  vehicleType: 'cart',
   stock: [
-    { good: 'wood', count: 5 },
-    { good: 'gold', count: 2 },
-    { good: 'stone', count: 4 },
+    { good: 'wood', amount: 5 },
+    { good: 'gold', amount: 2 },
+    { good: 'stone', amount: 4 },
   ],
 };
 /** The cart's crew: a carrier, then a farmer. */
@@ -61,7 +61,7 @@ const CREWMEN: Unit[] = [
     seat: 0,
     tribe: 'viking',
     job: 'carrier',
-    crews: { vehicle: 'u5', inside: false },
+    crews: { vehicle: 'u5' },
   },
   {
     id: 'u7',
@@ -71,7 +71,7 @@ const CREWMEN: Unit[] = [
     seat: 0,
     tribe: 'viking',
     job: 'farmer',
-    crews: { vehicle: 'u5', inside: false },
+    crews: { vehicle: 'u5' },
   },
 ];
 const UNITS: Unit[] = [
@@ -85,18 +85,18 @@ const UNITS: Unit[] = [
     tribe: 'viking',
     job: 'farmer',
     group: 'g1',
-    behaviour: 1,
+    behavior: 1,
     work: 'u1',
   },
   { id: 'u3', kind: 'person', hx: 4, hy: 2, seat: 0, tribe: 'viking', job: 'woman' },
-  { id: 'u4', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'deer', behaviour: 2 },
+  { id: 'u4', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'deer', behavior: 2 },
 ];
 const scriptOf = () =>
   playersScript({
     seats: [seatRow(0, 'blue')],
     groups: [{ id: 'g1', kind: 'people', number: 1 }],
     units: UNITS,
-    families: [{ kind: 'marry', woman: 'u3', man: 'u2' }],
+    families: [{ kind: 'couple', woman: 'u3', man: 'u2' }],
   });
 
 /** Vikings take up farming, Saracens do not; both raise a hero of their own; the dragon is a monster. */
@@ -146,24 +146,24 @@ describe('what a placed unit is', () => {
     expect(ship).toEqual({
       unit: {
         ...CART,
-        vehicle: 'ship',
+        vehicleType: 'ship',
         stock: [
-          { good: 'wood', count: 5 },
-          { good: 'stone', count: 2 },
+          { good: 'wood', amount: 5 },
+          { good: 'stone', amount: 2 },
         ],
       },
       dropped: [
-        { good: 'gold', count: 2 },
-        { good: 'stone', count: 2 },
+        { good: 'gold', amount: 2 },
+        { good: 'stone', amount: 2 },
       ],
     });
     const { stock: _, ...empty } = CART;
-    expect(withVehicleType(CART, 'boat', undefined).unit).toEqual({ ...empty, vehicle: 'boat' });
+    expect(withVehicleType(CART, 'boat', undefined).unit).toEqual({ ...empty, vehicleType: 'boat' });
 
     const before = { ...scriptOf(), units: [...UNITS, CART, ...CREWMEN] };
     const at = (type: string) => ({
       ...before,
-      units: before.units.map((unit) => (unit.id === 'u5' ? { ...CART, vehicle: type } : unit)),
+      units: before.units.map((unit) => (unit.id === 'u5' ? { ...CART, vehicleType: type } : unit)),
     });
     // The ship takes a farmer only; the boat seats nobody.
     expect(withoutLostCrews(before, at('ship'), CREW).lost).toEqual(['u6']);

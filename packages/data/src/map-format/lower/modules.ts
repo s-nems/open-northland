@@ -11,25 +11,74 @@ function notice(value: Notice | undefined): { notice?: MapNotice } {
 }
 
 function lowerSiege(siege: NonNullable<Modules['siege']>): NonNullable<MapModules['siege']> {
-  const { attacks, landings, ...rest } = siege;
-  const { notice: attackNotice, launches, ...schedule } = attacks;
+  const { stronghold, attacks, guard, landings, porters, towerGarrison, ...rest } = siege;
+  const { notice: attackNotice, launches, repeat, targets, ...schedule } = attacks;
+  const { basePeople, stepPeople, maxPeople, ...pulse } = guard.refill;
   return {
     version: MAP_MODULE_REVISION,
     ...rest,
+    stronghold: {
+      seat: stronghold.seat,
+      building: stronghold.houseType,
+      x: stronghold.at.hx,
+      y: stronghold.at.hy,
+      range: stronghold.range,
+    },
     attacks: {
       ...schedule,
-      launches: launches.map(({ notice: told, ...launch }) => ({ ...launch, ...notice(told) })),
+      launches: launches.map(({ notice: told, landPeople, ...launch }) => ({
+        landMen: landPeople,
+        ...launch,
+        ...notice(told),
+      })),
+      repeat: {
+        everySeconds: repeat.everySeconds,
+        waves: repeat.waves.map(({ landPeople, ships }) => ({ landMen: landPeople, ships })),
+      },
+      targets: targets.map(({ seat, raider, at, landings: points }) => ({
+        seat,
+        raider,
+        x: at.hx,
+        y: at.hy,
+        landings: (points ?? []).map(({ spawn, at: shore }) => ({
+          spawnX: spawn.hx,
+          spawnY: spawn.hy,
+          x: shore.hx,
+          y: shore.hy,
+        })),
+      })),
       ...notice(attackNotice),
     },
+    guard: { ...guard, refill: { ...pulse, baseMen: basePeople, stepMen: stepPeople, maxMen: maxPeople } },
     ...(landings === undefined
       ? {}
-      : { landings: (({ notice: told, ...kept }) => ({ ...kept, ...notice(told) }))(landings) }),
+      : {
+          landings: {
+            vehicle: landings.vehicleType,
+            menPerShip: landings.peoplePerShip,
+            revealNodes: landings.revealNodes,
+            ...notice(landings.notice),
+          },
+        }),
+    ...(porters === undefined
+      ? {}
+      : {
+          porters: {
+            count: porters.count,
+            vehicle: porters.vehicleType,
+            x: porters.at.hx,
+            y: porters.at.hy,
+            radius: porters.rangeNodes,
+          },
+        }),
+    ...(towerGarrison === undefined ? {} : { towerGarrison: { slots: towerGarrison.posts } }),
   };
 }
 
 /**
- * A document's modules as the game runs them: each with this build's revision, every notice line as
- * the number of its text id. Undefined for a document without a module.
+ * A document's modules as the game runs them: each with this build's revision and under the game's
+ * field names, every notice line as the number of its text id, an absent list as an empty one.
+ * Undefined for a document without a module.
  */
 export function lowerModules(modules: Modules): MapModules | undefined {
   const { siege, gearSchedule, deathDrops } = modules;
@@ -42,7 +91,12 @@ export function lowerModules(modules: Modules): MapModules | undefined {
           gearSchedule: {
             version,
             seats: gearSchedule.seats,
-            steps: gearSchedule.steps.map(({ notice: told, ...step }) => ({ ...step, ...notice(told) })),
+            steps: gearSchedule.steps.map(({ notice: told, grants, weaponUpgrades, atSeconds }) => ({
+              atSeconds,
+              grants: grants ?? [],
+              weaponUpgrades: weaponUpgrades ?? [],
+              ...notice(told),
+            })),
           },
         }),
     ...(deathDrops === undefined ? {} : { deathDrops: { version, withheldSeats: deathDrops.withheldSeats } }),

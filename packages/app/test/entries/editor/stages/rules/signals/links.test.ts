@@ -52,8 +52,8 @@ function named(): ScriptDocument {
         ...computer,
         seat: 2,
         conditions: [
-          { kind: 'onExternal', signal: 'sg1', label: 'Brama', raised: true },
-          { kind: 'onExternal', signal: 'sg4', raised: false },
+          { kind: 'signalRaised', signal: 'sg1', label: 'Brama', raised: true },
+          { kind: 'signalRaised', signal: 'sg4' },
         ],
         tasks: [],
       },

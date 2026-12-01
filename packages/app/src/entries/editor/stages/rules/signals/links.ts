@@ -130,8 +130,8 @@ export interface SignalWait {
 export function signalWaits(script: ScriptDocument, id: SignalId): readonly SignalWait[] {
   return script.computer.flatMap(({ seat, conditions }) =>
     conditions.flatMap((condition, index) =>
-      condition.kind === 'onExternal' && condition.signal === id
-        ? [{ seat, index, label: condition.label, raised: condition.raised }]
+      condition.kind === 'signalRaised' && condition.signal === id
+        ? [{ seat, index, label: condition.label, raised: condition.raised === true }]
         : [],
     ),
   );

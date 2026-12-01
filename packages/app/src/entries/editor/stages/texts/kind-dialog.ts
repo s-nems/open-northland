@@ -46,8 +46,8 @@ export function kindChangeLines(change: KindChange, model: MapModel, words: Edit
   const changes: string[] = [formatMessage(scenario ? own.listsScenario : own.listsSkirmish, lists)];
   if (scenario) {
     changes.push(own.lobbyGone);
-    if (change.fixedColours) changes.push(own.fixedColoursGone);
-    if (change.goals > 0) changes.push(counted(own.goalsGone, change.goals));
+    if (change.fixedColors) changes.push(own.fixedColoursGone);
+    if (change.victoryRows > 0) changes.push(counted(own.goalsGone, change.victoryRows));
   }
   const seatOf = (seat: number): string => {
     const entry = change.script.seats.find((row) => row.seat === seat);
@@ -77,7 +77,7 @@ export function kindChangeLines(change: KindChange, model: MapModel, words: Edit
   if (change.stances > 0)
     changes.push(counted(scenario ? own.stancesScenario : own.stancesSkirmish, change.stances));
   else if (scenario) changes.push(own.grid);
-  if (change.locks > 0) changes.push(counted(own.locksGone, change.locks));
+  if (change.relationFlags > 0) changes.push(counted(own.locksGone, change.relationFlags));
   changes.push(...endingLines(change, words));
   // The rules that stay are the map's own, without the ending's folder that goes.
   const rules = change.base.folders
@@ -121,7 +121,7 @@ function endingLines(change: KindChange, words: EditorMessages): string[] {
   if (written !== undefined && change.base.folders.every((folder) => folder.id !== written))
     lines.push(formatMessage(own.endingRule, { folder: folderName(change.script, written, words) }));
   const rows = (script: ScriptDocument) =>
-    (script.goals ?? []).filter((goal) => goal.kind === 'goods' || goal.kind === 'inhabitants').length;
+    script.victory.filter((goal) => goal.kind === 'goods' || goal.kind === 'inhabitants').length;
   if (rows(change.script) > rows(change.base)) lines.push(own.endingRow);
   if (waiting) lines.push(own.endingWaits);
   return lines;

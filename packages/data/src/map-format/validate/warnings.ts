@@ -133,12 +133,12 @@ function scriptWarnings(
     seat(['relations', row, 'from'], relation.from);
     seat(['relations', row, 'to'], relation.to);
   }
-  for (const [row, lock] of script.relationLocks.entries()) {
-    seat(['relationLocks', row, 'a'], lock.a);
-    seat(['relationLocks', row, 'b'], lock.b);
+  for (const [row, flag] of script.relationFlags.entries()) {
+    seat(['relationFlags', row, 'a'], flag.a);
+    seat(['relationFlags', row, 'b'], flag.b);
   }
-  if (script.lobby === undefined && (script.goals?.length ?? 0) > 0) {
-    warnings.push(warning('script.goalsWithoutLobby', at, ['goals'], {}));
+  if (script.lobby === undefined && script.victory.length > 0) {
+    warnings.push(warning('script.victoryWithoutLobby', at, ['victory'], {}));
   }
   for (const [row, place] of script.places.entries()) {
     if (!mapHoldsNode(size, place.hx, place.hy)) {
@@ -148,9 +148,7 @@ function scriptWarnings(
   for (const [row, unit] of script.units.entries()) seat(['units', row, 'seat'], unit.seat);
   for (const [row, paper] of script.start.papers.entries())
     seat(['start', 'papers', row, 'seat'], paper.seat);
-  for (const [row, permission] of script.start.permissions.entries()) {
-    seat(['start', 'permissions', row, 'seat'], permission.seat);
-  }
+  for (const [row, ban] of script.start.bans.entries()) seat(['start', 'bans', row, 'seat'], ban.seat);
 
   forEachRuleLine(script, ({ path, line, fields }) => {
     for (const field of fields) {

@@ -17,6 +17,7 @@ describe('units', () => {
         'setexpierence 3 40',
         'setexpierence 75 7',
         'sethuman 0 "viking" "collector" 7 7 0 0',
+        'attachtovehicle 8 8',
         'marry 6 6 7 7',
         'sethouse 0 "viking headquarters" 0 1 4 4 12',
         'addgoods "wood" 20',
@@ -41,12 +42,21 @@ describe('units', () => {
         group: 'g1',
         // One entry per good: a good stocked twice adds up, and a numeric name is its good.
         stock: [
-          { good: 'wood', count: 25 },
-          { good: 'stone', count: 3 },
+          { good: 'wood', amount: 25 },
+          { good: 'stone', amount: 3 },
         ],
       },
       { id: 'u2', kind: 'building', hx: 14, hy: 4, seat: 0, house: 'viking home', level: 0 },
-      { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 0, tribe: 'viking', vehicle: 'handcart', group: 'g2' },
+      {
+        id: 'u3',
+        kind: 'vehicle',
+        hx: 8,
+        hy: 8,
+        seat: 0,
+        tribe: 'viking',
+        vehicleType: 'handcart',
+        group: 'g2',
+      },
       {
         id: 'u4',
         kind: 'person',
@@ -56,7 +66,7 @@ describe('units', () => {
         tribe: 'viking',
         job: 'collector',
         group: 'g3',
-        behaviour: 4,
+        behavior: 4,
         gathers: 'wood',
         // Each building takes the role its kind gives, whatever order the source attaches them in.
         home: 'u2',
@@ -68,12 +78,22 @@ describe('units', () => {
           { track: 'collector_wood', amount: 40 },
         ],
       },
-      { id: 'u5', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'collector' },
+      // A man posted at a vehicle without boarding it holds no flag.
+      {
+        id: 'u5',
+        kind: 'person',
+        hx: 7,
+        hy: 7,
+        seat: 0,
+        tribe: 'viking',
+        job: 'collector',
+        crews: { vehicle: 'u3' },
+      },
       { id: 'u6', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'g4' },
       { id: 'u7', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
       { id: 'u8', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
     ]);
-    expect(document.families).toEqual([{ kind: 'marry', woman: 'u4', man: 'u5' }]);
+    expect(document.families).toEqual([{ kind: 'couple', woman: 'u4', man: 'u5' }]);
     expect(document.groups).toEqual([
       { id: 'g1', kind: 'buildings', number: 12 },
       { id: 'g2', kind: 'vehicles', number: 9 },
@@ -97,7 +117,7 @@ describe('units', () => {
       ),
     );
     expect(lifted.document.units).toEqual([
-      { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 3, noPeople: true, group: 'g1', behaviour: 8315 },
+      { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 3, noPeople: true, group: 'g1', behavior: 8315 },
     ]);
     expect(lifted.report.dropped).toEqual({ unitNameUnresolved: 2 });
     expect(lifted.report.changed).toEqual({});
@@ -240,31 +260,22 @@ describe('units', () => {
         id: 'g2',
         kind: 'buildings',
         number: 12,
-        trades: [{ give: 'wood', giveAmount: 4, take: 'stone', takeAmount: 1 }],
+        trades: [{ give: { good: 'wood', amount: 4 }, take: { good: 'stone', amount: 1 } }],
       },
     ]);
     expect([...lifted.texts]).toEqual(['t100']);
-    // A trade the typed form cannot hold keeps its numbers, in the source's order.
-    expect(lifted.document.unparsed).toEqual([
-      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '1', '0', '2', '1'], at: 1 },
-      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '99', '4', '2', '1'], at: 1 },
-    ]);
+    // A trade of no amount and one of a good the content lacks are lost.
     expect(lifted.report.dropped).toEqual({ repeatedRow: 1 });
-    expect(lifted.report.unparsed).toEqual({ valueOutOfRange: 1, nameWithoutRecord: 1 });
+    expect(lifted.report.lost).toEqual({ valueOutOfRange: 1, nameWithoutRecord: 1 });
   });
 
-  it('keeps a name, palette or trade row no group holds, and makes no group for it', () => {
+  it('loses a name, palette or trade row no group holds, and makes no group for it', () => {
     const long = 'a'.repeat(300);
     const lifted = liftIni(
       `[misc_humannames]\nsetname 0 5\n[misc_humangraphics]\nsetpalette 7 "${long}"\n` +
         '[misc_tradeagreement]\ntradeagreement 5 1 4 2 1\n[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n',
     );
     expect(lifted.document.groups).toEqual([{ id: 'g1', kind: 'animals', number: 5 }]);
-    expect(lifted.document.unparsed).toEqual([
-      { section: 'misc_humannames', key: 'setname', values: ['0', '5'] },
-      { section: 'misc_humangraphics', key: 'setpalette', values: ['7', long] },
-      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['5', '1', '4', '2', '1'], at: 0 },
-    ]);
-    expect(lifted.report.unparsed).toEqual({ valueOutOfRange: 2, groupOfOtherKind: 1 });
+    expect(lifted.report.lost).toEqual({ valueOutOfRange: 2, groupOfOtherKind: 1 });
   });
 });

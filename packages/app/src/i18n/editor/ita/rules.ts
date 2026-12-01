@@ -29,7 +29,7 @@ export const rules = {
     switchOff: "disattivazione della regola all'inizio",
     showGoal: 'visualizzazione negli obiettivi della missione',
     hideGoal: 'rimozione dagli obiettivi della missione',
-    goalText: 'testo negli obiettivi della missione',
+    objective: 'testo negli obiettivi della missione',
     ownText: 'copia propria di un testo',
     require: 'modifica del numero di condizioni richieste',
     skip: 'esclusione della regola dalla partita',

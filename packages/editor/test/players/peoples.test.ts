@@ -13,7 +13,7 @@ const ROWS: LoweringRows = { tribes: TRIBES };
 const isMonster = monsterTest(TRIBES);
 const seatOne = (script: ScriptDocument) => script.seats[1] as ScriptDocument['seats'][number];
 const twoSeats = (fields: Readonly<Record<string, unknown>> = {}) =>
-  playersScript({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')], ...fields });
+  playersScript({ seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')], ...fields });
 
 describe('setPeople', () => {
   it('hands a room seat turned monster to the map plan, which no person may take', () => {

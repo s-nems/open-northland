@@ -615,7 +615,6 @@ export const terrain = {
       roads: 'esagoni di strada',
       tinted: 'caselle tinte',
       handFixed: 'caselle ritoccate a mano',
-      startPositions: 'posizioni di partenza salvate nella mappa originale',
       marks: 'segni «Va bene così» sulle caselle tagliate',
     },
     emptied: 'Il gioco non carica la mappa finché non completi quei campi vuoti.',

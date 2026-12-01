@@ -34,9 +34,9 @@ describe('siege', () => {
   it('makes a new siege on the highest seat raiding the lowest from the next one down, in the middle of the map', () => {
     const siege = blankSiege(rulesScript(), SIEGE_CELLS);
     if (siege === null) throw new Error('no siege on three seats');
-    expect(siege.stronghold).toMatchObject({ seat: 2, x: 3, y: 2 });
+    expect(siege.stronghold).toMatchObject({ seat: 2, at: { hx: 3, hy: 2 } });
     expect(siege.tribe).toBe('frank');
-    expect(siege.attacks.targets).toEqual([{ seat: 0, raider: 1, x: 3, y: 2, landings: [] }]);
+    expect(siege.attacks.targets).toEqual([{ seat: 0, raider: 1, at: { hx: 3, hy: 2 } }]);
     const on = switchSiege(rulesScript(), siege).script;
     expect(canonicalScript(on)).toStrictEqual(on);
   });
@@ -78,7 +78,7 @@ describe('siege', () => {
 
   it('lists the launches of the timeline, then the repeats after the last, cycling the waves', () => {
     const marks = siegeTimeline(siegeOf(siegeScript()), 2 * HOUR);
-    expect(marks.map((mark) => [mark.atSeconds, mark.landMen, mark.repeat])).toEqual([
+    expect(marks.map((mark) => [mark.atSeconds, mark.landPeople, mark.repeat])).toEqual([
       [1800, 10, false],
       [3600, 20, false],
       [4800, 30, true],

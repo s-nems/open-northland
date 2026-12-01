@@ -143,7 +143,7 @@ export function createClothing(
       const person = members.find((unit) => unit.kind === 'person');
       // A man of no people is drawn nowhere, so the stand-in wears the look.
       if (person === undefined || person.noPeople === true) return { ...STAND_IN, colour: undefined };
-      const colour = script.seats.find((row) => row.seat === person.seat)?.colour;
+      const colour = script.seats.find((row) => row.seat === person.seat)?.color;
       return { job: person.job, tribe: person.tribe, colour };
     },
     paint(image, figure, worn, boxPx) {
@@ -269,7 +269,7 @@ export function createClothingPick(
       root.setAttribute('aria-label', named);
       setTip(root, named);
       const seatsIn = (colour: ColourName | undefined): number[] =>
-        script.seats.flatMap((row) => (row.colour === colour && row.type !== 'none' ? [row.seat] : []));
+        script.seats.flatMap((row) => (row.color === colour && row.control !== 'none' ? [row.seat] : []));
       const families: { readonly caption: string; readonly tiles: readonly Tile[] }[] = [
         {
           caption: words.gameFamily,

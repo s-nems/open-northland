@@ -925,6 +925,8 @@ export const objects = {
       tip: "Così sta la meraviglia all'inizio della partita. Le regole possono alzarla o abbassarla con l'azione «{rule}», contando i livelli allo stesso modo da 1.",
     },
     basics: 'Dati di base',
+    label: 'Label',
+    labelTip: 'Your own name for this unit. The game does not read it.',
     traits: 'Caratteristiche',
     crew: {
       title: 'Equipaggio',
@@ -1163,6 +1165,7 @@ export const objects = {
     },
     steps: {
       people: 'popolo: {kind}',
+      label: 'label: {kind}',
       kind: 'tipo: {kind}',
       family: 'famiglia: {kind}',
       name: 'nome: {kind}',

@@ -17,14 +17,14 @@ import {
   blankTask,
   type ConditionKind,
   combinedIndex,
-  INACTIVE_FIELD,
   isPlanCondition,
+  isPlanFlag,
+  isSoldierBound,
   NO_SOLDIER_CAP,
   type PlanCondition,
   type PlanRef,
   type PlanTask,
   type RowDefaults,
-  rowField,
   type TaskKind,
 } from './fields.js';
 import { slotUsers } from './read.js';
@@ -42,9 +42,10 @@ export type PlanRefusal =
   | { readonly refused: 'noSource' | 'combinedFull' | 'combinedLast' };
 export type PlanChange = { readonly plan: ComputerSeat } | PlanRefusal;
 
-type Mode = Extract<PlanCondition, { kind: 'onConditions' }>['mode'];
+type Combined = Extract<PlanCondition, { kind: 'combined' }>;
+type Require = Combined['require'];
 /** How many conditions `not` and `either` join; the other ways join from one to the game's ten. */
-const JOINED: Readonly<Partial<Record<Mode, number>>> = { not: 1, either: 2 };
+const JOINED: Readonly<Partial<Record<Require, number>>> = { not: 1, either: 2 };
 
 const at = <Row>(rows: readonly Row[], index: number, what: string): Row => {
   const row = rows[index];
@@ -101,33 +102,35 @@ export function addCondition(
   const slot = freeConditionSlot(plan, signals);
   if (slot === null) return { refused: 'slotsFull' };
   const first = plan.conditions[0];
-  const source = first === undefined ? null : (conditionSlot(first, signals) ?? null);
-  const row = blankCondition(kind, slot, source, defaults);
-  if (row === null) return { refused: kind === 'onExternal' ? 'slotsFull' : 'noSource' };
+  const of = first === undefined ? null : (conditionSlot(first, signals) ?? null);
+  const row = blankCondition(kind, slot, of, defaults);
+  if (row === null) return { refused: kind === 'signalRaised' ? 'slotsFull' : 'noSource' };
   return { plan: { ...plan, conditions: [...plan.conditions, row] } };
 }
 
-/** `plan` with a new task of `kind` at the end of its tasks; the kept lines keep their places. */
+/** `plan` with a new task of `kind` at the end of its tasks. */
 export function addTask(plan: ComputerSeat, kind: TaskKind, defaults: RowDefaults): PlanChange {
   if (plan.tasks.length >= MAX_LIST_ENTRIES) return { refused: 'tasksFull' };
   return { plan: { ...plan, tasks: [...plan.tasks, blankTask(kind, defaults)] } };
 }
 
 /** `row` with `field` holding `value`, checked against the format; a combined condition's
- *  `slots.<n>` is one of its references, a task's cap of none and a running task's inactive flag the
- *  absent field. Throws for a value the row's field cannot hold. */
-function withField<Row extends PlanCondition | PlanTask>(row: Row, named: string, value: unknown): Row {
-  const field = rowField(named);
+ *  `conditions.<n>` is one of its references, a soldiers' task's `min` and `max` lie in its
+ *  `soldiers`, and a cap of none and a flag that is off are the absent field. Throws for a value the
+ *  row's field cannot hold. */
+function withField<Row extends PlanCondition | PlanTask>(row: Row, field: string, value: unknown): Row {
   const joined = combinedIndex(field);
   if (joined !== null) {
-    if (row.kind !== 'onConditions') throw new RangeError(`plan: ${row.kind} joins no condition`);
-    const slots = row.slots.map((ref, index) => (index === joined ? value : ref));
-    return AiCondition.parse({ ...row, slots }) as Row;
+    if (row.kind !== 'combined') throw new RangeError(`plan: ${row.kind} joins no condition`);
+    const conditions = row.conditions.map((ref, index) => (index === joined ? value : ref));
+    return AiCondition.parse({ ...row, conditions }) as Row;
   }
-  const absent =
-    value === undefined ||
-    (field === 'max' && value === NO_SOLDIER_CAP) ||
-    (field === INACTIVE_FIELD && value === false);
+  if ('soldiers' in row && isSoldierBound(row, field)) {
+    const absent = value === undefined || (field === 'max' && value === NO_SOLDIER_CAP);
+    const soldiers = absent ? withoutField(row.soldiers, field) : { ...row.soldiers, [field]: value };
+    return AiTask.parse({ ...row, soldiers }) as Row;
+  }
+  const absent = value === undefined || (isPlanFlag(row, field) && value === false);
   const next = absent ? withoutField(row, field) : { ...row, [field]: value };
   // Only the row's own field changes, so it stays a row of its kind.
   return (isPlanCondition(row) ? AiCondition.parse(next) : AiTask.parse(next)) as Row;
@@ -156,6 +159,16 @@ export function setTaskField(plan: ComputerSeat, index: number, field: string, v
   return { ...plan, tasks: plan.tasks.map((each, i) => (i === index ? next : each)) };
 }
 
+/** Task `index` named `label`, the author's note of it, or unnamed for an empty one; a name past the
+ *  format's length is refused. Tasks are told apart by their place, so two may share a name. */
+export function setTaskLabel(plan: ComputerSeat, index: number, label: string): PlanChange {
+  const row = at(plan.tasks, index, 'task');
+  const name = label.trim();
+  if (name.length > MAX_LABEL_CHARS) return { refused: 'nameLong' };
+  const next = AiTask.parse(name === '' ? withoutField(row, 'label') : { ...row, label: name });
+  return { plan: { ...plan, tasks: plan.tasks.map((each, i) => (i === index ? next : each)) } };
+}
+
 /** Condition `index` named `label`, or unnamed for an empty one; a name another condition of the
  *  plan has, or a name past the format's length, is refused. */
 export function setConditionLabel(plan: ComputerSeat, index: number, label: string): PlanChange {
@@ -176,19 +189,19 @@ const mapped = (ref: PlanRef, slots: ReadonlyMap<number, number | null>): PlanRe
 
 /**
  * `plan` with every reference to a slot of `slots` naming the slot it maps to, or unfilled for null:
- * each task's condition and each combined condition's references. A delay's source must name a slot,
+ * each task's condition and each combined condition's references. A delay's `of` must name a slot,
  * so the map must give it one.
  */
 function retargeted(plan: ComputerSeat, slots: ReadonlyMap<number, number | null>): ComputerSeat {
   const conditions = plan.conditions.map((row): PlanCondition => {
-    if (row.kind === 'onConditions') {
-      const refs = row.slots.map((ref) => mapped(ref, slots));
-      return refs.every((ref, i) => ref === row.slots[i]) ? row : { ...row, slots: refs };
+    if (row.kind === 'combined') {
+      const refs = row.conditions.map((ref) => mapped(ref, slots));
+      return refs.every((ref, i) => ref === row.conditions[i]) ? row : { ...row, conditions: refs };
     }
-    if (row.kind !== 'onConditionChangeDelayed' || !slots.has(row.source)) return row;
-    const source = slots.get(row.source);
-    if (source === null || source === undefined) throw new RangeError('plan: a delay keeps its source');
-    return { ...row, source };
+    if (row.kind !== 'delayedChange' || !slots.has(row.of)) return row;
+    const of = slots.get(row.of);
+    if (of === null || of === undefined) throw new RangeError('plan: a delay keeps its condition');
+    return { ...row, of };
   });
   const tasks = plan.tasks.map((task) => {
     const condition = mapped(task.condition, slots);
@@ -200,7 +213,7 @@ function retargeted(plan: ComputerSeat, slots: ReadonlyMap<number, number | null
 /** The conditions whose delay counts from slot `slot`, by index. */
 function countingFrom(plan: ComputerSeat, slot: number): number[] {
   return plan.conditions.flatMap((row, index) =>
-    row.kind === 'onConditionChangeDelayed' && row.source === slot && row.slot !== slot ? [index] : [],
+    row.kind === 'delayedChange' && row.of === slot && row.slot !== slot ? [index] : [],
   );
 }
 
@@ -226,11 +239,11 @@ export interface SignalWaitUsers {
 /** The rows of `plan` that lean on its conditions waiting for `signal`. */
 export function signalWaitUsers(plan: ComputerSeat, signal: SignalId, signals: SignalSlots): SignalWaitUsers {
   const slot = signals.get(signal);
-  const waits = plan.conditions.some((row) => row.kind === 'onExternal' && row.signal === signal);
+  const waits = plan.conditions.some((row) => row.kind === 'signalRaised' && row.signal === signal);
   if (slot === undefined || !waits) return { delays: [], joined: [], tasks: [] };
   const users = slotUsers(plan, slot);
   const kinded = (kind: ConditionKind) => users.conditions.filter((at) => plan.conditions[at]?.kind === kind);
-  return { delays: kinded('onConditionChangeDelayed'), joined: kinded('onConditions'), tasks: users.tasks };
+  return { delays: kinded('delayedChange'), joined: kinded('combined'), tasks: users.tasks };
 }
 
 /**
@@ -242,7 +255,7 @@ export function withoutSignalWaits(plan: ComputerSeat, signal: SignalId, signals
   if (signalWaitUsers(plan, signal, signals).delays.length > 0)
     throw new RangeError(`plan: a delay counts from a condition waiting for ${signal}`);
   const slot = signals.get(signal);
-  const waits = (row: PlanCondition) => row.kind === 'onExternal' && row.signal === signal;
+  const waits = (row: PlanCondition) => row.kind === 'signalRaised' && row.signal === signal;
   if (slot === undefined || !plan.conditions.some(waits)) return plan;
   const kept = { ...plan, conditions: plan.conditions.filter((row) => !waits(row)) };
   return retargeted(kept, new Map([[slot, null]]));
@@ -263,23 +276,19 @@ export function moveCondition(plan: ComputerSeat, index: number, by: 1 | -1): Co
   return { ...plan, conditions: moved(plan.conditions, index, by) };
 }
 
-/** `plan` with task `index` one place earlier or later; a kept line stands after as many tasks as
- *  before, so a swap of two tasks leaves it in place. */
+/** `plan` with task `index` one place earlier or later. */
 export function moveTask(plan: ComputerSeat, index: number, by: 1 | -1): ComputerSeat {
   return { ...plan, tasks: moved(plan.tasks, index, by) };
 }
 
-/** `plan` without task `index`; a kept line after it stands one task earlier. */
+/** `plan` without task `index`. */
 export function removeTask(plan: ComputerSeat, index: number): ComputerSeat {
   at(plan.tasks, index, 'task');
-  const unparsed = plan.unparsed.map((line) =>
-    line.at !== undefined && line.at > index ? { ...line, at: line.at - 1 } : line,
-  );
-  return { ...plan, tasks: plan.tasks.filter((_, i) => i !== index), unparsed };
+  return { ...plan, tasks: plan.tasks.filter((_, i) => i !== index) };
 }
 
 /**
- * `plan` with `onExternal` condition `index` waiting for signal `signal`: the condition takes the
+ * `plan` with `signalRaised` condition `index` waiting for signal `signal`: the condition takes the
  * signal's slot, and a condition already there moves to the lowest free slot, every reference following
  * each. Throws for a signal `signals` lacks or another condition of the plan waits for.
  */
@@ -290,13 +299,13 @@ export function setSignal(
   signals: SignalSlots,
 ): PlanChange {
   const row = at(plan.conditions, index, 'condition');
-  if (row.kind !== 'onExternal') throw new RangeError(`plan: ${row.kind} waits for no signal`);
+  if (row.kind !== 'signalRaised') throw new RangeError(`plan: ${row.kind} waits for no signal`);
   const slot = signals.get(signal);
   if (slot === undefined) throw new RangeError(`plan: the map has no signal ${signal}`);
   if (row.signal === signal) return { plan };
   const was = conditionSlot(row, signals);
   const holder = plan.conditions.find((other, i) => i !== index && conditionSlot(other, signals) === slot);
-  if (holder?.kind === 'onExternal') throw new RangeError(`plan: another condition waits for ${signal}`);
+  if (holder?.kind === 'signalRaised') throw new RangeError(`plan: another condition waits for ${signal}`);
   const moves = new Map<number, number | null>(was === undefined ? [] : [[was, slot]]);
   if (holder !== undefined) {
     const others = { ...plan, conditions: plan.conditions.filter((_, i) => i !== index) };
@@ -306,7 +315,7 @@ export function setSignal(
   }
   const conditions = plan.conditions.map((each, i): PlanCondition => {
     if (i === index) return { ...row, signal };
-    if (each.kind === 'onExternal') return each;
+    if (each.kind === 'signalRaised') return each;
     const to = moves.get(each.slot);
     return to === undefined || to === null ? each : { ...each, slot: to };
   });
@@ -314,45 +323,60 @@ export function setSignal(
 }
 
 /**
- * `plan` with combined condition `index` joining its conditions the way `mode` does: `not` keeps the
- * first, `either` the first two with an unfilled one after a single condition, `all` and `any` every
- * one.
+ * `plan` with combined condition `index` counting its conditions the way `require` does: `not` keeps
+ * the first, `either` the first two with an unfilled one after a single condition, `all` and `any`
+ * every one.
  */
-export function setCombinedMode(plan: ComputerSeat, index: number, mode: Mode): ComputerSeat {
+export function setCombinedRequire(plan: ComputerSeat, index: number, require: Require): ComputerSeat {
   const row = at(plan.conditions, index, 'condition');
-  if (row.kind !== 'onConditions') throw new RangeError(`plan: ${row.kind} joins no condition`);
-  const count = JOINED[mode];
-  const slots =
-    count === undefined ? row.slots : Array.from({ length: count }, (_, i): PlanRef => row.slots[i] ?? null);
-  const next = AiCondition.parse({ ...row, mode, slots });
+  if (row.kind !== 'combined') throw new RangeError(`plan: ${row.kind} joins no condition`);
+  const count = JOINED[require];
+  const conditions =
+    count === undefined
+      ? row.conditions
+      : Array.from({ length: count }, (_, i): PlanRef => row.conditions[i] ?? null);
+  const next = AiCondition.parse({ ...row, require, conditions });
   return { ...plan, conditions: plan.conditions.map((each, i) => (i === index ? next : each)) };
 }
 
 /** Whether combined condition `row` takes more or fewer conditions than it joins: only `all` and `any`
  *  do, from one to the game's ten. */
-function growable(row: PlanCondition): row is Extract<PlanCondition, { kind: 'onConditions' }> {
-  return row.kind === 'onConditions' && (row.mode === 'all' || row.mode === 'any' || row.mode === 'never');
+function growable(row: PlanCondition): row is Combined {
+  return (
+    row.kind === 'combined' && (row.require === 'all' || row.require === 'any' || row.require === 'never')
+  );
+}
+
+/** `plan` with the conditions combined condition `index` joins replaced by `joined`. */
+function withJoined(
+  plan: ComputerSeat,
+  index: number,
+  row: Combined,
+  joined: readonly PlanRef[],
+): ComputerSeat {
+  const next = AiCondition.parse({ ...row, conditions: joined });
+  return { ...plan, conditions: plan.conditions.map((each, i) => (i === index ? next : each)) };
 }
 
 /** `plan` with an unfilled condition joined at the end of combined condition `index`. */
 export function addCombined(plan: ComputerSeat, index: number): PlanChange {
   const row = at(plan.conditions, index, 'condition');
   if (!growable(row)) throw new RangeError(`plan: condition ${index} joins a fixed number`);
-  if (row.slots.length >= MAP_AI_COMBINED_CONDITIONS) return { refused: 'combinedFull' };
-  return { plan: setConditionField(plan, index, 'slots', [...row.slots, null]) };
+  if (row.conditions.length >= MAP_AI_COMBINED_CONDITIONS) return { refused: 'combinedFull' };
+  return { plan: withJoined(plan, index, row, [...row.conditions, null]) };
 }
 
 /** `plan` without the `joined`th condition of combined condition `index`; the last one stays. */
 export function removeCombined(plan: ComputerSeat, index: number, joined: number): PlanChange {
   const row = at(plan.conditions, index, 'condition');
   if (!growable(row)) throw new RangeError(`plan: condition ${index} joins a fixed number`);
-  if (row.slots.length <= 1) return { refused: 'combinedLast' };
+  if (row.conditions.length <= 1) return { refused: 'combinedLast' };
   return {
-    plan: setConditionField(
+    plan: withJoined(
       plan,
       index,
-      'slots',
-      row.slots.filter((_, i) => i !== joined),
+      row,
+      row.conditions.filter((_, i) => i !== joined),
     ),
   };
 }

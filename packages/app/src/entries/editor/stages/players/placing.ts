@@ -169,7 +169,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     // An animal, a vehicle and a signpost by the names the hex line gives them in the world.
     const { hexNames } = ctx.map.world();
     if (unit.kind === 'animal') return hexNames.unitName('animal', unit.species);
-    if (unit.kind === 'vehicle') return hexNames.unitName('vehicle', unit.vehicle);
+    if (unit.kind === 'vehicle') return hexNames.unitName('vehicle', unit.vehicleType);
     if (unit.kind === 'signpost') return hexNames.unitName('signpost', '');
     const type = ctx.choices.houseType(unit.house, unit.level);
     return type === undefined ? unit.house : contentName(ctx.words, ctx.choices, 'houseType', type.building);

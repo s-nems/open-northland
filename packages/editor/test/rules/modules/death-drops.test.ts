@@ -12,7 +12,7 @@ describe('death drops', () => {
     const script = { ...rulesScript(), modules: {} };
     const drops = blankDeathDrops(script);
     expect(drops).toEqual({ withheldSeats: [1, 2] });
-    const only = { ...script, seats: script.seats.filter((seat) => seat.type === 'human') };
+    const only = { ...script, seats: script.seats.filter((seat) => seat.control === 'human') };
     expect(blankDeathDrops(only)).toEqual({ withheldSeats: [0] });
     const on = switchDeathDrops(script, drops);
     expect(setWithheldSeat(on.script, 0, true).script.modules.deathDrops?.withheldSeats).toEqual([0, 1, 2]);

@@ -106,7 +106,7 @@ export function seatNaming(
   if (entry === undefined) return undefined;
   const language = mapTextLanguage(currentLocale());
   const name = entry.name === undefined ? undefined : localizedMapText(strings.texts[entry.name], language);
-  return { name, colour: entry.colour };
+  return { name, colour: entry.color };
 }
 
 /**
@@ -235,7 +235,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       unit.kind === 'building'
         ? { kind: 'building', house: unit.house, level: unit.level }
         : unit.kind === 'vehicle'
-          ? { kind: 'vehicle', sails: deps.sails(unit.vehicle) }
+          ? { kind: 'vehicle', sails: deps.sails(unit.vehicleType) }
           : { kind: unit.kind };
     const refused = groundRefusal(world, ground, shape, unit);
     const left: UnitsNear = clearing ? (at) => near(at).filter((each) => !cleared.units.has(each.id)) : near;
@@ -284,7 +284,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
         case 'person':
           return { kind: 'person', seat, tribe, job: entry.slug };
         case 'vehicle':
-          return { kind: 'vehicle', seat, tribe, vehicle: entry.slug };
+          return { kind: 'vehicle', seat, tribe, vehicleType: entry.slug };
         case 'signpost':
           return { kind: 'signpost', seat };
       }

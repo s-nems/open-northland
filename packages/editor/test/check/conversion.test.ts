@@ -11,7 +11,7 @@ const NOTHING: ScriptLiftReport = {
   sourceUnits: 0,
   untypedLines: {},
   resolvedLines: [],
-  unparsed: {},
+  lost: {},
   dropped: {},
   changed: {},
 };
@@ -22,8 +22,16 @@ const EVERY_LOSS: ScriptLiftReport = {
   resolvedLines: [
     { rule: 4, list: 'actions', tokens: ['Disable All'], reason: 'unknownOpcode', became: 'dropped' },
   ],
-  unparsed: { nameWithoutRecord: 3, undecodedLine: 40, pairOfOneSeat: 1 },
-  dropped: { unitOffMap: 2, buildingOnTakenNode: 1, linkToNothing: 4, unreadTokensCut: 1, repeatedRow: 7 },
+  lost: { nameWithoutRecord: 2, allowRow: 1 },
+  dropped: {
+    unitOffMap: 2,
+    buildingOnTakenNode: 1,
+    linkToNothing: 4,
+    banOfNothing: 1,
+    repeatedRow: 7,
+    undecodedLine: 40,
+    pairOfOneSeat: 1,
+  },
   changed: { ruleNeverHolds: 2, tokenCount: 5 },
 };
 
@@ -47,12 +55,11 @@ describe('the notes of a converted map', () => {
       },
     }));
     const notes = conversionNotes(EVERY_LOSS, map);
-    // Kept rows are no loss: the game reads them as before.
-    expect(notes.keptAsText).toBe(3);
     // Each line the report names goes on to the dialog that lists them.
     expect(notes.resolved).toEqual(EVERY_LOSS.resolvedLines);
     expect(notes.lost).toEqual([
       { kind: 'resolvedLines', count: 3 },
+      { kind: 'lostRows', count: 3 },
       { kind: 'unreadRows', count: 1 },
       { kind: 'skippedUnits', count: 3 },
       { kind: 'droppedDetails', count: 4 },
@@ -64,6 +71,7 @@ describe('the notes of a converted map', () => {
     const rows = rowsOf(notes);
     expect(rows.map((row) => [row.section, row.check, row.message])).toEqual([
       ['warning', 'rules.convertedLines', { key: 'check.conversion.resolvedLines', params: { count: 3 } }],
+      ['warning', 'rules.convertedLost', { key: 'check.conversion.lostRows', params: { count: 3 } }],
       ['warning', 'rules.convertedUnread', { key: 'check.conversion.unreadRows', params: { count: 1 } }],
       ['warning', 'objects.convertedSkipped', { key: 'check.conversion.skippedUnits', params: { count: 3 } }],
       [
@@ -118,7 +126,6 @@ describe('the notes of a converted map', () => {
     });
     expect(notes).toEqual({
       lost: [],
-      keptAsText: 0,
       resolved: [],
       changed: [{ kind: 'recordings', count: 2, bytes: 3500 }, { kind: 'roads' }],
     });
@@ -129,7 +136,6 @@ describe('the notes of a converted map', () => {
     const model = openMapModel(openedFixture().map);
     const check = conversionCheck({
       lost: [{ kind: 'skippedUnits', count: 2 }],
-      keptAsText: 0,
       resolved: [],
       changed: [],
     });

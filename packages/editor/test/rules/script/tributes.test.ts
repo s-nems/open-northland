@@ -27,7 +27,6 @@ describe('a tribute opening rule', () => {
       id: edit.rule,
       label: 'Okup',
       active: true,
-      visible: false,
       require: 'all',
       conditions: [],
       actions: [

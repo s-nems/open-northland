@@ -93,10 +93,10 @@ describe('paste region', () => {
     // The carrier lives in the copied house and crews the copied cart; the sheep is in no group.
     expect(units.find((unit) => unit.id === 'u13')).toMatchObject({
       home: 'u12',
-      crews: { vehicle: 'u14', inside: false },
+      crews: { vehicle: 'u14' },
     });
     expect(units.find((unit) => unit.id === 'u16')).not.toHaveProperty('group');
-    expect(model.main.script.families).toEqual([{ kind: 'marry', woman: 'u15', man: 'u13' }]);
+    expect(model.main.script.families).toEqual([{ kind: 'couple', woman: 'u15', man: 'u13' }]);
     expect(edit.left).toEqual({
       homes: 0,
       crews: 0,

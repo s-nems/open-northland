@@ -5,7 +5,7 @@ import type { ScriptEdit } from '../script/edit.js';
 import { ruleEdit } from '../script/rules.js';
 
 // The modules of a script, each a form of the Mechaniki tab. Every field means what
-// the module schema states (`@open-northland/data` `map-modules/schema.ts`); the map stores a module
+// the format's module schema states (`@open-northland/data` `map-format/modules.ts`); the map stores a module
 // only while it is on (MAP-FORMAT.md "Modules").
 
 type Modules = ScriptDocument['modules'];
@@ -17,8 +17,8 @@ export type ModuleEdit<Refusal extends string> = ScriptEdit & { readonly refused
 
 /** A node of the half-cell lattice, as a module names its points. */
 export interface ModuleNode {
-  readonly x: number;
-  readonly y: number;
+  readonly hx: number;
+  readonly hy: number;
 }
 
 /** The least and the most a number may hold. */
@@ -96,9 +96,9 @@ export function assertWithin(value: number, { min, max }: Bounds): void {
 }
 
 /** A node the module schemas take, at most `last` on each axis; a form keeps it on the map. */
-export function assertNode({ x, y }: ModuleNode, last: number): void {
-  assertWithin(x, { min: 0, max: last });
-  assertWithin(y, { min: 0, max: last });
+export function assertNode({ hx, hy }: ModuleNode, last: number): void {
+  assertWithin(hx, { min: 0, max: last });
+  assertWithin(hy, { min: 0, max: last });
 }
 
 /** Throws for a content name the module schemas refuse: empty, or longer than `longest`. */
@@ -116,5 +116,5 @@ export function sameRow(a: object, b: object): boolean {
 
 /** The node in the middle of a map of `cells`. */
 export function middleNode(cells: MapCells): ModuleNode {
-  return { x: (cells.width * HALF_CELLS_PER_CELL) / 2, y: (cells.height * HALF_CELLS_PER_CELL) / 2 };
+  return { hx: (cells.width * HALF_CELLS_PER_CELL) / 2, hy: (cells.height * HALF_CELLS_PER_CELL) / 2 };
 }

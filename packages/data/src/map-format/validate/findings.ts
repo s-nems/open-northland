@@ -91,7 +91,7 @@ export interface RefusalParams {
   /** Buildings and animals share one number space. */
   'identity.repeatedGroupNumber': { readonly number: number };
   'identity.repeatedRelation': { readonly from: number; readonly to: number };
-  'identity.repeatedLock': { readonly kind: string; readonly a: number; readonly b: number };
+  'identity.repeatedRelationFlag': { readonly kind: string; readonly a: number; readonly b: number };
   'identity.repeatedPageLabel': { readonly label: string };
   'identity.repeatedAsset': OfAsset;
   'identity.repeatedGood': { readonly good: string };
@@ -163,7 +163,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'identity.repeatedSlot': true,
   'identity.repeatedGroupNumber': true,
   'identity.repeatedRelation': true,
-  'identity.repeatedLock': true,
+  'identity.repeatedRelationFlag': true,
   'identity.repeatedPageLabel': true,
   'identity.repeatedAsset': true,
   'identity.repeatedGood': true,
@@ -205,7 +205,7 @@ export interface WarningParams {
   /** A slot that reads a `buildings` group as animals. */
   'script.animalsReadBuildings': OfId;
   /** Goal table rows on a map without a lobby table, which the game does not read. */
-  'script.goalsWithoutLobby': None;
+  'script.victoryWithoutLobby': None;
   'strings.missingMainLanguage': OfId & { readonly language: string };
   'meta.missingMainLanguage': { readonly language: string };
   'meta.unreferencedAsset': OfAsset;

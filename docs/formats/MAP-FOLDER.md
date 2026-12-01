@@ -50,10 +50,10 @@ archive still convert. Any other unreadable file is left out with a warning.
 The import lifts the folder's script into the format's script document
 ([MAP-FORMAT.md "Script document"](MAP-FORMAT.md#script-document)). Content names, numeric
 ones included, become the content's slugs, and a settler the content plays as another tribe and trade
-is stored as that one. Each line ends in one of four places.
+is stored as that one. Each line ends in one of four ways.
 
-**A typed row.** Seats, the lobby table, relations and their locks, starting papers, permissions,
-weather, the names, palettes and trades of numbered groups, the placed units, the rules and the
+**A typed row.** Seats, the lobby table, the victory table, relations and their flags, starting
+papers, bans, weather, the names, palettes and trades of numbered groups, the placed units, the rules and the
 computer programs. The `[MissionData]` sections become the rules `r0`, `r1` and so on of one folder
 `f1`, and each `goal` or `result` line a typed line of the kind the format names its opcode by
 ([MISSIONS.md](MISSIONS.md) "Kinds of the map format"). Some rows change form without a change in play:
@@ -78,8 +78,9 @@ computer programs. The `[MissionData]` sections become the rules `r0`, `r1` and 
 - a rule whose last action switches the same rule on again is stored with `repeat`;
 - a unit of a player that is neither a seat nor 20 is stored as `wild`, since the game gives it no
   owner either;
-- a computer condition's combinator or slot reference that the game never holds is stored as `never`,
-  and a `not` or `either` condition keeps only the slots the game reads.
+- a computer condition's combinator or condition reference that the game never holds is stored as
+  `never`, and a `not` or `either` condition keeps only the conditions the game reads;
+- a rule's `debuginfo` longer than a label's 256 characters is cut to them (`labelCut`).
 
 **A resolved line.** A script document holds typed lines only, so a `goal` or `result` line no typed
 line holds is resolved at conversion and named in the report with its rule, its tokens and what
@@ -112,33 +113,30 @@ The reasons are `UntypedReason`:
 | `valueOutOfRange` | has a value outside its stored field's range |
 | `groupOfOtherKind` | names an animals group's number in a slot that reads buildings |
 
-**An `unparsed` row.** A row the typed form cannot hold, and a line of a script section that makes no
-row, is kept with its key and values in an `unparsed` list: the script's own list, a rule's, the
-lobby table's or a computer seat's. The script's list also names each row's section. A decoded row
-keeps its section's lower-cased name, the key the original reads and its numbers as decimal tokens in
-the source's order; a line never decoded keeps its tokens as written. A computer row keeps the line
-the original reads, times in the authored minutes and seconds. The reasons are `UnparsedReason`:
+**Lost.** A script document holds typed fields only and keeps nothing of the source as text. A row
+the game reads and the typed form cannot hold is left out and counted as lost, since leaving it out
+may change play. The reasons are `LostReason`, and no shipped map has one:
 
 | Reason | The row |
 | --- | --- |
-| `undecodedLine` | is a line no reader decodes |
-| `seatPastSeats` | names a seat past 15; the computer program of such a seat is kept whole in the script's list under `aidata` |
+| `seatPastSeats` | names a seat past 15, or is the computer program of such a seat |
 | `nameWithoutRecord` | names a tribe, job, house type or good no slug of the content stands for |
 | `valueOutOfRange` | has a number outside its stored field's range |
-| `pairOfOneSeat` | is a relation or lock of a seat with itself |
 | `groupOfOtherKind` | is a trade on an animals group's number |
-| `labelTooLong` | is a rule's `debuginfo` longer than a label's 256 characters |
+| `externalOfRepeatedSlot` | is a second `OnExternal` line of a computer seat's slot, whose raised flag the game reads |
 | `ruleHeaderOutOfRange` | is a rule's `description` that is no text id |
-
-The `startposition` lines of `[misc_startpositions]` are kept in the script's `unparsed` under that
-section, and nothing reads them. A seat's start comes from its placed units
-([MAP-FORMAT.md "Places, groups, units"](MAP-FORMAT.md#places-groups-units)).
+| `allowRow` | is an `[allowedthings]` row that allows; the format holds bans |
 
 **Left out.** A row the game gives no effect is dropped. The reasons are `DropReason`:
 
 | Reason | The row |
 | --- | --- |
+| `undecodedLine` | is a line no reader decodes: of a script section (`startposition` among them), of the lobby table or of a rule |
 | `nameOfUnlistedSeat` | names a seat the roster lacks |
+| `flagOfUnlistedSeat` | is a `playerneverdies` line of a seat the roster lacks |
+| `pairOfOneSeat` | is a relation or relation flag of a seat with itself |
+| `relationOfNoSeat` | is a `diplomacy` row to or from a player that is no seat; the game keeps stances between seats only |
+| `banOfNothing` | forbids a job, house type or good the content has no record of, which nothing can be asked for |
 | `repeatedRow` | is written again; the one the game keeps is stored |
 | `repeatedConditionSlot` | is a second computer condition for one slot; the game keeps the first |
 | `unitNameUnresolved` | places a unit whose name joins to no record, other than a settler of blank tribe and job names, stored as a man of no people |
@@ -152,8 +150,10 @@ section, and nothing reads them. A seat's start comes from its placed units
 | `linkUnfit` | attaches a person as a home's resident to no home, or as a worker to a home, which attaches nothing |
 | `builderLink` | attaches a builder to a construction site (role 4), which the format does not hold; the one row of this table the game plays (none in the corpus) |
 | `unreadExperience` | gives experience on the original's training track 77, which nothing reads |
-| `unreadLinePastCap` | is a line nothing reads past the 4,096 entries of an `unparsed` list |
-| `unreadTokensCut` | is the tokens past the 4,096 a kept line holds |
+
+A seat's start comes from its placed units
+([MAP-FORMAT.md "Places, groups, units"](MAP-FORMAT.md#places-groups-units)), not from
+`[misc_startpositions]`.
 
 For each map the import warns once per kind of loss, naming each reason with its count, for example
 `script lines no typed line holds: unknownOpcode 2`, and once per resolved line, naming it.

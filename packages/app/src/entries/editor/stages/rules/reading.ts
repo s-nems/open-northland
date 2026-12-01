@@ -120,7 +120,7 @@ export function ruleReading(
     index,
     context,
     GAP,
-    (rule) => (rule.goalText === undefined ? undefined : names.text(rule.goalText)),
+    (rule) => (rule.objective === undefined ? undefined : names.text(rule.objective)),
   );
   const quoted = (text: string): string => formatMessage(words.rules.vocabulary.values.quoted, { text });
   /** The texts' uses, read again once the script or the briefing changed. */
@@ -189,9 +189,9 @@ export function ruleReading(
         kinds: ruleKinds(rule),
         hit: phrase === '' ? null : hitIn(text.fields, phrase),
         repeat: repeatTip(rule),
-        goal: rule.visible,
-        goalEmpty: rule.visible && text.fields.goal.trim() === '',
-        offAtStart: !rule.active,
+        goal: rule.visible === true,
+        goalEmpty: rule.visible === true && text.fields.goal.trim() === '',
+        offAtStart: rule.active !== true,
         skipped: rule.skip === true,
         ...marks,
       };

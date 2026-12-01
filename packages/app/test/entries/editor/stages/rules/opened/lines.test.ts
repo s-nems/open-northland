@@ -33,7 +33,6 @@ const UNEQUIPPED: EquipmentLines = { offer: () => 'none', refused: { text: '', t
 const rule = (fields: Partial<Rule>): Rule => ({
   id: 'r9',
   active: true,
-  visible: false,
   require: 'all',
   conditions: [],
   actions: [],

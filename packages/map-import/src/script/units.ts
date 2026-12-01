@@ -129,7 +129,7 @@ export function liftUnits(
       if (good === undefined) tally.dropped('unitDetailUnresolved');
       else counts.set(good, amount((counts.get(good) ?? 0) + count));
     }
-    const rows: Stock = [...counts].map(([good, count]) => ({ good, count }));
+    const rows: Stock = [...counts].map(([good, held]) => ({ good, amount: held }));
     return rows.length === 0 ? {} : { stock: rows };
   };
   /**
@@ -242,7 +242,7 @@ export function liftUnits(
       kind: 'vehicle',
       ...placed(v.hx, v.hy),
       seat: seat(v.player),
-      vehicle: named(names.vehicleType.named(v.type)).slug,
+      vehicleType: named(names.vehicleType.named(v.type)).slug,
       tribe: named(names.placedTribe.named(v.tribe)).slug,
       ...group('vehicles', v.missionId),
       ...stock(v.goods),
@@ -266,12 +266,12 @@ export function liftUnits(
         seat: owned,
         ...played,
         ...group('people', h.missionId),
-        ...(h.behaviourFlags === undefined || h.behaviourFlags === 0 ? {} : { behaviour: h.behaviourFlags }),
+        ...(h.behaviourFlags === undefined || h.behaviourFlags === 0 ? {} : { behavior: h.behaviourFlags }),
         ...(gathers === undefined ? {} : { gathers }),
         ...rolesOf(h.attach ?? []),
         ...(boarded === undefined || vehicle === undefined
           ? {}
-          : { crews: { vehicle, inside: boarded.inside } }),
+          : { crews: { vehicle, ...(boarded.inside ? { inside: true } : {}) } }),
         ...(experience.length === 0 ? {} : { experience }),
       };
     });
@@ -284,7 +284,7 @@ export function liftUnits(
       species: named(names.species(a.species)),
       seat: owner(a.player),
       ...group('animals', a.missionId),
-      ...(a.behaviour === undefined || a.behaviour === 0 ? {} : { behaviour: a.behaviour }),
+      ...(a.behaviour === undefined || a.behaviour === 0 ? {} : { behavior: a.behaviour }),
     }));
   }
   for (const guide of entities?.guides ?? []) {
@@ -297,8 +297,8 @@ export function liftUnits(
     const other = link.kind === 'marry' ? link.man : link.child;
     const second = personAt.get(nodeKey(other.hx, other.hy));
     if (woman === undefined || second === undefined) tally.dropped('linkToNothing');
-    else if (link.kind === 'marry') families.push({ kind: 'marry', woman, man: second });
-    else families.push({ kind: 'childOf', child: second, woman });
+    else if (link.kind === 'marry') families.push({ kind: 'couple', woman, man: second });
+    else families.push({ kind: 'child', child: second, mother: woman });
   }
   return { units, families };
 }

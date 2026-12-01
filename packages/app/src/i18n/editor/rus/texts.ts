@@ -607,7 +607,7 @@ export const texts = {
     scoped: '{subMap} · {where}',
   },
   kinds: {
-    goalText: 'Цель миссии',
+    objective: 'Цель миссии',
     infoLine: 'Информационная строка',
     tribute: 'Описание дани',
     characterName: 'Имя персонажа',

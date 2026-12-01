@@ -3,9 +3,9 @@ import type { SharedField } from './person-fields.js';
 
 type Animal = Extract<ScriptDocument['units'][number], { readonly kind: 'animal' }>;
 
-/** Whether every one of `animals` carries flag `flag` of its behaviour word. */
+/** Whether every one of `animals` carries flag `flag` of its behavior word. */
 export function sharedAnimalFlag(animals: readonly Animal[], flag: number): SharedField<boolean> {
-  const values = new Set(animals.map((animal) => ((animal.behaviour ?? 0) & flag) !== 0));
+  const values = new Set(animals.map((animal) => ((animal.behavior ?? 0) & flag) !== 0));
   if (values.size > 1) return { kind: 'mixed' };
   const [value = false] = values;
   return { kind: 'same', value };
@@ -22,12 +22,12 @@ export function setAnimalFlag(
   let changed = false;
   const units = script.units.map((unit) => {
     if (unit.kind !== 'animal' || !ids.has(unit.id)) return unit;
-    const held = unit.behaviour ?? 0;
+    const held = unit.behavior ?? 0;
     const mask = (on ? held | flag : held & ~flag) >>> 0;
     if (mask === held) return unit;
     changed = true;
-    const { behaviour: _, ...rest } = unit;
-    return mask === 0 ? rest : { ...rest, behaviour: mask };
+    const { behavior: _, ...rest } = unit;
+    return mask === 0 ? rest : { ...rest, behavior: mask };
   });
   return changed ? { ...script, units } : script;
 }

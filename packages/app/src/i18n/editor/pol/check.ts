@@ -125,16 +125,6 @@ export const check = {
         'Gracz {seat} ({seatName}) ma oferty handlowe, ale gra handluje tylko w budynkach graczy, którymi steruje komputer: te oferty nie działają.',
       foreignBuildings:
         'Gracz {seat} ({seatName}) ma budynki innego plemienia ({buildings}). Gra je stawia i jego ludzie w nich pracują, ale przy włączonym rozwoju zawodów, jak domyślnie, gracz nie rozbuduje ich na wyższy poziom.',
-      keptLobbyRows: {
-        one: '{count} wiersz ustawień pokoju przeniesiono z oryginału bez zmian: edytor go nie pokazuje ani nie zmienia.',
-        few: '{count} wiersze ustawień pokoju przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-        many: '{count} wierszy ustawień pokoju przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-      },
-      keptPlanRows: {
-        one: 'W planie gracza {seat} ({seatName}) {count} wiersz przeniesiono z oryginału bez zmian: edytor go nie pokazuje ani nie zmienia.',
-        few: 'W planie gracza {seat} ({seatName}) {count} wiersze przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-        many: 'W planie gracza {seat} ({seatName}) {count} wierszy przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-      },
       startApart: {
         one: '{count} start leży na innym lądzie niż większość startów: ludzie z niego nie dojdą do pozostałych pieszo.',
         few: '{count} starty leżą na innym lądzie niż większość startów: ludzie z nich nie dojdą do pozostałych pieszo.',
@@ -175,7 +165,7 @@ export const check = {
         'Koniec gry czeka na graczy: jego reguła powstanie, gdy na mapie będzie gracz człowiek i ktoś, z kim gra.',
       endingOutdated:
         'Reguły końca gry napisano dla innego rodzaju mapy albo dla innych graczy, niż ta mapa ma teraz: wybierz koniec gry jeszcze raz.',
-      goalsWithoutLobby:
+      victoryWithoutLobby:
         'Ta mapa nie jest potyczką, a ma wiersze tabeli celów: gra czyta je tylko w potyczce, więc tu o końcu gry decydują same reguły.',
       neverSwitchedOn: {
         one: '{count} reguła jest wyłączona na starcie i żadna inna reguła jej nie włącza: nigdy nie zadziała.',
@@ -211,16 +201,6 @@ export const check = {
         one: '{count} grupa nie jest używana przez żadną regułę ani plan komputera: przynależność do niej niczego w grze nie zmienia.',
         few: '{count} grupy nie są używane przez żadną regułę ani plan komputera: przynależność do nich niczego w grze nie zmienia.',
         many: '{count} grup nie jest używanych przez żadną regułę ani plan komputera: przynależność do nich niczego w grze nie zmienia.',
-      },
-      keptRuleRows: {
-        one: '{count} reguła ma wiersze przeniesione z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-        few: '{count} reguły mają wiersze przeniesione z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-        many: '{count} reguł ma wiersze przeniesione z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-      },
-      keptMapRows: {
-        one: '{count} wiersz danych mapy przeniesiono z oryginału bez zmian: edytor go nie pokazuje ani nie zmienia.',
-        few: '{count} wiersze danych mapy przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
-        many: '{count} wierszy danych mapy przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
       },
     },
     texts: {
@@ -296,8 +276,8 @@ export const check = {
   conversion: {
     noScript: 'Mapa nie ma skryptu: graczy, budynków, ludzi ani reguł.',
     noTexts: 'Mapa nie ma tekstów: opisu, tekstów reguł ani stron odprawy.',
-    keptAsText:
-      'Wiersze skryptu zapisane tak jak w starej mapie, bo edytor nie ma dla nich formy (gra czyta je jak dotąd): {count}.',
+    lostRows:
+      'Wiersze oryginału, których format mapy nie mieści, pominięte; mapa może przez to grać inaczej: {count}.',
     resolvedLines:
       'Linie reguł pominięte albo zastąpione przy konwersji: skutek, którego gra nie może wykonać, pominięto, a warunek, który gra ocenia zawsze tak samo, zapisano jako „od razu” albo „nigdy”: {count}.',
     unreadRows: 'Pominięte wiersze reguł, których gra nie czyta: {count}.',

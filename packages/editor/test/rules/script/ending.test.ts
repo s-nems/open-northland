@@ -31,7 +31,6 @@ describe('how the match ends', () => {
     expect(ruleOf(edit.script, 'r6')).toEqual({
       id: 'r6',
       active: true,
-      visible: false,
       require: 'all',
       conditions: [
         { kind: 'seatDefeated', seat: 1 },
@@ -162,7 +161,7 @@ describe('how the match ends', () => {
 
   it('writes nothing while the map lacks the players a choice names, and says it waits', () => {
     const alone = withSeats(
-      rulesScript().seats.map((row) => (row.seat === 0 ? row : { ...row, type: 'none' as const })),
+      rulesScript().seats.map((row) => (row.seat === 0 ? row : { ...row, control: 'none' as const })),
     );
     const edit = setEnding(scenario(), alone, { choice: 'eliminate' }, LABEL);
     expect(edit.script).toBe(alone);
@@ -171,7 +170,7 @@ describe('how the match ends', () => {
     expect(readEnding(edit.meta, edit.script)).toMatchObject({ written: 'none', waiting: true });
     // A time limit names no rival, yet a map of one player waits too.
     expect(setEnding(scenario(), alone, timeLimit(60), LABEL).script).toBe(alone);
-    const noHuman = withSeats(rulesScript().seats.map((row) => ({ ...row, type: 'computer' as const })));
+    const noHuman = withSeats(rulesScript().seats.map((row) => ({ ...row, control: 'computer' as const })));
     expect(setEnding(scenario(), noHuman, timeLimit(60), LABEL).waiting).toBe(true);
   });
 
@@ -189,7 +188,7 @@ describe('how the match ends', () => {
       ...written.script,
       seats: [
         ...written.script.seats,
-        { seat: 3, type: 'computer', tribe: 'frank', colour: 'green' } as const,
+        { seat: 3, control: 'computer', tribe: 'frank', color: 'green' } as const,
       ],
     };
     expect(readEnding(written.meta, joined).written).toBe('edited');
@@ -217,15 +216,15 @@ describe('how the match ends', () => {
   });
 
   it('writes a skirmish’s goods or people as one goal table row, where the last such row stood', () => {
-    const table: ScriptDocument = { ...rulesScript(), goals: [{ kind: 'wonByMission' }] };
+    const table: ScriptDocument = { ...rulesScript(), victory: [{ kind: 'wonByRule' }] };
     const goods = setEnding(
       skirmish(),
       table,
       { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] },
       LABEL,
     );
-    expect(goods.script.goals).toEqual([
-      { kind: 'wonByMission' },
+    expect(goods.script.victory).toEqual([
+      { kind: 'wonByRule' },
       { kind: 'goods', goods: [{ good: 'wood', amount: 200 }] },
     ]);
     expect(goods.script.folders).toBe(table.folders);
@@ -237,23 +236,23 @@ describe('how the match ends', () => {
     });
     const soldiers = setEnding(
       goods.meta,
-      { ...goods.script, goals: [...(goods.script.goals ?? []).reverse()] },
+      { ...goods.script, victory: [...goods.script.victory.reverse()] },
       { choice: 'soldiers', amount: 40 },
       LABEL,
     );
-    expect(soldiers.script.goals).toEqual([
+    expect(soldiers.script.victory).toEqual([
       { kind: 'inhabitants', count: 40, soldiers: true },
-      { kind: 'wonByMission' },
+      { kind: 'wonByRule' },
     ]);
     const last = setEnding(soldiers.meta, soldiers.script, { choice: 'eliminate' }, LABEL);
-    expect(last.script.goals).toEqual([{ kind: 'wonByMission' }]);
+    expect(last.script.victory).toEqual([{ kind: 'wonByRule' }]);
     const bare = setEnding(
       goods.meta,
-      { ...rulesScript(), goals: [{ kind: 'goods', goods: [{ good: 'wood', amount: 5 }] }] },
+      { ...rulesScript(), victory: [{ kind: 'goods', goods: [{ good: 'wood', amount: 5 }] }] },
       { choice: 'eliminate' },
       LABEL,
     );
-    expect('goals' in bare.script).toBe(false);
+    expect(bare.script.victory).toEqual([]);
     expect(() => setEnding(skirmish(), table, timeLimit(60), LABEL)).toThrow('no time limit');
     expect(canonicalScript(soldiers.script)).toStrictEqual(soldiers.script);
   });
@@ -263,7 +262,7 @@ describe('how the match ends', () => {
       { good: 'wood', amount: 200 },
       { good: 'stone', amount: 100 },
     ];
-    const script: ScriptDocument = { ...rulesScript(), goals: [{ kind: 'goods', goods }] };
+    const script: ScriptDocument = { ...rulesScript(), victory: [{ kind: 'goods', goods }] };
     const meta: MetaDocument = { ...skirmish(), ending: { choice: 'goods' } };
     expect(readEnding(meta, script)).toMatchObject({
       written: 'current',
@@ -275,17 +274,17 @@ describe('how the match ends', () => {
       { choice: 'goods', goods: [...goods, { good: 'gold', amount: 5 }] },
       LABEL,
     );
-    expect(more.script.goals).toEqual([{ kind: 'goods', goods: [...goods, { good: 'gold', amount: 5 }] }]);
+    expect(more.script.victory).toEqual([{ kind: 'goods', goods: [...goods, { good: 'gold', amount: 5 }] }]);
     expect(() => setEnding(meta, script, { choice: 'goods', goods: [] }, LABEL)).toThrow(RangeError);
   });
 
   it('asks about goal table rows the choice does not write, keeping them or replacing them', () => {
-    const several: ScriptDocument['goals'] = [
+    const several: ScriptDocument['victory'] = [
       { kind: 'goods', goods: [{ good: 'wood', amount: 200 }] },
       { kind: 'goods', goods: [{ good: 'stone', amount: 100 }] },
-      { kind: 'wonByMission' },
+      { kind: 'wonByRule' },
     ];
-    const script: ScriptDocument = { ...rulesScript(), goals: several };
+    const script: ScriptDocument = { ...rulesScript(), victory: several };
     const meta: MetaDocument = { ...skirmish(), ending: { choice: 'goods' } };
     expect(readEnding(meta, script)).toMatchObject({ written: 'edited', setting: null });
     const wood: EndingSetting = { choice: 'goods', goods: [{ good: 'wood', amount: 9 }] };
@@ -294,16 +293,16 @@ describe('how the match ends', () => {
     expect(kept.script).toBe(script);
     expect(kept.removed).toEqual({ folder: null, rows: 0 });
     const replaced = setEnding(meta, script, wood, LABEL, 'remove');
-    expect(replaced.script.goals).toEqual([
+    expect(replaced.script.victory).toEqual([
       { kind: 'goods', goods: [{ good: 'wood', amount: 9 }] },
-      { kind: 'wonByMission' },
+      { kind: 'wonByRule' },
     ]);
     expect(replaced.removed).toEqual({ folder: null, rows: 2 });
     const mixed: ScriptDocument = {
       ...rulesScript(),
-      goals: [
+      victory: [
         { kind: 'goods', goods: [{ good: 'wood', amount: 200 }] },
-        { kind: 'inhabitants', count: 50, soldiers: false },
+        { kind: 'inhabitants', count: 50 },
       ],
     };
     expect(readEnding(meta, mixed).written).toBe('edited');
@@ -331,12 +330,12 @@ describe('how the match ends', () => {
 
   it('turns a skirmish’s goal table row into the rule of the same choice on a scenario', () => {
     const goods: EndingSetting = { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] };
-    const table: ScriptDocument = { ...rulesScript(), goals: [{ kind: 'wonByMission' }] };
+    const table: ScriptDocument = { ...rulesScript(), victory: [{ kind: 'wonByRule' }] };
     const row = setEnding(skirmish(), table, goods, LABEL);
     const turned: MetaDocument = { ...row.meta, kind: 'scenario' };
     expect(readEnding(turned, row.script)).toMatchObject({ written: 'outdated', setting: goods });
     const rule = setEnding(turned, row.script, goods, LABEL);
-    expect(rule.script.goals).toEqual([{ kind: 'wonByMission' }]);
+    expect(rule.script.victory).toEqual([{ kind: 'wonByRule' }]);
     expect(ruleOf(rule.script, 'r6').conditions).toEqual([
       { kind: 'goodsAmount', seat: 0, good: 'wood', amount: 200 },
     ]);

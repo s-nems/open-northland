@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, mapHoldsNode, START_POSITIONS_SECTION } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, mapHoldsNode } from '@open-northland/data';
 import type {
   MetaDocument,
   Place,
@@ -45,14 +45,11 @@ export interface ScriptLosses {
   /** The weather areas cut down to the map, and those none of which is left. */
   readonly weather: { readonly clipped: number; readonly removed: number };
   readonly siege: SiegeLoss | null;
-  /** A converted map's start positions cut off, which no reader takes. */
-  readonly startPositions: number;
 }
 
 /**
  * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place, weather
- * area, add-on point and kept start position at its new node, a weather area that reached an edge at the
- * new edge. What the frame cuts off goes: a unit with every link to it and the offers of a group of
+ * area and add-on point at its new node, a weather area that reached an edge at the new edge. What the frame cuts off goes: a unit with every link to it and the offers of a group of
  * buildings it leaves without a building, a place with every field that
  * names it emptied, a weather area cut down to the map or gone when nothing of it is left, a
  * siege target, a sea landing whose ship or shore is cut off, the porters' flag, and the siege whose
@@ -103,14 +100,7 @@ export function movedScript(
   );
   const weather = movedWeather(script, from, frame);
   const modules = movedModules(script.modules, move);
-  const positions = movedStartPositions(weather.script.unparsed, move);
-  const moved: ScriptDocument = {
-    ...weather.script,
-    units,
-    places,
-    modules: modules.modules,
-    unparsed: positions.unparsed,
-  };
+  const moved: ScriptDocument = { ...weather.script, units, places, modules: modules.modules };
   const kept = withoutPlaces(withoutUnitsAndTrades(moved, cut), cutPlaces).script;
   return {
     script: kept,
@@ -121,7 +111,6 @@ export function movedScript(
       places: placeLosses,
       weather: weather.lost,
       siege: modules.siege,
-      startPositions: positions.removed,
     },
     strayPlaces,
   };
@@ -151,8 +140,7 @@ function movedSpan(
 }
 
 /** The script's weather areas moved as the map moves under them: an area the frame cuts is cut down to
- *  the map, an area none of which is left goes, with the weather lines kept as written standing where
- *  they stood. */
+ *  the map, an area none of which is left goes. */
 function movedWeather(
   script: ScriptDocument,
   from: CellSize,
@@ -186,95 +174,63 @@ function movedWeather(
   return { script: next, lost: { clipped, removed: gone.length } };
 }
 
+/** Where a node moves to, or null where the frame cuts it off. */
+type NodeMove = (hx: number, hy: number) => { readonly hx: number; readonly hy: number } | null;
+
 /** The add-ons' points moved, and what the frame cuts off taken out. */
 function movedModules(
   modules: Modules,
   move: NodeMove,
 ): { readonly modules: Modules; readonly siege: SiegeLoss | null } {
-  const point = <Point extends { readonly x: number; readonly y: number }>(at: Point): Point | null => {
-    const moved = move(at.x, at.y);
-    return moved === null ? null : { ...at, x: moved.hx, y: moved.hy };
-  };
   const { siege, ...others } = modules;
-  const sieged = siege === undefined ? null : movedSiege(siege, point, move);
+  const sieged = siege === undefined ? null : movedSiege(siege, move);
   return {
     modules: { ...others, ...(sieged?.siege == null ? {} : { siege: sieged.siege }) },
     siege: sieged?.lost ?? null,
   };
 }
 
-/** Where a node moves to, or null where the frame cuts it off. */
-type NodeMove = (hx: number, hy: number) => { readonly hx: number; readonly hy: number } | null;
-
-type Point = <At extends { readonly x: number; readonly y: number }>(at: At) => At | null;
-
 function movedSiege(
   siege: Siege,
-  point: Point,
   move: NodeMove,
 ): { readonly siege: Siege | null; readonly lost: SiegeLoss | null } {
-  const stronghold = point(siege.stronghold);
+  const at = (node: { readonly hx: number; readonly hy: number }) => move(node.hx, node.hy);
+  const stronghold = at(siege.stronghold.at);
   let [targetsCut, landingsCut] = [0, 0];
   const targets = siege.attacks.targets.flatMap((target) => {
-    const at = point(target);
-    if (at === null) {
+    const march = at(target.at);
+    if (march === null) {
       targetsCut++;
       return [];
     }
-    const landings = target.landings.flatMap((landing) => {
-      const shore = point(landing);
-      const sea = move(landing.spawnX, landing.spawnY);
+    const landings = (target.landings ?? []).flatMap((landing) => {
+      const shore = at(landing.at);
+      const sea = at(landing.spawn);
       if (shore === null || sea === null) {
         landingsCut++;
         return [];
       }
-      return [{ ...shore, spawnX: sea.hx, spawnY: sea.hy }];
+      return [{ spawn: sea, at: shore }];
     });
-    return [{ ...at, landings }];
+    const { landings: _, ...rest } = target;
+    return [{ ...rest, at: march, ...(landings.length === 0 ? {} : { landings }) }];
   });
-  const porters = siege.porters === undefined ? undefined : point(siege.porters);
-  const portersCut = porters === null;
+  const flag = siege.porters === undefined ? undefined : at(siege.porters.at);
+  const portersCut = flag === null;
   const off = stronghold === null || targets.length === 0;
   const changed = off || targetsCut > 0 || landingsCut > 0 || portersCut;
   const lost = changed ? { off, targets: targetsCut, landings: landingsCut, porters: portersCut } : null;
-  if (off) return { siege: null, lost };
-  const { porters: _, ...rest } = siege;
+  if (off || stronghold === null) return { siege: null, lost };
+  const { porters, ...rest } = siege;
   return {
     siege: {
       ...rest,
-      stronghold,
+      stronghold: { ...siege.stronghold, at: stronghold },
       attacks: { ...siege.attacks, targets },
-      ...(porters == null ? {} : { porters }),
+      ...(porters === undefined || flag == null ? {} : { porters: { ...porters, at: flag } }),
     },
     lost,
   };
-}
-
-/** A converted map's start positions, `startposition <seat> <x> <y>` in nodes, moved; a line the frame
- *  cuts off goes, and one that does not read so stays as written. */
-function movedStartPositions(
-  unparsed: ScriptDocument['unparsed'],
-  move: NodeMove,
-): { readonly unparsed: ScriptDocument['unparsed']; readonly removed: number } {
-  let removed = 0;
-  const kept = unparsed.flatMap((line) => {
-    const [seat, x, y, ...rest] = line.values;
-    const [hx, hy] = [Number(x), Number(y)];
-    if (
-      line.section !== START_POSITIONS_SECTION ||
-      rest.length > 0 ||
-      !Number.isInteger(hx) ||
-      !Number.isInteger(hy)
-    )
-      return [line];
-    const at = move(hx, hy);
-    if (at === null) {
-      removed++;
-      return [];
-    }
-    return [{ ...line, values: [seat ?? '', String(at.hx), String(at.hy)] }];
-  });
-  return { unparsed: kept, removed };
 }
 
 /** The intended marks of the meta document on the cells of the scope `subMap` at their moved cells; a

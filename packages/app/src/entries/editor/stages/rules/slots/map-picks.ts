@@ -177,7 +177,7 @@ function nameNewPlace(
           ? { kind, hx, hy }
           : kind === 'area'
             ? { kind, hx, hy, range: typed }
-            : { kind, hx, hy, half: typed },
+            : { kind, hx, hy, range: typed },
         name,
       );
     },
@@ -274,7 +274,7 @@ export function pickFormPoint(
     mouse: words.mice.point,
     drag: null,
     picked: (at) => {
-      write({ x: at.col, y: at.row });
+      write({ hx: at.col, hy: at.row });
       back();
     },
     stays: false,

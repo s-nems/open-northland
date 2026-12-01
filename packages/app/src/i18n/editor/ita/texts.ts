@@ -595,7 +595,7 @@ export const texts = {
     scoped: '{subMap} · {where}',
   },
   kinds: {
-    goalText: 'Obiettivo della missione',
+    objective: 'Obiettivo della missione',
     infoLine: 'Riga informativa',
     tribute: 'Descrizione del tributo',
     characterName: 'Nome del personaggio',

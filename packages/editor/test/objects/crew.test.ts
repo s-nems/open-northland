@@ -7,8 +7,24 @@ type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
 
 const id = (text: string) => text as UnitId;
-const SHIP: Unit = { id: id('u1'), kind: 'vehicle', hx: 2, hy: 2, seat: 0, tribe: 'viking', vehicle: 'ship' };
-const CART: Unit = { id: id('u2'), kind: 'vehicle', hx: 6, hy: 2, seat: 0, tribe: 'viking', vehicle: 'cart' };
+const SHIP: Unit = {
+  id: id('u1'),
+  kind: 'vehicle',
+  hx: 2,
+  hy: 2,
+  seat: 0,
+  tribe: 'viking',
+  vehicleType: 'ship',
+};
+const CART: Unit = {
+  id: id('u2'),
+  kind: 'vehicle',
+  hx: 6,
+  hy: 2,
+  seat: 0,
+  tribe: 'viking',
+  vehicleType: 'cart',
+};
 const person = (unit: string, job: string, seat = 0): Person => ({
   id: id(unit),
   kind: 'person',
@@ -40,8 +56,12 @@ describe('a vehicle’s crew', () => {
     expect(seatInCrew(aboard.script, id('u3'), id('u1'), RULES)).toEqual({ script: aboard.script });
     const carting = seatInCrew(aboard.script, id('u3'), id('u2'), RULES);
     if ('refused' in carting) throw new Error(carting.refused);
-    expect(crews(carting.script, 'u3')).toEqual({ vehicle: 'u2', inside: false });
-    expect(crews(setCrewInside(carting.script, id('u3'), true), 'u3')?.inside).toBe(true);
+    expect(crews(carting.script, 'u3')).toEqual({ vehicle: 'u2' });
+    const inside = setCrewInside(carting.script, id('u3'), true);
+    expect(crews(inside, 'u3')).toEqual({ vehicle: 'u2', inside: true });
+    // Beside the vehicle is the absent flag.
+    expect(setCrewInside(inside, id('u3'), false)).toEqual(carting.script);
+    expect(setCrewInside(carting.script, id('u3'), false)).toBe(carting.script);
     expect(leaveCrew(carting.script, id('u3')).units).toEqual(script.units);
   });
 
@@ -51,9 +71,9 @@ describe('a vehicle’s crew', () => {
       CART,
       person('u3', 'soldier'),
       person('u4', 'carrier', 1),
-      { ...person('u5', 'carrier'), crews: { vehicle: id('u2'), inside: false } },
-      { ...person('u6', 'carrier'), crews: { vehicle: id('u2'), inside: false } },
-      { ...person('u7', 'soldier'), crews: { vehicle: id('u9'), inside: false } },
+      { ...person('u5', 'carrier'), crews: { vehicle: id('u2') } },
+      { ...person('u6', 'carrier'), crews: { vehicle: id('u2') } },
+      { ...person('u7', 'soldier'), crews: { vehicle: id('u9') } },
     ]);
     expect(seatInCrew(script, id('u3'), id('u2'), RULES)).toEqual({ refused: 'job' });
     expect(seatInCrew(script, id('u4'), id('u1'), RULES)).toEqual({ refused: 'otherOwner' });

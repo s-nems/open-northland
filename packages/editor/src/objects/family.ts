@@ -74,12 +74,12 @@ export interface FamilyIndex {
 
 /** The units a family line names. */
 export const lineUnits = (line: Family): readonly UnitId[] =>
-  line.kind === 'marry' ? [line.woman, line.man] : [line.child, line.woman];
+  line.kind === 'couple' ? [line.woman, line.man] : [line.child, line.mother];
 
 /**
- * The family lines of `script` as the game binds them once every unit is placed: a `marry`, in the list's
+ * The family lines of `script` as the game binds them once every unit is placed: a `couple`, in the list's
  * order, weds the grown woman it names to the grown man, neither a soldier, a hero nor a scout and neither
- * wed yet, whatever their owners and peoples; a `childOf` gives a baby or a child without a mother to a
+ * wed yet, whatever their owners and peoples; a `child` gives a baby or a child without a mother to a
  * woman without a child, and her husband is his father whichever line comes first. A line repeating one
  * the game took changes nothing and is no ignored line. Original behavior: a woman raises one child at a
  * time. Its cost is a pass over the units and the lines.
@@ -124,20 +124,20 @@ export function familyIndex(script: ScriptDocument, rules: FamilyRules): FamilyI
   };
   // The marriages first: a child line reads no marriage, so where it stands among them changes nothing.
   for (const [at, line] of script.families.entries()) {
-    if (line.kind !== 'marry' || spouses.get(line.woman) === line.man) continue;
+    if (line.kind !== 'couple' || spouses.get(line.woman) === line.man) continue;
     const refused = marryRefusal(line.woman, line.man);
     if (refused === null) spouses.set(line.woman, line.man).set(line.man, line.woman);
     else skip(at, line, refused);
   }
   for (const [at, line] of script.families.entries()) {
-    if (line.kind !== 'childOf' || mothers.get(line.child) === line.woman) continue;
-    const refused = childRefusal(line.child, line.woman);
+    if (line.kind !== 'child' || mothers.get(line.child) === line.mother) continue;
+    const refused = childRefusal(line.child, line.mother);
     if (refused !== null) {
       skip(at, line, refused);
       continue;
     }
-    mothers.set(line.child, line.woman);
-    children.set(line.woman, line.child);
+    mothers.set(line.child, line.mother);
+    children.set(line.mother, line.child);
   }
   return {
     spouse: (id) => spouses.get(id) ?? null,
@@ -167,7 +167,7 @@ const withFamilies = (script: ScriptDocument, families: readonly Family[]): Scri
   families: [...families],
 });
 
-/** `script` without the `marry` lines that wed person `id`, the line the game took and its repeats; the
+/** `script` without the `couple` lines that wed person `id`, the line the game took and its repeats; the
  *  very script where he is wed by none. */
 export function unmarry(script: ScriptDocument, id: UnitId, rules: FamilyRules): ScriptDocument {
   const spouse = familyIndex(script, rules).spouse(id);
@@ -175,7 +175,7 @@ export function unmarry(script: ScriptDocument, id: UnitId, rules: FamilyRules):
   const pair = new Set([id, spouse]);
   return withFamilies(
     script,
-    script.families.filter((line) => line.kind !== 'marry' || !(pair.has(line.woman) && pair.has(line.man))),
+    script.families.filter((line) => line.kind !== 'couple' || !(pair.has(line.woman) && pair.has(line.man))),
   );
 }
 
@@ -197,8 +197,8 @@ export function marry(script: ScriptDocument, a: UnitId, b: UnitId, rules: Famil
   const taken = index.spouse(b);
   if (taken !== null && taken !== a) return { refused: 'married', by: taken };
   if (base.families.length >= MAX_LONG_LIST_ENTRIES) return { refused: 'full' };
-  const line: Family = { kind: 'marry', woman, man };
-  const before = base.families.findIndex((each) => each.kind === 'childOf' && each.woman === woman);
+  const line: Family = { kind: 'couple', woman, man };
+  const before = base.families.findIndex((each) => each.kind === 'child' && each.mother === woman);
   const at = before === -1 ? base.families.length : before;
   const next = withFamilies(base, [...base.families.slice(0, at), line, ...base.families.slice(at)]);
   const refused = familyIndex(next, rules)
@@ -229,7 +229,7 @@ export function addChild(
   if (held === child) return { script };
   if (script.families.length >= MAX_LONG_LIST_ENTRIES) return { refused: 'full' };
   const at = script.families.length;
-  const next = withFamilies(script, [...script.families, { kind: 'childOf', child, woman }]);
+  const next = withFamilies(script, [...script.families, { kind: 'child', child, mother: woman }]);
   const refused = familyIndex(next, rules)
     .ignored(child)
     .find((each) => each.at === at)?.refused;
@@ -243,9 +243,7 @@ export function removeChild(script: ScriptDocument, child: UnitId, rules: Family
   if (mother === null) return script;
   return withFamilies(
     script,
-    script.families.filter(
-      (line) => line.kind !== 'childOf' || line.child !== child || line.woman !== mother,
-    ),
+    script.families.filter((line) => line.kind !== 'child' || line.child !== child || line.mother !== mother),
   );
 }
 

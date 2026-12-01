@@ -24,7 +24,6 @@ function losesMore(lost: SeatLosses, named: boolean): boolean {
     lost.planLines > 0 ||
     lost.papers > 0 ||
     lost.bans > 0 ||
-    lost.startPositions > 0 ||
     lost.lastPerson ||
     lost.plan ||
     lost.modules.length > 0
@@ -108,7 +107,6 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   const also = [
     ...(lost.papers > 0 ? [counted(own.papers, lost.papers)] : []),
     ...(lost.bans > 0 ? [counted(own.bans, lost.bans)] : []),
-    ...(lost.startPositions > 0 ? [counted(own.startPositions, lost.startPositions)] : []),
     ...(lost.plan ? [own.plan] : []),
   ];
   if (also.length > 0) lines.push(noteLine(formatMessage(own.also, { list: also.join(own.joiner) })));

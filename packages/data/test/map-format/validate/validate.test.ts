@@ -25,7 +25,7 @@ const MIB = 1024 * 1024;
 const oversizedPicture = { type: 'image/png', bytes: new Uint8Array(2 * MIB + 1) } as const;
 const LISTED = { id: '0123456789abcdef', type: 'audio/ogg', bytes: 8 };
 const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
-const RULE = { id: 'r1', active: true, visible: false, require: 'all', conditions: [], actions: [] };
+const RULE = { id: 'r1', active: true, require: 'all', conditions: [], actions: [] };
 const newerStrings = { ...strings(), header: { ...strings().header, format: 2 } };
 
 /** One way to fail each stage, in stage order, with the reason it gives. No two touch one field. */
@@ -45,11 +45,11 @@ const BREAKS: readonly (readonly [ValidationStage, string, Partial<Draft>, objec
     'contentNames',
     'contentNames.missing',
     {},
-    { start: { papers: [{ seat: 0, kind: 'placeHouse', house: 'castle' }], permissions: [], weather: [] } },
+    { start: { papers: [{ seat: 0, kind: 'placeHouse', houseType: 'castle' }], bans: [], weather: [] } },
   ],
   ['fit', 'fit.offMap', {}, { units: [{ ...PERSON, hx: 99 }] }],
   ['assets', 'assets.missing', { meta: meta({ assets: [LISTED] }) }, {}],
-  ['playable', 'playable.personSeatWithoutUnit', {}, { seats: [SEAT, { ...SEAT, seat: 1, colour: 'red' }] }],
+  ['playable', 'playable.personSeatWithoutUnit', {}, { seats: [SEAT, { ...SEAT, seat: 1, color: 'red' }] }],
 ];
 
 /** The valid map with every break of `stages` applied. */
@@ -83,7 +83,7 @@ describe('map validation', () => {
   });
 
   it('lets a converted original through the content name and playable stages, and no other', () => {
-    const unplayable = { seats: [{ ...SEAT, tribe: 'martian', type: 'computer' }] };
+    const unplayable = { seats: [{ ...SEAT, tribe: 'martian', control: 'computer' }] };
     const original = originalMeta('maps/dolina');
     expect(validate(draft({ script: script(unplayable), meta: original })).ok).toBe(true);
     expect(validate(draft({ script: script(unplayable) }))).toMatchObject({

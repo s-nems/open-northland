@@ -2,9 +2,9 @@ import type { MapDocuments } from '@open-northland/data/map-format';
 import type {
   ChangeKind,
   DropReason,
+  LostReason,
   ResolvedLine,
   ScriptLiftReport,
-  UnparsedReason,
 } from '@open-northland/map-import';
 import { copyLeavesOutSiege } from '../io/copy.js';
 import type { MapModel } from '../model/index.js';
@@ -15,11 +15,13 @@ import type { EditorCheckId } from './ids.js';
 /**
  * What a copy lacks of the original-format map it was converted from: lines of its rules no line of
  * the editor holds, an action the game cannot act on left out and a condition stored as one always or
- * never met, rows of its rules the game never reads and so left out, units and their details the game
+ * never met, rows the game reads that the map format cannot hold, rows of its rules the game never
+ * reads and so left out, units and their details the game
  * skips, texts and briefing pages its rules name and the folder lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
  */
 export type ConversionLoss =
   | 'resolvedLines'
+  | 'lostRows'
   | 'unreadRows'
   | 'skippedUnits'
   | 'droppedDetails'
@@ -41,33 +43,31 @@ type ToldChange = 'neverHolds' | 'roundedTimes';
 /** One map's conversion, each kind once and only where it happened, in the order of the types. */
 export interface ConversionNotes {
   readonly lost: readonly { readonly kind: ConversionLoss; readonly count: number }[];
-  /** Script rows the editor does not type, kept as the original wrote them: the game reads them as
-   * before. 0 for none. */
-  readonly keptAsText: number;
   /** The rule lines no line of the editor holds, each with what the conversion made of it; the first
    *  of them where the report names fewer than it counted. */
   readonly resolved: readonly ResolvedLine[];
   readonly changed: readonly ConversionChange[];
 }
 
-/** What a „Warto sprawdzić” row of a conversion tells: a loss, or the rows kept as text. */
-export type ConversionRowKind = ConversionLoss | 'keptAsText';
-
-/** An unparsed row kept as written; null for one that loses nothing the author wrote. */
-const UNPARSED: Readonly<Record<UnparsedReason, ConversionRowKind | null>> = {
-  undecodedLine: null,
-  seatPastSeats: 'keptAsText',
-  nameWithoutRecord: 'keptAsText',
-  valueOutOfRange: 'keptAsText',
-  pairOfOneSeat: null,
-  groupOfOtherKind: 'keptAsText',
-  externalOfRepeatedSlot: 'keptAsText',
-  labelTooLong: 'keptAsText',
-  ruleHeaderOutOfRange: 'keptAsText',
+/** A row the game reads that the format cannot hold: each is a loss. */
+const LOST: Readonly<Record<LostReason, ConversionLoss>> = {
+  seatPastSeats: 'lostRows',
+  nameWithoutRecord: 'lostRows',
+  valueOutOfRange: 'lostRows',
+  groupOfOtherKind: 'lostRows',
+  externalOfRepeatedSlot: 'lostRows',
+  ruleHeaderOutOfRange: 'lostRows',
+  allowRow: 'lostRows',
 };
-/** A row left out; null for a row written twice, which is stored once. */
+/** A row left out; null for one that loses nothing the author meant: a line nothing reads, a row
+ *  written twice, a pair of one seat. */
 const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
+  undecodedLine: null,
   nameOfUnlistedSeat: 'unreadRows',
+  flagOfUnlistedSeat: 'unreadRows',
+  pairOfOneSeat: null,
+  relationOfNoSeat: 'unreadRows',
+  banOfNothing: 'unreadRows',
   repeatedRow: null,
   repeatedConditionSlot: 'unreadRows',
   unitNameUnresolved: 'skippedUnits',
@@ -81,8 +81,6 @@ const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
   linkUnfit: 'droppedDetails',
   builderLink: 'droppedDetails',
   unreadExperience: 'droppedDetails',
-  unreadLinePastCap: 'unreadRows',
-  unreadTokensCut: 'unreadRows',
 };
 /** A change of form an author hears of; null for one that plays as the original did. */
 const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
@@ -99,16 +97,16 @@ const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
   neverHolds: null,
   ownerless: null,
   roundedTime: 'roundedTimes',
+  labelCut: null,
 };
 const TOLD_ORDER: readonly ToldChange[] = ['neverHolds', 'roundedTimes'];
 
-/** The check each kind of loss is a „Warto sprawdzić” row of, in the order the
- *  notes list them. The rows kept as text are no row of it: Sprawdzenie's own checks of
- *  kept rows list them, each leading to its place. */
+/** The check each kind of loss is a „Warto sprawdzić” row of, in the order the notes list them. */
 const CONVERSION_CHECKS: Readonly<Record<ConversionLoss, EditorCheckId>> = {
   noScript: 'players.convertedNoScript',
   noTexts: 'texts.convertedNoTexts',
   resolvedLines: 'rules.convertedLines',
+  lostRows: 'rules.convertedLost',
   unreadRows: 'rules.convertedUnread',
   skippedUnits: 'objects.convertedSkipped',
   droppedDetails: 'objects.convertedDetails',
@@ -119,9 +117,9 @@ const LOSS_ORDER = Object.keys(CONVERSION_CHECKS) as ConversionLoss[];
 
 /** Adds each reason's count of `counts` to what `table` counts it toward. */
 function tally<Reason extends string>(
-  into: Map<ConversionRowKind, number>,
+  into: Map<ConversionLoss, number>,
   counts: Readonly<Partial<Record<Reason, number>>>,
-  table: Readonly<Record<Reason, ConversionRowKind | null>>,
+  table: Readonly<Record<Reason, ConversionLoss | null>>,
 ): void {
   for (const [reason, count] of Object.entries(counts) as [Reason, number | undefined][]) {
     const loss = table[reason];
@@ -136,14 +134,14 @@ function tally<Reason extends string>(
  */
 export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): ConversionNotes {
   const { script, strings, briefing, terrain } = map.main;
-  const counted = new Map<ConversionRowKind, number>();
+  const counted = new Map<ConversionLoss, number>();
   const rules = script.folders.reduce((sum, folder) => sum + folder.rules.length, 0);
   if (script.seats.length === 0 && script.units.length === 0 && rules === 0) counted.set('noScript', 1);
   const records = Object.values(strings.texts);
   if (records.length === 0 && briefing.pages.length === 0) counted.set('noTexts', 1);
   const resolved = Object.values(report.untypedLines).reduce((sum, count) => sum + count, 0);
   if (resolved > 0) counted.set('resolvedLines', resolved);
-  tally(counted, report.unparsed, UNPARSED);
+  tally(counted, report.lost, LOST);
   tally(counted, report.dropped, DROPPED);
   const missingTexts = records.filter((record) => Object.keys(record).length === 0).length;
   if (missingTexts > 0) counted.set('missingTexts', missingTexts);
@@ -177,15 +175,13 @@ export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): Co
       const count = counted.get(kind);
       return count === undefined ? [] : [{ kind, count }];
     }),
-    keptAsText: counted.get('keptAsText') ?? 0,
     resolved: report.resolvedLines,
     changed,
   };
 }
 
-/** The sentence of a loss, or of the lines kept as text: the editor catalogue's
- *  `check.conversion.<kind>` filled with its count. */
-export function conversionText(kind: ConversionRowKind, count: number): CatalogueText {
+/** The sentence of a loss: the editor catalogue's `check.conversion.<kind>` filled with its count. */
+export function conversionText(kind: ConversionLoss, count: number): CatalogueText {
   return { key: `check.conversion.${kind}`, params: { count } };
 }
 

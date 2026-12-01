@@ -142,7 +142,7 @@ export function placeText(id: string, context: SentenceContext): string {
     case 'area':
       return fill(values.area, { ...at, range: counted(place.range, values.hexes, context) });
     case 'square':
-      return fill(values.square, { ...at, half: counted(place.half, values.hexes, context) });
+      return fill(values.square, { ...at, half: counted(place.range, values.hexes, context) });
   }
 }
 

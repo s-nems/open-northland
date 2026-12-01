@@ -13,7 +13,7 @@ export function playableRefusals(main: MapScope): Findings<MapRefusal> {
   for (const [index, row] of script.seats.entries()) {
     const offer = script.lobby?.offers.find((candidate) => candidate.seat === row.seat);
     const allowed = offer?.allowed.map((control) => SEAT_PLAYER_TYPES[control]);
-    if (!mapSlotEligibility(SEAT_PLAYER_TYPES[row.type], allowed).claimable) continue;
+    if (!mapSlotEligibility(SEAT_PLAYER_TYPES[row.control], allowed).claimable) continue;
     personSeats++;
     if (!owners.has(row.seat)) {
       refusals.push(refusal('playable.personSeatWithoutUnit', at, ['seats', index], { seat: row.seat }));

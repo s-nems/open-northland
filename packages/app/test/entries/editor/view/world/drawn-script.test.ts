@@ -12,7 +12,7 @@ describe('the script the editor’s world draws', () => {
     // As a crop leaves the plan whose soldiers' post and defended area it cut off.
     const emptied = ScriptDocument.parse({
       ...script,
-      computer: [{ ...seat, defaultPosition: null, tasks: [{ ...defend, area: null }, creatures] }],
+      computer: [{ ...seat, idleArea: null, tasks: [{ ...defend, area: null }, creatures] }],
     });
     const drawn = drawnScript(emptied);
     const skipped = drawn.folders.flatMap((folder) =>
@@ -20,7 +20,7 @@ describe('the script the editor’s world draws', () => {
     );
     expect(skipped).toEqual(['r5']);
     expect(drawn.folders[0]).toBe(emptied.folders[0]);
-    const { defaultPosition: _, ...postless } = seat;
+    const { idleArea: _, ...postless } = seat;
     expect(drawn.computer).toEqual([{ ...postless, tasks: [creatures] }]);
     expect(ScriptDocument.safeParse(drawn).success).toBe(true);
   });
@@ -64,7 +64,7 @@ describe('whether two scripts draw the same editor world', () => {
     expect(drawsSameWorld(script, { ...script, units: [{ ...unit, hx: unit.hx + 2 }] })).toBe(false);
     expect(drawsSameWorld(script, { ...script, places: [...script.places] })).toBe(false);
     // A part one script holds and the other lacks.
-    expect(drawsSameWorld({ ...script, goals: [] }, script)).toBe(false);
+    expect(drawsSameWorld({ ...script, victory: [] }, script)).toBe(false);
   });
 
   it('draws another world for a whole-map tint or a weather a lowered rule gains, loses or changes', () => {

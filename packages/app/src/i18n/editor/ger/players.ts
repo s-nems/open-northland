@@ -41,10 +41,6 @@ export const players = {
     also: 'Ebenfalls weg: {list}.',
     papers: counted('{count} Brief zum Start', '{count} Briefe zum Start'),
     bans: counted('{count} Kartenverbot', '{count} Kartenverbote'),
-    startPositions: counted(
-      '{count} Startposition der umgewandelten Karte',
-      '{count} Startpositionen der umgewandelten Karte',
-    ),
     plan: 'der Computerplan',
     rules: counted('{count} Regel verwendet ihn:', '{count} Regeln verwenden ihn:'),
     rulesMore: counted('und {count} weitere Regel', 'und {count} weitere Regeln'),
@@ -232,7 +228,6 @@ export const players = {
     kinds: { job: 'Berufe', houseType: 'Gebäude', good: 'Produkte' },
     otherTribe: '{name} [Stamm: {tribe}]',
     remove: 'Verbot aufheben: {name}',
-    allowedRows: 'Zeilen „erlaubt“ aus der Karte, die nichts verbieten: {count}',
     add: 'Verbot hinzufügen…',
     note: 'Ein Verbot gilt, bis eine Regel es aufhebt („hebe das Kartenverbot auf“).',
     noLifting: 'Keine Regel hebt die Verbote dieses Spielers auf.',
@@ -296,14 +291,13 @@ export const players = {
     locks: {
       title: 'Sperren dieses Paars',
       key: 'Schlüssel im Skript: {key}',
-      notChangeable: 'Spieler können dieses Verhältnis nicht ändern',
-      hide: 'Dieses Paar im Fenster {diplomacy} verbergen',
-      hideDetails: 'Ohne Knöpfe für das Verhältnis',
+      locked: 'Spieler können dieses Verhältnis nicht ändern',
+      hidden: 'Dieses Paar im Fenster {diplomacy} verbergen',
+      detailsHidden: 'Ohne Knöpfe für das Verhältnis',
       notes: {
-        notChangeable:
-          'Das Fenster {diplomacy} sagt „{blocked}“; eine Regel kann das Verhältnis weiter ändern.',
-        hide: 'Die beiden Spieler sehen einander im Fenster {diplomacy} nicht.',
-        hideDetails: 'Das Fenster {diplomacy} zeigt das Paar ohne die Knöpfe, die das Verhältnis ändern.',
+        locked: 'Das Fenster {diplomacy} sagt „{blocked}“; eine Regel kann das Verhältnis weiter ändern.',
+        hidden: 'Die beiden Spieler sehen einander im Fenster {diplomacy} nicht.',
+        detailsHidden: 'Das Fenster {diplomacy} zeigt das Paar ohne die Knöpfe, die das Verhältnis ändern.',
       },
       firstSeen:
         'Aus der umgewandelten Karte: keine Meldung, wenn sich die beiden zum ersten Mal sehen. Das Spiel liest diese Zeile nicht.',
@@ -464,7 +458,7 @@ export const players = {
   steps: {
     addPlayers: 'Spieler hinzufügen ({count})',
     addPlayer: 'Spieler {seat} hinzufügen',
-    colour: 'Farbe von Spieler {seat}',
+    color: 'Farbe von Spieler {seat}',
     name: 'Name von Spieler {seat}',
     tribe: 'Stamm von Spieler {seat}',
     control: 'Steuerung von Spieler {seat}',
@@ -487,7 +481,7 @@ export const players = {
     deleteSeat: 'Spieler {seat} gelöscht',
     offer: 'Handelsangebot: Spieler {seat}',
     oreYield: 'Raumeinstellung: Erzvorkommen',
-    fixedColours: 'Farben der Karte',
+    fixedColors: 'Farben der Karte',
     planSwitch: 'Computerplan von Spieler {seat}: Schalter',
     planPeople: 'Computerplan von Spieler {seat}: Anzahl der Leute',
     planPost: 'Computerplan von Spieler {seat}: Platz der freien Soldaten',

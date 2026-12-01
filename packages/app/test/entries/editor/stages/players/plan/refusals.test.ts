@@ -7,12 +7,8 @@ import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
 
 const plan: ComputerSeat = {
   seat: 1,
-  allDisabled: false,
-  computerDisabled: false,
-  disabledModules: [],
-  conditions: [{ slot: 4, kind: 'true' }],
+  conditions: [{ slot: 4, kind: 'always' }],
   tasks: [],
-  unparsed: [],
 };
 const REFUSALS: readonly PlanRefusal[] = [
   { refused: 'slotsFull' },

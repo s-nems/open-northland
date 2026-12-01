@@ -69,7 +69,7 @@ export type SiegeStep =
 
 /** A field of the siege the form sets by name (`siege-fields.ts`). */
 export type SiegeField =
-  | 'keepBuilding'
+  | 'keepHouseType'
   | 'keepPoint'
   | 'keepRange'
   | 'tribe'
@@ -86,14 +86,14 @@ export type SiegeField =
   | 'refillStepTime'
   | 'refillMax'
   | 'shipType'
-  | 'menPerShip'
+  | 'peoplePerShip'
   | 'revealRange'
   | 'catapultTime'
   | 'builders'
   | 'porterCount'
   | 'cartType'
   | 'porterPoint'
-  | 'porterRadius';
+  | 'porterRange';
 
 /** An optional part of the siege, each switched on and off as a whole. */
 export type SiegePart = 'landings' | 'catapults' | 'builders' | 'porters' | 'towerGarrison';
@@ -147,8 +147,8 @@ const NEW_JOB_MIX = [
 /** A new siege's schedule: a first attack of 10 men at 30:00, then one of 20 every 20:00, each ended
  *  once 80 % of its men fell or 10:00 after it set out, as the content's siege map opens. Editor
  *  design values. */
-const NEW_LAUNCH = { atSeconds: 30 * MINUTE, landMen: 10, ships: 0 } as const;
-const NEW_REPEAT = { everySeconds: 20 * MINUTE, waves: [{ landMen: 20, ships: 0 }] } as const;
+const NEW_LAUNCH = { landPeople: 10, ships: 0, atSeconds: 30 * MINUTE } as const;
+const NEW_REPEAT = { everySeconds: 20 * MINUTE, waves: [{ landPeople: 20, ships: 0 }] } as const;
 const NEW_END_DEAD_PCT = 80;
 const NEW_END_AFTER_SECONDS = 10 * MINUTE;
 /** A new siege's guard: 20 soldiers, 5 more per targeted seat every 30:00 up to 30, refilled every
@@ -159,7 +159,7 @@ const NEW_GUARD = {
   perSeatStep: 5,
   stepSeconds: 30 * MINUTE,
   perSeatMax: 30,
-  refill: { everySeconds: 40, baseMen: 2, stepMen: 1, stepSeconds: 15 * MINUTE, maxMen: 16 },
+  refill: { everySeconds: 40, basePeople: 2, stepPeople: 1, stepSeconds: 15 * MINUTE, maxPeople: 16 },
 } as const;
 
 /**
@@ -176,7 +176,7 @@ export function blankSiege(script: ScriptDocument, cells: MapCells): Siege | nul
     return null;
   const middle = middleNode(cells);
   return {
-    stronghold: { seat: stronghold.seat, building: NEW_KEEP, ...middle, range: NEW_KEEP_RANGE },
+    stronghold: { seat: stronghold.seat, houseType: NEW_KEEP, at: middle, range: NEW_KEEP_RANGE },
     tribe: stronghold.tribe,
     jobMix: NEW_JOB_MIX.map((share) => ({ ...share })),
     attacks: {
@@ -184,7 +184,7 @@ export function blankSiege(script: ScriptDocument, cells: MapCells): Siege | nul
       repeat: { everySeconds: NEW_REPEAT.everySeconds, waves: NEW_REPEAT.waves.map((wave) => ({ ...wave })) },
       endDeadPct: NEW_END_DEAD_PCT,
       endAfterSeconds: NEW_END_AFTER_SECONDS,
-      targets: [{ seat: target.seat, raider: raider.seat, ...middle, landings: [] }],
+      targets: [{ seat: target.seat, raider: raider.seat, at: middle }],
     },
     guard: { ...NEW_GUARD, refill: { ...NEW_GUARD.refill } },
   };
@@ -262,18 +262,27 @@ export function setSiegeSeat(script: ScriptDocument, role: SiegeRole, seat: Seat
 /** One attack on the timeline: a launch of the table, or one of the repeats after the last. */
 export interface SiegeMark {
   readonly atSeconds: number;
-  readonly landMen: number;
+  readonly landPeople: number;
   readonly ships: number;
   readonly repeat: boolean;
 }
 
 /** The attacks of the schedule up to `untilSeconds` of the match, in order. */
 export function siegeTimeline(siege: Siege, untilSeconds: number): SiegeMark[] {
-  const { attacks } = siege;
+  const { launches, repeat } = siege.attacks;
+  // The game's schedule counts a wave's people on foot as its `landMen`.
+  const wave = ({ landPeople, ships }: Siege['attacks']['repeat']['waves'][number]) => ({
+    landMen: landPeople,
+    ships,
+  });
+  const schedule = {
+    launches: launches.map((launch) => ({ ...wave(launch), atSeconds: launch.atSeconds })),
+    repeat: { everySeconds: repeat.everySeconds, waves: repeat.waves.map(wave) },
+  };
   const marks: SiegeMark[] = [];
   for (let index = 0; ; index++) {
-    const { atSeconds, landMen, ships } = siegeAttack(attacks, index);
+    const { atSeconds, landMen, ships } = siegeAttack(schedule, index);
     if (atSeconds > untilSeconds) return marks;
-    marks.push({ atSeconds, landMen, ships, repeat: index >= attacks.launches.length });
+    marks.push({ atSeconds, landPeople: landMen, ships, repeat: index >= launches.length });
   }
 }

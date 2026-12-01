@@ -24,12 +24,12 @@ export interface RulePlace {
 export type RuleSetting =
   | { readonly setting: 'label'; readonly value: string | undefined }
   | { readonly setting: 'active' | 'visible' | 'skip'; readonly value: boolean }
-  | { readonly setting: 'goalText'; readonly value: TextId | undefined };
+  | { readonly setting: 'objective'; readonly value: TextId | undefined };
 
 /** A rule with nothing in it yet. Editor design values: it is on at start and
  *  fires once, when all of its conditions hold. */
 function newRule(id: RuleId): Rule {
-  return { id, active: true, visible: false, require: 'all', conditions: [], actions: [] };
+  return { id, active: true, require: 'all', conditions: [], actions: [] };
 }
 
 /** The rules' edits all touch the rules part of the model. */
@@ -180,7 +180,7 @@ export function moveRule(script: ScriptDocument, id: RuleId, to: RulePlace): Scr
 function settingStep(change: RuleSetting): RuleStep {
   switch (change.setting) {
     case 'label':
-    case 'goalText':
+    case 'objective':
       return change.setting;
     case 'active':
       return change.value ? 'switchOn' : 'switchOff';
@@ -197,18 +197,17 @@ export function setRule(script: ScriptDocument, id: RuleId, change: RuleSetting)
   return ruleEdit(script, next, ruleStep(settingStep(change)));
 }
 
-/** `rule` with one setting changed. An empty name and a rule not skipped leave their field out. */
+/** `rule` with one setting changed. An empty name and a flag that is off leave their field out. */
 export function withSetting(rule: Rule, change: RuleSetting): Rule {
   switch (change.setting) {
     case 'label':
       return withField(rule, 'label', storedLabel(change.value));
     case 'skip':
-      return withField(rule, 'skip', change.value ? true : undefined);
     case 'active':
     case 'visible':
-      return withField(rule, change.setting, change.value);
-    case 'goalText':
-      return withField(rule, 'goalText', change.value);
+      return withField(rule, change.setting, change.value ? true : undefined);
+    case 'objective':
+      return withField(rule, 'objective', change.value);
   }
 }
 

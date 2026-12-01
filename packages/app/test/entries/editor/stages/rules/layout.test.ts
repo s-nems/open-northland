@@ -15,7 +15,6 @@ function folder(id: `f${number}`, rules: number, first: number): Folder {
     rules: Array.from({ length: rules }, (_, at) => ({
       id: `r${first + at}` as const,
       active: true,
-      visible: false,
       require: 'all' as const,
       conditions: [],
       actions: [],

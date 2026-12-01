@@ -76,7 +76,7 @@ describe('a recipe', () => {
     ]);
     const rule = folder?.rules[0];
     expect(rule).toMatchObject({ visible: true, require: 'all' });
-    expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: 'Przetrwaj' });
+    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Przetrwaj' });
     expect(script.tributes.at(-1)).toMatchObject({ label: 'Okup', slot: 1 });
     expect(canonicalScript(script)).toStrictEqual(script);
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.recipe', params: { name: 'Wszystko' } });

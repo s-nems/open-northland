@@ -14,7 +14,6 @@ export function startRule(id: Rule['id'], to: SubMapId): Rule {
   return {
     id,
     active: true,
-    visible: false,
     require: 'all',
     conditions: [{ kind: 'always' }],
     actions: [{ kind: 'travelToMap', map: to }],

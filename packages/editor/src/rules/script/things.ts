@@ -329,7 +329,7 @@ const SIZE_STEP = { area: 'areaRange', square: 'squareHalf' } as const satisfies
 
 /** The size place `place` reaches, 0 for a point. */
 export function placeSize(place: Place): number {
-  return place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0;
+  return place.kind === 'point' ? 0 : place.range;
 }
 
 /** An area's range or a square's half side as the game reads it, in hexes: 0 holds the centre alone,
@@ -375,12 +375,7 @@ export function setPlaceSpot(
   const moved = hx !== place.hx || hy !== place.hy;
   const step = moved || place.kind === 'point' ? MOVE_STEP[place.kind] : SIZE_STEP[place.kind];
   if (!moved && size === placeSize(place)) return edit(script, script, step);
-  const next: Place =
-    place.kind === 'point'
-      ? { ...place, hx, hy }
-      : place.kind === 'area'
-        ? { ...place, hx, hy, range: size }
-        : { ...place, hx, hy, half: size };
+  const next: Place = place.kind === 'point' ? { ...place, hx, hy } : { ...place, hx, hy, range: size };
   const places = script.places.map((each, index) => (index === at ? next : each));
   return edit(script, { ...script, places }, step);
 }

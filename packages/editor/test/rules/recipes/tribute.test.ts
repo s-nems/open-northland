@@ -41,8 +41,6 @@ describe('„Trybut: zapłać i dostań”', () => {
     expect(paid).toEqual({
       id: paid?.id,
       label: 'Trybut',
-      active: false,
-      visible: false,
       require: 'all',
       conditions: [{ kind: 'tributePaid', tribute: tribute?.id }],
       actions: [{ kind: 'addGoodsToStock', seat: 0, good: 'sword', amount: 5 }],

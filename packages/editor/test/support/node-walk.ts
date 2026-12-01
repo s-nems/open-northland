@@ -7,7 +7,6 @@ export type Path = readonly (string | number)[];
 const PAIRS = [
   ['hx', 'hy'],
   ['x', 'y'],
-  ['spawnX', 'spawnY'],
 ] as const;
 /** A briefing view onto a node holds it in its callback's second and third argument. */
 const VIEW_NODE = ['1', '2'] as const;

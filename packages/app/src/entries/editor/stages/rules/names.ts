@@ -65,18 +65,16 @@ export function mapNames(
     ...content,
     seatName(number) {
       const entry = seat(number);
-      return entry === undefined
-        ? words.shell.missingSeat
-        : (authored(entry) ?? seatColourName(entry.colour));
+      return entry === undefined ? words.shell.missingSeat : (authored(entry) ?? seatColourName(entry.color));
     },
     seatText(number, grammar) {
       const entry = seat(number);
-      return seatText(words.shell, number, entry && { name: authored(entry), colour: entry.colour }, grammar);
+      return seatText(words.shell, number, entry && { name: authored(entry), colour: entry.color }, grammar);
     },
     seatTribe: (number) => seat(number)?.tribe,
     seatChip(number) {
       const entry = seat(number);
-      return entry === undefined ? undefined : seatChipOf(entry.colour);
+      return entry === undefined ? undefined : seatChipOf(entry.color);
     },
     place: (id) => places(scope.script.places).get(id),
     group: (id) => groups(scope.script.groups).get(id),

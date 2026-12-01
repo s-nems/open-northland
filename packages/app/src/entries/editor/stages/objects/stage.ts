@@ -293,7 +293,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let replace = true;
   // A closed player is not in the match, so a unit or a herd given to one would vanish from the view at once.
   const openSeats = (): number[] =>
-    scope.script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat]));
+    scope.script.seats.flatMap((entry) => (entry.control === 'none' ? [] : [entry.seat]));
   /** The owner a herd is placed for: the one chosen while the match holds it, else wild. */
   const herdOwnerNow = (): number | null =>
     herdOwner !== null && openSeats().includes(herdOwner) ? herdOwner : null;
@@ -1184,9 +1184,9 @@ function ownerChoices(scope: MapScopeModel, map: ObjectsMap): readonly OwnerChoi
     .map((seat) => ({
       seat: seat.seat,
       colour: map.ownerColour(seat.seat),
-      name: seatNaming(scope, seat.seat)?.name ?? seatColourName(seat.colour),
-      closed: seat.type === 'none',
-      withoutStart: seat.type !== 'none' && !holdings.has(seat.seat),
+      name: seatNaming(scope, seat.seat)?.name ?? seatColourName(seat.color),
+      closed: seat.control === 'none',
+      withoutStart: seat.control !== 'none' && !holdings.has(seat.seat),
     }));
 }
 

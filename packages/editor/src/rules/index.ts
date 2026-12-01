@@ -231,7 +231,6 @@ export {
   readEnding,
   setEnding,
 } from './script/ending.js';
-export { endsByLastStanding } from './script/goal-rows.js';
 export {
   type AddedLine,
   addEntry,
@@ -294,7 +293,7 @@ export {
   setRequire,
   takesNoSecondTime,
 } from './script/repeat.js';
-export { ownText, type RuleText, type RuleTextEdit, setGoalText } from './script/rule-texts.js';
+export { ownText, type RuleText, type RuleTextEdit, setObjective } from './script/rule-texts.js';
 export {
   addFolder,
   addRule,
@@ -347,6 +346,7 @@ export {
   scriptIndex,
   type Use,
 } from './script/used-by.js';
+export { endsByLastStanding } from './script/victory-rows.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
 export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';

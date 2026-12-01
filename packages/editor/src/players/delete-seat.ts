@@ -1,4 +1,3 @@
-import { START_POSITIONS_SECTION } from '@open-northland/data';
 import {
   computerSeats,
   type RuleId,
@@ -24,6 +23,7 @@ import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from './units
 
 type Unit = ScriptDocument['units'][number];
 type Group = ScriptDocument['groups'][number];
+type Lobby = NonNullable<ScriptDocument['lobby']>;
 
 /** The add-ons that name seats. */
 type SeatModule = Extract<ModuleName, 'siege' | 'gearSchedule' | 'deathDrops'>;
@@ -52,10 +52,9 @@ export interface SeatLosses {
   readonly rules: readonly RuleId[];
   /** The conditions and tasks of other seats' plans that name it: they then name a seat the map lacks. */
   readonly planLines: number;
-  /** Its start papers and map ban rows, and a converted map's start positions of it. */
+  /** Its start papers and map bans. */
   readonly papers: number;
   readonly bans: number;
-  readonly startPositions: number;
   /** Whether it is the last seat a person may take: the map then plays only once another is added. */
   readonly lastPerson: boolean;
   /** Whether it held a computer plan that is not blank. */
@@ -84,7 +83,7 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
 
 /**
  * The main map or sub-map `scope` without seat `seat`, as one step: its roster row, its attitudes and
- * their locks, its lobby rows, start papers, map bans and plan, its units with every link other units
+ * their flags, its lobby rows, start papers, map bans and plan, its units with every link other units
  * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a
  * building, a converted map's start positions of it, and its name's texts where nothing else names
  * them. Every rule field that names it goes
@@ -109,23 +108,18 @@ export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
     ...cleared,
     seats: cleared.seats.filter((row) => row.seat !== seat),
     relations: cleared.relations.filter((row) => row.from !== seat && row.to !== seat),
-    relationLocks: cleared.relationLocks.filter((row) => row.a !== seat && row.b !== seat),
+    relationFlags: cleared.relationFlags.filter((row) => row.a !== seat && row.b !== seat),
     ...(lobby === undefined
       ? {}
       : {
-          lobby: {
-            ...lobby,
-            offers: lobby.offers.filter((row) => row.seat !== seat),
-            hidden: lobby.hidden.filter((each) => each !== seat),
-          },
+          lobby: withoutHidden({ ...lobby, offers: lobby.offers.filter((row) => row.seat !== seat) }, seat),
         }),
     start: {
       ...start,
       papers: start.papers.filter((row) => row.seat !== seat),
-      permissions: start.permissions.filter((row) => row.seat !== seat),
+      bans: start.bans.filter((row) => row.seat !== seat),
     },
     computer: cleared.computer.filter((row) => row.seat !== seat),
-    unparsed: cleared.unparsed.filter((line) => !startPositionOf(line, seat)),
   };
   const named = textUses({ ...scope, script: next });
   const records = new Map<TextId, RecordChange>();
@@ -177,9 +171,12 @@ function ownedObjects(terrain: EditorTerrain, seat: Seat): number[] {
   return nodes;
 }
 
-/** Whether `line` is a converted map's start position of `seat`, which no reader takes. */
-const startPositionOf = (line: ScriptDocument['unparsed'][number], seat: Seat): boolean =>
-  line.section === START_POSITIONS_SECTION && line.values[0] === String(seat);
+/** `lobby` without `seat` among its hidden seats; none hidden is the absent list. */
+function withoutHidden(lobby: Lobby, seat: Seat): Lobby {
+  const { hidden = [], ...rest } = lobby;
+  const others = hidden.filter((each) => each !== seat);
+  return others.length === 0 ? rest : { ...rest, hidden: others };
+}
 
 /** What deleting `seat` from `script` takes, the nodes of its walls and gates `objects`, the add-ons'
  *  losses `modules` and the groups `traded` whose offers go given. */
@@ -215,8 +212,7 @@ function losses(
     rules: [...rules],
     planLines,
     papers: script.start.papers.filter((row) => row.seat === seat).length,
-    bans: script.start.permissions.filter((row) => row.seat === seat).length,
-    startPositions: script.unparsed.filter((line) => startPositionOf(line, seat)).length,
+    bans: script.start.bans.filter((row) => row.seat === seat).length,
     lastPerson: claimable.length === 1 && claimable[0]?.seat === seat,
     plan: plan !== undefined && !isBlankPlan(plan),
     modules,

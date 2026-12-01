@@ -28,7 +28,7 @@ export function planRefusalText(
       // Only a delay counts from another condition, and a delay holds a slot of its own.
       const slotOf = (at: number): number | undefined => {
         const row = plan.conditions[at];
-        return row === undefined || row.kind === 'onExternal' ? undefined : row.slot;
+        return row === undefined || row.kind === 'signalRaised' ? undefined : row.slot;
       };
       const list = refusal.by.map((at) => names.condition(slotOf(at) ?? -1) ?? GAP);
       return formatMessage(words.countedFrom, { names: list.join(joiner) });

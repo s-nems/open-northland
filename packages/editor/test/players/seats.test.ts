@@ -10,7 +10,7 @@ import {
   addSeats,
   hiddenInMenu,
   SEAT_LIMIT,
-  setColour,
+  setColor,
   setHiddenInMenu,
   setSeatName,
   setTribe,
@@ -22,12 +22,12 @@ const controls = (script: ScriptDocument) => script.seats.map((entry) => seatCon
 
 describe('addSeats', () => {
   it('fills the lowest free numbers in free lobby colours, hostile toward every player', () => {
-    const script = playersScript({ seats: [seatRow(1, 'blue', { type: 'human' })] });
+    const script = playersScript({ seats: [seatRow(1, 'blue', { control: 'human' })] });
     const next = addSeats(script, 'scenario', 2);
-    expect(next.seats.map(({ seat, colour, tribe }) => ({ seat, colour, tribe }))).toEqual([
-      { seat: 0, colour: 'red', tribe: 'viking' },
-      { seat: 1, colour: 'blue', tribe: 'viking' },
-      { seat: 2, colour: 'yellow', tribe: 'viking' },
+    expect(next.seats.map(({ seat, color, tribe }) => ({ seat, color, tribe }))).toEqual([
+      { seat: 0, color: 'red', tribe: 'viking' },
+      { seat: 1, color: 'blue', tribe: 'viking' },
+      { seat: 2, color: 'yellow', tribe: 'viking' },
     ]);
     expect([stanceOf(next, 0, 1), stanceOf(next, 1, 0), stanceOf(next, 2, 0)]).toEqual([
       'enemy',
@@ -39,7 +39,10 @@ describe('addSeats', () => {
   });
 
   it('a new player at a number the map holds a program for plays it, so no program is dropped', () => {
-    const script = playersScript({ seats: [seatRow(0, 'blue', { type: 'human' })], computer: [heldPlan(1)] });
+    const script = playersScript({
+      seats: [seatRow(0, 'blue', { control: 'human' })],
+      computer: [heldPlan(1)],
+    });
     const next = addSeats(script, 'scenario', 1);
     expect(controls(next)).toEqual(['human', 'mapAi']);
     expect(next.computer).toEqual(script.computer);
@@ -50,12 +53,12 @@ describe('addSeats', () => {
     expect(controls(addSeats(playersScript(), 'scenario', 3))).toEqual(['human', 'computer', 'computer']);
   });
 
-  it('stops at the sixteenth seat, each in its own colour, the original ten first', () => {
+  it('stops at the sixteenth seat, each in its own color, the original ten first', () => {
     const full = addSeats(playersScript(), 'skirmish', SEAT_LIMIT + 2);
     expect(full.seats.map((entry) => entry.seat)).toEqual(
       Array.from({ length: SEAT_LIMIT }, (_, seat) => seat),
     );
-    expect(full.seats.map((entry) => entry.colour)).toEqual(PLAYER_COLOR_NAMES.slice(0, SEAT_LIMIT));
+    expect(full.seats.map((entry) => entry.color)).toEqual(PLAYER_COLOR_NAMES.slice(0, SEAT_LIMIT));
     expect(addSeats(full, 'skirmish', 1)).toBe(full);
   });
 });
@@ -63,42 +66,34 @@ describe('addSeats', () => {
 describe('seat settings', () => {
   it('a colour other players wear is shared, and a seat changes there and back alone', () => {
     const script = playersScript({ seats: [seatRow(0, 'black'), seatRow(1, 'black'), seatRow(2, 'red')] });
-    const away = setColour(script, 0, 'red');
-    expect(away.seats.map((entry) => entry.colour)).toEqual(['red', 'black', 'red']);
-    expect(setColour(away, 0, 'black').seats.map((entry) => entry.colour)).toEqual(['black', 'black', 'red']);
+    const away = setColor(script, 0, 'red');
+    expect(away.seats.map((entry) => entry.color)).toEqual(['red', 'black', 'red']);
+    expect(setColor(away, 0, 'black').seats.map((entry) => entry.color)).toEqual(['black', 'black', 'red']);
   });
 
   it('a seat takes a colour past the original ten', () => {
     const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] });
-    expect(setColour(script, 1, 'lavender').seats.map((entry) => entry.colour)).toEqual(['blue', 'lavender']);
+    expect(setColor(script, 1, 'lavender').seats.map((entry) => entry.color)).toEqual(['blue', 'lavender']);
   });
 
   it('a new tribe takes the seat bans written for its former tribe and leaves the others', () => {
-    const ban = (tribe: string, name: string) => ({
-      seat: 0,
-      tribe,
-      kind: 'houseType',
-      name,
-      allowed: false,
-    });
+    const ban = (tribe: string, houseType: string) => ({ seat: 0, tribe, kind: 'houseType', houseType });
     const script = playersScript({
       seats: [seatRow(0, 'blue')],
-      start: { papers: [], permissions: [ban('viking', 'barracks'), ban('frank', 'tower')], weather: [] },
+      start: { papers: [], bans: [ban('viking', 'barracks'), ban('frank', 'tower')], weather: [] },
     });
-    expect(setTribe(script, 0, 'saracen').start.permissions.map((row) => row.tribe)).toEqual([
-      'saracen',
-      'frank',
-    ]);
+    expect(setTribe(script, 0, 'saracen').start.bans.map((row) => row.tribe)).toEqual(['saracen', 'frank']);
   });
 
   it("hides a seat among the lobby table's hidden seats, and leaves a map without the table as it is", () => {
-    const lobby = { offers: [], hidden: [3], fixedColours: false, unparsed: [] };
+    const lobby = { offers: [], hidden: [3] };
     const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(3, 'red')], lobby });
     const hidden = setHiddenInMenu(script, 0, true);
     expect(hidden.lobby?.hidden).toEqual([0, 3]);
     expect(hiddenInMenu(hidden, 0)).toBe(true);
     const shown = setHiddenInMenu(script, 3, false);
-    expect([hiddenInMenu(shown, 3), shown.lobby?.hidden]).toEqual([false, []]);
+    expect(hiddenInMenu(shown, 3)).toBe(false);
+    expect(shown.lobby).toEqual({ offers: [] });
     const tableless = playersScript({ seats: [seatRow(0, 'blue')] });
     expect(setHiddenInMenu(tableless, 0, true)).toBe(tableless);
     expect(hiddenInMenu(tableless, 0)).toBe(false);

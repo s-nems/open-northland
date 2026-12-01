@@ -6,7 +6,6 @@ import { ruleKinds } from '../../src/rules/kinds.js';
 const rule = (fields: Partial<Rule>): Rule => ({
   id: 'r1',
   active: true,
-  visible: false,
   require: 'all',
   conditions: [],
   actions: [],

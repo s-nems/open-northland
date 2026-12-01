@@ -8,14 +8,13 @@ import {
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
-  NO_GOAL_TEXT,
+  NO_OBJECTIVE,
   RESULT_FIELDS,
   RESULT_OPCODES,
   RULE_REQUIREMENTS,
   type Rule,
   TextId,
 } from '@open-northland/data/map-format';
-import { cutTokens, keptLines } from './kept-lines.js';
 import { type LineContext, liftLine } from './lines.js';
 import { withinCap } from './report.js';
 
@@ -59,9 +58,10 @@ export function buildingSlotNumbers(missions: readonly MapMission[]): Set<number
 /**
  * A script's `[MissionData]` sections as the rules of one folder: rule `r<index>` for the section at
  * `index`, so every line that names a rule by index names it by id. A self-activation as the last
- * action becomes `repeat`. A header value the rule cannot hold stays in the rule's `unparsed`, and a
- * `successfullif` the game holds for nothing makes a rule that requires `never`. More rules than a
- * folder holds, or more lines than a rule holds, refuse the map.
+ * action becomes `repeat`. A `debuginfo` longer than a label is cut to one, a `description` that is no
+ * text id is counted as lost, and the section's lines outside the goal and result grammar, which the
+ * game reads nothing of, are left out. A `successfullif` the game holds for nothing makes a rule that
+ * requires `never`. More rules than a folder holds, or more lines than a rule holds, refuse the map.
  */
 export function liftRules(context: LineContext, missions: readonly MapMission[]): Folder[] {
   withinCap(missions.length, MAX_LONG_LIST_ENTRIES, 'the rules');
@@ -71,22 +71,15 @@ export function liftRules(context: LineContext, missions: readonly MapMission[])
 function liftRule(context: LineContext, mission: MapMission, index: number): Rule {
   const { tally } = context;
   const id = `r${index}` as const;
-  const header: { key: string; values: string[] }[] = [];
 
   const name = mission.debugName ?? '';
-  const labelled = name.length > 0 && name.length <= MAX_LABEL_CHARS;
-  if (name.length > MAX_LABEL_CHARS) {
-    header.push({ key: 'debuginfo', values: [name] });
-    tally.unparsed('labelTooLong');
-  }
+  if (name.length > MAX_LABEL_CHARS) tally.changed('labelCut');
+  const label = name.slice(0, MAX_LABEL_CHARS);
 
-  const description = mission.descriptionStringId ?? NO_GOAL_TEXT;
-  const goalText = description >= 0 ? TextId.safeParse(`t${description}`).data : undefined;
-  if (goalText !== undefined) context.texts(goalText);
-  else if (description !== NO_GOAL_TEXT) {
-    header.push({ key: 'description', values: [String(description)] });
-    tally.unparsed('ruleHeaderOutOfRange');
-  }
+  const description = mission.descriptionStringId ?? NO_OBJECTIVE;
+  const objective = description >= 0 ? TextId.safeParse(`t${description}`).data : undefined;
+  if (objective !== undefined) context.texts(objective);
+  else if (description !== NO_OBJECTIVE) tally.lost('ruleHeaderOutOfRange');
 
   // Original behavior: a rule whose code is none of these holds for no count of conditions.
   const require = REQUIRED_BY_CODE[mission.successfullIf ?? 0] ?? 'never';
@@ -96,8 +89,7 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
   withinCap(mission.results.length, MAX_LIST_ENTRIES, `the actions of rule ${index}`);
   const conditions = mission.goals.map((line) => liftLine(context, 'goal', line, index));
   const actions = mission.results.flatMap((line) => liftLine(context, 'result', line, index) ?? []);
-  const other = mission.other.map(({ key, values }) => ({ key, values: cutTokens(values, tally) }));
-  const unparsed = keptLines(header, other, tally, `the kept lines of rule ${index}`);
+  tally.dropped('undecodedLine', mission.other.length);
   const last = actions.at(-1);
   const repeat = last?.kind === 'switchOnRule' && last.rule === id;
   if (repeat) {
@@ -106,14 +98,13 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
   }
   return {
     id,
-    ...(labelled ? { label: name } : {}),
-    active: mission.active ?? false,
-    visible: mission.visible ?? false,
-    ...(goalText === undefined ? {} : { goalText }),
+    ...(label === '' ? {} : { label }),
+    ...(mission.active === true ? { active: true } : {}),
+    ...(mission.visible === true ? { visible: true } : {}),
+    ...(objective === undefined ? {} : { objective }),
     require,
     conditions,
     actions,
     ...(repeat ? { repeat: true } : {}),
-    ...(unparsed.length === 0 ? {} : { unparsed }),
   };
 }

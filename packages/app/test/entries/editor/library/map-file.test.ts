@@ -220,22 +220,22 @@ describe('a library map written to a zip and read into another library', () => {
 
   it('leaves out a siege the file holds, whatever origin it claims, and says so', async () => {
     const siege = {
-      stronghold: { seat: 0, building: 'keep', x: 2, y: 2, range: 3 },
+      stronghold: { seat: 0, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
       tribe: 'viking',
       jobMix: [{ job: 'soldier', weight: 1 }],
       attacks: {
-        launches: [{ landMen: 4, ships: 0, atSeconds: 600 }],
-        repeat: { everySeconds: 900, waves: [{ landMen: 5, ships: 0 }] },
+        launches: [{ landPeople: 4, ships: 0, atSeconds: 600 }],
+        repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },
         endDeadPct: 60,
         endAfterSeconds: 600,
-        targets: [{ seat: 1, raider: 2, x: 4, y: 4 }],
+        targets: [{ seat: 1, raider: 2, at: { hx: 4, hy: 4 } }],
       },
       guard: {
         base: 10,
         perSeatStep: 2,
         stepSeconds: 300,
         perSeatMax: 20,
-        refill: { everySeconds: 60, baseMen: 2, stepMen: 1, stepSeconds: 300, maxMen: 6 },
+        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
       },
     };
     const zip = await edited(await exported((await library()).client), (files) => {

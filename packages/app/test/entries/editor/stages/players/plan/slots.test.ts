@@ -18,7 +18,7 @@ usePlayersStageDom();
 /** Seat 1's plan: a condition waiting for the unnamed signal at slot 2, a timer at slot 5, and the
  *  map's signal „Róg” at slot 5. */
 const SIGNALLED = {
-  seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
+  seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')],
   signals: [
     { id: 'sg1', slot: 5, label: 'Róg' },
     { id: 'sg2', slot: 2 },
@@ -26,15 +26,11 @@ const SIGNALLED = {
   computer: [
     {
       seat: 1,
-      allDisabled: false,
-      computerDisabled: false,
-      disabledModules: [],
       conditions: [
-        { kind: 'onExternal', signal: 'sg2', raised: false },
-        { slot: 5, kind: 'onTimer', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 },
+        { kind: 'signalRaised', signal: 'sg2' },
+        { slot: 5, kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 },
       ],
       tasks: [],
-      unparsed: [],
     },
   ],
 };

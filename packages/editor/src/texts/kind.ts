@@ -44,12 +44,12 @@ export interface KindChange {
   readonly controls: readonly ControlTurn[];
   /** Stances of one seat toward another that turned hostile, each direction counted. */
   readonly stances: number;
-  /** Locks of pairs in different teams taken away. */
-  readonly locks: number;
-  /** Rows of the goal table that go with it and that no rule takes over. */
-  readonly goals: number;
-  /** The room's colours were locked, which goes with the lobby table. */
-  readonly fixedColours: boolean;
+  /** Relation flags of pairs in different teams taken away. */
+  readonly relationFlags: number;
+  /** Rows of the victory table that go with it and that no rule takes over. */
+  readonly victoryRows: number;
+  /** The room's colors were locked, which goes with the lobby table. */
+  readonly fixedColors: boolean;
   readonly ending: {
     readonly from: Ending;
     readonly to: Ending;
@@ -115,7 +115,7 @@ function turnedControls(script: ScriptDocument, kind: MapKind): ScriptDocument {
 }
 
 /** `script` hostile between every two seats of different teams both ways, as the teams give the stances,
- *  and on a skirmish without the locks of those pairs; with the stances and locks it changed. */
+ *  and on a skirmish without the relation flags of those pairs; with the stances and flags it changed. */
 function teamStances(script: ScriptDocument, kind: MapKind) {
   const teams = teamsOf(script);
   const together = (a: Seat, b: Seat): boolean => teams.some((team) => team.includes(a) && team.includes(b));
@@ -133,22 +133,22 @@ function teamStances(script: ScriptDocument, kind: MapKind) {
       [stanceOf(script, a, b), stanceOf(script, b, a)].filter((stance) => stance !== DEFAULT_STANCE).length,
     0,
   );
-  const kept = next.relationLocks.filter((lock) => kind === 'scenario' || together(lock.a, lock.b));
-  const locks = next.relationLocks.length - kept.length;
-  if (locks > 0) next = { ...next, relationLocks: kept };
-  return { script: next, stances, locks };
+  const kept = next.relationFlags.filter((flag) => kind === 'scenario' || together(flag.a, flag.b));
+  const relationFlags = next.relationFlags.length - kept.length;
+  if (relationFlags > 0) next = { ...next, relationFlags: kept };
+  return { script: next, stances, relationFlags };
 }
 
-/** `script` without the lobby table and the goal table, which a scenario does not have. */
+/** `script` without the lobby table and with an empty victory table, which a scenario does not read. */
 function withoutLobby(script: ScriptDocument): ScriptDocument {
-  const { lobby: _, goals: __, ...rest } = script;
-  return rest;
+  const { lobby: _, ...rest } = script;
+  return { ...rest, victory: [] };
 }
 
 /**
  * The map turned into a map of `kind` (the table of what each direction writes):
- * its lists, the lobby table (a skirmish's is written; a scenario loses it with the goal table and the
- * locked colours), the controls of the seats a person may take, the stances the teams give, and the
+ * its lists, the lobby table (a skirmish's is written; a scenario loses it with the victory rows and the
+ * locked colors), the controls of the seats a person may take, the stances the teams give, and the
  * ending of the new kind through `setEnding`, named `label` gives its choice. What the editor wrote for
  * the ending and nobody changed is rewritten or goes; ending rules the author changed stay as ordinary
  * rules. „Komputer”, „AI mapy” and „Zamknięte”, the terrain, objects, units, teams, other rules, texts,
@@ -170,9 +170,9 @@ export function changeKind(
     script,
     controls: [],
     stances: 0,
-    locks: 0,
-    goals: 0,
-    fixedColours: false,
+    relationFlags: 0,
+    victoryRows: 0,
+    fixedColors: false,
     ending: {
       from: meta.ending.choice,
       to: meta.ending.choice,
@@ -190,7 +190,7 @@ export function changeKind(
   const setting = endingFor(kind, reading);
   const ending = setEnding(kinded, turned.script, setting, label(setting.choice), 'keep');
   if (ending.refused !== null) return { ...unchanged, refused: ending.refused };
-  const goals = kind === 'scenario' ? (ending.script.goals ?? []).length : 0;
+  const victoryRows = kind === 'scenario' ? ending.script.victory.length : 0;
   const next = kind === 'scenario' ? withoutLobby(ending.script) : ending.script;
   const folder = meta.ending.folder;
   const kept =
@@ -207,9 +207,9 @@ export function changeKind(
       return from === undefined || from === to ? [] : [{ seat: entry.seat, from, to }];
     }),
     stances: turned.stances,
-    locks: turned.locks,
-    goals,
-    fixedColours: kind === 'scenario' && script.lobby?.fixedColours === true,
+    relationFlags: turned.relationFlags,
+    victoryRows,
+    fixedColors: kind === 'scenario' && script.lobby?.fixedColors === true,
     ending: {
       from: meta.ending.choice,
       to: ending.meta.ending.choice,

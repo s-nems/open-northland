@@ -41,10 +41,6 @@ export const players = {
     also: 'Spariscono anche: {list}.',
     papers: counted('{count} documento iniziale', '{count} documenti iniziali'),
     bans: counted('{count} divieto della mappa', '{count} divieti della mappa'),
-    startPositions: counted(
-      '{count} posizione di partenza della mappa convertita',
-      '{count} posizioni di partenza della mappa convertita',
-    ),
     plan: 'il piano del computer',
     rules: counted('Lo usa {count} regola:', 'Lo usano {count} regole:'),
     rulesMore: counted('e ancora {count} regola', 'e ancora {count} regole'),
@@ -230,7 +226,6 @@ export const players = {
     kinds: { job: 'Professioni', houseType: 'Edifici', good: 'Prodotti' },
     otherTribe: '{name} [tribù: {tribe}]',
     remove: 'Togli il divieto: {name}',
-    allowedRows: 'Righe «permesso» della mappa, che non vietano niente: {count}',
     add: 'Aggiungi un divieto…',
     note: 'Un divieto vale finché una regola non lo toglie («togli il divieto della mappa»).',
     noLifting: 'Nessuna regola toglie i divieti di questo giocatore.',
@@ -295,14 +290,13 @@ export const players = {
     locks: {
       title: 'Blocchi di questa coppia',
       key: 'Chiave nello script: {key}',
-      notChangeable: 'I giocatori non possono cambiare questo atteggiamento',
-      hide: 'Nascondi questa coppia nella finestra {diplomacy}',
-      hideDetails: "Senza i pulsanti dell'atteggiamento",
+      locked: 'I giocatori non possono cambiare questo atteggiamento',
+      hidden: 'Nascondi questa coppia nella finestra {diplomacy}',
+      detailsHidden: "Senza i pulsanti dell'atteggiamento",
       notes: {
-        notChangeable:
-          "La finestra {diplomacy} dice «{blocked}»; una regola può ancora cambiare l'atteggiamento.",
-        hide: "I due giocatori non si vedono l'un l'altro nella finestra {diplomacy}.",
-        hideDetails:
+        locked: "La finestra {diplomacy} dice «{blocked}»; una regola può ancora cambiare l'atteggiamento.",
+        hidden: "I due giocatori non si vedono l'un l'altro nella finestra {diplomacy}.",
+        detailsHidden:
           "La finestra {diplomacy} mostra la coppia senza i pulsanti che cambiano l'atteggiamento.",
       },
       firstSeen:
@@ -466,7 +460,7 @@ export const players = {
   steps: {
     addPlayers: 'aggiunta di giocatori ({count})',
     addPlayer: 'aggiunta del giocatore {seat}',
-    colour: 'colore del giocatore {seat}',
+    color: 'colore del giocatore {seat}',
     name: 'nome del giocatore {seat}',
     tribe: 'tribù del giocatore {seat}',
     control: 'controllo del giocatore {seat}',
@@ -489,7 +483,7 @@ export const players = {
     deleteSeat: 'eliminazione del giocatore {seat}',
     offer: 'offerta commerciale: giocatore {seat}',
     oreYield: 'impostazione della stanza: giacimenti',
-    fixedColours: 'colori della mappa',
+    fixedColors: 'colori della mappa',
     planSwitch: 'piano del computer del giocatore {seat}: interruttore',
     planPeople: 'piano del computer del giocatore {seat}: numero di persone',
     planPost: 'piano del computer del giocatore {seat}: dove stanno i soldati liberi',

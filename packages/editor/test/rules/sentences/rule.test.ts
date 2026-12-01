@@ -13,11 +13,11 @@ const seen: GoalLine = { kind: 'seatMet', seer: 2, seen: 3 };
 const win: ResultLine = { kind: 'winMatch', seat: 2 };
 const stop: ResultLine = { kind: 'switchOffAllRules' };
 
-function rule(overrides: Partial<Rule>): Rule {
+/** A rule on at the start, or off there for `off`. */
+function rule(overrides: Partial<Rule>, off = false): Rule {
   return {
     id: 'r5',
-    active: true,
-    visible: false,
+    ...(off ? {} : { active: true as const }),
     require: 'all',
     conditions: [],
     actions: [win],
@@ -25,14 +25,14 @@ function rule(overrides: Partial<Rule>): Rule {
   };
 }
 
-const read = (shape: Partial<Rule>, switchedOnAgain = false) =>
-  sentenceText(ruleSentence(rule(shape), { switchedOnAgain }, context));
+const read = (shape: Partial<Rule>, switchedOnAgain = false, off = false) =>
+  sentenceText(ruleSentence(rule(shape, off), { switchedOnAgain }, context));
 
 describe('rule sentences', () => {
   it('opens a rule without conditions at the start, or when a rule switches it on again', () => {
     expect(read({})).toBe('At start: winMatch seat=2 (red). Once.');
     expect(read({}, true)).toBe('On switch: winMatch seat=2 (red). Once.');
-    expect(read({ active: false })).toBe('On switch: winMatch seat=2 (red). Once.');
+    expect(read({}, false, true)).toBe('On switch: winMatch seat=2 (red). Once.');
     expect(read({ repeat: true })).toBe('On switch: winMatch seat=2 (red). Repeat every 3 s.');
   });
 

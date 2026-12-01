@@ -18,7 +18,7 @@ export const START_SURROUNDINGS_HEXES = 30;
 
 export interface KitStock {
   readonly good: string;
-  readonly count: number;
+  readonly amount: number;
 }
 
 /** A person of a kit: the trade by its slug, which every tribe shares, and the good a gatherer
@@ -59,12 +59,12 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
     footprint: 3,
     ring: 12,
     stock: [
-      { good: 'food_simple', count: 20 },
-      { good: 'mud', count: 10 },
-      { good: 'stone', count: 10 },
-      { good: 'wheat', count: 10 },
-      { good: 'wood', count: 10 },
-      { good: 'holy_oil', count: 1 },
+      { good: 'food_simple', amount: 20 },
+      { good: 'mud', amount: 10 },
+      { good: 'stone', amount: 10 },
+      { good: 'wheat', amount: 10 },
+      { good: 'wood', amount: 10 },
+      { good: 'holy_oil', amount: 1 },
     ],
     people: [...people('woman', 3), ...people('civilist', 6), ...people('scout', 1)],
   },
@@ -72,13 +72,13 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
     footprint: 4,
     ring: 14,
     stock: [
-      { good: 'food_simple', count: 75 },
-      { good: 'water', count: 10 },
-      { good: 'mud', count: 10 },
-      { good: 'stone', count: 10 },
-      { good: 'wheat', count: 10 },
-      { good: 'wood', count: 10 },
-      { good: 'holy_oil', count: 1 },
+      { good: 'food_simple', amount: 75 },
+      { good: 'water', amount: 10 },
+      { good: 'mud', amount: 10 },
+      { good: 'stone', amount: 10 },
+      { good: 'wheat', amount: 10 },
+      { good: 'wood', amount: 10 },
+      { good: 'holy_oil', amount: 1 },
     ],
     people: [
       ...people('woman', 4),
@@ -96,16 +96,16 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
     footprint: 5,
     ring: 16,
     stock: [
-      { good: 'food_simple', count: 35 },
-      { good: 'sword_shord', count: 15 },
-      { good: 'armor_chain', count: 15 },
-      { good: 'water', count: 10 },
-      { good: 'honey', count: 10 },
-      { good: 'mud', count: 10 },
-      { good: 'stone', count: 10 },
-      { good: 'wheat', count: 10 },
-      { good: 'wood', count: 10 },
-      { good: 'holy_oil', count: 1 },
+      { good: 'food_simple', amount: 35 },
+      { good: 'sword_shord', amount: 15 },
+      { good: 'armor_chain', amount: 15 },
+      { good: 'water', amount: 10 },
+      { good: 'honey', amount: 10 },
+      { good: 'mud', amount: 10 },
+      { good: 'stone', amount: 10 },
+      { good: 'wheat', amount: 10 },
+      { good: 'wood', amount: 10 },
+      { good: 'holy_oil', amount: 1 },
     ],
     people: [
       ...people('civilist', 3),

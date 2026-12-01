@@ -9,7 +9,7 @@ interface Node {
   readonly y: number;
 }
 
-/** The module fields the fit check reads, which the IR's modules and a map document's share. */
+/** The module fields the fit check reads. */
 export interface FittedModules {
   readonly siege?:
     | {

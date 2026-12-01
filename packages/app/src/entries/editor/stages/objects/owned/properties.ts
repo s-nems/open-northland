@@ -44,6 +44,7 @@ type KeptField = (typeof KEPT_FIELDS)[number];
 
 /** The edits of a unit's properties, each an undo step of its own name. */
 export type UnitStep =
+  | 'label'
   | 'owner'
   | 'level'
   | 'condition'
@@ -115,7 +116,7 @@ export interface OwnedProperties {
 export function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
     // „Zachowanie” edits the bits it offers; the others stay the map's.
-    behaviour: unit.kind === 'person' && ((unit.behaviour ?? 0) & ~OFFERED_BEHAVIOUR) !== 0,
+    behaviour: unit.kind === 'person' && ((unit.behavior ?? 0) & ~OFFERED_BEHAVIOUR) !== 0,
   };
   return KEPT_FIELDS.filter((field) => held[field]);
 }

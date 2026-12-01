@@ -34,6 +34,8 @@ const SEATS_PER_TARGET = 2;
 const MOST_TARGETS = Math.floor((MAP_PLAYER_SLOTS - 1) / SEATS_PER_TARGET);
 const SLUG = 'x'.repeat(MAX_NAME_CHARS);
 const NOTICE = { title: 't1', detail: 't2' };
+const FAR = { hx: MAX_MAP_POINT, hy: MAX_MAP_POINT };
+const ORIGIN = { hx: 0, hy: 0 };
 const times = (count: number, last: number) =>
   Array.from({ length: count }, (_, at) => last - count + 1 + at);
 const many = <Item>(count: number, item: (at: number) => Item) =>
@@ -42,12 +44,12 @@ const many = <Item>(count: number, item: (at: number) => Item) =>
 /** Every module with each field at the largest value the format takes. */
 const LARGEST = {
   siege: {
-    stronghold: { seat: 0, building: SLUG, x: MAX_MAP_POINT, y: MAX_MAP_POINT, range: MAX_MAP_POINT },
+    stronghold: { seat: 0, houseType: SLUG, at: FAR, range: MAX_MAP_POINT },
     tribe: SLUG,
     jobMix: many(MAX_MODULE_LIST, () => ({ job: SLUG, weight: MAX_JOB_WEIGHT })),
     attacks: {
       launches: times(MAX_LAUNCHES, MAX_SCHEDULE_SECONDS).map((atSeconds) => ({
-        landMen: Math.floor(MAX_LAUNCH_MEN / MOST_TARGETS),
+        landPeople: Math.floor(MAX_LAUNCH_MEN / MOST_TARGETS),
         ships: MAX_SHIPS,
         atSeconds,
         notice: NOTICE,
@@ -55,7 +57,7 @@ const LARGEST = {
       repeat: {
         everySeconds: MAX_SCHEDULE_SECONDS,
         waves: many(MAX_MODULE_LIST, () => ({
-          landMen: Math.floor(MAX_LAUNCH_MEN / MOST_TARGETS),
+          landPeople: Math.floor(MAX_LAUNCH_MEN / MOST_TARGETS),
           ships: MAX_SHIPS,
         })),
       },
@@ -64,14 +66,8 @@ const LARGEST = {
       targets: many(MOST_TARGETS, (at) => ({
         seat: 1 + at,
         raider: 1 + MOST_TARGETS + at,
-        x: MAX_MAP_POINT,
-        y: MAX_MAP_POINT,
-        landings: many(MAX_SHIPS, () => ({
-          spawnX: MAX_MAP_POINT,
-          spawnY: MAX_MAP_POINT,
-          x: MAX_MAP_POINT,
-          y: MAX_MAP_POINT,
-        })),
+        at: FAR,
+        landings: many(MAX_SHIPS, () => ({ spawn: FAR, at: FAR })),
       })),
       notice: NOTICE,
     },
@@ -82,17 +78,22 @@ const LARGEST = {
       perSeatMax: MAX_SPAWN_MEN,
       refill: {
         everySeconds: MAX_SCHEDULE_SECONDS,
-        baseMen: MAX_SPAWN_MEN,
-        stepMen: MAX_SPAWN_MEN,
+        basePeople: MAX_SPAWN_MEN,
+        stepPeople: MAX_SPAWN_MEN,
         stepSeconds: MAX_SCHEDULE_SECONDS,
-        maxMen: MAX_SPAWN_MEN,
+        maxPeople: MAX_SPAWN_MEN,
       },
     },
-    landings: { vehicle: SLUG, menPerShip: MAX_SPAWN_MEN, notice: NOTICE, revealNodes: MAX_REVEAL_NODES },
+    landings: {
+      vehicleType: SLUG,
+      peoplePerShip: MAX_SPAWN_MEN,
+      notice: NOTICE,
+      revealNodes: MAX_REVEAL_NODES,
+    },
     catapults: { respawnSeconds: MAX_SCHEDULE_SECONDS },
     builders: { count: MAX_CREW },
-    porters: { count: MAX_CREW, vehicle: SLUG, x: MAX_MAP_POINT, y: MAX_MAP_POINT, radius: MAX_MAP_POINT },
-    towerGarrison: { slots: many(MAX_MODULE_LIST, () => ({ job: SLUG, count: MAX_CREW })) },
+    porters: { count: MAX_CREW, vehicleType: SLUG, at: FAR, rangeNodes: MAX_MAP_POINT },
+    towerGarrison: { posts: many(MAX_MODULE_LIST, () => ({ job: SLUG, count: MAX_CREW })) },
   },
   gearSchedule: {
     seats: many(MAP_PLAYER_SLOTS, (seat) => seat),
@@ -113,15 +114,15 @@ const LARGEST = {
 /** Every module with each field at the least value the format takes. */
 const LEAST = {
   siege: {
-    stronghold: { seat: LAST_SEAT, building: 'k', x: 0, y: 0, range: 0 },
+    stronghold: { seat: LAST_SEAT, houseType: 'k', at: ORIGIN, range: 0 },
     tribe: 't',
     jobMix: [{ job: 'j', weight: MIN_JOB_WEIGHT }],
     attacks: {
-      launches: [{ landMen: 0, ships: 0, atSeconds: 0 }],
-      repeat: { everySeconds: MIN_REPEAT_SECONDS, waves: [{ landMen: 0, ships: 0 }] },
+      launches: [{ landPeople: 0, ships: 0, atSeconds: 0 }],
+      repeat: { everySeconds: MIN_REPEAT_SECONDS, waves: [{ landPeople: 0, ships: 0 }] },
       endDeadPct: MIN_END_PCT,
       endAfterSeconds: MIN_INTERVAL,
-      targets: [{ seat: 0, raider: 1, x: 0, y: 0 }],
+      targets: [{ seat: 0, raider: 1, at: ORIGIN }],
     },
     guard: {
       base: 0,
@@ -130,17 +131,17 @@ const LEAST = {
       perSeatMax: 0,
       refill: {
         everySeconds: MIN_PULSE_SECONDS,
-        baseMen: 0,
-        stepMen: 0,
+        basePeople: 0,
+        stepPeople: 0,
         stepSeconds: MIN_INTERVAL,
-        maxMen: 0,
+        maxPeople: 0,
       },
     },
-    landings: { vehicle: 'v', menPerShip: 0 },
+    landings: { vehicleType: 'v', peoplePerShip: 0 },
     catapults: { respawnSeconds: MIN_INTERVAL },
     builders: { count: 0 },
-    porters: { count: 0, vehicle: 'v', x: 0, y: 0, radius: 0 },
-    towerGarrison: { slots: [{ job: 'j', count: MIN_TOWER_POSTS }] },
+    porters: { count: 0, vehicleType: 'v', at: ORIGIN, rangeNodes: 0 },
+    towerGarrison: { posts: [{ job: 'j', count: MIN_TOWER_POSTS }] },
   },
   gearSchedule: {
     seats: [0],
@@ -157,5 +158,85 @@ describe("the format's modules", () => {
     const lowered = lowerModules(Modules.parse(modules));
     const read = MapModules.safeParse(lowered);
     expect(read.error?.issues ?? []).toEqual([]);
+  });
+
+  it("lower every field under the name the game's rows give it, an absent list as an empty one", () => {
+    const siege = {
+      stronghold: { seat: 3, houseType: 'keep', at: { hx: 10, hy: 11 }, range: 4 },
+      tribe: 'viking',
+      jobMix: [{ job: 'soldier', weight: 2 }],
+      attacks: {
+        launches: [{ landPeople: 6, ships: 1, atSeconds: 600, notice: NOTICE }],
+        repeat: { everySeconds: 900, waves: [{ landPeople: 7, ships: 2 }] },
+        endDeadPct: 60,
+        endAfterSeconds: 300,
+        targets: [
+          { seat: 0, raider: 1, at: { hx: 20, hy: 21 } },
+          {
+            seat: 2,
+            raider: 4,
+            at: { hx: 30, hy: 31 },
+            landings: [{ spawn: { hx: 1, hy: 2 }, at: { hx: 3, hy: 4 } }],
+          },
+        ],
+      },
+      guard: {
+        base: 10,
+        perSeatStep: 2,
+        stepSeconds: 300,
+        perSeatMax: 20,
+        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
+      },
+      landings: { vehicleType: 'skiff', peoplePerShip: 6, revealNodes: 9 },
+      porters: { count: 2, vehicleType: 'cart', at: { hx: 5, hy: 6 }, rangeNodes: 12 },
+      towerGarrison: { posts: [{ job: 'archer', count: 2 }] },
+    };
+    const gearSchedule = {
+      seats: [3],
+      steps: [
+        { atSeconds: 60, grants: [{ goods: ['axe'] }] },
+        { atSeconds: 90, weaponUpgrades: [{ from: 'axe', to: 'sword' }] },
+      ],
+    };
+    expect(lowerModules(Modules.parse({ siege, gearSchedule }))).toEqual({
+      siege: {
+        version: 1,
+        stronghold: { seat: 3, building: 'keep', x: 10, y: 11, range: 4 },
+        tribe: 'viking',
+        jobMix: [{ job: 'soldier', weight: 2 }],
+        attacks: {
+          launches: [{ landMen: 6, ships: 1, atSeconds: 600, notice: { title: 1, detail: 2 } }],
+          repeat: { everySeconds: 900, waves: [{ landMen: 7, ships: 2 }] },
+          endDeadPct: 60,
+          endAfterSeconds: 300,
+          targets: [
+            { seat: 0, raider: 1, x: 20, y: 21, landings: [] },
+            { seat: 2, raider: 4, x: 30, y: 31, landings: [{ spawnX: 1, spawnY: 2, x: 3, y: 4 }] },
+          ],
+        },
+        guard: {
+          base: 10,
+          perSeatStep: 2,
+          stepSeconds: 300,
+          perSeatMax: 20,
+          refill: { everySeconds: 60, baseMen: 2, stepMen: 1, stepSeconds: 300, maxMen: 6 },
+        },
+        landings: { vehicle: 'skiff', menPerShip: 6, revealNodes: 9 },
+        porters: { count: 2, vehicle: 'cart', x: 5, y: 6, radius: 12 },
+        towerGarrison: { slots: [{ job: 'archer', count: 2 }] },
+      },
+      gearSchedule: {
+        version: 1,
+        seats: [3],
+        steps: [
+          {
+            atSeconds: 60,
+            grants: [{ goods: ['axe'], chancePct: 100, extraChancePct: 0 }],
+            weaponUpgrades: [],
+          },
+          { atSeconds: 90, grants: [], weaponUpgrades: [{ from: 'axe', to: 'sword' }] },
+        ],
+      },
+    });
   });
 });

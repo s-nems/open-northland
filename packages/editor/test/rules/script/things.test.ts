@@ -30,7 +30,7 @@ describe('new things of the script', () => {
     const area = addPlace(script, { kind: 'area', hx: 3, hy: 4, range: 10 }, '');
     expect(area.id).toBe('a3');
     expect(area.script.places.at(-1)).toEqual({ id: 'a3', kind: 'area', hx: 3, hy: 4, range: 10 });
-    expect(addPlace(script, { kind: 'square', hx: 0, hy: 0, half: 2 }, undefined).id).toBe('sq2');
+    expect(addPlace(script, { kind: 'square', hx: 0, hy: 0, range: 2 }, undefined).id).toBe('sq2');
   });
 
   it('gives a new group the lowest number its kind lacks, buildings and animals counting as one', () => {
@@ -159,7 +159,7 @@ describe('new things of the script', () => {
     expect(moved.step.key).toBe('rules.steps.moveArea');
     expect(moved.script.folders).toBe(script.folders);
     const sized = setPlaceSpot(script, 'sq1', { hx: 40, hy: 42, size: 9 });
-    expect(sized.script.places[3]).toEqual({ id: 'sq1', kind: 'square', hx: 40, hy: 42, half: 9 });
+    expect(sized.script.places[3]).toEqual({ id: 'sq1', kind: 'square', hx: 40, hy: 42, range: 9 });
     expect(sized.step.key).toBe('rules.steps.squareHalf');
     expect(setPlaceSpot(script, 'a1', { hx: 20, hy: 22, size: 6 }).step.key).toBe('rules.steps.areaRange');
     expect(setPlaceSpot(script, 'p1', { hx: 1, hy: 2, size: 4 }).script.places[0]).toEqual({

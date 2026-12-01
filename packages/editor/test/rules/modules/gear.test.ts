@@ -36,7 +36,6 @@ describe('gear schedule', () => {
         {
           atSeconds: 3600,
           grants: [{ goods: ['armor_leather'], chancePct: 100, extraChancePct: 0 }],
-          weaponUpgrades: [],
         },
       ],
     });
@@ -59,7 +58,7 @@ describe('gear schedule', () => {
     const script = modulesScript();
     const added = addGearRow(script, { table: 'steps' });
     expect(gearOf(added).steps[2]).toEqual({ ...gearOf(added).steps[1], atSeconds: 7200 });
-    expect(gearOf(addGearRow(script, { table: 'grants', step: 0 })).steps[0]?.grants[2]).toEqual({
+    expect(gearOf(addGearRow(script, { table: 'grants', step: 0 })).steps[0]?.grants?.[2]).toEqual({
       goods: ['shoes'],
       chancePct: 100,
       extraChancePct: 0,
@@ -86,18 +85,19 @@ describe('gear schedule', () => {
     expect(deleteGearRow(one.script, { table: 'grants', step: 0 }, 0).refused).toBe('givesNothing');
     expect(deleteGearRow(script, { table: 'goods', step: 0, grant: 1 }, 0).refused).toBe('last');
     const bare = deleteGearRow(script, { table: 'upgrades', step: 0 }, 0);
-    expect(gearOf(bare).steps[0]?.weaponUpgrades).toEqual([]);
+    expect(gearOf(bare).steps[0]).not.toHaveProperty('weaponUpgrades');
+    expect(canonicalScript(bare.script)).toStrictEqual(bare.script);
   });
 
   it('adds a good once, sets chances within their bounds and records no step for a value held', () => {
     const script = modulesScript();
-    expect(gearOf(addGearGood(script, 0, 1, 'boots_x')).steps[0]?.grants[1]?.goods).toEqual([
+    expect(gearOf(addGearGood(script, 0, 1, 'boots_x')).steps[0]?.grants?.[1]?.goods).toEqual([
       'shoes',
       'boots_x',
     ]);
     expect(addGearGood(script, 0, 1, 'shoes').script).toBe(script);
     const cell = { table: 'grants', step: 1, row: 0, column: 'chancePct' } as const;
-    expect(gearOf(setGearCell(script, { ...cell, value: 1 })).steps[1]?.grants[0]?.chancePct).toBe(1);
+    expect(gearOf(setGearCell(script, { ...cell, value: 1 })).steps[1]?.grants?.[0]?.chancePct).toBe(1);
     expect(setGearCell(script, { ...cell, value: 50 }).script).toBe(script);
     expect(() => setGearCell(script, { ...cell, value: 0 })).toThrow(RangeError);
     const upgrade = setGearCell(script, {

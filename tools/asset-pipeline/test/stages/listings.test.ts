@@ -54,7 +54,7 @@ const NO_REPORT = {
   sourceUnits: 0,
   untypedLines: {},
   resolvedLines: [],
-  unparsed: {},
+  lost: {},
   dropped: {},
   changed: {},
 };

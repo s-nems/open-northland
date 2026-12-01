@@ -16,7 +16,7 @@ export const NO_OUTCOME: Outcome = { reveal: null, next: null, page: null };
 
 /** Whether `rule` can be the next objective: off at the start, so switching it on starts it, and with a
  *  text the mission objectives show once it is shown there. */
-export const nextObjective = (rule: Rule): boolean => !rule.active && rule.goalText !== undefined;
+export const nextObjective = (rule: Rule): boolean => !rule.active && rule.objective !== undefined;
 
 /**
  * The actions of `outcome`, what they name made or checked through `writer`, a new page under

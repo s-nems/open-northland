@@ -40,25 +40,22 @@ const OPEN_SEAT = 1;
 type Fields = Readonly<Record<string, unknown>>;
 
 /** A rule on from the start that needs every condition, holding `fields` over that. */
-const rule = (id: string, fields: Fields = {}) => ({
+/** A rule on at the start, or off with `off`. */
+const rule = (id: string, fields: Fields | 'off' = {}) => ({
   id,
-  active: true,
-  visible: false,
+  ...(fields === 'off' ? {} : { active: true }),
   require: 'all',
   conditions: [],
   actions: [],
-  ...fields,
+  ...(fields === 'off' ? {} : fields),
 });
 
 const SEATS = [
-  { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
-  { seat: OPEN_SEAT, type: 'human', tribe: 'viking', colour: 'red' },
-];
+  { seat: 0, control: 'human', tribe: 'viking', color: 'blue' },
+  { seat: OPEN_SEAT, control: 'human', tribe: 'viking', color: 'red' },
+] as const satisfies ScriptDocument['seats'];
 const LOBBY = {
   offers: SEATS.map(({ seat }) => ({ seat, allowed: ['human', 'computer'] })),
-  hidden: [],
-  fixedColours: false,
-  unparsed: [],
 };
 const ROW_NODE = 4;
 const person = (id: string, seat: number, hx: number, group?: string) => ({
@@ -73,7 +70,7 @@ const person = (id: string, seat: number, hx: number, group?: string) => ({
 });
 
 function stored(fields: Fields): ScriptDocument {
-  return scriptDocument('contract', { seats: SEATS, ...fields } as Partial<ScriptDocument>);
+  return scriptDocument('contract', { seats: SEATS, ...fields });
 }
 
 /** `document` played as the game plays it, with its rules' firings read in the rule clock, which
@@ -111,7 +108,7 @@ describe('the rule semantics a map document relies on', () => {
     const run = play(
       stored({
         folders: [
-          { id: 'f1', rules: [rule('r1', { active: false })] },
+          { id: 'f1', rules: [rule('r1', 'off')] },
           {
             id: 'f2',
             rules: [
@@ -121,7 +118,7 @@ describe('the rule semantics a map document relies on', () => {
                   { kind: 'switchOnRule', rule: 'r3' },
                 ],
               }),
-              rule('r3', { active: false }),
+              rule('r3', 'off'),
             ],
           },
         ],
@@ -205,7 +202,7 @@ describe('the rule semantics a map document relies on', () => {
                 ],
               }),
               rule('r2'),
-              rule('r3', { active: false }),
+              rule('r3', 'off'),
             ],
           },
         ],
@@ -228,7 +225,7 @@ describe('the rule semantics a map document relies on', () => {
     });
     const run = play(
       stored({
-        seats: [...SEATS, { seat: CLOSED_SEAT, type: 'none', tribe: 'viking', colour: 'green' }],
+        seats: [...SEATS, { seat: CLOSED_SEAT, control: 'none', tribe: 'viking', color: 'green' }],
         places: [{ id: 'p1', kind: 'point', hx: 4 * ROW_NODE, hy: 2 * ROW_NODE }],
         units: [
           person('u1', 0, ROW_NODE, 'g1'),
@@ -281,7 +278,7 @@ describe('how a match ends', () => {
 
   it('lets the last seat or team standing win a lobby map that nothing else can end', () => {
     expect(ending({ lobby: LOBBY })).toEqual({ victory: 'goals', goals: ['lastStanding'] });
-    expect(ending({ lobby: LOBBY, goals: [{ kind: 'wonByMission' }] })).toEqual({
+    expect(ending({ lobby: LOBBY, victory: [{ kind: 'wonByRule' }] })).toEqual({
       victory: 'goals',
       goals: ['wonByMission', 'lastStanding'],
     });
@@ -291,13 +288,13 @@ describe('how a match ends', () => {
 
   it('leaves a lobby map to its rules and counting rows where they can end it', () => {
     expect(ending({ lobby: LOBBY, ...ruled([WON]) })).toEqual({ victory: 'goals', goals: ['wonByMission'] });
-    const counted = { kind: 'inhabitants', count: 50, soldiers: false };
-    expect(ending({ lobby: LOBBY, goals: [counted] }).goals).toEqual(['inhabitants']);
+    const counted = { kind: 'inhabitants', count: 50 };
+    expect(ending({ lobby: LOBBY, victory: [counted] }).goals).toEqual(['inhabitants']);
   });
 
   it('plays a map without a lobby table by its rules, its goal rows unread', () => {
-    const goals = [{ kind: 'wonByMission' }];
-    expect(ending({ goals, ...ruled([WON]) })).toEqual({ victory: 'script', goals: undefined });
-    expect(ending({ goals })).toEqual({ victory: undefined, goals: undefined });
+    const victory = [{ kind: 'wonByRule' as const }];
+    expect(ending({ victory, ...ruled([WON]) })).toEqual({ victory: 'script', goals: undefined });
+    expect(ending({ victory })).toEqual({ victory: undefined, goals: undefined });
   });
 });

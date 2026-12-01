@@ -136,16 +136,6 @@ export const check = {
         'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
       foreignBuildings:
         'Spieler {seat} ({seatName}) besitzt Gebäude eines anderen Stammes ({buildings}). Das Spiel stellt sie auf, und seine Leute arbeiten darin, aber bei eingeschalteter „Berufsentwicklung“, wie standardmäßig, kann der Spieler sie nicht ausbauen.',
-      keptLobbyRows: {
-        one: '{count} Zeile der Raumeinstellungen kam unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-        few: '{count} Zeilen der Raumeinstellungen kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-        many: '{count} Zeilen der Raumeinstellungen kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-      },
-      keptPlanRows: {
-        one: 'Im Plan von Spieler {seat} ({seatName}) kam {count} Zeile unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-        few: 'Im Plan von Spieler {seat} ({seatName}) kamen {count} Zeilen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-        many: 'Im Plan von Spieler {seat} ({seatName}) kamen {count} Zeilen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-      },
       startApart: {
         one: '{count} Start liegt auf einem anderen Land als die meisten: Seine Leute können die anderen nicht zu Fuß erreichen.',
         few: '{count} Starts liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',
@@ -186,7 +176,7 @@ export const check = {
         'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegner hat.',
       endingOutdated:
         'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
-      goalsWithoutLobby:
+      victoryWithoutLobby:
         'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: '{count} Regel ist zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greift nie.',
@@ -222,16 +212,6 @@ export const check = {
         one: '{count} Gruppe wird von keiner Regel und keinem Computerplan genutzt: Zu ihr zu gehören ändert im Spiel nichts.',
         few: '{count} Gruppen werden von keiner Regel und keinem Computerplan genutzt: Zu ihnen zu gehören ändert im Spiel nichts.',
         many: '{count} Gruppen werden von keiner Regel und keinem Computerplan genutzt: Zu ihnen zu gehören ändert im Spiel nichts.',
-      },
-      keptRuleRows: {
-        one: '{count} Regel hat Zeilen, die unverändert aus dem Original kamen: Der Editor zeigt und ändert sie nicht.',
-        few: '{count} Regeln haben Zeilen, die unverändert aus dem Original kamen: Der Editor zeigt und ändert sie nicht.',
-        many: '{count} Regeln haben Zeilen, die unverändert aus dem Original kamen: Der Editor zeigt und ändert sie nicht.',
-      },
-      keptMapRows: {
-        one: '{count} Zeile der Kartendaten kam unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-        few: '{count} Zeilen der Kartendaten kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
-        many: '{count} Zeilen der Kartendaten kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
       },
     },
     texts: {
@@ -307,8 +287,8 @@ export const check = {
   conversion: {
     noScript: 'Die Karte hat kein Skript: keine Spieler, Gebäude, Leute oder Regeln.',
     noTexts: 'Die Karte hat keine Texte: keine Beschreibung, keine Regeltexte und keine Einleitungsseiten.',
-    keptAsText:
-      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    lostRows:
+      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
     resolvedLines:
       'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
     unreadRows: 'Ausgelassene Regelzeilen, die das Spiel nie liest: {count}.',

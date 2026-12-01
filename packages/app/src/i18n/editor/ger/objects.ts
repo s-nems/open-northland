@@ -923,6 +923,8 @@ export const objects = {
       tip: 'So steht das Weltwunder bei Spielbeginn. Regeln können es mit der Aktion „{rule}“ erhöhen oder absenken und zählen die Stufen dabei genauso ab 1.',
     },
     basics: 'Grundlagen',
+    label: 'Label',
+    labelTip: 'Your own name for this unit. The game does not read it.',
     traits: 'Eigenschaften',
     crew: {
       title: 'Besatzung',
@@ -1161,6 +1163,7 @@ export const objects = {
     },
     steps: {
       people: 'Volk: {kind}',
+      label: 'label: {kind}',
       kind: 'Art: {kind}',
       family: 'Familie: {kind}',
       name: 'Name: {kind}',

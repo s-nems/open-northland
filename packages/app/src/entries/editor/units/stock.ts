@@ -18,7 +18,7 @@ export interface StockListSpec {
   readonly title: string;
   /** The keys of the list's controls: `key.<good>` for a good's row and `key.add` for „Dodaj towar…”. */
   readonly key: string;
-  readonly stock: readonly { readonly good: string; readonly count: number }[];
+  readonly stock: readonly { readonly good: string; readonly amount: number }[];
   readonly enabled: boolean;
   /** Every good, by name. */
   readonly goods: readonly ListChoice[];
@@ -63,10 +63,10 @@ export function stockList(spec: StockListSpec): HTMLElement[] {
   const own = spec.words.players.start;
   const title = countedLabel(
     spec.title,
-    spec.stock.reduce((sum, row) => sum + row.count, 0),
+    spec.stock.reduce((sum, row) => sum + row.amount, 0),
   );
   const list = element('ul', 'editor-players__items');
-  for (const { good, count } of spec.stock) {
+  for (const { good, amount: count } of spec.stock) {
     const name = spec.goodName(good);
     const key = `${spec.key}.${good}`;
     const fit = fitOf(spec.slots, good, count);

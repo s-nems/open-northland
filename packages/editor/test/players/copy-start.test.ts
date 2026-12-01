@@ -56,7 +56,7 @@ describe('copying a start', () => {
       start: {
         ...placed.start,
         papers: [{ seat: 0, kind: 'placeAny' }],
-        permissions: [{ seat: 0, tribe: 'viking', kind: 'job', name: 'scout', allowed: false }],
+        bans: [{ seat: 0, tribe: 'viking', kind: 'job', job: 'scout' }],
       },
     };
     const change = copyStart(script, 0, houses, () => ground, isHeadquarters);
@@ -74,7 +74,7 @@ describe('copying a start', () => {
       { seat: 1, kind: 'placeAny' },
       { seat: 2, kind: 'placeAny' },
     ]);
-    expect(change.script.start.permissions.map((row) => [row.seat, row.tribe])).toEqual([
+    expect(change.script.start.bans.map((row) => [row.seat, row.tribe])).toEqual([
       [0, 'viking'],
       [1, 'frank'],
       [2, 'viking'],
@@ -121,7 +121,7 @@ describe('copying a start', () => {
         tribe: 'viking',
         job: 'carrier',
         home: 'u1',
-        behaviour: 4,
+        behavior: 4,
         gathers: 'wood',
         experience: [{ track: 'fight', amount: 30 }],
       },
@@ -135,7 +135,7 @@ describe('copying a start', () => {
       kind: 'person',
       seat: 1,
       home: 'u3',
-      behaviour: 4,
+      behavior: 4,
       gathers: 'wood',
       experience: [{ track: 'fight', amount: 30 }],
     });

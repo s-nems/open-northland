@@ -19,7 +19,7 @@ export type RuleStep =
   | 'switchOff'
   | 'showGoal'
   | 'hideGoal'
-  | 'goalText'
+  | 'objective'
   | 'ownText'
   | 'require'
   | 'skip'

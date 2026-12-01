@@ -122,7 +122,6 @@ describe('the Texts stage', () => {
             {
               id: 'r1',
               active: true,
-              visible: false,
               require: 'all',
               conditions: [{ kind: 'always' }],
               actions: [{ kind: 'showInfoText', seat: 'every', infoLine: 0, text: 't9' }],

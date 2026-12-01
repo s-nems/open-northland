@@ -13,27 +13,29 @@ import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
  *  a combination of slot 3, and two tasks waiting for slot 3. */
 const plan: ComputerSeat = {
   seat: 2,
-  allDisabled: false,
-  computerDisabled: false,
-  disabledModules: [],
   conditions: [
     {
       slot: 3,
-      kind: 'onCreatureInRange',
+      kind: 'someoneInArea',
       sticky: true,
       area: 'a1',
-      player: 'any',
-      enemiesOnly: false,
-      soldiersOnly: false,
+      seat: 'any',
     },
-    { kind: 'onExternal', signal: 'sg6', raised: false },
-    { slot: 7, kind: 'onConditions', sticky: false, mode: 'all', slots: [3] },
+    { kind: 'signalRaised', signal: 'sg6' },
+    { slot: 7, kind: 'combined', require: 'all', conditions: [3] },
   ],
   tasks: [
-    { kind: 'defend', weight: 10, condition: 3, area: 'a1', min: 1, max: 3 },
-    { kind: 'attack', weight: 30, condition: 3, area: 'a1', min: 1, max: 3, rally: 'p1', stance: 'attack' },
+    { kind: 'defend', weight: 10, condition: 3, area: 'a1', soldiers: { min: 1, max: 3 } },
+    {
+      kind: 'attack',
+      weight: 30,
+      condition: 3,
+      area: 'a1',
+      soldiers: { min: 1, max: 3 },
+      rally: 'p1',
+      orders: 'attack',
+    },
   ],
-  unparsed: [],
 };
 
 /** The button a mark is followed from; the line's own in the editor. */
@@ -48,7 +50,7 @@ async function reading(): Promise<PlanReading> {
     names: {
       condition: conditionNames(plan, context, new Map()),
       signal: () => undefined,
-      stance: (s) => s,
+      orders: (orders) => orders,
     },
     signals: new Map(),
     words: words.players.plan,
@@ -87,7 +89,7 @@ describe("the plan's lines", () => {
       ['uses', 'quiet', 'nieużywany', undefined],
     ]);
     // A combination leads to each condition it joins and offers one more.
-    expect([combined?.leads, combined?.unshown]).toEqual([['slots.0'], ['slots.1']]);
+    expect([combined?.leads, combined?.unshown]).toEqual([['conditions.0'], ['conditions.1']]);
   });
 
   it('show each option as an icon, lit while it is on, and leave the options out of the sentence', async () => {
@@ -103,7 +105,7 @@ describe("the plan's lines", () => {
     expect(signal?.toggles.map(({ field, on }) => [field, on])).toEqual([['raised', false]]);
     // A new person comes once unless the row repeats: the option is the flag turned round.
     const created = {
-      kind: 'createCreatures',
+      kind: 'spawnPeople',
       weight: 100,
       condition: 3,
       tribe: 'viking',
@@ -111,10 +113,7 @@ describe("the plan's lines", () => {
       point: 'p1',
       count: 2,
     } as const;
-    const tasks = [
-      { ...created, once: true },
-      { ...created, once: false },
-    ];
+    const tasks = [{ ...created, once: true as const }, created];
     const [once, repeated] = taskViews({ ...plan, tasks }, await reading());
     expect(
       [once?.toggles, repeated?.toggles].map((toggles) => toggles?.map(({ field, on }) => [field, on])),

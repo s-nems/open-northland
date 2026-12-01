@@ -154,10 +154,10 @@ describe('room assets coordinator', () => {
     h.assets.observe(room());
     const script = scriptDocument('forest', {
       seats: [
-        { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
-        { seat: 6, type: 'none', tribe: 'viking', colour: 'red' },
+        { seat: 0, control: 'human', tribe: 'viking', color: 'blue' },
+        { seat: 6, control: 'none', tribe: 'viking', color: 'red' },
       ],
-      lobby: { offers: [], hidden: [6], fixedColours: false, unparsed: [] },
+      lobby: { offers: [], hidden: [6] },
     });
     h.deliver(verifyMapDocuments('forest', FOREST, script));
     await settle();
@@ -197,7 +197,7 @@ describe('room assets coordinator', () => {
       verifyMapDocuments(
         'forest',
         FOREST,
-        scriptDocument('forest', { seats: [{ seat, type: 'human', tribe: 'viking', colour: 'blue' }] }),
+        scriptDocument('forest', { seats: [{ seat, control: 'human', tribe: 'viking', color: 'blue' }] }),
       );
     h.deliver(seated(3));
     h.deliver(seated(5));
@@ -242,7 +242,7 @@ describe('room assets coordinator', () => {
     const h = harness();
     h.assets.observe(room());
     const goths = scriptDocument('forest', {
-      seats: [{ seat: 0, type: 'human', tribe: 'goths', colour: 'blue' }],
+      seats: [{ seat: 0, control: 'human', tribe: 'goths', color: 'blue' }],
     });
     h.deliver(verifyMapDocuments('forest', FOREST, goths));
     await settle();

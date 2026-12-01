@@ -11,7 +11,7 @@ import {
   roomOffers,
   scriptEdit,
   seatControl,
-  setColour,
+  setColor,
   setControl,
   setPeople,
   setRoomOffers,
@@ -28,7 +28,7 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/
 import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
-import { type SeatColour, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { type SeatColor, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
 import { showStored, writeStored } from '../../shell/stored-text.js';
 import { lifts, liftsOf } from './bans.js';
 import { noteLine, noticeLine, type PlayersContext, switchRow, withHeld } from './context.js';
@@ -131,10 +131,10 @@ export function createIdentity(
     name.select();
   });
 
-  const colour = createColourPick<SeatColour>(frame, own.identity.colour, (picked) => {
+  const colour = createColourPick<SeatColor>(frame, own.identity.colour, (picked) => {
     const script = ctx.scope.script;
     if (shown !== null)
-      ctx.commit(scriptEdit(playerStep('colour', { seat: shown }), script, setColour(script, shown, picked)));
+      ctx.commit(scriptEdit(playerStep('color', { seat: shown }), script, setColor(script, shown, picked)));
   });
   const tribe = pickField('', '', (id) => {
     if (shown !== null) changeTribe(shown, id);
@@ -192,9 +192,7 @@ export function createIdentity(
     const view = ctx.read();
     const held = view.script.seats.find((entry) => entry.seat === seat)?.tribe;
     if (held === undefined || held === next) return;
-    const moved = view.script.start.permissions.filter(
-      (row) => row.seat === seat && row.tribe === held && !row.allowed,
-    );
+    const moved = view.script.start.bans.filter((row) => row.seat === seat && row.tribe === held);
     const stale = new Set(
       liftsOf(ctx.rules, seat)
         .filter((lift) => moved.some((row) => lifts(lift, row)))
@@ -230,7 +228,7 @@ export function createIdentity(
     const change = setControl(view.script, view.kind, seat, next);
     if (change.script === view.script) return;
     ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
-    if (next === 'closed' && entry.type !== 'none') beforeClosing.set(seat, entry.type);
+    if (next === 'closed' && entry.control !== 'none') beforeClosing.set(seat, entry.control);
     const after = ctx.read();
     const player = seatText(own, after, seat, true);
     // What else the change did, each undone with it.
@@ -301,7 +299,7 @@ export function createIdentity(
       const { seat } = entry;
       shown = seat;
       const reads = shownControl(view.script, view.kind, entry);
-      const colourName = seatColourName(entry.colour);
+      const colourName = seatColourName(entry.color);
 
       keyed(name, 'name', seat);
       name.setAttribute('aria-label', formatMessage(own.row.nameLabel, { seat }));
@@ -314,7 +312,7 @@ export function createIdentity(
       colour.show(
         PLAYER_COLOR_NAMES.map((id, at) => {
           const wearers = view.script.seats
-            .filter((other) => other.seat !== seat && other.colour === id)
+            .filter((other) => other.seat !== seat && other.color === id)
             .map((other) => other.seat);
           const named = colourNames[at] ?? id;
           const [first] = wearers;
@@ -330,7 +328,7 @@ export function createIdentity(
             mark: wearers.length === 1 ? String(first) : `${first}+`,
           };
         }),
-        entry.colour,
+        entry.color,
         formatMessage(own.row.colourLabel, { seat }),
         rowKey(seat, 'colour'),
       );

@@ -129,13 +129,13 @@ describe('the Mechaniki tab', () => {
     expect(toasts).toEqual([formatMessage(words.form.offToast, { name: words.kinds.gearSchedule.name })]);
     expect(input('steps.1.grants.0.chancePct').value).toBe('75');
     click(switchOf());
-    expect(model.main.script.modules.gearSchedule?.steps[1]?.grants[0]?.chancePct).toBe(75);
+    expect(model.main.script.modules.gearSchedule?.steps[1]?.grants?.[0]?.chancePct).toBe(75);
   });
 
   it('says it cut a value to its bound and what form it reads', async () => {
     const { model, words } = await open(modulesScript(), GEAR);
     type('steps.1.grants.0.chancePct', '9999');
-    expect(model.main.script.modules.gearSchedule?.steps[1]?.grants[0]?.chancePct).toBe(100);
+    expect(model.main.script.modules.gearSchedule?.steps[1]?.grants?.[0]?.chancePct).toBe(100);
     expect(notes()).toEqual([formatMessage(words.form.input.clamped, { value: '100' })]);
     type('steps.1.grants.0.chancePct', '12, 40');
     expect(input('steps.1.grants.0.chancePct').value).toBe('100');

@@ -33,7 +33,7 @@ describe('siege fields', () => {
     const script = siegeScript();
     expect(setSiegeNumber(script, 'builders', 8).script).toBe(script);
     expect(setSiegeName(script, 'tribe', 'frank').script).toBe(script);
-    expect(setSiegePlace(script, 'keepPoint', { x: 4, y: 2 }).script).toBe(script);
+    expect(setSiegePlace(script, 'keepPoint', { hx: 4, hy: 2 }).script).toBe(script);
   });
 
   it('switches a part off and back on with the values kept, and a field of a part that is off reads nothing', () => {
@@ -41,14 +41,14 @@ describe('siege fields', () => {
     const kept = siegeOf(script).landings;
     if (kept === undefined) throw new Error('no fixture landings');
     const off = setSiegePart(script, 'landings', null);
-    expect(siegeNumber(siegeOf(off.script), 'menPerShip')).toBeUndefined();
+    expect(siegeNumber(siegeOf(off.script), 'peoplePerShip')).toBeUndefined();
     expect(canonicalScript(off.script)).toStrictEqual(off.script);
     expect(setSiegePart(off.script, 'landings', kept).script).toEqual(script);
-    expect(() => setSiegeNumber(off.script, 'menPerShip', 4)).toThrow();
+    expect(() => setSiegeNumber(off.script, 'peoplePerShip', 4)).toThrow();
   });
 
   it("plants a new part's porters' flag at the keep", () => {
     const siege = siegeOf(siegeScript());
-    expect(blankSiegePart(siege, 'porters')).toMatchObject({ x: 4, y: 2 });
+    expect(blankSiegePart(siege, 'porters')).toMatchObject({ at: { hx: 4, hy: 2 } });
   });
 });

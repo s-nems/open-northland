@@ -2,12 +2,10 @@
 export function computerSeat(seat: number) {
   return {
     seat,
-    allDisabled: false,
-    computerDisabled: false,
-    disabledModules: ['roadBuild', 'guideBuild'],
+    switchedOff: ['roadBuild', 'guideBuild'],
     conditions: [
-      { kind: 'onExternal', signal: 'sg1', raised: true },
-      { slot: 5, kind: 'onConditions', sticky: false, mode: 'either', slots: [4, 'always'] },
+      { kind: 'signalRaised', signal: 'sg1', raised: true },
+      { slot: 5, kind: 'combined', require: 'either', conditions: [4, 'always'] },
     ],
     tasks: [
       {
@@ -15,12 +13,10 @@ export function computerSeat(seat: number) {
         weight: 1,
         condition: 5,
         area: 'a2',
-        min: 5,
-        max: 20,
+        soldiers: { min: 5, max: 20 },
         rally: 'p1',
-        stance: 'attack',
+        orders: 'attack',
       },
     ],
-    unparsed: [],
   };
 }

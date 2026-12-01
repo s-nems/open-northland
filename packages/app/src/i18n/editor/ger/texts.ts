@@ -579,7 +579,7 @@ export const texts = {
     scoped: '{subMap} · {where}',
   },
   kinds: {
-    goalText: 'Missionsziel',
+    objective: 'Missionsziel',
     infoLine: 'Infozeile',
     tribute: 'Tributbeschreibung',
     characterName: 'Name einer Figur',

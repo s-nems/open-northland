@@ -123,7 +123,7 @@ export const planTraps: Check<MapModel> = {
     return scopesOf(model).flatMap(({ subMap, script }) =>
       script.computer.flatMap((plan) =>
         plan.tasks.flatMap((task, at) =>
-          task.kind === 'defend' && task.min > 0 && task.max === undefined
+          task.kind === 'defend' && task.soldiers.min > 0 && task.soldiers.max === undefined
             ? [
                 finding(
                   model,
@@ -131,9 +131,9 @@ export const planTraps: Check<MapModel> = {
                   scopeSubject(subMap, { kind: 'seat', seat: plan.seat }),
                   {
                     key: 'players.defendWithoutCap',
-                    params: { seat: plan.seat, task: at + 1, min: task.min },
+                    params: { seat: plan.seat, task: at + 1, min: task.soldiers.min },
                   },
-                  { kind: 'plan', seat: plan.seat, path: ['tasks', at, 'max'] },
+                  { kind: 'plan', seat: plan.seat, path: ['tasks', at, 'soldiers', 'max'] },
                 ),
               ]
             : [],

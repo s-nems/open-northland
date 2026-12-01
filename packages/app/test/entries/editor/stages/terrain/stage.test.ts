@@ -612,7 +612,7 @@ describe('the Terrain stage', () => {
     atNode('pointermove', 10, 8);
     atNode('pointerup', 10, 8);
     expect(model.main.script.start.weather).toEqual([
-      { weather: 'rain', min: { hx: 2, hy: 2 }, max: { hx: 10, hy: 8 }, density: 5000 },
+      { kind: 'rain', min: { hx: 2, hy: 2 }, max: { hx: 10, hy: 8 }, density: 5000 },
     ]);
     expect(stepName()).toBe('obszar pogody (Deszcz)');
     expect(Array.from(terrain.lanes.elevation)).toEqual(before);
@@ -620,7 +620,7 @@ describe('the Terrain stage', () => {
       (option) => option.textContent === 'Śnieg',
     );
     snow?.click();
-    expect(model.main.script.start.weather[0]?.weather).toBe('snow');
+    expect(model.main.script.start.weather[0]?.kind).toBe('snow');
     expect(stepName()).toBe('zmiana obszaru pogody');
     // The east edge of the selected area drags.
     atNode('pointerdown', 10, 5);
@@ -732,7 +732,7 @@ describe('the Terrain stage', () => {
 
   describe('weather areas', () => {
     const area = (x0: number, y0: number, x1: number, y1: number, density = 5000) => ({
-      weather: 'rain' as const,
+      kind: 'rain' as const,
       min: { hx: x0, hy: y0 },
       max: { hx: x1, hy: y1 },
       density,
@@ -790,12 +790,12 @@ describe('the Terrain stage', () => {
       [...view.element.querySelectorAll<HTMLElement>('.editor-weather .on-segmented button')]
         .find((option) => option.textContent === 'Śnieg')
         ?.click();
-      expect(model.main.script.start.weather[0]?.weather).toBe('snow');
+      expect(model.main.script.start.weather[0]?.kind).toBe('snow');
       key('Escape');
       atNode('pointerdown', 9, 9);
       atNode('pointermove', 12, 12);
       atNode('pointerup', 12, 12);
-      expect(model.main.script.start.weather[1]).toMatchObject({ weather: 'rain', density: 5000 });
+      expect(model.main.script.start.weather[1]).toMatchObject({ kind: 'rain', density: 5000 });
     });
 
     it('reaches an area under a later, larger one with a click again on the same spot', async () => {

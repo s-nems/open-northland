@@ -1,3 +1,4 @@
+import { MAX_LABEL_CHARS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftWarnings, type ResolvedLine, type UntypedReason } from '../../src/script/report.js';
 import { liftIni, ruleOf } from '../support/script.js';
@@ -302,8 +303,6 @@ describe('rules', () => {
       {
         id: 'r0',
         label: 'rule',
-        active: false,
-        visible: false,
         require: 'all',
         conditions: [{ kind: 'timePassed', seconds: 60 }],
         actions: [{ kind: 'switchOnRule', rule: 'r1' }],
@@ -313,7 +312,7 @@ describe('rules', () => {
         id: 'r1',
         active: true,
         visible: true,
-        goalText: 't4',
+        objective: 't4',
         require: 'half',
         conditions: [],
         // A self-activation that is not the last action stays a line.
@@ -321,29 +320,19 @@ describe('rules', () => {
           { kind: 'switchOnRule', rule: 'r1' },
           { kind: 'winMatch', seat: 0 },
         ],
-        unparsed: [{ key: 'atak', values: ['3'] }],
       },
     ]);
   });
 
-  it('keeps a header the rule cannot hold in its unparsed lines', () => {
+  it('cuts a label to its length, loses a description that is no text and drops a stray line', () => {
     const long = 'x'.repeat(300);
-    const lifted = liftIni(`[MissionData]\ndebuginfo "${long}"\ndescription -7\n`);
+    const lifted = liftIni(`[MissionData]\ndebuginfo "${long}"\ndescription -7\natak 3\n`);
     expect(lifted.document.folders[0]?.rules).toEqual([
-      {
-        id: 'r0',
-        active: false,
-        visible: false,
-        require: 'all',
-        conditions: [],
-        actions: [],
-        unparsed: [
-          { key: 'debuginfo', values: [long] },
-          { key: 'description', values: ['-7'] },
-        ],
-      },
+      { id: 'r0', label: 'x'.repeat(MAX_LABEL_CHARS), require: 'all', conditions: [], actions: [] },
     ]);
-    expect(lifted.report.unparsed).toEqual({ labelTooLong: 1, ruleHeaderOutOfRange: 1 });
+    expect(lifted.report.changed).toEqual({ labelCut: 1 });
+    expect(lifted.report.lost).toEqual({ ruleHeaderOutOfRange: 1 });
+    expect(lifted.report.dropped).toEqual({ undecodedLine: 1 });
   });
 
   it('stores a rule the game holds for no count as one that requires `never`', () => {
@@ -351,13 +340,13 @@ describe('rules', () => {
       '[MissionData]\nactive 1\nvisible 1\ndescription 4\nsuccessfullif 9\n' +
         'goal "BuildHumans" 0 "collector" 3 7\nresult "MissionWon" 0\n',
     );
-    // Its conditions are still judged, it lists its goal text, and a probe of it answers false.
+    // Its conditions are still judged, it lists its objective, and a probe of it answers false.
     expect(lifted.document.folders[0]?.rules).toEqual([
       {
         id: 'r0',
         active: true,
         visible: true,
-        goalText: 't4',
+        objective: 't4',
         require: 'never',
         conditions: [{ kind: 'personCount', seat: 0, job: 'collector', count: 3, people: 'g1' }],
         actions: [{ kind: 'winMatch', seat: 0 }],

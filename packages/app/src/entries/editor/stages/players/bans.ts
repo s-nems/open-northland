@@ -1,13 +1,15 @@
 import {
-  PERMISSION_KINDS,
+  BAN_KINDS,
+  type Ban,
+  type BanKind,
   type RuleId,
   type ScriptDocument,
   storedIn,
 } from '@open-northland/data/map-format';
 import {
   addBan,
-  type BanKind,
-  permissionsOf,
+  bannedName,
+  bansOf,
   playerStep,
   removeBan,
   scriptEdit,
@@ -19,14 +21,12 @@ import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/d
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { listHead } from '../../units/list.js';
-import { noteLine, type PlayersContext, ruleLink } from './context.js';
+import { type PlayersContext, ruleLink } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
-type Permission = ScriptDocument['start']['permissions'][number];
 
 export const ADD_BAN_KEY = 'bans.add';
-const BAN_KINDS: readonly BanKind[] = PERMISSION_KINDS;
 /** What each action that lifts a map ban lifts („zdejmij zakaz mapy”): the kind
  *  of ban and the field that names the thing. */
 const LIFTS: ReadonlyMap<ConditionKind | ActionKind, { readonly kind: BanKind; readonly field: string }> =
@@ -59,10 +59,8 @@ export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
 }
 
 /** Whether `lift` lifts the ban `row`: the same kind, tribe and thing, as the game matches them. */
-export const lifts = (
-  lift: Lift,
-  row: { readonly kind: BanKind; readonly tribe: string; readonly name: string },
-) => lift.kind === row.kind && lift.tribe === row.tribe && lift.name === row.name;
+export const lifts = (lift: Lift, ban: Ban) =>
+  lift.kind === ban.kind && lift.tribe === ban.tribe && lift.name === bannedName(ban);
 
 /** The lifting rules the note links to by name; the rest it counts. Editor design value. */
 const SHOWN_RULES = 8;
@@ -78,8 +76,7 @@ export interface BansBlock {
  * „Zakazy mapy”: what the map forbids a player until a rule lifts it, as chips in
  * three rows, „Zawody”, „Budynki”, „Wyroby”, each with its x. „Dodaj zakaz…” beside the title lists by
  * kind what the player's tribe has and is not banned from yet, and writes the ban for that tribe. A converted row of
- * another tribe shows the tribe; rows that forbid nothing fold into one line. The note counts the
- * rules that lift the player's bans and links to them.
+ * another tribe shows the tribe. The note counts the rules that lift the player's bans and links to them.
  */
 export function createBansBlock(ctx: PlayersContext): BansBlock {
   const own = ctx.words.players.bans;
@@ -94,8 +91,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
 
   function draw(view: PlayersView, entry: SeatEntry): void {
     const { seat, tribe } = entry;
-    const rows = permissionsOf(view.script, seat);
-    const bans = rows.filter(({ row }) => !row.allowed);
+    const bans = bansOf(view.script, seat);
     const name = (kind: BanKind, slug: string) => contentName(ctx.words, ctx.choices, kind, slug);
     const tribeName = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
 
@@ -115,8 +111,11 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
       for (const [at, { row, index: place }] of ofKind.entries()) {
         const label =
           row.tribe === tribe
-            ? name(kind, row.name)
-            : formatMessage(own.otherTribe, { name: name(kind, row.name), tribe: tribeName(row.tribe) });
+            ? name(kind, bannedName(row))
+            : formatMessage(own.otherTribe, {
+                name: name(kind, bannedName(row)),
+                tribe: tribeName(row.tribe),
+              });
         const chip = button('editor-players__ban', GLYPH.close);
         chip.prepend(label);
         chip.setAttribute(KEY_ATTRIBUTE, `bans.${kind}.${at}`);
@@ -128,12 +127,12 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
       }
       nodes.push(line);
     }
-    const allowed = rows.length - bans.length;
-    if (allowed > 0) nodes.push(noteLine(formatMessage(own.allowedRows, { count: allowed })));
 
     const offered = ctx.choices.bansOf(tribe);
     const banned = new Set(
-      bans.filter(({ row }) => row.tribe === tribe).map(({ row }) => `${row.kind}${SEPARATOR}${row.name}`),
+      bans
+        .filter(({ row }) => row.tribe === tribe)
+        .map(({ row }) => `${row.kind}${SEPARATOR}${bannedName(row)}`),
     );
     const entries: DropdownEntry<string>[] = [
       { id: '', label: own.add, disabled: true },
@@ -170,7 +169,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
   }
 
   /** The rules the game plays that lift one of `bans`, by number and name, each a link to the rule. */
-  function liftingNote(seat: number, bans: readonly { readonly row: Permission }[]): HTMLElement {
+  function liftingNote(seat: number, bans: readonly { readonly row: Ban }[]): HTMLElement {
     const line = element('p', 'editor-note editor-players__lifting');
     const rules = [
       ...new Set(
@@ -197,7 +196,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
   return {
     element: root,
     show(view, entry) {
-      const now = [entry, view.script.start.permissions, view.script.folders];
+      const now = [entry, view.script.start.bans, view.script.folders];
       if (now.every((held, at) => held === drawn[at])) return;
       drawn = now;
       const key = focusedKey(root);

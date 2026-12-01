@@ -156,7 +156,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
   );
   const held = new Set<string>(units.map(({ unit }) => unit.id));
   const ends = (link: Region['families'][number]): readonly string[] =>
-    link.kind === 'marry' ? [link.woman, link.man] : [link.child, link.woman];
+    link.kind === 'couple' ? [link.woman, link.man] : [link.child, link.mother];
   const touching = script.families.filter((link) => ends(link).some((id) => held.has(id)));
   const families = touching.filter((link) => ends(link).every((id) => held.has(id)));
   return {

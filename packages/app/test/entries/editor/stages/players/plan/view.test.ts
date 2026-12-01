@@ -17,30 +17,24 @@ usePlayersStageDom();
 /** Seat 1's plan: soldiers of seat 7, which the map lacks, at slot 2; a delay at slot 4 counted from
  *  slot 2; a task defending area a1 while slot 2 holds, and one while slot 4 holds. */
 const PLANNED = {
-  seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
+  seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')],
   places: [{ id: 'a1', kind: 'area', hx: 20, hy: 20, range: 4, label: 'Brama' }],
   computer: [
     {
       seat: 1,
-      allDisabled: false,
-      computerDisabled: false,
-      disabledModules: [],
       conditions: [
-        { slot: 2, kind: 'onNumberOfSoldiers', sticky: false, count: 5, player: 7 },
+        { slot: 2, kind: 'soldierCount', count: 5, seat: 7 },
         {
           slot: 4,
-          kind: 'onConditionChangeDelayed',
-          sticky: false,
-          source: 2,
-          onActivation: true,
+          kind: 'delayedChange',
+          of: 2,
           delaySeconds: 60,
         },
       ],
       tasks: [
-        { kind: 'defend', weight: 10, condition: 2, area: 'a1', min: 1, max: 4 },
-        { kind: 'defend', weight: 10, condition: 4, area: 'a1', min: 1, max: 4 },
+        { kind: 'defend', weight: 10, condition: 2, area: 'a1', soldiers: { min: 1, max: 4 } },
+        { kind: 'defend', weight: 10, condition: 4, area: 'a1', soldiers: { min: 1, max: 4 } },
       ],
-      unparsed: [],
     },
   ],
 };
@@ -79,7 +73,7 @@ describe('the computer plan', () => {
     );
     openDetailTab(DETAIL_TAB.tasks);
     expect(planLine('actions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
-      'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10',
+      'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10 nazwa',
     );
   });
 
@@ -89,13 +83,13 @@ describe('the computer plan', () => {
     click(control('seat.1.number') as Element);
     await drawn();
     openDetailTab(DETAIL_TAB.conditions);
-    click(planControl('conditions:0:slot:player') as Element);
+    click(planControl('conditions:0:slot:seat') as Element);
     const blue = [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')].find((entry) =>
       entry.textContent?.startsWith('gracz 0'),
     );
     click(blue as Element);
-    expect(model.main.script.computer[0]?.conditions[0]).toMatchObject({ player: 0 });
-    expect(document.activeElement).toBe(planControl('conditions:0:slot:player'));
+    expect(model.main.script.computer[0]?.conditions[0]).toMatchObject({ seat: 0 });
+    expect(document.activeElement).toBe(planControl('conditions:0:slot:seat'));
     history.undo();
     expect(JSON.stringify(model.main.script)).toBe(before);
     await drawn();
@@ -185,5 +179,33 @@ describe('the computer plan', () => {
     click(attack as Element);
     expect(model.main.script.computer[0]?.tasks).toHaveLength(3);
     expect(document.activeElement).toBe(planControl('actions:2:slot:condition'));
+  });
+
+  it('names a task from the part its line offers, one undo step, and takes the name off again', async () => {
+    const { model, history } = await openPlayersStage(PLANNED, 'scenario');
+    click(control('seat.1.number') as Element);
+    await drawn();
+    openDetailTab(DETAIL_TAB.tasks);
+    const before = JSON.stringify(model.main.script);
+    const name = (typed: string): void => {
+      const field = document.querySelector<HTMLInputElement>('.editor-slot-menu__input--text');
+      if (field === null) throw new Error('no name field');
+      field.value = typed;
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+    click(planControl('actions:0:chip:label') as Element);
+    name('Straż bramy');
+    expect(model.main.script.computer[0]?.tasks[0]?.label).toBe('Straż bramy');
+    await drawn();
+    expect(planLine('actions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
+      'Straż bramy: dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10',
+    );
+    history.undo();
+    expect(JSON.stringify(model.main.script)).toBe(before);
+    history.redo();
+    await drawn();
+    click(planControl('actions:0:slot:label') as Element);
+    name('');
+    expect(model.main.script.computer[0]?.tasks[0]).not.toHaveProperty('label');
   });
 });

@@ -34,16 +34,16 @@ describe('content name stage', () => {
     ]);
   });
 
-  it('checks the names of seats, goals, groups, units, the start and computer seats', () => {
+  it('checks the names of seats, victory rows, groups, units, the start and computer seats', () => {
     const fields = {
-      goals: [{ kind: 'goods', goods: [{ good: 'gold', amount: 5 }] }],
+      victory: [{ kind: 'goods', goods: [{ good: 'gold', amount: 5 }] }],
       groups: [
         { id: 'g1', kind: 'people', number: 1, palettes: ['purple'] },
         {
           id: 'g2',
           kind: 'buildings',
           number: 2,
-          trades: [{ give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 }],
+          trades: [{ give: { good: 'wood', amount: 1 }, take: { good: 'iron', amount: 1 } }],
         },
       ],
       units: [
@@ -57,43 +57,29 @@ describe('content name stage', () => {
           ],
         },
         { ...HOUSE, house: 'Castle' },
-        { ...HOUSE, id: 'u3', level: 2, stock: [{ good: 'silk', count: 1 }] },
+        { ...HOUSE, id: 'u3', level: 2, stock: [{ good: 'silk', amount: 1 }] },
         { id: 'u4', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'viking' },
-        { id: 'u5', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'frank', vehicle: 'ship' },
+        { id: 'u5', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'frank', vehicleType: 'ship' },
       ],
       start: {
-        papers: [{ seat: 0, kind: 'placeHouse', house: 'tower' }],
-        permissions: [{ seat: 0, tribe: 'viking', kind: 'houseType', name: 'mill', allowed: true }],
+        papers: [{ seat: 0, kind: 'placeHouse', houseType: 'tower' }],
+        bans: [
+          { seat: 0, tribe: 'viking', kind: 'houseType', houseType: 'mill' },
+          { seat: 0, tribe: 'goth', kind: 'job', job: 'druid' },
+          { seat: 0, tribe: 'viking', kind: 'good', good: 'amber' },
+        ],
         weather: [],
       },
       computer: [
         {
           ...computerSeat(0),
           conditions: [
-            {
-              slot: 1,
-              kind: 'onHouseInRange',
-              sticky: true,
-              area: 'a2',
-              player: 'any',
-              enemiesOnly: true,
-              houseType: 'any',
-              finishedOnly: true,
-            },
-            {
-              slot: 2,
-              kind: 'onHouseInRange',
-              sticky: true,
-              area: 'a2',
-              player: 'any',
-              enemiesOnly: true,
-              houseType: 'farm',
-              finishedOnly: true,
-            },
+            { slot: 1, kind: 'buildingInArea', area: 'a2', seat: 'any', houseType: 'any' },
+            { slot: 2, kind: 'buildingInArea', area: 'a2', seat: 'any', houseType: 'farm' },
           ],
           tasks: [
             {
-              kind: 'createCreatures',
+              kind: 'spawnPeople',
               weight: 1,
               condition: 1,
               tribe: 'viking',
@@ -111,9 +97,9 @@ describe('content name stage', () => {
       ],
     };
     expect(refused(fields)).toEqual([
-      'contentNames.missing @ script goals.0.goods.0.good',
+      'contentNames.missing @ script victory.0.goods.0.good',
       'contentNames.missing @ script groups.0.palettes.0',
-      'contentNames.missing @ script groups.1.trades.0.take',
+      'contentNames.missing @ script groups.1.trades.0.take.good',
       'contentNames.missing @ script units.0.job',
       'contentNames.missing @ script units.0.gathers',
       'contentNames.missing @ script units.0.experience.0.track',
@@ -122,9 +108,12 @@ describe('content name stage', () => {
       'contentNames.missing @ script units.2.stock.0.good',
       'contentNames.missing @ script units.3.species',
       'contentNames.missing @ script units.4.tribe',
-      'contentNames.missing @ script units.4.vehicle',
-      'contentNames.missing @ script start.papers.0.house',
-      'contentNames.missing @ script start.permissions.0.name',
+      'contentNames.missing @ script units.4.vehicleType',
+      'contentNames.missing @ script start.papers.0.houseType',
+      'contentNames.missing @ script start.bans.0.houseType',
+      'contentNames.missing @ script start.bans.1.tribe',
+      'contentNames.missing @ script start.bans.1.job',
+      'contentNames.missing @ script start.bans.2.good',
       'contentNames.missing @ script computer.0.conditions.1.houseType',
       'contentNames.missing @ script computer.0.tasks.0.job',
     ]);

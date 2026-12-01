@@ -103,7 +103,7 @@ function startsApart(map: MapContent, ground: MapGround, isHeadquarters: Headqua
   const { terrain, script } = map.main;
   const starts = script.seats.flatMap((entry) => {
     const headquarters =
-      entry.type === 'none' ? undefined : headquartersOf(script.units, entry.seat, isHeadquarters);
+      entry.control === 'none' ? undefined : headquartersOf(script.units, entry.seat, isHeadquarters);
     return headquarters === undefined ? [] : [{ seat: entry.seat, hx: headquarters.hx, hy: headquarters.hy }];
   });
   if (starts.length < 2) return [];

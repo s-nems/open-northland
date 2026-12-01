@@ -50,7 +50,7 @@ describe('mapRulesFingerprint', () => {
     const wide = { encoding: 'u16', data: bytesToBase64(new Uint8Array(CELLS * U16_BYTES)) };
     expect(fingerprint({ elevation: wide })).toBe(base);
     expect(fingerprint({ tints: encodeLane(new Uint8Array(CELLS)) })).toBe(base);
-    const seats = [SEAT, { ...SEAT, seat: 1, colour: 'red' }];
+    const seats = [SEAT, { ...SEAT, seat: 1, color: 'red' }];
     expect(fingerprint({}, { seats: [...seats].reverse() })).toBe(fingerprint({}, { seats }));
   });
 });

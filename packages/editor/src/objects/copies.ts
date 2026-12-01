@@ -47,9 +47,9 @@ export function seatedUnits<Entry extends { readonly unit: Unit }>(
   return {
     units: kept,
     families: families.filter((link) =>
-      link.kind === 'marry'
+      link.kind === 'couple'
         ? ids.has(link.woman) && ids.has(link.man)
-        : ids.has(link.child) && ids.has(link.woman),
+        : ids.has(link.child) && ids.has(link.mother),
     ),
     seatless: units.length - kept.length,
   };
@@ -136,9 +136,9 @@ export function pastedUnits(
     units,
     families: families.map(
       (link): Family =>
-        link.kind === 'marry'
-          ? { kind: 'marry', woman: copyOf(link.woman), man: copyOf(link.man) }
-          : { kind: 'childOf', child: copyOf(link.child), woman: copyOf(link.woman) },
+        link.kind === 'couple'
+          ? { kind: 'couple', woman: copyOf(link.woman), man: copyOf(link.man) }
+          : { kind: 'child', child: copyOf(link.child), mother: copyOf(link.mother) },
     ),
     left: { homes, crews, groups, names },
   };

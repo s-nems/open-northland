@@ -43,7 +43,6 @@ describe('rule edits', () => {
     expect(ruleOf(edit.script, 'r6')).toEqual({
       id: 'r6',
       active: true,
-      visible: false,
       require: 'all',
       conditions: [],
       actions: [],
@@ -71,11 +70,11 @@ describe('rule edits', () => {
     script = setRule(script, 'r2', { setting: 'label', value: 'Fala' }).script;
     script = setRule(script, 'r2', { setting: 'skip', value: true }).script;
     script = setRule(script, 'r3', { setting: 'skip', value: false }).script;
-    script = setRule(script, 'r4', { setting: 'goalText', value: undefined }).script;
+    script = setRule(script, 'r4', { setting: 'objective', value: undefined }).script;
     expect('label' in ruleOf(script, 'r1')).toBe(false);
     expect(ruleOf(script, 'r2')).toMatchObject({ label: 'Fala', skip: true });
     expect('skip' in ruleOf(script, 'r3')).toBe(false);
-    expect('goalText' in ruleOf(script, 'r4')).toBe(false);
+    expect('objective' in ruleOf(script, 'r4')).toBe(false);
     expect(canonicalScript(script)).toStrictEqual(script);
     const step = (change: RuleSetting) => setRule(script, 'r5', change).step.key;
     expect(step({ setting: 'active', value: false })).toBe('rules.steps.switchOff');

@@ -40,11 +40,10 @@ describe('map warnings', () => {
     ]);
   });
 
-  it('warns of goal table rows on a map without a lobby table, which the game does not read', () => {
-    const goals = [{ kind: 'wonByMission' }];
-    const lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
-    expect(warned({ goals })).toEqual(['script.goalsWithoutLobby @ script goals']);
-    expect(warned({ goals, lobby })).toEqual([]);
+  it('warns of victory rows on a map without a lobby table, which the game does not read', () => {
+    const victory = [{ kind: 'wonByRule' }];
+    expect(warned({ victory })).toEqual(['script.victoryWithoutLobby @ script victory']);
+    expect(warned({ victory, lobby: { offers: [] } })).toEqual([]);
   });
 
   it('warns once of each seat the roster does not list, wherever the script names it', () => {
@@ -58,17 +57,17 @@ describe('map warnings', () => {
     const fields = {
       folders: [{ id: 'f1', rules }],
       relations: [{ from: 0, to: 2, stance: 'enemy' }],
-      relationLocks: [{ kind: 'hide', a: 0, b: 2 }],
+      relationFlags: [{ kind: 'hidden', a: 0, b: 2 }],
       units: [PERSON, { id: 'u2', kind: 'signpost', hx: 1, hy: 1, seat: 3 }],
       places: [POINT, AREA],
-      computer: [{ ...computerSeat(5), conditions: [{ slot: 1, kind: 'onPlayerDead', player: 6 }] }],
+      computer: [{ ...computerSeat(5), conditions: [{ slot: 1, kind: 'seatDefeated', seat: 6 }] }],
     };
     expect(warned(fields)).toEqual([
       'script.unlistedSeat @ script relations.0.to',
       'script.unlistedSeat @ script units.1.seat',
       'script.unlistedSeat @ script folders.0.rules.0.conditions.0.seat',
       'script.unlistedSeat @ script computer.0.seat',
-      'script.unlistedSeat @ script computer.0.conditions.0.player',
+      'script.unlistedSeat @ script computer.0.conditions.0.seat',
     ]);
   });
 
@@ -179,7 +178,7 @@ describe('map warnings', () => {
   it('still warns when a later stage refuses the map', () => {
     const unread = { kind: 'winMatch', seat: 'wild' };
     const unplayable = scriptWithRules([rule('r1', [], [unread])], {
-      seats: [{ ...SEAT, type: 'computer' }],
+      seats: [{ ...SEAT, control: 'computer' }],
     });
     expect(warningsOf(draft({ script: unplayable }))).toEqual([
       'script.wildSeatUnread @ script folders.0.rules.0.actions.0.seat',

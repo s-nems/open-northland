@@ -85,7 +85,7 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
   const starts = script.seats.flatMap((entry) => {
     const headquarters = headquartersOf(script.units, entry.seat, deps.isHeadquarters);
     return headquarters !== undefined && lostIds.has(headquarters.id)
-      ? [formatMessage(lines.start, { seat: entry.seat, name: seatColourName(entry.colour) })]
+      ? [formatMessage(lines.start, { seat: entry.seat, name: seatColourName(entry.color) })]
       : [];
   });
   const { siege } = lost;
@@ -113,7 +113,6 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
     ...count(lines.roads, lost.roads),
     ...count(lines.tinted, lost.tinted),
     ...count(lines.handFixed, lost.handFixed),
-    ...count(lines.startPositions, lost.startPositions),
     ...count(lines.marks, lost.marks),
   ];
 }

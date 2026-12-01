@@ -69,13 +69,15 @@ export function createGearForm(deps: AddonFormDeps & { readonly openPlayers: () 
       ...Array.from({ length: mostSteps }, (_, at) => ({
         shape: (gear: GearSchedule, on: boolean) => {
           const step = gear.steps[at];
-          return step === undefined ? '' : shapeOf(on, step.grants.length, step.weaponUpgrades.length);
+          return step === undefined
+            ? ''
+            : shapeOf(on, step.grants?.length ?? 0, step.weaponUpgrades?.length ?? 0);
         },
         build: (gear: GearSchedule) => {
           const step = gear.steps[at];
           return step === undefined
             ? element('div', '')
-            : stepCard(ctx, words, at, step.grants.length, step.weaponUpgrades.length);
+            : stepCard(ctx, words, at, step.grants?.length ?? 0, step.weaponUpgrades?.length ?? 0);
         },
       })),
       { shape: (_gear, on) => shapeOf(on), build: () => addStepSection(ctx, words) },
@@ -110,7 +112,8 @@ function reasonOf(ctx: GearContext, words: GearWords, table: GearTable, refused:
  *  takes yet, to the weapon after it; null when every weapon has one. */
 function newUpgrade(ctx: GearContext, step: number): { readonly from: string; readonly to: string } | null {
   const { weapons } = ctx.choices;
-  const taken = ctx.script().modules.gearSchedule?.steps[step]?.weaponUpgrades.map((each) => each.from) ?? [];
+  const taken =
+    ctx.script().modules.gearSchedule?.steps[step]?.weaponUpgrades?.map((each) => each.from) ?? [];
   const at = weapons.findIndex((weapon) => !taken.includes(weapon.slug));
   const from = weapons[at];
   const to = weapons[(at + 1) % weapons.length];
@@ -206,7 +209,7 @@ function stepCard(
               key,
               label: `${columns.goods} ${row + 1}`,
               choices: ctx.choices.equipment,
-              read: (gear) => gear.steps[at]?.grants[row]?.goods ?? [],
+              read: (gear) => gear.steps[at]?.grants?.[row]?.goods ?? [],
               least: { count: minEntries, why: words.lastGood },
               add: (good, line) => ctx.commit(addGearGood(ctx.script(), at, row, good), line),
               remove: (index, line) =>
@@ -224,7 +227,7 @@ function stepCard(
           column,
           heading: gearColumnBounds(column),
           bounds: () => gearColumnBounds(column),
-          read: (gear, row) => gear.steps[at]?.grants[row]?.[column],
+          read: (gear, row) => gear.steps[at]?.grants?.[row]?.[column],
           edit: (row, value) => setGearCell(ctx.script(), { table: 'grants', step: at, row, column, value }),
         }),
       ),
@@ -243,7 +246,7 @@ function stepCard(
         selectControl<GearSchedule>({
           key,
           label: `${columns[column]} ${row + 1}`,
-          read: (gear) => gear.steps[at]?.weaponUpgrades[row]?.[column],
+          read: (gear) => gear.steps[at]?.weaponUpgrades?.[row]?.[column],
           choices: () => choicesOf(ctx.choices.weapons),
           unknown: (name) => formatMessage(ctx.form.missingName, { name }),
           write: (value) =>

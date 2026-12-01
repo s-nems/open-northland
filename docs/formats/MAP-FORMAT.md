@@ -28,7 +28,7 @@ string's `length` does.
 A map promises what happens and when, not how strong anything is nor how well the computer plays.
 
 - Promised in every later release: what the map states and the defaults this document gives for what
-  it leaves out. That is who plays each seat and how the lobby may fill it, tribes, colours, names,
+  it leaves out. That is who plays each seat and how the lobby may fill it, tribes, colors, names,
   relations and teams, the start units, stock, papers and bans, the rules as "Rule semantics" runs
   them, the plans as "What a plan promises" reads them, how the match ends ("How a match ends"), and
   the times, counts, chances and seats of its modules.
@@ -116,13 +116,13 @@ interface Lane {
 
   | List | Longest | Most on a content map |
   | --- | --- | --- |
-  | `places`, `groups`, `units`, `families`, `start.permissions`, a folder's `rules`, `texts`, `intended` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units, 526 rules, 497 places |
+  | `places`, `groups`, `units`, `families`, `start.bans`, a folder's `rules`, `texts`, `intended` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units, 526 rules, 497 places |
   | `meta.subMaps` (`MAX_SUB_MAPS`) | 256 | 4 |
   | a name dictionary; `transitions.records` | 65,536; 10,922 | 927 patterns |
-  | `meta.assets`; `fish`; `goals`; a goal's goods; an `onConditions` line's slots | 512; 500 (the original map file's fish table); 19; 8; 10 | |
+  | `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions | 512; 500 (the original map file's fish table); 19; 8; 10 | |
   | a record keyed by language | the 7 languages; another key refuses it | |
   | a module's lists | the module schema's own, 4,096 where it states none | |
-  | every other list or record: a rule's `conditions` and `actions`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, `unparsed`, a group's palettes and trades, a unit's stock and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 240 relations, 94 unparsed `misc` lines, 61 actions in a rule, 60 papers, 40 tasks of a computer seat |
+  | every other list or record: a rule's `conditions` and `actions`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, a group's palettes and trades, a unit's stock and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 240 relations, 61 actions in a rule, 60 papers, 40 tasks of a computer seat |
 
   A reader also stops checking a list once 8 of its entries have failed (`MAX_REFUSED_ENTRIES`) and
   says how many it checked. That bound holds per list and compounds per level of nesting, so one
@@ -145,17 +145,30 @@ A writer emits every document in one form, so equal content gives equal bytes:
 - Object keys in the order the type in this file declares them; an optional field that is absent is
   left out, never written as `null` (an unfilled field of a typed line or a computer seat is the one
   `null`, "Typed lines" and "Computer seats"). An optional list or field holding its neutral value is
-  left out, never written empty or neutral: an empty optional list, a unit's `behaviour` of 0, a
-  `maxUnitLimit` of 0, a `unitLimit` of 80 (its format default, "Defaults"). An `experience` row with
-  amount 0 adds nothing and is not written. A module field with a default is the one exception:
-  parsing writes it out ("Modules").
+  left out, never written empty or neutral: an empty optional list, a unit's `behavior` of 0, a
+  `civilians.cap` of 0, a `civilians.target` of 80 (its format default, "Defaults"), a `civilians`
+  that holds neither. An `experience` row with amount 0 adds nothing and is not written. A module's
+  `chancePct`, `extraChancePct` and `revealNodes` are the one exception: parsing writes their defaults
+  out ("Modules").
+- A flag of the script document is optional and written only as `true`; absent means false, and
+  `false` is refused. Each is named for the exception: a rule that starts on is `active`, one listed
+  is `visible`, a seat whose plan alone runs is `planOnly`.
+- A list at the top level of a document is always written, an empty one as `[]`. So is a list that is
+  the body of its parent: a rule's `conditions` and `actions`, a folder's `rules`, a computer seat's
+  `conditions` and `tasks`, the three tables of `start`, and `lobby.offers`. Every other nested list
+  is left out when empty, and written empty it is refused: `lobby.hidden`, a computer seat's
+  `switchedOff`, a group's `palettes` and `trades`, a unit's `stock` and `experience`, a siege
+  target's `landings`, a gear step's `grants` and `weaponUpgrades`.
+- The script document writes who plays and the rules first and the placed units last: `header`,
+  `seats`, `lobby`, `victory`, `relations`, `relationFlags`, `start`, `places`, `groups`, `signals`,
+  `tributes`, `folders`, `computer`, `modules`, `units`, `families`.
 - Record keys (`texts`, `MapText`, per-language maps, a converted page's clips) in ascending order:
   ids and clip numbers by their number, languages in `LANGUAGES` order (`packages/data/src/languages.ts`).
 - Lists in the order this file states (seats ascending, units in placement order, rules in run order);
   a list with no stated order keeps the order the author made.
 - A list that is a set parses sorted, so equal sets give equal bytes: seats, computer seats and lobby
-  offers by seat, hidden seats ascending, a seat's allowed controls and disabled modules in the order
-  their type declares, relations by `from` then `to`, relation locks by `kind`, `a`, `b`.
+  offers by seat, hidden seats ascending, a seat's allowed controls and switched-off parts in the order
+  their type declares, relations by `from` then `to`, relation flags by `kind`, `a`, `b`.
 - Every lane at its narrowest width, gap-coded sets as stated above, an all-zero `tints` lane left out.
   `shade`, `roughness`, `roads`, `objects.owners` and `picks` are always written, an empty set as an
   empty lane; `tints` is the one lane a terrain document may leave out.
@@ -179,7 +192,7 @@ with a release. `packages/data/src/map-format/defaults.ts` names every optional 
 meta documents (`SCRIPT_DEFAULTS`, `META_DEFAULTS`) with one of three meanings, and this file states it
 beside the field:
 
-- **a value** (`unitLimit` 80, a gear grant's `chancePct` 100): absence stands for it, and a reader also
+- **a value** (`civilians.target` 80, a gear grant's `chancePct` 100): absence stands for it, and a reader also
   accepts it written out. Lowering writes the value, so the game never decides what the absence means.
 - **none**: the document holds none of it, no name, label, cap, flag, list entry, place or module part;
   lowering writes the game's form of nothing (no line, or its code for none).
@@ -227,8 +240,8 @@ Seat values beyond the seat range have named forms, all script player 20
   animal; no other unit takes it.
 - `'every'`, every existing player: only the `seat` field of `clearInfoLine`, `showInfoText` and the
   `showInfo*` actions that count.
-- `'any'`, any player: only the `player` field of the three computer-player conditions that take one
-  (`onCreatureInRange`, `onHouseInRange`, `onNumberOfSoldiers`).
+- `'any'`, any seat: only the three computer-player conditions that count a seat's people or buildings
+  (`someoneInArea`, `buildingInArea`, `soldierCount`), there in their `seat` field.
 
 A seat field holds 0..15 or a named form it accepts; a seat that `seats` does not list warns (a
 converted script may address a seat its roster lacks), and the editor offers only listed seats.
@@ -420,29 +433,29 @@ interface ScriptDocument {
   readonly header: Header;                       // document: 'script'
   readonly seats: readonly SeatEntry[];          // ascending by seat, unique
   readonly lobby?: Lobby;                        // the `[multiplayer]` table; its presence makes a multiplayer map
-  readonly goals?: readonly MatchGoal[];         // `[misc_multiplayer_goals]`, at most 19
+  readonly victory: readonly VictoryRow[];       // `[misc_multiplayer_goals]`, at most 19
   readonly relations: readonly { readonly from: Seat; readonly to: Seat; readonly stance: Stance }[];  // directed
-  readonly relationLocks: readonly { readonly kind: 'notChangeable' | 'hide' | 'hideDetails' | 'noFirstSeenMessage'; readonly a: Seat; readonly b: Seat }[];
+  readonly relationFlags: readonly { readonly kind: 'locked' | 'hidden' | 'detailsHidden' | 'firstMeetingSilent'; readonly a: Seat; readonly b: Seat }[];
+  readonly start: Start;
   readonly places: readonly Place[];
   readonly groups: readonly Group[];
   readonly signals: readonly { readonly id: SignalId; readonly slot: number; readonly label?: string }[];   // slot 0..99, unique; the slot of the conditions that name it
   readonly tributes: readonly { readonly id: TributeId; readonly slot: number; readonly label?: string }[]; // slot 0..39, unique
-  readonly units: readonly Unit[];               // in placement order ("Places, groups, units")
-  readonly families: readonly Family[];          // in source order
-  readonly start: Start;
   readonly folders: readonly Folder[];           // rules in run order
   readonly computer: readonly ComputerSeat[];    // the per-seat `[AIData]` programs, ascending by seat
   readonly modules: Modules;                     // the "Mechaniki"
-  readonly unparsed: readonly RawSection[];      // lines no reader decodes, kept verbatim
+  readonly units: readonly Unit[];               // in placement order ("Places, groups, units")
+  readonly families: readonly Family[];          // in source order
 }
 type Seat = number;                              // 0..15
 type Stance = 'friend' | 'neutral' | 'enemy';
-interface RawSection { readonly section: string; readonly key: string; readonly values: readonly string[]; readonly at?: number }
 ```
 
-`label` fields here are editor-only author names; the player never sees them. A `label` is 1..256
-characters; the editor offers 64. Every optional field of this document but a value default means
-none of it when absent ("Defaults"), except where its comment says otherwise.
+`label` fields here are editor-only author names; the player never sees them, and no check reads
+one. A `label` is 1..256 characters; the editor offers 64. Every optional field of this document but
+a value default means none of it when absent ("Defaults"), except where its comment says otherwise.
+The document holds typed fields only: it has no place for a line as an original wrote it ("Import of
+original maps").
 
 - `relations`: at most one row per `(from, to)`, `from ≠ to`. A pair without a row starts neutral, as
   the world builder fills it (`mapSeatRelations` in `packages/data/src/map-lobby.ts`); the editor
@@ -450,13 +463,15 @@ none of it when absent ("Defaults"), except where its comment says otherwise.
   pair is `friend` in both directions, the rule victory and shared vision read; the editor shows the
   largest such sets as „Drużyna 1”, „Drużyna 2” and so on, in order of their lowest seat, and a seat in
   no such set as „bez drużyny”.
-- `relationLocks`: unordered pairs, `a < b`, at most one row per `(kind, a, b)`. A team in the editor
-  writes no lock; „zablokowany” in the editor's grid keeps a team pair at „przyjazny”.
-  `noFirstSeenMessage` is the `[playermisc]` `noseenfirstmessage <a> <b>` row: every one of the 476
-  corpus lines names two seats, so it is a pair and not a seat flag. Original behavior, unconfirmed
-  against the running original: the row silences the first-sighting message between the two seats in
-  both directions, and only when both seats are in use, like the three relation rows. The game does
-  not read it today; it lowers to the same `misc` line.
+- `relationFlags`: unordered pairs, `a < b`, at most one row per `(kind, a, b)`. `locked` keeps the
+  pair's stance from changing (`relationnotchangeable`), `hidden` leaves the pair out of the
+  diplomacy window (`relationhide`), `detailsHidden` hides its details there (`relationhidedetails`).
+  A team in the editor writes no flag; „zablokowany” in the editor's grid keeps a team pair at
+  „przyjazny”. `firstMeetingSilent` is the `[playermisc]` `noseenfirstmessage <a> <b>` row: every
+  one of the 476 corpus lines names two seats, so it is a pair and not a seat flag. Original
+  behavior, unconfirmed against the running original: the row silences the first-sighting message
+  between the two seats in both directions, and only when both seats are in use, like the three
+  relation rows. The game does not read it today; it lowers to the same `misc` line.
 - `folders`: at least one folder; a folder may be empty. A new map has one folder `f1` with no rules.
 
 ### Seats and the lobby
@@ -464,38 +479,37 @@ none of it when absent ("Defaults"), except where its comment says otherwise.
 ```ts
 interface SeatEntry {
   readonly seat: Seat;
-  readonly type: 'human' | 'computer' | 'none'; // the roster's PLAYER_TYPE; `computer` lowers to today's `ai`, as in `offers`
+  readonly control: 'human' | 'computer' | 'none'; // the roster's PLAYER_TYPE; `computer` lowers to today's `ai`, as in `offers`
   readonly tribe: string;                      // tribe slug: viking, frank, byzantine, saracen, egypt, weresnake, werewolf
-  readonly colour: string;                     // a PLAYER_COLOR_NAMES name: the original's ten (blue … black), then 14 more
+  readonly color: string;                      // a PLAYER_COLOR_NAMES name: the original's ten (blue … black), then 14 more
   readonly name?: TextId;                      // `nametribe`
   readonly shortName?: TextId;                 // `nametribeshort`
   readonly neverDies?: true;                   // `playerneverdies`
 }
 interface Lobby {
   readonly offers: readonly { readonly seat: Seat; readonly allowed: readonly ('human' | 'computer' | 'none')[] }[];  // `playeroption`
-  readonly hidden: readonly Seat[];            // `[multiplayer]` `playerhideinmenu`: the seats the lobby and map card leave out
-  readonly fixedColours: boolean;              // `playerfixcolors`
-  readonly unparsed: readonly RawSection[];
+  readonly hidden?: readonly Seat[];           // `[multiplayer]` `playerhideinmenu`: the seats the lobby and map card leave out
+  readonly fixedColors?: true;                 // `playerfixcolors`
 }
 ```
 
 A seat is hidden from the player list by `lobby.hidden` alone, so a map without the table hides none;
 the editor offers the switch only where the table is. An original's `[playermisc] playerhideinmenu`
-line, which nothing reads, stays in `unparsed` (15 seats on 6 shipped maps).
+line, which nothing reads, is left out at import.
 
-The lobby reads `type` and the seat's `offers` row exactly as it does today (`mapSlotEligibility` in
+The lobby reads `control` and the seat's `offers` row exactly as it does today (`mapSlotEligibility` in
 `packages/data/src/map-lobby.ts`, `authoredVacantMode` and `vacantOffers` in
 `packages/app/src/entries/main-menu/lobby/roster-state.ts`, `isReservedMapAiSeat` in
 `packages/app/src/game/match/session-url.ts`):
 
 - a person may take a seat when it is not closed and its row offers `human`; without a row, when
-  `type` is `human`;
+  `control` is `human`;
 - the machine is allowed when the row offers `computer`, or there is no row;
 - a seat no person may take, not closed, with the machine allowed, is reserved for the map's computer:
   the lobby labels it „AI mapy” and plays it with the engine's computer player and, when the seat has a
   `computer[]` entry, that program beside it (`resolveAiControlPolicy` in
   `packages/app/src/game/match/ai-control-policy.ts`);
-- a seat a person may take that nobody takes is played by the computer when its `type` is `computer`
+- a seat a person may take that nobody takes is played by the computer when its `control` is `computer`
   and the machine is allowed (the lobby's „Komputer”); otherwise it stays idle in a room, and the
   single-player lobby still fills it with the computer when the machine is allowed.
 
@@ -504,12 +518,12 @@ the game's lobby then shows for the seat:
 
 | Control | On | Written as | Lobby shows |
 | --- | --- | --- | --- |
-| Człowiek | Scenariusz | `type: 'human'`; no lobby table | the player's seat |
-| Komputer | Scenariusz | `type: 'computer'`; no lobby table; no `computer[]` entry | „AI mapy” (engine's computer player) |
-| Komputer | Potyczka | `type: 'computer'`, offers `['computer']`; no `computer[]` entry | „AI mapy” (engine's computer player) |
+| Człowiek | Scenariusz | `control: 'human'`; no lobby table | the player's seat |
+| Komputer | Scenariusz | `control: 'computer'`; no lobby table; no `computer[]` entry | „AI mapy” (engine's computer player) |
+| Komputer | Potyczka | `control: 'computer'`, offers `['computer']`; no `computer[]` entry | „AI mapy” (engine's computer player) |
 | AI mapy | both | as „Komputer”, plus a `computer[]` entry | „AI mapy” (the plan and the engine's player) |
-| Wybiera pokój | Potyczka | `type: 'computer'`, offers `['human', 'computer', 'none']` | a seat a person may take, „Komputer” when nobody does, „Brak” on the room's choice |
-| Zamknięte | both | `type: 'none'` | absent |
+| Wybiera pokój | Potyczka | `control: 'computer'`, offers `['human', 'computer', 'none']` | a seat a person may take, „Komputer” when nobody does, „Brak” on the room's choice |
+| Zamknięte | both | `control: 'none'` | absent |
 
 A converted map's combinations (10 in the corpus) load unchanged; the editor shows each by the
 row it matches first in this order: Zamknięte; Bezczynny (not closed, no person may take it and the
@@ -519,26 +533,26 @@ it and it has no lobby row, or its row offers only `human`); Wybiera pokój (any
 may take).
 
 ```ts
-type MatchGoal =
+type VictoryRow =
   | { readonly kind: 'goods'; readonly goods: readonly { readonly good: string; readonly amount: number }[] }  // at most 8, amount 1..2147483647
-  | { readonly kind: 'inhabitants'; readonly count: number; readonly soldiers: boolean }   // count 1..2147483647
-  | { readonly kind: 'wonByMission' }
-  | { readonly kind: 'lostByMission' };
+  | { readonly kind: 'inhabitants'; readonly count: number; readonly soldiers?: true }   // count 1..2147483647; `soldiers` counts only soldiers
+  | { readonly kind: 'wonByRule' }
+  | { readonly kind: 'lostByRule' };
 ```
 
 ### How a match ends
 
-- A map with a `lobby` table plays by its goal table: each seat is decided by the first row that
-  holds for it and stays decided, and a seat that dies out loses. A `winMatch` or `loseMatch`
-  of a rule decides the seat it names, whether or not the table has a `wonByMission` or
-  `lostByMission` row.
+- A map with a `lobby` table plays by its `victory` table: each seat is decided by the first row
+  that holds for it and stays decided, and a seat that dies out loses. A `winMatch` or `loseMatch`
+  of a rule decides the seat it names, whether or not the table has a `wonByRule` or
+  `lostByRule` row.
 - When nothing else can end such a match, because no rule the game plays (one not `skip`) has a
   `winMatch` or `loseMatch` action and no row counts goods or inhabitants, the last seat or
   team standing wins: once one of two or more seats is out, the seats still standing win when every
   pair of them is friends both ways. A `neverDies` seat is no rival. This default is the format's,
   so no map stores it; the editor's „Ostatni na mapie” writes nothing.
-- A map without a `lobby` table ends by its rules and by seats dying out, and does not read `goals`;
-  the validator warns of rows there (`script.goalsWithoutLobby`).
+- A map without a `lobby` table ends by its rules and by seats dying out, and does not read
+  `victory`; the validator warns of rows there (`script.victoryWithoutLobby`).
 - When the game counts a seat as dead is free to change.
 
 ### Places, groups, units
@@ -547,8 +561,8 @@ type MatchGoal =
 type Place =
   | { readonly id: PointId; readonly kind: 'point'; readonly hx: number; readonly hy: number; readonly label?: string }
   | { readonly id: AreaId; readonly kind: 'area'; readonly hx: number; readonly hy: number; readonly range: number; readonly label?: string }
-  | { readonly id: SquareId; readonly kind: 'square'; readonly hx: number; readonly hy: number; readonly half: number; readonly label?: string };
-// hx, hy: integers, inside the lattice or a warning; range, half: hexes 0..2147483647; a rule reads 0 as the centre alone
+  | { readonly id: SquareId; readonly kind: 'square'; readonly hx: number; readonly hy: number; readonly range: number; readonly label?: string };
+// hx, hy: integers, inside the lattice or a warning; range: hexes 0..2147483647, a square's to each side; a rule reads 0 as the center alone
 type Group = {
   readonly id: GroupId;
   readonly kind: 'people' | 'vehicles' | 'buildings' | 'animals';
@@ -560,33 +574,34 @@ type Group = {
       readonly palettes?: readonly string[] }  // `randompalette.ini` recipes laid on every placed member
   | { readonly kind: 'vehicles' }
   | { readonly kind: 'buildings';
-      readonly trades?: readonly { readonly give: string; readonly giveAmount: number; readonly take: string; readonly takeAmount: number }[] }  // amounts 1..2147483647
+      readonly trades?: readonly { readonly give: Goods; readonly take: Goods }[] }
   | { readonly kind: 'animals' });
 type Unit = {
   readonly id: UnitId;
   readonly kind: 'building' | 'person' | 'animal' | 'vehicle' | 'signpost';
+  readonly label?: string;
   readonly hx: number;
   readonly hy: number;
 } & (
   | { readonly kind: 'building'; readonly seat: Seat; readonly house: string; readonly level: number;   // level 0..255
-      readonly group?: GroupId; readonly stock?: readonly Stock[]; readonly conditionPct?: number }  // 1..99
+      readonly group?: GroupId; readonly stock?: readonly Goods[]; readonly conditionPct?: number }  // 1..99
   | { readonly kind: 'person'; readonly seat: Seat;
       readonly noPeople?: true; readonly tribe?: string; readonly job?: string;  // `tribe` and `job`, or `noPeople` alone
-      readonly group?: GroupId; readonly behaviour?: number; readonly gathers?: string;
-      readonly home?: UnitId; readonly work?: UnitId; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean };
+      readonly group?: GroupId; readonly behavior?: number; readonly gathers?: string;
+      readonly home?: UnitId; readonly work?: UnitId; readonly crews?: { readonly vehicle: UnitId; readonly inside?: true };
       readonly experience?: readonly { readonly track: string; readonly amount: number }[];
       readonly equipment?: Equipment; readonly hitpoints?: number; readonly scalePct?: number }
   | { readonly kind: 'animal'; readonly seat: Seat | 'wild'; readonly species: string;
-      readonly group?: GroupId; readonly behaviour?: number }
-  | { readonly kind: 'vehicle'; readonly seat: Seat; readonly tribe: string; readonly vehicle: string;
-      readonly group?: GroupId; readonly stock?: readonly Stock[] }
+      readonly group?: GroupId; readonly behavior?: number }
+  | { readonly kind: 'vehicle'; readonly seat: Seat; readonly tribe: string; readonly vehicleType: string;
+      readonly group?: GroupId; readonly stock?: readonly Goods[] }
   | { readonly kind: 'signpost'; readonly seat: Seat });
-type Stock = { readonly good: string; readonly count: number };  // count 1..2147483647; one entry per good
+type Goods = { readonly good: string; readonly amount: number };  // so much of a good, amount 1..2147483647; a stock holds one entry per good
 type Equipment = { readonly armor?: string; readonly boots?: string; readonly tool?: string;
   readonly misc?: readonly string[] };  // good slugs; misc 1..4 entries, a good may repeat; never empty
 type Family =
-  | { readonly kind: 'marry'; readonly woman: UnitId; readonly man: UnitId }
-  | { readonly kind: 'childOf'; readonly child: UnitId; readonly woman: UnitId };
+  | { readonly kind: 'couple'; readonly woman: UnitId; readonly man: UnitId }
+  | { readonly kind: 'child'; readonly child: UnitId; readonly mother: UnitId };
 ```
 
 - Coordinates are nodes, `range` hexes. Every location a rule or a computer-player task names is a
@@ -613,7 +628,7 @@ type Family =
 - `house` is a `[GfxHouse]` EditName and `level` picks the building on its chain: the pair is the
   building's identity, and the pack's record at that pair gives its look, its house type and its
   people. Everywhere else a house type is named by its slug, in a field spelled `houseType`. `tribe`,
-  `job`, `species`, `vehicle`, `good` and `gathers` are IR slugs (`id`). A building's `level` counts
+  `job`, `species`, `vehicleType`, `good` and `gathers` are IR slugs (`id`). A building's `level` counts
   from 0, as `sethouse` writes it (5,389 of the corpus's 6,644 placed buildings are level 0).
   `species` also takes an animal tribe without a living record (the butterflies, 2,935 placements),
   which the game draws and never simulates.
@@ -627,14 +642,15 @@ type Family =
   home with room for his family, a work attachment only another building that employs his trade and
   has a free post, and one that does not fit attaches nothing. A `home` that names no home or a `work`
   that names a home therefore attaches nothing, and the editor's check list warns of it.
-  `crews.vehicle` names a vehicle unit, a family's ids person units.
+  `crews.vehicle` names a vehicle unit he starts at, aboard it with `inside`; a family's ids name
+  person units.
 - An `experience` row's `track` is a `jobExperience` slug, or one of the engine's own names, which no
   slug takes: `'fight'`, the points of his one fight counter, and `'catapult'`, a catapult commander's
   aim, each lowered to its track. The game counts the original's per-weapon fight tracks 71..75 into
   the one fight counter, so the importer stores them as one `fight` row of their sum (the corpus's rows
   name 72, 73 and 75), and its catapult track 76 as a `catapult` row; a sum past 2147483647 is held to
   it. `experience.amount` is 1..2147483647.
-- `behaviour` is the 32-bit mask the `*BehaviourFlag` results share, by the original's bits. The
+- `behavior` is the 32-bit mask the `*BehaviourFlag` results share, by the original's bits. The
   format reads these, a person's on the left and an animal's (the `setanimal` flags word) on the
   right; [MISSIONS.md](MISSIONS.md) "Human behaviour flags" says what the game does with each. A bit
   the table does not list is kept and ignored, and a flag of our own never takes a free bit: it
@@ -697,21 +713,33 @@ type Family =
 ```ts
 interface Start {
   readonly papers: readonly Paper[];  // `[specialItems]`, in the order the game hands them out
-  readonly permissions: readonly { readonly seat: Seat; readonly tribe: string; readonly kind: 'job' | 'houseType' | 'good'; readonly name: string; readonly allowed: boolean }[];  // `[allowedthings]`; `name` a job, house-type or good slug
-  readonly weather: readonly { readonly weather: 'rain' | 'snow' | 'sand'; readonly min: Node; readonly max: Node; readonly density: number }[];  // density 0..10000
+  readonly bans: readonly Ban[];      // `[allowedthings]`, its `forbid` rows
+  readonly weather: readonly { readonly kind: 'rain' | 'snow' | 'sand'; readonly min: Node; readonly max: Node; readonly density: number }[];  // density 0..10000
 }
 type Node = { readonly hx: number; readonly hy: number };
 type Paper = { readonly seat: Seat } & (
   | { readonly kind: 'indulgence' | 'placeAny' }
-  | { readonly kind: 'placeHouse' | 'placeStockedHouse' | 'buildPermit'; readonly house: string }  // a house-type slug
+  | { readonly kind: 'placeHouse' | 'placeStockedHouse' | 'buildPermit'; readonly houseType: string }
   | { readonly kind: 'learnPermit'; readonly job: string }
   | { readonly kind: 'producePermit'; readonly good: string });
+type Ban = { readonly seat: Seat; readonly tribe: string } & (
+  | { readonly kind: 'job'; readonly job: string }
+  | { readonly kind: 'houseType'; readonly houseType: string }
+  | { readonly kind: 'good'; readonly good: string });
 ```
+
+A ban says that the seat, while it plays `tribe`, may not learn the job, build the house type or make
+the good its kind names, each by its slug in the field of that name. It lowers to an `[allowedthings]`
+row that forbids; the format holds no row that allows, and a rule lifts a ban (`AllowJob`,
+`AllowHouse`, `AllowGood`).
+
+A weather rectangle's `density` is how thick it falls, from 0 to 10000 for full
+(`MAP_WEATHER_DENSITY_FULL`); `min` and `max` are its corner nodes.
 
 A paper's kind lowers to its `SPECIAL_ITEM_TYPE_*` code through the format's own table
 (`PAPER_KIND_CODES`, `packages/data/src/map-format/script.ts`): `indulgence` 1, `placeAny` 2,
 `placeHouse` 3, `placeStockedHouse` 4, `buildPermit` 5, `learnPermit` 6, `producePermit` 7, and the
-house, job or good it names to its type id, 0 for the two kinds that name nothing. The game spends the
+house type, job or good it names to its type id, 0 for the two kinds that name nothing. The game spends the
 three placing kinds on a placement and only lists the others; the editor offers the placing ones.
 
 ### Rules
@@ -721,15 +749,14 @@ interface Folder { readonly id: FolderId; readonly label?: string; readonly rule
 interface Rule {
   readonly id: RuleId;
   readonly label?: string;            // `debuginfo`
-  readonly active: boolean;           // "Włączona na starcie"
-  readonly visible: boolean;          // "Pokaż w celach misji"
-  readonly goalText?: TextId;         // `description`; absent lists nothing and lowers to the original's -1
+  readonly active?: true;             // "Włączona na starcie"
+  readonly visible?: true;            // "Pokaż w celach misji"
+  readonly objective?: TextId;        // `description`: the text the rule is listed by; absent lists nothing and lowers to the original's -1
   readonly require: 'all' | 'any' | 'half' | 'none' | 'never';   // how many conditions must hold
   readonly conditions: readonly Line[];  // „Warunki”: `goal` lines, in order
   readonly actions: readonly Line[];     // „Skutki”: `result` lines, in order
   readonly repeat?: true;             // "Powtarzaj"
   readonly skip?: true;               // "Pomiń w grze"
-  readonly unparsed?: readonly { readonly key: string; readonly values: readonly string[] }[];  // lines outside the goal and result grammar
 }
 type Line = TypedLine;   // "Typed lines"; a rule holds no line kept as text
 ```
@@ -750,7 +777,7 @@ type Line = TypedLine;   // "Typed lines"; a rule holds no line kept as text
   every other rule keeps its index and every line naming it meets a rule that does nothing.
 - **Require**: `all`, `any`, `half` (at least half, rounded up) and `none` count the conditions that
   hold. `never` is a rule that fires for no count of them: its conditions are still judged, it lists
-  its goal text, and another rule that probes it (`ruleHolds`, `ruleLastHeld`) reads false.
+  its objective, and another rule that probes it (`ruleHolds`, `ruleLastHeld`) reads false.
   `skip` is the editor's "do not run this rule"; `never` is a rule other rules may read.
 - **No line kept as text**: every condition and action is a typed line. A script has no place for a
   line as an original wrote it; what a conversion makes of a source line no typed line holds is in
@@ -1026,82 +1053,90 @@ the meaning MISSIONS.md's goal and result tables give it, what it tests or chang
 ```ts
 interface ComputerSeat {
   readonly seat: Seat;
-  readonly allDisabled: boolean;            // `AI_Disable`
-  readonly computerDisabled: boolean;       // `HAI_Disable`
-  readonly disabledModules: readonly ComputerSwitch[];  // `HAI_Disable<Module>`, in the order below
-  readonly unitLimit?: number;              // `AI_UnitLimit`; absent 80 (`FORMAT_AI_UNIT_LIMIT`)
-  readonly maxUnitLimit?: number;           // `AI_MaxUnitLimit`; absent none: no cap
-  readonly defaultPosition?: AreaId | null; // `AI_SoldiersDefaultPosition`; absent standard: see below
+  readonly disabled?: true;                 // `AI_Disable`
+  readonly planOnly?: true;                 // `HAI_Disable`
+  readonly switchedOff?: readonly ComputerSwitch[];  // `HAI_Disable<Part>`: the parts off, in the order below
+  readonly civilians?: { readonly target?: number; readonly cap?: number };  // `AI_UnitLimit`, absent 80 (`FORMAT_AI_UNIT_LIMIT`); `AI_MaxUnitLimit`, absent none: no cap
+  readonly idleArea?: AreaId | null;        // `AI_SoldiersDefaultPosition`; absent standard: see below
   readonly conditions: readonly AiCondition[];
   readonly tasks: readonly AiTask[];
-  readonly unparsed: readonly { readonly key: string; readonly values: readonly string[]; readonly at?: number }[];  // AI lines the typed form cannot hold, kept instead of dropped
 }
 type ComputerSwitch = 'collectResources' | 'guideBuild' | 'homeExpansion' | 'houseBuild' | 'military' | 'roadBuild';
 type AiRef = number | 'always' | 'never';   // a condition slot 0..99, or the loader's 100000 and 100001
 type Slotted = { readonly slot: number; readonly label?: string };
 type AiCondition =
-  | Slotted & ({ readonly kind: 'true' } | { readonly kind: 'onTime'; readonly seconds: number })
-  | Slotted & { readonly kind: 'onConditions'; readonly sticky: boolean; readonly mode: 'all' | 'any' | 'not' | 'either' | 'never'; readonly slots: readonly AiRef[] }  // at most 10
-  | Slotted & { readonly kind: 'onConditionChangeDelayed'; readonly sticky: boolean; readonly source: number; readonly onActivation: boolean; readonly delaySeconds: number }
-  | Slotted & { readonly kind: 'onDiplomacyChange'; readonly sticky: boolean; readonly from: Seat; readonly to: Seat; readonly stance: Stance }
-  | Slotted & { readonly kind: 'onCreatureInRange'; readonly sticky: boolean; readonly area: AreaId; readonly player: Seat | 'any'; readonly enemiesOnly: boolean; readonly soldiersOnly: boolean }
-  | Slotted & { readonly kind: 'onHouseInRange'; readonly sticky: boolean; readonly area: AreaId; readonly player: Seat | 'any'; readonly enemiesOnly: boolean; readonly houseType: string | 'any'; readonly finishedOnly: boolean }
-  | Slotted & ({ readonly kind: 'onPlayerSeen'; readonly sticky: boolean; readonly seer: Seat; readonly seen: Seat } | { readonly kind: 'onPlayerDead'; readonly player: Seat })
-  | Slotted & { readonly kind: 'onNumberOfSoldiers'; readonly sticky: boolean; readonly count: number; readonly player: Seat | 'any' }
-  | Slotted & { readonly kind: 'onTimer'; readonly delaySeconds: number; readonly activeSeconds: number; readonly inactiveSeconds: number }
-  | { readonly kind: 'onExternal'; readonly label?: string; readonly signal: SignalId; readonly raised: boolean };  // holds its signal's slot
-type Weighted = { readonly inactive?: true; readonly weight: number; readonly condition: AiRef };  // `inactive` absent: the task runs
+  | Slotted & ({ readonly kind: 'always' } | { readonly kind: 'timeSinceStart'; readonly seconds: number })
+  | Slotted & { readonly kind: 'combined'; readonly sticky?: true; readonly require: 'all' | 'any' | 'not' | 'either' | 'never'; readonly conditions: readonly AiRef[] }  // at most 10
+  | Slotted & { readonly kind: 'delayedChange'; readonly sticky?: true; readonly of: number; readonly onDeactivation?: true; readonly delaySeconds: number }
+  | Slotted & { readonly kind: 'stanceIs'; readonly sticky?: true; readonly from: Seat; readonly to: Seat; readonly stance: Stance }
+  | Slotted & { readonly kind: 'someoneInArea'; readonly sticky?: true; readonly area: AreaId; readonly seat: Seat | 'any'; readonly enemiesOnly?: true; readonly soldiersOnly?: true }
+  | Slotted & { readonly kind: 'buildingInArea'; readonly sticky?: true; readonly area: AreaId; readonly seat: Seat | 'any'; readonly enemiesOnly?: true; readonly houseType: string | 'any'; readonly finishedOnly?: true }
+  | Slotted & ({ readonly kind: 'seatMet'; readonly sticky?: true; readonly seer: Seat; readonly seen: Seat } | { readonly kind: 'seatDefeated'; readonly seat: Seat })
+  | Slotted & { readonly kind: 'soldierCount'; readonly sticky?: true; readonly seat: Seat | 'any'; readonly count: number }
+  | Slotted & { readonly kind: 'timerCycle'; readonly delaySeconds: number; readonly activeSeconds: number; readonly inactiveSeconds: number }
+  | { readonly kind: 'signalRaised'; readonly label?: string; readonly signal: SignalId; readonly raised?: true };  // holds its signal's slot
+type Weighted = { readonly label?: string; readonly inactive?: true; readonly weight: number; readonly condition: AiRef };  // `inactive` absent: the task runs
+type Soldiers = { readonly min: number; readonly max?: number };  // `max` absent: no cap
 type AiTask =
-  | Weighted & { readonly kind: 'defend'; readonly area: AreaId; readonly min: number; readonly max?: number }  // `max` absent: no cap
-  | Weighted & { readonly kind: 'attack'; readonly area: AreaId; readonly min: number; readonly max?: number; readonly rally: PointId; readonly stance: 'none' | 'attack' | 'defend' | 'ignore' | 'flee' }
-  | Weighted & { readonly kind: 'createCreatures'; readonly tribe: string; readonly job: string; readonly point: PointId; readonly group?: GroupId; readonly count: number; readonly once: boolean }
-  | Weighted & { readonly kind: 'changeDiplomacy'; readonly player: Seat; readonly stance: Stance }
-  | { readonly kind: 'selfDestroyPlayer'; readonly condition: AiRef };
+  | Weighted & { readonly kind: 'defend'; readonly area: AreaId; readonly soldiers: Soldiers }
+  | Weighted & { readonly kind: 'attack'; readonly area: AreaId; readonly soldiers: Soldiers; readonly rally: PointId; readonly orders: 'none' | 'attack' | 'defend' | 'ignore' | 'flee' }
+  | Weighted & { readonly kind: 'spawnPeople'; readonly tribe: string; readonly job: string; readonly point: PointId; readonly group?: GroupId; readonly count: number; readonly once?: true }
+  | Weighted & { readonly kind: 'setStance'; readonly to: Seat; readonly stance: Stance }
+  | { readonly kind: 'disband'; readonly label?: string; readonly condition: AiRef };
 ```
+
+A kind that a rule line shares means the same there and names its fields alike: `always`, `stanceIs`
+(`from`, `to`, `stance`), `seatMet` (`seer`, `seen`), `seatDefeated` (`seat`), `soldierCount` (`seat`,
+`count`), `spawnPeople` (`tribe`, `job`, `point`, `count`) and `setStance` (`to`, `stance`; the seat
+itself is the one that takes the stance). `timeSinceStart` is no rule's `TimeGone`, which counts from
+the rule's switch-on.
 
 - The switches are promises, one sentence each, of what the seat's computer player stops doing when a
   map switches the part off; every part the computer player gains falls under one of them and keeps
-  to its sentence, or takes a new switch that is on where a map names none. `allDisabled`: the player
-  stands still, builds nothing and runs no task. `computerDisabled`: it keeps what stands and runs only
-  the plan's tasks. Under both master switches on: `houseBuild` off, it only rebuilds razed buildings
-  and walls; `roadBuild` off, it builds no roads; `guideBuild` off, it puts up no signposts;
-  `collectResources` off, it only staffs standing buildings and the game refills the stores;
-  `homeExpansion` off, the plan founds the families, by `unitLimit` and `maxUnitLimit`; `military`
-  off, the soldiers stand at their post and run only the tasks. Each lowers to today's
-  `ComputerModuleId` of the same name (`packages/data/src/schema/maps/script.ts`). The game's
-  `houseUpgrade` part gates nothing, so the format offers no switch for it; an original's indexed
-  `HAI_Disable` lines stay in `unparsed`.
-- `unitLimit` and `maxUnitLimit` count only while the plan breeds the seat's people: while
-  `allDisabled` is off and the seat's computer founds no families itself (`computerDisabled` or
-  `homeExpansion` off). They lower to `AI_UnitLimit` with the default written out and to
-  `AI_MaxUnitLimit` 0 for no cap.
+  to its sentence, or takes a new switch that is on where a map names none. `disabled`: neither the
+  plan nor the game's computer player runs, so the player stands still, builds nothing and runs no
+  task. `planOnly`: the game's computer player is off and the plan's tasks alone run, so it keeps
+  what stands. `switchedOff` lists the parts that are off, each of which counts while neither master
+  switch is set: `houseBuild` off, it only rebuilds razed buildings and walls; `roadBuild` off, it
+  builds no roads; `guideBuild` off, it puts up no signposts; `collectResources` off, it only staffs
+  standing buildings and the game refills the stores; `homeExpansion` off, the plan founds the
+  families, by `civilians.target` and `civilians.cap`; `military` off, the soldiers stand at their
+  post and run only the tasks. Each lowers to today's `ComputerModuleId` of the same name
+  (`packages/data/src/schema/maps/script.ts`). The game's `houseUpgrade` part gates nothing, so the
+  format offers no switch for it; an original's indexed `HAI_Disable` lines are left out at import.
+- `civilians.target` is the number of civilian men the plan breeds towards and `civilians.cap` the
+  people it stops at. They count only while the plan breeds the seat's people: while the seat is not
+  `disabled` and its computer founds no families itself (`planOnly`, or `homeExpansion` off). They
+  lower to `AI_UnitLimit` with the default written out and to `AI_MaxUnitLimit` 0 for no cap. A
+  `civilians` that would hold neither is left out.
 - Times are seconds of game time, 0..360000 (a hundred hours); lowering writes ticks, 12 a second
   (`MAP_AI_TICKS_PER_SECOND`); how soon the game notices a condition is "What a plan promises"'s.
 - `weight` is a task's share beside the other tasks, 1..2147483647: of the free soldiers for a defence
   or an attack, of nothing but whether it runs for the others. An `inactive` task never runs, as a
   weight of 0 is in the game, which it lowers to; its `weight` stays for when it runs again. A soldiers'
-  task takes at least `min` soldiers or none, and at most `max`, 1..2147483647, absent for no cap,
-  which lowers to the game's 0. A `defend` task with a `min` above 0 and no `max` gets no soldier:
-  the game shares the free soldiers only to a defence with a cap or without a least. The editor warns
-  of such a task (`players.defendWithoutCap`).
-- `onConditions.mode` lowers to today's codes: `all` 1, `any` 2, `not` 3, `either` 4, `never` 0 (any
-  code the game never holds imports as `never`). `not` takes exactly one slot, `either` exactly two, the
-  others 1..10; the game reads only the first slot of `not` and the first two of `either`, so the
-  importer drops further ones. `onConditionChangeDelayed.source` is a slot 0..99.
-- `attack.stance` lowers to `MILITARY_MODE_*` (`packages/sim/src/systems/readviews/stances.ts`):
-  `none` 0, `attack` 1, `defend` 2, `ignore` 3, `flee` 4.
+  task takes at least `soldiers.min` soldiers or none, and at most `soldiers.max`, 1..2147483647,
+  absent for no cap, which lowers to the game's 0. A `defend` task with a `min` above 0 and no `max`
+  gets no soldier: the game shares the free soldiers only to a defence with a cap or without a least.
+  The editor warns of such a task (`players.defendWithoutCap`).
+- `combined.require` lowers to today's codes: `all` 1, `any` 2, `not` 3, `either` 4, `never` 0 (any
+  code the game never holds imports as `never`). `not` takes exactly one condition, `either` exactly
+  two, the others 1..10; the game reads only the first of `not` and the first two of `either`, so the
+  importer drops further ones. `delayedChange.of` is a slot 0..99.
+- `attack.orders` are what the attack's soldiers are told, and lower to `MILITARY_MODE_*`
+  (`packages/sim/src/systems/readviews/stances.ts`): `none` 0, `attack` 1, `defend` 2, `ignore` 3,
+  `flee` 4.
 - `houseType: 'any'` lowers to 0; a slug lowers to its house type id.
-- A task's `condition`, `area`, `rally` or `point`, an `onConditions` slot, a condition's `area` or a
-  seat's `defaultPosition` the author has not filled, or whose place was deleted, is `null`, refused at
-  "References" as an empty field, as for typed lines, so lowering never meets one. An absent
-  `defaultPosition` lowers to no `AI_SoldiersDefaultPosition` line: the map's plan then posts the
-  seat's idle soldiers at its centre while the computer's military part is off, and the computer
+- A task's `condition`, `area`, `rally` or `point`, a `combined` condition's entry, a condition's
+  `area` or a seat's `idleArea` the author has not filled, or whose place was deleted, is `null`,
+  refused at "References" as an empty field, as for typed lines, so lowering never meets one. An
+  absent `idleArea` lowers to no `AI_SoldiersDefaultPosition` line: the map's plan then posts the
+  seat's idle soldiers at its center while the computer's military part is off, and the computer
   posts them itself while that part runs.
-- Numbers: `unitLimit` 0..2147483647; `maxUnitLimit` 1..2147483647; `min` and `count`
-  0..2147483647. The editor offers narrower ranges.
+- Numbers: `civilians.target` 0..2147483647; `civilians.cap` 1..2147483647; `soldiers.min` and
+  `count` 0..2147483647. The editor offers narrower ranges.
 
 A condition's slot is its identity within the seat, unique 0..99, because the game addresses it by
-that number. An `onExternal` condition stores no slot: it names the signal it waits for, holds that
+that number. A `signalRaised` condition stores no slot: it names the signal it waits for, holds that
 signal's slot, and lowers there, so a rule's `setSignal` naming the signal raises it. A signal it
 names must exist ("References"), and its slot counts among the seat's slots ("Identity"). Deleting a
 signal in the editor deletes the conditions that wait for it, leaving what waited for them unfilled,
@@ -1114,37 +1149,37 @@ game's. A map may rely on what each condition tests, read as game time:
 
 | Condition | Holds |
 | --- | --- |
-| `true` | always |
-| `onTime` | from its time on, counted from the start of the map |
-| `onTimer` | after its delay, then for its active time and not for its rest, in turn |
-| `onConditions` | when the named slots meet its mode: all, any, `not` the one slot, `either` exactly one of two, `never` never |
-| `onConditionChangeDelayed` | its delay after its source slot last turned on (`onActivation`) or off, never before a change |
-| `onDiplomacyChange` | while `from` holds `stance` towards `to` |
-| `onCreatureInRange` | while a person of `player` (of any seat but this one for `'any'`) stands in the area, an enemy and a soldier when asked |
-| `onHouseInRange` | while a building of `player` (likewise) stands in the area, of the type asked, finished and an enemy's when asked |
-| `onPlayerSeen` | once `seer` has met `seen` |
-| `onPlayerDead` | once `player` has nobody left |
-| `onNumberOfSoldiers` | while `player` fields at least that many soldiers |
-| `onExternal` | while its signal is raised, which it starts as `raised` |
+| `always` | always |
+| `timeSinceStart` | from its time on, counted from the start of the map |
+| `timerCycle` | after its delay, then for its active time and not for its rest, in turn |
+| `combined` | when the named conditions meet its `require`: all, any, `not` the one, `either` exactly one of two, `never` never |
+| `delayedChange` | its delay after the condition `of` last turned on, or off with `onDeactivation`, never before a change |
+| `stanceIs` | while `from` holds `stance` towards `to` |
+| `someoneInArea` | while a person of `seat` (of any seat but this one for `'any'`) stands in the area, an enemy with `enemiesOnly` and a soldier with `soldiersOnly` |
+| `buildingInArea` | while a building of `seat` (likewise) stands in the area, of the type asked, finished with `finishedOnly` and an enemy's with `enemiesOnly` |
+| `seatMet` | once `seer` has met `seen` |
+| `seatDefeated` | once `seat` has nobody left |
+| `soldierCount` | while `seat` fields at least that many soldiers |
+| `signalRaised` | while its signal is raised, which it starts as with `raised` |
 
-- A sticky condition stays held once it held; `true`, `onTime` and `onPlayerDead` always are,
-  `onExternal` and `onTimer` never.
+- A `sticky` condition stays held once it held; `always`, `timeSinceStart` and `seatDefeated` always
+  are, `signalRaised` and `timerCycle` never.
 - While its condition holds, `defend` keeps soldiers of the seat in its area, within its bounds, and
   none while it has a `min` above 0 and no `max` ("Computer seats");
   `attack` gathers soldiers within its bounds at its rally point and attacks its area;
-  `createCreatures` places its people of that tribe and job at its point, in its group, once when told
-  so and otherwise repeatedly while the condition holds, how often being the game's;
-  `changeDiplomacy` sets the seat's stance towards the player once; `selfDestroyPlayer` takes the
+  `spawnPeople` places its people of that tribe and job at its point, in its group, once with
+  `once` and otherwise repeatedly while the condition holds, how often being the game's;
+  `setStance` sets the seat's stance towards `to` once; `disband` takes the
   seat's people off the map once. When several soldier tasks hold, a larger `weight` takes a larger
   share of the soldiers. An `inactive` task never runs.
-- On a seat reserved for the map's computer ("Seats and the lobby"), `allDisabled` runs neither the
-  plan nor the game's computer player and `computerDisabled` runs the plan alone.
+- On a seat reserved for the map's computer ("Seats and the lobby"), `disabled` runs neither the
+  plan nor the game's computer player and `planOnly` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, a condition on an area within a minute, and
-  `onPlayerDead` not before the map's first minute is over.
+  `seatDefeated` not before the map's first minute is over.
 
 Free to change: which soldiers a task takes and how shares are rounded, how soldiers walk, gather and
 fight, how often within those times the plan is judged, the seat's own rebuilding, town and family
-work, the guard of its centre when no soldier task holds, and everything the game's computer player
+work, the guard of its center when no soldier task holds, and everything the game's computer player
 does beside the plan.
 
 ### Modules
@@ -1152,14 +1187,31 @@ does beside the plan.
 `modules` is the "Mechaniki" tab of the Rules stage and lives in the script document as today. Its
 schemas are the format's own (`Modules`, `packages/data/src/map-format/modules.ts`): a change to the
 game's module rows (`MapModules`, `packages/data/src/map-modules/schema.ts`) changes no map document.
-Today they hold the same fields, without a per-module `version`, every notice's `title` and `detail` a
-`TextId`, and lowering copies them field by field. Both read their bounds from the format's
-`module-limits.ts`, so every module a map holds lowers to rows the game takes, which a test lowers at
-the largest and least values to check. Coordinates stay inline nodes; a module's presence
-switches it on, and an absent one leaves the game's standard rules. A module field with a default
-(`MODULE_DEFAULTS` and the empty lists in `defaults.ts`) is written out by parsing, so every writer
-stores it. The `objects` edits and the `people` of an original folder's `opennorthland.json` are
-applied at import, to the terrain and as person units, and neither exists in the format as a list.
+They hold what the game's rows hold, without a per-module `version`, every notice's `title` and
+`detail` a `TextId`, and under the names the rest of the script uses:
+
+| Format | Game's row |
+| --- | --- |
+| a node as `{ hx, hy }`: `stronghold.at`, a target's `at`, a landing's `spawn` (where the ship appears) and `at` (where it lands), `porters.at` | `x`, `y`; `spawnX`, `spawnY`, `x`, `y` |
+| `stronghold.houseType` | `building` |
+| `landings.vehicleType`, `porters.vehicleType` | `vehicle` |
+| `landPeople`, `basePeople`, `stepPeople`, `maxPeople`, `peoplePerShip` | `landMen`, `baseMen`, `stepMen`, `maxMen`, `menPerShip` |
+| `stronghold.range`, hexes | `range` |
+| `porters.rangeNodes`, nodes counted along the lattice's rows and columns | `radius` |
+| `landings.revealNodes`, nodes | `revealNodes` |
+| `towerGarrison.posts` | `slots` |
+
+A distance called `range` is hexes everywhere in the script; one in nodes ends in `Nodes`. Lowering
+writes the game's names (`lowerModules`), an absent list as an empty one. Both schemas read their
+bounds from the format's `module-limits.ts`, so every module a map holds lowers to rows the game
+takes, which a test lowers at the largest and least values to check. A module's presence switches
+it on, and an absent one leaves the game's standard rules. A gear grant's `chancePct` (100) and
+`extraChancePct` (0) and the landings' `revealNodes` (0) have defaults (`MODULE_DEFAULTS` in
+`defaults.ts`), which parsing writes out, so every writer stores them; a target's `landings` and a
+gear step's `grants` and `weaponUpgrades` are left out when empty. An original folder's
+`opennorthland.json` keeps the game's names, and the importer renames them. The `objects` edits and
+the `people` of that file are applied at import, to the terrain and as person units, and neither
+exists in the format as a list.
 
 `siege` is the game's reconstruction of the original's siege and stays free to change with it: only a
 converted original, converted again at each content build, holds one. A map of any other origin that
@@ -1226,12 +1278,12 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   this document ("Migration"), so a game lists a map of a newer version as "made with release X"; a
   converted original has no `saved` and lists as made with a newer release.
 - `kind` sets editor defaults only. What the game reads is elsewhere: a `lobby` table makes the map
-  play by its goal table (`packages/app/src/game/world/mission-script.ts:238`), and `listing.types`
+  play by its victory table (`packages/app/src/game/world/mission-script.ts:238`), and `listing.types`
   decides the menu lists. The editor writes both from the kind as defaults: a skirmish gets a lobby
   table, `ending: 'eliminate'` and `['userMultiplayer', 'userSinglePlayer']`; a scenario gets
   `ending: 'ownRules'` and `['userSinglePlayer']`.
 - `ending.folder` is the folder the editor wrote the ending's rules into, absent when the choice writes
-  none (`eliminate` on a multiplayer map, `ownRules`) or writes only goal table rows. The choice's
+  none (`eliminate` on a multiplayer map, `ownRules`) or writes only victory table rows. The choice's
   parameters are read back from those rules and rows; they are not stored twice.
 - `intended` marks a warning as intended. `check` is the stable id of the editor's check
   (`rules.repeatWithoutPause`); `subject` names what the warning is about: `<scope>/<id>`, where scope
@@ -1438,7 +1490,8 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
 1. **Rules**: flatten the folders; a rule's index is its position. A skipped rule becomes an empty
    rule. Each line becomes the goal or result the game runs, each field written under the parameter
    it stands for ("Typed lines"). `repeat` appends the result `ActivateMission` of the rule's own index.
-   `goalText` becomes `descriptionStringId` `n`, absent `-1`. `resolveMissionScript` then decodes the
+   `objective` becomes `descriptionStringId` `n`, absent `-1`; an absent `active` or `visible` is
+   false. `resolveMissionScript` then decodes the
    tokens and joins the slugs to typeIds exactly as it does for an original map today.
 2. **Sub-maps**: `travelToMap` naming a sub-map lowers to the pair
    (`SUB_MAP_CAMPAIGN_ID` = 2147483647, the sub-map's 1-based position in `meta.subMaps`). The sim
@@ -1450,18 +1503,17 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    world build attaches him in; groups become `missionId` numbers, group names, palettes and trades
    `humanNames`, `humanPalettes` and `tradeAgreements` rows. A man of no people becomes a row whose
    tribe and trade read `none`, an engine-owned experience row its track.
-4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the colour its id 0..23
+4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the color its id 0..23
    (0..9 the original's codes), `name` and `shortName` a `MapText` from the strings document (none
-   for an empty record), a `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions,
-   papers, match goals, trades and computer seats turn slugs into the codes today's schema holds, a
-   computer seat's seconds into ticks and its signals into their slots. Every value default is
-   written out ("Defaults"), so the game never decides what an absent field means.
-   The lines a document keeps unparsed are read back after the typed rows of their section, by the
-   reader the importer read the original's sections with (`packages/data/src/script-lines/`): a row
-   that was decoded makes its row again, a computer seat's line joins its program, and a line no
-   row is made of becomes a `misc` line of its section. A rule's `unparsed` gives back the
-   `debuginfo` and `description` its fields could not hold; its `successfullif` is not lowered,
-   since the rule holds a condition in its place.
+   for an empty record), a `firstMeetingSilent` flag a `noseenfirstmessage` line, the other relation
+   flags the rows `notChangeable`, `hide` and `hideDetails`. Bans, papers, victory rows, trades and
+   computer seats turn slugs into the codes today's schema holds, a ban into a row that forbids,
+   `wonByRule` and `lostByRule` into `wonByMission` and `lostByMission`, a computer seat's kinds into
+   the game's (`onTime`, `onConditions`, `createCreatures` and the rest), its seconds into ticks and
+   its signals into their slots. An absent flag is written as false, an absent list as empty, and
+   every value default is written out ("Defaults"), so the game never decides what an absent field
+   means. The lowered script holds no `misc` line but a seat's name and flag lines, and a rule's
+   `successfullif` is not lowered, since the rule holds a condition in its place.
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
    place each fish swarm, which takes the water of the continent at its node. Lay the `roads` nodes
    a walker can stand on into the sim's road network before the first tick; any other node stays in
@@ -1518,8 +1570,8 @@ The loader checks in this order and stops at the first stage that refuses:
    `modules.siege` (`shape.originalOnly`, "Modules").
 5. **Identity**: uniqueness in each scope, page labels unique in their briefing document,
    asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
-   seats unique, a computer seat's condition slots unique, an `onExternal` condition holding its
-   signal's slot.
+   seats unique, a computer seat's condition slots unique, a `signalRaised` condition holding its
+   signal's slot, a pair's relation flag once per kind (`identity.repeatedRelationFlag`).
 6. **References**: every reference resolves in its scope and to the right kind; no field of a typed
    line or a computer seat is `null` ("empty field"). No sub-map's `travelToMap` leads back to
    it: one that starts its own sub-map (`references.subMapStartsItself`), and one whose target's
@@ -1534,7 +1586,8 @@ The loader checks in this order and stops at the first stage that refuses:
    has only its persons' `equipment`, `hitpoints` and `scalePct` checked so, the fields its
    import writes for the `people` of its folder's `opennorthland.json` ([MAP-FOLDER.md](MAP-FOLDER.md#people)).
 8. **Fit**: units and module points inside the lattice, every seat a module names among `seats`, as
-   the world build asks of modules (`assertMapModulesFitMap`), and an editor page's text at most 4096
+   the world build asks of modules (`assertMapModulesFitMap`; the document's own names are walked by
+   `packages/data/src/map-format/module-fit.ts`), and an editor page's text at most 4096
    paragraphs in each language, as many as a converted page holds blocks (`pageParagraphs`).
 9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching: the
    file is stored under the listed type's suffix and its bytes open as that type's files do (the PNG
@@ -1660,9 +1713,11 @@ form everywhere; no reader finishes a conversion another one started.
 | none | `materials` inferred per vertex: the highest-priority material among the six touching triangles' patterns |
 | `entities.*` | `units` in kind order buildings, vehicles, humans, animals, signposts; `familyLinks`, `boardVehicleAt` from nodes to unit ids; `attachtohouse` by its role column, 1 to `home` and 2 to `work`, the last row of a role; the per-weapon fight tracks 71..75 of `setexpierence` to one `fight` row, the catapult track 76 to a `catapult` row |
 | mission object ids, `humanNames`, `humanPalettes`, `tradeAgreements` | groups per kind keeping their numbers, with names, palettes and trades |
-| `players[]`, `misc` `nametribe`, `nametribeshort`, `playerneverdies` | `seats`; copied texts dropped; other `misc` lines, `playerhideinmenu` among them, to `unparsed` |
-| `relationFlags`, `misc` `noseenfirstmessage` | `relationLocks`, each pair once with `a < b` |
-| `missions[]` | one folder `f1` of rules `r<index>`; a non-empty `debugName` to `label`; `description` to `goalText`, -1 to none, a missing line to `t0`; self re-arm as last action to `repeat` |
+| `players[]`, `misc` `nametribe`, `nametribeshort`, `playerneverdies` | `seats`; copied texts dropped; other `misc` lines, `playerhideinmenu` among them, left out and counted |
+| `relationFlags` (`notChangeable`, `hide`, `hideDetails`), `misc` `noseenfirstmessage` | `relationFlags` (`locked`, `hidden`, `detailsHidden`, `firstMeetingSilent`), each pair once with `a < b` |
+| `[allowedthings]` `forbid*` rows; `[misc_multiplayer_goals]` | `start.bans`, the subject under its kind's field; `victory`, `goalwonbymission` as `wonByRule`, `goallostbymission` as `lostByRule` |
+| `[AIData]` line kinds | `always`, `timeSinceStart`, `timerCycle`, `combined`, `delayedChange`, `stanceIs`, `someoneInArea`, `buildingInArea`, `seatMet`, `seatDefeated`, `soldierCount`, `signalRaised`; `defend`, `attack`, `spawnPeople`, `setStance`, `disband` |
+| `missions[]` | one folder `f1` of rules `r<index>`; a non-empty `debugName` to `label`; `description` to `objective`, -1 to none, a missing line to `t0`; self re-arm as last action to `repeat` |
 | `goal` / `result` lines | typed lines; a line no typed line holds is resolved ("A source line no typed line holds" below) |
 | point and point-range tokens | places, one point per distinct `(hx, hy)`, one area per distinct `(hx, hy, range)`, and for `SetWeather` one square per distinct `(hx, hy, range)` |
 | `SetExternalFlag` flags and `OnExternal` slots; tribute slots | signals; tributes; one per slot used, an `OnExternal` condition naming its slot's signal |
@@ -1670,7 +1725,7 @@ form everywhere; no reader finishes a conversion another one started.
 | `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus at 32 kbit/s, "Recording conversion"); a `converted` page with no language for each page a `PlayCutscene` names and the folder lacks |
 | AI ticks, codes, 100000, 100001, player 20 | seconds, a time between two whole seconds as the nearer one (`roundedTime`: 3 of the corpus's 129 times, one map); slugs and names; `'always'`, `'never'`, `'any'` |
 | AI task priority 0, a soldiers' cap of 0, no `AI_UnitLimit` | `inactive` with `weight` 1; no `max`; the original's 80 stored as the format's default, so left out |
-| `[specialItems]` kind and param | the paper of that kind with the house, job or good the param names; a kind that names nothing with a param other than 0 stays a line |
+| `[specialItems]` kind and param | the paper of that kind with the house type, job or good the param names; a kind that names nothing with a param other than 0 is lost (`valueOutOfRange`) |
 | `meta.provenance`, `mapTypes`, `musicType`, `mode`, `roomDefaults`, `campaign` | `origin`, `listing` |
 | `opennorthland.json` `game`, `author` | `origin.game`, `author.name` |
 | none | `kind` from the lobby table (skirmish when present), `ending` inferred, `language` the first source language with texts |
@@ -1683,12 +1738,12 @@ form everywhere; no reader finishes a conversion another one started.
   spawned as the dragon) once, so the world build no longer rewrites authored units.
 - **Lossy cases**, all without a change in play: token-count mismatches (308 lines) import typed with
   missing tokens as 0 and surplus tokens dropped, as the decoder reads them; `ExploreArea` with any
-  zero (403 lines) becomes `'wholeMap'`; an `onConditions` mode or condition reference the game never
+  zero (403 lines) becomes `'wholeMap'`; a `combined` condition's `require` or reference the game never
   holds imports as `'never'` (none in the corpus); a second condition line for a slot already
   declared is dropped, since the game keeps the first (12 lines on 2 maps), unless it is an
-  `OnExternal` line, whose raised flag the game reads from every line and which is kept in the
-  seat's `unparsed`; a `not` condition keeps
-  its first slot and an `either` its first two (1 line); placements the world build skips today
+  `OnExternal` line, whose raised flag the game reads from every line and which is counted as lost
+  (`externalOfRepeatedSlot`, none in the corpus); a `not` condition keeps
+  its first condition and an `either` its first two (1 line); placements the world build skips today
   (unresolved names, outside the map, a second building on an anchor) are dropped with an import
   note, except a `sethuman` of blank tribe and job names, stored as a man of no people; an
   attachment the game attaches nothing by is dropped with a note: a role column other than 1, 2 and 4,
@@ -1707,70 +1762,63 @@ form everywhere; no reader finishes a conversion another one started.
   runs is left out but a builder's attachment: every reason a row is dropped for (`DropReason`,
   `packages/map-import/src/script/report.ts`) says why the game gives the row no effect.
 - **A rule that never holds**: a rule whose `successfullif` is none of 0..3 holds in the game for no
-  count of conditions, yet its conditions are evaluated, it lists its goal text, and a probe of it
-  answers false. It imports with its lines, visibility and goal text as `require: 'never'`, which
+  count of conditions, yet its conditions are evaluated, it lists its objective, and a probe of it
+  answers false. It imports with its lines, visibility and objective as `require: 'never'`, which
   the game reads the same way. None in the corpus.
-- **Rows the typed form cannot hold** go to `unparsed` and lower back unchanged: an
-  `[allowedthings]` row naming a type the pack has no record for (8 rows, jobs 36 to 39; a
-  permission's id is not read as a retired trade's replacement, since the game gives the row no
-  effect), a `diplomacy` row naming a seat above 15 (1 row), an `[AIData]` line no reader decodes (1
-  line, an `HAI_Disable` without a seat, which names nothing). So do, with none in the corpus: a
-  relation or lock of a seat with itself; a roster, lobby, paper or permission row for a seat above
-  15; a match goal, paper, trade or weather row with a name the pack lacks or a number outside its
-  field; a `setname` or `setpalette` row no group holds; a trade on the number of an animals group.
-  A row that was decoded is written
-  with its section's lower-cased name, the key the original reads and its numbers as decimal tokens
-  in the source's order, so lowering parses it back into the row; a line that was never decoded
-  keeps its tokens as written. Where the game reads the order of a list, a kept row carries its
-  place: `at` is the number of typed rows of its list that stood before it in the source, and
-  lowering reads it back there. That holds for the papers, permissions, weather rectangles, match
-  goals and trades of the script and for a computer seat's tasks; a row without `at` is read after
-  the typed rows. A kept trade's `at` counts the typed trades of its own house before it, and
-  lowering reads it back among that group's trades, so each house reads its trades in the source's
-  order. Trades lower group by group, so the order of trades of different houses is the groups'
-  order, not the source's (the corpus's trades change order on 20 maps; the sim keeps at most 60
-  and no corpus map has more). A rule keeps what its header cannot hold in its own
-  `unparsed`: a `debuginfo` longer than a label, a `description` that is no text id.
-- **Computer rows the typed form cannot hold** stay in the seat's `unparsed` as the line the original
-  reads, key and tokens, with times in the authored minutes and seconds: a condition, task, limit or
-  default position with a value outside its stored field, or naming a tribe, trade or house type no
-  slug stands for (two type ids that share one slug, as the trades 50 to 53 do). The game runs such
-  a row, so lowering decodes the seat's `unparsed` lines as the original's loader does: a task at
-  its place among the seat's tasks (`at`), which run in order, anything else after the typed rows.
-  A kept `CreateCreatures` line names the tribe and trade the content plays its settler as, a
-  retired trade's id as its replacement. The program of a seat above 15 is kept whole the
-  same way in the script's `unparsed` under `aidata`. An undecoded `[AIData]` line of a seat with a
-  program goes to that seat's `unparsed`, any other to the script's. None in the corpus.
-- **Lines nothing reads past a cap**: an `unparsed` list holds every row the game reads and then the
-  lines nothing reads while it has room (4,096 entries); a surplus line is dropped, and a line kept
-  as written is cut to 4,096 tokens, which no reader reaches. Both are counted
-  and warned of. None in the corpus.
+- **Rows the typed form cannot hold** are left out and counted in the conversion's report
+  (`ScriptLiftReport`, `packages/map-import/src/script/report.ts`); nothing of the source is kept as
+  text. A row the game does nothing with is `dropped`, by a reason that says why (`DropReason`):
+
+  | Reason | Row | What the game did with it |
+  | --- | --- | --- |
+  | `undecodedLine` | a line of a script section, of the lobby table or of a rule that no reader decodes: `startposition`, a `setpalette` under `[misc_humannames]`, a `playerhideinmenu` under `[playermisc]`, a `tradeagreement` short of its numbers, a switch without a seat, a stray key | nothing read it |
+  | `banOfNothing` | a `forbid*` row of a job, house type or good the content has no record of (8 rows, the retired trades 36 to 39) | the ban is asked for a type the content holds, so it gated nothing |
+  | `relationOfNoSeat` | a `diplomacy` row to or from a player that is no seat (1 row, toward player 20) | a stance is kept between two seats only |
+  | `flagOfUnlistedSeat` | a `playerneverdies` line of a seat the roster lacks (1 line) | only a seat of the roster plays |
+  | `pairOfOneSeat` | a relation or relation flag of a seat with itself | no pair is asked for it |
+
+  A row the game reads and the typed form cannot hold is `lost`, since leaving it out may change
+  play (`LostReason`); each warns, and no shipped map has one (the corpus test in
+  `packages/app/test/real-content/maps/script-document.test.ts` holds the counts of both lists):
+
+  | Reason | Row |
+  | --- | --- |
+  | `seatPastSeats` | a roster, lobby, paper, ban or relation flag row of a seat above 15, and the whole `[AIData]` program of such a seat |
+  | `nameWithoutRecord` | a seat's tribe, a victory good, a paper's house type, job or good, a trade's good, or a computer row's tribe, trade or house type that no slug stands for (two type ids that share one slug, as the trades 50 to 53 do, among them) |
+  | `valueOutOfRange` | a number outside its stored field: a victory count of none, a trade of no amount, a weather density past 10000, a paper of a kind that names nothing with a parameter, a `setname` or `setpalette` row no group holds, a computer condition, task, limit or post with such a value |
+  | `groupOfOtherKind` | a trade on the number of an animals group |
+  | `externalOfRepeatedSlot` | a second `OnExternal` line of a slot, whose raised flag the game reads |
+  | `ruleHeaderOutOfRange` | a rule's `description` that is no text id and not -1 |
+  | `allowRow` | an `[allowedthings]` row that allows, which overrode the tribe's own table |
+
+  A `debuginfo` longer than a label is cut to 256 characters (`labelCut` among the changes); the
+  player never sees it. Trades lower group by group, so the order of trades of different houses is
+  the groups' order, not the source's (the corpus's trades change order on 20 maps; the sim keeps at
+  most 60 and no corpus map has more); each house reads its trades in the source's order.
 - **Refusals the original does not make**: a script the game plays is refused at import, and its
   map skipped, only where the format has no place for something the game reads. More than 65,536
-  rules, units, places, groups or permissions; more than 4,096 conditions or actions in a rule; more than 4,096
+  rules, units, places, groups or bans; more than 4,096 conditions or actions in a rule; more than 4,096
   tasks of a computer seat, palettes or trades of a group, starting papers, weather rectangles,
-  stock entries or experience entries of a unit, or rows the game reads in one
-  `unparsed` list; a placed unit with a number outside its stored field (group number, behaviour
+  stock entries or experience entries of a unit; a placed unit with a number outside its stored field (group number, behavior
   mask, stock or experience amount, building level); a person with experience on a track that has
   no record and is none of the original's fight, catapult and training tracks, which the game counts;
   a landscape object at level 0; an animal placed with the number of a
   buildings group, since the two share their numbers and a unit joins only a group of its kind; a
-  placement whose name the game joins to a record no slug leads back to; a computer condition's
-  time that is no whole authored minute or second. None in the corpus.
-- **Goal text**: a rule without a `description` line imports as `goalText: 't0'`. Original behavior,
+  placement whose name the game joins to a record no slug leads back to. None in the corpus.
+- **Objective**: a rule without a `description` line imports as `objective: 't0'`. Original behavior,
   unconfirmed against the running original: a rule's fields start at zero, so such a rule shows the
   map's string 0; the game does the same today. 152 corpus rules on 60 maps have no line; 58 of them
   are listed in the mission window at some point, on 57 maps, where string 0 is the map's main goal.
-  Only -1 imports as no `goalText`; no corpus rule writes `description 0`.
+  Only -1 imports as no `objective`; no corpus rule writes `description 0`.
 - **References the source lacks**: a converted script names 63 texts and pages its folder does not
-  ship, on 26 maps (10 `PlayCutscene` pages, 12 goal texts, 22 `setname` names, 19 seat names). The
+  ship, on 26 maps (10 `PlayCutscene` pages, 12 objectives, 22 `setname` names, 19 seat names). The
   importer writes an empty record for each (a text with no language, a `converted` page with no
   language, labelled `Strona <n>`), so every reference resolves and the lowered program keeps the
   same numbers.
-- **Not read, as today**: `[misc_startpositions]` (124 `startposition` lines on 82 maps) is kept
-  verbatim in `unparsed` and nothing reads it; a seat's start is the derived one ("Places, groups,
-  units"). So are the lines of a script section that make no row: 4 `setpalette` lines under
-  `[misc_humannames]`, which reads names only, 8 stray lines and 2 lobby continuation lines. A `#NAME` macro inside a `goal` or
+- **Not read, as today**: nothing reads `[misc_startpositions]`, so its `startposition` lines are
+  left out (`undecodedLine`); a seat's start is the derived one ("Places, groups, units"). So are the
+  lines of a script section that make no row: `setpalette` lines under `[misc_humannames]`, which
+  reads names only, stray lines and lobby continuation lines. A `#NAME` macro inside a `goal` or
   `result` line is read as its `#define` value (original behavior: the reader replaces it before the
   line is read), so the 28 `SetDiplomacy` lines of one map that write `#DIPLOMACY_STATE_FRIEND` or
   `#DIPLOMACY_STATE_ENEMY` are ordinary typed lines.

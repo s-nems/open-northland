@@ -28,7 +28,12 @@ const person = (id: string, seat: number, hx: number) => ({
 });
 /** Seat 0 starts with two people, seat 1 with one, seat 2 has no headquarters, seat 3 is closed. */
 const FIELDS = {
-  seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'yellow'), seatRow(3, 'grey', { type: 'none' })],
+  seats: [
+    seatRow(0, 'blue'),
+    seatRow(1, 'red'),
+    seatRow(2, 'yellow'),
+    seatRow(3, 'grey', { control: 'none' }),
+  ],
   units: [
     { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
     person('u2', 0, 102),
@@ -98,9 +103,9 @@ describe('„Porównanie startów”', () => {
     await openPlayersStage(
       {
         seats: [
-          seatRow(0, 'blue', { type: 'human' }),
+          seatRow(0, 'blue', { control: 'human' }),
           ...FIELDS.seats.slice(1),
-          seatRow(4, 'green', { type: 'human' }),
+          seatRow(4, 'green', { control: 'human' }),
         ],
         units: [
           ...FIELDS.units,

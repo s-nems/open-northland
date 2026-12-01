@@ -67,7 +67,7 @@ function unitKey(unit: Unit): string {
     case 'person':
       return placedKey(unit.kind, unit.hx, unit.hy, unit.noPeople === true ? NO_PEOPLE_NAME : unit.job);
     case 'vehicle':
-      return placedKey(unit.kind, unit.hx, unit.hy, unit.vehicle);
+      return placedKey(unit.kind, unit.hx, unit.hy, unit.vehicleType);
     case 'animal':
       return placedKey(unit.kind, unit.hx, unit.hy, unit.species);
     case 'signpost':

@@ -95,7 +95,7 @@ function kitPeople(kit: Kit, seat: Seat, tribe: string, anchor: StartNode): Want
 }
 
 const stockField = (stock: readonly KitStock[]): { stock?: Stock } =>
-  stock.length === 0 ? {} : { stock: stock.map(({ good, count }) => ({ good, count })) };
+  stock.length === 0 ? {} : { stock: stock.map(({ good, amount }) => ({ good, amount })) };
 
 const tribeOf = (script: ScriptDocument, seat: Seat) =>
   script.seats.find((entry) => entry.seat === seat)?.tribe;
@@ -248,14 +248,14 @@ export function withStock(script: ScriptDocument, id: string, stock: readonly Ki
     units: script.units.map((unit) => {
       if (unit.id !== id || (unit.kind !== 'building' && unit.kind !== 'vehicle')) return unit;
       const { stock: _, ...rest } = unit;
-      return { ...rest, ...stockField(stock.filter((row) => row.count > 0)) };
+      return { ...rest, ...stockField(stock.filter((row) => row.amount > 0)) };
     }),
   };
 }
 
-/** `script` with `count` of `good` in the stock of building `id` or the cargo of vehicle `id`; 0 takes the
+/** `script` with `amount` of `good` in the stock of building `id` or the cargo of vehicle `id`; 0 takes the
  *  good out. */
-export function setStock(script: ScriptDocument, id: string, good: string, count: number): ScriptDocument {
+export function setStock(script: ScriptDocument, id: string, good: string, amount: number): ScriptDocument {
   const holder = script.units.find(
     (unit): unit is Building | Vehicle =>
       unit.id === id && (unit.kind === 'building' || unit.kind === 'vehicle'),
@@ -263,11 +263,11 @@ export function setStock(script: ScriptDocument, id: string, good: string, count
   if (holder === undefined) return script;
   const rows = holder.stock ?? [];
   const held = rows.find((row) => row.good === good);
-  if ((held?.count ?? 0) === count) return script;
+  if ((held?.amount ?? 0) === amount) return script;
   const next =
     held === undefined
-      ? [...rows, { good, count }]
-      : rows.map((row) => (row === held ? { good, count } : row)).filter((row) => row.count > 0);
+      ? [...rows, { good, amount }]
+      : rows.map((row) => (row === held ? { good, amount } : row)).filter((row) => row.amount > 0);
   return withStock(script, id, next);
 }
 
@@ -282,7 +282,7 @@ export function kitOf(start: Start): KitId | null {
   );
   const stock = (rows: readonly KitStock[]) =>
     rows
-      .map(({ good, count }) => `${good}:${count}`)
+      .map(({ good, amount }) => `${good}:${amount}`)
       .sort()
       .join();
   const held = stock(start.headquarters.stock ?? []);

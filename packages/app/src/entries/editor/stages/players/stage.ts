@@ -432,7 +432,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       [...view.starts].flatMap(([seat, { headquarters: start }]) => {
         const entry = view.script.seats.find((row) => row.seat === seat);
         if (entry === undefined) return [];
-        const closed = entry.type === 'none';
+        const closed = entry.control === 'none';
         const kit = KITS[placing.kitOf(view, seat)];
         const player = formatMessage(own.chip, { seat, name: seatName(view, entry) });
         return [

@@ -616,17 +616,6 @@ export const RESULT_OPCODES = RESULTS.opcodes;
 export const GOAL_KINDS = GOALS.kinds;
 export const RESULT_KINDS = RESULTS.kinds;
 
-/** A script line outside the goal and result grammar, kept verbatim. */
-export const UnparsedLine = z.strictObject({ key: z.string(), values: z.array(z.string()) });
-
-/**
- * Where a row kept as a line stands in the list its section makes, where the game reads that list's
- * order: `at` typed rows of the list stand before it. Absent, the line stands after them all.
- */
-export const keptPosition = { at: Count.optional() };
-/** A line of a list whose order the game reads, kept with its place in it. */
-export const PlacedLine = UnparsedLine.extend(keptPosition);
-
 type Line = Readonly<Record<string, unknown>>;
 
 /**

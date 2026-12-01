@@ -253,7 +253,7 @@ function randomModuleEdit(
         case 4:
           return setGearCell(script, { table: 'steps', row: 0, column: 'atSeconds', value: 60 * draw(120) });
         case 5:
-          return gearSchedule.steps[0]?.grants.length === 0
+          return (gearSchedule.steps[0]?.grants ?? []).length === 0
             ? undefined
             : addGearGood(script, 0, 0, pick(['shoes', 'armor_wool', 'amulet_speed']) ?? 'shoes');
         default:
@@ -505,10 +505,10 @@ describe('script index', () => {
         kind: 'openTribute',
         field: 'text',
       },
-      { where: 'goalText', rule: 'r4', skipped: false },
+      { where: 'objective', rule: 'r4', skipped: false },
     ]);
     expect(index.usesOf('a2')).toEqual([
-      { where: 'computer', seat: 1, path: ['defaultPosition'] },
+      { where: 'computer', seat: 1, path: ['idleArea'] },
       { where: 'computer', seat: 1, path: ['tasks', 0, 'area'] },
     ]);
     expect(index.usesOf(0).map((use) => use.where === 'line' && use.kind)).toEqual([

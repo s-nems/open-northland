@@ -89,7 +89,7 @@ function withRule(model: MapModel, actions: ResultLine[]) {
   const script = model.main.script;
   const [first, ...rest] = script.folders;
   if (first === undefined) throw new Error('a script holds a folder');
-  const rule: Rule = { id: 'r1', active: true, visible: false, require: 'all', conditions: [], actions };
+  const rule: Rule = { id: 'r1', active: true, require: 'all', conditions: [], actions };
   return { ...script, folders: [{ ...first, rules: [...first.rules, rule] }, ...rest] };
 }
 

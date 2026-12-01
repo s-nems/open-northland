@@ -26,7 +26,7 @@ function placed(): ScriptDocument {
       { id: 'p1', kind: 'point', hx: 1, hy: 2, label: 'Plaża' },
       { id: 'a1', kind: 'area', hx: 2, hy: 1, range: 5, label: 'Wioska' },
       { id: 'a2', kind: 'area', hx: 30, hy: 32, range: 8 },
-      { id: 'sq1', kind: 'square', hx: 4, hy: 3, half: 6 },
+      { id: 'sq1', kind: 'square', hx: 4, hy: 3, range: 6 },
     ],
   });
 }
@@ -266,11 +266,11 @@ describe('the Miejsca tab', () => {
     click(buttonNamed('Wskaż na mapie od nowa'));
     expect(map.armed()?.drag).toBe('half');
     map.click(0, 1);
-    expect(model.main.script.places[3]).toMatchObject({ hx: 0, hy: 1, half: 6 });
+    expect(model.main.script.places[3]).toMatchObject({ hx: 0, hy: 1, range: 6 });
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveSquare');
     click(buttonNamed('Wskaż na mapie od nowa'));
     map.click(1, 1, 3);
-    expect(model.main.script.places[3]).toMatchObject({ hx: 1, hy: 1, half: 3 });
+    expect(model.main.script.places[3]).toMatchObject({ hx: 1, hy: 1, range: 3 });
   });
 
   it('„Pokaż na mapie” beside the position frames the area and leaves the form, the pick and the history', async () => {

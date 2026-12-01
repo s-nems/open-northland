@@ -29,7 +29,7 @@ export const rules = {
     switchOff: 'switching a rule off at start',
     showGoal: 'showing in mission objectives',
     hideGoal: 'hiding from mission objectives',
-    goalText: 'text in mission objectives',
+    objective: 'text in mission objectives',
     ownText: 'own copy of a text',
     require: 'changing how many conditions must hold',
     skip: 'leaving a rule out of the game',

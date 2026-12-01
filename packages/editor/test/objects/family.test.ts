@@ -51,10 +51,10 @@ const scriptOf = (families: ScriptDocument['families'] = []) =>
   playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: UNITS, families });
 /** Lines the game skips at 1 (a second wife) and 3 (a second mother). */
 const SKIPPED: ScriptDocument['families'] = [
-  { kind: 'marry', woman: 'u1', man: 'u3' },
-  { kind: 'marry', woman: 'u2', man: 'u3' },
-  { kind: 'childOf', child: 'u6', woman: 'u1' },
-  { kind: 'childOf', child: 'u6', woman: 'u2' },
+  { kind: 'couple', woman: 'u1', man: 'u3' },
+  { kind: 'couple', woman: 'u2', man: 'u3' },
+  { kind: 'child', child: 'u6', mother: 'u1' },
+  { kind: 'child', child: 'u6', mother: 'u2' },
 ];
 const changed = (change: FamilyChange): ScriptDocument => {
   if ('refused' in change) throw new Error(`refused: ${change.refused}`);
@@ -65,12 +65,12 @@ describe('a placed person’s family', () => {
   it('reads the lines as the game binds them, whatever the owners and the order of a child’s line', () => {
     const index = familyIndex(
       scriptOf([
-        { kind: 'childOf', child: 'u7', woman: 'u2' },
-        { kind: 'marry', woman: 'u1', man: 'u4' },
-        { kind: 'marry', woman: 'u1', man: 'u4' },
-        { kind: 'marry', woman: 'u2', man: 'u4' },
-        { kind: 'marry', woman: 'u3', man: 'u2' },
-        { kind: 'childOf', child: 'u6', woman: 'u1' },
+        { kind: 'child', child: 'u7', mother: 'u2' },
+        { kind: 'couple', woman: 'u1', man: 'u4' },
+        { kind: 'couple', woman: 'u1', man: 'u4' },
+        { kind: 'couple', woman: 'u2', man: 'u4' },
+        { kind: 'couple', woman: 'u3', man: 'u2' },
+        { kind: 'child', child: 'u6', mother: 'u1' },
       ]),
       RULES,
     );
@@ -93,8 +93,8 @@ describe('a placed person’s family', () => {
 
   it('weds a man of no people as the game does, and gives a child before the wedding to the couple', () => {
     const script = scriptOf([
-      { kind: 'childOf', child: 'u7', woman: 'u2' },
-      { kind: 'marry', woman: 'u2', man: 'u8' },
+      { kind: 'child', child: 'u7', mother: 'u2' },
+      { kind: 'couple', woman: 'u2', man: 'u8' },
     ]);
     const index = familyIndex(script, RULES);
     expect([index.spouse('u2'), index.child('u8'), index.ignored('u8')]).toEqual(['u8', 'u7', []]);
@@ -103,7 +103,7 @@ describe('a placed person’s family', () => {
   it('weds a pair the game takes and refuses what it would not', () => {
     const script = scriptOf();
     expect(changed(marry(script, 'u3', 'u1', RULES)).families).toEqual([
-      { kind: 'marry', woman: 'u1', man: 'u3' },
+      { kind: 'couple', woman: 'u1', man: 'u3' },
     ]);
     expect(marry(script, 'u3', 'u4', RULES)).toEqual({ refused: 'notWoman' });
     expect(marry(script, 'u1', 'u7', RULES)).toEqual({ refused: 'young' });
@@ -113,20 +113,20 @@ describe('a placed person’s family', () => {
     expect(marry(wed, 'u2', 'u3', RULES)).toEqual({ refused: 'married', by: 'u1' });
     // A new husband takes the place of the old one.
     expect(changed(marry(wed, 'u1', 'u4', RULES)).families).toEqual([
-      { kind: 'marry', woman: 'u1', man: 'u4' },
+      { kind: 'couple', woman: 'u1', man: 'u4' },
     ]);
     expect(unmarry(wed, 'u3', RULES).families).toEqual([]);
   });
 
   it('gives a woman one child, a man his wife’s, and keeps the child when the marriage goes', () => {
     expect(changed(addChild(scriptOf(), 'u1', 'u6', RULES)).families).toEqual([
-      { kind: 'childOf', child: 'u6', woman: 'u1' },
+      { kind: 'child', child: 'u6', mother: 'u1' },
     ]);
     expect(addChild(scriptOf(), 'u3', 'u6', RULES)).toEqual({ refused: 'noWife' });
     const wed = changed(marry(scriptOf(), 'u1', 'u3', RULES));
     expect(addChild(wed, 'u3', 'u2', RULES)).toEqual({ refused: 'grown' });
     const parents = changed(addChild(wed, 'u3', 'u6', RULES));
-    expect(parents.families.at(-1)).toEqual({ kind: 'childOf', child: 'u6', woman: 'u1' });
+    expect(parents.families.at(-1)).toEqual({ kind: 'child', child: 'u6', mother: 'u1' });
     expect(addChild(parents, 'u1', 'u7', RULES)).toEqual({ refused: 'hasChild', by: 'u6' });
     expect(addChild(parents, 'u2', 'u6', RULES)).toEqual({ refused: 'hasMother', by: 'u1' });
 
@@ -134,18 +134,18 @@ describe('a placed person’s family', () => {
     expect([familyIndex(widowed, RULES).mother('u6'), ignoredLines(widowed, RULES).size]).toEqual(['u1', 0]);
     // Wed again, the line goes before her child's, which the simulation reads in order.
     const again = changed(marry(widowed, 'u1', 'u4', RULES));
-    expect(again.families[0]).toEqual({ kind: 'marry', woman: 'u1', man: 'u4' });
+    expect(again.families[0]).toEqual({ kind: 'couple', woman: 'u1', man: 'u4' });
     expect(familyIndex(again, RULES).child('u4')).toBe('u6');
-    expect(removeChild(again, 'u6', RULES).families).toEqual([{ kind: 'marry', woman: 'u1', man: 'u4' }]);
+    expect(removeChild(again, 'u6', RULES).families).toEqual([{ kind: 'couple', woman: 'u1', man: 'u4' }]);
   });
 
   it('takes off only the lines the game skips', () => {
     const script = scriptOf([
-      { kind: 'marry', woman: 'u1', man: 'u3' },
-      { kind: 'marry', woman: 'u2', man: 'u3' },
+      { kind: 'couple', woman: 'u1', man: 'u3' },
+      { kind: 'couple', woman: 'u2', man: 'u3' },
     ]);
     expect(dropIgnoredFamily(script, 'u3', RULES).families).toEqual([
-      { kind: 'marry', woman: 'u1', man: 'u3' },
+      { kind: 'couple', woman: 'u1', man: 'u3' },
     ]);
   });
 });

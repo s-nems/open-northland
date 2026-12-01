@@ -5,7 +5,7 @@ import {
   playerStep,
   removePaper,
   scriptEdit,
-  setPaperHouse,
+  setPaperHouseType,
 } from '@open-northland/editor/players';
 import { PAPER_SLOTS, PLACING_PAPER_KINDS } from '@open-northland/sim';
 import { GLYPH } from '../../../../hud/dom/icons.js';
@@ -68,16 +68,16 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
       const { kind } = row;
       const item = element('li', 'editor-players__item');
       const label = paperName(kind, subjectOf(row));
-      if ('house' in row && NAMED_KINDS.has(kind)) {
+      if ('houseType' in row && NAMED_KINDS.has(kind)) {
         const [before = '', after = ''] = (
           kind === 'placeHouse' ? own.placeHouse : own.placeStockedHouse
         ).split('{house}');
         const pick = dropdownControl<string>({
           label: formatMessage(own.houseLabel, { paper: label }),
           className: 'on-res-select',
-          entries: withHeld(houses, row.house, houseName(row.house)),
-          active: row.house,
-          onPick: (house) => commit(seat, (script) => setPaperHouse(script, index, house)),
+          entries: withHeld(houses, row.houseType, houseName(row.houseType)),
+          active: row.houseType,
+          onPick: (house) => commit(seat, (script) => setPaperHouseType(script, index, house)),
         });
         pick.button.setAttribute(KEY_ATTRIBUTE, `papers.${at}.house`);
         const field = element('span', 'on-res-field editor-players__select');
@@ -118,10 +118,10 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
       active: '',
       onPick(id) {
         const kind = OFFERED_KINDS.find((offered) => offered === id);
-        const house = buildings[0]?.slug;
+        const houseType = buildings[0]?.slug;
         if (kind === 'placeAny') commit(seat, (script) => addPaper(script, { seat, kind }));
-        else if (kind !== undefined && house !== undefined)
-          commit(seat, (script) => addPaper(script, { seat, kind, house }));
+        else if (kind !== undefined && houseType !== undefined)
+          commit(seat, (script) => addPaper(script, { seat, kind, houseType }));
         add.setActive('');
       },
     });
@@ -137,7 +137,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
 
   /** What a paper names, in the game's words: its building, profession or product. */
   function subjectOf(paper: Paper): string {
-    if ('house' in paper) return contentName(ctx.words, ctx.choices, 'houseType', paper.house);
+    if ('houseType' in paper) return contentName(ctx.words, ctx.choices, 'houseType', paper.houseType);
     if ('job' in paper) return contentName(ctx.words, ctx.choices, 'job', paper.job);
     if ('good' in paper) return contentName(ctx.words, ctx.choices, 'good', paper.good);
     return '';

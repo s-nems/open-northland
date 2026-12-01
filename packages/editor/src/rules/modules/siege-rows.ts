@@ -33,13 +33,13 @@ export type SiegeCell =
   | {
       readonly table: 'launches';
       readonly row: number;
-      readonly column: 'atSeconds' | 'landMen' | 'ships';
+      readonly column: 'atSeconds' | 'landPeople' | 'ships';
       readonly value: number;
     }
   | {
       readonly table: 'waves';
       readonly row: number;
-      readonly column: 'landMen' | 'ships';
+      readonly column: 'landPeople' | 'ships';
       readonly value: number;
     }
   | { readonly table: 'targets'; readonly row: number; readonly column: 'march'; readonly value: ModuleNode }
@@ -53,7 +53,7 @@ export type SiegeCell =
 
 /** A number column of the tables: a trade's weight, a tower post's count, a launch's time, an attack's
  *  men on foot and ships. */
-export type SiegeNumberColumn = 'weight' | 'count' | 'atSeconds' | 'landMen' | 'ships';
+export type SiegeNumberColumn = 'weight' | 'count' | 'atSeconds' | 'landPeople' | 'ships';
 
 const {
   spawnMen,
@@ -76,15 +76,15 @@ const NEW_LAUNCH_GAP_SECONDS = 600;
 
 /** The most men an attack may send on foot against each of `targets` seats: the spawn's own cap, and
  *  the cap of one attack shared over the targets. */
-function landMenMax(targets: number): number {
+function landPeopleMax(targets: number): number {
   return Math.min(spawnMen, Math.floor(launchMen / Math.max(1, targets)));
 }
 
 /** The bounds of a number column of `siege`'s tables. */
 export function siegeColumnBounds(siege: Siege, column: SiegeNumberColumn): Bounds {
   switch (column) {
-    case 'landMen':
-      return { min: 0, max: landMenMax(siege.attacks.targets.length) };
+    case 'landPeople':
+      return { min: 0, max: landPeopleMax(siege.attacks.targets.length) };
     case 'ships':
       return { min: 0, max: ships };
     case 'atSeconds':
@@ -157,16 +157,22 @@ function targetRows(siege: Siege): SiegeRows<SiegeTarget> {
   };
 }
 
-function landingRows(siege: Siege, target: number): SiegeRows<SiegeTarget['landings'][number]> {
+type Landing = NonNullable<SiegeTarget['landings']>[number];
+
+/** `target` with sea landings `landings`; none is the absent list. */
+function withLandings(target: SiegeTarget, landings: readonly Landing[]): SiegeTarget {
+  const { landings: _, ...rest } = target;
+  return landings.length === 0 ? rest : { ...rest, landings: [...landings] };
+}
+
+function landingRows(siege: Siege, target: number): SiegeRows<Landing> {
   const owner = targetAt(siege, target);
   return {
-    rows: owner.landings,
+    rows: owner.landings ?? [],
     put: (landings) =>
       withTargets(
         siege,
-        siege.attacks.targets.map((each, at) =>
-          at === target ? { ...owner, landings: [...landings] } : each,
-        ),
+        siege.attacks.targets.map((each, at) => (at === target ? withLandings(owner, landings) : each)),
       ),
     min: 0,
     max: ships,
@@ -175,12 +181,12 @@ function landingRows(siege: Siege, target: number): SiegeRows<SiegeTarget['landi
   };
 }
 
-function towerRows(siege: Siege): SiegeRows<NonNullable<Siege['towerGarrison']>['slots'][number]> {
+function towerRows(siege: Siege): SiegeRows<NonNullable<Siege['towerGarrison']>['posts'][number]> {
   const garrison = siege.towerGarrison;
   if (garrison === undefined) throw new Error("rules: the siege's tower garrison is off");
   return {
-    rows: garrison.slots,
-    put: (slots) => ({ ...siege, towerGarrison: { slots: [...slots] } }),
+    rows: garrison.posts,
+    put: (posts) => ({ ...siege, towerGarrison: { posts: [...posts] } }),
     min: minEntries,
     max: list,
     add: 'addTower',
@@ -197,8 +203,8 @@ function freeSeats(script: ScriptDocument, siege: Siege): Seat[] {
 /** Whether every attack would send at most what one attack may on foot against `targets` seats. */
 function menFit(siege: Siege, targets: number): boolean {
   const { launches, repeat } = siege.attacks;
-  const most = landMenMax(targets);
-  return [...launches, ...repeat.waves].every((wave) => wave.landMen <= most);
+  const most = landPeopleMax(targets);
+  return [...launches, ...repeat.waves].every((wave) => wave.landPeople <= most);
 }
 
 /** How many rows `table` holds, the least and the most it may, and why a new row is refused, null
@@ -273,7 +279,7 @@ function withNewRow(script: ScriptDocument, siege: Siege, table: SiegeTable): Si
       const atSeconds = Math.min(seconds, last.atSeconds + NEW_LAUNCH_GAP_SECONDS);
       return launchRows(siege).put([
         ...siege.attacks.launches,
-        { atSeconds, landMen: last.landMen, ships: last.ships },
+        { landPeople: last.landPeople, ships: last.ships, atSeconds },
       ]);
     }
     case 'waves':
@@ -282,15 +288,13 @@ function withNewRow(script: ScriptDocument, siege: Siege, table: SiegeTable): Si
       const [seat, raider] = freeSeats(script, siege);
       const last = lastOf(siege.attacks.targets);
       if (seat === undefined || raider === undefined) throw new Error('rules: no two free seats');
-      return targetRows(siege).put([
-        ...siege.attacks.targets,
-        { seat, raider, x: last.x, y: last.y, landings: [] },
-      ]);
+      return targetRows(siege).put([...siege.attacks.targets, { seat, raider, at: last.at }]);
     }
     case 'landings': {
       const owner = targetAt(siege, table.target);
-      const last = owner.landings.at(-1) ?? { spawnX: owner.x, spawnY: owner.y, x: owner.x, y: owner.y };
-      return landingRows(siege, table.target).put([...owner.landings, { ...last }]);
+      const landings = owner.landings ?? [];
+      const last = landings.at(-1) ?? { spawn: owner.at, at: owner.at };
+      return landingRows(siege, table.target).put([...landings, { ...last }]);
     }
     case 'towers': {
       const rows = towerRows(siege);
@@ -298,6 +302,13 @@ function withNewRow(script: ScriptDocument, siege: Siege, table: SiegeTable): Si
     }
   }
 }
+
+/** The node a row holds once moved to `to`: the node it held where that is `to`, so a row that stays
+ *  where it stood is the same row. */
+const movedNode =
+  ({ hx, hy }: ModuleNode) =>
+  (held: ModuleNode): ModuleNode =>
+    held.hx === hx && held.hy === hy ? held : { hx, hy };
 
 function lastOf<Row>(rows: readonly Row[]): Row {
   const last = rows.at(-1);
@@ -367,27 +378,26 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
       return setLaunch(script, siege, cell.row, cell.column, within(cell.value, cell.column));
     case 'waves': {
       const value = within(cell.value, cell.column);
-      const men = cell.column === 'landMen';
+      const men = cell.column === 'landPeople';
       const change = (row: Siege['attacks']['repeat']['waves'][number]) =>
-        men ? { ...row, landMen: value } : { ...row, ships: value };
+        men ? { ...row, landPeople: value } : { ...row, ships: value };
       return siegeEdit(script, replace(waveRows(siege), change), men ? 'waveMen' : 'waveShips', params);
     }
     case 'targets': {
       assertNode(cell.value, mapPoint);
-      const { x, y } = cell.value;
+      const at = movedNode(cell.value);
       return siegeEdit(
         script,
-        replace(targetRows(siege), (row) => ({ ...row, x, y })),
+        replace(targetRows(siege), (row) => ({ ...row, at: at(row.at) })),
         'march',
         params,
       );
     }
     case 'landings': {
       assertNode(cell.value, mapPoint);
-      const { x, y } = cell.value;
+      const at = movedNode(cell.value);
       const sea = cell.column === 'sea';
-      const change = (row: SiegeTarget['landings'][number]) =>
-        sea ? { ...row, spawnX: x, spawnY: y } : { ...row, x, y };
+      const change = (row: Landing) => (sea ? { ...row, spawn: at(row.spawn) } : { ...row, at: at(row.at) });
       const step = sea ? 'landingSea' : 'landingShore';
       return siegeEdit(script, replace(landingRows(siege, cell.target), change), step, params);
     }
@@ -395,14 +405,14 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
 }
 
 type Launch = Siege['attacks']['launches'][number];
-type LaunchColumn = 'atSeconds' | 'landMen' | 'ships';
+type LaunchColumn = 'atSeconds' | 'landPeople' | 'ships';
 
-const LAUNCH_STEPS = { atSeconds: 'launchTime', landMen: 'launchMen', ships: 'launchShips' } as const;
+const LAUNCH_STEPS = { atSeconds: 'launchTime', landPeople: 'launchMen', ships: 'launchShips' } as const;
 
 const launchWith = (launch: Launch, column: Exclude<LaunchColumn, 'atSeconds'>, value: number): Launch => {
   switch (column) {
-    case 'landMen':
-      return { ...launch, landMen: value };
+    case 'landPeople':
+      return { ...launch, landPeople: value };
     case 'ships':
       return { ...launch, ships: value };
   }

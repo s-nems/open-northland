@@ -29,8 +29,8 @@
   into one, which only a conversion uses. `src/names/`: personal-name tables.
   `src/catalog/`: committed tables no source file supplies.
 - `src/script-lines/`: a map script's section lines read into rows (roster, lobby, goals, papers,
-  permissions, trades, weather, `[AIData]`), the one reader the extractor and the map format's
-  lowering share; a source says how it spells a number (`TokenCode`).
+  permissions, trades, weather, `[AIData]`), the extractor's reader; the map format's lowering fills
+  the same rows (`ScriptRows`) from typed fields. A source says how it spells a number (`TokenCode`).
 - `src/map-modules/`: the game's rows of the rules a map adds to its script (siege, gear schedule,
   death drops), each module versioned on its own, naming content by slug and text by map string id;
   the schema of a map folder's `opennorthland.json` (modules, mode, room defaults, object edits, added
@@ -52,7 +52,7 @@
   `content-names.ts`. `lower/` lowers the documents to what the world build reads: a terrain
   document to the game's in-memory terrain (`TerrainMapFile` in `src/schema/maps/terrain/`), a
   script document to the script and authored units (`LoweredMapScript`, `TerrainEntities`), names joined
-  through the content joins and kept lines read back through `src/script-lines/`. It refuses with
+  through the content joins and the format's own names written as the game's rows name them. It refuses with
   `ScriptNotLowered`, a reason and a path, and never with a raw error; and an editor's briefing
   page to the hypertext blocks the mission book reads.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve

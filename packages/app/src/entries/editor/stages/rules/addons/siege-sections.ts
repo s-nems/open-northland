@@ -56,7 +56,7 @@ export function siegeSections(ctx: SiegeFormContext): readonly FormSection<Siege
       shape: (siege, on) =>
         shapeOf(
           on,
-          siege.attacks.targets.map((target) => target.landings.length),
+          siege.attacks.targets.map((target) => target.landings?.length ?? 0),
         ),
       build: (siege) => targetsSection(ctx, siege),
     },
@@ -66,7 +66,7 @@ export function siegeSections(ctx: SiegeFormContext): readonly FormSection<Siege
         shapeOf(
           on,
           PART_ORDER.map((part) => siege[part] !== undefined),
-          siege.towerGarrison?.slots.length ?? 0,
+          siege.towerGarrison?.posts.length ?? 0,
         ),
       build: (siege) => partsSection(ctx, siege),
     },
@@ -91,7 +91,7 @@ function strongholdSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
   root.append(
     grid(
       seatField(ctx, 'strongholdSeat', words.fields.strongholdSeat, { role: 'stronghold' }),
-      nameField(ctx, 'keepBuilding', choices.buildings),
+      nameField(ctx, 'keepHouseType', choices.buildings),
       keepPoint,
       numberField(ctx, 'keepRange'),
       nameField(ctx, 'tribe', choices.tribes),
@@ -126,7 +126,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
   const { words } = ctx;
   const { columns } = words;
   const root = section(words.sections.attacks, words.sectionNotes.attacks);
-  const launch = (column: 'atSeconds' | 'landMen' | 'ships'): Column =>
+  const launch = (column: 'atSeconds' | 'landPeople' | 'ships'): Column =>
     numberColumn(
       ctx,
       siege,
@@ -141,7 +141,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
     key: which,
     cell: (key, row, note) => siegeNoticeLine(ctx, key, { at: 'launch', row }, which, note),
   });
-  const wave = (column: 'landMen' | 'ships'): Column =>
+  const wave = (column: 'landPeople' | 'ships'): Column =>
     numberColumn(
       ctx,
       siege,
@@ -159,7 +159,13 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
       words: words.tables.launches,
       caption: () => words.fields.launches,
       rows: siege.attacks.launches.length,
-      columns: [launch('atSeconds'), launch('landMen'), launch('ships'), notice('title'), notice('detail')],
+      columns: [
+        launch('atSeconds'),
+        launch('landPeople'),
+        launch('ships'),
+        notice('title'),
+        notice('detail'),
+      ],
     }),
     grid(numberField(ctx, 'repeatEvery')),
     table(ctx, {
@@ -168,7 +174,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
       words: words.tables.waves,
       caption: () => words.fields.waves,
       rows: siege.attacks.repeat.waves.length,
-      columns: [wave('landMen'), wave('ships')],
+      columns: [wave('landPeople'), wave('ships')],
     }),
     grid(
       numberField(ctx, 'endDeadPct'),
@@ -187,9 +193,9 @@ function landingCell(ctx: SiegeFormContext, target: number, side: 'sea' | 'shore
         key,
         label: `${ctx.words.columns[side]} ${row + 1}`,
         read: (siege) => {
-          const point = siege.attacks.targets[target]?.landings[row];
+          const point = siege.attacks.targets[target]?.landings?.[row];
           if (point === undefined) return undefined;
-          return side === 'sea' ? { x: point.spawnX, y: point.spawnY } : { x: point.x, y: point.y };
+          return side === 'sea' ? point.spawn : point.at;
         },
         last: ctx.last,
         tip: ctx.form.pointTip,
@@ -220,7 +226,7 @@ function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLEl
     columns.march,
     (siege) => {
       const row = siege.attacks.targets[at];
-      return row === undefined ? undefined : { x: row.x, y: row.y };
+      return row?.at;
     },
     (value: ModuleNode, note: Note) =>
       ctx.commit(setSiegeCell(ctx.script(), { table: 'targets', row: at, column: 'march', value }), note),
@@ -273,7 +279,7 @@ function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLEl
 function targetsSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
   const { words } = ctx;
   const root = section(words.sections.targets, words.sectionNotes.targets);
-  const cards = siege.attacks.targets.map((target, at) => targetCard(ctx, at, target.landings.length));
+  const cards = siege.attacks.targets.map((target, at) => targetCard(ctx, at, target.landings?.length ?? 0));
   const addNote = createNote();
   const add = ctx.control(
     rowButton(ctx, {
@@ -344,7 +350,7 @@ function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart): HTMLE
     case 'landings':
       return grid(
         nameField(ctx, 'shipType', choices.ships),
-        numberField(ctx, 'menPerShip'),
+        numberField(ctx, 'peoplePerShip'),
         numberField(ctx, 'revealRange'),
         ...siegeNoticeFields(ctx, 'landingNotice', { at: 'landings' }, words.fields.landingNotice),
       );
@@ -357,7 +363,7 @@ function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart): HTMLE
         numberField(ctx, 'porterCount'),
         nameField(ctx, 'cartType', choices.carts),
         placeField(ctx, 'porterPoint'),
-        numberField(ctx, 'porterRadius'),
+        numberField(ctx, 'porterRange'),
       );
     case 'towerGarrison':
       return table(ctx, {
@@ -365,11 +371,11 @@ function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart): HTMLE
         table: { table: 'towers' },
         words: words.tables.towers,
         caption: () => words.fields.towers,
-        rows: siege.towerGarrison?.slots.length ?? 0,
+        rows: siege.towerGarrison?.posts.length ?? 0,
         columns: [
           jobColumn(
             ctx,
-            (shown, row) => shown.towerGarrison?.slots[row]?.job,
+            (shown, row) => shown.towerGarrison?.posts[row]?.job,
             (row, value) => ({ table: 'towers', row, column: 'job', value }),
           ),
           numberColumn(
@@ -377,7 +383,7 @@ function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart): HTMLE
             siege,
             words.columns.count,
             'count',
-            (shown, row) => shown.towerGarrison?.slots[row]?.count,
+            (shown, row) => shown.towerGarrison?.posts[row]?.count,
             (row, value) => ({ table: 'towers', row, column: 'count', value }),
           ),
         ],

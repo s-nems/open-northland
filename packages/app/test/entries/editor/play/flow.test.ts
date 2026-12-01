@@ -196,7 +196,7 @@ describe('„Zagraj” on the way into the match', () => {
 describe('the count of a refusal', () => {
   it('lists each row that blocks play and counts them as the stage tabs do', async () => {
     const { map } = openedFixture();
-    const seats = map.main.script.seats.map((seat) => ({ ...seat, type: 'human' as const }));
+    const seats = map.main.script.seats.map((seat) => ({ ...seat, control: 'human' as const }));
     const model = openMapModel({
       ...map,
       main: { ...map.main, script: { ...map.main.script, seats, units: [] } },

@@ -38,7 +38,7 @@ export function shownUnits(script: ScriptDocument): (unit: Unit) => boolean {
 }
 
 const closedSeats = (script: ScriptDocument): ReadonlySet<Seat> =>
-  new Set(script.seats.flatMap((entry) => (entry.type === 'none' ? [entry.seat] : [])));
+  new Set(script.seats.flatMap((entry) => (entry.control === 'none' ? [entry.seat] : [])));
 
 /** How many units each closed seat owns, which the view does not hold, in seat
  *  order; a closed seat that owns none is left out. */

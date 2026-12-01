@@ -1,4 +1,3 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { openMapModel } from '../../src/model/index.js';
@@ -12,19 +11,16 @@ import {
 import { openedFixture } from '../fixtures/map.js';
 
 const NAME = { key: 'weather', params: {} };
-const RAIN: WeatherArea = { weather: 'rain', min: { hx: 0, hy: 0 }, max: { hx: 3, hy: 2 }, density: 5000 };
-const SNOW: WeatherArea = { weather: 'snow', min: { hx: 1, hy: 1 }, max: { hx: 5, hy: 3 }, density: 2000 };
-const SAND: WeatherArea = { weather: 'sand', min: { hx: 2, hy: 0 }, max: { hx: 2, hy: 3 }, density: 35 };
+const RAIN: WeatherArea = { kind: 'rain', min: { hx: 0, hy: 0 }, max: { hx: 3, hy: 2 }, density: 5000 };
+const SNOW: WeatherArea = { kind: 'snow', min: { hx: 1, hy: 1 }, max: { hx: 5, hy: 3 }, density: 2000 };
+const SAND: WeatherArea = { kind: 'sand', min: { hx: 2, hy: 0 }, max: { hx: 2, hy: 3 }, density: 35 };
 
-/** The fixture map whose script starts with `weather` and keeps `unparsed`. */
-function open(weather: readonly WeatherArea[], unparsed: ScriptDocument['unparsed'] = []) {
+/** The fixture map whose script starts with `weather`. */
+function open(weather: readonly WeatherArea[]) {
   const { map } = openedFixture();
-  const script = { ...map.main.script, start: { ...map.main.script.start, weather: [...weather] }, unparsed };
+  const script = { ...map.main.script, start: { ...map.main.script.start, weather: [...weather] } };
   return openMapModel({ ...map, main: { ...map.main, script } });
 }
-
-/** A weather line kept as written, placed before the area `at`. */
-const kept = (at: number) => ({ section: 'misc_weather', key: 'setrainrectangle', values: ['x'], at });
 
 describe('weather areas', () => {
   it('adds an area after the others, changes one in place and removes one', () => {
@@ -33,12 +29,6 @@ describe('weather areas', () => {
     expect(withWeatherArea(script, terrain, SAND).start.weather).toEqual([RAIN, SNOW, SAND]);
     expect(withWeatherAreaAt(script, terrain, 0, SAND).start.weather).toEqual([SAND, SNOW]);
     expect(withoutWeatherArea(script, 0).start.weather).toEqual([SNOW]);
-  });
-
-  it('keeps each kept weather line where it stood among the areas when one is removed', () => {
-    const other = { section: 'misc', key: 'x', values: [], at: 2 };
-    const script = open([RAIN, SNOW, SAND], [kept(0), kept(1), kept(2), other, kept(3)]).main.script;
-    expect(withoutWeatherArea(script, 1).unparsed).toEqual([kept(0), kept(1), kept(1), other, kept(2)]);
   });
 
   it('refuses an area off the map, with crossed corners, or of a density past the format', () => {

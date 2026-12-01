@@ -57,7 +57,6 @@ describe('„Fale ataków”', () => {
         id: 'r6',
         label: 'Fala',
         active: true,
-        visible: false,
         require: 'all',
         repeat: true,
         conditions: [{ kind: 'timePassed', seconds: TEN_MINUTES }],
@@ -119,7 +118,6 @@ describe('„Fale ataków”', () => {
     expect(first?.actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: wave?.id });
     expect(wave).toMatchObject({
       label: 'Fala',
-      active: false,
       repeat: true,
       conditions: [{ kind: 'timePassed', seconds: TEN_MINUTES }],
     });
@@ -134,8 +132,8 @@ describe('„Fale ataków”', () => {
     const rules = script.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => [rule.label, rule.active, rule.repeat, rule.conditions])).toEqual([
       ['Fala 1', true, undefined, [{ kind: 'timePassed', seconds: FIVE_MINUTES }]],
-      ['Fala 2', false, undefined, [{ kind: 'timePassed', seconds: TEN_MINUTES }]],
-      ['Fala 3', false, undefined, [{ kind: 'timePassed', seconds: TEN_MINUTES }]],
+      ['Fala 2', undefined, undefined, [{ kind: 'timePassed', seconds: TEN_MINUTES }]],
+      ['Fala 3', undefined, undefined, [{ kind: 'timePassed', seconds: TEN_MINUTES }]],
     ]);
     expect(rules.map((rule) => rule.actions.at(-1))).toEqual([
       { kind: 'switchOnRule', rule: rules[1]?.id },
@@ -168,7 +166,6 @@ describe('„Fale ataków”', () => {
     expect(first?.conditions).toEqual([{ kind: 'timePassed', seconds: TEN_MINUTES }]);
     // The repeating rule waits for the wave's group to die, paced by the editor's pause.
     expect(wave).toMatchObject({
-      active: false,
       repeat: true,
       conditions: [
         { kind: 'peopleGone', people: group },
@@ -179,7 +176,7 @@ describe('„Fale ataków”', () => {
     const rules = counted.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => [rule.active, rule.repeat, rule.conditions[0]?.kind])).toEqual([
       [true, undefined, 'timePassed'],
-      [false, undefined, 'peopleGone'],
+      [undefined, undefined, 'peopleGone'],
     ]);
   });
 });

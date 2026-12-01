@@ -25,7 +25,7 @@ export function seatBadge(view: PlayersView, seat: Seat): HTMLElement {
   const badge = element('span', 'editor-players__badge');
   const entry = view.script.seats.find((row) => row.seat === seat);
   if (entry !== undefined) {
-    const chip = seatChipOf(entry.colour);
+    const chip = seatChipOf(entry.color);
     setStyleVar(badge, '--editor-seat-fill', chip.fill);
     setStyleVar(badge, '--editor-seat-ink', chip.ink);
   }
@@ -67,7 +67,7 @@ export function createTeams(ctx: PlayersContext): Teams {
       const held = picks.get(entry.seat) ?? teamRow(entry.seat);
       picks.set(entry.seat, held);
       held.label.replaceChildren(seatBadge(view, entry.seat), seatName(view, entry));
-      if (entry.type === 'none') {
+      if (entry.control === 'none') {
         const tag = element('span', 'editor-players__tag');
         write(tag, own.closedTag);
         held.label.append(tag);
@@ -78,7 +78,7 @@ export function createTeams(ctx: PlayersContext): Teams {
     });
     if (rows.some((row, at) => list.children[at] !== row) || list.children.length !== rows.length)
       list.replaceChildren(...rows);
-    setHidden(closedNote, !seats.some((entry) => entry.type === 'none'));
+    setHidden(closedNote, !seats.some((entry) => entry.control === 'none'));
     const scenario = view.kind === 'scenario';
     setHidden(skirmishNote, scenario);
     setHidden(grid.element, !scenario || seats.length < 2);

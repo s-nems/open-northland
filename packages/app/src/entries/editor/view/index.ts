@@ -378,7 +378,7 @@ function mountMapView(
       // A closed player is not in the match, so its start is not either.
       starts: script.seats.flatMap((entry) => {
         const headquarters = headquartersOf(script.units, entry.seat, choices.isHeadquarters);
-        return entry.type === 'none' || headquarters === undefined
+        return entry.control === 'none' || headquarters === undefined
           ? []
           : [
               {

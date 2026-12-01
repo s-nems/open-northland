@@ -17,7 +17,6 @@ import {
   emptyPlanFields,
   freeConditionSlot,
   isPlanCondition,
-  keptLines,
   moveCondition,
   moveTask,
   type PlanChange,
@@ -140,17 +139,22 @@ export interface PlanView {
   dispose(): void;
 }
 
+/** The field of a soldiers' task that holds its bounds. */
+const SOLDIERS_FIELD = 'soldiers';
+
 /** The key of the control a plan field's path names: a line's slot, or the soldiers' post. */
 export function pathKey(path: readonly (string | number)[]): string {
   const [list, index, ...field] = path;
-  if (list === 'defaultPosition') return SWITCH_CONTROL_KEYS.post;
+  if (list === 'idleArea') return SWITCH_CONTROL_KEYS.post;
   const shown = list === 'tasks' ? 'actions' : 'conditions';
-  return lineKey(shown, Number(index), `slot:${field.join('.')}`);
+  // A soldiers' task's bounds lie in its `soldiers`, and its line names them by themselves.
+  const named = field[0] === SOLDIERS_FIELD ? field.slice(1) : field;
+  return lineKey(shown, Number(index), `slot:${named.join('.')}`);
 }
 
 /**
  * The plan of a seat's computer on three tabs: „Komputer” is what the computer does, switch by switch;
- * „Warunki” its named conditions; „Zadania” its tasks, then the lines the editor keeps as written. A
+ * „Warunki” its named conditions; „Zadania” its tasks. A
  * condition and a task are each a line of the Rules stage's own line list with the plan's sentences.
  * What the plan must still fill in stands over the open tab with the way to it. Every edit is one undo
  * step of the Gracze stage.
@@ -202,7 +206,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         const signal = signals.find((each) => each.id === id);
         return signal === undefined ? undefined : { label: signal.label, number: signal.slot };
       },
-      stance: (stance) => hud[stance],
+      orders: (orders) => hud[orders],
     };
   };
   const planReading = (): PlanReading => ({
@@ -399,7 +403,11 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     },
   };
   const conditionList = createLineList(lineDeps);
-  const taskList = createLineList(lineDeps);
+  // A task's one part to add is its name.
+  const taskList = createLineList({
+    ...lineDeps,
+    words: { ...lineWords, unshownTip: own.choices.nameAdd },
+  });
 
   // ---------- a line's links ----------
   /** Go to line `at` of `list`, named `label`, leaving the trail back to control `from`, `fromName`. */
@@ -580,7 +588,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     }
     const at = (list === 'conditions' ? change.plan.conditions : change.plan.tasks).length - 1;
     // A signal condition's signal, made for it, comes in the same step.
-    const waits = list === 'conditions' && kind === 'onExternal';
+    const waits = list === 'conditions' && kind === 'signalRaised';
     commit(change.plan, list === 'conditions' ? 'conditionAdd' : 'taskAdd', at, waits ? made : undefined);
     focusLine(list, at, true);
   }
@@ -605,13 +613,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   write(conditionsEmpty, own.conditions.empty);
   const tasksEmpty = element('p', 'editor-note');
   write(tasksEmpty, own.tasks.empty);
-  const kept = element('section', 'editor-plan__kept');
-  const keptList = element('ul', 'editor-plan__keptlist');
-  const keptNote = element('p', 'editor-note');
-  write(keptNote, own.kept.note);
-  const keptTitle = element('h4', 'on-section');
-  write(keptTitle, own.kept.title);
-  kept.append(keptTitle, keptNote, keptList);
 
   panes.conditions.append(
     hintLine(own.conditions.hint),
@@ -626,7 +627,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     tasksEmpty,
     addRow('actions', own.tasks.add),
     originalsRow(),
-    kept,
   );
 
   const placeName = (place: Place): string => placeWhere(place, { reading, words: words.rules });
@@ -642,12 +642,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         own.switches.post,
         own.switches.post,
         (id, script) =>
-          commit(
-            setSoldiersPost(plan(), id as ComputerSeat['defaultPosition']),
-            'planPost',
-            undefined,
-            script,
-          ),
+          commit(setSoldiersPost(plan(), id as ComputerSeat['idleArea']), 'planPost', undefined, script),
         backTo,
       ),
   });
@@ -705,7 +700,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         kind: place.kind,
         hx: place.hx,
         hy: place.hy,
-        size: place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0,
+        size: place.kind === 'area' ? place.range : place.kind === 'square' ? place.range : 0,
         label: place.label ?? placeName(place),
         lit: false,
       }));
@@ -728,22 +723,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     taskList.update(taskLines);
     setHidden(conditionsEmpty, conditionLines.length > 0);
     setHidden(tasksEmpty, taskLines.length > 0);
-    const keptRows = keptLines(current);
-    setHidden(kept, keptRows.length === 0);
-    keptList.replaceChildren(
-      ...keptRows.map((line) => {
-        const item = element('li', 'editor-plan__keptline');
-        const code = element('code', '');
-        write(code, [line.key, ...line.values].join(' '));
-        const where = element('small', 'editor-note');
-        write(
-          where,
-          line.before === null ? own.kept.after : formatMessage(own.kept.before, { number: line.before + 1 }),
-        );
-        item.append(code, where);
-        return item;
-      }),
-    );
     showPlaces(current);
   }
 

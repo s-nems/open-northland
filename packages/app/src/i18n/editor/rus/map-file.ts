@@ -68,8 +68,7 @@ export const mapFile = {
       many: 'Загружено {done} из {count} карт',
     },
     note: 'Каждая загруженная карта является копией в новом формате и уже сохранена в «Моих картах». Файл на диске остаётся без изменений.',
-    notes:
-      'Не перенесено: {lost}, сохранено как текст: {kept}, изменено: {changed}. Подробности вы увидите, когда откроете эту карту.',
+    notes: 'Не перенесено: {lost}, изменено: {changed}. Подробности вы увидите, когда откроете эту карту.',
     whole: 'Перенесено всё.',
     draft: 'Черновик: {reason}',
     ok: 'OK',
@@ -88,8 +87,6 @@ export const mapFile = {
       always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
       never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
     },
-    kept: 'Сохранено как текст',
-    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Изменено при конвертации',
     recordings: 'Записи диктора сохранены в формате Ogg Opus: {count}, всего {size} МиБ.',
     roads: 'Нарисованные дороги теперь стали дорогами, по которым ходят поселенцы.',

@@ -6,7 +6,7 @@ const seats = new Set([0, 1, 2]);
 
 describe('travelTarget', () => {
   it("a seat's step lands on the control of its detail that shows it, players added on the list", () => {
-    expect(travelTarget(playerStep('colour', { seat: 1 }), seats, null)).toEqual({
+    expect(travelTarget(playerStep('color', { seat: 1 }), seats, null)).toEqual({
       at: 'seat',
       seat: 1,
       key: 'seat.1.colour',
@@ -41,11 +41,11 @@ describe('travelTarget', () => {
       to: 2,
       key: 'pair.both',
     });
-    expect(travelTarget(playerStep('lock', { a: 0, b: 2, kind: 'notChangeable' }), seats, 0)).toEqual({
+    expect(travelTarget(playerStep('lock', { a: 0, b: 2, kind: 'locked' }), seats, 0)).toEqual({
       at: 'map',
       from: 0,
       to: 2,
-      key: 'pair.lock.notChangeable',
+      key: 'pair.lock.locked',
     });
   });
 

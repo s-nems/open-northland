@@ -599,7 +599,7 @@ export const texts = {
     scoped: '{subMap} · {where}',
   },
   kinds: {
-    goalText: 'Cel misji',
+    objective: 'Cel misji',
     infoLine: 'Wiersz informacji',
     tribute: 'Opis trybutu',
     characterName: 'Imię postaci',

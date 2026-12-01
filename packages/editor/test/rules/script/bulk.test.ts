@@ -42,7 +42,10 @@ describe('bulk edits', () => {
   it('switches every selected rule on or off at start, or out of the game and back', () => {
     const base = rulesScript();
     const off = setRules(base, ['r1', 'r4'], { setting: 'active', value: false });
-    expect([ruleOf(off.script, 'r1').active, ruleOf(off.script, 'r4').active]).toEqual([false, false]);
+    expect(ruleOf(off.script, 'r1')).not.toHaveProperty('active');
+    expect(ruleOf(off.script, 'r4')).not.toHaveProperty('active');
+    const on = setRules(off.script, ['r1'], { setting: 'active', value: true });
+    expect(ruleOf(on.script, 'r1').active).toBe(true);
     expect(ruleOf(off.script, 'r5')).toBe(ruleOf(base, 'r5'));
     expect(off.step).toEqual({ key: 'rules.steps.inactiveRules', params: { count: 2 } });
     const skipped = setRules(rulesScript(), ['r2', 'r3'], { setting: 'skip', value: true });

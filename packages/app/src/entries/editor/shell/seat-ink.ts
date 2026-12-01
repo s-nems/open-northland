@@ -29,7 +29,7 @@ export function seatInk(colour: number): number {
 }
 
 /** A seat's lobby colour. */
-export type SeatColour = (typeof PLAYER_COLOR_NAMES)[number];
+export type SeatColor = (typeof PLAYER_COLOR_NAMES)[number];
 
 /** A seat's chip in CSS colours: its lobby colour, and the ink its number reads in on it. */
 export interface SeatChip {
@@ -42,13 +42,13 @@ const HEX_DIGITS = 6;
 const cssColour = (colour: number): string => `#${colour.toString(HEX_RADIX).padStart(HEX_DIGITS, '0')}`;
 
 /** The chip of a seat in `colour`, as the team colour setting shows it. */
-export function seatChipOf(colour: SeatColour): SeatChip {
+export function seatChipOf(colour: SeatColor): SeatChip {
   const fill = teamSwatch(PLAYER_COLOR_NAMES.indexOf(colour));
   return { fill: cssColour(fill), ink: cssColour(seatInk(fill)) };
 }
 
 /** A lobby colour as running text names it, in lower case: „czerwony”. */
-export function seatColourName(colour: SeatColour): string {
+export function seatColourName(colour: SeatColor): string {
   const name = messages().animation.playerColors[PLAYER_COLOR_NAMES.indexOf(colour)] ?? colour;
   return name.toLocaleLowerCase(bcp47Tag());
 }
@@ -56,7 +56,7 @@ export function seatColourName(colour: SeatColour): string {
 /** What names a seat: its authored name, undefined without one, and its lobby colour. */
 export interface SeatNaming {
   readonly name: string | undefined;
-  readonly colour: SeatColour;
+  readonly colour: SeatColor;
 }
 
 /** How a seat's words bend: as the subject, or as a preposition takes them („Desanty na gracza 4”). */

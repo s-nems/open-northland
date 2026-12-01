@@ -463,10 +463,8 @@ describe('the Trybuty i sygnały tab', () => {
     if (computer === undefined) throw new Error('no computer');
     const delay = {
       slot: 7,
-      kind: 'onConditionChangeDelayed',
-      sticky: false,
-      source: 3,
-      onActivation: true,
+      kind: 'delayedChange',
+      of: 3,
       delaySeconds: 5,
     } as const;
     const { model, toasts } = await openTab({
@@ -493,7 +491,7 @@ describe('the Trybuty i sygnały tab', () => {
         {
           ...computer,
           seat: 2,
-          conditions: [{ kind: 'onExternal', signal: 'sg1', label: 'Brama', raised: true }],
+          conditions: [{ kind: 'signalRaised', signal: 'sg1', label: 'Brama', raised: true }],
         },
       ],
     });

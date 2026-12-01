@@ -108,7 +108,7 @@ export function referenceRefusals(
     });
     for (const [folderAt, folder] of script.folders.entries()) {
       for (const [ruleAt, rule] of folder.rules.entries()) {
-        known(['folders', folderAt, 'rules', ruleAt, 'goalText'], rule.goalText, ids.texts);
+        known(['folders', folderAt, 'rules', ruleAt, 'objective'], rule.objective, ids.texts);
       }
     }
     for (const [index, computer] of script.computer.entries()) {
@@ -236,8 +236,12 @@ function unitReferences(
   }
   for (const [index, family] of script.families.entries()) {
     const path = ['families', index];
-    unit([...path, 'woman'], family.woman, 'person');
-    if (family.kind === 'marry') unit([...path, 'man'], family.man, 'person');
-    else unit([...path, 'child'], family.child, 'person');
+    if (family.kind === 'couple') {
+      unit([...path, 'woman'], family.woman, 'person');
+      unit([...path, 'man'], family.man, 'person');
+    } else {
+      unit([...path, 'child'], family.child, 'person');
+      unit([...path, 'mother'], family.mother, 'person');
+    }
   }
 }

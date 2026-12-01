@@ -20,14 +20,13 @@ function skirmish() {
   const { map } = textsFixture();
   const script: ScriptDocument = {
     ...map.main.script,
-    seats: map.main.script.seats.map((entry) => ({ ...entry, type: 'computer' as const })),
+    seats: map.main.script.seats.map((entry) => ({ ...entry, control: 'computer' as const })),
     lobby: {
       offers: map.main.script.seats.map((entry) => ({ seat: entry.seat, allowed: [...ROOM] })),
       hidden: [],
-      fixedColours: true,
-      unparsed: [],
+      fixedColors: true,
     },
-    goals: [{ kind: 'goods', goods: [{ good: 'wood', amount: 300 }] }, { kind: 'wonByMission' }],
+    victory: [{ kind: 'goods', goods: [{ good: 'wood', amount: 300 }] }, { kind: 'wonByRule' }],
   };
   const meta: MetaDocument = { ...map.meta, kind: 'skirmish', ending: { choice: 'goods' } };
   return openMapModel({ ...map, meta, main: { ...map.main, script } });
@@ -57,16 +56,12 @@ describe('what „Zmienić rodzaj mapy” says', () => {
     const { script } = model.main;
     const plan = {
       seat: 1,
-      allDisabled: false,
-      computerDisabled: false,
-      disabledModules: [],
-      conditions: [{ slot: 1, kind: 'true' as const }],
+      conditions: [{ slot: 1, kind: 'always' as const }],
       tasks: [],
-      unparsed: [],
     };
     // No goal row holds the goods ending's numbers any more.
     const meta = model.meta;
-    const changed = changeKind(meta, { ...script, computer: [plan], goals: [] }, 'scenario', LABEL);
+    const changed = changeKind(meta, { ...script, computer: [plan], victory: [] }, 'scenario', LABEL);
     const lines = kindChangeLines(changed, model, words).changes;
     expect(lines).toContainEqual(
       expect.stringMatching(/^Sterowanie „AI mapy” dostaje: gracz 1 \(.*\) \(ma plan komputera\)\.$/),

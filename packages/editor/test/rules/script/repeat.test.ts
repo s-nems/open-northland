@@ -21,7 +21,6 @@ function rule(conditions: GoalLine[], repeat?: true): Rule {
   return {
     id: 'r1',
     active: true,
-    visible: false,
     require: 'all',
     conditions,
     actions: [],

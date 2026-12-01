@@ -17,9 +17,9 @@ import {
 import { freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
 import { type MetaScriptEdit, ruleStep } from './edit.js';
-import { endingRows, endsMatch, rowsSetting, withGoals, withRows } from './goal-rows.js';
 import { sameLine } from './references.js';
 import { inserted, ruleIds, storedLabel } from './rules.js';
+import { endingRows, endsMatch, rowsSetting, withRows, withVictory } from './victory-rows.js';
 
 /** A choice of „Jak kończy się gra” (MAP-FORMAT.md "Meta document"). */
 export type Ending = MetaDocument['ending']['choice'];
@@ -42,14 +42,14 @@ export type EndingSetting =
 /** What the map holds of its ending. */
 export interface EndingReading {
   readonly choice: Ending;
-  /** The choice with the numbers its written rule or goal table row holds; null where nothing written
+  /** The choice with the numbers its written rule or victory table row holds; null where nothing written
    *  holds them. */
   readonly setting: EndingSetting | null;
   /**
    * What the editor wrote for the choice. `none`: nothing, where the choice writes something.
    * `current`: what it would write now. `outdated`: what it wrote for the other kind of map, or for
    * players the map no longer has while it lacks the players the choice names. `edited`: ending rules
-   * that are not what the editor writes for the seats the map has now, or goal table rows that count
+   * that are not what the editor writes for the seats the map has now, or victory table rows that count
    * goods or people, that the choice does not write: the author's to keep or drop.
    */
   readonly written: 'none' | 'current' | 'outdated' | 'edited';
@@ -60,7 +60,7 @@ export interface EndingReading {
 /** A change of the ending: the main map's script and the meta document. */
 export type EndingEdit = MetaScriptEdit & {
   /** What the edit took out with the last choice, for the toast with „Cofnij”: the folder of its
-   *  rules, and how many goal table rows that count goods or people it wrote no row for. */
+   *  rules, and how many victory table rows that count goods or people it wrote no row for. */
   readonly removed: { readonly folder: FolderId | null; readonly rows: number };
   /** The choice waits for players, so the edit wrote no rule for it. */
   readonly waiting: boolean;
@@ -68,7 +68,7 @@ export type EndingEdit = MetaScriptEdit & {
   readonly refused: IdRefusal | null;
 };
 
-/** What the author decides about ending rules or goal table rows they changed: they stay, the rules
+/** What the author decides about ending rules or victory table rows they changed: they stay, the rules
  *  as an ordinary folder, or go. */
 export type EditedEnding = 'keep' | 'remove';
 
@@ -90,8 +90,8 @@ export interface EndingSeats {
  * human seat or has fewer than two seats in use.
  */
 export function endingSeats(script: ScriptDocument): EndingSeats | null {
-  const inUse = script.seats.filter((row) => row.type !== 'none');
-  const human = inUse.find((row) => row.type === 'human');
+  const inUse = script.seats.filter((row) => row.control !== 'none');
+  const human = inUse.find((row) => row.control === 'human');
   if (human === undefined || inUse.length < MIN_PLAYERS) return null;
   const friendly = (from: Seat, to: Seat): boolean =>
     script.relations.some((row) => row.from === from && row.to === to && row.stance === 'friend');
@@ -121,7 +121,6 @@ function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingS
   const rule = (conditions: GoalLine[], actions: ResultLine[]): Rule => ({
     id,
     active: true,
-    visible: false,
     require: 'all',
     conditions,
     actions,
@@ -200,10 +199,9 @@ function sameRule(written: Rule, rule: Rule): boolean {
     written.active === rule.active &&
     written.visible === rule.visible &&
     written.require === rule.require &&
-    rule.goalText === undefined &&
+    rule.objective === undefined &&
     rule.repeat === undefined &&
     rule.skip === undefined &&
-    rule.unparsed === undefined &&
     written.conditions.length === conditions.length &&
     written.conditions.every((line, at) => {
       const other = conditions[at];
@@ -221,7 +219,7 @@ function sameRule(written: Rule, rule: Rule): boolean {
  * What stands in `script` of what the editor wrote for the meta document's choice, judged by its own
  * shape whatever the map's kind: the ending's folder, with the setting its rule was written for, or null
  * where its rule is not the rule the editor writes for the seats the map has now (the author's edit),
- * and the goal table rows that count goods or people, with the setting they hold or null where they
+ * and the victory table rows that count goods or people, with the setting they hold or null where they
  * hold another. A map without the players a choice names judges the rule by the seats it names.
  */
 function writtenOf(meta: MetaDocument, script: ScriptDocument) {
@@ -234,14 +232,14 @@ function writtenOf(meta: MetaDocument, script: ScriptDocument) {
     rule !== undefined &&
     read !== null &&
     sameRule(endingRule(rule.id, read.setting, seats ?? read.players), rule);
-  const rows = (script.goals ?? []).filter(endsMatch);
+  const rows = script.victory.filter(endsMatch);
   return {
     folder: folder === undefined ? undefined : { folder, rule, read: untouched ? read : null },
     rows: { count: rows.length, setting: rowsSetting(rows, choice) },
   };
 }
 
-/** Whether the author changed what the editor wrote: the ending's rules, or the goal table's ending
+/** Whether the author changed what the editor wrote: the ending's rules, or the victory table's ending
  *  rows. */
 function editedIn({ folder, rows }: ReturnType<typeof writtenOf>): boolean {
   return (folder !== undefined && folder.read === null) || (rows.count > 0 && rows.setting === null);
@@ -275,7 +273,7 @@ export function readEnding(meta: MetaDocument, script: ScriptDocument): EndingRe
   return { choice, setting, written: current ? 'current' : 'outdated', waiting };
 }
 
-/** Refuses a setting whose numbers or names no rule or goal table row could hold. */
+/** Refuses a setting whose numbers or names no rule or victory table row could hold. */
 function checkedSetting(setting: EndingSetting): void {
   const amounts =
     'amount' in setting
@@ -301,7 +299,7 @@ function checkedSetting(setting: EndingSetting): void {
 /**
  * The main map's ending set to `setting`. A scenario's choice writes
  * one rule, on at start, into a folder of its own named `label` at the end of the rules, or nothing
- * while it waits for players or for „Własne reguły”; a skirmish's choice writes the goal table's
+ * while it waits for players or for „Własne reguły”; a skirmish's choice writes the victory table's
  * goods or people row, or no such row. What the editor wrote and nobody changed is rewritten, a rule
  * in place keeping its folder's and its own id, or goes when the new choice writes none there; rules
  * or rows the author changed stay or go as `edited` says, which a caller must give when
@@ -372,11 +370,10 @@ export function setEnding(
   const keepsRows = rows.count > 0 && rows.setting === null && edited === 'keep';
   if (!keepsRows) {
     // A scenario's ending is its rule, so the rows that end a skirmish go.
-    const goals = next.goals ?? [];
     const ending = skirmish ? endingRows(setting) : [];
-    const table = withRows(goals, ending);
-    if (table !== goals) {
-      next = withGoals(next, table);
+    const table = withRows(next.victory, ending);
+    if (table !== next.victory) {
+      next = withVictory(next, table);
       parts.push('seats');
       if (ending.length === 0 || rows.setting === null) removedRows = rows.count;
     }

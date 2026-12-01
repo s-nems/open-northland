@@ -202,6 +202,10 @@ export interface UnsetMark {
   readonly tip: string;
 }
 
+/** The two fields of a point as the form names them, and the field of the node each edits. */
+type Axis = 'x' | 'y';
+const AXIS_FIELDS = { x: 'hx', y: 'hy' } as const satisfies Readonly<Record<Axis, keyof ModuleNode>>;
+
 /** A node of the map, x and y in hexes; either field takes a pasted „x, y”, and „Wskaż na mapie” the
  *  node clicked. */
 export function pointControl<Value>(options: PointOptions<Value>): Control<Value> {
@@ -210,28 +214,28 @@ export function pointControl<Value>(options: PointOptions<Value>): Control<Value
   write(mark, options.unsetMark.text);
   setTip(mark, options.unsetMark.tip);
   let held: ModuleNode | undefined;
-  const lastOf = (name: 'x' | 'y'): Bounds => ({ min: 0, max: options.last[name] });
+  const lastOf = (name: Axis): Bounds => ({ min: 0, max: options.last[AXIS_FIELDS[name]] });
   const put = (point: ModuleNode) => {
     options.write(point);
     options.settled();
   };
-  const axis = (name: 'x' | 'y') => {
+  const axis = (name: Axis) => {
     const control = numberControl<Value>({
       key: `${options.key}.${name}`,
       label: `${options.label}: ${name}`,
-      read: (value) => options.read(value)?.[name],
+      read: (value) => options.read(value)?.[AXIS_FIELDS[name]],
       bounds: () => lastOf(name),
       tip: options.tip,
       note: options.note,
       texts: options.texts,
       write: (value) => {
-        if (held !== undefined) options.write(name === 'x' ? { ...held, x: value } : { ...held, y: value });
+        if (held !== undefined) options.write({ ...held, [AXIS_FIELDS[name]]: value });
       },
       pair: (x, y) => {
-        const point = { x: clamp(x, lastOf('x')), y: clamp(y, lastOf('y')) };
+        const point = { hx: clamp(x, lastOf('x')), hy: clamp(y, lastOf('y')) };
         put(point);
-        if (point.x !== x || point.y !== y)
-          options.note.say(formatMessage(options.texts.clamped, { value: `${point.x}, ${point.y}` }));
+        if (point.hx !== x || point.hy !== y)
+          options.note.say(formatMessage(options.texts.clamped, { value: `${point.hx}, ${point.hy}` }));
       },
       settled: options.settled,
     });
@@ -255,7 +259,7 @@ export function pointControl<Value>(options: PointOptions<Value>): Control<Value
   });
   const shown = createShowOnMap(options.pick.shell);
   root.append(shown.element, pick, mark);
-  const tip = formatMessage(options.tip, { x: options.last.x, y: options.last.y });
+  const tip = formatMessage(options.tip, { x: options.last.hx, y: options.last.hy });
   return {
     element: root,
     show(value, enabled) {

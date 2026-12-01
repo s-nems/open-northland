@@ -72,11 +72,11 @@ describe('deleting from the script', () => {
     const edit = deleteFromScript(rulesScript(), 'p1');
     expect(edit.script.places.map((place) => place.id)).toEqual(['a1', 'a2', 'sq1']);
     expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({ kind: 'sendPeople', people: 'g1', point: null });
-    expect(edit.script.computer[0]?.tasks[1]).toMatchObject({ kind: 'createCreatures', point: null });
+    expect(edit.script.computer[0]?.tasks[1]).toMatchObject({ kind: 'spawnPeople', point: null });
     expect(edit.step.key).toBe('rules.steps.deletePlace');
     expect(edit.parts).toEqual(['rules', 'seats']);
     const area = deleteFromScript(rulesScript(), 'a2');
-    expect(area.script.computer[0]).toMatchObject({ defaultPosition: null, tasks: [{ area: null }, {}] });
+    expect(area.script.computer[0]).toMatchObject({ idleArea: null, tasks: [{ area: null }, {}] });
     expect(canonicalScript(area.script)).toStrictEqual(area.script);
   });
 

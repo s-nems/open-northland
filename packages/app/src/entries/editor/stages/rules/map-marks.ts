@@ -303,8 +303,8 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
           : {
               places: shown.points.map(({ label, point }) => ({
                 kind: 'point',
-                hx: point.x,
-                hy: point.y,
+                hx: point.hx,
+                hy: point.hy,
                 size: 0,
                 label,
                 lit: false,

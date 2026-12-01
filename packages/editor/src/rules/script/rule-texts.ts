@@ -22,15 +22,15 @@ export type RuleTextEdit = TextScriptEdit & { readonly refused: IdRefusal | null
  * the text the rule shows, or a new one; an emptied text leaves the rule without one, its record to the
  * Texts stage. A new text the map has no id left for is refused, the rule as it was.
  */
-export function setGoalText(
+export function setObjective(
   script: ScriptDocument,
   strings: StringsDocument,
   id: RuleId,
   language: Language,
   typed: string,
 ): RuleTextEdit {
-  const written = writtenText(strings, ruleOf(script, id).goalText, language, typed);
-  const edit = setRule(script, id, { setting: 'goalText', value: written.id });
+  const written = writtenText(strings, ruleOf(script, id).objective, language, typed);
+  const edit = setRule(script, id, { setting: 'objective', value: written.id });
   return { ...edit, baseStrings: strings, records: written.records, refused: written.refused };
 }
 
@@ -64,10 +64,10 @@ export function ownText(script: ScriptDocument, strings: StringsDocument, place:
   });
   const rule = ruleOf(script, place.rule);
   if (place.at === 'goal') {
-    if (rule.goalText === undefined) return unchanged(null);
-    const copy = copiedText(strings, rule.goalText);
-    if (copy.refused !== null || copy.id === rule.goalText) return unchanged(copy.refused);
-    const edit = setRule(script, place.rule, { setting: 'goalText', value: copy.id });
+    if (rule.objective === undefined) return unchanged(null);
+    const copy = copiedText(strings, rule.objective);
+    if (copy.refused !== null || copy.id === rule.objective) return unchanged(copy.refused);
+    const edit = setRule(script, place.rule, { setting: 'objective', value: copy.id });
     return { ...edit, step, baseStrings: strings, records: copy.records, refused: null };
   }
   const line = rule[place.list][place.index];

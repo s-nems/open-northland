@@ -15,33 +15,39 @@ export type UntypedReason =
   /** A slot reading buildings names the number of an animals group. */
   | 'groupOfOtherKind';
 
-/** Why a source row is kept in an `unparsed` list instead of its typed place; it lowers back as it
- *  was, so none of them changes play. */
-export type UnparsedReason =
-  /** A line of a script section no reader decodes. */
-  | 'undecodedLine'
+/** Why a source row the game reads is left out: the typed form cannot hold it, so it may change play.
+ *  No shipped map has one; each is counted and warned of. */
+export type LostReason =
   /** A row naming a seat past 15, and the program of such a seat. */
   | 'seatPastSeats'
   /** A row naming a tribe, job, house type or good no slug of the content stands for. */
   | 'nameWithoutRecord'
   /** A row with a number outside its stored field's range. */
   | 'valueOutOfRange'
-  /** A relation or lock of a seat with itself. */
-  | 'pairOfOneSeat'
   /** A trade on the number of an animals group. */
   | 'groupOfOtherKind'
   /** A second `OnExternal` line for a slot of a computer seat: the game reads its raised flag. */
   | 'externalOfRepeatedSlot'
-  /** A rule's `debuginfo` longer than a label. */
-  | 'labelTooLong'
-  /** A rule header value the rule's fields cannot hold. */
-  | 'ruleHeaderOutOfRange';
+  /** A rule's `description` that is no text id. */
+  | 'ruleHeaderOutOfRange'
+  /** An `[allowedthings]` row that allows: the format holds bans. */
+  | 'allowRow';
 
 /** Why a source row is left out of the document. Each is without effect on play, for the reason its
  *  line gives, but a builder's attachment, which the format does not hold. */
 export type DropReason =
+  /** A line no reader of the game decodes, of a script section or of a rule. */
+  | 'undecodedLine'
   /** A name line for a seat the roster lacks: the game names only the seats of the roster. */
   | 'nameOfUnlistedSeat'
+  /** A never-dies line for a seat the roster lacks: only a seat of the roster plays. */
+  | 'flagOfUnlistedSeat'
+  /** A relation or relation flag of a seat with itself, which the game asks for no pair. */
+  | 'pairOfOneSeat'
+  /** A relation to or from a player that is no seat: the game keeps stances between seats only. */
+  | 'relationOfNoSeat'
+  /** A ban of a job, house type or good the content has no record of: nothing can be asked for it. */
+  | 'banOfNothing'
   /** A row written again: the game keeps one row per seat, pair, lock or number, and that one is
    *  stored. */
   | 'repeatedRow'
@@ -70,11 +76,7 @@ export type DropReason =
   /** A builder's attachment to a construction site, which the format does not hold. */
   | 'builderLink'
   /** Experience on the original's training track, which nothing reads. */
-  | 'unreadExperience'
-  /** A line nothing reads, past the lines an `unparsed` list holds. */
-  | 'unreadLinePastCap'
-  /** The tokens of a line past the tokens a kept line holds: no reader of the game reads that far. */
-  | 'unreadTokensCut';
+  | 'unreadExperience';
 
 /** How many tokens of a resolved line its note names; a line of the corpus has at most seven. */
 export const RESOLVED_LINE_TOKENS = 16;
@@ -131,16 +133,18 @@ export type ChangeKind =
   | 'ownerless'
   /** A computer condition's time between two whole seconds, stored as the nearer one: it runs up to
    *  half a second earlier or later. */
-  | 'roundedTime';
+  | 'roundedTime'
+  /** A rule's `debuginfo` longer than a label, cut to one: the player never sees it. */
+  | 'labelCut';
 
-/** How the lift of one script went: what it resolved, kept verbatim, left out and changed, by reason. */
+/** How the lift of one script went: what it resolved, lost, left out and changed, by reason. */
 export interface ScriptLiftReport {
   /** How many placements the source holds; each became a unit or was left out as a unit. */
   readonly sourceUnits: number;
   /** The goal and result lines no typed line holds, by reason, and the first of them one by one. */
   readonly untypedLines: Readonly<Partial<Record<UntypedReason, number>>>;
   readonly resolvedLines: readonly ResolvedLine[];
-  readonly unparsed: Readonly<Partial<Record<UnparsedReason, number>>>;
+  readonly lost: Readonly<Partial<Record<LostReason, number>>>;
   readonly dropped: Readonly<Partial<Record<DropReason, number>>>;
   readonly changed: Readonly<Partial<Record<ChangeKind, number>>>;
 }
@@ -154,8 +158,7 @@ export class Unstorable extends Error {
 
 /**
  * A script no document holds, though the game may play it: something the game reads is past a list's
- * cap or outside a field's range, and no `unparsed` row can keep it. The map is not
- * converted.
+ * cap. The map is not converted.
  */
 export class ScriptRefused extends Error {
   constructor(what: string) {
@@ -172,7 +175,7 @@ export function withinCap(count: number, max: number, what: string): void {
 export class LiftTally {
   private readonly untypedLines: Partial<Record<UntypedReason, number>> = {};
   private readonly resolvedLines: ResolvedLine[] = [];
-  private readonly unparsedRows: Partial<Record<UnparsedReason, number>> = {};
+  private readonly lostRows: Partial<Record<LostReason, number>> = {};
   private readonly droppedRows: Partial<Record<DropReason, number>> = {};
   private readonly changedRows: Partial<Record<ChangeKind, number>> = {};
 
@@ -182,8 +185,8 @@ export class LiftTally {
       this.resolvedLines.push({ ...line, tokens: line.tokens.slice(0, RESOLVED_LINE_TOKENS) });
   }
 
-  unparsed(reason: UnparsedReason, count = 1): void {
-    if (count > 0) this.unparsedRows[reason] = (this.unparsedRows[reason] ?? 0) + count;
+  lost(reason: LostReason, count = 1): void {
+    if (count > 0) this.lostRows[reason] = (this.lostRows[reason] ?? 0) + count;
   }
 
   dropped(reason: DropReason, count = 1): void {
@@ -199,16 +202,16 @@ export class LiftTally {
       sourceUnits,
       untypedLines: { ...this.untypedLines },
       resolvedLines: [...this.resolvedLines],
-      unparsed: { ...this.unparsedRows },
+      lost: { ...this.lostRows },
       dropped: { ...this.droppedRows },
       changed: { ...this.changedRows },
     };
   }
 }
 
-/** The reasons that lose nothing an author wrote: a line nothing reads kept as written, a row
- *  written twice stored once, a pair of one seat kept. They are counted and warn of nothing. */
-const SILENT_REASONS: ReadonlySet<string> = new Set<UnparsedReason | DropReason>([
+/** The reasons that lose nothing an author meant: a line nothing reads, a row written twice stored
+ *  once, a pair of one seat. They are counted and warn of nothing. */
+const SILENT_REASONS: ReadonlySet<string> = new Set<DropReason>([
   'undecodedLine',
   'repeatedRow',
   'pairOfOneSeat',
@@ -237,7 +240,7 @@ export function liftWarnings(report: ScriptLiftReport): string[] {
       ({ rule, list, tokens, reason, became }) =>
         `rule ${rule}, ${list}: ${JSON.stringify(tokens)} (${reason}) ${became === 'dropped' ? 'left out' : `stored as ${became}`}`,
     ),
-    ...warning('script rows kept unparsed', report.unparsed),
+    ...warning('script rows the format cannot hold, left out', report.lost),
     ...warning('script rows left out', report.dropped),
     ...warning('script rows changed', report.changed, (kind) => TOLD_CHANGES.has(kind)),
   ];

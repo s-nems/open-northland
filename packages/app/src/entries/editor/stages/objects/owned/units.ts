@@ -219,7 +219,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           content.ownedPicture(image, unit.kind, unit.job, unit.tribe, HEADER_ART_PX)
         );
       case 'vehicle':
-        return content.ownedPicture(image, unit.kind, unit.vehicle, unit.tribe, HEADER_ART_PX);
+        return content.ownedPicture(image, unit.kind, unit.vehicleType, unit.tribe, HEADER_ART_PX);
       case 'signpost':
         return content.ownedPicture(image, unit.kind, '', '', HEADER_ART_PX);
     }
@@ -335,12 +335,12 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
             equipment: unit.equipment,
             hitpoints: unit.hitpoints,
             scalePct: unit.scalePct,
-            behaviour: (unit.behaviour ?? 0) & IGNORES_ORDERS,
+            behavior: (unit.behavior ?? 0) & IGNORES_ORDERS,
           };
           return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner, kit };
         }
         case 'vehicle':
-          return { kind: unit.kind, slug: unit.vehicle, tribe: unit.tribe, owner };
+          return { kind: unit.kind, slug: unit.vehicleType, tribe: unit.tribe, owner };
         case 'signpost':
           return { kind: unit.kind, slug: '', tribe: '', owner };
       }

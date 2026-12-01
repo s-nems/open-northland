@@ -900,6 +900,8 @@ export const objects = {
       tip: 'Tak cud stoi na początku gry. Reguły mogą go podnieść albo obniżyć akcją „{rule}”, licząc poziomy tak samo od 1.',
     },
     basics: 'Podstawy',
+    label: 'Etykieta',
+    labelTip: 'Twoja nazwa tej jednostki. Gra jej nie czyta.',
     traits: 'Cechy',
     crew: {
       title: 'Załoga',
@@ -1133,6 +1135,7 @@ export const objects = {
     },
     steps: {
       people: 'lud: {kind}',
+      label: 'etykieta: {kind}',
       kind: 'rodzaj: {kind}',
       family: 'rodzina: {kind}',
       name: 'imię: {kind}',

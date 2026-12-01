@@ -120,7 +120,7 @@ export function reacherField(
     choices: () => [
       { id: '', label: ctx.words.rules.recipes.field.choose, disabled: true },
       ...ctx.scope.script.seats
-        .filter((row) => row.type !== 'none')
+        .filter((row) => row.control !== 'none')
         .map(({ seat }) => ({
           id: `${SEAT}${seat}`,
           label: formatMessage(said.anyone, { seat: names.seatText(seat, 'oblique') }),

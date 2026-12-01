@@ -156,7 +156,7 @@ describe('loadScriptDocument and lowerMapScript', () => {
   it('lowers a document over the content, and says so where the content cannot', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const seated = (tribe: string) =>
-      scriptDocument('cn_1', { seats: [{ seat: 0, type: 'human', tribe, colour: 'blue' }] });
+      scriptDocument('cn_1', { seats: [{ seat: 0, control: 'human', tribe, color: 'blue' }] });
     expect(lowerMapScript(seated('viking'), IR).script.players).toEqual([
       { player: 0, type: 'human', tribeId: 1, colorId: 0 },
     ]);

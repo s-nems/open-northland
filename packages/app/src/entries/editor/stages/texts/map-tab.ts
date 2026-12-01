@@ -360,7 +360,7 @@ export function mapTabView(model: MapModel, context: RowContext, picture: string
   const title = metaWords(meta, 'title');
   const description = metaWords(meta, 'description');
   const { width, height } = model.main.terrain;
-  const players = model.main.script.seats.filter((seat) => seat.type !== 'none').length;
+  const players = model.main.script.seats.filter((seat) => seat.control !== 'none').length;
   const line = [
     map.kinds[meta.kind],
     formatMessage(map.size, { width, height }),

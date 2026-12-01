@@ -115,13 +115,13 @@ function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
   const { rule } = facts;
   switch (filter) {
     case 'on':
-      return rule.active;
+      return rule.active === true;
     case 'off':
       return !rule.active;
     case 'repeat':
       return rule.repeat === true;
     case 'goal':
-      return rule.visible;
+      return rule.visible === true;
     case 'ending':
       return declaresVerdict(rule);
     case 'warnings':

@@ -91,9 +91,6 @@
 .on-hud .editor-plan__group .editor-note {
   margin: 0;
 }
-.on-hud .editor-plan__kept {
-  margin-top: 14px;
-}
 .on-hud .editor-plan__post {
   display: flex;
   flex-wrap: wrap;
@@ -112,22 +109,6 @@
 .on-hud .editor-plan__post [data-empty="true"] .on-res-select-btn {
   border-style: dashed;
   border-color: var(--warning);
-}
-.on-hud .editor-plan__keptlist {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.on-hud .editor-plan__keptline code {
-  display: block;
-  color: var(--warning);
-  font:
-    12.5px ui-monospace,
-    Menlo,
-    monospace;
-  overflow-wrap: anywhere;
 }
 
 /* ---------- a choice of the plan in a window of its own (window.ts) ---------- */

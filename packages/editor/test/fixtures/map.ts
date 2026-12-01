@@ -90,11 +90,12 @@ function scriptDocument(subMap?: string) {
   return ScriptDocument.parse({
     header: header('script', subMap),
     seats: [
-      { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
-      { seat: 1, type: 'computer', tribe: 'viking', colour: 'red' },
+      { seat: 0, control: 'human', tribe: 'viking', color: 'blue' },
+      { seat: 1, control: 'computer', tribe: 'viking', color: 'red' },
     ],
+    victory: [],
     relations: [],
-    relationLocks: [],
+    relationFlags: [],
     places: [],
     groups: [],
     signals: [],
@@ -104,11 +105,10 @@ function scriptDocument(subMap?: string) {
       { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },
     ],
     families: [],
-    start: { papers: [], permissions: [], weather: [] },
+    start: { papers: [], bans: [], weather: [] },
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
     modules: {},
-    unparsed: [],
   });
 }
 

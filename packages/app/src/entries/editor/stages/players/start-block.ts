@@ -49,7 +49,7 @@ const choiceKey = (choice: StartChoice): string => `${START_KEYS.kit}.${choice}`
 /** The goods the stores of `buildings` hold. */
 const goodsIn = (buildings: readonly Building[]): number =>
   buildings.reduce(
-    (sum, building) => sum + (building.stock ?? []).reduce((all, row) => all + row.count, 0),
+    (sum, building) => sum + (building.stock ?? []).reduce((all, row) => all + row.amount, 0),
     0,
   );
 
@@ -401,8 +401,8 @@ export function createStartBlock(
   }
 
   /** The line that the headquarters' stock gives way to the kit's, with its count; none when empty. */
-  function stockLine(stock: readonly { readonly count: number }[] | undefined): HTMLElement[] {
-    const goods = stock?.reduce((sum, row) => sum + row.count, 0) ?? 0;
+  function stockLine(stock: readonly { readonly amount: number }[] | undefined): HTMLElement[] {
+    const goods = stock?.reduce((sum, row) => sum + row.amount, 0) ?? 0;
     return goods === 0
       ? []
       : [noteLine(formatMessage(pluralForm(goods, own.stockReplaced, bcp47Tag()), { count: goods }))];

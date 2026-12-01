@@ -590,7 +590,6 @@ export const terrain = {
       roads: '道路格',
       tinted: '着色的地块',
       handFixed: '手动修正的地块',
-      startPositions: '原地图中保存的起始位置',
       marks: '被裁地块上的“有意为之”标记',
     },
     emptied: '填好这些空项之前，游戏不会载入地图。',

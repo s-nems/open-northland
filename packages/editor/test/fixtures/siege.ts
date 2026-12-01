@@ -14,16 +14,16 @@ export function siegeScript(): ScriptDocument {
   return ScriptDocument.parse({
     ...rulesScript(),
     seats: [
-      { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
-      { seat: 1, type: 'computer', tribe: 'viking', colour: 'red' },
-      { seat: 2, type: 'computer', tribe: 'frank', colour: 'yellow' },
-      { seat: 3, type: 'computer', tribe: 'frank', colour: 'cyan' },
-      { seat: 4, type: 'computer', tribe: 'frank', colour: 'green' },
-      { seat: 5, type: 'computer', tribe: 'frank', colour: 'purple' },
+      { seat: 0, control: 'human', tribe: 'viking', color: 'blue' },
+      { seat: 1, control: 'computer', tribe: 'viking', color: 'red' },
+      { seat: 2, control: 'computer', tribe: 'frank', color: 'yellow' },
+      { seat: 3, control: 'computer', tribe: 'frank', color: 'cyan' },
+      { seat: 4, control: 'computer', tribe: 'frank', color: 'green' },
+      { seat: 5, control: 'computer', tribe: 'frank', color: 'purple' },
     ],
     modules: {
       siege: {
-        stronghold: { seat: 5, building: 'barracks', x: 4, y: 2, range: 10 },
+        stronghold: { seat: 5, houseType: 'barracks', at: { hx: 4, hy: 2 }, range: 10 },
         tribe: 'frank',
         jobMix: [
           { job: 'soldier_sword_long', weight: 2 },
@@ -31,21 +31,26 @@ export function siegeScript(): ScriptDocument {
         ],
         attacks: {
           launches: [
-            { atSeconds: 1800, landMen: 10, ships: 0 },
-            { atSeconds: 3600, landMen: 20, ships: 1, notice: { title: 't1' } },
+            { landPeople: 10, ships: 0, atSeconds: 1800 },
+            { landPeople: 20, ships: 1, atSeconds: 3600, notice: { title: 't1' } },
           ],
           repeat: {
             everySeconds: 1200,
             waves: [
-              { landMen: 30, ships: 1 },
-              { landMen: 40, ships: 0 },
+              { landPeople: 30, ships: 1 },
+              { landPeople: 40, ships: 0 },
             ],
           },
           endDeadPct: 80,
           endAfterSeconds: 600,
           targets: [
-            { seat: 0, raider: 3, x: 1, y: 1, landings: [{ spawnX: 0, spawnY: 0, x: 1, y: 0 }] },
-            { seat: 1, raider: 4, x: 5, y: 3, landings: [] },
+            {
+              seat: 0,
+              raider: 3,
+              at: { hx: 1, hy: 1 },
+              landings: [{ spawn: { hx: 0, hy: 0 }, at: { hx: 1, hy: 0 } }],
+            },
+            { seat: 1, raider: 4, at: { hx: 5, hy: 3 } },
           ],
           notice: { title: 't1' },
         },
@@ -54,13 +59,13 @@ export function siegeScript(): ScriptDocument {
           perSeatStep: 5,
           stepSeconds: 1800,
           perSeatMax: 30,
-          refill: { everySeconds: 40, baseMen: 2, stepMen: 1, stepSeconds: 900, maxMen: 16 },
+          refill: { everySeconds: 40, basePeople: 2, stepPeople: 1, stepSeconds: 900, maxPeople: 16 },
         },
-        landings: { vehicle: 'ship_small', menPerShip: 20, revealNodes: 12 },
+        landings: { vehicleType: 'ship_small', peoplePerShip: 20, revealNodes: 12 },
         catapults: { respawnSeconds: 600 },
         builders: { count: 8 },
-        porters: { count: 3, vehicle: 'handcart', x: 4, y: 2, radius: 40 },
-        towerGarrison: { slots: [{ job: 'soldier_bow_short', count: 4 }] },
+        porters: { count: 3, vehicleType: 'handcart', at: { hx: 4, hy: 2 }, rangeNodes: 40 },
+        towerGarrison: { posts: [{ job: 'soldier_bow_short', count: 4 }] },
       },
     },
   });

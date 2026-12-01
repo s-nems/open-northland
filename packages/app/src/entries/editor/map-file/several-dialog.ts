@@ -49,11 +49,11 @@ export function showSeveralLoaded(deps: SeveralLoadedDeps): void {
     const lines: string[] = [];
     if (map.kind === 'stored') {
       write(name, shownMapText(localizedMapText(map.map.title, deps.language) ?? deps.name));
-      const { lost, keptAsText, changed } = map.notes;
+      const { lost, changed } = map.notes;
       lines.push(
-        lost.length === 0 && keptAsText === 0 && changed.length === 0
+        lost.length === 0 && changed.length === 0
           ? own.whole
-          : formatMessage(own.notes, { lost: lost.length, kept: keptAsText, changed: changed.length }),
+          : formatMessage(own.notes, { lost: lost.length, changed: changed.length }),
       );
       if (map.map.refused !== null)
         lines.push(

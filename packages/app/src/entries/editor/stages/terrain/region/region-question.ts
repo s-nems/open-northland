@@ -33,7 +33,7 @@ export function lostLines(words: EditorMessages['terrain']['region'], edit: Regi
     amount === 0 ? [] : [formatMessage(question.count, { what, count: amount })];
   const starts = lost.starts.map(({ seat, next }) => {
     const entry = edit.base.seats.find((candidate) => candidate.seat === seat);
-    const name = entry === undefined ? '' : seatColourName(entry.colour);
+    const name = entry === undefined ? '' : seatColourName(entry.color);
     return formatMessage(next === null ? question.startGone : question.startMoves, { seat, name });
   });
   return [...starts, ...kinds, ...count(question.links, lost.links), ...count(question.groups, lost.groups)];

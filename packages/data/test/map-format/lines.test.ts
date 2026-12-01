@@ -290,7 +290,7 @@ describe('lowering a typed line', () => {
     places: new Map([
       ['p1', { id: 'p1', kind: 'point', hx: 7, hy: 7 }],
       ['a1', { id: 'a1', kind: 'area', hx: 7, hy: 7, range: 7 }],
-      ['sq1', { id: 'sq1', kind: 'square', hx: 7, hy: 7, half: 7 }],
+      ['sq1', { id: 'sq1', kind: 'square', hx: 7, hy: 7, range: 7 }],
     ]),
     groups: new Map(
       (['people', 'vehicles', 'buildings', 'animals'] as const).map((kind) => [

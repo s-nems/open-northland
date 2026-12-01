@@ -177,13 +177,13 @@ describe('the eraser', () => {
       tribe: 'viking',
       job: 'carrier',
     } as const;
-    const offer = { give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 };
+    const offer = { give: { good: 'wood', amount: 1 }, take: { good: 'iron', amount: 1 } };
     model.setDocument(
       null,
       'script',
       {
         ...script,
-        seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, type: 'none' } : entry)),
+        seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, control: 'none' } : entry)),
         groups: [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }],
         units: [...script.units, house, lodger, hidden],
       },

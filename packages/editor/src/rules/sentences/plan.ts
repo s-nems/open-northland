@@ -10,7 +10,7 @@ import {
   combinedField,
   isPlanCondition,
   lastsWhileHeld,
-  rowField,
+  planValue,
   SIGNAL_FIELD,
 } from '../../players/plan/fields.js';
 import type { Sentence, SentencePart } from './sentence.js';
@@ -19,18 +19,18 @@ import { duration, groupText, type Numbered, placeText, type SentenceContext, se
 import type { PlanVocabulary } from './vocabulary.js';
 
 type Ref = AiTask['condition'];
-type SoldierStance = Extract<AiTask, { kind: 'attack' }>['stance'];
+type Orders = Extract<AiTask, { kind: 'attack' }>['orders'];
 
 /** What a plan's sentences name beyond a rule's: the plan's own conditions, the map's signals and
- *  the game's words for a soldier's stance. */
+ *  the game's words for a soldier's orders. */
 export interface PlanNames {
   /** The condition at `slot` as a reference reads it, its name or its number; undefined for a slot
    *  no condition holds. */
   condition(slot: number): string | undefined;
   /** The signal `id` names, by its name or its slot; undefined for one the map lacks. */
   signal(id: string): Numbered | undefined;
-  /** The stances the game names in its soldier panel. */
-  stance(stance: Exclude<SoldierStance, 'none' | 'flee'>): string;
+  /** The orders the game names in its soldier panel. */
+  orders(orders: Exclude<Orders, 'none' | 'flee'>): string;
 }
 
 /** A plan's row and what it is read with. */
@@ -45,9 +45,9 @@ interface PlanRendering {
 /** The tribe a seat plays, which a created person's tribe is left out at. */
 const TRIBE_FIELD = 'tribe';
 const GROUP_FIELD = 'group';
-const SOLDIER_STANCE = 'soldierStance';
-/** The field a combined condition's `{slots}` stands for. */
-const COMBINED = 'slots';
+const ORDERS_FIELD = 'orders';
+/** The field a combined condition's `{conditions}` stands for. */
+const COMBINED = 'conditions';
 
 /** The words a condition reference reads as. */
 function refText(ref: Ref, { names, words }: Pick<PlanRendering, 'names' | 'words'>): string | null {
@@ -71,15 +71,15 @@ function seatValue(value: number | 'any', { context, words }: PlanRendering): st
   return value === 'any' ? words.values.anyPlayer : seatText(value, context);
 }
 
-function soldierStance(stance: SoldierStance, { names, words }: PlanRendering): string {
-  if (stance === 'none') return words.values.stanceNone;
-  return stance === 'flee' ? words.values.stanceFlee : names.stance(stance);
+function ordersText(orders: Orders, { names, words }: PlanRendering): string {
+  if (orders === 'none') return words.values.ordersNone;
+  return orders === 'flee' ? words.values.ordersFlee : names.orders(orders);
 }
 
 /** How field `field` of the row reads; null for a field left unfilled. */
 function fieldText(field: string, rendering: PlanRendering): string | null {
   const { row, context, names, words } = rendering;
-  if (field === SIGNAL_FIELD && row.kind === 'onExternal') {
+  if (field === SIGNAL_FIELD && row.kind === 'signalRaised') {
     const signal = names.signal(row.signal);
     if (signal === undefined) return words.values.noSignal;
     const { values } = context.vocabulary;
@@ -88,12 +88,12 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
       : fill(values.quoted, { text: signal.label });
   }
   if (field === 'condition' && !isPlanCondition(row)) return whenText(row, rendering);
-  const value: unknown = Reflect.get(row, rowField(field));
+  const value: unknown = planValue(row, field);
   if (value === null) return null;
   switch (field) {
     case 'max':
       return value === undefined ? words.values.noCap : String(value);
-    case 'player':
+    case 'seat':
     case 'from':
     case 'to':
     case 'seer':
@@ -115,11 +115,11 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
       return value === undefined ? null : groupText(String(value), context);
     case 'stance':
       return context.names.stance(value as 'friend' | 'neutral' | 'enemy');
-    case SOLDIER_STANCE:
-      return soldierStance(value as SoldierStance, rendering);
-    case 'mode':
-      return words.modes[value as keyof PlanVocabulary['modes']];
-    case 'source':
+    case ORDERS_FIELD:
+      return ordersText(value as Orders, rendering);
+    case 'require':
+      return words.require[value as keyof PlanVocabulary['require']];
+    case 'of':
       return refText(value as number, { names, words });
     case 'seconds':
     case 'delaySeconds':
@@ -132,9 +132,9 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
 }
 
 /** The combined condition's references, each a slot of its own, between the list's joiners. */
-function combinedParts(row: Extract<AiCondition, { kind: 'onConditions' }>, rendering: PlanRendering) {
+function combinedParts(row: Extract<AiCondition, { kind: 'combined' }>, rendering: PlanRendering) {
   const joiner = rendering.context.vocabulary.values.list;
-  return row.slots.flatMap((ref, at): SentencePart[] => [
+  return row.conditions.flatMap((ref, at): SentencePart[] => [
     ...(at === 0 ? [] : [{ kind: 'text' as const, text: joiner }]),
     { kind: 'slot', field: combinedField(at), text: refText(ref, rendering) },
   ]);
@@ -151,7 +151,7 @@ function partsOf(token: Token, rendering: PlanRendering): SentencePart[] {
     case 'text':
       return [{ kind: 'text', text: token.text }];
     case 'slot':
-      if (token.name === COMBINED && rendering.row.kind === 'onConditions')
+      if (token.name === COMBINED && rendering.row.kind === 'combined')
         return combinedParts(rendering.row, rendering);
       return [{ kind: 'slot', field: token.name, text: fieldText(token.name, rendering) }];
     case 'optional': {
@@ -176,13 +176,13 @@ function templateOf({ row, words }: PlanRendering): string {
   if (!isPlanCondition(row)) return words.tasks[row.kind];
   const { conditions } = words;
   switch (row.kind) {
-    case 'onConditionChangeDelayed':
-      return row.onActivation
-        ? conditions.onConditionChangeDelayed.activation
-        : conditions.onConditionChangeDelayed.deactivation;
-    case 'onCreatureInRange':
-    case 'onHouseInRange':
-      return conditions[row.kind][row.player === 'any' ? 'any' : 'seat'];
+    case 'delayedChange':
+      return row.onDeactivation === true
+        ? conditions.delayedChange.deactivation
+        : conditions.delayedChange.activation;
+    case 'someoneInArea':
+    case 'buildingInArea':
+      return conditions[row.kind][row.seat === 'any' ? 'any' : 'seat'];
     default:
       return conditions[row.kind];
   }

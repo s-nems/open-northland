@@ -30,7 +30,7 @@ interface Asked {
   readonly said: string;
 }
 
-function openStock(stock: readonly { good: string; count: number }[]) {
+function openStock(stock: readonly { good: string; amount: number }[]) {
   const asked: Asked[] = [];
   document.body.append(
     ...stockList({
@@ -63,7 +63,7 @@ const rowOf = (good: string) => control(`unit.stock.${good}.count`)?.closest('li
 
 describe('a building stock list', () => {
   it('offers only the goods the building stores, adding no more than a slot holds', () => {
-    const asked = openStock([{ good: 'iron', count: 5 }]);
+    const asked = openStock([{ good: 'iron', amount: 5 }]);
     expect(offered()).toEqual(['Żelazne narzędzia']);
     const option = [
       ...document.querySelectorAll('[data-key="unit.stock.add"] ~ [role="listbox"] [role="option"]'),
@@ -73,19 +73,19 @@ describe('a building stock list', () => {
   });
 
   it('stops the stepper at the slot and says why', () => {
-    const asked = openStock([{ good: 'iron', count: IRON_SLOT - 2 }]);
+    const asked = openStock([{ good: 'iron', amount: IRON_SLOT - 2 }]);
     click(control('unit.stock.iron.more'));
     expect(asked).toEqual([{ good: 'iron', count: IRON_SLOT, said: `Najwyżej ${IRON_SLOT}.` }]);
     document.body.replaceChildren();
-    openStock([{ good: 'iron', count: IRON_SLOT }]);
+    openStock([{ good: 'iron', amount: IRON_SLOT }]);
     expect((control('unit.stock.iron.more') as HTMLButtonElement).disabled).toBe(true);
     expect(rowOf('iron')?.classList.contains('editor-players__item--misfit')).toBe(false);
   });
 
   it('keeps a good the building cannot hold, marked, counted down only and removable', () => {
     const asked = openStock([
-      { good: 'brick', count: 30 },
-      { good: 'tool_iron', count: TOOL_SLOT + 5 },
+      { good: 'brick', amount: 30 },
+      { good: 'tool_iron', amount: TOOL_SLOT + 5 },
     ]);
     const brick = rowOf('brick');
     expect(brick?.classList.contains('editor-players__item--misfit')).toBe(true);

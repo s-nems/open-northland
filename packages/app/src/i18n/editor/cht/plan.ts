@@ -3,36 +3,35 @@ import type { EditorMessages } from '../eng/index.js';
 /** 玩家電腦計畫的句子。 */
 export const planVocabulary = {
   conditions: {
-    true: '始終',
-    onTime: '地圖開始後已過 {seconds}',
-    onTimer: '先在 {delaySeconds}內不滿足，之後交替：{activeSeconds}內滿足，{inactiveSeconds}內不滿足',
-    onConditions: '{mode}：{slots}',
-    onConditionChangeDelayed: {
-      activation: '自{source}開始滿足起已過 {delaySeconds}',
-      deactivation: '自{source}不再滿足起已過 {delaySeconds}',
+    always: '始終',
+    timeSinceStart: '地圖開始後已過 {seconds}',
+    timerCycle: '先在 {delaySeconds}內不滿足，之後交替：{activeSeconds}內滿足，{inactiveSeconds}內不滿足',
+    combined: '{require}：{conditions}',
+    delayedChange: {
+      activation: '自{of}開始滿足起已過 {delaySeconds}',
+      deactivation: '自{of}不再滿足起已過 {delaySeconds}',
     },
-    onDiplomacyChange: '玩家 {from} 對玩家 {to} 持{stance}態度',
-    onCreatureInRange: {
-      seat: '玩家 {player} 有人位於區域 {area} 內',
-      any: '{player}有人位於區域 {area} 內',
+    stanceIs: '玩家 {from} 對玩家 {to} 持{stance}態度',
+    someoneInArea: {
+      seat: '玩家 {seat} 有人位於區域 {area} 內',
+      any: '{seat}有人位於區域 {area} 內',
     },
-    onHouseInRange: {
-      seat: '玩家 {player} 在區域 {area} 內擁有：{houseType}',
-      any: '{player}在區域 {area} 內擁有：{houseType}',
+    buildingInArea: {
+      seat: '玩家 {seat} 在區域 {area} 內擁有：{houseType}',
+      any: '{seat}在區域 {area} 內擁有：{houseType}',
     },
-    onPlayerSeen: '玩家 {seer} 已遇到玩家 {seen}',
-    onPlayerDead: '玩家 {player} 已出局',
-    onNumberOfSoldiers: '玩家 {player} 至少有 {count} 名士兵',
-    onExternal: '規則已向這名玩家發出訊號：{signal}',
+    seatMet: '玩家 {seer} 已遇到玩家 {seen}',
+    seatDefeated: '玩家 {seat} 已出局',
+    soldierCount: '玩家 {seat} 至少有 {count} 名士兵',
+    signalRaised: '規則已向這名玩家發出訊號：{signal}',
   },
   tasks: {
     defend: '{condition}：用 {min} 到 {max} 名士兵防守區域 {area}，權重 {weight}',
     attack:
-      '{condition}：用 {min} 到 {max} 名士兵進攻區域 {area}，權重 {weight}，在點 {rally} 集合，士兵模式：{soldierStance}',
-    createCreatures:
-      '{condition}：這名玩家在點 {point} 獲得 {count} × {job}[，民族：{tribe}][，群組：{group}]',
-    changeDiplomacy: '{condition}：對玩家 {player} 的態度改為{stance}，僅一次',
-    selfDestroyPlayer: '{condition}：這名玩家遣散自己的所有人，僅一次',
+      '{condition}：用 {min} 到 {max} 名士兵進攻區域 {area}，權重 {weight}，在點 {rally} 集合，士兵模式：{orders}',
+    spawnPeople: '{condition}：這名玩家在點 {point} 獲得 {count} × {job}[，民族：{tribe}][，群組：{group}]',
+    setStance: '{condition}：對玩家 {to} 的態度改為{stance}，僅一次',
+    disband: '{condition}：這名玩家遣散自己的所有人，僅一次',
   },
   flags: {
     sticky: '（一旦滿足，就一直滿足）',
@@ -43,7 +42,7 @@ export const planVocabulary = {
     once: '，僅一次',
     inactive: ' (off: the game does not run it)',
   },
-  modes: {
+  require: {
     all: '全部滿足',
     any: '至少一項滿足',
     not: '不滿足',
@@ -66,8 +65,8 @@ export const planVocabulary = {
     anyHouse: '任意建築',
     noSignal: '無訊號',
     noCap: 'any number of',
-    stanceNone: '無',
-    stanceFlee: '逃跑',
+    ordersNone: '無',
+    ordersFlee: '逃跑',
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
@@ -138,18 +137,18 @@ export const planWords = {
     seldom: '遊戲每 {seconds} 秒檢查一次這個條件。範圍不包括其邊緣。',
     noSignal: 'The map has no signal this condition waits for. Pick a signal.',
     kinds: {
-      onNumberOfSoldiers: '玩家的士兵',
-      onCreatureInRange: '區域內有人',
-      onHouseInRange: '區域內有建築',
-      onTime: '開局後的時間',
-      onTimer: '計時器',
-      onConditionChangeDelayed: '條件改變後的時間',
-      onExternal: '來自規則的訊號',
-      onConditions: '多個條件組合',
-      onDiplomacyChange: '玩家之間的態度',
-      onPlayerSeen: '玩家遇到另一名玩家',
-      onPlayerDead: '玩家出局',
-      true: '始終',
+      soldierCount: '玩家的士兵',
+      someoneInArea: '區域內有人',
+      buildingInArea: '區域內有建築',
+      timeSinceStart: '開局後的時間',
+      timerCycle: '計時器',
+      delayedChange: '條件改變後的時間',
+      signalRaised: '來自規則的訊號',
+      combined: '多個條件組合',
+      stanceIs: '玩家之間的態度',
+      seatMet: '玩家遇到另一名玩家',
+      seatDefeated: '玩家出局',
+      always: '始終',
     },
   },
   tasks: {
@@ -162,16 +161,10 @@ export const planWords = {
     kinds: {
       defend: '防守區域',
       attack: '進攻區域',
-      createCreatures: '增援',
-      changeDiplomacy: '改變態度',
-      selfDestroyPlayer: '玩家遣散自己的人',
+      spawnPeople: '增援',
+      setStance: '改變態度',
+      disband: '玩家遣散自己的人',
     },
-  },
-  kept: {
-    title: '編輯器不讀取的行',
-    note: '它們原樣保留在地圖中，遊戲會執行它們。',
-    before: '在任務 {number} 之前。',
-    after: '在所有任務之後。',
   },
   refusals: {
     slotsFull: '計畫已有 {count} 個條件，這是遊戲讀取的上限。',
@@ -187,14 +180,14 @@ export const planWords = {
   slots: {
     label: '名稱',
     condition: '條件',
-    source: '條件',
-    mode: '組合方式',
-    slots: '條件',
+    of: '條件',
+    require: '組合方式',
+    conditions: '條件',
     signal: '訊號',
     area: '區域',
     point: '點',
     rally: '集合點',
-    player: '玩家',
+    seat: '玩家',
     from: '玩家',
     to: '玩家',
     seer: '玩家',
@@ -204,7 +197,7 @@ export const planWords = {
     tribe: '民族',
     group: '群組',
     stance: '態度',
-    soldierStance: '士兵模式',
+    orders: '士兵模式',
     count: '數量',
     min: '最少士兵',
     max: 'most soldiers (0: no limit)',
@@ -217,6 +210,7 @@ export const planWords = {
   name: {
     clear: '無名稱',
     note: '任務依這個名稱選擇條件。沒有名稱時，條件以自己的編號稱呼：移動或刪除其他條件不會改變這個編號；選擇訊號則可能改變它，並會提示。',
+    taskNote: 'Your own note for this task. The game does not read it, and two tasks may share one.',
   },
   choices: {
     always: '整局遊戲都滿足',
@@ -225,6 +219,7 @@ export const planWords = {
     combinedAdd: '再組合一個條件',
     groupNone: '無群組',
     addSignal: '新訊號',
+    nameAdd: 'Give this task a name',
   },
   renumbered: { line: '選擇訊號改變了條件的編號：{changes}。', each: '{from}現在是{to}' },
   taskName: '任務 {number}',

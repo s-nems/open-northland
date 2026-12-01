@@ -6,10 +6,13 @@ import {
   heldSlots,
   INACTIVE_FIELD,
   isPlanCondition,
+  isPlanFlag,
   judgedSeldom,
+  ON_DEACTIVATION_FIELD,
   type PlanCondition,
   type PlanTask,
   planFlag,
+  planValue,
   slotUsers,
   soldierShares,
 } from '@open-northland/editor/players';
@@ -34,11 +37,11 @@ import {
 } from '../../rules/opened/lines.js';
 import { GAP } from '../../rules/reading.js';
 
-/** The field of a condition's name, which leads its line. */
+/** The field of a condition's name and of a task's, which leads its line. */
 export const NAME_FIELD = 'label';
 /** The flag of a delay that says which change of its condition it counts from: the line's words read
  *  it, so a chip beside them flips it. */
-const WORD_FLAGS = ['onActivation'];
+const WORD_FLAGS = [ON_DEACTIVATION_FIELD];
 type OptionName = keyof EditorMessages['players']['plan']['options'];
 /** A row's options in the order their icons stand: the flag that holds each, the value of the flag the
  *  option is on at, and its icon. A new person comes once unless the row repeats. */
@@ -59,7 +62,7 @@ const OPTIONS: readonly {
 /** The mark that leads from a condition to the rows that use it, and its button's name. */
 export const USES_MARK = 'uses';
 /** The seat fields of a row, whose slot takes the seat's colour. */
-const SEAT_FIELDS: ReadonlySet<string> = new Set(['player', 'from', 'to', 'seer', 'seen']);
+const SEAT_FIELDS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen']);
 
 /** Where a line's links lead: to the condition at `slot`, and from condition `index`'s mark to the one
  *  row that uses it, or to the list of them. */
@@ -96,17 +99,41 @@ export interface PlanReading {
   readonly tag: string;
 }
 
-const keyword = (prefix: string, kind: string): string =>
-  `${prefix}${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
+/** The script key of each kind of condition and task, which „Oryginalne nazwy” shows under its line. */
+const CONDITION_KEYWORDS: Readonly<Record<PlanCondition['kind'], string>> = {
+  always: 'AI_SetCondition_True',
+  timeSinceStart: 'AI_SetCondition_OnTime',
+  timerCycle: 'AI_SetCondition_OnTimer',
+  combined: 'AI_SetCondition_OnConditions',
+  delayedChange: 'AI_SetCondition_OnConditionChangeDelayed',
+  stanceIs: 'AI_SetCondition_OnDiplomacyChange',
+  someoneInArea: 'AI_SetCondition_OnCreatureInRange',
+  buildingInArea: 'AI_SetCondition_OnHouseInRange',
+  seatMet: 'AI_SetCondition_OnPlayerSeen',
+  seatDefeated: 'AI_SetCondition_OnPlayerDead',
+  soldierCount: 'AI_SetCondition_OnNumberOfSoldiers',
+  signalRaised: 'AI_SetCondition_OnExternal',
+};
+const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string>> = {
+  defend: 'AI_MainTask_Defend',
+  attack: 'AI_MainTask_Attack',
+  spawnPeople: 'AI_MainTask_CreateCreatures',
+  setStance: 'AI_MainTask_ChangeDiplomacy',
+  disband: 'AI_MainTask_SelfDestroyPlayer',
+};
+
+/** `row` with flag `field` on or off: a flag that is off is the absent field. */
+function withFlag<Row extends PlanCondition | PlanTask>(row: Row, field: string, on: boolean): Row {
+  const { [field]: _, ...rest } = row as Row & Readonly<Record<string, unknown>>;
+  return (on ? { ...row, [field]: true } : rest) as Row;
+}
 
 /** `row` with every option's flag down, whose sentence reads no option: the icons say them. */
 function withoutOptions<Row extends PlanCondition | PlanTask>(row: Row): Row {
-  // No flag adds words while it is false.
-  const off = OPTIONS.filter(({ field }) => planFlag(row, field) !== undefined).map(({ field }) => [
-    field,
-    false,
-  ]);
-  return { ...row, ...Object.fromEntries(off) };
+  return OPTIONS.reduce(
+    (shown, { field }) => (isPlanFlag(row, field) ? withFlag(shown, field, false) : shown),
+    row,
+  );
 }
 
 /** The options `row` holds, each on or off. */
@@ -123,10 +150,9 @@ function togglesOf(row: PlanCondition | PlanTask, words: PlanReading['words']): 
 function flipsOf<Row extends PlanCondition | PlanTask>(row: Row, read: (row: Row) => Sentence): Flip[] {
   const now = sentenceText(read(row), GAP);
   return WORD_FLAGS.flatMap((field) => {
-    const value: unknown = Reflect.get(row, field);
-    if (typeof value !== 'boolean') return [];
-    // A flag of the row's own, flipped, keeps it a row of its kind.
-    const sentence = read({ ...row, [field]: !value });
+    const value = planFlag(row, field);
+    if (value === undefined) return [];
+    const sentence = read(withFlag(row, field, !value));
     return [{ field, sentence, ...changedWords(now, sentenceText(sentence, GAP)) }];
   });
 }
@@ -136,16 +162,16 @@ function leadsOf(row: PlanCondition | PlanTask, plan: ComputerSeat, signals: Sig
   const held = heldSlots(plan, signals);
   const names = (ref: unknown): boolean => typeof ref === 'number' && held.has(ref);
   if (!isPlanCondition(row)) return names(row.condition) ? ['condition'] : [];
-  if (row.kind === 'onConditionChangeDelayed') return names(row.source) ? ['source'] : [];
-  if (row.kind !== 'onConditions') return [];
-  return row.slots.flatMap((ref, at) => (names(ref) ? [combinedField(at)] : []));
+  if (row.kind === 'delayedChange') return names(row.of) ? ['of'] : [];
+  if (row.kind !== 'combined') return [];
+  return row.conditions.flatMap((ref, at) => (names(ref) ? [combinedField(at)] : []));
 }
 
 /** The slot of the condition field `field` of `row` names; undefined for another field. */
 export function leadSlot(row: PlanCondition | PlanTask, field: string): number | undefined {
   const joined = combinedIndex(field);
   const ref: unknown =
-    joined === null ? Reflect.get(row, field) : row.kind === 'onConditions' ? row.slots[joined] : undefined;
+    joined === null ? Reflect.get(row, field) : row.kind === 'combined' ? row.conditions[joined] : undefined;
   return typeof ref === 'number' ? ref : undefined;
 }
 
@@ -225,7 +251,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
             },
           ]
         : []),
-      ...(row.kind === 'onExternal' && names.signal(row.signal) === undefined
+      ...(row.kind === 'signalRaised' && names.signal(row.signal) === undefined
         ? [
             {
               key: 'noSignal',
@@ -239,30 +265,31 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       usesMark(plan, index, reading, links),
     ];
     const grows =
-      row.kind === 'onConditions' &&
-      (row.mode === 'all' || row.mode === 'any') &&
-      row.slots.length < MAP_AI_COMBINED_CONDITIONS;
+      row.kind === 'combined' &&
+      (row.require === 'all' || row.require === 'any') &&
+      row.conditions.length < MAP_AI_COMBINED_CONDITIONS;
     return {
       list: 'conditions',
       index,
       sentence,
-      names: [keyword('AI_SetCondition_', row.kind)],
+      names: [CONDITION_KEYWORDS[row.kind]],
       note: null,
       pause: false,
       shortcut: null,
       flips: flipsOf(row, read),
-      unshown: grows && row.kind === 'onConditions' ? [combinedField(row.slots.length)] : [],
+      unshown: grows && row.kind === 'combined' ? [combinedField(row.conditions.length)] : [],
       toggles: togglesOf(row, words),
       marks,
       leads: leadsOf(row, plan, signals),
       seat: (field) => seatOf(row, field),
-      stored: (field) => Reflect.get(row, field),
+      stored: (field) => planValue(row, field),
     };
   });
 }
 
 /**
- * The plan's tasks as the tab „Zadania” shows them: each opened by when it runs, a button beside that
+ * The plan's tasks as the tab „Zadania” shows them: each led by the name its author gave it, if any,
+ * then opened by when it runs, a button beside that
  * leading to the condition it waits for; its options as icons under it, and for a defending or
  * attacking task its share of the free soldiers.
  */
@@ -272,16 +299,24 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
   return plan.tasks.map((task, index): LineView => {
     const read = (shown: PlanTask) => planTaskSentence(withoutOptions(shown), plan.seat, context, names);
     const share = shares.get(index);
+    // A named task is led by its name; an unnamed one offers the name as a part to add.
+    const named: Sentence =
+      task.label === undefined
+        ? []
+        : [
+            { kind: 'slot', field: NAME_FIELD, text: task.label },
+            { kind: 'text', text: ': ' },
+          ];
     return {
       list: 'actions',
       index,
-      sentence: read(task),
-      names: [keyword('AI_MainTask_', task.kind)],
+      sentence: [...named, ...read(task)],
+      names: [TASK_KEYWORDS[task.kind]],
       note: null,
       pause: false,
       shortcut: null,
       flips: flipsOf(task, read),
-      unshown: [],
+      unshown: task.label === undefined ? [NAME_FIELD] : [],
       toggles: togglesOf(task, words),
       marks:
         share === undefined
@@ -296,7 +331,7 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
             ],
       leads: leadsOf(task, plan, reading.signals),
       seat: (field) => seatOf(task, field),
-      stored: (field) => Reflect.get(task, field),
+      stored: (field) => planValue(task, field),
     };
   });
 }

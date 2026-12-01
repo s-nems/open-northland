@@ -74,7 +74,7 @@ export const mapFile = {
     },
     note: 'Jede geladene Karte ist eine Kopie im neuen Format, schon in „Meine Karten“ gespeichert. Die Datei auf der Festplatte bleibt unverändert.',
     notes:
-      'Nicht übernommen: {lost}, als Text behalten: {kept}, geändert: {changed}. Die Einzelheiten siehst du, wenn du diese Karte öffnest.',
+      'Nicht übernommen: {lost}, geändert: {changed}. Die Einzelheiten siehst du, wenn du diese Karte öffnest.',
     whole: 'Alles wurde übernommen.',
     draft: 'Entwurf: {reason}',
     ok: 'OK',
@@ -93,8 +93,6 @@ export const mapFile = {
       always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
       never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
     },
-    kept: 'Als Text behalten',
-    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Bei der Umwandlung geändert',
     recordings: 'Sprecheraufnahmen im Format Ogg Opus gespeichert: {count}, zusammen {size} MiB.',
     roads: 'Gemalte Straßen sind jetzt Straßen, auf denen die Siedler gehen.',

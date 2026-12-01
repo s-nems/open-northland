@@ -18,10 +18,10 @@ export function setOreYield(meta: MetaDocument, oreYield: OreYield | null): Meta
   return { ...meta, listing: oreYield === null ? listing : { ...listing, roomDefaults: { oreYield } } };
 }
 
-/** `script` whose lobby locks the room's colour pickers, or unlocks them; a map without a lobby table
- *  gets one for the lock. */
-export function setFixedColours(script: ScriptDocument, on: boolean): ScriptDocument {
-  const lobby = script.lobby;
-  if ((lobby?.fixedColours ?? false) === on) return script;
-  return { ...script, lobby: { ...(lobby ?? EMPTY_LOBBY), fixedColours: on } };
+/** `script` whose lobby locks the room's color pickers, or unlocks them, the absent flag; a map
+ *  without a lobby table gets one for the lock. */
+export function setFixedColors(script: ScriptDocument, on: boolean): ScriptDocument {
+  const { fixedColors: held, ...lobby } = script.lobby ?? EMPTY_LOBBY;
+  if ((held === true) === on) return script;
+  return { ...script, lobby: on ? { ...lobby, fixedColors: true } : lobby };
 }

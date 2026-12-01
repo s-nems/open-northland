@@ -152,7 +152,9 @@ describe('hostile input', () => {
   });
 
   it('refuses a name longer than a name may be', () => {
-    const longName = script({ seats: [{ seat: 0, type: 'human', tribe: 'v'.repeat(257), colour: 'blue' }] });
+    const longName = script({
+      seats: [{ seat: 0, control: 'human', tribe: 'v'.repeat(257), color: 'blue' }],
+    });
     expect(refusalsOf(draft({ script: longName }))).toEqual(['shape.invalid @ script seats.0.tribe']);
   });
 

@@ -22,20 +22,27 @@ export function numberedRecord<Key extends z.ZodType<string>, Value extends z.Zo
   return cappedRecord(key, value, max).transform(inNumberOrder);
 }
 
-/** A list that is a set: read in any order, parsed sorted by `keys`, the first deciding first. */
-export function setOf<Item extends z.ZodType>(
-  item: Item,
-  ...keys: readonly ((member: z.output<Item>) => number)[]
-) {
-  return z.array(item).transform((members) =>
+type SetKeys<Item extends z.ZodType> = readonly ((member: z.output<Item>) => number)[];
+
+function sortedBy<Member>(keys: readonly ((member: Member) => number)[]) {
+  return (members: readonly Member[]): Member[] =>
     [...members].sort((a, b) => {
       for (const key of keys) {
         const order = key(a) - key(b);
         if (order !== 0) return order;
       }
       return 0;
-    }),
-  );
+    });
+}
+
+/** A list that is a set: read in any order, parsed sorted by `keys`, the first deciding first. */
+export function setOf<Item extends z.ZodType>(item: Item, ...keys: SetKeys<Item>) {
+  return z.array(item).transform(sortedBy(keys));
+}
+
+/** A {@link setOf} that is left out when empty, so equal content keeps one form. */
+export function someSetOf<Item extends z.ZodType>(item: Item, ...keys: SetKeys<Item>) {
+  return z.array(item).min(1).transform(sortedBy(keys)).optional();
 }
 
 /**

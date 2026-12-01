@@ -4,17 +4,21 @@ import { conditionUses, emptyPlanFields, slotUsers, soldierShares } from '../../
 
 const plan: ComputerSeat = {
   seat: 2,
-  allDisabled: false,
-  computerDisabled: false,
-  disabledModules: [],
-  defaultPosition: null,
-  conditions: [{ slot: 4, kind: 'onConditions', sticky: false, mode: 'any', slots: [4, 7, 'always'] }],
+  idleArea: null,
+  conditions: [{ slot: 4, kind: 'combined', require: 'any', conditions: [4, 7, 'always'] }],
   tasks: [
-    { kind: 'defend', weight: 10, condition: 4, area: 'a1', min: 0, max: 5 },
-    { kind: 'attack', weight: 30, condition: 7, area: null, min: 0, max: 5, rally: 'p1', stance: 'attack' },
-    { kind: 'selfDestroyPlayer', condition: 4 },
+    { kind: 'defend', weight: 10, condition: 4, area: 'a1', soldiers: { min: 0, max: 5 } },
+    {
+      kind: 'attack',
+      weight: 30,
+      condition: 7,
+      area: null,
+      soldiers: { min: 0, max: 5 },
+      rally: 'p1',
+      orders: 'attack',
+    },
+    { kind: 'disband', condition: 4 },
   ],
-  unparsed: [],
 };
 
 describe('reading a computer plan', () => {
@@ -27,7 +31,7 @@ describe('reading a computer plan', () => {
       [0, 25],
       [1, 75],
     ]);
-    expect(emptyPlanFields(plan)).toEqual([['defaultPosition'], ['tasks', 1, 'area']]);
+    expect(emptyPlanFields(plan)).toEqual([['idleArea'], ['tasks', 1, 'area']]);
   });
 
   it('names the rows that wait for a slot, join it or count from it', () => {

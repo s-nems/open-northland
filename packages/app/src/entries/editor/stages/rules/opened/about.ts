@@ -6,7 +6,7 @@ import {
   placeText,
   type ScriptEdit,
   type ScriptIndex,
-  setGoalText,
+  setObjective,
   setRule,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
@@ -25,7 +25,7 @@ import { LINK_KINDS, ruleLinks, shownBy, usedThings } from './links.js';
 /** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
  *  Teksty i pliki. */
 export const VISIBLE_KEY = 'visible';
-export const GOAL_KEY = 'goalText';
+export const GOAL_KEY = 'objective';
 const TEXTS_KEY = 'goalTexts';
 
 /** What „Cele misji” and „Powiązania” read, change and lead to. */
@@ -96,7 +96,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     key: GOAL_KEY,
     label,
     read(rule) {
-      const record = rule.goalText === undefined ? undefined : deps.strings().texts[rule.goalText];
+      const record = rule.objective === undefined ? undefined : deps.strings().texts[rule.objective];
       const written = record?.[deps.language()] ?? '';
       // A text the map holds in other languages only shows as the player would read it.
       const fallback = written === '' ? localizedMapText(record, deps.language()) : undefined;
@@ -109,12 +109,12 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     write(typed) {
       const rule = current();
       if (rule === undefined) return;
-      const edit = setGoalText(deps.script(), deps.strings(), rule.id, deps.language(), typed);
+      const edit = setObjective(deps.script(), deps.strings(), rule.id, deps.language(), typed);
       if (edit.refused !== null) {
         note.say(deps.words.shell.noFreeId);
         return;
       }
-      const unlinked = rule.goalText !== undefined && typed.trim() === '';
+      const unlinked = rule.objective !== undefined && typed.trim() === '';
       if (unlinked) emptied = rule.id;
       deps.commitText(edit);
       if (unlinked) note.say(opened.goalEmptied);
@@ -155,7 +155,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   toTexts.dataset.focus = TEXTS_KEY;
   write(toTexts, opened.writeInTexts);
   toTexts.addEventListener('click', () => {
-    const shown = current()?.goalText;
+    const shown = current()?.objective;
     if (shown !== undefined) deps.openText(shown, opened.objectives, () => toTexts.focus());
   });
   const translations = element('p', 'editor-note editor-rule__translate');
@@ -166,7 +166,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   return {
     elements: [sectionHeading(opened.objectives), row, goalField, translations],
     update(rule) {
-      visible.update(rule.visible, true);
+      visible.update(rule.visible === true, true);
       // A note belongs to the rule it was said for.
       if (rule.id !== shownRule) {
         setHidden(note.element, true);
@@ -174,8 +174,8 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       }
       shownRule = rule.id;
       goal.show(rule, true);
-      shared.show(rule.goalText === undefined ? 0 : deps.reading.places(rule.goalText));
-      const held = rule.goalText !== undefined;
+      shared.show(rule.objective === undefined ? 0 : deps.reading.places(rule.objective));
+      const held = rule.objective !== undefined;
       const asked = rule.visible || held || emptied === rule.id;
       // A text the objectives do not show waits, dimmed, saying so.
       goalField.dataset.idle = String(!rule.visible && held);

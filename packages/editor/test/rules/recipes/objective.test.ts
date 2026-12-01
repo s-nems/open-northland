@@ -22,7 +22,7 @@ const withNextGoal = () => {
     ...script,
     folders: script.folders.map((folder) => ({
       ...folder,
-      rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, goalText: 't1' } : rule)),
+      rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, objective: 't1' } : rule)),
     })),
   });
 };
@@ -37,7 +37,7 @@ describe('„Cel do wykonania”', () => {
       label: 'Cel',
       active: true,
       visible: true,
-      goalText: rule?.goalText,
+      objective: rule?.objective,
       require: 'all',
       conditions: [{ kind: 'goodsAmountInArea', seat: 0, good: 'wood', amount: 50, area: 'a1' }],
       actions: [
@@ -45,7 +45,7 @@ describe('„Cel do wykonania”', () => {
         { kind: 'showPage', page: 'pg1', current: false },
       ],
     });
-    expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: 'Zgromadź 50 × Drewno w wiosce' });
+    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Zgromadź 50 × Drewno w wiosce' });
   });
 
   it('asks a building, people or a place reached, rewarding with men, an unlock or a revealed area', () => {
@@ -114,18 +114,16 @@ describe('„Cel do wykonania”', () => {
     const { script, strings } = swapped(model, objective(model, null, values, NAMES));
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
-      active: false,
-      visible: false,
       actions: [
         { kind: 'switchOnRule', rule: 'r2' },
         { kind: 'setRuleVisible', rule: 'r2', visible: true },
       ],
     });
-    expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: GOODS.text });
+    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: GOODS.text });
     // Without a text the objective stays out of the mission book.
     const hidden = objective(model, null, { ...values, text: ' ', active: true }, NAMES);
     const [quiet] = swapped(model, hidden).script.folders.at(-1)?.rules ?? [];
-    expect([quiet?.visible, quiet?.goalText]).toEqual([false, undefined]);
+    expect([quiet?.visible, quiet?.objective]).toEqual([undefined, undefined]);
     // A next goal that is on at the start no longer fits.
     expect(objective(model, null, { ...values, after: { next: 'r1', page: null } }, NAMES).refused).toBe(
       'unfit',

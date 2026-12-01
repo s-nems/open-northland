@@ -365,7 +365,7 @@ describe('the Rules stage', () => {
 
   it('lists as unused a rule off at the start that only it switches on', async () => {
     // r5 switches itself on; off at the start, nothing else can.
-    await open(withRule('r5', { active: false }));
+    await open(withRule('r5', { active: undefined }));
     click(buttonNamed('Filtry'));
     click(buttonNamed('Nieużywane'));
     expect(numbers()).toEqual(['5']);

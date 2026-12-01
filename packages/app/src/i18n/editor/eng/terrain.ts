@@ -607,7 +607,6 @@ export const terrain = {
       roads: 'road hexes',
       tinted: 'tinted cells',
       handFixed: 'cells fixed by hand',
-      startPositions: 'start positions stored in the original map',
       marks: '"Intended" marks on cells that are cut',
     },
     emptied: 'The game will not load the map until those empty fields are filled.',

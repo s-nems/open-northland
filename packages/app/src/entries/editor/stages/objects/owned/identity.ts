@@ -307,15 +307,15 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
   /** „Rodzaj”: the vehicle types „Postaw” places; a ship stays on water and a land vehicle on land. */
   function vehicleRow(vehicle: Vehicle): HTMLElement {
     const entries = deps.vehicles.map(({ slug, name }) => ({ id: slug, label: name }));
-    if (!deps.vehicles.some(({ slug }) => slug === vehicle.vehicle))
-      entries.push({ id: vehicle.vehicle, label: deps.names.unitName(vehicle) });
+    if (!deps.vehicles.some(({ slug }) => slug === vehicle.vehicleType))
+      entries.push({ id: vehicle.vehicleType, label: deps.names.unitName(vehicle) });
     const pick = dropdownControl<string>({
       label: own.vehicle,
       className: 'on-res-select',
       entries,
-      active: vehicle.vehicle,
+      active: vehicle.vehicleType,
       onPick(type) {
-        if (type === vehicle.vehicle) return;
+        if (type === vehicle.vehicleType) return;
         const { unit, dropped } = withVehicleType(vehicle, type, choices.cargo(type));
         const trial = deps.placing.restand(unit);
         if ('refusal' in trial) {
@@ -327,7 +327,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
         }
         const crews = withoutLostCrews(scope.script, trial.script, choices.crewRules);
         deps.commit(crews.script, 'kind', unit, trial.placed);
-        const goods = dropped.map(({ good, count }) =>
+        const goods = dropped.map(({ good, amount: count }) =>
           formatMessage(own.goodCount, { good: contentName(deps.words, choices, 'good', good), count }),
         );
         const said = joinSentences(deps.words.shell, [

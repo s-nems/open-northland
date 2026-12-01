@@ -129,16 +129,6 @@ export const check = {
         'Il giocatore {seat} ({seatName}) ha offerte commerciali, ma il gioco commercia solo negli edifici dei giocatori guidati dal computer: queste offerte non funzionano.',
       foreignBuildings:
         "Il giocatore {seat} ({seatName}) possiede edifici di un'altra tribù ({buildings}). Il gioco li posa e la sua gente ci lavora, ma con lo «Sviluppo delle professioni» attivo, come di norma, il giocatore non può ampliarli.",
-      keptLobbyRows: {
-        one: "{count} riga delle impostazioni della stanza è arrivata dall'originale senza modifiche: l'editor non la mostra né la cambia.",
-        few: "{count} righe delle impostazioni della stanza sono arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-        many: "{count} righe delle impostazioni della stanza sono arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-      },
-      keptPlanRows: {
-        one: "Nel piano del giocatore {seat} ({seatName}) {count} riga è arrivata dall'originale senza modifiche: l'editor non la mostra né la cambia.",
-        few: "Nel piano del giocatore {seat} ({seatName}) {count} righe sono arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-        many: "Nel piano del giocatore {seat} ({seatName}) {count} righe sono arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-      },
       startApart: {
         one: '{count} partenza è su una terra diversa da quella della maggior parte delle partenze: la sua gente non raggiunge le altre a piedi.',
         few: '{count} partenze sono su una terra diversa da quella della maggior parte delle partenze: la loro gente non raggiunge le altre a piedi.',
@@ -179,7 +169,7 @@ export const check = {
         'La fine della partita aspetta i giocatori: la sua regola nasce quando la mappa ha un giocatore umano e qualcuno con cui giocare.',
       endingOutdated:
         'Le regole della fine della partita sono state scritte per un altro tipo di mappa o per altri giocatori di quelli che la mappa ha ora: scegli di nuovo la fine.',
-      goalsWithoutLobby:
+      victoryWithoutLobby:
         'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: "{count} regola è spenta all'inizio e nessun'altra regola la attiva: non scatta mai.",
@@ -215,16 +205,6 @@ export const check = {
         one: '{count} gruppo non è usato da nessuna regola né da nessun piano del computer: farne parte non cambia nulla nella partita.',
         few: '{count} gruppi non sono usati da nessuna regola né da nessun piano del computer: farne parte non cambia nulla nella partita.',
         many: '{count} gruppi non sono usati da nessuna regola né da nessun piano del computer: farne parte non cambia nulla nella partita.',
-      },
-      keptRuleRows: {
-        one: "{count} regola ha righe arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-        few: "{count} regole hanno righe arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-        many: "{count} regole hanno righe arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-      },
-      keptMapRows: {
-        one: "{count} riga dei dati della mappa è arrivata dall'originale senza modifiche: l'editor non la mostra né la cambia.",
-        few: "{count} righe dei dati della mappa sono arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
-        many: "{count} righe dei dati della mappa sono arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
       },
     },
     texts: {
@@ -300,8 +280,8 @@ export const check = {
   conversion: {
     noScript: 'La mappa non ha uno script: nessun giocatore, edificio, persona o regola.',
     noTexts: 'La mappa non ha testi: nessuna descrizione, testo delle regole o pagina del briefing.',
-    keptAsText:
-      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    lostRows:
+      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
     resolvedLines:
       'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
     unreadRows: 'Righe di regola tralasciate perché il gioco non le legge mai: {count}.',

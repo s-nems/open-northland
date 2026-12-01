@@ -281,11 +281,11 @@ describe('a fill of a selection', () => {
       { id: 'u2', ...person, ...nodeOf(second) },
       { id: 'u3', ...person, ...nodeOf(wet) },
       { id: 'u4', ...person, ...nodeOf(outside) },
-      { id: 'u5', kind: 'vehicle', seat: 0, tribe: 'viking', vehicle: 'ship', ...nodeOf(first) },
+      { id: 'u5', kind: 'vehicle', seat: 0, tribe: 'viking', vehicleType: 'ship', ...nodeOf(first) },
     ];
     const scope = {
       terrain,
-      script: playersScript({ seats: [seatRow(0, 'blue', { type: 'human' })], units }),
+      script: playersScript({ seats: [seatRow(0, 'blue', { control: 'human' })], units }),
     };
     const stranded = (fill: SelectionFill) => strandedUnits(scope, RULES, BOX, fill);
     expect(stranded({ kind: 'ground', material: 'water shallow' })).toBe(2);

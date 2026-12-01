@@ -120,7 +120,7 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       unique(
         at,
         ['lobby', 'hidden'],
-        script.lobby.hidden,
+        script.lobby.hidden ?? [],
         (hidden) => hidden,
         [],
         'identity.repeatedSeat',
@@ -140,11 +140,11 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     );
     unique(
       at,
-      ['relationLocks'],
-      script.relationLocks,
+      ['relationFlags'],
+      script.relationFlags,
       (row) => `${row.kind}:${row.a}:${row.b}`,
       [],
-      'identity.repeatedLock',
+      'identity.repeatedRelationFlag',
       ({ kind, a, b }) => ({ kind, a, b }),
     );
     id(at, ['places'], script.places);
@@ -197,17 +197,17 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       }
       seenRules.add(rule.id);
     }
-    // An `onExternal` condition holds its signal's slot; one naming no signal is the references'.
+    // A `signalRaised` condition holds its signal's slot; one naming no signal is the references'.
     const signals = signalSlots(script.signals);
     for (const [index, computer] of script.computer.entries()) {
-      value(at, ['computer', index, 'disabledModules'], computer.disabledModules);
+      value(at, ['computer', index, 'switchedOff'], computer.switchedOff ?? []);
       const held = new Set<number>();
       let repeats = 0;
       for (const [row, condition] of computer.conditions.entries()) {
         const own = conditionSlot(condition, signals);
         if (own === undefined) continue;
         if (held.has(own)) {
-          const field = condition.kind === 'onExternal' ? 'signal' : 'slot';
+          const field = condition.kind === 'signalRaised' ? 'signal' : 'slot';
           const path = ['computer', index, 'conditions', row, field];
           refusals.push(refusal('identity.repeatedSlot', at, path, { slot: own }));
           if (++repeats === MAX_REFUSED_ENTRIES) break;

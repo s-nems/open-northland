@@ -122,7 +122,7 @@ export function copyStart(
   return { script: next, placed, skipped, unplaced };
 }
 
-/** `script` with `to`'s papers and permission rows those of `from`, each row of `from`'s tribe written
+/** `script` with `to`'s papers and bans those of `from`, each row of `from`'s tribe written
  *  for `toTribe`. */
 function withStartRows(
   script: ScriptDocument,
@@ -131,9 +131,9 @@ function withStartRows(
   fromTribe: string | undefined,
   toTribe: string,
 ): ScriptDocument {
-  const { papers, permissions } = script.start;
+  const { papers, bans } = script.start;
   const copiedPapers = papers.filter((row) => row.seat === from).map((row) => ({ ...row, seat: to }));
-  const copiedRows = permissions
+  const copiedBans = bans
     .filter((row) => row.seat === from)
     .map((row) => ({ ...row, seat: to, tribe: row.tribe === fromTribe ? toTribe : row.tribe }));
   return {
@@ -141,7 +141,7 @@ function withStartRows(
     start: {
       ...script.start,
       papers: [...papers.filter((row) => row.seat !== to), ...copiedPapers],
-      permissions: [...permissions.filter((row) => row.seat !== to), ...copiedRows],
+      bans: [...bans.filter((row) => row.seat !== to), ...copiedBans],
     },
   };
 }

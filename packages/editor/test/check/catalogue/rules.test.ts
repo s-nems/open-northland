@@ -6,10 +6,10 @@ import { playersScript, seatRow } from '../../fixtures/players.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { checked, mapOf, UNKNOWN_LINKS } from './support.js';
 
-const rule = (id: string, fields: Record<string, unknown>) => ({
+/** A rule on at the start, or off there with `active: false`, which the format leaves out. */
+const rule = (id: string, { active = true, ...fields }: Record<string, unknown>) => ({
   id,
-  active: true,
-  visible: false,
+  ...(active === true ? { active: true } : {}),
   require: 'all',
   conditions: [],
   actions: [],
@@ -17,7 +17,7 @@ const rule = (id: string, fields: Record<string, unknown>) => ({
 });
 const scriptWith = (rules: readonly Record<string, unknown>[], fields: Record<string, unknown> = {}) =>
   playersScript({
-    seats: [seatRow(0, 'blue', { type: 'human' })],
+    seats: [seatRow(0, 'blue', { control: 'human' })],
     units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' }],
     folders: [{ id: 'f1', rules }],
     ...fields,
@@ -194,7 +194,7 @@ describe('the way to win', () => {
   });
 
   it('leaves a map with a lobby table to the game, which adds the last one standing', () => {
-    const lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
+    const lobby = { offers: [] };
     expect(ruleRows([rule('r1', {})], { lobby }).map((row) => row.check)).not.toContain('rules.noWayToWin');
   });
 
@@ -202,23 +202,5 @@ describe('the way to win', () => {
     const model = mapOf(scriptWith([]));
     model.setMeta({ ...model.meta, ending: { choice: 'eliminate' } }, ['rules']);
     expect(checked(model).map((row) => row.check)).toContain('rules.endingWaiting');
-  });
-});
-
-describe('the rows kept from an original', () => {
-  it('lists the kept rows of the rules, the script, the lobby and a plan, one row a kind', () => {
-    const kept = { key: 'startposition', values: ['1'] };
-    const rows = checked(
-      mapOf(
-        scriptWith([rule('r1', { unparsed: [kept, kept] }), rule('r2', { unparsed: [kept] })], {
-          unparsed: [{ section: 'misc', key: 'x', values: [] }],
-        }),
-      ),
-    ).filter((row) => row.check.endsWith('keptRows'));
-    expect(rows.map((row) => [row.message, row.subject, row.params])).toEqual([
-      ['rules.keptRuleRows', '/r1', {}],
-      ['rules.keptRuleRows', '/r2', {}],
-      ['rules.keptMapRows', '/map', { count: 1 }],
-    ]);
   });
 });

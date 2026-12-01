@@ -1,4 +1,3 @@
-import { START_POSITIONS_SECTION } from '@open-northland/data';
 import {
   type LineValue,
   type Rule,
@@ -169,46 +168,3 @@ export const matchEnding: Check<MapModel> = {
     return rulesOf(script).length > 0 && !wins ? [row('rules.noWayToWin')] : [];
   },
 };
-
-/**
- * What the import of an original map kept as written in the main map and each sub-map, one row per
- * kind: rows of a rule, of the script, of the lobby and of a computer plan, which the editor neither
- * shows nor changes. The original's start positions are kept too, and nothing reads them.
- */
-export const keptRows: Check<MapModel> = {
-  ids: ['rules.keptRows', 'players.keptRows'],
-  run: (model) => scopesOf(model).flatMap((scope) => keptIn(model, scope)),
-};
-
-/** What {@link keptRows} finds in `scope`. */
-function keptIn(model: MapModel, { subMap, script }: MapScopeModel): Finding[] {
-  const whole = scopeSubject(subMap, { kind: 'map' });
-  const findings: Finding[] = [];
-  for (const rule of rulesOf(script)) {
-    if ((rule.unparsed?.length ?? 0) === 0) continue;
-    const message = { key: 'rules.keptRuleRows' };
-    findings.push(
-      finding(model, 'rules.keptRows', ruleSubject(subMap, rule), message, { kind: 'rule', rule: rule.id }),
-    );
-  }
-  const mapRows = script.unparsed.filter((row) => row.section !== START_POSITIONS_SECTION).length;
-  if (mapRows > 0) {
-    const message = { key: 'rules.keptMapRows', params: { count: mapRows } };
-    findings.push(finding(model, 'rules.keptRows', whole, message, null));
-  }
-  const lobby = script.lobby?.unparsed.length ?? 0;
-  if (lobby > 0) {
-    const message = { key: 'players.keptLobbyRows', params: { count: lobby } };
-    findings.push(finding(model, 'players.keptRows', whole, message, { kind: 'players' }));
-  }
-  for (const plan of script.computer) {
-    if (plan.unparsed.length === 0) continue;
-    const subject = scopeSubject(subMap, { kind: 'seat', seat: plan.seat });
-    const message = {
-      key: 'players.keptPlanRows',
-      params: { count: plan.unparsed.length, seat: plan.seat },
-    };
-    findings.push(finding(model, 'players.keptRows', subject, message, { kind: 'seat', seat: plan.seat }));
-  }
-  return findings;
-}

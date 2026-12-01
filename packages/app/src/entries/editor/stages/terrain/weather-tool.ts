@@ -114,7 +114,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
   const panel = createWeatherPanel(deps.words, deps.shell, {
     kind(kind) {
       if (selectedArea() === undefined) next = { ...next, kind };
-      else changeSelected({ weather: kind });
+      else changeSelected({ kind });
       draw();
     },
     density(value, done) {
@@ -151,7 +151,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
   };
   const draw = (): void => {
     const area = selectedArea();
-    panel.show(areas(), selected, area?.weather ?? next.kind, area?.density ?? next.density);
+    panel.show(areas(), selected, area?.kind ?? next.kind, area?.density ?? next.density);
     drawMap();
   };
   /** Select the area at `index`; `reveal` brings it into view. */
@@ -196,7 +196,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     made(rect, index) {
       const corners = { min: { hx: rect.x0, hy: rect.y0 }, max: { hx: rect.x1, hy: rect.y1 } };
       if (index === null) {
-        const area: WeatherArea = { weather: next.kind, ...corners, density: next.density };
+        const area: WeatherArea = { kind: next.kind, ...corners, density: next.density };
         commit((script) => withWeatherArea(script, scope.terrain, area), 'weatherAdded');
       } else {
         selected = index;

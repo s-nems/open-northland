@@ -36,7 +36,7 @@ function refusalOf(
   rules: CrewRules,
 ): CrewRefusal | null {
   if (vehicle?.kind !== 'vehicle') return 'notVehicle';
-  const type = rules.vehicle(vehicle.vehicle);
+  const type = rules.vehicle(vehicle.vehicleType);
   if (type === undefined) return 'noSeats';
   if (person.seat !== vehicle.seat) return 'otherOwner';
   if (person.job === undefined || !type.admits(person.job)) return 'job';
@@ -89,8 +89,9 @@ export function seatInCrew(
   const seated = crewOf(script, vehicle, rules).filter((member) => member.refused === null).length;
   const refused = refusalOf(unit, target, seated, rules);
   if (refused !== null || target?.kind !== 'vehicle') return { refused: refused ?? 'notVehicle' };
-  const inside = rules.vehicle(target.vehicle)?.boarded === true;
-  return { script: editPerson(script, person, (each) => ({ ...each, crews: { vehicle, inside } })) };
+  const crews: NonNullable<Person['crews']> =
+    rules.vehicle(target.vehicleType)?.boarded === true ? { vehicle, inside: true } : { vehicle };
+  return { script: editPerson(script, person, (each) => ({ ...each, crews })) };
 }
 
 /** `script` with person `id` on no crew. */
@@ -105,9 +106,12 @@ export function leaveCrew(script: ScriptDocument, id: UnitId): ScriptDocument {
 /** `script` with crewman `id` starting aboard his vehicle, or beside it where the map placed him. */
 export function setCrewInside(script: ScriptDocument, id: UnitId, inside: boolean): ScriptDocument {
   return editPerson(script, id, (person) =>
-    person.crews === undefined || person.crews.inside === inside
+    person.crews === undefined || (person.crews.inside === true) === inside
       ? person
-      : { ...person, crews: { ...person.crews, inside } },
+      : {
+          ...person,
+          crews: inside ? { vehicle: person.crews.vehicle, inside } : { vehicle: person.crews.vehicle },
+        },
   );
 }
 

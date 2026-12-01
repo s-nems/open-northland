@@ -1,4 +1,4 @@
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { Family, ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   addChild,
@@ -59,8 +59,8 @@ export interface FamilyDeps {
 }
 
 /** Why the game takes no line of `kind`, in words: a wife who is no woman and a mother who is none differ. */
-function reasonOf(own: Words, refused: FamilyRefusal, kind: 'marry' | 'childOf'): string {
-  return kind === 'childOf' && refused === 'notWoman' ? own.refusals.notMother : own.refusals[refused];
+function reasonOf(own: Words, refused: FamilyRefusal, kind: Family['kind']): string {
+  return kind === 'child' && refused === 'notWoman' ? own.refusals.notMother : own.refusals[refused];
 }
 
 /**
@@ -77,12 +77,12 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
   const rules = deps.choices.familyRules;
   const called = (id: UnitId): string => unitCalled(scope, deps.names, deps.model.meta.language, id);
 
-  const said = (refused: FamilyRefusal, kind: 'marry' | 'childOf', by: UnitId | undefined): string => {
+  const said = (refused: FamilyRefusal, kind: Family['kind'], by: UnitId | undefined): string => {
     const reason = reasonOf(own, refused, kind);
     const named = by === undefined ? reason : formatMessage(own.refusalBy, { reason, name: called(by) });
     return formatMessage(deps.words.objects.properties.refused, { reason: named });
   };
-  const apply = (person: Person, key: string, kind: 'marry' | 'childOf', change: FamilyChange): void => {
+  const apply = (person: Person, key: string, kind: Family['kind'], change: FamilyChange): void => {
     if ('refused' in change) notes.tell(key, said(change.refused, kind, change.by));
     else if (change.script !== scope.script) deps.commit(change.script, 'family', person);
   };
@@ -141,12 +141,11 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
   function tie(person: Person, relation: Relation, picked: Extract<OwnedUnit, { kind: 'person' }>): void {
     const { script } = scope;
     const key = KEYS[relation];
-    if (relation === 'spouse') apply(person, key, 'marry', marry(script, person.id, picked.id, rules));
-    else if (relation === 'child')
-      apply(person, key, 'childOf', addChild(script, person.id, picked.id, rules));
+    if (relation === 'spouse') apply(person, key, 'couple', marry(script, person.id, picked.id, rules));
+    else if (relation === 'child') apply(person, key, 'child', addChild(script, person.id, picked.id, rules));
     else if (familyRole(picked, rules)?.female !== true)
-      notes.tell(key, said('notWoman', 'childOf', undefined));
-    else apply(person, key, 'childOf', addChild(script, picked.id, person.id, rules));
+      notes.tell(key, said('notWoman', 'child', undefined));
+    else apply(person, key, 'child', addChild(script, picked.id, person.id, rules));
   }
 
   /** A row of `caption`: the person tied, or none, beside its pick; `pick` false leaves the pick out. */
@@ -173,10 +172,16 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
   function ignoredRows(person: Person, ignored: readonly IgnoredLine[]): HTMLElement[] {
     if (ignored.length === 0) return [];
     const items = ignored.map(({ line, refused }) => {
-      const other = line.kind === 'marry' ? (line.woman === person.id ? line.man : line.woman) : null;
-      const kin = line.kind === 'childOf' ? (line.child === person.id ? line.woman : line.child) : other;
+      const kin =
+        line.kind === 'couple'
+          ? line.woman === person.id
+            ? line.man
+            : line.woman
+          : line.child === person.id
+            ? line.mother
+            : line.child;
       return formatMessage(own.ignoredItem, {
-        name: kin === null ? '' : called(kin),
+        name: called(kin),
         reason: reasonOf(own, refused, line.kind),
       });
     });

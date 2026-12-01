@@ -17,26 +17,20 @@ export type PlanRef = PlanTask['condition'];
 
 /** The conditions a plan offers, in the order the picker lists them. */
 export const CONDITION_KINDS: readonly ConditionKind[] = [
-  'onNumberOfSoldiers',
-  'onCreatureInRange',
-  'onHouseInRange',
-  'onTime',
-  'onTimer',
-  'onConditionChangeDelayed',
-  'onExternal',
-  'onConditions',
-  'onDiplomacyChange',
-  'onPlayerSeen',
-  'onPlayerDead',
-  'true',
+  'soldierCount',
+  'someoneInArea',
+  'buildingInArea',
+  'timeSinceStart',
+  'timerCycle',
+  'delayedChange',
+  'signalRaised',
+  'combined',
+  'stanceIs',
+  'seatMet',
+  'seatDefeated',
+  'always',
 ];
-export const TASK_KINDS: readonly TaskKind[] = [
-  'defend',
-  'attack',
-  'createCreatures',
-  'changeDiplomacy',
-  'selfDestroyPlayer',
-];
+export const TASK_KINDS: readonly TaskKind[] = ['defend', 'attack', 'spawnPeople', 'setStance', 'disband'];
 
 const CONDITIONS: ReadonlySet<string> = new Set(CONDITION_KINDS);
 /** Whether a row of a plan is one of its conditions, else one of its tasks. */
@@ -50,7 +44,7 @@ export const lastsWhileHeld = (kind: TaskKind): boolean => LASTING.has(kind);
 export const weighted = lastsWhileHeld;
 
 /** The conditions the game judges on every tenth turn of the seat, which the plan says. */
-const RANGE_KINDS: ReadonlySet<ConditionKind> = new Set(['onCreatureInRange', 'onHouseInRange']);
+const RANGE_KINDS: ReadonlySet<ConditionKind> = new Set(['someoneInArea', 'buildingInArea']);
 export const judgedSeldom = (kind: ConditionKind): boolean => RANGE_KINDS.has(kind);
 
 /** The numbers the plan's fields offer, editor design values within the format's
@@ -95,23 +89,23 @@ const ONE_OFF_WEIGHT = 100;
 
 /**
  * A new condition of `kind` at `slot`: a place and a combined reference unfilled, a seat the plan's own
- * or the other one the map has, a delay counted from `source`, the first other condition, a signal
- * `defaults.signal`, whose slot the condition takes. Null for a delay without a source and a signal
- * condition without a signal.
+ * or the other one the map has, a delay counted from `of`, the first other condition, a signal
+ * `defaults.signal`, whose slot the condition takes. Null for a delay without a condition to count
+ * from and a signal condition without a signal.
  */
 export function blankCondition(
   kind: ConditionKind,
   slot: number,
-  source: number | null,
+  of: number | null,
   defaults: RowDefaults,
 ): PlanCondition | null {
   const { seat, other } = defaults;
   switch (kind) {
-    case 'true':
+    case 'always':
       return { slot, kind };
-    case 'onTime':
+    case 'timeSinceStart':
       return { slot, kind, seconds: NEW_ROW.waitSeconds };
-    case 'onTimer':
+    case 'timerCycle':
       return {
         slot,
         kind,
@@ -119,49 +113,33 @@ export function blankCondition(
         activeSeconds: NEW_ROW.minuteSeconds,
         inactiveSeconds: NEW_ROW.minuteSeconds,
       };
-    case 'onConditions':
-      return { slot, kind, sticky: false, mode: 'all', slots: [null] };
-    case 'onConditionChangeDelayed':
+    case 'combined':
+      return { slot, kind, require: 'all', conditions: [null] };
+    case 'delayedChange':
       // A delay counts from another condition, which a plan without one lacks.
-      if (source === null) return null;
-      return {
-        slot,
-        kind,
-        sticky: false,
-        source,
-        onActivation: true,
-        delaySeconds: NEW_ROW.minuteSeconds,
-      };
-    case 'onDiplomacyChange':
-      return { slot, kind, sticky: false, from: other, to: seat, stance: 'enemy' };
-    case 'onCreatureInRange':
-      return { slot, kind, sticky: false, area: null, player: 'any', enemiesOnly: true, soldiersOnly: false };
-    case 'onHouseInRange':
-      return {
-        slot,
-        kind,
-        sticky: false,
-        area: null,
-        player: 'any',
-        enemiesOnly: true,
-        houseType: 'any',
-        finishedOnly: false,
-      };
-    case 'onPlayerSeen':
-      return { slot, kind, sticky: false, seer: seat, seen: other };
-    case 'onPlayerDead':
-      return { slot, kind, player: other };
-    case 'onNumberOfSoldiers':
-      return { slot, kind, sticky: false, count: NEW_ROW.soldiers, player: seat };
-    case 'onExternal':
-      return defaults.signal === null ? null : { kind, signal: defaults.signal, raised: false };
+      if (of === null) return null;
+      return { slot, kind, of, delaySeconds: NEW_ROW.minuteSeconds };
+    case 'stanceIs':
+      return { slot, kind, from: other, to: seat, stance: 'enemy' };
+    case 'someoneInArea':
+      return { slot, kind, area: null, seat: 'any', enemiesOnly: true };
+    case 'buildingInArea':
+      return { slot, kind, area: null, seat: 'any', enemiesOnly: true, houseType: 'any' };
+    case 'seatMet':
+      return { slot, kind, seer: seat, seen: other };
+    case 'seatDefeated':
+      return { slot, kind, seat: other };
+    case 'soldierCount':
+      return { slot, kind, seat, count: NEW_ROW.soldiers };
+    case 'signalRaised':
+      return defaults.signal === null ? null : { kind, signal: defaults.signal };
   }
 }
 
 /** A new task of `kind`: the soldiers' tasks run through the whole match, the others wait for a
  *  condition the author picks; a place unfilled. */
 export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
-  const soldiers = { area: null, min: NEW_ROW.fewest, max: NEW_ROW.most };
+  const soldiers = { area: null, soldiers: { min: NEW_ROW.fewest, max: NEW_ROW.most } };
   switch (kind) {
     case 'defend':
       return { kind, weight: NEW_ROW.weight, condition: 'always', ...soldiers };
@@ -172,9 +150,9 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
         condition: null,
         ...soldiers,
         rally: null,
-        stance: 'attack',
+        orders: 'attack',
       };
-    case 'createCreatures':
+    case 'spawnPeople':
       return {
         kind,
         weight: ONE_OFF_WEIGHT,
@@ -185,9 +163,9 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
         count: NEW_ROW.created,
         once: true,
       };
-    case 'changeDiplomacy':
-      return { kind, weight: ONE_OFF_WEIGHT, condition: null, player: defaults.other, stance: 'enemy' };
-    case 'selfDestroyPlayer':
+    case 'setStance':
+      return { kind, weight: ONE_OFF_WEIGHT, condition: null, to: defaults.other, stance: 'enemy' };
+    case 'disband':
       return { kind, condition: null };
   }
 }
@@ -196,75 +174,105 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
  * What a field of a row takes, which says the control that edits it: a condition reference, the one
  * condition a delay counts from, a seat (with `any`, every other seat, where the row takes it), a place,
  * a building type or `any`, a job, a tribe, a group of people or none, an attitude, the soldiers'
- * stance, how a combined condition joins its conditions, a signal, a number offered within `offered`
+ * orders, how a combined condition counts its conditions, a signal, a number offered within `offered`
  * and stored within the format's bounds, or a time in seconds. Null for a flag, which the row's words
  * read, and for a field the row has not.
  */
 export type PlanPick =
   | { readonly kind: 'condition' }
-  | { readonly kind: 'source' }
+  | { readonly kind: 'of' }
   | { readonly kind: 'seat'; readonly any: boolean }
   | { readonly kind: 'place'; readonly place: 'area' | 'point' }
   | { readonly kind: 'houseType' }
-  | { readonly kind: 'job' | 'tribe' | 'group' | 'stance' | 'soldierStance' | 'mode' | 'signal' }
+  | { readonly kind: 'job' | 'tribe' | 'group' | 'stance' | 'orders' | 'require' | 'signal' }
   | { readonly kind: 'number'; readonly offered: Bounds; readonly stored: Bounds }
   | { readonly kind: 'time' };
 
-/** The field of an `onExternal` condition that names the signal it waits for. */
+/** The field of a `signalRaised` condition that names the signal it waits for. */
 export const SIGNAL_FIELD = 'signal';
 /** The flag of a task with a weight that keeps it from running, which the format leaves out while
  *  the task runs. */
 export const INACTIVE_FIELD = 'inactive';
+/** The flag of a delay that counts from its condition turning off, which the format leaves out while
+ *  it counts from its turning on. */
+export const ON_DEACTIVATION_FIELD = 'onDeactivation';
 
-/** The on-off flag `field` of `row`: a flag the row holds, or whether a task with a weight is
- *  inactive; undefined for a field that is no flag of the row. */
+/** The flags each kind of row may hold, which the format writes only while they are on. */
+const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> = {
+  always: [],
+  timeSinceStart: [],
+  timerCycle: [],
+  combined: ['sticky'],
+  delayedChange: ['sticky', ON_DEACTIVATION_FIELD],
+  stanceIs: ['sticky'],
+  someoneInArea: ['sticky', 'enemiesOnly', 'soldiersOnly'],
+  buildingInArea: ['sticky', 'enemiesOnly', 'finishedOnly'],
+  seatMet: ['sticky'],
+  seatDefeated: [],
+  soldierCount: ['sticky'],
+  signalRaised: ['raised'],
+  defend: [INACTIVE_FIELD],
+  attack: [INACTIVE_FIELD],
+  spawnPeople: [INACTIVE_FIELD, 'once'],
+  setStance: [INACTIVE_FIELD],
+  disband: [],
+};
+
+/** Whether `field` is an on-off flag of rows of `row`'s kind. */
+export const isPlanFlag = (row: PlanCondition | PlanTask, field: string): boolean =>
+  ROW_FLAGS[row.kind].includes(field);
+
+/** The on-off flag `field` of `row`, off while the row leaves it out; undefined for a field that is
+ *  no flag of the row. */
 export function planFlag(row: PlanCondition | PlanTask, field: string): boolean | undefined {
-  if (field === INACTIVE_FIELD) return 'weight' in row ? row.inactive === true : undefined;
-  const value: unknown = Reflect.get(row, field);
-  return typeof value === 'boolean' ? value : undefined;
+  return isPlanFlag(row, field) ? Reflect.get(row, field) === true : undefined;
 }
 
-/** The field an attack's sentence names its soldiers' stance by, apart from an attitude. */
-export const SOLDIER_STANCE_FIELD = 'soldierStance';
+/** The fields of a soldiers' task that lie in its `soldiers`: the fewest and the most it takes. */
+const SOLDIER_FIELDS: ReadonlySet<string> = new Set(['min', 'max']);
+/** Whether `field` of `row` is one of a soldiers' task's bounds. */
+export const isSoldierBound = (row: PlanCondition | PlanTask, field: string): boolean =>
+  SOLDIER_FIELDS.has(field) && 'soldiers' in row;
 
-/** The field of the row a sentence's field stands for. */
-export const rowField = (field: string): string => (field === SOLDIER_STANCE_FIELD ? 'stance' : field);
+/** What field `field` of `row` holds, a soldiers' task's `min` and `max` read from its `soldiers`. */
+export function planValue(row: PlanCondition | PlanTask, field: string): unknown {
+  if ('soldiers' in row && SOLDIER_FIELDS.has(field)) return Reflect.get(row.soldiers, field);
+  return Reflect.get(row, field);
+}
+
 /** The field of the `i`th condition a combined condition joins. */
-export const combinedField = (at: number): string => `slots.${at}`;
+export const combinedField = (at: number): string => `conditions.${at}`;
 /** The index a combined condition's field names, or null for another field. */
 export function combinedIndex(field: string): number | null {
-  const match = /^slots\.(\d+)$/.exec(field);
+  const match = /^conditions\.(\d+)$/.exec(field);
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
 const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'activeSeconds', 'inactiveSeconds']);
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
-const SEATS: ReadonlySet<string> = new Set(['player', 'from', 'to', 'seer', 'seen']);
+const SEATS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen']);
 /** The seat fields that may hold `any`: those of the two range conditions. */
-const ANY_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['onCreatureInRange', 'onHouseInRange']);
+const ANY_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea', 'buildingInArea']);
 
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
-/** A field a row holds, or may hold: a created person's group and a task's cap of soldiers are
- *  optional. */
+/** A field a row holds, or may hold: spawned people's group and a task's bounds of soldiers, of which
+ *  the cap is optional. */
 const holdsField = (row: PlanCondition | PlanTask, field: string): boolean =>
-  field in row ||
-  (field === 'group' && row.kind === 'createCreatures') ||
-  (field === 'max' && (row.kind === 'defend' || row.kind === 'attack'));
+  field in row || (field === 'group' && row.kind === 'spawnPeople') || isSoldierBound(row, field);
 
 export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick | null {
-  if (field === SOLDIER_STANCE_FIELD) return row.kind === 'attack' ? { kind: 'soldierStance' } : null;
   if (!holdsField(row, field) && combinedIndex(field) === null) return null;
   if (TIMES.has(field)) return { kind: 'time' };
   if (AREAS.has(field)) return { kind: 'place', place: 'area' };
   if (POINTS.has(field)) return { kind: 'place', place: 'point' };
-  if (SEATS.has(field)) return { kind: 'seat', any: ANY_SEAT.has(row.kind) && field === 'player' };
+  if (SEATS.has(field)) return { kind: 'seat', any: ANY_SEAT.has(row.kind) && field === 'seat' };
   switch (field) {
     case 'condition':
       return { kind: 'condition' };
-    case 'source':
-      return { kind: 'source' };
+    case 'of':
+      return { kind: 'of' };
     case 'houseType':
       return { kind: 'houseType' };
     case 'job':
@@ -272,19 +280,21 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
       return { kind: field };
     case 'group':
       return { kind: 'group' };
-    case 'mode':
-      return { kind: 'mode' };
+    case 'require':
+      return { kind: 'require' };
+    case 'orders':
+      return { kind: 'orders' };
     case SIGNAL_FIELD:
-      return row.kind === 'onExternal' ? { kind: 'signal' } : null;
+      return row.kind === 'signalRaised' ? { kind: 'signal' } : null;
     case 'stance':
-      return row.kind === 'attack' ? null : { kind: 'stance' };
+      return { kind: 'stance' };
     case 'weight':
       return number(PLAN_BOUNDS.weight, { ...STORED_BOUNDS, min: PLAN_BOUNDS.weight.min });
     case 'min':
     case 'max':
       return number(PLAN_BOUNDS.soldiers);
     case 'count':
-      return row.kind === 'createCreatures'
+      return row.kind === 'spawnPeople'
         ? number(PLAN_BOUNDS.created, { ...STORED_BOUNDS, min: PLAN_BOUNDS.created.min })
         : number(PLAN_BOUNDS.soldiers);
     default:

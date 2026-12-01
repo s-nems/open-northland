@@ -286,7 +286,7 @@ describe('map string corrections', () => {
       JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.script.json`), 'utf8')),
     );
     const [rule] = script.folders[0]?.rules ?? [];
-    expect(rule?.goalText).toBe('t5');
+    expect(rule?.objective).toBe('t5');
     expect(rule?.conditions).toEqual([{ kind: 'housedCount', seat: 0, count: 2 }]);
     const input = { 1: 'untouched' };
     expect(corrections.correct('pol', MAP_ID, input)).toEqual({ 1: 'untouched', 5: MAP_ENTRY.to });

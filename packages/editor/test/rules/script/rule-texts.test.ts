@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { commitScriptAndTextsEdit } from '../../../src/rules/script/edit.js';
-import { ownText, setGoalText } from '../../../src/rules/script/rule-texts.js';
+import { ownText, setObjective } from '../../../src/rules/script/rule-texts.js';
 import { ruleOf } from '../../../src/rules/script/rules.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 
@@ -10,25 +10,25 @@ describe('the texts a rule names', () => {
     const { model } = openWithScript(rulesScript());
     const history = createHistory();
     const { strings } = model.main;
-    const edit = setGoalText(model.main.script, strings, 'r1', 'pol', '  Zbuduj osadę ');
+    const edit = setObjective(model.main.script, strings, 'r1', 'pol', '  Zbuduj osadę ');
     expect(edit.refused).toBeNull();
     commitScriptAndTextsEdit(model, history, edit);
-    expect(ruleOf(model.main.script, 'r1').goalText).toBe('t2');
+    expect(ruleOf(model.main.script, 'r1').objective).toBe('t2');
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
-    expect(history.nextUndo?.name.key).toBe('rules.steps.goalText');
+    expect(history.nextUndo?.name.key).toBe('rules.steps.objective');
     history.undo();
-    expect('goalText' in ruleOf(model.main.script, 'r1')).toBe(false);
+    expect('objective' in ruleOf(model.main.script, 'r1')).toBe(false);
     expect(model.main.strings.texts).toEqual(strings.texts);
   });
 
   it('rewrites the text a rule shows in place, and an emptied text leaves the rule its record unused', () => {
     const { model } = openWithScript(rulesScript());
     const script = model.main.script;
-    const rewritten = setGoalText(script, model.main.strings, 'r4', 'pol', 'Wygraj');
+    const rewritten = setObjective(script, model.main.strings, 'r4', 'pol', 'Wygraj');
     expect(rewritten.script).toBe(script);
     expect(rewritten.records.get('t1')?.after).toEqual({ pol: 'Wygraj' });
-    const emptied = setGoalText(script, model.main.strings, 'r4', 'pol', ' ');
-    expect('goalText' in ruleOf(emptied.script, 'r4')).toBe(false);
+    const emptied = setObjective(script, model.main.strings, 'r4', 'pol', ' ');
+    expect('objective' in ruleOf(emptied.script, 'r4')).toBe(false);
     expect(emptied.records.size).toBe(0);
   });
 
@@ -36,10 +36,10 @@ describe('the texts a rule names', () => {
     const { model } = openWithScript(rulesScript());
     const script = model.main.script;
     const full = { ...model.main.strings, texts: { t999999999: { pol: 'Ostatni' } } };
-    const refused = setGoalText(script, full, 'r1', 'pol', 'Cel');
+    const refused = setObjective(script, full, 'r1', 'pol', 'Cel');
     expect(refused).toMatchObject({ script, refused: 'noFreeId' });
     expect(refused.records.size).toBe(0);
-    const missing = setGoalText(script, { ...model.main.strings, texts: {} }, 'r4', 'pol', 'Cel');
+    const missing = setObjective(script, { ...model.main.strings, texts: {} }, 'r4', 'pol', 'Cel');
     expect(missing.records.get('t1')).toEqual({ before: undefined, after: { pol: 'Cel' } });
   });
 
@@ -56,11 +56,11 @@ describe('the texts a rule names', () => {
     const edit = ownText(model.main.script, model.main.strings, { rule: 'r4', at: 'goal' });
     expect(edit.step.key).toBe('rules.steps.ownText');
     commitScriptAndTextsEdit(model, history, edit);
-    expect(ruleOf(model.main.script, 'r4').goalText).toBe('t2');
+    expect(ruleOf(model.main.script, 'r4').objective).toBe('t2');
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Witaj', eng: 'Welcome' });
     expect(ruleOf(model.main.script, 'r2').actions[0]).toMatchObject({ text: 't1' });
     history.undo();
-    expect([ruleOf(model.main.script, 'r4').goalText, model.main.strings.texts.t2]).toEqual([
+    expect([ruleOf(model.main.script, 'r4').objective, model.main.strings.texts.t2]).toEqual([
       't1',
       undefined,
     ]);

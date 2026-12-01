@@ -9,7 +9,7 @@ import type { Member, Refusal } from '../../../net-server/src/relay/member.js';
 import { TEST_COMPATIBILITY } from '../../../net-server/test/support/compatibility.js';
 import { SEATS, SETTINGS } from '../../../net-server/test/support/message-stage.js';
 import { createRoomMapTransfer, loadVerifiedMapDocuments } from '../../src/content/transfer/index.js';
-import { scriptDocument } from './catalog-maps.js';
+import { wordyScriptDocument } from './catalog-maps.js';
 import { filesMeta, pictureAsset, pictureOf, storedMap } from './map-envelope.js';
 import { incompressibleText } from './noise.js';
 
@@ -120,8 +120,7 @@ export async function mapAtCap() {
   const size = ASSET_MAX_BYTES['image/png'];
   const pictures = Array.from({ length: MAX_MAP_ASSET_BYTES / size }, (_, at) => pictureOf(size, at, true));
   const files = pictures.map((bytes) => ({ asset: pictureAsset(bytes), bytes }));
-  const words = { section: 'playermisc', key: 'text', values: [incompressibleText(WORDS_AT_CAP)] };
-  const script = scriptDocument('island', { unparsed: [words] });
+  const script = wordyScriptDocument('island', incompressibleText(WORDS_AT_CAP));
   const store = storedMap(filesMeta(files.map((each) => each.asset)), files, script);
   const handle = await loadVerifiedMapDocuments('island', store);
   if (handle === null) throw new Error('no map');

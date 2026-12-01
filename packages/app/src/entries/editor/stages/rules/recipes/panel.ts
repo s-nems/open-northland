@@ -193,7 +193,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   }
   /** Whether the map has the seats a recipe that names players needs. */
   function hasPlayers(): boolean {
-    return scope.script.seats.filter((row) => row.type !== 'none').length >= MIN_PLAYERS;
+    return scope.script.seats.filter((row) => row.control !== 'none').length >= MIN_PLAYERS;
   }
   function open(next: RecipeId | null, focus = false): void {
     recipe = next;

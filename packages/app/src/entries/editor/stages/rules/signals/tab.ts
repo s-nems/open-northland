@@ -117,7 +117,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       // A combined condition and a delay hold a slot of their own.
       const condition = (at: number) => {
         const row = plan.conditions[at];
-        const held = row === undefined || row.kind === 'onExternal' ? undefined : named(row.slot);
+        const held = row === undefined || row.kind === 'signalRaised' ? undefined : named(row.slot);
         return formatMessage(own.deleting.seatRow, { seat, row: held ?? GAP });
       };
       delays.push(...users.delays.map(condition));

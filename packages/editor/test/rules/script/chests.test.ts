@@ -26,7 +26,6 @@ describe('a rule for when a chest is opened', () => {
       id: 'r6',
       label: NAMES.rule,
       active: true,
-      visible: false,
       require: 'none',
       conditions: [{ kind: 'chestInArea', area: 'a3' }],
       actions: [],

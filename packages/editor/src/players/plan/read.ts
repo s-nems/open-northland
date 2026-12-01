@@ -13,8 +13,8 @@ export function conditionUses(plan: ComputerSeat): ReadonlyMap<number, number> {
     if (typeof ref === 'number') uses.set(ref, (uses.get(ref) ?? 0) + 1);
   };
   for (const row of plan.conditions) {
-    if (row.kind === 'onConditions') for (const ref of row.slots) count(ref);
-    if (row.kind === 'onConditionChangeDelayed') count(row.source);
+    if (row.kind === 'combined') for (const ref of row.conditions) count(ref);
+    if (row.kind === 'delayedChange') count(row.of);
   }
   for (const task of plan.tasks) count(task.condition);
   return uses;
@@ -27,8 +27,8 @@ export function slotUsers(
   slot: number,
 ): { readonly conditions: readonly number[]; readonly tasks: readonly number[] } {
   const conditions = plan.conditions.flatMap((row, at) =>
-    (row.kind === 'onConditions' && row.slots.includes(slot)) ||
-    (row.kind === 'onConditionChangeDelayed' && row.source === slot)
+    (row.kind === 'combined' && row.conditions.includes(slot)) ||
+    (row.kind === 'delayedChange' && row.of === slot)
       ? [at]
       : [],
   );
@@ -54,21 +54,4 @@ export type EmptyField = readonly (string | number)[];
 /** The fields of `plan` left unfilled, which keep the game from loading the map, in the plan's order. */
 export function emptyPlanFields(plan: ComputerSeat): readonly EmptyField[] {
   return computerReferences(plan).flatMap((reference) => (reference.value === null ? [reference.path] : []));
-}
-
-/** A line the plan keeps as written and where it stands: before task `before`, or after the tasks for
- *  null. */
-export interface KeptLine {
-  readonly key: string;
-  readonly values: readonly string[];
-  readonly before: number | null;
-}
-
-/** The lines `plan` keeps as written, each at its place among the tasks (MAP-FORMAT.md "Computer seats"). */
-export function keptLines(plan: ComputerSeat): readonly KeptLine[] {
-  return plan.unparsed.map(({ key, values, at }) => ({
-    key,
-    values,
-    before: at === undefined || at >= plan.tasks.length ? null : at,
-  }));
 }

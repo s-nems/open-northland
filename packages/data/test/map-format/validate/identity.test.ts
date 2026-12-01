@@ -8,15 +8,13 @@ const group = (id: string, kind: string, number: number) => ({ id, kind, number 
 
 describe('identity stage', () => {
   it('lists a seat once in the roster, the lobby table and the computer seats', () => {
-    expect(refused({ seats: [SEAT, { ...SEAT, colour: 'red' }] })).toEqual([
+    expect(refused({ seats: [SEAT, { ...SEAT, color: 'red' }] })).toEqual([
       'identity.repeatedSeat @ script seats.1.seat',
     ]);
     const offer = { seat: 0, allowed: ['human', 'none', 'human'] };
     const lobby = {
       offers: [offer, { seat: 0, allowed: [] }],
       hidden: [2, 2],
-      fixedColours: false,
-      unparsed: [],
     };
     expect(refused({ lobby })).toEqual([
       'identity.repeatedSeat @ script lobby.offers.1.seat',
@@ -27,10 +25,10 @@ describe('identity stage', () => {
       { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 },
       { id: 'p1', kind: 'point', hx: 1, hy: 1 },
     ];
-    const twice = { ...computerSeat(0), disabledModules: ['military', 'military'] };
+    const twice = { ...computerSeat(0), switchedOff: ['military', 'military'] };
     expect(refused({ places, computer: [twice, computerSeat(0)] })).toEqual([
       'identity.repeatedSeat @ script computer.1.seat',
-      'identity.repeatedValue @ script computer.0.disabledModules.1',
+      'identity.repeatedValue @ script computer.0.switchedOff.1',
     ]);
   });
 
@@ -99,10 +97,10 @@ describe('identity stage', () => {
           ...computerSeat(0),
           tasks: [],
           conditions: [
-            { slot: 4, kind: 'true' },
-            { slot: 4, kind: 'onTime', seconds: 1 },
-            { slot: 6, kind: 'true' },
-            { kind: 'onExternal', signal: 'sg3', raised: false },
+            { slot: 4, kind: 'always' },
+            { slot: 4, kind: 'timeSinceStart', seconds: 1 },
+            { slot: 6, kind: 'always' },
+            { kind: 'signalRaised', signal: 'sg3' },
           ],
         },
       ],
@@ -115,30 +113,30 @@ describe('identity stage', () => {
     ]);
   });
 
-  it('relates a pair of seats once per direction, and locks it once per kind', () => {
+  it('relates a pair of seats once per direction, and flags it once per kind', () => {
     const fields = {
       relations: [
         { from: 0, to: 1, stance: 'enemy' },
         { from: 1, to: 0, stance: 'enemy' },
         { from: 0, to: 1, stance: 'friend' },
       ],
-      relationLocks: [
-        { kind: 'hide', a: 0, b: 1 },
-        { kind: 'notChangeable', a: 0, b: 1 },
-        { kind: 'hide', a: 0, b: 1 },
+      relationFlags: [
+        { kind: 'hidden', a: 0, b: 1 },
+        { kind: 'locked', a: 0, b: 1 },
+        { kind: 'hidden', a: 0, b: 1 },
       ],
     };
     // The schema sorts both sets, so the repeat stands right after its twin.
     expect(refused(fields)).toEqual([
       'identity.repeatedRelation @ script relations.1',
-      'identity.repeatedLock @ script relationLocks.2',
+      'identity.repeatedRelationFlag @ script relationFlags.2',
     ]);
   });
 
   it('stocks a good once in a building or a vehicle', () => {
     const stock = [
-      { good: 'wood', count: 3 },
-      { good: 'wood', count: 5 },
+      { good: 'wood', amount: 3 },
+      { good: 'wood', amount: 5 },
     ];
     const house = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0, stock };
     expect(refused({ units: [PERSON, house] })).toEqual([

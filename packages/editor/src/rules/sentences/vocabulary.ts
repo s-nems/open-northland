@@ -159,31 +159,31 @@ export interface RuleVocabulary {
 
 /**
  * The words of a computer seat's plan: a template per condition and task, named
- * by the row's fields as `{field}`. A combined condition's `{slots}` stands for its conditions in a
+ * by the row's fields as `{field}`. A combined condition's `{conditions}` stands for its conditions in a
  * list; a task's `{condition}` for when it runs, as `when` words it. A range condition reads `any` for
  * every seat but its own, and a delay reads whether its condition came true or ceased to be.
  */
 export interface PlanVocabulary {
   readonly conditions: {
-    readonly true: string;
-    readonly onTime: string;
-    readonly onTimer: string;
-    readonly onConditions: string;
-    readonly onConditionChangeDelayed: { readonly activation: string; readonly deactivation: string };
-    readonly onDiplomacyChange: string;
-    readonly onCreatureInRange: { readonly seat: string; readonly any: string };
-    readonly onHouseInRange: { readonly seat: string; readonly any: string };
-    readonly onPlayerSeen: string;
-    readonly onPlayerDead: string;
-    readonly onNumberOfSoldiers: string;
-    readonly onExternal: string;
+    readonly always: string;
+    readonly timeSinceStart: string;
+    readonly timerCycle: string;
+    readonly combined: string;
+    readonly delayedChange: { readonly activation: string; readonly deactivation: string };
+    readonly stanceIs: string;
+    readonly someoneInArea: { readonly seat: string; readonly any: string };
+    readonly buildingInArea: { readonly seat: string; readonly any: string };
+    readonly seatMet: string;
+    readonly seatDefeated: string;
+    readonly soldierCount: string;
+    readonly signalRaised: string;
   };
   readonly tasks: {
     readonly defend: string;
     readonly attack: string;
-    readonly createCreatures: string;
-    readonly changeDiplomacy: string;
-    readonly selfDestroyPlayer: string;
+    readonly spawnPeople: string;
+    readonly setStance: string;
+    readonly disband: string;
   };
   /** What a flag adds after the row's words while it is on. */
   readonly flags: {
@@ -196,8 +196,8 @@ export interface PlanVocabulary {
     /** A task that never runs. */
     readonly inactive: string;
   };
-  /** How a combined condition joins its conditions. */
-  readonly modes: {
+  /** How a combined condition counts its conditions. */
+  readonly require: {
     readonly all: string;
     readonly any: string;
     readonly not: string;
@@ -226,8 +226,8 @@ export interface PlanVocabulary {
     readonly noSignal: string;
     /** A task's soldiers without a cap. */
     readonly noCap: string;
-    /** The soldiers' stances the game's words do not name. */
-    readonly stanceNone: string;
-    readonly stanceFlee: string;
+    /** The soldiers' orders the game's words do not name. */
+    readonly ordersNone: string;
+    readonly ordersFlee: string;
   };
 }

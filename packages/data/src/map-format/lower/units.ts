@@ -59,8 +59,8 @@ export function lowerUnits(
   };
   const missionId = (group: string | undefined, where: string) =>
     group === undefined ? {} : { missionId: named(groups, group, where).number };
-  const goods = (stock: readonly { readonly good: string; readonly count: number }[] | undefined) =>
-    stock === undefined ? {} : { goods: stock.map(({ good, count }) => ({ name: good, count })) };
+  const goods = (stock: readonly { readonly good: string; readonly amount: number }[] | undefined) =>
+    stock === undefined ? {} : { goods: stock.map(({ good, amount }) => ({ name: good, count: amount })) };
 
   const entities: Entities = {
     buildings: [],
@@ -89,7 +89,7 @@ export function lowerUnits(
       case 'vehicle':
         entities.vehicles.push({
           tribe: unit.tribe,
-          type: unit.vehicle,
+          type: unit.vehicleType,
           player: unit.seat,
           hx,
           hy,
@@ -111,7 +111,7 @@ export function lowerUnits(
           hx,
           hy,
           ...missionId(unit.group, `${where}.group`),
-          ...(unit.behaviour === undefined ? {} : { behaviourFlags: unit.behaviour }),
+          ...(unit.behavior === undefined ? {} : { behaviourFlags: unit.behavior }),
           ...(unit.gathers === undefined ? {} : { producedGood: unit.gathers }),
           ...(attach.length === 0 ? {} : { attach }),
           ...(crews === undefined
@@ -119,7 +119,7 @@ export function lowerUnits(
             : {
                 boardVehicleAt: {
                   ...node(crews.vehicle, 'vehicle', `${where}.crews.vehicle`),
-                  inside: crews.inside,
+                  inside: crews.inside === true,
                 },
               }),
           ...(unit.experience === undefined
@@ -145,7 +145,7 @@ export function lowerUnits(
           hx,
           hy,
           ...missionId(unit.group, `${where}.group`),
-          ...(unit.behaviour === undefined ? {} : { behaviour: unit.behaviour }),
+          ...(unit.behavior === undefined ? {} : { behaviour: unit.behavior }),
         });
         break;
       case 'signpost':
@@ -155,11 +155,18 @@ export function lowerUnits(
   }
   for (const [index, family] of families.entries()) {
     const where = `families.${index}`;
-    const woman = node(family.woman, 'person', `${where}.woman`);
     entities.familyLinks.push(
-      family.kind === 'marry'
-        ? { kind: 'marry', woman, man: node(family.man, 'person', `${where}.man`) }
-        : { kind: 'childOfWoman', child: node(family.child, 'person', `${where}.child`), woman },
+      family.kind === 'couple'
+        ? {
+            kind: 'marry',
+            woman: node(family.woman, 'person', `${where}.woman`),
+            man: node(family.man, 'person', `${where}.man`),
+          }
+        : {
+            kind: 'childOfWoman',
+            child: node(family.child, 'person', `${where}.child`),
+            woman: node(family.mother, 'person', `${where}.mother`),
+          },
     );
   }
   return entities;

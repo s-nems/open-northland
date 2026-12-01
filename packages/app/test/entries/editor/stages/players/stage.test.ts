@@ -123,7 +123,7 @@ describe('the Players stage', () => {
   });
 
   it('writes each control so the lobby shows the seat as the format says', async () => {
-    const twoSeats = { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] };
+    const twoSeats = { seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')] };
     // The lobby column of MAP-FORMAT.md "Seats and the lobby": a seat a person may take that the computer
     // plays when nobody does and the room may leave empty; the map's computer; the person's seat; none.
     const cases = [
@@ -290,7 +290,10 @@ describe('the Players stage', () => {
   });
 
   it('each control says who plays the player and what the lobby shows, the chosen one in its tooltip', async () => {
-    await openPlayersStage({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] }, 'scenario');
+    await openPlayersStage(
+      { seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')] },
+      'scenario',
+    );
     selectSeat(1);
     const option = [
       ...document.querySelectorAll('[data-key="seat.1.control"] ~ [role="listbox"] [role="option"]'),
@@ -313,12 +316,11 @@ describe('the Players stage', () => {
       id: 'r1',
       label: 'Atak',
       active: true,
-      visible: false,
       require: 'all',
       conditions: [{ kind: 'seatDefeated', seat: 1 }],
       actions: [],
     };
-    const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')];
+    const seats = [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')];
     const { model, history, stage, toasts, unfilledOpened } = await openPlayersStage(
       { seats, units, folders: [{ id: 'f1', rules: [rule] }] },
       'scenario',
@@ -366,7 +368,7 @@ describe('the Players stage', () => {
   it("an offer in a building of no group makes the building's own group, one undo step, and says a person's seat does not trade", async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
     const { model, history, stage } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue', { type: 'human' })], units },
+      { seats: [seatRow(0, 'blue', { control: 'human' })], units },
       'scenario',
     );
     click(control('seat.0.number') as Element);
@@ -380,7 +382,7 @@ describe('the Players stage', () => {
         kind: 'buildings',
         number: 1,
         label: 'Kwatera główna',
-        trades: [{ give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 }],
+        trades: [{ give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } }],
       },
     ]);
     expect(model.main.script.units[0]).toMatchObject({ group: 'g1' });
@@ -418,7 +420,7 @@ describe('the Players stage', () => {
   });
 
   it("says an offer card's group holds another player's building too", async () => {
-    const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+    const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
     const groups = [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }];
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
@@ -433,7 +435,7 @@ describe('the Players stage', () => {
   });
 
   it("adds an offer from its card's own button to that card's group and hands it the keyboard", async () => {
-    const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+    const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
     const groups = [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }];
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
@@ -448,7 +450,7 @@ describe('the Players stage', () => {
   });
 
   it("the offer that reaches the game's limit takes the keyboard to its row, never to the page", async () => {
-    const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+    const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
     const groups = [
       { id: 'g1', kind: 'buildings', number: 1, trades: Array.from({ length: 59 }, () => offer) },
     ];
@@ -467,7 +469,7 @@ describe('the Players stage', () => {
   });
 
   it('a converted map past the offers the game registers draws them, refuses another and says why', async () => {
-    const offer = { give: 'wood', giveAmount: 5000, take: 'iron', takeAmount: 1 };
+    const offer = { give: { good: 'wood', amount: 5000 }, take: { good: 'iron', amount: 1 } };
     const groups = [
       { id: 'g1', kind: 'buildings', number: 1, trades: Array.from({ length: 61 }, () => offer) },
     ];
@@ -501,7 +503,7 @@ describe('the Players stage', () => {
 
   it('an undo under the delete question closes it and deletes nothing', async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, house: HQ, level: 0 }];
-    const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')];
+    const seats = [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')];
     const { model, history } = await openPlayersStage({ seats, units }, 'scenario');
     selectSeat(0);
     const name = control('seat.0.name') as HTMLInputElement;
@@ -520,7 +522,7 @@ describe('the Players stage', () => {
 
   it('deleting the last player a person may take asks first, saying the map will not load', async () => {
     const { model } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
+      { seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')] },
       'scenario',
     );
     selectSeat(0);
@@ -543,7 +545,7 @@ describe('the Players stage', () => {
 
   it('a scenario keeps one person: a second says whom it turned over, with Cofnij, and none is a standing line', async () => {
     const { toasts } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
+      { seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')] },
       'scenario',
     );
     selectSeat(1);
@@ -574,9 +576,9 @@ describe('the Players stage', () => {
       'Nowa drużyna: gracz 2 (żółty), gracz 3 (zielony).',
     );
     expect(control('pair.2.3.neutral')).not.toBeNull();
-    click(control('pair.lock.notChangeable') as Element);
+    click(control('pair.lock.locked') as Element);
     await drawn();
-    expect(model.main.script.relationLocks).toEqual([{ a: 2, b: 3, kind: 'notChangeable' }]);
+    expect(model.main.script.relationFlags).toEqual([{ a: 2, b: 3, kind: 'locked' }]);
   });
 
   it('an undo and a redo of a name show in its field the keyboard stays in', async () => {
@@ -600,9 +602,9 @@ describe('the Players stage', () => {
   });
 
   it('a name is trimmed, spaces alone are refused beside the field, and a tribe change says the bans moved', async () => {
-    const permissions = [{ seat: 0, tribe: 'viking', kind: 'job', name: 'smith', allowed: false }];
+    const bans = [{ seat: 0, tribe: 'viking', kind: 'job', job: 'smith' }];
     await openPlayersStage(
-      { seats: [seatRow(0, 'blue')], start: { papers: [], permissions, weather: [] } },
+      { seats: [seatRow(0, 'blue')], start: { papers: [], bans, weather: [] } },
       'skirmish',
     );
     selectSeat(0);
@@ -692,7 +694,7 @@ describe('the Players stage', () => {
   });
 
   it('the arrows step a count and walk the kits, never the map', async () => {
-    const stock = [{ good: 'wood', count: 10 }];
+    const stock = [{ good: 'wood', amount: 10 }];
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock }];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     selectSeat(0);
@@ -703,7 +705,7 @@ describe('the Players stage', () => {
     count.focus();
     expect(key(count, 'ArrowUp')).toBe(false);
     await drawn();
-    expect(model.main.script.units[0]).toMatchObject({ stock: [{ good: 'wood', count: 15 }] });
+    expect(model.main.script.units[0]).toMatchObject({ stock: [{ good: 'wood', amount: 15 }] });
     const modest = control('start.kit.modest') as HTMLElement;
     modest.focus();
     expect(key(modest, 'ArrowRight')).toBe(false);
@@ -726,7 +728,7 @@ describe('the Players stage', () => {
   });
 
   it('a refusal names an animal in the way by its species', async () => {
-    const wolf = { id: 'u1', kind: 'animal', hx: 50, hy: 50, seat: 1, species: 'wolf', behaviour: 1 };
+    const wolf = { id: 'u1', kind: 'animal', hx: 50, hy: 50, seat: 1, species: 'wolf', behavior: 1 };
     const { armed } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [wolf] },
       'scenario',
@@ -744,7 +746,7 @@ describe('the Players stage', () => {
     const person = { id: 'u1', kind: 'person', hx: 150, hy: 150, seat: 1, tribe: 'viking', job: 'woman' };
     const { armed, toasts, words } = await openPlayersStage(
       {
-        seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { type: 'human' })],
+        seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { control: 'human' })],
         units: [person],
       },
       'skirmish',
@@ -826,7 +828,6 @@ describe('the Players stage', () => {
     const rule = {
       id: 'r1',
       active: true,
-      visible: false,
       require: 'all',
       conditions: [counting],
       actions: [],
@@ -895,14 +896,14 @@ describe('the Players stage', () => {
     click(more);
     await drawn();
     const stock = () => model.main.script.units.find((unit) => unit.id === 'u1');
-    expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: 10 }] });
+    expect(stock()).toMatchObject({ stock: [{ good: 'wood', amount: 10 }] });
     // The keyboard stays on the stepper it pressed.
     expect(document.activeElement).toBe(control('start.stock.wood.more'));
     const count = control('start.stock.wood.count') as HTMLInputElement;
     count.value = '1500';
     count.dispatchEvent(new Event('change'));
     await drawn();
-    expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: HQ_WOOD_SLOT }] });
+    expect(stock()).toMatchObject({ stock: [{ good: 'wood', amount: HQ_WOOD_SLOT }] });
     expect(control('start.stock.wood.count')?.closest('.editor-stepper__holder')?.textContent).toContain(
       `Najwyżej ${HQ_WOOD_SLOT}.`,
     );
@@ -992,7 +993,7 @@ describe('the Players stage', () => {
   });
 
   it('„Brak” asks what goes, takes the headquarters with its stock, keeps the people, and an undo brings it back', async () => {
-    const stock = [{ good: 'wood', count: 10 }];
+    const stock = [{ good: 'wood', amount: 10 }];
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock },
       { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
@@ -1038,7 +1039,7 @@ describe('the Players stage', () => {
     ];
     const groups = [{ id: 'g1', kind: 'people', number: 1 }];
     const { unitsOpened, placesShown } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue'), seatRow(1, 'red', { type: 'human' })], units, groups },
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red', { control: 'human' })], units, groups },
       'scenario',
     );
     click(control('seat.0.number') as Element);
@@ -1076,7 +1077,7 @@ describe('the Players stage', () => {
 
   it("a person's player without a unit says the fix, and the game's refusal opens it on its kits", async () => {
     const { stage } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')], units: [] },
+      { seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')], units: [] },
       'scenario',
     );
     stage.openSeat(0, 'start');

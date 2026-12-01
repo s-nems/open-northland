@@ -1,5 +1,5 @@
 import { MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
-import { ComputerSeat, conditionSlot } from '@open-northland/data/map-format';
+import { ComputerSeat, conditionSlot, MAX_LABEL_CHARS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { RowDefaults } from '../../../src/players/plan/fields.js';
 import {
@@ -9,10 +9,12 @@ import {
   removeCombined,
   removeCondition,
   removeTask,
-  setCombinedMode,
+  setCombinedRequire,
+  setConditionField,
   setConditionLabel,
   setSignal,
   setTaskField,
+  setTaskLabel,
   signalForCondition,
   signalWaitUsers,
   withoutSignalWaits,
@@ -33,38 +35,30 @@ const slotsOf = (seat: ComputerSeat) => seat.conditions.map((row) => conditionSl
 function plan(fields: Partial<ComputerSeat> = {}): ComputerSeat {
   return ComputerSeat.parse({
     seat: 1,
-    allDisabled: false,
-    computerDisabled: false,
-    disabledModules: [],
     conditions: [
-      { kind: 'onExternal', signal: 'sg1', raised: false },
-      { slot: 5, kind: 'onTimer', delaySeconds: 0, activeSeconds: 1, inactiveSeconds: 1 },
+      { kind: 'signalRaised', signal: 'sg1' },
+      { slot: 5, kind: 'timerCycle', delaySeconds: 0, activeSeconds: 1, inactiveSeconds: 1 },
       {
         slot: 8,
-        kind: 'onConditionChangeDelayed',
-        sticky: false,
-        source: 5,
-        onActivation: true,
+        kind: 'delayedChange',
+        of: 5,
         delaySeconds: 5,
       },
-      { slot: 9, kind: 'onConditions', sticky: false, mode: 'all', slots: [3, 5] },
+      { slot: 9, kind: 'combined', require: 'all', conditions: [3, 5] },
     ],
     tasks: [
-      { kind: 'defend', weight: 10, condition: 3, area: 'a1', min: 1, max: 5 },
-      { kind: 'defend', weight: 30, condition: 5, area: 'a1', min: 1, max: 5 },
-      { kind: 'selfDestroyPlayer', condition: 9 },
+      { kind: 'defend', weight: 10, condition: 3, area: 'a1', soldiers: { min: 1, max: 5 } },
+      { kind: 'defend', weight: 30, condition: 5, area: 'a1', soldiers: { min: 1, max: 5 } },
+      { kind: 'disband', condition: 9 },
     ],
-    unparsed: [],
     ...fields,
   });
 }
 
-/** `seat` with its delay counting from slot `source`. */
-const setDelaySource = (seat: ComputerSeat, source: number): ComputerSeat => ({
+/** `seat` with its delay counting from slot `of`. */
+const setDelayOf = (seat: ComputerSeat, of: number): ComputerSeat => ({
   ...seat,
-  conditions: seat.conditions.map((row) =>
-    row.kind === 'onConditionChangeDelayed' ? { ...row, source } : row,
-  ),
+  conditions: seat.conditions.map((row) => (row.kind === 'delayedChange' ? { ...row, of } : row)),
 });
 
 const changed = (change: ReturnType<typeof addCondition>): ComputerSeat => {
@@ -79,29 +73,29 @@ describe('a computer plan', () => {
     expect(moved.conditions[0]).toMatchObject({ signal: 'sg2' });
     expect(slotsOf(moved)).toEqual([5, 0, 8, 9]);
     expect(moved.tasks.map((task) => task.condition)).toEqual([5, 0, 9]);
-    expect(moved.conditions[2]).toMatchObject({ source: 0 });
-    expect(moved.conditions[3]).toMatchObject({ slots: [5, 0] });
+    expect(moved.conditions[2]).toMatchObject({ of: 0 });
+    expect(moved.conditions[3]).toMatchObject({ conditions: [5, 0] });
     // To a free slot only the condition and its references move.
     const free = changed(setSignal(plan(), 0, 'sg3', SIGNALS));
     expect(free.tasks[0]?.condition).toBe(40);
-    expect(free.conditions[3]).toMatchObject({ slots: [40, 5] });
+    expect(free.conditions[3]).toMatchObject({ conditions: [40, 5] });
   });
 
   it("takes the lowest free slot for a new condition, its signal's for a signal condition, and refuses one past the last slot", () => {
-    expect(changed(addCondition(plan(), 'true', DEFAULTS, SIGNALS)).conditions.at(-1)).toEqual({
+    expect(changed(addCondition(plan(), 'always', DEFAULTS, SIGNALS)).conditions.at(-1)).toEqual({
       slot: 0,
-      kind: 'true',
+      kind: 'always',
     });
-    const waiting = changed(addCondition(plan(), 'onExternal', { ...DEFAULTS, signal: 'sg3' }, SIGNALS));
-    expect(waiting.conditions.at(-1)).toEqual({ kind: 'onExternal', signal: 'sg3', raised: false });
+    const waiting = changed(addCondition(plan(), 'signalRaised', { ...DEFAULTS, signal: 'sg3' }, SIGNALS));
+    expect(waiting.conditions.at(-1)).toEqual({ kind: 'signalRaised', signal: 'sg3' });
     const full = plan({
       conditions: Array.from({ length: MAP_AI_CONDITION_SLOTS }, (_, slot) => ({
         slot,
-        kind: 'true' as const,
+        kind: 'always' as const,
       })),
     });
-    expect(addCondition(full, 'true', DEFAULTS, SIGNALS)).toEqual({ refused: 'slotsFull' });
-    expect(addCondition(plan({ conditions: [] }), 'onConditionChangeDelayed', DEFAULTS, SIGNALS)).toEqual({
+    expect(addCondition(full, 'always', DEFAULTS, SIGNALS)).toEqual({ refused: 'slotsFull' });
+    expect(addCondition(plan({ conditions: [] }), 'delayedChange', DEFAULTS, SIGNALS)).toEqual({
       refused: 'noSource',
     });
   });
@@ -122,30 +116,28 @@ describe('a computer plan', () => {
   it('empties what waited for a removed condition, and refuses one a delay counts from', () => {
     const gone = changed(removeCondition(plan(), 0, SIGNALS));
     expect(gone.tasks[0]?.condition).toBeNull();
-    expect(gone.conditions.find((row) => row.kind === 'onConditions')).toMatchObject({ slots: [null, 5] });
+    expect(gone.conditions.find((row) => row.kind === 'combined')).toMatchObject({ conditions: [null, 5] });
     expect(removeCondition(plan(), 1, SIGNALS)).toEqual({ refused: 'countedFrom', by: [2] });
   });
 
   it('takes away the conditions that wait for a signal that goes, emptying what waited for them', () => {
     expect(signalWaitUsers(plan(), 'sg1', SIGNALS)).toEqual({ delays: [], joined: [3], tasks: [0] });
     const gone = withoutSignalWaits(plan(), 'sg1', SIGNALS);
-    expect(gone.conditions.map((row) => row.kind)).toEqual([
-      'onTimer',
-      'onConditionChangeDelayed',
-      'onConditions',
-    ]);
+    expect(gone.conditions.map((row) => row.kind)).toEqual(['timerCycle', 'delayedChange', 'combined']);
     expect(gone.tasks[0]?.condition).toBeNull();
-    expect(gone.conditions[2]).toMatchObject({ slots: [null, 5] });
+    expect(gone.conditions[2]).toMatchObject({ conditions: [null, 5] });
     expect(withoutSignalWaits(plan(), 'sg3', SIGNALS)).toEqual(plan());
     // A delay counted from a waiting condition keeps the signal, as it keeps the condition.
-    const counted = setDelaySource(plan(), 3);
+    const counted = setDelayOf(plan(), 3);
     expect(signalWaitUsers(counted, 'sg1', SIGNALS).delays).toEqual([2]);
     expect(() => withoutSignalWaits(counted, 'sg1', SIGNALS)).toThrow(RangeError);
   });
 
   it("stores a task's cap of none and a running task as the absent fields", () => {
     const capped = setTaskField(plan(), 0, 'max', 0);
-    expect(capped.tasks[0]).not.toHaveProperty('max');
+    expect(capped.tasks[0]).toMatchObject({ soldiers: { min: 1 } });
+    expect(capped.tasks[0]).not.toHaveProperty('soldiers.max');
+    expect(setTaskField(capped, 0, 'max', 7).tasks[0]).toMatchObject({ soldiers: { min: 1, max: 7 } });
     const off = setTaskField(plan(), 0, 'inactive', true);
     expect(off.tasks[0]).toMatchObject({ inactive: true, weight: 10 });
     expect(setTaskField(off, 0, 'inactive', false).tasks[0]).not.toHaveProperty('inactive');
@@ -160,19 +152,41 @@ describe('a computer plan', () => {
   });
 
   it('joins one condition for `not`, two for `either`, and from one to ten for the others', () => {
-    expect(setCombinedMode(plan(), 3, 'not').conditions[3]).toMatchObject({ mode: 'not', slots: [3] });
-    const single = setCombinedMode(plan(), 3, 'not');
-    expect(setCombinedMode(single, 3, 'either').conditions[3]).toMatchObject({ slots: [3, null] });
-    expect(changed(addCombined(plan(), 3)).conditions[3]).toMatchObject({ slots: [3, 5, null] });
+    expect(setCombinedRequire(plan(), 3, 'not').conditions[3]).toMatchObject({
+      require: 'not',
+      conditions: [3],
+    });
+    const single = setCombinedRequire(plan(), 3, 'not');
+    expect(setCombinedRequire(single, 3, 'either').conditions[3]).toMatchObject({ conditions: [3, null] });
+    expect(changed(addCombined(plan(), 3)).conditions[3]).toMatchObject({ conditions: [3, 5, null] });
     const one = changed(removeCombined(plan(), 3, 0));
     expect(removeCombined(one, 3, 0)).toEqual({ refused: 'combinedLast' });
   });
 
-  it('keeps a kept line after as many tasks as stood before it', () => {
-    const kept = plan({ unparsed: [{ key: 'AI_MainTask_BuildHouse', values: ['1'], at: 2 }] });
-    expect(removeTask(kept, 0).unparsed[0]?.at).toBe(1);
-    expect(removeTask(kept, 2).unparsed[0]?.at).toBe(2);
-    expect(changed(addTask(kept, 'defend', DEFAULTS)).unparsed[0]?.at).toBe(2);
+  it('adds a task at the end and takes one away', () => {
+    expect(changed(addTask(plan(), 'defend', DEFAULTS)).tasks).toHaveLength(4);
+    expect(removeTask(plan(), 0).tasks.map((task) => task.condition)).toEqual([5, 9]);
+  });
+
+  it('names a task, two alike if the author wishes, and takes the name off for an empty one', () => {
+    const named = changed(setTaskLabel(plan(), 0, ' Brama '));
+    expect(named.tasks[0]?.label).toBe('Brama');
+    expect(changed(setTaskLabel(named, 2, 'Brama')).tasks[2]).toEqual({
+      kind: 'disband',
+      label: 'Brama',
+      condition: 9,
+    });
+    expect(changed(setTaskLabel(named, 0, '  ')).tasks[0]).not.toHaveProperty('label');
+    expect(setTaskLabel(named, 0, 'x'.repeat(MAX_LABEL_CHARS + 1))).toEqual({ refused: 'nameLong' });
+  });
+
+  it('writes a flag only while it is on, a delay counted from a condition turning off among them', () => {
+    const sticky = setConditionField(plan(), 3, 'sticky', true);
+    expect(sticky.conditions[3]).toMatchObject({ sticky: true });
+    expect(setConditionField(sticky, 3, 'sticky', false).conditions[3]).not.toHaveProperty('sticky');
+    const off = setConditionField(plan(), 2, 'onDeactivation', true);
+    expect(off.conditions[2]).toMatchObject({ onDeactivation: true });
+    expect(setConditionField(off, 2, 'onDeactivation', false)).toEqual(plan());
   });
 
   it('refuses a value the format cannot hold and takes an optional field off', () => {
@@ -180,7 +194,7 @@ describe('a computer plan', () => {
     const grouped = plan({
       tasks: [
         {
-          kind: 'createCreatures',
+          kind: 'spawnPeople',
           weight: 100,
           condition: 'always',
           tribe: 'viking',

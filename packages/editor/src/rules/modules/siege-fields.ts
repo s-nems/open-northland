@@ -5,7 +5,7 @@ import { type Siege, type SiegeEdit, type SiegeField, type SiegePart, siegeEdit,
 /** What a number of the siege counts. */
 export type SiegeUnit = 'men' | 'seconds' | 'percent' | 'hexes';
 /** A content name of the siege: a building, a tribe or a vehicle by its slug. */
-export type SiegeName = 'keepBuilding' | 'tribe' | 'shipType' | 'cartType';
+export type SiegeName = 'keepHouseType' | 'tribe' | 'shipType' | 'cartType';
 /** A point of the siege. */
 export type SiegePlace = 'keepPoint' | 'porterPoint';
 export type SiegeNumber = Exclude<SiegeField, SiegeName | SiegePlace>;
@@ -133,15 +133,15 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
     unit: 'men',
     min: 0,
     max: spawnMen,
-    read: (siege) => siege.guard.refill.baseMen,
-    write: (siege, baseMen) => refill(siege, { baseMen }),
+    read: (siege) => siege.guard.refill.basePeople,
+    write: (siege, basePeople) => refill(siege, { basePeople }),
   },
   refillStep: {
     unit: 'men',
     min: 0,
     max: spawnMen,
-    read: (siege) => siege.guard.refill.stepMen,
-    write: (siege, stepMen) => refill(siege, { stepMen }),
+    read: (siege) => siege.guard.refill.stepPeople,
+    write: (siege, stepPeople) => refill(siege, { stepPeople }),
   },
   refillStepTime: {
     unit: 'seconds',
@@ -154,15 +154,15 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
     unit: 'men',
     min: 0,
     max: spawnMen,
-    read: (siege) => siege.guard.refill.maxMen,
-    write: (siege, maxMen) => refill(siege, { maxMen }),
+    read: (siege) => siege.guard.refill.maxPeople,
+    write: (siege, maxPeople) => refill(siege, { maxPeople }),
   },
-  menPerShip: {
+  peoplePerShip: {
     unit: 'men',
     min: 0,
     max: spawnMen,
-    read: (siege) => siege.landings?.menPerShip,
-    write: (siege, menPerShip) => landings(siege, { menPerShip }),
+    read: (siege) => siege.landings?.peoplePerShip,
+    write: (siege, peoplePerShip) => landings(siege, { peoplePerShip }),
   },
   revealRange: {
     unit: 'hexes',
@@ -195,39 +195,39 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
     read: (siege) => siege.porters?.count,
     write: (siege, count) => porters(siege, { count }),
   },
-  porterRadius: {
+  porterRange: {
     unit: 'hexes',
     min: 0,
     max: mapPoint,
-    read: (siege) => siege.porters?.radius,
-    write: (siege, radius) => porters(siege, { radius }),
+    read: (siege) => siege.porters?.rangeNodes,
+    write: (siege, rangeNodes) => porters(siege, { rangeNodes }),
   },
 };
 
 const NAMES: Readonly<Record<SiegeName, Lens<string>>> = {
-  keepBuilding: {
-    read: (siege) => siege.stronghold.building,
-    write: (siege, building) => stronghold(siege, { building }),
+  keepHouseType: {
+    read: (siege) => siege.stronghold.houseType,
+    write: (siege, houseType) => stronghold(siege, { houseType }),
   },
   tribe: { read: (siege) => siege.tribe, write: (siege, tribe) => ({ ...siege, tribe }) },
   shipType: {
-    read: (siege) => siege.landings?.vehicle,
-    write: (siege, vehicle) => landings(siege, { vehicle }),
+    read: (siege) => siege.landings?.vehicleType,
+    write: (siege, vehicleType) => landings(siege, { vehicleType }),
   },
   cartType: {
-    read: (siege) => siege.porters?.vehicle,
-    write: (siege, vehicle) => porters(siege, { vehicle }),
+    read: (siege) => siege.porters?.vehicleType,
+    write: (siege, vehicleType) => porters(siege, { vehicleType }),
   },
 };
 
 const PLACES: Readonly<Record<SiegePlace, Lens<ModuleNode>>> = {
   keepPoint: {
-    read: (siege) => ({ x: siege.stronghold.x, y: siege.stronghold.y }),
-    write: (siege, { x, y }) => stronghold(siege, { x, y }),
+    read: (siege) => siege.stronghold.at,
+    write: (siege, { hx, hy }) => stronghold(siege, { at: { hx, hy } }),
   },
   porterPoint: {
-    read: (siege) => (siege.porters === undefined ? undefined : { x: siege.porters.x, y: siege.porters.y }),
-    write: (siege, { x, y }) => porters(siege, { x, y }),
+    read: (siege) => siege.porters?.at,
+    write: (siege, { hx, hy }) => porters(siege, { at: { hx, hy } }),
   },
 };
 
@@ -240,9 +240,9 @@ export function siegeUnit(field: SiegeNumber): SiegeUnit {
  *  its own max. */
 export function siegeBounds(siege: Siege, field: SiegeNumber): Bounds {
   const { min, max } = NUMBERS[field];
-  const { baseMen, maxMen } = siege.guard.refill;
-  if (field === 'refillBase') return { min, max: Math.min(max, maxMen) };
-  if (field === 'refillMax') return { min: Math.max(min, baseMen), max };
+  const { basePeople, maxPeople } = siege.guard.refill;
+  if (field === 'refillBase') return { min, max: Math.min(max, maxPeople) };
+  if (field === 'refillMax') return { min: Math.max(min, basePeople), max };
   return { min, max };
 }
 
@@ -279,7 +279,7 @@ export function setSiegePlace(script: ScriptDocument, field: SiegePlace, point: 
   assertNode(point, mapPoint);
   const siege = siegeOf(script);
   const old = siegePlace(siege, field);
-  const same = old !== undefined && old.x === point.x && old.y === point.y;
+  const same = old !== undefined && old.hx === point.hx && old.hy === point.hy;
   return siegeEdit(script, same ? siege : PLACES[field].write(siege, point), field);
 }
 
@@ -289,11 +289,11 @@ const MINUTE = 60;
  *  each that reveal 12 hexes around them, catapults back after 10:00, 8 builders, three handcart
  *  porters whose flag at the keep reaches 40 hexes, two archers per tower; the content's siege map's
  *  values, the porters' reach and the archers smaller. Editor design values. */
-const NEW_LANDINGS = { vehicle: 'ship_small', menPerShip: 20, revealNodes: 12 } as const;
+const NEW_LANDINGS = { vehicleType: 'ship_small', peoplePerShip: 20, revealNodes: 12 } as const;
 const NEW_CATAPULTS = { respawnSeconds: 10 * MINUTE } as const;
 const NEW_BUILDERS = { count: 8 } as const;
-const NEW_PORTERS = { count: 3, vehicle: 'handcart', radius: 40 } as const;
-const NEW_TOWER_SLOT = { job: 'soldier_bow_short', count: 2 } as const;
+const NEW_PORTERS = { count: 3, vehicleType: 'handcart', rangeNodes: 40 } as const;
+const NEW_TOWER_POST = { job: 'soldier_bow_short', count: 2 } as const;
 
 /** Part `part` of a siege as it is first switched on; the porters' flag stands at the keep. */
 export function blankSiegePart<P extends SiegePart>(siege: Siege, part: P): NonNullable<Siege[P]>;
@@ -306,9 +306,14 @@ export function blankSiegePart(siege: Siege, part: SiegePart): NonNullable<Siege
     case 'builders':
       return { ...NEW_BUILDERS };
     case 'porters':
-      return { ...NEW_PORTERS, x: siege.stronghold.x, y: siege.stronghold.y };
+      return {
+        count: NEW_PORTERS.count,
+        vehicleType: NEW_PORTERS.vehicleType,
+        at: siege.stronghold.at,
+        rangeNodes: NEW_PORTERS.rangeNodes,
+      };
     case 'towerGarrison':
-      return { slots: [{ ...NEW_TOWER_SLOT }] };
+      return { posts: [{ ...NEW_TOWER_POST }] };
   }
 }
 

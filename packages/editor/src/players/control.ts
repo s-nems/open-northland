@@ -37,7 +37,7 @@ const COMPUTER_OFFERS: readonly LobbyControl[] = ['computer'];
 /** The order the format keeps a lobby row's controls in. */
 const CONTROL_ORDER: readonly LobbyControl[] = ['human', 'computer', 'none'];
 /** A lobby table without rows, which a skirmish's first lobby setting writes. */
-export const EMPTY_LOBBY: Lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
+export const EMPTY_LOBBY: Lobby = { offers: [] };
 
 /** The first lobby row of `seat`, the one the game reads. */
 export function lobbyRow(script: ScriptDocument, seat: Seat): Lobby['offers'][number] | undefined {
@@ -52,7 +52,7 @@ export function planOf(script: ScriptDocument, seat: Seat): ComputerSeat | undef
 /** What the lobby lets a person and the machine do with a seat (MAP-FORMAT.md "Seats and the lobby"). */
 export function seatEligibility(script: ScriptDocument, entry: SeatEntry) {
   const allowed = lobbyRow(script, entry.seat)?.allowed.map((control) => SEAT_PLAYER_TYPES[control]);
-  return mapSlotEligibility(SEAT_PLAYER_TYPES[entry.type], allowed);
+  return mapSlotEligibility(SEAT_PLAYER_TYPES[entry.control], allowed);
 }
 
 /**
@@ -62,7 +62,7 @@ export function seatEligibility(script: ScriptDocument, entry: SeatEntry) {
  * person; any other seat a person may take.
  */
 export function seatControl(script: ScriptDocument, entry: SeatEntry): SeatControl {
-  if (entry.type === 'none') return 'closed';
+  if (entry.control === 'none') return 'closed';
   const { claimable, aiAllowed } = seatEligibility(script, entry);
   if (!claimable && !aiAllowed) return 'idle';
   if (!claimable) return planOf(script, entry.seat) === undefined ? 'computer' : 'mapAi';
@@ -106,15 +106,7 @@ export function setRoomOffers(script: ScriptDocument, seat: Seat, offers: RoomOf
 
 /** A blank plan: the computer runs every module and the plan holds no line. */
 export function blankPlan(seat: Seat): ComputerSeat {
-  return {
-    seat,
-    allDisabled: false,
-    computerDisabled: false,
-    disabledModules: [],
-    conditions: [],
-    tasks: [],
-    unparsed: [],
-  };
+  return { seat, conditions: [], tasks: [] };
 }
 
 /** Whether `plan` holds nothing a blank one lacks: no switch, limit, place or line. */
@@ -161,11 +153,11 @@ export function withPlan(script: ScriptDocument, seat: Seat, plan: ComputerSeat 
   return { ...script, computer };
 }
 
-function withType(script: ScriptDocument, seat: Seat, type: SeatEntry['type']): ScriptDocument {
-  if (script.seats.every((entry) => entry.seat !== seat || entry.type === type)) return script;
+function withType(script: ScriptDocument, seat: Seat, control: SeatEntry['control']): ScriptDocument {
+  if (script.seats.every((entry) => entry.seat !== seat || entry.control === control)) return script;
   return {
     ...script,
-    seats: script.seats.map((entry) => (entry.seat === seat ? { ...entry, type } : entry)),
+    seats: script.seats.map((entry) => (entry.seat === seat ? { ...entry, control } : entry)),
   };
 }
 
@@ -253,7 +245,7 @@ export function reopenSeat(
 ): ControlChange {
   const entry = script.seats.find((row) => row.seat === seat);
   const unchanged: ControlChange = { script, removedPlan: null, demoted: [] };
-  if (entry?.type !== 'none') return unchanged;
+  if (entry?.control !== 'none') return unchanged;
   const next = withType(script, seat, type);
   const reopened = next.seats.find((row) => row.seat === seat);
   if (kind === 'skirmish' || reopened === undefined || seatControl(next, reopened) !== 'human')

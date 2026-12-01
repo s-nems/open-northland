@@ -213,7 +213,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
   function show(view: PlayersView, entry: SeatEntry): void {
     shown = entry;
     const { seat } = entry;
-    const chip = seatChipOf(entry.colour);
+    const chip = seatChipOf(entry.color);
     setStyleVar(badge, '--editor-seat-fill', chip.fill);
     setStyleVar(badge, '--editor-seat-ink', chip.ink);
     write(badge, String(seat));
@@ -223,7 +223,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     remove.setAttribute('aria-label', removeLabel);
     setTip(remove, removeLabel);
 
-    const isClosed = entry.type === 'none';
+    const isClosed = entry.control === 'none';
     setHidden(closed, !isClosed);
     if (isClosed) {
       const count = view.holdings.get(seat)?.units ?? 0;

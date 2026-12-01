@@ -6,7 +6,7 @@ import type { CatalogueText, MapModel, ModelPart } from '../model/index.js';
 export const PLAYER_STEPS = [
   'addPlayers',
   'addPlayer',
-  'colour',
+  'color',
   'name',
   'tribe',
   'control',
@@ -29,7 +29,7 @@ export const PLAYER_STEPS = [
   'deleteSeat',
   'offer',
   'oreYield',
-  'fixedColours',
+  'fixedColors',
   'planSwitch',
   'planPeople',
   'planPost',

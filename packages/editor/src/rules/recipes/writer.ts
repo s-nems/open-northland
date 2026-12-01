@@ -331,7 +331,7 @@ function folderFor(
     if (rule.repeat === true && !holdsTime(rule.conditions)) next = setRepeat(next, rule.id, true).script;
     if (rule.goal !== undefined) {
       if (rule.active) next = setRule(next, rule.id, { setting: 'visible', value: true }).script;
-      next = setRule(next, rule.id, { setting: 'goalText', value: rule.goal }).script;
+      next = setRule(next, rule.id, { setting: 'objective', value: rule.goal }).script;
     }
   }
   return { script: next, id };
@@ -344,8 +344,7 @@ function addTo(rules: readonly Rule[], spec: RecipeRule): Rule[] {
   const rule: Rule = {
     id: spec.id,
     label: clipText(spec.label, MAX_LABEL_CHARS),
-    active: spec.active,
-    visible: false,
+    ...(spec.active ? { active: true } : {}),
     require: spec.require ?? 'all',
     conditions: [...spec.conditions],
     actions: [...spec.actions],

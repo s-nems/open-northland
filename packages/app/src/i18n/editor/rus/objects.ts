@@ -910,6 +910,8 @@ export const objects = {
       tip: 'Так чудо стоит в начале игры. Правила могут поднять или опустить его действием «{rule}», считая уровни так же с 1.',
     },
     basics: 'Основное',
+    label: 'Label',
+    labelTip: 'Your own name for this unit. The game does not read it.',
     traits: 'Свойства',
     crew: {
       title: 'Экипаж',
@@ -1145,6 +1147,7 @@ export const objects = {
     },
     steps: {
       people: 'народ: {kind}',
+      label: 'label: {kind}',
       kind: 'вид: {kind}',
       family: 'семья: {kind}',
       name: 'имя: {kind}',

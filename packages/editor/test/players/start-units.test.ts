@@ -86,7 +86,7 @@ describe("a start's reach", () => {
     far,
     { ...person('u7', 107, 100), seat: 1 },
   ];
-  const script = scriptOf(units, { families: [{ kind: 'marry', woman: 'u5', man: 'u6' }] });
+  const script = scriptOf(units, { families: [{ kind: 'couple', woman: 'u5', man: 'u6' }] });
 
   it('is the headquarters and the units round it that no group holds and no line names', () => {
     const start = startIn(script);
@@ -140,7 +140,7 @@ describe("a start's reach", () => {
   });
 
   it("„Brak” takes away every headquarters of the seat with its stock and keeps the seat's other units", () => {
-    const second: Unit = { ...HQ, id: 'u8', hx: 150, stock: [{ good: 'wood', count: 5 }] };
+    const second: Unit = { ...HQ, id: 'u8', hx: 150, stock: [{ good: 'wood', amount: 5 }] };
     const marriedTo = person('u9', 101, 100, { home: 'u1' });
     const none = removeStart(scriptOf([HQ, second, marriedTo, ...units.slice(1)]), 0, isHeadquarters);
     expect(none.units.map((unit) => unit.id)).toEqual(['u9', 'u3', 'u4', 'u5', 'u6', 'u2', 'u7']);

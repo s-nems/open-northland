@@ -37,7 +37,6 @@ const SHOWS_PAGES: Rule = {
   id: 'r3',
   label: 'Odprawy',
   active: true,
-  visible: false,
   require: 'all',
   conditions: [{ kind: 'always' }],
   actions: [

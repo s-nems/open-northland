@@ -85,32 +85,34 @@ export function formField(
 /** The seats of the map in use, by number and name. */
 export function seatChoices(ctx: RecipeContext): DropdownChoice<string>[] {
   return ctx.scope.script.seats
-    .filter((row) => row.type !== 'none')
+    .filter((row) => row.control !== 'none')
     .map(({ seat }) => ({ id: String(seat), label: ctx.reading.names.seatText(seat) }));
 }
 
 /** The lowest seat a person controls, else the lowest seat in use; null on a map without seats. */
 export function humanSeat(scope: MapScopeModel): Seat | null {
-  const seats = scope.script.seats.filter((row) => row.type !== 'none');
-  return (seats.find((row) => row.type === 'human') ?? seats[0])?.seat ?? null;
+  const seats = scope.script.seats.filter((row) => row.control !== 'none');
+  return (seats.find((row) => row.control === 'human') ?? seats[0])?.seat ?? null;
 }
 
 /** The lowest seat a computer controls, else the last seat in use that is not `besides`. */
 export function computerSeat(scope: MapScopeModel, besides: Seat | null): Seat | null {
-  const seats = scope.script.seats.filter((row) => row.type !== 'none' && row.seat !== besides);
-  return (seats.find((row) => row.type === 'computer') ?? seats.at(-1))?.seat ?? null;
+  const seats = scope.script.seats.filter((row) => row.control !== 'none' && row.seat !== besides);
+  return (seats.find((row) => row.control === 'computer') ?? seats.at(-1))?.seat ?? null;
 }
 
 /** The lowest seat a computer controls that has units on the map; null for none. */
 export function armedComputerSeat(scope: MapScopeModel): Seat | null {
   const { seats, units } = scope.script;
-  const armed = seats.find((row) => row.type === 'computer' && units.some((unit) => unit.seat === row.seat));
+  const armed = seats.find(
+    (row) => row.control === 'computer' && units.some((unit) => unit.seat === row.seat),
+  );
   return armed?.seat ?? null;
 }
 
 /** Whether `seat` is a seat of the map in use. */
 export function seated(scope: MapScopeModel, seat: Seat | null): seat is Seat {
-  return scope.script.seats.some((row) => row.seat === seat && row.type !== 'none');
+  return scope.script.seats.some((row) => row.seat === seat && row.control !== 'none');
 }
 
 export function seatField(
@@ -427,7 +429,7 @@ export function placeMark(ctx: RecipeContext, choice: PlaceChoice | null, label:
   if (choice === null) return null;
   const place = 'held' in choice ? ctx.reading.names.place(choice.held) : choice.place;
   if (place === undefined) return null;
-  const size = place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0;
+  const size = place.kind === 'area' ? place.range : place.kind === 'square' ? place.range : 0;
   const name = 'held' in choice ? (ctx.reading.names.place(choice.held)?.label ?? label) : choice.label;
   return { kind: place.kind, hx: place.hx, hy: place.hy, size, label: name, lit: true };
 }

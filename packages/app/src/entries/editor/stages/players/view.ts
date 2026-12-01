@@ -102,7 +102,7 @@ export function typedName(view: Pick<PlayersView, 'strings' | 'language'>, entry
 /** How a player is named: the author's name shown safely, else its lobby colour: „czerwony”. */
 export function seatName(view: Pick<PlayersView, 'strings' | 'language'>, entry: SeatEntry): string {
   const typed = typedName(view, entry);
-  return typed === '' ? seatColourName(entry.colour) : shownMapText(typed);
+  return typed === '' ? seatColourName(entry.color) : shownMapText(typed);
 }
 
 /** A player in running text, „gracz 2 (czerwony)”, or at the start of a sentence; a seat the roster

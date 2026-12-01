@@ -33,8 +33,8 @@ function stores(deps: StorageDeps, unit: Extract<OwnedUnit, { kind: 'building' }
   return !deps.choices.wonders.some((wonder) => wonder.slug === type);
 }
 
-const stockCount = (stock: readonly { readonly count: number }[]): number =>
-  stock.reduce((sum, row) => sum + row.count, 0);
+const stockCount = (stock: readonly { readonly amount: number }[]): number =>
+  stock.reduce((sum, row) => sum + row.amount, 0);
 
 /** „Zapasy w budynku”: the goods a building starts with, each up to what its slot holds. */
 export function stockSection(deps: StorageDeps, notes: InspectorNotes): Section<OwnedUnit> {
@@ -79,7 +79,7 @@ export function cargoSection(deps: StorageDeps, notes: InspectorNotes): Section<
   const own = deps.words.objects.properties;
   return (unit) => {
     if (unit.kind !== 'vehicle') return null;
-    const cargo = deps.choices.cargo(unit.vehicle);
+    const cargo = deps.choices.cargo(unit.vehicleType);
     const stock = unit.stock ?? [];
     if (cargo === undefined && stock.length === 0) return null;
     const room = cargo?.room ?? 0;
@@ -91,7 +91,7 @@ export function cargoSection(deps: StorageDeps, notes: InspectorNotes): Section<
       if (cargo?.goods.has(row.good) !== true) continue;
       const left = room - aboard;
       slots.set(row.good, left);
-      aboard += Math.min(row.count, left);
+      aboard += Math.min(row.amount, left);
     }
     // A good not aboard yet is offered while any room is left.
     for (const good of cargo?.goods ?? [])

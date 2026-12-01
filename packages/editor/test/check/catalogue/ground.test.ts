@@ -56,13 +56,13 @@ describe('the checks of the ground', () => {
     const units = [
       { id: 'u1', kind: 'person', hx: 19, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' },
       { id: 'u2', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' },
-      { id: 'u3', kind: 'vehicle', hx: 20, hy: 6, seat: 0, tribe: 'viking', vehicle: 'ship' },
+      { id: 'u3', kind: 'vehicle', hx: 20, hy: 6, seat: 0, tribe: 'viking', vehicleType: 'ship' },
       {
         ...{ id: 'u4', kind: 'person', hx: 20, hy: 6, seat: 0, tribe: 'viking', job: 'carrier' },
         crews: { vehicle: 'u3', inside: true },
       },
     ];
-    const model = mapWith({ seats: [seatRow(0, 'blue', { type: 'human' })], units }, [
+    const model = mapWith({ seats: [seatRow(0, 'blue', { control: 'human' })], units }, [
       { hx: 19, hy: 8, count: 4 },
       { hx: 6, hy: 8, count: 4 },
     ]);
@@ -88,7 +88,7 @@ describe('the checks of the ground', () => {
     const house = (id: string, name: string, hx: number) =>
       ({ id, kind: 'building', hx, hy: 4, seat: 0, house: name, level: 0 }) as const;
     const model = mapWith({
-      seats: [seatRow(0, 'blue', { type: 'human' })],
+      seats: [seatRow(0, 'blue', { control: 'human' })],
       units: [
         house('u1', WELL, RIVER.from - 1),
         house('u2', WELL, 4),
@@ -118,10 +118,10 @@ describe('the checks of the ground', () => {
 
   it('names the start on a land apart from the land most starts share, a closed seat left out', () => {
     const seats = [
-      seatRow(0, 'blue', { type: 'human' }),
+      seatRow(0, 'blue', { control: 'human' }),
       seatRow(1, 'red'),
       seatRow(2, 'green'),
-      seatRow(3, 'grey', { type: 'none' }),
+      seatRow(3, 'grey', { control: 'none' }),
     ];
     const model = mapWith({
       seats,
@@ -139,7 +139,7 @@ describe('the checks of the ground', () => {
 
   it('names no start apart where no land holds most starts: an island each, or each pair', () => {
     const seats = [
-      seatRow(0, 'blue', { type: 'human' }),
+      seatRow(0, 'blue', { control: 'human' }),
       seatRow(1, 'red'),
       seatRow(2, 'green'),
       seatRow(3, 'grey'),

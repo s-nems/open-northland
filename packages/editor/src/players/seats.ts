@@ -7,7 +7,7 @@ import { type PlayersEdit, playerStep, scriptSwap } from './edit.js';
 import { bothWays, DEFAULT_STANCE, rosterSeats, withStances } from './relations.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
-export type SeatColour = SeatEntry['colour'];
+export type SeatColor = SeatEntry['color'];
 
 /** How many seats a map holds: the script numbers 0 to 15, one per sim player. */
 export const SEAT_LIMIT = SEAT_MAX + 1;
@@ -25,16 +25,16 @@ export function freeSeats(script: ScriptDocument): readonly Seat[] {
   return Array.from({ length: SEAT_LIMIT }, (_, seat) => seat).filter((seat) => !taken.has(seat));
 }
 
-/** The first lobby colour no seat of `seats` wears, in id order so the original's ten come first. The
- *  game has more colours than a map has seats, so one is always free. */
-function freeColour(seats: readonly SeatEntry[]): SeatColour {
-  const worn = new Set(seats.map((entry) => entry.colour));
-  return PLAYER_COLOR_NAMES.find((colour) => !worn.has(colour)) ?? PLAYER_COLOR_NAMES[0];
+/** The first lobby color no seat of `seats` wears, in id order so the original's ten come first. The
+ *  game has more colors than a map has seats, so one is always free. */
+function freeColor(seats: readonly SeatEntry[]): SeatColor {
+  const worn = new Set(seats.map((entry) => entry.color));
+  return PLAYER_COLOR_NAMES.find((color) => !worn.has(color)) ?? PLAYER_COLOR_NAMES[0];
 }
 
 /**
  * `script` with `count` new players at the lowest free numbers, as many as are free: each in the first
- * lobby colour no other player wears, of tribe {@link NEW_SEAT_TRIBE}, hostile both ways toward every
+ * lobby color no other player wears, of tribe {@link NEW_SEAT_TRIBE}, hostile both ways toward every
  * other player. On a skirmish each is the room's choice; on a scenario the first is the person's seat
  * while the map has none, the others the computer's, with the plan the map holds for that number.
  */
@@ -43,7 +43,7 @@ export function addSeats(script: ScriptDocument, kind: MapKind, count: number): 
   if (added.length === 0) return script;
   let seats = [...script.seats];
   for (const seat of added) {
-    seats.push({ seat, type: 'computer', tribe: NEW_SEAT_TRIBE, colour: freeColour(seats) });
+    seats.push({ seat, control: 'computer', tribe: NEW_SEAT_TRIBE, color: freeColor(seats) });
   }
   seats = seats.sort((a, b) => a.seat - b.seat);
   let next: ScriptDocument = { ...script, seats };
@@ -64,12 +64,12 @@ export function addSeats(script: ScriptDocument, kind: MapKind, count: number): 
   return next;
 }
 
-/** `script` with `seat` in `colour`, the other seats untouched: several seats may wear one colour, as the
+/** `script` with `seat` in `color`, the other seats untouched: several seats may wear one color, as the
  *  computer players of one faction on the shipped maps do. */
-export function setColour(script: ScriptDocument, seat: Seat, colour: SeatColour): ScriptDocument {
+export function setColor(script: ScriptDocument, seat: Seat, color: SeatColor): ScriptDocument {
   const entry = seatEntry(script, seat);
-  if (entry === undefined || entry.colour === colour) return script;
-  const seats = script.seats.map((row) => (row.seat === seat ? { ...row, colour } : row));
+  if (entry === undefined || entry.color === color) return script;
+  const seats = script.seats.map((row) => (row.seat === seat ? { ...row, color } : row));
   return { ...script, seats };
 }
 
@@ -79,10 +79,10 @@ export function setTribe(script: ScriptDocument, seat: Seat, tribe: string): Scr
   const entry = seatEntry(script, seat);
   if (entry === undefined || entry.tribe === tribe) return script;
   const seats = script.seats.map((row) => (row.seat === seat ? { ...row, tribe } : row));
-  const permissions = script.start.permissions.map((row) =>
+  const bans = script.start.bans.map((row) =>
     row.seat === seat && row.tribe === entry.tribe ? { ...row, tribe } : row,
   );
-  return { ...script, seats, start: { ...script.start, permissions } };
+  return { ...script, seats, start: { ...script.start, bans } };
 }
 
 /** `entry` with the flag `key` set, or without it. */
@@ -103,20 +103,19 @@ export function setNeverDies(script: ScriptDocument, seat: Seat, on: boolean): S
 
 /** Whether `seat` is hidden in the player list: one of the lobby table's hidden seats. */
 export function hiddenInMenu(script: ScriptDocument, seat: Seat): boolean {
-  return script.lobby?.hidden.includes(seat) ?? false;
+  return script.lobby?.hidden?.includes(seat) ?? false;
 }
 
-/** `script` with `seat` among the lobby table's hidden seats, or out of them. A map without the table
- *  lists no players to hide one from, so it stays as it is. */
+/** `script` with `seat` among the lobby table's hidden seats, or out of them; none hidden is the
+ *  absent list. A map without the table lists no players to hide one from, so it stays as it is. */
 export function setHiddenInMenu(script: ScriptDocument, seat: Seat, on: boolean): ScriptDocument {
   const { lobby } = script;
-  if (seatEntry(script, seat) === undefined || lobby === undefined || lobby.hidden.includes(seat) === on)
+  if (seatEntry(script, seat) === undefined || lobby === undefined || hiddenInMenu(script, seat) === on)
     return script;
-  const hidden = lobby.hidden.filter((each) => each !== seat);
-  return {
-    ...script,
-    lobby: { ...lobby, hidden: on ? [...hidden, seat].sort((a, b) => a - b) : hidden },
-  };
+  const { hidden = [], ...rest } = lobby;
+  const others = hidden.filter((each) => each !== seat);
+  const next = on ? [...others, seat].sort((a, b) => a - b) : others;
+  return { ...script, lobby: next.length === 0 ? rest : { ...lobby, hidden: next } };
 }
 
 /** A name edit, refused once a new text found no id left. */

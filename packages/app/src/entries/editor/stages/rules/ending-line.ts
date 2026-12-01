@@ -555,7 +555,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     // „Pokonanie rywali” names the lowest human seat alone; every other seat in use that is not its ally
     // at the start is a rival to see out, other human seats among them.
     const others = (seats?.rivals ?? []).filter((rival) =>
-      script.seats.some((row) => row.seat === rival && row.type === 'human'),
+      script.seats.some((row) => row.seat === rival && row.control === 'human'),
     );
     if (!skirmish && seats !== null && entry === 'eliminate') {
       if (others.length > 0)

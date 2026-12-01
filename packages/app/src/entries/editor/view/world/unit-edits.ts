@@ -66,16 +66,16 @@ function lookOf(unit: Unit): string {
         wild,
         unit.tribe,
         unit.job,
-        unit.behaviour,
+        unit.behavior,
         unit.home,
         unit.work,
         unit.crews ?? null,
         unit.experience,
       ]);
     case 'animal':
-      return JSON.stringify([unit.kind, wild, unit.species, unit.behaviour]);
+      return JSON.stringify([unit.kind, wild, unit.species, unit.behavior]);
     case 'vehicle':
-      return JSON.stringify([unit.kind, wild, unit.tribe, unit.vehicle]);
+      return JSON.stringify([unit.kind, wild, unit.tribe, unit.vehicleType]);
     case 'signpost':
       return JSON.stringify([unit.kind, wild]);
   }

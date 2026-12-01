@@ -3,7 +3,7 @@ import { FIGHT_TRACK, type ScriptDocument, type UnitId } from '@open-northland/d
 import { describe, expect, it } from 'vitest';
 import { setJob } from '../../src/objects/owned.js';
 import {
-  setBehaviourBit,
+  setBehaviorBit,
   setBody,
   setExperience,
   setGathers,
@@ -58,18 +58,18 @@ describe('person fields', () => {
     expect(people(setBody(tall, one, 'scalePct', PLACED_SCALE_FULL_PCT, grown))).toEqual([SOLDIER]);
   });
 
-  it('sets and clears one behaviour bit, keeping the others, the mask left out once empty', () => {
-    const guarded: Person = { ...SOLDIER, behaviour: MISSION_BEHAVIOUR.PASSIVE };
+  it('sets and clears one behavior bit, keeping the others, the mask left out once empty', () => {
+    const guarded: Person = { ...SOLDIER, behavior: MISSION_BEHAVIOUR.PASSIVE };
     const script = scriptOf([guarded, CHILD]);
     const both: ReadonlySet<UnitId> = new Set(['u1', 'u3']);
-    const on = setBehaviourBit(script, both, IGNORES_ORDERS, true);
-    expect(people(on).map((person) => person.behaviour)).toEqual([
+    const on = setBehaviorBit(script, both, IGNORES_ORDERS, true);
+    expect(people(on).map((person) => person.behavior)).toEqual([
       MISSION_BEHAVIOUR.PASSIVE | IGNORES_ORDERS,
       IGNORES_ORDERS,
     ]);
     expect(sharedBit(people(on), IGNORES_ORDERS)).toEqual({ kind: 'same', value: true });
     expect(sharedBit(people(script), IGNORES_ORDERS)).toEqual({ kind: 'same', value: false });
-    expect(people(setBehaviourBit(on, both, IGNORES_ORDERS, false))).toEqual([guarded, CHILD]);
+    expect(people(setBehaviorBit(on, both, IGNORES_ORDERS, false))).toEqual([guarded, CHILD]);
   });
 
   it('takes off with a change of trade the body the new trade may not take', () => {
@@ -82,7 +82,7 @@ describe('person fields', () => {
   });
 
   it('holds a gatherer to one good and frees him again, leaving his other fields', () => {
-    const collector: Person = { ...SOLDIER, job: 'collector', behaviour: IGNORES_ORDERS };
+    const collector: Person = { ...SOLDIER, job: 'collector', behavior: IGNORES_ORDERS };
     const script = scriptOf([collector]);
     const held = setGathers(script, 'u1' as UnitId, 'wood');
     expect(people(held)).toEqual([{ ...collector, gathers: 'wood' }]);

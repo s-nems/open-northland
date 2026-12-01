@@ -55,7 +55,7 @@ describe('deleteSeat', () => {
     const units: Unit[] = [
       { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'home', level: 0 },
       { id: 'u2', kind: 'person', hx: 6, hy: 6, seat: 1, tribe: 'viking', job: 'woman' },
-      { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 1, tribe: 'viking', vehicle: 'handcart' },
+      { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 1, tribe: 'viking', vehicleType: 'handcart' },
       { id: 'u4', kind: 'signpost', hx: 10, hy: 10, seat: 1 },
       {
         id: 'u5',
@@ -66,28 +66,28 @@ describe('deleteSeat', () => {
         tribe: 'viking',
         job: 'carrier',
         home: 'u1',
-        crews: { vehicle: 'u3', inside: false },
+        crews: { vehicle: 'u3' },
       },
     ];
     const script = ScriptDocument.parse({
       ...rulesScript(),
-      seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { name: 't1' })],
+      seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { name: 't1' })],
       relations: [
         { from: 0, to: 1, stance: 'friend' },
         { from: 1, to: 0, stance: 'friend' },
       ],
-      relationLocks: [{ kind: 'hide', a: 0, b: 1 }],
-      lobby: { offers: [{ seat: 1, allowed: ['computer'] }], hidden: [1], fixedColours: false, unparsed: [] },
+      relationFlags: [{ kind: 'hidden', a: 0, b: 1 }],
+      lobby: { offers: [{ seat: 1, allowed: ['computer'] }], hidden: [1] },
       units,
-      families: [{ kind: 'marry', woman: 'u2', man: 'u5' }],
+      families: [{ kind: 'couple', woman: 'u2', man: 'u5' }],
       groups: [],
       start: {
         papers: [{ seat: 1, kind: 'indulgence' }],
-        permissions: [{ seat: 1, tribe: 'viking', kind: 'houseType', name: 'barracks', allowed: false }],
+        bans: [{ seat: 1, tribe: 'viking', kind: 'houseType', houseType: 'barracks' }],
         weather: [],
       },
       folders: [{ id: 'f1', rules: [] }],
-      computer: [{ ...heldPlan(0), conditions: [{ slot: 1, kind: 'onPlayerDead', player: 1 }] }],
+      computer: [{ ...heldPlan(0), conditions: [{ slot: 1, kind: 'seatDefeated', seat: 1 }] }],
     });
     const model = mapWith(script);
     const edit = deleteSeat(model.main, 1);
@@ -101,9 +101,9 @@ describe('deleteSeat', () => {
     });
     const named = model.main.strings.texts.t1;
     const next = deleted(model, 1);
-    expect(next).toMatchObject({ relations: [], relationLocks: [], families: [] });
-    expect(next.lobby).toMatchObject({ offers: [], hidden: [] });
-    expect(next.start).toMatchObject({ papers: [], permissions: [] });
+    expect(next).toMatchObject({ relations: [], relationFlags: [], families: [] });
+    expect(next.lobby).toEqual({ offers: [] });
+    expect(next.start).toMatchObject({ papers: [], bans: [] });
     expect(next.units).toEqual([
       { id: 'u5', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' },
     ]);
@@ -148,7 +148,7 @@ describe('deleteSeat', () => {
       level: 0,
       group,
     });
-    const trade = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+    const trade = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
     const script = ScriptDocument.parse({
       ...rulesScript(),
       groups: [
@@ -226,16 +226,9 @@ describe('deleteSeat', () => {
     expect(model.main.terrain.lanes.objectType[20]).toBe(wall);
   });
 
-  it("drops a converted map's start positions of the seat and says when no seat for a person is left", () => {
-    const position = (seat: number) => ({
-      section: 'misc_startpositions',
-      key: 'startposition',
-      values: [String(seat), '33', '97'],
-    });
-    const model = mapWith(ScriptDocument.parse({ ...rulesScript(), unparsed: [position(1), position(2)] }));
-    const edit = deleteSeat(model.main, 1);
-    expect(edit.lost).toMatchObject({ startPositions: 1, lastPerson: false });
-    expect(deleted(model, 1).unparsed).toEqual([position(2)]);
+  it('says when no seat for a person is left', () => {
+    const model = mapWith(rulesScript());
+    expect(deleteSeat(model.main, 1).lost.lastPerson).toBe(false);
     // Seat 0 is the only seat a person may take.
     expect(deleteSeat(model.main, 0).lost.lastPerson).toBe(true);
   });

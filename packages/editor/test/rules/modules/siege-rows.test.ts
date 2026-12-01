@@ -19,8 +19,8 @@ function roomyScript(): ScriptDocument {
     ...script,
     seats: [
       ...script.seats,
-      { seat: 6, type: 'computer', tribe: 'frank', colour: 'grey' },
-      { seat: 7, type: 'computer', tribe: 'frank', colour: 'orange' },
+      { seat: 6, control: 'computer', tribe: 'frank', color: 'grey' },
+      { seat: 7, control: 'computer', tribe: 'frank', color: 'orange' },
     ],
   };
 }
@@ -30,7 +30,11 @@ const launchTimes = (script: ScriptDocument) => siegeOf(script).attacks.launches
 describe('siege tables', () => {
   it('adds a launch 10:00 after the last, of its size and without its notice', () => {
     const edit = addSiegeRow(siegeScript(), { table: 'launches' });
-    expect(siegeOf(edit.script).attacks.launches.at(-1)).toEqual({ atSeconds: 4200, landMen: 20, ships: 1 });
+    expect(siegeOf(edit.script).attacks.launches.at(-1)).toEqual({
+      landPeople: 20,
+      ships: 1,
+      atSeconds: 4200,
+    });
     expect(edit.step).toEqual({ key: 'rules.addons.siege.steps.addLaunch', params: { n: 3 } });
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
   });
@@ -41,28 +45,26 @@ describe('siege tables', () => {
     expect(siegeOf(edit.script).attacks.targets.at(-1)).toEqual({
       seat: 2,
       raider: 6,
-      x: 5,
-      y: 3,
-      landings: [],
+      at: { hx: 5, hy: 3 },
     });
   });
 
   it('shares the men an attack sends on foot over its targets, and refuses a target past that share', () => {
     const script = roomyScript();
-    expect(siegeColumnBounds(siegeOf(script), 'landMen').max).toBe(SIEGE_BOUNDS.spawnMen);
+    expect(siegeColumnBounds(siegeOf(script), 'landPeople').max).toBe(SIEGE_BOUNDS.spawnMen);
     const three = addSiegeRow(script, { table: 'targets' }).script;
-    expect(siegeColumnBounds(siegeOf(three), 'landMen').max).toBe(333);
-    const crowded = setSiegeCell(script, { table: 'waves', row: 0, column: 'landMen', value: 400 }).script;
+    expect(siegeColumnBounds(siegeOf(three), 'landPeople').max).toBe(333);
+    const crowded = setSiegeCell(script, { table: 'waves', row: 0, column: 'landPeople', value: 400 }).script;
     expect(siegeTableState(crowded, { table: 'targets' }).addRefused).toBe('menCap');
   });
 
   it('records nothing for a cell that holds the value already', () => {
     const script = siegeScript();
-    expect(setSiegeCell(script, { table: 'waves', row: 0, column: 'landMen', value: 30 }).script).toBe(
+    expect(setSiegeCell(script, { table: 'waves', row: 0, column: 'landPeople', value: 30 }).script).toBe(
       script,
     );
     expect(
-      setSiegeCell(script, { table: 'targets', row: 0, column: 'march', value: { x: 1, y: 1 } }).script,
+      setSiegeCell(script, { table: 'targets', row: 0, column: 'march', value: { hx: 1, hy: 1 } }).script,
     ).toBe(script);
   });
 
@@ -72,7 +74,8 @@ describe('siege tables', () => {
     expect(refused.refused).toBe('last');
     expect(refused.script).toBe(one);
     const bare = deleteSiegeRow(siegeScript(), { table: 'landings', target: 0 }, 0);
-    expect(siegeOf(bare.script).attacks.targets[0]?.landings).toEqual([]);
+    expect(siegeOf(bare.script).attacks.targets[0]).not.toHaveProperty('landings');
+    expect(canonicalScript(bare.script)).toStrictEqual(bare.script);
     expect(bare.step.params).toEqual({ target: 1, n: 1 });
   });
 
@@ -112,8 +115,10 @@ describe('siege tables', () => {
       target: 0,
       row: 0,
       column: 'sea',
-      value: { x: 2, y: 3 },
+      value: { hx: 2, hy: 3 },
     });
-    expect(siegeOf(edit.script).attacks.targets[0]?.landings).toEqual([{ spawnX: 2, spawnY: 3, x: 1, y: 0 }]);
+    expect(siegeOf(edit.script).attacks.targets[0]?.landings).toEqual([
+      { spawn: { hx: 2, hy: 3 }, at: { hx: 1, hy: 0 } },
+    ]);
   });
 });

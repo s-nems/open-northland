@@ -18,11 +18,11 @@ const animals = (script: ScriptDocument) =>
 
 describe('animal fields', () => {
   it('sets one flag on the selected animals, keeps their other flags, and drops an empty word', () => {
-    const tame: Animal = { ...BEAR, id: 'u2', behaviour: ANIMAL_FLAG.TAKES_NO_DAMAGE };
+    const tame: Animal = { ...BEAR, id: 'u2', behavior: ANIMAL_FLAG.TAKES_NO_DAMAGE };
     const script: ScriptDocument = { ...playersScript(), units: [BEAR, tame, { ...BEAR, id: 'u3' }] };
     const both = new Set(['u1', 'u2']) as ReadonlySet<Unit['id']>;
     const sterile = setAnimalFlag(script, both, ANIMAL_FLAG.NEVER_BREEDS, true);
-    expect(animals(sterile).map((animal) => animal.behaviour)).toEqual([
+    expect(animals(sterile).map((animal) => animal.behavior)).toEqual([
       ANIMAL_FLAG.NEVER_BREEDS,
       ANIMAL_FLAG.NEVER_BREEDS | ANIMAL_FLAG.TAKES_NO_DAMAGE,
       undefined,

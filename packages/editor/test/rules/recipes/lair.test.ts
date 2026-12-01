@@ -27,8 +27,6 @@ describe('„Legowisko zwierząt”', () => {
     expect(full).toEqual({
       id: full?.id,
       label: 'Legowisko pełne',
-      active: false,
-      visible: false,
       require: 'none',
       conditions: [
         { kind: 'animalCountInArea', seat: 'wild', species: 'wolves', count: MOST, area: area?.id },
@@ -39,7 +37,6 @@ describe('„Legowisko zwierząt”', () => {
       id: spawn?.id,
       label: 'Legowisko',
       active: true,
-      visible: false,
       require: 'all',
       repeat: true,
       conditions: [

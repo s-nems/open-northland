@@ -78,7 +78,7 @@ export interface FormContext<Value, Refusal extends string> {
   readonly language: Language;
   readonly languageTag: string;
   /** The largest node of the map on each axis. */
-  readonly last: { readonly x: number; readonly y: number };
+  readonly last: { readonly hx: number; readonly hy: number };
   /** Commit `edit`; when the map refuses it, the controls show again what the map holds and `note`
    *  says why. Whether the map took it. */
   commit(edit: FormEdit<Refusal>, note: Note, params?: RefusalParams): boolean;
@@ -257,7 +257,7 @@ export function createAddonForm<Value, Refusal extends string>(
     meta: () => model.meta,
     language,
     languageTag,
-    last: { x: cells.width * HALF_CELLS_PER_CELL - 1, y: cells.height * HALF_CELLS_PER_CELL - 1 },
+    last: { hx: cells.width * HALF_CELLS_PER_CELL - 1, hy: cells.height * HALF_CELLS_PER_CELL - 1 },
     commit,
     refusal: (refused, params = {}) => spec.refusal(refused, params),
     say(line, text) {

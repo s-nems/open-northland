@@ -17,7 +17,7 @@ import { forEachTypedLine } from '../rules/script/references.js';
  *  grze”, which the game plays as an empty rule. */
 export type TextUse =
   | { readonly kind: 'seatName' | 'seatShortName'; readonly seat: number }
-  | { readonly kind: 'goalText'; readonly rule: RuleId; readonly skipped: boolean }
+  | { readonly kind: 'objective'; readonly rule: RuleId; readonly skipped: boolean }
   | {
       readonly kind: 'line';
       readonly rule: RuleId;
@@ -73,7 +73,7 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
           add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, lineKind: line.kind });
         }
       });
-      add(rule.goalText, { kind: 'goalText', rule: rule.id, skipped });
+      add(rule.objective, { kind: 'objective', rule: rule.id, skipped });
     }
   }
   for (const group of script.groups) {

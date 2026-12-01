@@ -609,7 +609,6 @@ export const terrain = {
       roads: 'hexy drogi',
       tinted: 'zabarwione pola',
       handFixed: 'pola poprawione ręcznie',
-      startPositions: 'pozycje startowe zapisane w oryginalnej mapie',
       marks: 'oznaczenia „Tak ma być” na uciętych polach',
     },
     emptied: 'Gra nie wczyta mapy, dopóki pustych pól nie uzupełnisz.',

@@ -70,7 +70,7 @@ export function terrain(fields: Fields = {}, subMap?: string) {
   };
 }
 
-export const SEAT = { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' };
+export const SEAT = { seat: 0, control: 'human', tribe: 'viking', color: 'blue' };
 export const PERSON = { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier' };
 
 /** One person seat with one carrier and an empty folder. */
@@ -78,19 +78,19 @@ export function script(fields: Fields = {}, subMap?: string) {
   return {
     header: header('script', subMap),
     seats: [SEAT],
+    victory: [],
     relations: [],
-    relationLocks: [],
+    relationFlags: [],
+    start: { papers: [], bans: [], weather: [] },
     places: [],
     groups: [],
     signals: [],
     tributes: [],
-    units: [PERSON],
-    families: [],
-    start: { papers: [], permissions: [], weather: [] },
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
     modules: {},
-    unparsed: [],
+    units: [PERSON],
+    families: [],
     ...fields,
   };
 }
@@ -102,7 +102,7 @@ export function rule(
   actions: readonly Fields[],
   fields: Fields = {},
 ) {
-  return { id, active: true, visible: false, require: 'all', conditions, actions, ...fields };
+  return { id, active: true, require: 'all', conditions, actions, ...fields };
 }
 
 /** A script whose one folder holds `rules`. */

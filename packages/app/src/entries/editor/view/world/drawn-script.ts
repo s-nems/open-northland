@@ -11,9 +11,9 @@ function filledPlan(seat: ComputerSeat): ComputerSeat {
   const rows = (list: string) =>
     new Set(empty.flatMap(({ path: [at, row] }) => (at === list && typeof row === 'number' ? [row] : [])));
   const [conditions, tasks] = [rows('conditions'), rows('tasks')];
-  const { defaultPosition, ...rest } = seat;
+  const { idleArea, ...rest } = seat;
   return {
-    ...(defaultPosition === null ? rest : seat),
+    ...(idleArea === null ? rest : seat),
     conditions: seat.conditions.filter((_, at) => !conditions.has(at)),
     tasks: seat.tasks.filter((_, at) => !tasks.has(at)),
   };

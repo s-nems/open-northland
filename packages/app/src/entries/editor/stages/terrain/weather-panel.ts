@@ -19,13 +19,13 @@ function densityText(stored: number): string {
 
 /** An area as its frame on the map names it: its kind and its density as „Natężenie” counts it. */
 export function weatherAreaLabel(words: EditorMessages['terrain']['weather'], area: WeatherArea): string {
-  return formatMessage(words.label, { kind: words.kinds[area.weather], density: densityText(area.density) });
+  return formatMessage(words.label, { kind: words.kinds[area.kind], density: densityText(area.density) });
 }
 
 /** An area as its row names it: its kind, its density as „Natężenie” counts it and its corners. */
 export function weatherAreaText(words: EditorMessages['terrain']['weather'], area: WeatherArea): string {
   return formatMessage(words.area, {
-    kind: words.kinds[area.weather],
+    kind: words.kinds[area.kind],
     density: densityText(area.density),
     x0: area.min.hx,
     y0: area.min.hy,

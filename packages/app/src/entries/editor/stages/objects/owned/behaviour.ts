@@ -1,6 +1,6 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
-import { type SharedField, setBehaviourBit, sharedBit } from '@open-northland/editor/objects';
+import { type SharedField, setBehaviorBit, sharedBit } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import { element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
@@ -166,6 +166,6 @@ export function peopleBehaviour(
         ? systems.HERO_BEHAVIOUR
         : 0,
     held: (bit) => sharedBit(people, bit),
-    set: (bit, on) => commit(setBehaviourBit(script(), ids, bit, on)),
+    set: (bit, on) => commit(setBehaviorBit(script(), ids, bit, on)),
   };
 }

@@ -192,7 +192,7 @@ export function createRuleHead(
       setTip(up, at.first ? opened.firstInFolder : opened.upTip);
       setDisabled(down, at.last);
       setTip(down, at.last ? opened.lastInFolder : opened.downTip);
-      active.update(rule.active, true);
+      active.update(rule.active === true, true);
       repeat.update(
         {
           once: { label: opened.once, tooltip: opened.onceTip },

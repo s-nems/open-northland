@@ -61,7 +61,7 @@ export const CART: Unit = {
   hy: 12,
   seat: 1,
   tribe: 'viking',
-  vehicle: 'cart',
+  vehicleType: 'cart',
 };
 export const CARRIER: Unit = {
   id: 'u7',

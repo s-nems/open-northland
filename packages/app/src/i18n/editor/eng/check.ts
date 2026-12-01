@@ -127,16 +127,6 @@ export const check = {
         'Player {seat} ({seatName}) has trade offers, but the game trades only at buildings of players the computer runs: these offers do not work.',
       foreignBuildings:
         "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
-      keptLobbyRows: {
-        one: '{count} row of the room settings came over from the original unchanged: the editor neither shows nor changes it.',
-        few: '{count} rows of the room settings came over from the original unchanged: the editor neither shows nor changes them.',
-        many: '{count} rows of the room settings came over from the original unchanged: the editor neither shows nor changes them.',
-      },
-      keptPlanRows: {
-        one: 'In the plan of player {seat} ({seatName}), {count} row came over from the original unchanged: the editor neither shows nor changes it.',
-        few: 'In the plan of player {seat} ({seatName}), {count} rows came over from the original unchanged: the editor neither shows nor changes them.',
-        many: 'In the plan of player {seat} ({seatName}), {count} rows came over from the original unchanged: the editor neither shows nor changes them.',
-      },
       startApart: {
         one: '{count} start lies on another land than most starts: its people cannot walk to the others.',
         few: '{count} starts lie on another land than most starts: their people cannot walk to the others.',
@@ -176,7 +166,7 @@ export const check = {
         'How the match ends waits for players: its rule is written once the map has a human player and somebody to play against.',
       endingOutdated:
         'The rules of how the match ends were written for another kind of map or other players than this map has now: choose the ending again.',
-      goalsWithoutLobby:
+      victoryWithoutLobby:
         'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: '{count} rule is off at the start and no other rule switches it on: it never fires.',
@@ -212,16 +202,6 @@ export const check = {
         one: '{count} group is used by no rule and no computer plan: being in it changes nothing in the match.',
         few: '{count} groups are used by no rule and no computer plan: being in them changes nothing in the match.',
         many: '{count} groups are used by no rule and no computer plan: being in them changes nothing in the match.',
-      },
-      keptRuleRows: {
-        one: '{count} rule has rows that came over from the original unchanged: the editor neither shows nor changes them.',
-        few: '{count} rules have rows that came over from the original unchanged: the editor neither shows nor changes them.',
-        many: '{count} rules have rows that came over from the original unchanged: the editor neither shows nor changes them.',
-      },
-      keptMapRows: {
-        one: "{count} row of the map's data came over from the original unchanged: the editor neither shows nor changes it.",
-        few: "{count} rows of the map's data came over from the original unchanged: the editor neither shows nor changes them.",
-        many: "{count} rows of the map's data came over from the original unchanged: the editor neither shows nor changes them.",
       },
     },
     texts: {
@@ -298,8 +278,8 @@ export const check = {
   conversion: {
     noScript: 'The map has no script: no players, buildings, people or rules.',
     noTexts: 'The map has no texts: no description, rule texts or briefing pages.',
-    keptAsText:
-      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    lostRows:
+      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
     resolvedLines:
       'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
     unreadRows: 'Rule lines left out because the game never reads them: {count}.',

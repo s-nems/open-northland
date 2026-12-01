@@ -7,13 +7,12 @@ import {
   type MapAiCondition,
   type MapAiSeat,
   type MapAiTask,
-  type MapSectionLine,
 } from '@open-northland/data';
 import {
   AI_ALWAYS_REFERENCE,
   AI_ANY_HOUSE,
   AI_ANY_HOUSE_TYPE,
-  AI_ATTACK_STANCES,
+  AI_ATTACK_ORDERS,
   AI_COMBINATORS,
   AI_NEVER_REFERENCE,
   AiCondition,
@@ -23,19 +22,8 @@ import {
   FORMAT_AI_UNIT_LIMIT,
   MAX_LIST_ENTRIES,
   NAMED_SEAT_PLAYER,
-  type RawSection,
   stanceOfCode,
 } from '@open-northland/data/map-format';
-import {
-  type ComputerLine,
-  conditionLine,
-  defaultPositionLine,
-  maxUnitLimitLine,
-  seatLines,
-  taskLine,
-  unitLimitLine,
-} from './computer-lines.js';
-import { cutTokens, keptLines } from './kept-lines.js';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, Unstorable, withinCap } from './report.js';
@@ -50,71 +38,40 @@ export interface ComputerContext {
 /** Notes a change of form a row makes, which counts once the row is typed. */
 type Note = (change: ChangeKind) => void;
 
-/** How many slots each combinator reads, where it reads fewer than the line may hold. */
-const SLOTS_READ: Readonly<Partial<Record<(typeof AI_COMBINATORS)[number], number>>> = { not: 1, either: 2 };
-const AI_SECTION = 'aidata';
+/** How many conditions each combinator reads, where it reads fewer than the line may hold. */
+const CONDITIONS_READ: Readonly<Partial<Record<(typeof AI_COMBINATORS)[number], number>>> = {
+  not: 1,
+  either: 2,
+};
 /** The weight an inactive task is stored with: the least there is, which the game never reads. */
 const INACTIVE_WEIGHT = 1;
 
-/** The player an undecoded `[AIData]` line names, or undefined when it names none. */
-function linePlayer(line: MapSectionLine): number | undefined {
-  const token = line.values[0]?.trim() ?? '';
-  return line.section === AI_SECTION && /^\d+$/.test(token) ? Number.parseInt(token, 10) : undefined;
-}
-
-/** The undecoded `[AIData]` lines among `lines` of the seats whose program the document holds. */
-export function computerSeatLines(
-  lines: readonly MapSectionLine[],
-  ai: readonly MapAiSeat[],
-): Set<MapSectionLine> {
-  const programmed = new Set(ai.map((seat) => seat.player).filter(isSeat));
-  return new Set(
-    lines.filter((line) => {
-      const player = linePlayer(line);
-      return player !== undefined && programmed.has(player);
-    }),
-  );
-}
+/** `{ [name]: true }` for a flag that is set, and nothing for one that is not. */
+const flag = <Name extends string>(name: Name, set: boolean): { readonly [K in Name]?: true } =>
+  (set ? { [name]: true } : {}) as { readonly [K in Name]?: true };
 
 /**
  * The `[AIData]` program of every seat. Points and ranges become places, codes names, the loader's
  * fixed references `always` and `never`. Of two condition lines for one slot the first counts, as in
- * the game; a combinator or reference the game never holds is `never`; a `not` keeps the one slot
- * and an `either` the two the game reads. A condition, task, limit or position the typed form cannot
- * hold goes to its seat's `unparsed` as the line the original reads, since the game runs it; so do
- * `lines`, the seats' undecoded lines. The program of a seat past 15 comes back whole as `kept`, the
- * lines of section `aidata` for the script's `unparsed`.
+ * the game; a combinator or reference the game never holds is `never`; a `not` keeps the one
+ * condition and an `either` the two the game reads. A condition, task, limit or position the typed
+ * form cannot hold, and the whole program of a seat past 15, is left out and counted as lost.
  */
-export function liftComputer(
-  context: ComputerContext,
-  ai: readonly MapAiSeat[],
-  lines: ReadonlySet<MapSectionLine>,
-): { readonly computer: ComputerSeat[]; readonly kept: RawSection[] } {
-  const { names, registry, tally } = context;
-  /** `task` as its line holds it: a created creature as the tribe and trade the game plays it as. */
-  const played = (task: MapAiTask): MapAiTask => {
-    if (task.kind !== 'createCreatures') return task;
-    const unit = names.playedIds(task.tribe, task.job);
-    if (unit.tribe !== task.tribe || unit.job !== task.job) tally.changed('legacyUnit');
-    return { ...task, ...unit };
-  };
+export function liftComputer(context: ComputerContext, ai: readonly MapAiSeat[]): ComputerSeat[] {
+  const { registry, tally } = context;
   const seats = new Map<number, ComputerSeat>();
-  const kept: RawSection[] = [];
   for (const seat of ai) {
     if (seats.has(seat.player)) {
       tally.dropped('repeatedRow');
       continue;
     }
     if (!isSeat(seat.player)) {
-      const program = seatLines({ ...seat, tasks: seat.tasks.map(played) });
-      kept.push(...program.map((line) => ({ section: AI_SECTION, ...line })));
-      tally.unparsed('seatPastSeats', program.length);
+      tally.lost('seatPastSeats');
       continue;
     }
-    const refused: ComputerLine[] = [];
-    /** The row `make` gives with the changes it notes, or none with its `line` kept, and no change
-     *  counted, when the typed form cannot hold it. */
-    const row = <Row>(make: (note: Note) => Row, line: () => ComputerLine): Row[] => {
+    /** The row `make` gives with the changes it notes, or none, and no change counted, when the typed
+     *  form cannot hold it. */
+    const row = <Row>(make: (note: Note) => Row): Row[] => {
       const changes: ChangeKind[] = [];
       try {
         const made = registry.attempt(() => make((change) => changes.push(change)));
@@ -122,86 +79,56 @@ export function liftComputer(
         return [made];
       } catch (error) {
         if (!(error instanceof Unstorable)) throw error;
-        refused.push(line());
-        tally.unparsed(error.reason === 'nameUnresolved' ? 'nameWithoutRecord' : 'valueOutOfRange');
+        tally.lost(error.reason === 'nameUnresolved' ? 'nameWithoutRecord' : 'valueOutOfRange');
         return [];
       }
     };
-    /** A limit the seat stores, or none with its `line` kept when it is no count. */
-    const count = (limit: number | undefined, line: (limit: number) => ComputerLine) =>
-      limit === undefined
-        ? []
-        : row(
-            () => stored(isCount(limit), limit),
-            () => line(limit),
-          );
-    const { player } = seat;
+    /** A limit the seat stores, or none when it is no count. */
+    const count = (limit: number | undefined) =>
+      limit === undefined ? [] : row(() => stored(isCount(limit), limit));
     const slots = new Set<number>();
     const conditions = seat.conditions.flatMap((condition) => {
       if (slots.has(condition.slot)) {
         // The game reads the raised flag of every `OnExternal` line, a repeated slot's too.
-        if (condition.kind === 'onExternal') {
-          refused.push(conditionLine(player, condition));
-          tally.unparsed('externalOfRepeatedSlot');
-        } else tally.dropped('repeatedConditionSlot');
+        if (condition.kind === 'onExternal') tally.lost('externalOfRepeatedSlot');
+        else tally.dropped('repeatedConditionSlot');
         return [];
       }
       slots.add(condition.slot);
-      return row(
-        (note) => liftCondition(context, note, condition),
-        () => conditionLine(player, condition),
-      );
+      return row((note) => liftCondition(context, note, condition));
     });
-    // A task the typed form cannot hold is kept with its place among the tasks, whose order the
-    // game reads.
-    const tasks: AiTask[] = [];
-    for (const task of seat.tasks) {
-      tasks.push(
-        ...row(
-          (note) => liftTask(context, note, task),
-          () => ({ ...taskLine(player, played(task)), at: tasks.length }),
-        ),
-      );
-    }
-    withinCap(tasks.length, MAX_LIST_ENTRIES, `the tasks of computer seat ${player}`);
+    const tasks = seat.tasks.flatMap((task) => row((note) => liftTask(context, note, task)));
+    withinCap(tasks.length, MAX_LIST_ENTRIES, `the tasks of computer seat ${seat.player}`);
     const position = seat.defaultPosition;
-    const defaultPosition =
-      position === undefined
-        ? []
-        : row(
-            () => registry.area(position.x, position.y, position.range),
-            () => defaultPositionLine(player, position),
-          );
+    const [idleArea] =
+      position === undefined ? [] : row(() => registry.area(position.x, position.y, position.range));
     // The original breeds towards its default without a limit line; the format's default is left out.
     const limit = seat.unitLimit ?? MAP_AI_DEFAULT_UNIT_LIMIT;
-    const [unitLimit] = count(limit === FORMAT_AI_UNIT_LIMIT ? undefined : limit, (stored) =>
-      unitLimitLine(player, stored),
+    const [target] = count(limit === FORMAT_AI_UNIT_LIMIT ? undefined : limit);
+    const [cap] = count(seat.maxUnitLimit === MAP_AI_NO_CAP ? undefined : seat.maxUnitLimit);
+    // The reader decodes only switches the format holds.
+    const switchedOff = [...new Set(seat.disabledComputerModules)].filter(
+      (part): part is ComputerSwitch => ComputerSwitch.safeParse(part).success,
     );
-    const [maxUnitLimit] = count(
-      seat.maxUnitLimit === MAP_AI_NO_CAP ? undefined : seat.maxUnitLimit,
-      (limit) => maxUnitLimitLine(player, limit),
-    );
-    const undecoded = [...lines]
-      .filter((line) => linePlayer(line) === player)
-      .map(({ key, values }) => ({ key, values: cutTokens(values, tally) }));
-    tally.unparsed('undecodedLine', undecoded.length);
-    seats.set(player, {
-      seat: player,
-      allDisabled: seat.allDisabled,
-      computerDisabled: seat.computerDisabled,
-      // The reader decodes only switches the format holds.
-      disabledModules: [...new Set(seat.disabledComputerModules)].filter(
-        (part): part is ComputerSwitch => ComputerSwitch.safeParse(part).success,
-      ),
-      ...(unitLimit === undefined ? {} : { unitLimit }),
-      ...(maxUnitLimit === undefined ? {} : { maxUnitLimit }),
-      ...(defaultPosition[0] === undefined ? {} : { defaultPosition: defaultPosition[0] }),
+    seats.set(seat.player, {
+      seat: seat.player,
+      ...flag('disabled', seat.allDisabled),
+      ...flag('planOnly', seat.computerDisabled),
+      ...(switchedOff.length === 0 ? {} : { switchedOff }),
+      ...(target === undefined && cap === undefined
+        ? {}
+        : {
+            civilians: {
+              ...(target === undefined ? {} : { target }),
+              ...(cap === undefined ? {} : { cap }),
+            },
+          }),
+      ...(idleArea === undefined ? {} : { idleArea }),
       conditions,
       tasks,
-      unparsed: keptLines(refused, undecoded, tally, `the kept lines of computer seat ${player}`),
     });
   }
-  return { computer: [...seats.values()], kept };
+  return [...seats.values()];
 }
 
 /** `value` where `fits`, a value its field stores; throws {@link Unstorable} otherwise. */
@@ -220,7 +147,7 @@ function reference(note: Note, value: number): number | 'always' | 'never' {
 }
 
 /** A script player a range condition counts: a seat, or `any` for player 20. */
-function countedPlayer(player: number): number | 'any' {
+function countedSeat(player: number): number | 'any' {
   return player === NAMED_SEAT_PLAYER ? 'any' : player;
 }
 
@@ -247,63 +174,97 @@ function seconds(note: Note, ticks: number): number {
 
 function liftCondition(context: ComputerContext, note: Note, condition: MapAiCondition): AiCondition {
   const { names, registry } = context;
-  const { slot, kind } = condition;
-  switch (kind) {
-    case 'onConditions': {
-      const mode = AI_COMBINATORS[condition.mode] ?? 'never';
-      if (AI_COMBINATORS[condition.mode] === undefined) note('neverHolds');
-      const read = SLOTS_READ[mode] ?? condition.slots.length;
-      if (condition.slots.length > read) note('surplusConditionSlots');
-      const slots = condition.slots.slice(0, read).map((value) => reference(note, value));
-      return checked(AiCondition, { slot, kind, sticky: condition.sticky, mode, slots });
-    }
-    case 'onDiplomacyChange': {
-      const { state, ...rest } = condition;
-      return checked(AiCondition, { ...rest, stance: stanceOfCode(state) });
-    }
-    case 'onCreatureInRange':
-    case 'onHouseInRange': {
-      const { x, y, range, player, ...rest } = condition;
-      const house =
-        condition.kind !== 'onHouseInRange'
-          ? {}
-          : {
-              houseType:
-                condition.houseType === AI_ANY_HOUSE_TYPE
-                  ? AI_ANY_HOUSE
-                  : recorded(names.houseType.typed(condition.houseType)).slug,
-            };
-      return checked(AiCondition, {
-        ...rest,
-        ...house,
-        area: registry.area(x, y, range),
-        player: countedPlayer(player),
-      });
-    }
-    case 'onNumberOfSoldiers':
-      return checked(AiCondition, { ...condition, player: countedPlayer(condition.player) });
-    case 'onExternal':
-      return checked(AiCondition, { kind, signal: registry.signal(slot), raised: condition.raised });
+  const { slot } = condition;
+  const sticky = flag('sticky', 'sticky' in condition && condition.sticky);
+  switch (condition.kind) {
+    case 'true':
+      return checked(AiCondition, { slot, kind: 'always' });
     case 'onTime':
-      return checked(AiCondition, { slot, kind, seconds: seconds(note, condition.ticks) });
-    case 'onConditionChangeDelayed': {
-      const { delayTicks, ...rest } = condition;
-      return checked(AiCondition, { ...rest, delaySeconds: seconds(note, delayTicks) });
+      return checked(AiCondition, { slot, kind: 'timeSinceStart', seconds: seconds(note, condition.ticks) });
+    case 'onConditions': {
+      const require = AI_COMBINATORS[condition.mode] ?? 'never';
+      if (AI_COMBINATORS[condition.mode] === undefined) note('neverHolds');
+      const read = CONDITIONS_READ[require] ?? condition.slots.length;
+      if (condition.slots.length > read) note('surplusConditionSlots');
+      const conditions = condition.slots.slice(0, read).map((value) => reference(note, value));
+      return checked(AiCondition, { slot, kind: 'combined', ...sticky, require, conditions });
     }
-    case 'onTimer': {
-      const { delayTicks, activeTicks, inactiveTicks } = condition;
+    case 'onConditionChangeDelayed':
       return checked(AiCondition, {
         slot,
-        kind,
-        delaySeconds: seconds(note, delayTicks),
-        activeSeconds: seconds(note, activeTicks),
-        inactiveSeconds: seconds(note, inactiveTicks),
+        kind: 'delayedChange',
+        ...sticky,
+        of: condition.source,
+        ...flag('onDeactivation', !condition.onActivation),
+        delaySeconds: seconds(note, condition.delayTicks),
+      });
+    case 'onDiplomacyChange': {
+      const { from, to, state } = condition;
+      return checked(AiCondition, {
+        slot,
+        kind: 'stanceIs',
+        ...sticky,
+        from,
+        to,
+        stance: stanceOfCode(state),
       });
     }
-    case 'true':
+    case 'onCreatureInRange':
+      return checked(AiCondition, {
+        slot,
+        kind: 'someoneInArea',
+        ...sticky,
+        area: registry.area(condition.x, condition.y, condition.range),
+        seat: countedSeat(condition.player),
+        ...flag('enemiesOnly', condition.enemiesOnly),
+        ...flag('soldiersOnly', condition.soldiersOnly),
+      });
+    case 'onHouseInRange':
+      return checked(AiCondition, {
+        slot,
+        kind: 'buildingInArea',
+        ...sticky,
+        area: registry.area(condition.x, condition.y, condition.range),
+        seat: countedSeat(condition.player),
+        ...flag('enemiesOnly', condition.enemiesOnly),
+        houseType:
+          condition.houseType === AI_ANY_HOUSE_TYPE
+            ? AI_ANY_HOUSE
+            : recorded(names.houseType.typed(condition.houseType)).slug,
+        ...flag('finishedOnly', condition.finishedOnly),
+      });
     case 'onPlayerSeen':
+      return checked(AiCondition, {
+        slot,
+        kind: 'seatMet',
+        ...sticky,
+        seer: condition.seer,
+        seen: condition.seen,
+      });
     case 'onPlayerDead':
-      return checked(AiCondition, condition);
+      return checked(AiCondition, { slot, kind: 'seatDefeated', seat: condition.player });
+    case 'onNumberOfSoldiers':
+      return checked(AiCondition, {
+        slot,
+        kind: 'soldierCount',
+        ...sticky,
+        seat: countedSeat(condition.player),
+        count: condition.count,
+      });
+    case 'onExternal':
+      return checked(AiCondition, {
+        kind: 'signalRaised',
+        signal: registry.signal(slot),
+        ...flag('raised', condition.raised),
+      });
+    case 'onTimer':
+      return checked(AiCondition, {
+        slot,
+        kind: 'timerCycle',
+        delaySeconds: seconds(note, condition.delayTicks),
+        activeSeconds: seconds(note, condition.activeTicks),
+        inactiveSeconds: seconds(note, condition.inactiveTicks),
+      });
   }
 }
 
@@ -314,57 +275,56 @@ function weightOf(priority: number): { readonly weight: number; readonly inactiv
     : { weight: priority };
 }
 
-/** A task's soldier cap as the document holds it: none is the absent field. */
-const capOf = (max: number): { readonly max?: number } => (max === MAP_AI_NO_CAP ? {} : { max });
+/** A task's soldiers as the document holds them: no cap is the absent `max`. */
+const soldiersOf = (min: number, max: number) => ({ min, ...(max === MAP_AI_NO_CAP ? {} : { max }) });
 
 function liftTask(context: ComputerContext, note: Note, task: MapAiTask): AiTask {
   const { names, registry } = context;
   const condition = reference(note, task.condition);
-  if (task.kind === 'selfDestroyPlayer') return checked(AiTask, { kind: task.kind, condition });
+  if (task.kind === 'selfDestroyPlayer') return checked(AiTask, { kind: 'disband', condition });
   const weight = weightOf(task.priority);
   switch (task.kind) {
-    case 'defend': {
-      const { x, y, range, priority: _, min, max, kind } = task;
+    case 'defend':
       return checked(AiTask, {
-        kind,
+        kind: 'defend',
         ...weight,
         condition,
-        area: registry.area(x, y, range),
-        min,
-        ...capOf(max),
+        area: registry.area(task.x, task.y, task.range),
+        soldiers: soldiersOf(task.min, task.max),
       });
-    }
-    case 'attack': {
-      const { x, y, range, rallyX, rallyY, stance, priority: _, min, max, kind } = task;
+    case 'attack':
       return checked(AiTask, {
-        kind,
+        kind: 'attack',
         ...weight,
         condition,
-        area: registry.area(x, y, range),
-        min,
-        ...capOf(max),
-        rally: registry.point(rallyX, rallyY),
-        stance: AI_ATTACK_STANCES[stance],
+        area: registry.area(task.x, task.y, task.range),
+        soldiers: soldiersOf(task.min, task.max),
+        rally: registry.point(task.rallyX, task.rallyY),
+        orders: AI_ATTACK_ORDERS[task.stance],
       });
-    }
     case 'createCreatures': {
-      const { x, y, missionId, tribe, job, priority: _, ...rest } = task;
-      const authoredTribe = recorded(names.tribe.typed(tribe));
-      const authoredJob = recorded(names.job.resolve({ ref: 'id', id: job }));
+      const authoredTribe = recorded(names.tribe.typed(task.tribe));
+      const authoredJob = recorded(names.job.resolve({ ref: 'id', id: task.job }));
       const played = names.unit(authoredTribe, authoredJob);
       if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) note('legacyUnit');
       return checked(AiTask, {
-        ...rest,
+        kind: 'spawnPeople',
         ...weight,
         condition,
         ...played,
-        point: registry.point(x, y),
-        ...(missionId === 0 ? {} : { group: registry.group('people', missionId) }),
+        point: registry.point(task.x, task.y),
+        ...(task.missionId === 0 ? {} : { group: registry.group('people', task.missionId) }),
+        count: task.count,
+        ...flag('once', task.once),
       });
     }
-    case 'changeDiplomacy': {
-      const { state, priority: _, ...rest } = task;
-      return checked(AiTask, { ...rest, ...weight, condition, stance: stanceOfCode(state) });
-    }
+    case 'changeDiplomacy':
+      return checked(AiTask, {
+        kind: 'setStance',
+        ...weight,
+        condition,
+        to: task.player,
+        stance: stanceOfCode(task.state),
+      });
   }
 }

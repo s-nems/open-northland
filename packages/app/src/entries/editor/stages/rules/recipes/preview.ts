@@ -57,7 +57,7 @@ export function createRecipePreview(
       const rule = index.rule(id)?.rule;
       if (rule === undefined) return [];
       const sentence = sentenceText(ruleSentence(rule, index.situation(id), context), GAP);
-      const goal = rule.goalText === undefined ? null : (names.text(rule.goalText) ?? null);
+      const goal = rule.objective === undefined ? null : (names.text(rule.objective) ?? null);
       return [{ label: rule.label ?? id, sentence, goal }];
     });
   };

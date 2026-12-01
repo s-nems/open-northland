@@ -3,37 +3,37 @@ import type { EditorMessages } from '../eng/index.js';
 /** Zdania planu komputera. */
 export const planVocabulary = {
   conditions: {
-    true: 'zawsze',
-    onTime: 'od startu mapy minęło {seconds}',
-    onTimer:
+    always: 'zawsze',
+    timeSinceStart: 'od startu mapy minęło {seconds}',
+    timerCycle:
       'najpierw przez {delaySeconds} niespełniony, potem na zmianę: przez {activeSeconds} spełniony, przez {inactiveSeconds} nie',
-    onConditions: '{mode}: {slots}',
-    onConditionChangeDelayed: {
-      activation: 'minęło {delaySeconds} od chwili, gdy {source} zaczął być spełniony',
-      deactivation: 'minęło {delaySeconds} od chwili, gdy {source} przestał być spełniony',
+    combined: '{require}: {conditions}',
+    delayedChange: {
+      activation: 'minęło {delaySeconds} od chwili, gdy {of} zaczął być spełniony',
+      deactivation: 'minęło {delaySeconds} od chwili, gdy {of} przestał być spełniony',
     },
-    onDiplomacyChange: 'gracz {from} ma wobec gracza {to} stosunek {stance}',
-    onCreatureInRange: {
-      seat: 'ktoś gracza {player} jest w obszarze {area}',
-      any: '{player} ma kogoś w obszarze {area}',
+    stanceIs: 'gracz {from} ma wobec gracza {to} stosunek {stance}',
+    someoneInArea: {
+      seat: 'ktoś gracza {seat} jest w obszarze {area}',
+      any: '{seat} ma kogoś w obszarze {area}',
     },
-    onHouseInRange: {
-      seat: 'gracz {player} ma w obszarze {area}: {houseType}',
-      any: '{player} ma w obszarze {area}: {houseType}',
+    buildingInArea: {
+      seat: 'gracz {seat} ma w obszarze {area}: {houseType}',
+      any: '{seat} ma w obszarze {area}: {houseType}',
     },
-    onPlayerSeen: 'gracz {seer} spotkał już gracza {seen}',
-    onPlayerDead: 'gracz {player} odpadł z gry',
-    onNumberOfSoldiers: 'gracz {player} ma żołnierzy: co najmniej {count}',
-    onExternal: 'reguły nadały temu graczowi sygnał {signal}',
+    seatMet: 'gracz {seer} spotkał już gracza {seen}',
+    seatDefeated: 'gracz {seat} odpadł z gry',
+    soldierCount: 'gracz {seat} ma żołnierzy: co najmniej {count}',
+    signalRaised: 'reguły nadały temu graczowi sygnał {signal}',
   },
   tasks: {
     defend: '{condition}: broń obszaru {area}, od {min} do {max} żołnierzy, waga {weight}',
     attack:
-      '{condition}: atakuj obszar {area}, od {min} do {max} żołnierzy, waga {weight}, zbiórka w punkcie {rally}, postawa: {soldierStance}',
-    createCreatures:
+      '{condition}: atakuj obszar {area}, od {min} do {max} żołnierzy, waga {weight}, zbiórka w punkcie {rally}, postawa: {orders}',
+    spawnPeople:
       '{condition}: ten gracz dostaje {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {group}]',
-    changeDiplomacy: '{condition}: stosunek wobec gracza {player}: {stance}, raz',
-    selfDestroyPlayer: '{condition}: ten gracz puszcza wolno wszystkich swoich ludzi, raz',
+    setStance: '{condition}: stosunek wobec gracza {to}: {stance}, raz',
+    disband: '{condition}: ten gracz puszcza wolno wszystkich swoich ludzi, raz',
   },
   flags: {
     sticky: ' (raz spełniony, zostaje spełniony)',
@@ -44,7 +44,7 @@ export const planVocabulary = {
     once: ', raz',
     inactive: ' (wyłączone: gra go nie wykonuje)',
   },
-  modes: {
+  require: {
     all: 'spełnione są wszystkie',
     any: 'spełniony jest co najmniej jeden',
     not: 'niespełniony jest',
@@ -67,8 +67,8 @@ export const planVocabulary = {
     anyHouse: 'dowolny budynek',
     noSignal: 'żaden sygnał',
     noCap: 'dowolnie wielu',
-    stanceNone: 'brak postawy',
-    stanceFlee: 'Ucieczka',
+    ordersNone: 'brak postawy',
+    ordersFlee: 'Ucieczka',
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
@@ -140,18 +140,18 @@ export const planWords = {
     seldom: 'Gra sprawdza ten warunek co {seconds} s. Zasięg nie obejmuje swojego brzegu.',
     noSignal: 'Mapa nie ma sygnału, na który czeka ten warunek. Wybierz sygnał.',
     kinds: {
-      onNumberOfSoldiers: 'Żołnierze gracza',
-      onCreatureInRange: 'Ktoś w obszarze',
-      onHouseInRange: 'Budynek w obszarze',
-      onTime: 'Czas od startu',
-      onTimer: 'Zegar',
-      onConditionChangeDelayed: 'Czas od zmiany warunku',
-      onExternal: 'Sygnał z reguł',
-      onConditions: 'Kilka warunków naraz',
-      onDiplomacyChange: 'Stosunek graczy',
-      onPlayerSeen: 'Gracz spotkał gracza',
-      onPlayerDead: 'Gracz odpadł',
-      true: 'Zawsze',
+      soldierCount: 'Żołnierze gracza',
+      someoneInArea: 'Ktoś w obszarze',
+      buildingInArea: 'Budynek w obszarze',
+      timeSinceStart: 'Czas od startu',
+      timerCycle: 'Zegar',
+      delayedChange: 'Czas od zmiany warunku',
+      signalRaised: 'Sygnał z reguł',
+      combined: 'Kilka warunków naraz',
+      stanceIs: 'Stosunek graczy',
+      seatMet: 'Gracz spotkał gracza',
+      seatDefeated: 'Gracz odpadł',
+      always: 'Zawsze',
     },
   },
   tasks: {
@@ -164,16 +164,10 @@ export const planWords = {
     kinds: {
       defend: 'Obrona obszaru',
       attack: 'Atak na obszar',
-      createCreatures: 'Posiłki',
-      changeDiplomacy: 'Zmiana stosunku',
-      selfDestroyPlayer: 'Gracz puszcza ludzi wolno',
+      spawnPeople: 'Posiłki',
+      setStance: 'Zmiana stosunku',
+      disband: 'Gracz puszcza ludzi wolno',
     },
-  },
-  kept: {
-    title: 'Linie, których edytor nie czyta',
-    note: 'Zostają w mapie bez zmian i gra je wykonuje.',
-    before: 'Przed zadaniem {number}.',
-    after: 'Po wszystkich zadaniach.',
   },
   refusals: {
     slotsFull: 'Plan ma już {count} warunków, najwięcej, ile gra czyta.',
@@ -189,14 +183,14 @@ export const planWords = {
   slots: {
     label: 'nazwa',
     condition: 'warunek',
-    source: 'warunek',
-    mode: 'sposób łączenia',
-    slots: 'warunek',
+    of: 'warunek',
+    require: 'sposób łączenia',
+    conditions: 'warunek',
     signal: 'sygnał',
     area: 'obszar',
     point: 'punkt',
     rally: 'punkt zbiórki',
-    player: 'gracz',
+    seat: 'gracz',
     from: 'gracz',
     to: 'gracz',
     seer: 'gracz',
@@ -206,7 +200,7 @@ export const planWords = {
     tribe: 'plemię',
     group: 'grupa',
     stance: 'stosunek',
-    soldierStance: 'postawa',
+    orders: 'postawa',
     count: 'liczba',
     min: 'najmniej żołnierzy',
     max: 'najwięcej żołnierzy (0: bez limitu)',
@@ -219,6 +213,7 @@ export const planWords = {
   name: {
     clear: 'Bez nazwy',
     note: 'Po tej nazwie zadania wybierają warunek. Bez niej warunek nazywa się własnym numerem: przestawianie i usuwanie innych warunków go nie zmienia, a wybór sygnału może i mówi o tym.',
+    taskNote: 'Twoja notatka do tego zadania. Gra jej nie czyta, a dwa zadania mogą mieć tę samą.',
   },
   choices: {
     always: 'spełniony przez całą grę',
@@ -227,6 +222,7 @@ export const planWords = {
     combinedAdd: 'Dołącz jeszcze jeden warunek',
     groupNone: 'Bez grupy',
     addSignal: 'Nowy sygnał',
+    nameAdd: 'Nazwij to zadanie',
   },
   renumbered: { line: 'Wybór sygnału zmienił numery warunków: {changes}.', each: '{from} to teraz {to}' },
   taskName: 'zadanie {number}',

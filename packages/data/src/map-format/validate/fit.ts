@@ -1,5 +1,6 @@
-import { mapHoldsNode, mapModulePoints, mapModuleSeats } from '../../map-modules/fit.js';
+import { mapHoldsNode } from '../../map-modules/fit.js';
 import { MAX_PAGE_PARAGRAPHS, pageParagraphs } from '../lower/page.js';
+import { moduleNodes, moduleSeats } from '../module-fit.js';
 import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 import type { ValidatedScope } from './scope.js';
 
@@ -30,8 +31,8 @@ export function fitRefusals(scopes: readonly ValidatedScope[]): Findings<MapRefu
     };
     const at: FindingDocument = { document: 'script', subMap };
     for (const [index, unit] of script.units.entries()) offMap(at, ['units', index], unit.hx, unit.hy);
-    for (const { path, x, y } of mapModulePoints(script.modules)) offMap(at, ['modules', ...path], x, y);
-    for (const { path, seat } of mapModuleSeats(script.modules)) {
+    for (const { path, hx, hy } of moduleNodes(script.modules)) offMap(at, ['modules', ...path], hx, hy);
+    for (const { path, seat } of moduleSeats(script.modules)) {
       if (!ids.seats.has(seat))
         refusals.push(refusal('fit.unlistedModuleSeat', at, ['modules', ...path], { seat }));
     }

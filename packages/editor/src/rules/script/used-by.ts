@@ -24,7 +24,7 @@ export type Use =
       readonly kind: ConditionKind | ActionKind;
       readonly field: string;
     }
-  | { readonly where: 'goalText'; readonly rule: RuleId; readonly skipped: boolean }
+  | { readonly where: 'objective'; readonly rule: RuleId; readonly skipped: boolean }
   | { readonly where: 'computer'; readonly seat: Seat; readonly path: readonly (string | number)[] };
 
 /** What the sentence of a rule needs to know about the rest of the script. */
@@ -205,7 +205,8 @@ function ruleUses(rule: Rule): Held {
       held.push([referent, use]);
     }
   });
-  if (rule.goalText !== undefined) held.push([rule.goalText, { where: 'goalText', rule: rule.id, skipped }]);
+  if (rule.objective !== undefined)
+    held.push([rule.objective, { where: 'objective', rule: rule.id, skipped }]);
   return held;
 }
 

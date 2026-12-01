@@ -43,7 +43,7 @@ export function goodsIn(units: readonly Unit[]): number {
   let goods = 0;
   for (const unit of units) {
     if (unit.kind === 'building' || unit.kind === 'vehicle')
-      for (const row of unit.stock ?? []) goods += row.count;
+      for (const row of unit.stock ?? []) goods += row.amount;
   }
   return goods;
 }

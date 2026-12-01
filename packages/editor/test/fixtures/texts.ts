@@ -37,11 +37,12 @@ function scriptDocument(): ScriptDocument {
   return ScriptDocument.parse({
     header: header('script'),
     seats: [
-      { seat: 0, type: 'human', tribe: 'viking', colour: 'blue', name: 't2', shortName: 't3' },
-      { seat: 1, type: 'computer', tribe: 'viking', colour: 'red', name: 't4' },
+      { seat: 0, control: 'human', tribe: 'viking', color: 'blue', name: 't2', shortName: 't3' },
+      { seat: 1, control: 'computer', tribe: 'viking', color: 'red', name: 't4' },
     ],
+    victory: [],
     relations: [],
-    relationLocks: [],
+    relationFlags: [],
     places: [],
     groups: [{ id: 'g1', kind: 'people', number: 200, name: 't5' }],
     signals: [],
@@ -51,7 +52,7 @@ function scriptDocument(): ScriptDocument {
       { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },
     ],
     families: [],
-    start: { papers: [], permissions: [], weather: [] },
+    start: { papers: [], bans: [], weather: [] },
     folders: [
       {
         id: 'f1',
@@ -62,7 +63,7 @@ function scriptDocument(): ScriptDocument {
             label: 'Powitanie',
             active: true,
             visible: true,
-            goalText: 't1',
+            objective: 't1',
             require: 'all',
             conditions: [{ kind: 'always' }],
             actions: [
@@ -74,9 +75,8 @@ function scriptDocument(): ScriptDocument {
           {
             id: 'r2',
             label: 'Stary cel',
-            active: false,
             visible: true,
-            goalText: 't8',
+            objective: 't8',
             require: 'all',
             conditions: [],
             actions: [],
@@ -92,7 +92,6 @@ function scriptDocument(): ScriptDocument {
         steps: [{ atSeconds: 60, notice: { title: 't9' }, grants: [{ goods: ['wood'] }] }],
       },
     },
-    unparsed: [],
   });
 }
 

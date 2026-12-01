@@ -19,7 +19,7 @@ describe('units of a seat', () => {
   it('a unit leaves with the family links, homes, workplaces and crews that name it', () => {
     const units: Unit[] = [
       { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'home', level: 0 },
-      { id: 'u2', kind: 'vehicle', hx: 9, hy: 9, seat: 0, tribe: 'viking', vehicle: 'ship_small' },
+      { id: 'u2', kind: 'vehicle', hx: 9, hy: 9, seat: 0, tribe: 'viking', vehicleType: 'ship_small' },
       { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 0, tribe: 'viking', job: 'woman', home: 'u1' },
       {
         id: 'u4',
@@ -32,7 +32,7 @@ describe('units of a seat', () => {
         crews: { vehicle: 'u2', inside: true },
       },
     ];
-    const script = scriptOf(units, { families: [{ kind: 'marry', woman: 'u3', man: 'u4' }] });
+    const script = scriptOf(units, { families: [{ kind: 'couple', woman: 'u3', man: 'u4' }] });
     const left = withoutUnits(script, new Set(['u1', 'u2', 'u3']));
     expect(left.units).toEqual([
       { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'civilist' },
@@ -53,7 +53,7 @@ describe('units of a seat', () => {
     // Seat 1 is closed, so the world holds none of its units: only the documents do.
     const theirs: Unit = { id: 'u7', kind: 'building', hx: 10, hy: 10, seat: 1, house: 'hq', level: 0 };
     const script = playersScript({
-      seats: [seatRow(0, 'blue'), seatRow(1, 'red', { type: 'none' })],
+      seats: [seatRow(0, 'blue'), seatRow(1, 'red', { control: 'none' })],
       units: [theirs],
     });
     const ground = testGround(40, 40);
@@ -96,7 +96,7 @@ describe('units of a seat', () => {
   });
 
   it('a removal loses the start of a seat whose every headquarters goes, with the goods they hold', () => {
-    const hq = (id: `u${number}`, seat: number, count: number): Unit => ({
+    const hq = (id: `u${number}`, seat: number, amount: number): Unit => ({
       id,
       kind: 'building',
       hx: 5,
@@ -104,7 +104,7 @@ describe('units of a seat', () => {
       seat,
       house: 'hq',
       level: 0,
-      stock: [{ good: 'wood', count }],
+      stock: [{ good: 'wood', amount }],
     });
     const script = playersScript({
       seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
@@ -149,7 +149,6 @@ describe('units of a seat', () => {
     const rule = (id: string, conditions: readonly unknown[]) => ({
       id,
       active: true,
-      visible: false,
       require: 'all',
       conditions,
       actions: [],

@@ -3,11 +3,11 @@ import type { MapKind } from './control.js';
 
 type Relation = ScriptDocument['relations'][number];
 export type Stance = Relation['stance'];
-type Lock = ScriptDocument['relationLocks'][number];
-export type LockKind = Lock['kind'];
+type RelationFlag = ScriptDocument['relationFlags'][number];
+export type RelationFlagKind = RelationFlag['kind'];
 
-/** The lock kinds in the order the format keeps them. */
-const LOCK_ORDER: readonly LockKind[] = ['notChangeable', 'hide', 'hideDetails', 'noFirstSeenMessage'];
+/** The flag kinds in the order the format keeps them. */
+const FLAG_ORDER: readonly RelationFlagKind[] = ['locked', 'hidden', 'detailsHidden', 'firstMeetingSilent'];
 /** The stance the editor writes for every pair it shows. */
 export const DEFAULT_STANCE: Stance = 'enemy';
 /** A pair without a row starts neutral, as the world build fills it. */
@@ -133,31 +133,31 @@ export function setStance(
   return withStances(script, both ? bothWays(from, to, stance) : [{ from, to, stance }]);
 }
 
-/** Whether the pair of `a` and `b` holds lock `kind`, whichever way it is named. */
-export function lockOn(script: ScriptDocument, kind: LockKind, a: Seat, b: Seat): boolean {
+/** Whether the pair of `a` and `b` holds flag `kind`, whichever way it is named. */
+export function relationFlagOn(script: ScriptDocument, kind: RelationFlagKind, a: Seat, b: Seat): boolean {
   const [low, high] = a < b ? [a, b] : [b, a];
-  return script.relationLocks.some((lock) => lock.kind === kind && lock.a === low && lock.b === high);
+  return script.relationFlags.some((flag) => flag.kind === kind && flag.a === low && flag.b === high);
 }
 
-/** `script` with lock `kind` of the pair of `a` and `b` on or off; the same script when it is so. */
-export function setLock(
+/** `script` with flag `kind` of the pair of `a` and `b` on or off; the same script when it is so. */
+export function setRelationFlag(
   script: ScriptDocument,
-  kind: LockKind,
+  kind: RelationFlagKind,
   a: Seat,
   b: Seat,
   on: boolean,
 ): ScriptDocument {
-  if (a === b || lockOn(script, kind, a, b) === on) return script;
+  if (a === b || relationFlagOn(script, kind, a, b) === on) return script;
   const [low, high] = a < b ? [a, b] : [b, a];
-  const others = script.relationLocks.filter(
-    (lock) => !(lock.kind === kind && lock.a === low && lock.b === high),
+  const others = script.relationFlags.filter(
+    (flag) => !(flag.kind === kind && flag.a === low && flag.b === high),
   );
-  const relationLocks = on
+  const relationFlags = on
     ? [...others, { kind, a: low, b: high }].sort(
-        (x, y) => LOCK_ORDER.indexOf(x.kind) - LOCK_ORDER.indexOf(y.kind) || x.a - y.a || x.b - y.b,
+        (x, y) => FLAG_ORDER.indexOf(x.kind) - FLAG_ORDER.indexOf(y.kind) || x.a - y.a || x.b - y.b,
       )
     : others;
-  return { ...script, relationLocks };
+  return { ...script, relationFlags };
 }
 
 /** What a change of the relations did to the teams: the teams it made, the teams it broke up (a team

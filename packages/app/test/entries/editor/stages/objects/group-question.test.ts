@@ -50,11 +50,9 @@ function scopeWithHerd(ruled = false) {
                 {
                   id: 'r1',
                   active: true,
-                  visible: false,
                   require: 'all',
                   conditions: [{ kind: 'animalsGone', animals: 'g1' }],
                   actions: [],
-                  unparsed: [],
                 },
               ],
             },
@@ -144,7 +142,7 @@ describe('the question before erasing animals of a group', () => {
     const words = await loadEditorMessages('pol');
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
-    const offer = { give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 };
+    const offer = { give: { good: 'wood', amount: 1 }, take: { good: 'iron', amount: 1 } };
     model.setDocument(
       null,
       'script',
@@ -226,8 +224,8 @@ describe('the question before removing a headquarters', () => {
           {
             ...building('u8', HEADQUARTERS_HOUSE),
             stock: [
-              { good: 'wood', count: 5 },
-              { good: 'stone', count: 3 },
+              { good: 'wood', amount: 5 },
+              { good: 'stone', amount: 3 },
             ],
           },
           building('u9', 'home'),

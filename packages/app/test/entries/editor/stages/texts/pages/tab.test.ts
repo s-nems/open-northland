@@ -25,7 +25,6 @@ const showsPage = (id: Rule['id'], label: string, pages: readonly PageId[]): Rul
   id,
   label,
   active: true,
-  visible: false,
   require: 'all',
   conditions: [{ kind: 'always' }],
   actions: pages.map((page) => ({ kind: 'showPage', page, current: true })),

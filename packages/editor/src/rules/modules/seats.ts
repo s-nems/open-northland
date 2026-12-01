@@ -29,7 +29,7 @@ export function toggledSeat(
  *  seat when none is; none on a map without seats. Editor design value: the content's siege map gives
  *  both to the seats of its computer stronghold. */
 export function computerSeats(script: ScriptDocument): Seat[] {
-  const computer = script.seats.filter((entry) => entry.type === 'computer').map((entry) => entry.seat);
+  const computer = script.seats.filter((entry) => entry.control === 'computer').map((entry) => entry.seat);
   const last = script.seats.at(-1);
   if (computer.length > 0) return computer;
   return last === undefined ? [] : [last.seat];

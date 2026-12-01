@@ -53,7 +53,7 @@ const linesOf = (document: Fields, surroundings?: Parameters<typeof lowerScript>
 const PLACES = [
   { id: 'p1', kind: 'point', hx: 64, hy: 40 },
   { id: 'a1', kind: 'area', hx: 120, hy: 88, range: 10 },
-  { id: 'sq1', kind: 'square', hx: 8, hy: 9, half: 3 },
+  { id: 'sq1', kind: 'square', hx: 8, hy: 9, range: 3 },
 ];
 const GROUPS = [
   { id: 'g1', kind: 'people', number: 200 },
@@ -152,7 +152,7 @@ describe('lowerScript, rules', () => {
   it('lowers a skipped rule to one that does nothing and keeps the index of the next', () => {
     const skipped = rule('r0', [{ kind: 'timePassed', seconds: 5 }], [{ kind: 'winMatch', seat: 0 }], {
       skip: true,
-      goalText: 't4',
+      objective: 't4',
     });
     const { missions } = lowered(
       scriptWithRules([skipped, rule('r1', [], [{ kind: 'switchOnRule', rule: 'r1' }])]),
@@ -169,29 +169,30 @@ describe('lowerScript, rules', () => {
     expect(missions[1]?.results[0]).toEqual({ opcode: 'ActivateMission', missionIndex: 1 });
   });
 
-  it('lowers the header of a rule, from its unparsed lines where its fields could not hold it', () => {
-    const typed = rule('r0', [], [], { label: 'intro', goalText: 't9', require: 'half', visible: true });
-    const kept = rule('r1', [], [], {
-      require: 'never',
-      unparsed: [
-        { key: 'description', values: ['-7'] },
-        { key: 'sound', values: ['3'] },
-      ],
-    });
-    const [first, second] = lowered(scriptWithRules([typed, kept])).script.missions;
-    expect(first).toMatchObject({
+  it('lowers the header of a rule, an absent flag as false and an absent objective as none', () => {
+    const typed = rule('r0', [], [], { label: 'intro', objective: 't9', require: 'half', visible: true });
+    const bare = { id: 'r1', require: 'never', conditions: [], actions: [] };
+    const [first, second] = lowered(scriptWithRules([typed, bare])).script.missions;
+    expect(first).toEqual({
       debugName: 'intro',
       descriptionStringId: 9,
-      successfullIf: 2,
+      active: true,
       visible: true,
+      successfullIf: 2,
+      goals: [],
+      results: [],
+      other: [],
     });
     // Original behavior: a rule whose code is none of 0..3 holds for no count of conditions.
-    expect(second).toMatchObject({
-      descriptionStringId: -7,
+    expect(second).toEqual({
+      descriptionStringId: -1,
+      active: false,
+      visible: false,
       successfullIf: 4,
-      other: [{ key: 'sound', values: ['3'] }],
+      goals: [],
+      results: [],
+      other: [],
     });
-    expect(lowered(scriptWithRules([rule('r0', [], [])])).script.missions[0]?.descriptionStringId).toBe(-1);
   });
 });
 
@@ -201,30 +202,37 @@ describe('lowerScript, roster', () => {
   it('lowers seats to roster rows and the lines the game reads their names and flags from', () => {
     const document = script({
       seats: [
-        { seat: 0, type: 'human', tribe: 'viking', colour: 'orange', name: 't5', shortName: 't7' },
-        { seat: 2, type: 'computer', tribe: 'frank', colour: 'blue', name: 't6', neverDies: true },
+        { seat: 0, control: 'human', tribe: 'viking', color: 'orange', name: 't5', shortName: 't7' },
+        { seat: 2, control: 'computer', tribe: 'frank', color: 'blue', name: 't6', neverDies: true },
       ],
       relations: [{ from: 0, to: 2, stance: 'enemy' }],
-      relationLocks: [
-        { kind: 'hide', a: 0, b: 2 },
-        { kind: 'noFirstSeenMessage', a: 0, b: 2 },
+      relationFlags: [
+        { kind: 'locked', a: 0, b: 2 },
+        { kind: 'hidden', a: 0, b: 2 },
+        { kind: 'detailsHidden', a: 0, b: 2 },
+        { kind: 'firstMeetingSilent', a: 0, b: 2 },
       ],
-      lobby: {
-        offers: [{ seat: 2, allowed: ['human', 'computer'] }],
-        hidden: [2],
-        fixedColours: true,
-        unparsed: [],
-      },
-      goals: [{ kind: 'goods', goods: [{ good: 'stone', amount: 50 }] }, { kind: 'wonByMission' }],
+      lobby: { offers: [{ seat: 2, allowed: ['human', 'computer'] }], hidden: [2], fixedColors: true },
+      victory: [
+        { kind: 'goods', goods: [{ good: 'stone', amount: 50 }] },
+        { kind: 'inhabitants', count: 30 },
+        { kind: 'inhabitants', count: 10, soldiers: true },
+        { kind: 'wonByRule' },
+        { kind: 'lostByRule' },
+      ],
       start: {
         papers: [
-          { seat: 0, kind: 'placeHouse', house: 'tower' },
+          { seat: 0, kind: 'placeHouse', houseType: 'tower' },
           { seat: 0, kind: 'indulgence' },
           { seat: 2, kind: 'learnPermit', job: 'soldier' },
           { seat: 2, kind: 'producePermit', good: 'wood' },
         ],
-        permissions: [{ seat: 2, tribe: 'frank', kind: 'houseType', name: 'tower', allowed: false }],
-        weather: [],
+        bans: [
+          { seat: 2, tribe: 'frank', kind: 'houseType', houseType: 'tower' },
+          { seat: 0, tribe: 'viking', kind: 'job', job: 'soldier' },
+          { seat: 0, tribe: 'viking', kind: 'good', good: 'wood' },
+        ],
+        weather: [{ kind: 'snow', min: { hx: 1, hy: 2 }, max: { hx: 3, hy: 4 }, density: 5000 }],
       },
     });
     const { script: roster } = lowered(document, { texts });
@@ -240,7 +248,11 @@ describe('lowerScript, roster', () => {
       'playermisc noseenfirstmessage 0 2',
     ]);
     expect(roster.diplomacy).toEqual([{ from: 0, to: 2, state: 'enemy' }]);
-    expect(roster.relationFlags).toEqual([{ kind: 'hide', a: 0, b: 2 }]);
+    expect(roster.relationFlags).toEqual([
+      { kind: 'notChangeable', a: 0, b: 2 },
+      { kind: 'hide', a: 0, b: 2 },
+      { kind: 'hideDetails', a: 0, b: 2 },
+    ]);
     expect(roster.multiplayer).toEqual({
       slotOptions: [{ player: 2, allowed: ['human', 'ai'] }],
       hiddenSlots: [2],
@@ -249,7 +261,10 @@ describe('lowerScript, roster', () => {
     });
     expect(roster.multiplayerGoals).toEqual([
       { kind: 'goods', goods: [{ good: 5, amount: 50 }] },
+      { kind: 'inhabitants', count: 30, soldiers: false },
+      { kind: 'inhabitants', count: 10, soldiers: true },
       { kind: 'wonByMission' },
+      { kind: 'lostByMission' },
     ]);
     expect(roster.specialItems).toEqual([
       { player: 0, kind: 3, param: 7 },
@@ -257,10 +272,23 @@ describe('lowerScript, roster', () => {
       { player: 2, kind: 6, param: 9 },
       { player: 2, kind: 7, param: 4 },
     ]);
-    expect(roster.permissions).toEqual([{ player: 2, tribe: 2, kind: 'house', typeId: 7, allowed: false }]);
+    // A ban is the one row the format holds, so every row forbids.
+    expect(roster.permissions).toEqual([
+      { player: 2, tribe: 2, kind: 'house', typeId: 7, allowed: false },
+      { player: 0, tribe: 1, kind: 'job', typeId: 9, allowed: false },
+      { player: 0, tribe: 1, kind: 'good', typeId: 4, allowed: false },
+    ]);
+    expect(roster.weather).toEqual([
+      { weather: 'snow', min: { hx: 1, hy: 2 }, max: { hx: 3, hy: 4 }, density: 5000 },
+    ]);
   });
 
-  it('gives a map without a lobby table, goals or permissions none', () => {
+  it('lowers a lobby table without hidden seats or fixed colors to an empty list and no flag', () => {
+    const { multiplayer } = lowered(script({ lobby: { offers: [] } })).script;
+    expect(multiplayer).toEqual({ slotOptions: [], hiddenSlots: [], other: [] });
+  });
+
+  it('gives a map without a lobby table, victory rows or bans none', () => {
     const { script: roster } = lowered(script());
     expect(roster.multiplayer).toBeUndefined();
     expect(roster.multiplayerGoals).toBeUndefined();
@@ -276,7 +304,7 @@ describe('lowerScript, roster', () => {
           id: 'g2',
           kind: 'buildings',
           number: 31,
-          trades: [{ give: 'wood', giveAmount: 2, take: 'stone', takeAmount: 1 }],
+          trades: [{ give: { good: 'wood', amount: 2 }, take: { good: 'stone', amount: 1 } }],
         },
       ],
     });
@@ -291,69 +319,28 @@ describe('lowerScript, roster', () => {
     ]);
   });
 
-  it('counts the trade agreements the map hands the game: typed trades and kept lines the reader takes', () => {
+  it('counts the trade agreements the map hands the game', () => {
+    const trade = { give: { good: 'wood', amount: 2 }, take: { good: 'stone', amount: 1 } };
     const document = ScriptDocument.parse(
       script({
         groups: [
-          {
-            id: 'g2',
-            kind: 'buildings',
-            number: 31,
-            trades: [{ give: 'wood', giveAmount: 2, take: 'stone', takeAmount: 1 }],
-          },
-        ],
-        unparsed: [
-          { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['31', '50', '3', '5', '1'] },
-          // Short of its five numbers, which the reader skips.
-          { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['4', '8', '20', '53'] },
+          { id: 'g2', kind: 'buildings', number: 31, trades: [trade, trade] },
+          { id: 'g3', kind: 'buildings', number: 32 },
         ],
       }),
     );
     expect(tradeAgreementCount(document)).toBe(2);
-    expect(lowerScript(document, ROWS).script.tradeAgreements).toHaveLength(tradeAgreementCount(document));
-  });
-
-  it('reads the rows kept as lines back as the original reads them, after the typed rows', () => {
-    const document = script({
-      seats: [{ seat: 0, type: 'human', tribe: 'viking', colour: 'blue' }],
-      unparsed: [
-        { section: 'playerdata', key: 'player', values: ['17', '2', '99', '3'] },
-        // A second row of a seat, and a colour the original has not, make no row.
-        { section: 'playerdata', key: 'player', values: ['0', '1', '2', '1'] },
-        { section: 'playerdata', key: 'player', values: ['4', '1', '1', '12'] },
-        { section: 'playerdata', key: 'diplomacy', values: ['0', '17', '3'] },
-        { section: 'allowedthings', key: 'forbidjob', values: ['0', '1', '38'] },
-        { section: 'misc_startpositions', key: 'startposition', values: ['0', '10', '10'] },
-        { section: 'aidata', key: 'AI_Disable', values: ['16'] },
-        { section: 'elsewhere', key: 'anything', values: ['1'] },
-      ],
-    });
-    const { script: rows } = lowered(document);
-    expect(rows.players.map(({ player, tribeId }) => [player, tribeId])).toEqual([
-      [0, 1],
-      [17, 99],
-    ]);
-    expect(rows.diplomacy).toEqual([{ from: 0, to: 17, state: 'enemy' }]);
-    expect(rows.permissions).toEqual([{ player: 0, tribe: 1, kind: 'job', typeId: 38, allowed: false }]);
-    expect(rows.ai).toMatchObject([{ player: 16, allDisabled: true }]);
-    expect(rows.misc.map(({ section, key, values }) => `${section} ${key} ${values.join(' ')}`)).toEqual([
-      'playerdata player 0 1 2 1',
-      'playerdata player 4 1 1 12',
-      'misc_startpositions startposition 0 10 10',
-      'elsewhere anything 1',
-    ]);
+    expect(lowerScript(document, ROWS).script.tradeAgreements).toHaveLength(2);
   });
 });
 
 describe('lowerScript, computer seats', () => {
   const seat = (fields: Fields = {}) => ({
     seat: 1,
-    allDisabled: false,
-    computerDisabled: true,
-    disabledModules: ['military'],
+    planOnly: true,
+    switchedOff: ['military'],
     conditions: [],
     tasks: [],
-    unparsed: [],
     ...fields,
   });
 
@@ -364,25 +351,23 @@ describe('lowerScript, computer seats', () => {
       signals: [{ id: 'sg4', slot: 4 }],
       computer: [
         seat({
-          unitLimit: 40,
-          defaultPosition: 'a1',
+          civilians: { target: 40 },
+          idleArea: 'a1',
           conditions: [
-            { slot: 0, kind: 'onTime', seconds: 120 },
-            { slot: 1, kind: 'onConditions', sticky: true, mode: 'either', slots: [0, 'always'] },
-            { slot: 2, kind: 'onConditions', sticky: false, mode: 'never', slots: ['never'] },
-            {
-              slot: 3,
-              kind: 'onHouseInRange',
-              sticky: false,
-              area: 'a1',
-              player: 'any',
-              enemiesOnly: true,
-              houseType: 'any',
-              finishedOnly: false,
-            },
-            { kind: 'onExternal', signal: 'sg4', raised: false },
-            { slot: 5, kind: 'onDiplomacyChange', sticky: false, from: 0, to: 1, stance: 'enemy' },
-            { slot: 6, kind: 'onTimer', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
+            { slot: 0, kind: 'timeSinceStart', seconds: 120 },
+            { slot: 1, kind: 'combined', sticky: true, require: 'either', conditions: [0, 'always'] },
+            { slot: 2, kind: 'combined', require: 'never', conditions: ['never'] },
+            { slot: 3, kind: 'buildingInArea', area: 'a1', seat: 'any', enemiesOnly: true, houseType: 'any' },
+            { kind: 'signalRaised', signal: 'sg4' },
+            { slot: 5, kind: 'stanceIs', from: 0, to: 1, stance: 'enemy' },
+            { slot: 6, kind: 'timerCycle', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
+            { slot: 7, kind: 'always' },
+            { slot: 8, kind: 'delayedChange', of: 0, delaySeconds: 10 },
+            { slot: 9, kind: 'delayedChange', sticky: true, of: 0, onDeactivation: true, delaySeconds: 5 },
+            { slot: 10, kind: 'someoneInArea', area: 'a1', seat: 2, soldiersOnly: true },
+            { slot: 11, kind: 'seatMet', seer: 1, seen: 0 },
+            { slot: 12, kind: 'seatDefeated', seat: 0 },
+            { slot: 13, kind: 'soldierCount', seat: 'any', count: 6 },
           ],
           tasks: [
             {
@@ -390,14 +375,13 @@ describe('lowerScript, computer seats', () => {
               weight: 5,
               condition: 1,
               area: 'a1',
-              min: 2,
-              max: 9,
+              soldiers: { min: 2, max: 9 },
               rally: 'p1',
-              stance: 'defend',
+              orders: 'defend',
             },
-            { kind: 'defend', inactive: true, weight: 3, condition: 1, area: 'a1', min: 0 },
+            { kind: 'defend', inactive: true, weight: 3, condition: 1, area: 'a1', soldiers: { min: 0 } },
             {
-              kind: 'createCreatures',
+              kind: 'spawnPeople',
               weight: 1,
               condition: 'always',
               tribe: 'bears',
@@ -407,8 +391,11 @@ describe('lowerScript, computer seats', () => {
               count: 3,
               once: true,
             },
+            { kind: 'setStance', label: 'peace', weight: 2, condition: 5, to: 0, stance: 'friend' },
+            { kind: 'disband', condition: 12 },
           ],
         }),
+        { seat: 2, disabled: true, civilians: { cap: 250 }, conditions: [], tasks: [] },
       ],
     });
     expect(lowered(document).script.ai).toEqual([
@@ -439,6 +426,37 @@ describe('lowerScript, computer seats', () => {
           { kind: 'onExternal', slot: 4, raised: false },
           { kind: 'onDiplomacyChange', slot: 5, sticky: false, from: 0, to: 1, state: 3 },
           { kind: 'onTimer', slot: 6, delayTicks: 0, activeTicks: 240, inactiveTicks: 480 },
+          { kind: 'true', slot: 7 },
+          {
+            kind: 'onConditionChangeDelayed',
+            slot: 8,
+            sticky: false,
+            source: 0,
+            onActivation: true,
+            delayTicks: 120,
+          },
+          {
+            kind: 'onConditionChangeDelayed',
+            slot: 9,
+            sticky: true,
+            source: 0,
+            onActivation: false,
+            delayTicks: 60,
+          },
+          {
+            kind: 'onCreatureInRange',
+            slot: 10,
+            sticky: false,
+            x: 120,
+            y: 88,
+            range: 10,
+            player: 2,
+            enemiesOnly: false,
+            soldiersOnly: true,
+          },
+          { kind: 'onPlayerSeen', slot: 11, sticky: false, seer: 1, seen: 0 },
+          { kind: 'onPlayerDead', slot: 12, player: 0 },
+          { kind: 'onNumberOfSoldiers', slot: 13, sticky: false, count: 6, player: 20 },
         ],
         tasks: [
           {
@@ -467,85 +485,28 @@ describe('lowerScript, computer seats', () => {
             count: 3,
             once: true,
           },
+          { kind: 'changeDiplomacy', priority: 2, condition: 5, player: 0, state: 1 },
+          { kind: 'selfDestroyPlayer', condition: 12 },
         ],
+      },
+      {
+        player: 2,
+        allDisabled: true,
+        computerDisabled: false,
+        disabledComputerModules: [],
+        unitLimit: 80,
+        maxUnitLimit: 250,
+        conditions: [],
+        tasks: [],
       },
     ]);
   });
 
   it('refuses a signal condition whose signal the script lacks', () => {
     const document = script({
-      computer: [seat({ conditions: [{ kind: 'onExternal', signal: 'sg9', raised: false }] })],
+      computer: [seat({ conditions: [{ kind: 'signalRaised', signal: 'sg9' }] })],
     });
     expect(refusal(document)).toBe('danglingReference computer.0.conditions.0.signal (sg9)');
-  });
-
-  it('runs the lines a seat keeps unparsed, as the original reads them', () => {
-    const document = script({
-      computer: [
-        seat({
-          conditions: [{ slot: 0, kind: 'true' }],
-          unparsed: [
-            { key: 'AI_SetCondition_OnTime', values: ['1', '3', '2'] },
-            { key: 'AI_MainTask_SelfDestroyPlayer', values: ['1', '3'] },
-            { key: 'AI_MaxUnitLimit', values: ['1', '250'] },
-            { key: 'AI_Nonsense', values: ['1', '5'] },
-          ],
-        }),
-      ],
-    });
-    const { ai, misc } = lowered(document).script;
-    expect(ai[0]).toMatchObject({
-      unitLimit: 80,
-      maxUnitLimit: 250,
-      conditions: [
-        { kind: 'true', slot: 0 },
-        { kind: 'onTime', slot: 3, ticks: 1440 },
-      ],
-      tasks: [{ kind: 'selfDestroyPlayer', condition: 3 }],
-    });
-    expect(misc).toEqual([{ section: 'aidata', key: 'AI_Nonsense', values: ['1', '5'] }]);
-  });
-});
-
-describe('lowerScript, kept rows of ordered lists', () => {
-  it('puts a row kept as a line back where it stood among the typed rows', () => {
-    const rectangle = (hx: number) => ({
-      weather: 'rain',
-      min: { hx, hy: 0 },
-      max: { hx, hy: 1 },
-      density: 5,
-    });
-    const kept = (hx: number, at?: number) => ({
-      section: 'misc_weather',
-      key: 'setsnowrectangle',
-      values: [String(hx), '0', String(hx), '1', '90000'],
-      ...(at === undefined ? {} : { at }),
-    });
-    const document = script({
-      start: { papers: [], permissions: [], weather: [rectangle(1), rectangle(2)] },
-      // The lines stand out of order, one past the end of the list and one without a place.
-      unparsed: [kept(50, 9), kept(30, 1), kept(40), kept(10, 0), kept(11, 0)],
-      computer: [
-        {
-          seat: 1,
-          allDisabled: false,
-          computerDisabled: false,
-          disabledModules: [],
-          conditions: [],
-          tasks: [
-            { kind: 'selfDestroyPlayer', condition: 1 },
-            { kind: 'selfDestroyPlayer', condition: 2 },
-          ],
-          unparsed: [
-            { key: 'AI_MainTask_SelfDestroyPlayer', values: ['1', '7'], at: 1 },
-            { key: 'AI_MainTask_SelfDestroyPlayer', values: ['1', '9'] },
-          ],
-        },
-      ],
-    });
-    const { weather, ai } = lowered(document).script;
-    expect(weather.map((row) => row.min.hx)).toEqual([10, 11, 1, 30, 2, 50, 40]);
-    expect(ai[0]?.tasks.map((task) => task.condition)).toEqual([1, 7, 2, 9]);
   });
 });
 
@@ -563,10 +524,19 @@ describe('lowerScript, units', () => {
           house: 'viking home',
           level: 2,
           group: 'g2',
-          stock: [{ good: 'wood', count: 30 }],
+          stock: [{ good: 'wood', amount: 30 }],
           conditionPct: 40,
         },
-        { id: 'u2', kind: 'vehicle', hx: 4, hy: 4, seat: 0, tribe: 'viking', vehicle: 'ship' },
+        {
+          id: 'u2',
+          kind: 'vehicle',
+          hx: 4,
+          hy: 4,
+          seat: 0,
+          tribe: 'viking',
+          vehicleType: 'ship',
+          label: 'flagship',
+        },
         {
           id: 'u3',
           kind: 'person',
@@ -576,7 +546,7 @@ describe('lowerScript, units', () => {
           tribe: 'viking',
           job: 'carrier',
           group: 'g1',
-          behaviour: 6,
+          behavior: 6,
           gathers: 'wood',
           home: 'u1',
           work: 'u7',
@@ -590,15 +560,24 @@ describe('lowerScript, units', () => {
           hitpoints: 9999,
           scalePct: 180,
         },
-        { id: 'u4', kind: 'person', hx: 12, hy: 13, seat: 0, tribe: 'viking', job: 'carrier' },
-        { id: 'u5', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'bears', behaviour: 1 },
+        {
+          id: 'u4',
+          kind: 'person',
+          hx: 12,
+          hy: 13,
+          seat: 0,
+          tribe: 'viking',
+          job: 'carrier',
+          crews: { vehicle: 'u2' },
+        },
+        { id: 'u5', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'bears', behavior: 1 },
         { id: 'u6', kind: 'signpost', hx: 3, hy: 3, seat: 0 },
         { id: 'u7', kind: 'building', hx: 14, hy: 12, seat: 0, house: 'viking farm', level: 0 },
         { id: 'u8', kind: 'person', hx: 13, hy: 13, seat: 0, noPeople: true },
       ],
       families: [
-        { kind: 'marry', woman: 'u3', man: 'u4' },
-        { kind: 'childOf', child: 'u4', woman: 'u3' },
+        { kind: 'couple', woman: 'u3', man: 'u4' },
+        { kind: 'child', child: 'u4', mother: 'u3' },
       ],
     });
     expect(lowered(document).entities).toEqual({
@@ -640,7 +619,14 @@ describe('lowerScript, units', () => {
           hitpoints: 9999,
           scalePct: 180,
         },
-        { tribe: 'viking', role: 'carrier', player: 0, hx: 12, hy: 13 },
+        {
+          tribe: 'viking',
+          role: 'carrier',
+          player: 0,
+          hx: 12,
+          hy: 13,
+          boardVehicleAt: { hx: 4, hy: 4, inside: false },
+        },
         { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME, player: 0, hx: 13, hy: 13 },
       ],
       animals: [{ species: 'bears', player: 20, hx: 1, hy: 2, behaviour: 1 }],
@@ -699,7 +685,7 @@ describe('lowerScript, refusals', () => {
     expect(refusal(withAction({ kind: 'revealArea', seat: 0, area: 'a7' }, { places: PLACES }))).toBe(
       'danglingReference rules.r0.actions.0.area (a7)',
     );
-    expect(refusal(script({ seats: [{ seat: 0, type: 'human', tribe: 'goths', colour: 'blue' }] }))).toBe(
+    expect(refusal(script({ seats: [{ seat: 0, control: 'human', tribe: 'goths', color: 'blue' }] }))).toBe(
       'unknownName seats.0.tribe (goths)',
     );
     expect(refusal(script({ places: [PLACES[0], PLACES[0]] }))).toBe('repeatedId places p1');

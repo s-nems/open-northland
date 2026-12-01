@@ -106,7 +106,7 @@ function seatStarts(map: ComparedMap): SeatStart[] {
     else own.push(unit);
   }
   return script.seats.flatMap((entry): SeatStart[] => {
-    if (entry.type === 'none') return [];
+    if (entry.control === 'none') return [];
     const start = startOf(script, entry.seat, map.isHeadquarters, ground.width, ground.height);
     if (start !== null) {
       const { hx, hy } = start.headquarters;
@@ -200,7 +200,10 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood, radius: number
     .sort((a, b) => a.seat - b.seat)
     .map(
       (entry): ComparedSeat =>
-        measured.get(entry.seat) ?? { seat: entry.seat, state: entry.type === 'none' ? 'closed' : 'noStart' },
+        measured.get(entry.seat) ?? {
+          seat: entry.seat,
+          state: entry.control === 'none' ? 'closed' : 'noStart',
+        },
     );
 }
 /**

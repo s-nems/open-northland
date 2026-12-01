@@ -6,7 +6,7 @@ import type { Check } from '../checker.js';
 import { scopeIndexes } from './finding.js';
 import { ignoredLinks } from './links.js';
 import { firstSteps, foreignBuildings, planTraps, seatChecks } from './players.js';
-import { keptRows, matchEnding, ruleTraps, unusedThings } from './rules.js';
+import { matchEnding, ruleTraps, unusedThings } from './rules.js';
 import { description, missingTranslations } from './texts.js';
 
 /** What the editor's own checks read of the content. */
@@ -32,7 +32,6 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
     matchEnding,
     ruleTraps(indexOf),
     unusedThings(indexOf),
-    keptRows,
     ignoredLinks(content.links),
     description,
     missingTranslations(model),

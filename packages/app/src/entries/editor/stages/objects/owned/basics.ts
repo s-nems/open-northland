@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import { MAX_LABEL_CHARS, type ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type LatticeNode,
@@ -6,14 +6,17 @@ import {
   setGathers,
   setJob,
   setOwner,
+  setUnitLabel,
 } from '@open-northland/editor/objects';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { ShowPlace } from '../../../shell/show-on-map.js';
+import { writeStored } from '../../../shell/stored-text.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { buildingName, contentName } from '../../players/view.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
@@ -27,6 +30,7 @@ type Unit = ScriptDocument['units'][number];
 
 /** The keys of the section's controls, which the keyboard finds again once they are drawn anew. */
 const KEYS = {
+  label: 'unit.label',
   owner: 'unit.owner',
   level: 'unit.level',
   job: 'unit.job',
@@ -54,7 +58,7 @@ export interface BasicsDeps {
    *  they did not hold, show until the world has them. */
   readonly commit: (
     next: ScriptDocument,
-    step: 'owner' | 'level' | 'condition' | 'job' | 'gathers',
+    step: 'label' | 'owner' | 'level' | 'condition' | 'job' | 'gathers',
     unit: OwnedUnit,
     placed?: readonly Unit[],
   ) => void;
@@ -65,7 +69,8 @@ export interface BasicsDeps {
 }
 
 /**
- * „Podstawy” of a building, person, vehicle or signpost: „Właściciel”, the players' chips, and what the
+ * „Podstawy” of a building, person, vehicle or signpost: the author's label of it, which the game does
+ * not read; „Właściciel”, the players' chips, and what the
  * change does to a crew; a building's level and its condition; a person's trade and the good a gatherer
  * is held to; and „Pozycja (hexy)”. A refused move or level says why beside its control.
  */
@@ -73,6 +78,36 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
   const { scope } = deps;
   const own = deps.words.objects.properties;
   const ownerChips = createOwnerChips(deps.words.objects, deps.words.objects.options.owner, KEYS.owner);
+
+  /** The author's label of `unit`: typed and taken on leaving the field, emptied to take it off. */
+  function labelRow(unit: OwnedUnit): HTMLElement {
+    const held = unit.label ?? '';
+    const field = quietTextField(element('input', 'editor-textfield'));
+    field.type = 'text';
+    field.maxLength = MAX_LABEL_CHARS;
+    field.setAttribute('aria-label', own.label);
+    field.setAttribute(KEY_ATTRIBUTE, KEYS.label);
+    setTip(field, own.labelTip);
+    writeStored(field, held);
+    field.addEventListener('change', () => {
+      try {
+        const next = setUnitLabel(scope.script, unit.id, field.value);
+        if (next !== scope.script) deps.commit(next, 'label', unit);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        const { nameLong } = deps.words.players.plan.refusals;
+        notes.tell(KEYS.label, formatMessage(nameLong, { count: MAX_LABEL_CHARS }));
+      }
+    });
+    field.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || field.value === held) return;
+      event.stopPropagation();
+      event.preventDefault();
+      writeStored(field, held);
+      field.select();
+    });
+    return inspectorRow(own.label, [field, notes.said(KEYS.label)]);
+  }
 
   function ownerRow(unit: OwnedUnit): HTMLElement {
     ownerChips.show(
@@ -223,6 +258,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     id: 'basics',
     title: own.basics,
     rows: [
+      labelRow(unit),
       ownerRow(unit),
       ...(unit.kind === 'building' ? [...levelRow(unit), ...conditionRow(unit)] : []),
       ...(unit.kind === 'person' ? [jobRow(unit), ...gathersRow(unit)] : []),

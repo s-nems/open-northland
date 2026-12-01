@@ -104,9 +104,9 @@ function lowerField(
       return;
     }
     case 'square': {
-      const { hx, hy, half } = placeOf(scope, String(value), 'square', where);
+      const { hx, hy, range } = placeOf(scope, String(value), 'square', where);
       params[first] = { hx, hy };
-      params[second] = half;
+      params[second] = range;
       return;
     }
     case 'people':

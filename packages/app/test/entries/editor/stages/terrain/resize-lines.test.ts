@@ -23,7 +23,6 @@ const NOTHING: ResizeLosses = {
   places: [],
   weather: { clipped: 0, removed: 0 },
   siege: null,
-  startPositions: 0,
   views: 0,
   mapViews: 0,
   marks: 0,

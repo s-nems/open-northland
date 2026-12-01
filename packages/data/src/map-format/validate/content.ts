@@ -1,14 +1,13 @@
 import type { MapModulesContentNames, ModuleContentKind } from '../../map-modules/fit.js';
-import { mapModuleSlugs } from '../../map-modules/fit.js';
 import type { EquipCategory } from '../../schema/actors/equipment.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
 import { type LineValue, storedIn } from '../lines.js';
+import { moduleSlugs } from '../module-fit.js';
 import {
   ENGINE_TRACKS,
   PERSON_BODY_FIELDS,
   PERSON_EQUIPMENT_SLOTS,
-  type PermissionKind,
   type Person,
   type PersonEquipment,
 } from '../script.js';
@@ -116,16 +115,11 @@ const MODULE_NAMES: Readonly<Record<ModuleContentKind, PlainKind>> = {
   goods: 'good',
   vehicles: 'vehicle',
 };
-const PERMISSION_NAMES = {
-  job: 'job',
-  houseType: 'houseType',
-  good: 'good',
-} as const satisfies Record<PermissionKind, PlainKind>;
 /** The field of a line that picks the building on a `house` field's chain. */
 const HOUSE_LEVEL_FIELD = 'level';
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
-/** `onHouseInRange` takes this in place of a house type. */
+/** `buildingInArea` takes this in place of a house type. */
 const ANY_HOUSE_TYPE = 'any';
 
 /**
@@ -232,10 +226,10 @@ export function contentNameRefusals(
     for (const [objectType, value] of indexedNames(objects.types, objects.type))
       name(['objects', 'types', objectType], 'landscape', value, ground);
     for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
-    for (const [row, goal] of (script.goals ?? []).entries()) {
-      if (goal.kind !== 'goods') continue;
-      for (const [entry, { good }] of goal.goods.entries())
-        name(['goals', row, 'goods', entry, 'good'], 'good', good);
+    for (const [row, victory] of script.victory.entries()) {
+      if (victory.kind !== 'goods') continue;
+      for (const [entry, { good }] of victory.goods.entries())
+        name(['victory', row, 'goods', entry, 'good'], 'good', good);
     }
     for (const [row, group] of script.groups.entries()) {
       const path = ['groups', row];
@@ -245,8 +239,8 @@ export function contentNameRefusals(
         }
       } else if (group.kind === 'buildings') {
         for (const [entry, trade] of (group.trades ?? []).entries()) {
-          name([...path, 'trades', entry, 'give'], 'good', trade.give);
-          name([...path, 'trades', entry, 'take'], 'good', trade.take);
+          name([...path, 'trades', entry, 'give', 'good'], 'good', trade.give.good);
+          name([...path, 'trades', entry, 'take', 'good'], 'good', trade.take.good);
         }
       }
     }
@@ -255,7 +249,7 @@ export function contentNameRefusals(
       if (unit.kind === 'building') house([...path, 'house'], unit.house, unit.level);
       if (unit.kind === 'person' || unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
       if (unit.kind === 'animal') name([...path, 'species'], 'species', unit.species);
-      if (unit.kind === 'vehicle') name([...path, 'vehicle'], 'vehicle', unit.vehicle);
+      if (unit.kind === 'vehicle') name([...path, 'vehicleType'], 'vehicle', unit.vehicleType);
       if (unit.kind === 'building' || unit.kind === 'vehicle') {
         for (const [entry, { good }] of (unit.stock ?? []).entries()) {
           name([...path, 'stock', entry, 'good'], 'good', good);
@@ -272,14 +266,16 @@ export function contentNameRefusals(
     }
     for (const [row, paper] of script.start.papers.entries()) {
       const path = ['start', 'papers', row];
-      if ('house' in paper) name([...path, 'house'], 'houseType', paper.house);
+      if ('houseType' in paper) name([...path, 'houseType'], 'houseType', paper.houseType);
       if ('job' in paper) name([...path, 'job'], 'job', paper.job);
       if ('good' in paper) name([...path, 'good'], 'good', paper.good);
     }
-    for (const [row, permission] of script.start.permissions.entries()) {
-      const path = ['start', 'permissions', row];
-      name([...path, 'tribe'], 'tribe', permission.tribe);
-      name([...path, 'name'], PERMISSION_NAMES[permission.kind], permission.name);
+    for (const [row, ban] of script.start.bans.entries()) {
+      const path = ['start', 'bans', row];
+      name([...path, 'tribe'], 'tribe', ban.tribe);
+      if (ban.kind === 'job') name([...path, 'job'], 'job', ban.job);
+      else if (ban.kind === 'houseType') name([...path, 'houseType'], 'houseType', ban.houseType);
+      else name([...path, 'good'], 'good', ban.good);
     }
     forEachRuleLine(script, ({ path, line, fields }) => {
       const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;
@@ -298,17 +294,17 @@ export function contentNameRefusals(
     });
     for (const [seat, computer] of script.computer.entries()) {
       for (const [row, condition] of computer.conditions.entries()) {
-        if (condition.kind === 'onHouseInRange' && condition.houseType !== ANY_HOUSE_TYPE) {
+        if (condition.kind === 'buildingInArea' && condition.houseType !== ANY_HOUSE_TYPE) {
           name(['computer', seat, 'conditions', row, 'houseType'], 'houseType', condition.houseType);
         }
       }
       for (const [row, task] of computer.tasks.entries()) {
-        if (task.kind !== 'createCreatures') continue;
+        if (task.kind !== 'spawnPeople') continue;
         name(['computer', seat, 'tasks', row, 'tribe'], 'tribe', task.tribe);
         name(['computer', seat, 'tasks', row, 'job'], 'job', task.job);
       }
     }
-    for (const { path, kind, slug } of mapModuleSlugs(script.modules)) {
+    for (const { path, kind, slug } of moduleSlugs(script.modules)) {
       name(['modules', ...path], MODULE_NAMES[kind], slug);
     }
   }

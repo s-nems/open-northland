@@ -6,39 +6,35 @@ export function playersScript(fields: Readonly<Record<string, unknown>> = {}): S
   return ScriptDocument.parse({
     header: { document: 'script', format: 1, map: MAP_ID },
     seats: [],
+    victory: [],
     relations: [],
-    relationLocks: [],
+    relationFlags: [],
     places: [],
     groups: [],
     signals: [],
     tributes: [],
     units: [],
     families: [],
-    start: { papers: [], permissions: [], weather: [] },
+    start: { papers: [], bans: [], weather: [] },
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
     modules: {},
-    unparsed: [],
     ...fields,
   });
 }
 
-/** A seat row of `seat` in `colour`, the computer's, a viking. */
-export const seatRow = (seat: number, colour: string, fields: Readonly<Record<string, unknown>> = {}) => ({
+/** A seat row of `seat` in `color`, the computer's, a viking. */
+export const seatRow = (seat: number, color: string, fields: Readonly<Record<string, unknown>> = {}) => ({
   seat,
-  type: 'computer',
+  control: 'computer',
   tribe: 'viking',
-  colour,
+  color,
   ...fields,
 });
 
 /** A plan of `seat` holding one condition, so it is not blank. */
 export const heldPlan = (seat: number) => ({
   seat,
-  allDisabled: false,
-  computerDisabled: false,
-  disabledModules: [],
-  conditions: [{ slot: 1, kind: 'true' }],
+  conditions: [{ slot: 1, kind: 'always' }],
   tasks: [],
-  unparsed: [],
 });

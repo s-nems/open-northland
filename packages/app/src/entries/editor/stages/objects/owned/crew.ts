@@ -88,7 +88,7 @@ export function createCrew(deps: CrewDeps): Crew {
   }
 
   function vehicleSection(vehicle: Vehicle, notes: InspectorNotes): SectionView | null {
-    const type = rules.vehicle(vehicle.vehicle);
+    const type = rules.vehicle(vehicle.vehicleType);
     const crew = crewOf(scope.script, vehicle.id, rules);
     if (type === undefined && crew.length === 0) return null;
     const rows: HTMLElement[] = [];

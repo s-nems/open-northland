@@ -23,7 +23,6 @@ describe('„Porażka po śmierci postaci”', () => {
         id: 'r6',
         label: 'Porażka',
         active: true,
-        visible: false,
         require: 'all',
         conditions: [{ kind: 'peopleGone', people: group?.id }],
         actions: [

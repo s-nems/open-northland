@@ -18,7 +18,6 @@ export {
   type ConversionChange,
   type ConversionLoss,
   type ConversionNotes,
-  type ConversionRowKind,
   conversionCheck,
   conversionNotes,
   conversionText,

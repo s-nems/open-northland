@@ -37,7 +37,7 @@ export interface Located {
 const PLAYERS_LISTS: ReadonlySet<string> = new Set([
   'seats',
   'relations',
-  'relationLocks',
+  'relationFlags',
   'lobby',
   'computer',
   'start',
@@ -196,11 +196,11 @@ function scriptPlace(
       return typeof row === 'string' && isAddon(script, row)
         ? { subject: subject(MAP), stage, to: { kind: 'addon', addon: row } }
         : null;
-    case 'goals':
+    case 'victory':
       return { subject: subject(MAP), stage, to: { kind: 'ending' } };
     case 'start': {
       const [kind, entry] = [row, rest[0]];
-      const holder = kind === 'papers' || kind === 'permissions' ? script.start[kind] : undefined;
+      const holder = kind === 'papers' || kind === 'bans' ? script.start[kind] : undefined;
       const seat = typeof entry === 'number' ? holder?.[entry]?.seat : undefined;
       if (typeof seat !== 'number') return null;
       return { subject: subject({ kind: 'seat', seat }), stage, to: { kind: 'seat', seat } };

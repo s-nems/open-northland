@@ -22,8 +22,8 @@ import { countedLabel, noteLine, type PlayersContext, switchRow } from '../conte
 
 /** The two switches over the whole computer, each stored as the flag that turns its part off. */
 const WHOLE_SWITCHES = [
-  { id: 'plays', stored: 'allDisabled', scriptKey: 'AI_Disable' },
-  { id: 'develops', stored: 'computerDisabled', scriptKey: 'HAI_Disable' },
+  { id: 'plays', stored: 'disabled', scriptKey: 'AI_Disable' },
+  { id: 'develops', stored: 'planOnly', scriptKey: 'HAI_Disable' },
 ] as const satisfies readonly {
   readonly id: string;
   readonly stored: PlanSwitch;
@@ -55,11 +55,11 @@ export const SWITCH_CONTROL_KEYS = {
 /** The post's choices besides the map's areas: none, and one the author has not filled. */
 const NO_POST = 'none';
 /** Whether the computer runs any part of its own: both switches over the whole computer are on. */
-const develops = (plan: ComputerSeat): boolean => !plan.allDisabled && !plan.computerDisabled;
+const develops = (plan: ComputerSeat): boolean => plan.disabled !== true && plan.planOnly !== true;
 /** Without a post the map's plan sends idle soldiers to the seat's centre, unless the computer runs
  *  its army, which then posts them itself. */
 const militaryRuns = (plan: ComputerSeat): boolean =>
-  develops(plan) && !plan.disabledModules.includes('military');
+  develops(plan) && plan.switchedOff?.includes('military') !== true;
 const EMPTY_POST = 'empty';
 /** A step of a count: one person. */
 const PERSON = 1;
@@ -130,7 +130,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
     active: NO_POST,
     onPick: (id) => {
       const area = id === NO_POST ? undefined : id === EMPTY_POST ? null : id;
-      deps.commit(setSoldiersPost(deps.plan(), area as ComputerSeat['defaultPosition']), 'planPost');
+      deps.commit(setSoldiersPost(deps.plan(), area as ComputerSeat['idleArea']), 'planPost');
     },
   });
   postChoice.button.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS.post);
@@ -183,14 +183,14 @@ export function createSwitches(deps: SwitchesDeps): Switches {
         setTip(toggle.element, off === null ? tip : formatMessage(own.above, { name: off }));
       };
       for (const { id, stored, scriptKey, toggle } of whole) {
-        under(toggle, !plan[stored], keyTip(scriptKey));
-        if (off === null && plan[stored]) off = own[id];
+        under(toggle, plan[stored] !== true, keyTip(scriptKey));
+        if (off === null && plan[stored] === true) off = own[id];
       }
       for (const { module, toggle } of [...settlement, ...army])
-        under(toggle, !plan.disabledModules.includes(module), '');
+        under(toggle, plan.switchedOff?.includes(module) !== true, '');
 
-      const people = plan.unitLimit ?? DEFAULT_PEOPLE;
-      const cap = plan.maxUnitLimit ?? 0;
+      const people = plan.civilians?.target ?? DEFAULT_PEOPLE;
+      const cap = plan.civilians?.cap ?? 0;
       const range = { ...PLAN_BOUNDS.people, step: PERSON };
       const said = (at: string) => ctx.told(at);
       const count = (text: string, key: string, stepper: HTMLElement): HTMLElement => {
@@ -240,7 +240,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
 
       const { script } = ctx.read();
       const areas = script.places.filter((place) => place.kind === 'area');
-      const held = plan.defaultPosition;
+      const held = plan.idleArea;
       postChoice.setEntries([
         { id: NO_POST, label: militaryRuns(plan) ? own.postComputer : own.postCentre },
         ...(held === null ? [{ id: EMPTY_POST, label: own.postEmpty }] : []),

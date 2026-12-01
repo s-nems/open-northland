@@ -26,7 +26,7 @@ export const rules = {
     switchOff: '開局時關閉規則',
     showGoal: '在任務目標中顯示',
     hideGoal: '從任務目標中隱藏',
-    goalText: '任務目標中的文字',
+    objective: '任務目標中的文字',
     ownText: '單獨的文字副本',
     require: '修改需要成立的條件數',
     skip: '在遊戲中略過規則',

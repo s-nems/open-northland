@@ -76,18 +76,18 @@ export function placeWhere(place: Place, source: Pick<ChoiceSource, 'reading' | 
     case 'area':
       return formatMessage(values.area, { ...at, range: hexes(place.range) });
     case 'square':
-      return formatMessage(values.square, { ...at, half: hexes(place.half) });
+      return formatMessage(values.square, { ...at, half: hexes(place.range) });
   }
 }
 
 function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[] {
   const { words, reading } = source;
   const { values } = words.vocabulary;
-  const seated = source.script.seats.map(({ seat, tribe, type }) => {
+  const seated = source.script.seats.map(({ seat, tribe, control }) => {
     const chip = reading.names.seatChip(seat);
     return {
       label: reading.names.seatText(seat),
-      detail: `${reading.names.content('tribe', tribe)} · ${words.slots.controls[type]}`,
+      detail: `${reading.names.content('tribe', tribe)} · ${words.slots.controls[control]}`,
       ...(chip === undefined ? {} : { swatch: chip.fill }),
       value: seat,
     };

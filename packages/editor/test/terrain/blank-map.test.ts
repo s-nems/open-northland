@@ -40,7 +40,7 @@ describe('blank map', () => {
       ending: { choice: 'eliminate' },
       listing: { types: ['userMultiplayer', 'userSinglePlayer'] },
     });
-    expect(skirmish.main.script.lobby).toEqual({ offers: [], hidden: [], fixedColours: false, unparsed: [] });
+    expect(skirmish.main.script.lobby).toEqual({ offers: [] });
     const scenario = blankMap({ width: 60, height: 60 }, 'mud 2x2', RULES, maker);
     expect(scenario.meta).toMatchObject({
       kind: 'scenario',

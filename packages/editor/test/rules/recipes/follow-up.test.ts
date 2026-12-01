@@ -14,7 +14,7 @@ const withNextGoal = () => {
     ...script,
     folders: script.folders.map((folder) => ({
       ...folder,
-      rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, goalText: 't1' } : rule)),
+      rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, objective: 't1' } : rule)),
     })),
   });
 };

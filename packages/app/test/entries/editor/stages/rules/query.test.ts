@@ -9,16 +9,16 @@ import {
   searchedSeat,
 } from '../../../../../src/entries/editor/stages/rules/query.js';
 
-function facts(number: number, fields: Partial<Rule> = {}, more: Partial<RuleFacts> = {}): RuleFacts {
+/** A rule on at the start, or off with `off`. */
+function facts(number: number, fields: Partial<Rule> | 'off' = {}, more: Partial<RuleFacts> = {}): RuleFacts {
   return {
     rule: {
       id: `r${number}`,
-      active: true,
-      visible: false,
+      ...(fields === 'off' ? {} : { active: true as const }),
       require: 'all',
       conditions: [],
       actions: [],
-      ...fields,
+      ...(fields === 'off' ? {} : fields),
     },
     number,
     warnings: 0,
@@ -63,9 +63,9 @@ describe('the rule list query', () => {
   });
 
   it('keeps a rule only when every toggled filter holds', () => {
-    const offAndUnused = facts(2, { active: false }, { unused: () => true });
+    const offAndUnused = facts(2, 'off', { unused: () => true });
     expect(matchesQuery(query('', ['off', 'unused']), offAndUnused)).toBe(true);
-    expect(matchesQuery(query('', ['off', 'unused']), facts(2, { active: false }))).toBe(false);
+    expect(matchesQuery(query('', ['off', 'unused']), facts(2, 'off'))).toBe(false);
     expect(matchesQuery(query('', ['skipped']), facts(2, { skip: true }))).toBe(true);
     expect(matchesQuery(query('', ['repeat']), facts(2))).toBe(false);
     expect(matchesQuery(query('', ['goal']), facts(2, { visible: true }))).toBe(true);

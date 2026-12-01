@@ -119,7 +119,7 @@ function exampleNames(context: SentenceContext): SentenceNames {
     if (id === AREA)
       return { id: AREA, kind: 'area', ...at, range: EXAMPLE_VALUES.range, label: labels.area };
     if (id === SQUARE)
-      return { id: SQUARE, kind: 'square', ...at, half: EXAMPLE_VALUES.range, label: labels.square };
+      return { id: SQUARE, kind: 'square', ...at, range: EXAMPLE_VALUES.range, label: labels.square };
     return undefined;
   };
   const group = (id: string): Group | undefined => {

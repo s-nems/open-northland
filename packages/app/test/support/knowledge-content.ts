@@ -211,7 +211,7 @@ export function knowledgeContent(): ContentSet {
           },
           { requirement: 'need', target: 'good', targetId: GOOD.iron, amount: 5, experienceTypes: [6] },
         ],
-        permissions: {
+        bans: {
           job: [5, CIVILIST_JOB, COLLECTOR_JOB, SMITH_JOB, CARRIER_JOB, SOLDIER_SPEAR_JOB],
           house: [],
           good: [],

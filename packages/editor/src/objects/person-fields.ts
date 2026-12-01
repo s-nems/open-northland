@@ -31,9 +31,9 @@ export function sharedBody(
   return shared(people, (person) => person[field], undefined);
 }
 
-/** Whether every one of `people` carries behaviour bit `bit`. */
+/** Whether every one of `people` carries behavior bit `bit`. */
 export function sharedBit(people: readonly Person[], bit: number): SharedField<boolean> {
-  return shared(people, (person) => ((person.behaviour ?? 0) & bit) !== 0, false);
+  return shared(people, (person) => ((person.behavior ?? 0) & bit) !== 0, false);
 }
 
 /** `script` with each person of `ids` made by `edit`; the very script where no person changes. An id of
@@ -55,13 +55,13 @@ function editPeople(
 
 /** `person` holding `value` in `field`, the field left out for undefined; the very person where that
  *  changes nothing. */
-function withField(person: Person, field: PersonBodyField | 'behaviour', value: number | undefined): Person {
+function withField(person: Person, field: PersonBodyField | 'behavior', value: number | undefined): Person {
   if (person[field] === value) return person;
-  const { hitpoints, scalePct, behaviour, ...rest } = person;
-  const held = { hitpoints, scalePct, behaviour, [field]: value };
+  const { hitpoints, scalePct, behavior, ...rest } = person;
+  const held = { hitpoints, scalePct, behavior, [field]: value };
   return {
     ...rest,
-    ...(held.behaviour === undefined ? {} : { behaviour: held.behaviour }),
+    ...(held.behavior === undefined ? {} : { behavior: held.behavior }),
     ...(held.hitpoints === undefined ? {} : { hitpoints: held.hitpoints }),
     ...(held.scalePct === undefined ? {} : { scalePct: held.scalePct }),
   };
@@ -86,17 +86,17 @@ export function setBody(
   );
 }
 
-/** `script` with behaviour bit `bit` set or cleared on every person of `ids`, the mask left out once it
+/** `script` with behavior bit `bit` set or cleared on every person of `ids`, the mask left out once it
  *  holds no bit. */
-export function setBehaviourBit(
+export function setBehaviorBit(
   script: ScriptDocument,
   ids: ReadonlySet<UnitId>,
   bit: number,
   on: boolean,
 ): ScriptDocument {
   return editPeople(script, ids, (person) => {
-    const mask = on ? (person.behaviour ?? 0) | bit : (person.behaviour ?? 0) & ~bit;
-    return withField(person, 'behaviour', mask === 0 ? undefined : mask >>> 0);
+    const mask = on ? (person.behavior ?? 0) | bit : (person.behavior ?? 0) & ~bit;
+    return withField(person, 'behavior', mask === 0 ? undefined : mask >>> 0);
   });
 }
 

@@ -145,7 +145,7 @@ export {
   type BodyTakes,
   type ExperienceTrack,
   type SharedField,
-  setBehaviourBit,
+  setBehaviorBit,
   setBody,
   setExperience,
   setGathers,
@@ -224,3 +224,4 @@ export {
   setSpecies,
   withVehicleType,
 } from './unit-kind.js';
+export { setUnitLabel } from './unit-label.js';

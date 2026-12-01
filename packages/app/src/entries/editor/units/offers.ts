@@ -253,24 +253,23 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
   ): HTMLElement {
     const key = `offers.${group.id}.${index}`;
     const set = (next: Offer): void => commit(seat, setOffer(deps.script(), group.id, index, next));
-    const side = (
+    const sideOf = (
       label: string,
-      amount: 'giveAmount' | 'takeAmount',
-      good: 'give' | 'take',
+      side: 'give' | 'take',
       names: { readonly amount: string; readonly good: string },
     ): HTMLElement => {
       const words = element('span', 'editor-players__offer-word');
       write(words, label);
       const stepper = createStepper(deps.words.players.start, {
-        key: `${key}.${amount}`,
+        key: `${key}.${side}Amount`,
         name: names.amount,
         range: AMOUNT,
-        value: offer[amount],
+        value: offer[side].amount,
         enabled: true,
-        said: deps.told(`${key}.${amount}`),
+        said: deps.told(`${key}.${side}Amount`),
         set(count, said) {
-          set({ ...offer, [amount]: count });
-          if (said !== '') deps.tell(`${key}.${amount}`, said);
+          set({ ...offer, [side]: { ...offer[side], amount: count } });
+          if (said !== '') deps.tell(`${key}.${side}Amount`, said);
           return null;
         },
       });
@@ -283,11 +282,11 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
           goodId: choice.slug,
           ...(choice.detail === undefined ? {} : { detail: choice.detail }),
         })),
-        active: offer[good],
+        active: offer[side].good,
         icons: deps.goodIcons,
-        onPick: (slug) => set({ ...offer, [good]: slug }),
+        onPick: (good) => set({ ...offer, [side]: { ...offer[side], good } }),
       });
-      pick.button.setAttribute(KEY_ATTRIBUTE, `${key}.${good}`);
+      pick.button.setAttribute(KEY_ATTRIBUTE, `${key}.${side}`);
       const field = element('span', 'on-res-field editor-players__select');
       field.append(pick.root);
       const controls = element('span', 'editor-players__offer-controls');
@@ -295,7 +294,7 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       write(times, '×');
       controls.append(stepper, times, field);
       const holder = element('span', 'editor-players__offer-side');
-      holder.dataset.side = good;
+      holder.dataset.side = side;
       holder.append(words, controls);
       return holder;
     };
@@ -307,9 +306,9 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
     setTip(remove, removeLabel);
     remove.addEventListener('click', () => commit(seat, removeOffer(deps.script(), group.id, index)));
     item.append(
-      side(own.give, 'giveAmount', 'give', { amount: own.giveAmount, good: own.giveGood }),
+      sideOf(own.give, 'give', { amount: own.giveAmount, good: own.giveGood }),
       element('span', 'editor-players__offer-arrow', GLYPH.arrow),
-      side(own.take, 'takeAmount', 'take', { amount: own.takeAmount, good: own.takeGood }),
+      sideOf(own.take, 'take', { amount: own.takeAmount, good: own.takeGood }),
       remove,
     );
     return item;
@@ -318,15 +317,7 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
   return {
     element: root,
     show(script, scope) {
-      const now = [
-        scope.seat,
-        scope.building,
-        script.groups,
-        script.units,
-        script.seats,
-        script.lobby,
-        script.unparsed,
-      ];
+      const now = [scope.seat, scope.building, script.groups, script.units, script.seats, script.lobby];
       if (now.every((held, at) => held === drawn[at])) return;
       drawn = now;
       const key = focusNext ?? focusedKey(root);

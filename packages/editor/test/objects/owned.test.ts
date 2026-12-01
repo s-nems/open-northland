@@ -168,8 +168,8 @@ describe('placing an owned unit', () => {
   it('sails a ship only on water and drives a cart only on land', () => {
     const water = [{ hx: 50, hy: 50 }];
     const wet = testGround(SIZE, SIZE, [], water);
-    const ship = { kind: 'vehicle', seat: 0, tribe: 'viking', vehicle: 'ship_small' } as const;
-    const cart = { ...ship, vehicle: 'handcart' };
+    const ship = { kind: 'vehicle', seat: 0, tribe: 'viking', vehicleType: 'ship_small' } as const;
+    const cart = { ...ship, vehicleType: 'handcart' };
     const sea = { hx: 50, hy: 50 };
     const land = { hx: 52, hy: 50 };
     expect(done(placeOwned(scriptOf([]), ship, sea, outside(scriptOf([]), wet))).units).toHaveLength(1);
@@ -227,10 +227,10 @@ describe('editing an owned unit', () => {
       hy: 10,
       seat: 0,
       tribe: 'viking',
-      vehicle: 'ship_small',
+      vehicleType: 'ship_small',
     };
     const sailor = { ...woman('u6', 12, 10), crews: { vehicle: 'u5' as const, inside: true } };
-    const stranger = { ...woman('u7', 14, 10, 1), crews: { vehicle: 'u5' as const, inside: false } };
+    const stranger = { ...woman('u7', 14, 10, 1), crews: { vehicle: 'u5' as const } };
     const script = scriptOf([ship, sailor, stranger]);
     // Given to player 1, the ship keeps the crewman of player 1 and loses the one of player 0.
     const given = setOwner(script, new Set(['u5'] as const), 1);

@@ -1,5 +1,5 @@
 import type { MapTextLanguage } from '@open-northland/data';
-import { type ConversionChange, type ConversionRowKind, conversionText } from '@open-northland/editor/check';
+import { type ConversionChange, type ConversionLoss, conversionText } from '@open-northland/editor/check';
 import { refusalText, type SeatNaming } from '../../../content/map/refusal-text.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
@@ -36,7 +36,7 @@ export function wholeConversionText(
   language: MapTextLanguage,
 ): string | null {
   const { notes, map, lone } = note;
-  const told = notes.lost.length > 0 || notes.keptAsText > 0 || notes.changed.length > 0;
+  const told = notes.lost.length > 0 || notes.changed.length > 0;
   if (lone || map.refused !== null || told) return null;
   return formatMessage(words.mapFile.converted.whole, { name: nameOf(note, language) });
 }
@@ -64,9 +64,8 @@ function changeText(change: ConversionChange, words: EditorMessages): string {
  * „Mapa wczytana” over the editor once a map converted from the original format first opens: that it
  * is a copy in the new format in „Moje mapy”, for a lone `map.dat` that the terrain alone came in, for a
  * draft the game's first reason with the way to its fix, then „Nie przeniesiono”, the conversion's losses,
- * each rule line it left out or replaced with the words the original wrote,
- * „Zachowano jako tekst”, the lines it kept as the original wrote them and where they are, and „Zmieniono
- * przy konwersji”, each one plain sentence with its count.
+ * each rule line it left out or replaced with the words the original wrote, and
+ * „Zmieniono przy konwersji”, each one plain sentence with its count.
  */
 export function openConvertedDialog(deps: ConvertedDialogDeps): void {
   const { words, note } = deps;
@@ -107,8 +106,8 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     );
   parts.push(paragraph(own.intro));
   if (note.lone) parts.push(paragraph(own.terrainOnly));
-  const { lost, keptAsText, resolved } = note.notes;
-  const text = (kind: ConversionRowKind, count: number): string =>
+  const { lost, resolved } = note.notes;
+  const text = (kind: ConversionLoss, count: number): string =>
     editorText(words, conversionText(kind, count), deps.tag);
   parts.push(
     ...section(
@@ -120,11 +119,6 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
       resolved.map(({ rule, tokens, became }) =>
         formatMessage(own.resolvedLine[became], { rule: rule + FIRST_RULE_NUMBER, line: tokens.join(' ') }),
       ),
-    ),
-    ...section(
-      own.kept,
-      keptAsText > 0 ? [text('keptAsText', keptAsText)] : [],
-      formatMessage(own.keptWhere, { check: words.check.name }),
     ),
     ...section(
       own.changed,

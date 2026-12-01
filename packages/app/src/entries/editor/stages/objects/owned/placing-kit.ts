@@ -9,7 +9,7 @@ import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from '.
 
 /** What „Postaw” gives each person it places of his own: his goods, hit points and size, and the
  *  behaviour bit of „Nie słucha rozkazów”, as the format writes them on a person. */
-export type PersonKit = Pick<NewPerson, 'equipment' | 'hitpoints' | 'scalePct' | 'behaviour'>;
+export type PersonKit = Pick<NewPerson, 'equipment' | 'hitpoints' | 'scalePct' | 'behavior'>;
 
 /** What „Postaw” gives the people it places, chosen per kind for as long as the stage is open. */
 export interface PlacingKit {
@@ -42,7 +42,7 @@ function kitOf(kit: KitFields): PersonKit | undefined {
     ...(kit.scalePct === undefined || kit.scalePct === PLACED_SCALE_FULL_PCT
       ? {}
       : { scalePct: kit.scalePct }),
-    ...(kit.behaviour === undefined || kit.behaviour === 0 ? {} : { behaviour: kit.behaviour }),
+    ...(kit.behavior === undefined || kit.behavior === 0 ? {} : { behavior: kit.behavior }),
   };
   return Object.keys(held).length === 0 ? undefined : held;
 }
@@ -86,8 +86,8 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
     behaviourRows(
       deps.words,
       {
-        held: (bit) => ({ kind: 'same', value: ((chosen.get(entry)?.behaviour ?? 0) & bit) !== 0 }),
-        set: (bit, on) => change(entry, { behaviour: on ? bit : undefined }),
+        held: (bit) => ({ kind: 'same', value: ((chosen.get(entry)?.behavior ?? 0) & bit) !== 0 }),
+        set: (bit, on) => change(entry, { behavior: on ? bit : undefined }),
       },
       IGNORES_ORDERS,
     );
@@ -114,7 +114,7 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
     of: (entry) => (isPerson(entry) ? chosen.get(entry) : undefined),
     take(entry, kit) {
       const body = deps.choices.body.takes(entry.slug);
-      const behaviour = (kit?.behaviour ?? 0) & IGNORES_ORDERS;
+      const behavior = (kit?.behavior ?? 0) & IGNORES_ORDERS;
       keep(
         entry,
         kitOf({
@@ -122,7 +122,7 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
             ? equipmentOfJob(kit?.equipment, entry.slug, deps.choices.equipment.holds)
             : undefined,
           ...(body ? { hitpoints: kit?.hitpoints, scalePct: kit?.scalePct } : {}),
-          behaviour,
+          behavior,
         }),
       );
       if (entry === shown) draw();

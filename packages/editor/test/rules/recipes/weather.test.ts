@@ -22,7 +22,7 @@ describe('„Pogoda i światło”', () => {
     const { script } = swapped(model, weatherChange(model, null, SNOW, NAMES));
     const [square, area] = script.places.slice(places);
     // Both places stand at the middle node and reach every cell of the map.
-    expect(square).toMatchObject({ kind: 'square', hx: width, hy: height, half: Math.max(width, height) });
+    expect(square).toMatchObject({ kind: 'square', hx: width, hy: height, range: Math.max(width, height) });
     expect(area).toMatchObject({ kind: 'area', hx: width, hy: height, label: 'Cała mapa' });
     expect(area?.kind === 'area' && area.range <= RANGE_MAX && area.range > width + height).toBe(true);
     const [change, back] = script.folders.at(-1)?.rules ?? [];
@@ -36,7 +36,6 @@ describe('„Pogoda i światło”', () => {
       ],
     });
     expect(back).toMatchObject({
-      active: false,
       conditions: [{ kind: 'timePassed', seconds: 300 }],
       actions: [
         { kind: 'setWeather', square: square?.id, weather: 'rain', density: 0 },

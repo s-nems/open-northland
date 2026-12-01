@@ -5,8 +5,8 @@ import {
   commitScriptAndTextsEdit,
   commitScriptEdit,
   scriptIndex,
-  setGoalText,
   setLine,
+  setObjective,
   setRule,
 } from '@open-northland/editor/rules';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
@@ -32,7 +32,7 @@ function watched() {
   const rename = (rule: RuleId, label: string) =>
     commitScriptEdit(model, history, setRule(scope.script, rule, { setting: 'label', value: label }));
   const goal = (rule: RuleId, text: string) =>
-    commitScriptAndTextsEdit(model, history, setGoalText(scope.script, scope.strings, rule, 'pol', text));
+    commitScriptAndTextsEdit(model, history, setObjective(scope.script, scope.strings, rule, 'pol', text));
   return { model, history, scope, changed, rename, goal, writtenFrom };
 }
 
@@ -49,9 +49,9 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     // A text-only step: r2 keeps its text id, its record changes.
     goal('r2', 'Zbuduj gród');
     history.undo();
-    expect(changed()).toEqual({ id: 'r2', focus: 'goalText' });
+    expect(changed()).toEqual({ id: 'r2', focus: 'objective' });
     history.redo();
-    expect(changed()).toEqual({ id: 'r2', focus: 'goalText' });
+    expect(changed()).toEqual({ id: 'r2', focus: 'objective' });
     history.undo();
     history.undo();
     // The line that went names the line before it.
@@ -59,7 +59,7 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     history.undo();
     expect(changed()).toEqual({ id: 'r1', focus: null });
     history.undo();
-    expect(changed()).toEqual({ id: 'r2', focus: 'goalText' });
+    expect(changed()).toEqual({ id: 'r2', focus: 'objective' });
   });
 
   it('names the field of a line or the switch of the state row the step changed', () => {
@@ -89,7 +89,7 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     // Written last from r4's objective, the shared text opens there while r4 still names it.
     writtenFrom.set('t1', 'r4');
     history.redo();
-    expect(changed()).toEqual({ id: 'r4', focus: 'goalText' });
+    expect(changed()).toEqual({ id: 'r4', focus: 'objective' });
     history.undo();
     rename('r1', 'Start');
     history.undo();

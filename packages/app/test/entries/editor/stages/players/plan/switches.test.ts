@@ -16,16 +16,12 @@ import {
 usePlayersStageDom();
 
 const PLANNED = {
-  seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
+  seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')],
   computer: [
     {
       seat: 1,
-      allDisabled: false,
-      computerDisabled: false,
-      disabledModules: [],
       conditions: [],
       tasks: [],
-      unparsed: [],
     },
   ],
 };
@@ -44,23 +40,23 @@ describe("the plan's switches", () => {
     );
     for (const module of modules) {
       click(control(`plan.module.${module}`) as Element);
-      expect({ module, on: isOn(`plan.module.${module}`), off: plan(opened)?.disabledModules }).toEqual({
+      expect({ module, on: isOn(`plan.module.${module}`), off: plan(opened)?.switchedOff }).toEqual({
         module,
         on: false,
         off: [module],
       });
       click(control(`plan.module.${module}`) as Element);
-      expect({ module, on: isOn(`plan.module.${module}`), off: plan(opened)?.disabledModules }).toEqual({
+      expect({ module, on: isOn(`plan.module.${module}`), off: plan(opened)?.switchedOff }).toEqual({
         module,
         on: true,
-        off: [],
+        off: undefined,
       });
     }
     click(control('plan.develops') as Element);
-    expect([isOn('plan.develops'), plan(opened)?.computerDisabled, plan(opened)?.allDisabled]).toEqual([
+    expect([isOn('plan.develops'), plan(opened)?.planOnly, plan(opened)?.disabled]).toEqual([
       false,
       true,
-      false,
+      undefined,
     ]);
     // What the computer does on its own shows off under the switch that is off, and cannot be pressed.
     expect([
@@ -68,14 +64,11 @@ describe("the plan's switches", () => {
       control('plan.module.military')?.getAttribute('aria-disabled'),
     ]).toEqual([false, 'true']);
     click(control('plan.module.military') as Element);
-    expect(plan(opened)?.disabledModules).toEqual([]);
+    expect(plan(opened)?.switchedOff).toBeUndefined();
     click(control('plan.develops') as Element);
     click(control('plan.plays') as Element);
-    expect([isOn('plan.plays'), isOn('plan.develops'), plan(opened)]).toMatchObject([
-      false,
-      false,
-      { allDisabled: true, computerDisabled: false },
-    ]);
+    expect([isOn('plan.plays'), isOn('plan.develops'), plan(opened)?.disabled]).toEqual([false, false, true]);
+    expect(plan(opened)).not.toHaveProperty('planOnly');
   });
 
   it("say where idle soldiers without a post go: where the computer's army posts them, else the centre", async () => {
@@ -84,7 +77,7 @@ describe("the plan's switches", () => {
     openDetailTab(DETAIL_TAB.computer);
     expect(control('plan.post')?.textContent).toBe('tam, gdzie postawi je komputer');
     click(control('plan.module.military') as Element);
-    expect(model.main.script.computer[0]?.disabledModules).toEqual(['military']);
+    expect(model.main.script.computer[0]?.switchedOff).toEqual(['military']);
     expect(control('plan.post')?.textContent).toBe('w środku osady');
   });
 
@@ -93,7 +86,7 @@ describe("the plan's switches", () => {
     const posted = {
       ...PLANNED,
       places: [area],
-      computer: [{ ...PLANNED.computer[0], defaultPosition: 'a1' }],
+      computer: [{ ...PLANNED.computer[0], idleArea: 'a1' }],
     };
     const { history, planMap } = await openPlayersStage(posted, 'scenario');
     selectSeat(1);

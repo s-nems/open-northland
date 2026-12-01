@@ -48,7 +48,7 @@ function opened(): MapModel {
     'script',
     {
       ...script,
-      seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, type: 'none' } : entry)),
+      seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, control: 'none' } : entry)),
       units: [...script.units, deer('u3', 6, 6), deer('u4', 7, 6), deer('u5', 0, 9)],
     },
     ['units', 'seats'],
@@ -93,7 +93,7 @@ describe('the census of the map', () => {
     expect(hiddenUnits(main.script)).toEqual(new Map([[1, 1]]));
     const open = {
       ...main.script,
-      seats: main.script.seats.map((entry) => ({ ...entry, type: 'human' as const })),
+      seats: main.script.seats.map((entry) => ({ ...entry, control: 'human' as const })),
     };
     expect(hiddenUnits(open)).toEqual(new Map());
   });

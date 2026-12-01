@@ -12,7 +12,7 @@ import {
   readVerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
-import { scriptDocument } from '../../support/catalog-maps.js';
+import { wordyScriptDocument } from '../../support/catalog-maps.js';
 import {
   documents,
   expected,
@@ -106,8 +106,7 @@ describe('a room envelope at its caps', () => {
     );
     const files = pictures.map((bytes) => ({ asset: pictureAsset(bytes), bytes }));
     // Words gzip keeps at about three quarters of their length: the documents fit alone, not with the files.
-    const words = { section: 'playermisc', key: 'text', values: [incompressibleText(12 * MIB)] };
-    const script = scriptDocument('island', { unparsed: [words] });
+    const script = wordyScriptDocument('island', incompressibleText(12 * MIB));
     const meta = filesMeta(files.map((each) => each.asset));
     const local = await loadVerifiedMapDocuments('island', storedMap(meta, files, script));
     if (local === null) throw new Error('no local map');
@@ -120,15 +119,10 @@ describe('a room envelope at its caps', () => {
   }, 60_000);
 
   it('can retain a large local document while refusing its relay envelope', async () => {
-    const script = scriptDocument('island', {
-      unparsed: [
-        {
-          section: 'playermisc',
-          key: 'text',
-          values: [incompressibleText(MAX_MAP_TRANSFER_BYTES + MAX_MAP_TRANSFER_BYTES / 2)],
-        },
-      ],
-    });
+    const script = wordyScriptDocument(
+      'island',
+      incompressibleText(MAX_MAP_TRANSFER_BYTES + MAX_MAP_TRANSFER_BYTES / 2),
+    );
     const source = verifyMapDocuments('island', MAP, script);
     expect(source.fingerprint).toMatch(/^[a-f0-9]{64}$/);
     await expect(encodeMapTransfer(source, origin)).rejects.toThrow(/envelope exceeds/);

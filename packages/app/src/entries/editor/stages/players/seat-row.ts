@@ -97,7 +97,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
     show(view, entry, selected, armed) {
       const reads = shownControl(view.script, view.kind, entry);
       const closed = reads === 'closed';
-      const chip = seatChipOf(entry.colour);
+      const chip = seatChipOf(entry.color);
       setStyleVar(number, '--editor-seat-fill', chip.fill);
       setStyleVar(number, '--editor-seat-ink', chip.ink);
       write(number, String(seat));
@@ -105,7 +105,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
         number,
         formatMessage(closed ? own.row.numberClosed : own.row.number, {
           seat,
-          colour: seatColourName(entry.colour),
+          colour: seatColourName(entry.color),
         }),
       );
       setAttribute(row, 'aria-selected', String(selected));

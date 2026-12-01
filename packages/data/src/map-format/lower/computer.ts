@@ -10,7 +10,7 @@ import {
   AI_ALWAYS_REFERENCE,
   AI_ANY_HOUSE,
   AI_ANY_HOUSE_TYPE,
-  AI_ATTACK_STANCES,
+  AI_ATTACK_ORDERS,
   AI_COMBINATORS,
   AI_NEVER_REFERENCE,
   type AiCondition,
@@ -37,8 +37,8 @@ function reference(ref: AiRef, where: string): number {
 }
 
 /** The script player a range condition counts: `any` is player 20. */
-function countedPlayer(player: number | 'any'): number {
-  return player === 'any' ? NAMED_SEAT_PLAYER : player;
+function countedPlayer(seat: number | 'any'): number {
+  return seat === 'any' ? NAMED_SEAT_PLAYER : seat;
 }
 
 function areaOf(scope: Scope, id: string | null, where: string) {
@@ -52,66 +52,77 @@ function lowerCondition(
   condition: AiCondition,
   where: string,
 ): MapAiCondition {
-  if (condition.kind === 'onExternal') {
+  if (condition.kind === 'signalRaised') {
     const { slot } = named(scope.signals, condition.signal, `${where}.signal`);
-    return { kind: 'onExternal', slot, raised: condition.raised };
+    return { kind: 'onExternal', slot, raised: condition.raised === true };
   }
   const { slot } = condition;
+  const sticky = 'sticky' in condition && condition.sticky === true;
   switch (condition.kind) {
-    case 'true':
+    case 'always':
       return { kind: 'true', slot };
-    case 'onTime':
+    case 'timeSinceStart':
       return { kind: 'onTime', slot, ticks: ticks(condition.seconds) };
-    case 'onConditions':
+    case 'combined':
       return {
         kind: 'onConditions',
         slot,
-        sticky: condition.sticky,
-        mode: AI_COMBINATORS.indexOf(condition.mode),
-        slots: condition.slots.map((ref, at) => reference(ref, `${where}.slots.${at}`)),
+        sticky,
+        mode: AI_COMBINATORS.indexOf(condition.require),
+        slots: condition.conditions.map((ref, at) => reference(ref, `${where}.conditions.${at}`)),
       };
-    case 'onConditionChangeDelayed': {
-      const { kind, sticky, source, onActivation } = condition;
-      return { kind, slot, sticky, source, onActivation, delayTicks: ticks(condition.delaySeconds) };
-    }
-    case 'onDiplomacyChange': {
-      const { kind, sticky, from, to, stance } = condition;
-      return { kind, slot, sticky, from, to, state: stanceCode(stance) };
-    }
-    case 'onCreatureInRange': {
-      const { kind, sticky, enemiesOnly, soldiersOnly } = condition;
-      const area = areaOf(scope, condition.area, `${where}.area`);
+    case 'delayedChange':
       return {
-        kind,
+        kind: 'onConditionChangeDelayed',
         slot,
         sticky,
-        ...area,
-        player: countedPlayer(condition.player),
-        enemiesOnly,
-        soldiersOnly,
+        source: condition.of,
+        onActivation: condition.onDeactivation !== true,
+        delayTicks: ticks(condition.delaySeconds),
       };
+    case 'stanceIs': {
+      const { from, to, stance } = condition;
+      return { kind: 'onDiplomacyChange', slot, sticky, from, to, state: stanceCode(stance) };
     }
-    case 'onHouseInRange': {
-      const { kind, sticky, enemiesOnly, finishedOnly } = condition;
+    case 'someoneInArea':
+      return {
+        kind: 'onCreatureInRange',
+        slot,
+        sticky,
+        ...areaOf(scope, condition.area, `${where}.area`),
+        player: countedPlayer(condition.seat),
+        enemiesOnly: condition.enemiesOnly === true,
+        soldiersOnly: condition.soldiersOnly === true,
+      };
+    case 'buildingInArea': {
       const houseType =
         condition.houseType === AI_ANY_HOUSE
           ? AI_ANY_HOUSE_TYPE
           : names.houseType(condition.houseType, `${where}.houseType`);
-      const area = areaOf(scope, condition.area, `${where}.area`);
-      const player = countedPlayer(condition.player);
-      return { kind, slot, sticky, ...area, player, enemiesOnly, houseType, finishedOnly };
+      return {
+        kind: 'onHouseInRange',
+        slot,
+        sticky,
+        ...areaOf(scope, condition.area, `${where}.area`),
+        player: countedPlayer(condition.seat),
+        enemiesOnly: condition.enemiesOnly === true,
+        houseType,
+        finishedOnly: condition.finishedOnly === true,
+      };
     }
-    case 'onPlayerSeen': {
-      const { kind, sticky, seer, seen } = condition;
-      return { kind, slot, sticky, seer, seen };
-    }
-    case 'onPlayerDead':
-      return { kind: 'onPlayerDead', slot, player: condition.player };
-    case 'onNumberOfSoldiers': {
-      const { kind, sticky, count } = condition;
-      return { kind, slot, sticky, count, player: countedPlayer(condition.player) };
-    }
-    case 'onTimer': {
+    case 'seatMet':
+      return { kind: 'onPlayerSeen', slot, sticky, seer: condition.seer, seen: condition.seen };
+    case 'seatDefeated':
+      return { kind: 'onPlayerDead', slot, player: condition.seat };
+    case 'soldierCount':
+      return {
+        kind: 'onNumberOfSoldiers',
+        slot,
+        sticky,
+        count: condition.count,
+        player: countedPlayer(condition.seat),
+      };
+    case 'timerCycle': {
       const { delaySeconds, activeSeconds, inactiveSeconds } = condition;
       return {
         kind: 'onTimer',
@@ -130,34 +141,33 @@ const priorityOf = (task: { readonly weight: number; readonly inactive?: true | 
 
 function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: string): MapAiTask {
   const condition = reference(task.condition, `${where}.condition`);
-  if (task.kind === 'selfDestroyPlayer') return { kind: 'selfDestroyPlayer', condition };
+  if (task.kind === 'disband') return { kind: 'selfDestroyPlayer', condition };
   const priority = priorityOf(task);
   switch (task.kind) {
     case 'defend': {
-      const { kind, min } = task;
-      const max = task.max ?? MAP_AI_NO_CAP;
-      return { kind, priority, condition, ...areaOf(scope, task.area, `${where}.area`), min, max };
+      const { min, max = MAP_AI_NO_CAP } = task.soldiers;
+      const area = areaOf(scope, task.area, `${where}.area`);
+      return { kind: 'defend', priority, condition, ...area, min, max };
     }
     case 'attack': {
-      const { kind, min } = task;
+      const { min, max = MAP_AI_NO_CAP } = task.soldiers;
       const rally = placeOf(scope, filled(task.rally, `${where}.rally`), 'point', `${where}.rally`);
       return {
-        kind,
+        kind: 'attack',
         priority,
         condition,
         ...areaOf(scope, task.area, `${where}.area`),
         min,
-        max: task.max ?? MAP_AI_NO_CAP,
+        max,
         rallyX: rally.hx,
         rallyY: rally.hy,
-        stance: AI_ATTACK_STANCES.indexOf(task.stance),
+        stance: AI_ATTACK_ORDERS.indexOf(task.orders),
       };
     }
-    case 'createCreatures': {
-      const { kind, count, once } = task;
+    case 'spawnPeople': {
       const point = placeOf(scope, filled(task.point, `${where}.point`), 'point', `${where}.point`);
       return {
-        kind,
+        kind: 'createCreatures',
         priority,
         condition,
         tribe: names.tribe(task.tribe, `${where}.tribe`),
@@ -168,23 +178,26 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
           task.group === undefined
             ? UNTAGGED_GROUP_NUMBER
             : named(scope.groups, task.group, `${where}.group`).number,
-        count,
-        once,
+        count: task.count,
+        once: task.once === true,
       };
     }
-    case 'changeDiplomacy': {
-      const { kind, player, stance } = task;
-      return { kind, priority, condition, player, state: stanceCode(stance) };
-    }
+    case 'setStance':
+      return {
+        kind: 'changeDiplomacy',
+        priority,
+        condition,
+        player: task.to,
+        state: stanceCode(task.stance),
+      };
   }
 }
 
 /**
- * The typed half of a computer seat's program as the `[AIData]` rows the game runs: places as their
- * nodes and ranges, names as type ids, signals as their slots, seconds as ticks, the named references
- * and seat forms as the loader's numbers, and every absent field as the format default it stands for.
- * The seat's `unparsed` lines are not read here. Throws `ScriptNotLowered` for an empty field, an id
- * that names nothing and a name the content lacks.
+ * A computer seat's program as the `[AIData]` rows the game runs: places as their nodes and ranges,
+ * names as type ids, signals as their slots, seconds as ticks, the named references and seat forms as
+ * the loader's numbers, and every absent field as the format default it stands for. Throws
+ * `ScriptNotLowered` for an empty field, an id that names nothing and a name the content lacks.
  */
 export function lowerComputerSeat(
   scope: Scope,
@@ -192,17 +205,15 @@ export function lowerComputerSeat(
   seat: ComputerSeat,
   where: string,
 ): MapAiSeat {
-  const { defaultPosition } = seat;
+  const { idleArea, civilians } = seat;
   return {
     player: seat.seat,
-    allDisabled: seat.allDisabled,
-    computerDisabled: seat.computerDisabled,
-    disabledComputerModules: [...seat.disabledModules],
-    unitLimit: seat.unitLimit ?? FORMAT_AI_UNIT_LIMIT,
-    maxUnitLimit: seat.maxUnitLimit ?? MAP_AI_NO_CAP,
-    ...(defaultPosition === undefined
-      ? {}
-      : { defaultPosition: areaOf(scope, defaultPosition, `${where}.defaultPosition`) }),
+    allDisabled: seat.disabled === true,
+    computerDisabled: seat.planOnly === true,
+    disabledComputerModules: [...(seat.switchedOff ?? [])],
+    unitLimit: civilians?.target ?? FORMAT_AI_UNIT_LIMIT,
+    maxUnitLimit: civilians?.cap ?? MAP_AI_NO_CAP,
+    ...(idleArea === undefined ? {} : { defaultPosition: areaOf(scope, idleArea, `${where}.idleArea`) }),
     conditions: seat.conditions.map((condition, at) =>
       lowerCondition(scope, names, condition, `${where}.conditions.${at}`),
     ),

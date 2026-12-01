@@ -228,8 +228,8 @@ function fit(
   { ground, start, sails, near }: OwnedScope,
 ): { readonly placing: Placed; readonly standing: readonly Unit[] } | OwnedRefused {
   // A vehicle sails or drives by its type, never by the node it is put on.
-  if (unit.kind === 'vehicle' && sails(unit.vehicle) !== ground.water(unit.hx, unit.hy))
-    return { refused: sails(unit.vehicle) ? 'waterOnly' : 'landOnly' };
+  if (unit.kind === 'vehicle' && sails(unit.vehicleType) !== ground.water(unit.hx, unit.hy))
+    return { refused: sails(unit.vehicleType) ? 'waterOnly' : 'landOnly' };
   const standing = near(unit).filter(
     (other) =>
       other.id !== replacing &&

@@ -878,6 +878,8 @@ export const objects = {
       tip: '這是遊戲開始時奇蹟的狀態。規則可以用「{rule}」動作把它升高或降低，等級同樣從 1 開始計。',
     },
     basics: '基本',
+    label: 'Label',
+    labelTip: 'Your own name for this unit. The game does not read it.',
     traits: '特徵',
     crew: {
       title: '乘員',
@@ -1107,6 +1109,7 @@ export const objects = {
     },
     steps: {
       people: '民族：{kind}',
+      label: 'label: {kind}',
       kind: '類型：{kind}',
       family: '家庭：{kind}',
       name: '名字：{kind}',

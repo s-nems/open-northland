@@ -9,7 +9,7 @@
  */
 export type FormatDefault = { readonly value: unknown } | 'none' | 'standard';
 
-/** The civilian men a computer seat's plan breeds towards when its `unitLimit` is absent. */
+/** The civilian men a computer seat's plan breeds towards when its `civilians.target` is absent. */
 export const FORMAT_AI_UNIT_LIMIT = 80;
 
 /** The values an absent module field stands for; parsing writes them out (MAP-FORMAT.md "Modules"). */
@@ -22,25 +22,36 @@ export const MODULE_DEFAULTS = {
   revealNodes: 0,
 } as const;
 
-/** An empty list a module field stands for when absent. */
-const NO_ENTRIES = { value: [] } as const;
-
-const labelled = (list: string, kinds: readonly string[]) =>
-  Object.fromEntries(kinds.map((kind) => [`${list}[kind=${kind}].label`, 'none' as const]));
-const CONDITION_KINDS = [
-  'true',
-  'onTime',
-  'onConditions',
-  'onConditionChangeDelayed',
-  'onDiplomacyChange',
-  'onCreatureInRange',
-  'onHouseInRange',
-  'onPlayerSeen',
-  'onPlayerDead',
-  'onNumberOfSoldiers',
-  'onExternal',
-  'onTimer',
+/** `fields` of every kind of the list at `list`, each meaning none when absent: a label, a flag, an
+ *  entry. */
+const absent = (list: string, kinds: readonly string[], ...fields: readonly string[]) =>
+  Object.fromEntries(
+    kinds.flatMap((kind) => fields.map((field) => [`${list}[kind=${kind}].${field}`, 'none' as const])),
+  );
+const UNIT_KINDS = ['building', 'person', 'animal', 'vehicle', 'signpost'];
+const SLOTTED_CONDITIONS = [
+  'always',
+  'timeSinceStart',
+  'combined',
+  'delayedChange',
+  'stanceIs',
+  'someoneInArea',
+  'buildingInArea',
+  'seatMet',
+  'seatDefeated',
+  'soldierCount',
+  'timerCycle',
 ];
+const STICKY_CONDITIONS = [
+  'combined',
+  'delayedChange',
+  'stanceIs',
+  'someoneInArea',
+  'buildingInArea',
+  'seatMet',
+  'soldierCount',
+];
+const WEIGHTED_TASKS = ['defend', 'attack', 'spawnPeople', 'setStance'];
 
 /** The script document's optional fields. */
 export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
@@ -49,58 +60,46 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'seats.shortName': 'none',
   'seats.neverDies': 'none',
   lobby: 'none',
-  'lobby.unparsed.at': 'none',
-  goals: 'none',
-  ...labelled('places', ['point', 'area', 'square']),
-  ...labelled('groups', ['people', 'vehicles', 'buildings', 'animals']),
+  'lobby.hidden': 'none',
+  'lobby.fixedColors': 'none',
+  'victory[kind=inhabitants].soldiers': 'none',
+  ...absent('places', ['point', 'area', 'square'], 'label'),
+  ...absent('groups', ['people', 'vehicles', 'buildings', 'animals'], 'label'),
   'groups[kind=people].name': 'none',
   'groups[kind=people].palettes': 'none',
   'groups[kind=buildings].trades': 'none',
   'signals.label': 'none',
   'tributes.label': 'none',
-  'units[kind=building].group': 'none',
-  'units[kind=building].stock': 'none',
-  'units[kind=building].conditionPct': 'none',
-  'units[kind=person].group': 'none',
-  'units[kind=person].behaviour': 'none',
-  'units[kind=person].gathers': 'none',
-  'units[kind=person].home': 'none',
-  'units[kind=person].work': 'none',
-  'units[kind=person].crews': 'none',
-  'units[kind=person].experience': 'none',
-  'units[kind=person].equipment': 'none',
-  'units[kind=person].equipment.armor': 'none',
-  'units[kind=person].equipment.boots': 'none',
-  'units[kind=person].equipment.tool': 'none',
-  'units[kind=person].equipment.misc': 'none',
-  'units[kind=person].hitpoints': 'standard',
-  'units[kind=person].scalePct': 'none',
-  'units[kind=animal].group': 'none',
-  'units[kind=animal].behaviour': 'none',
-  'units[kind=vehicle].group': 'none',
-  'units[kind=vehicle].stock': 'none',
   'folders.label': 'none',
   'folders.rules.label': 'none',
-  'folders.rules.goalText': 'none',
+  'folders.rules.active': 'none',
+  'folders.rules.visible': 'none',
+  'folders.rules.objective': 'none',
   'folders.rules.repeat': 'none',
   'folders.rules.skip': 'none',
-  'folders.rules.unparsed': 'none',
-  'computer.unitLimit': { value: FORMAT_AI_UNIT_LIMIT },
-  'computer.maxUnitLimit': 'none',
-  'computer.defaultPosition': 'standard',
-  ...labelled('computer.conditions', CONDITION_KINDS),
-  'computer.tasks[kind=defend].inactive': 'none',
-  'computer.tasks[kind=defend].max': 'none',
-  'computer.tasks[kind=attack].inactive': 'none',
-  'computer.tasks[kind=attack].max': 'none',
-  'computer.tasks[kind=createCreatures].inactive': 'none',
-  'computer.tasks[kind=createCreatures].group': 'none',
-  'computer.tasks[kind=changeDiplomacy].inactive': 'none',
-  'computer.unparsed.at': 'none',
+  'computer.disabled': 'none',
+  'computer.planOnly': 'none',
+  'computer.switchedOff': 'none',
+  'computer.civilians': { value: { target: FORMAT_AI_UNIT_LIMIT } },
+  'computer.civilians.target': { value: FORMAT_AI_UNIT_LIMIT },
+  'computer.civilians.cap': 'none',
+  'computer.idleArea': 'standard',
+  ...absent('computer.conditions', [...SLOTTED_CONDITIONS, 'signalRaised'], 'label'),
+  ...absent('computer.conditions', STICKY_CONDITIONS, 'sticky'),
+  'computer.conditions[kind=delayedChange].onDeactivation': 'none',
+  ...absent('computer.conditions', ['someoneInArea', 'buildingInArea'], 'enemiesOnly'),
+  'computer.conditions[kind=someoneInArea].soldiersOnly': 'none',
+  'computer.conditions[kind=buildingInArea].finishedOnly': 'none',
+  'computer.conditions[kind=signalRaised].raised': 'none',
+  ...absent('computer.tasks', [...WEIGHTED_TASKS, 'disband'], 'label'),
+  ...absent('computer.tasks', WEIGHTED_TASKS, 'inactive'),
+  ...absent('computer.tasks', ['defend', 'attack'], 'soldiers.max'),
+  'computer.tasks[kind=spawnPeople].group': 'none',
+  'computer.tasks[kind=spawnPeople].once': 'none',
   'modules.siege': 'standard',
   'modules.siege.attacks.launches.notice': 'none',
   'modules.siege.attacks.launches.notice.detail': 'none',
-  'modules.siege.attacks.targets.landings': NO_ENTRIES,
+  'modules.siege.attacks.targets.landings': 'none',
   'modules.siege.attacks.notice': 'none',
   'modules.siege.attacks.notice.detail': 'none',
   'modules.siege.landings': 'none',
@@ -114,12 +113,29 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'modules.gearSchedule': 'standard',
   'modules.gearSchedule.steps.notice': 'none',
   'modules.gearSchedule.steps.notice.detail': 'none',
-  'modules.gearSchedule.steps.grants': NO_ENTRIES,
+  'modules.gearSchedule.steps.grants': 'none',
   'modules.gearSchedule.steps.grants.chancePct': { value: MODULE_DEFAULTS.chancePct },
   'modules.gearSchedule.steps.grants.extraChancePct': { value: MODULE_DEFAULTS.extraChancePct },
-  'modules.gearSchedule.steps.weaponUpgrades': NO_ENTRIES,
+  'modules.gearSchedule.steps.weaponUpgrades': 'none',
   'modules.deathDrops': 'standard',
-  'unparsed.at': 'none',
+  ...absent('units', UNIT_KINDS, 'label'),
+  ...absent('units', ['building', 'person', 'animal', 'vehicle'], 'group'),
+  ...absent('units', ['building', 'vehicle'], 'stock'),
+  'units[kind=building].conditionPct': 'none',
+  ...absent('units', ['person', 'animal'], 'behavior'),
+  'units[kind=person].gathers': 'none',
+  'units[kind=person].home': 'none',
+  'units[kind=person].work': 'none',
+  'units[kind=person].crews': 'none',
+  'units[kind=person].crews.inside': 'none',
+  'units[kind=person].experience': 'none',
+  'units[kind=person].equipment': 'none',
+  'units[kind=person].equipment.armor': 'none',
+  'units[kind=person].equipment.boots': 'none',
+  'units[kind=person].equipment.tool': 'none',
+  'units[kind=person].equipment.misc': 'none',
+  'units[kind=person].hitpoints': 'standard',
+  'units[kind=person].scalePct': 'none',
 };
 
 /** The meta document's optional fields. */

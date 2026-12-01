@@ -28,7 +28,6 @@ const ONCE: RuleSituation = { switchedOnAgain: false };
 const rule = (fields: Partial<Rule>): Rule => ({
   id: 'r9',
   active: true,
-  visible: false,
   require: 'all',
   conditions: [],
   actions: [{ kind: 'winMatch', seat: 3 }],

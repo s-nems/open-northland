@@ -43,7 +43,6 @@ describe('„Spotkanie plemienia”', () => {
     ]);
     expect(met?.actions[2]).toMatchObject({ tribute, from: 0, to: 2 });
     expect(paid).toMatchObject({
-      active: false,
       conditions: [{ kind: 'tributePaid', tribute }],
       actions: [
         { kind: 'setStance', from: 0, to: 2, stance: 'friend' },

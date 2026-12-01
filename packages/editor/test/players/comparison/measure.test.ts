@@ -122,8 +122,8 @@ describe('what a start holds', () => {
         house: 'hq',
         level: 0,
         stock: [
-          { good: 'wood', count: 10 },
-          { good: 'stone', count: 5 },
+          { good: 'wood', amount: 10 },
+          { good: 'stone', amount: 5 },
         ],
       },
       { id: 'u2', kind: 'building', hx: 106, hy: 100, seat: 0, house: 'well', level: 0 },

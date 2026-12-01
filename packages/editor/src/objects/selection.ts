@@ -222,9 +222,9 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
   };
   const copiedUnits = new Set<string>(units.map(({ thing }) => thing.id));
   const holds = (link: Family): readonly [boolean, boolean] =>
-    link.kind === 'marry'
+    link.kind === 'couple'
       ? [copiedUnits.has(link.woman), copiedUnits.has(link.man)]
-      : [copiedUnits.has(link.child), copiedUnits.has(link.woman)];
+      : [copiedUnits.has(link.child), copiedUnits.has(link.mother)];
   const families = script.families.filter((link) => holds(link).every(Boolean));
   const outsideFamilies = script.families.filter((link) => {
     const [a, b] = holds(link);

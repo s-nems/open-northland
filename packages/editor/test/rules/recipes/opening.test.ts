@@ -23,12 +23,12 @@ describe('„Odprawa na start”', () => {
       label: 'Odprawa na start',
       active: true,
       visible: true,
-      goalText: rule?.goalText,
+      objective: rule?.objective,
       require: 'all',
       conditions: [{ kind: 'always' }],
       actions: [{ kind: 'showPage', page: made?.id, current: true }],
     });
-    expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: 'Przetrwaj do wiosny' });
+    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Przetrwaj do wiosny' });
     expect(made?.label).toBe('Odprawa');
   });
 
@@ -39,10 +39,9 @@ describe('„Odprawa na start”', () => {
     const { script, briefing } = swapped(model, written);
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
-      visible: false,
       actions: [{ kind: 'showPage', page: 'pg1', current: true }],
     });
-    expect(rule?.goalText).toBeUndefined();
+    expect(rule?.objective).toBeUndefined();
     expect(briefing).toBe(model.main.briefing);
   });
 
@@ -52,7 +51,7 @@ describe('„Odprawa na start”', () => {
       ...script,
       folders: script.folders.map((folder) => ({
         ...folder,
-        rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, goalText: 't1' as const } : rule)),
+        rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, objective: 't1' as const } : rule)),
       })),
     };
     const { model } = openWithScript(goals);

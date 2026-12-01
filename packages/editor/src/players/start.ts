@@ -1,10 +1,10 @@
-import type { Paper, ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { Ban, BanKind, Paper, ScriptDocument, Seat } from '@open-northland/data/map-format';
+
+export type { BanKind };
 
 type Start = ScriptDocument['start'];
 /** The papers that name a house type. */
-type HousePaper = Extract<Paper, { readonly house: string }>;
-type Permission = Start['permissions'][number];
-export type BanKind = Permission['kind'];
+type HousePaper = Extract<Paper, { readonly houseType: string }>;
 
 /** A row of one of the start's lists with its place in that list, which an edit names it by. */
 export interface Indexed<Row> {
@@ -37,23 +37,48 @@ export function removePaper(script: ScriptDocument, index: number): ScriptDocume
   return withStart(script, { papers: script.start.papers.filter((_, at) => at !== index) });
 }
 
-/** `script` with the house paper at `index` naming `house`. */
-export function setPaperHouse(script: ScriptDocument, index: number, house: string): ScriptDocument {
+/** `script` with the house paper at `index` naming `houseType`. */
+export function setPaperHouseType(script: ScriptDocument, index: number, houseType: string): ScriptDocument {
   const paper = script.start.papers[index];
-  if (paper === undefined || !('house' in paper) || paper.house === house) return script;
-  const named: HousePaper = { ...paper, house };
+  if (paper === undefined || !('houseType' in paper) || paper.houseType === houseType) return script;
+  const named: HousePaper = { ...paper, houseType };
   return withStart(script, {
     papers: script.start.papers.map((row, at) => (at === index ? named : row)),
   });
 }
 
-/** The start's permission rows of `seat`: its map bans and the rows that forbid nothing. */
-export function permissionsOf(script: ScriptDocument, seat: Seat): readonly Indexed<Permission>[] {
-  return rowsOf(script.start.permissions, seat);
+/** The start's bans of `seat`. */
+export function bansOf(script: ScriptDocument, seat: Seat): readonly Indexed<Ban>[] {
+  return rowsOf(script.start.bans, seat);
 }
 
-/** `script` with `seat` of `tribe` banned from the profession, building or product `name`; a row of the
- *  same thing that forbade nothing now forbids it. */
+/** The slug of the job, house type or good `ban` names. */
+export function bannedName(ban: Ban): string {
+  switch (ban.kind) {
+    case 'job':
+      return ban.job;
+    case 'houseType':
+      return ban.houseType;
+    case 'good':
+      return ban.good;
+  }
+}
+
+/** A ban of `seat` of `tribe` on the job, house type or good `name`. */
+function banOf(seat: Seat, tribe: string, kind: BanKind, name: string): Ban {
+  const whose = { seat, tribe };
+  switch (kind) {
+    case 'job':
+      return { ...whose, kind, job: name };
+    case 'houseType':
+      return { ...whose, kind, houseType: name };
+    case 'good':
+      return { ...whose, kind, good: name };
+  }
+}
+
+/** `script` with `seat` of `tribe` banned from the profession, building or product `name`; the same
+ *  script where it is banned already. */
 export function addBan(
   script: ScriptDocument,
   seat: Seat,
@@ -61,20 +86,15 @@ export function addBan(
   kind: BanKind,
   name: string,
 ): ScriptDocument {
-  const same = (row: Permission) =>
-    row.seat === seat && row.tribe === tribe && row.kind === kind && row.name === name;
-  const held = script.start.permissions.find(same);
-  if (held?.allowed === false) return script;
-  const ban: Permission = { seat, tribe, kind, name, allowed: false };
-  const permissions =
-    held === undefined
-      ? [...script.start.permissions, ban]
-      : script.start.permissions.map((row) => (row === held ? ban : row));
-  return withStart(script, { permissions });
+  const held = script.start.bans.some(
+    (row) => row.seat === seat && row.tribe === tribe && row.kind === kind && bannedName(row) === name,
+  );
+  if (held) return script;
+  return withStart(script, { bans: [...script.start.bans, banOf(seat, tribe, kind, name)] });
 }
 
-/** `script` without the permission row at `index`. */
+/** `script` without the ban at `index`. */
 export function removeBan(script: ScriptDocument, index: number): ScriptDocument {
-  if (script.start.permissions[index] === undefined) return script;
-  return withStart(script, { permissions: script.start.permissions.filter((_, at) => at !== index) });
+  if (script.start.bans[index] === undefined) return script;
+  return withStart(script, { bans: script.start.bans.filter((_, at) => at !== index) });
 }

@@ -198,7 +198,7 @@ function equipmentPart(goods: readonly string[], context: SentenceContext): Sent
 /** Whether a rule nothing holds back fires at the start of the game rather than as soon as something
  *  switches it on. A repeating one fires at every check, not only at the start. */
 export function firesAtStart(rule: Rule, situation: RuleSituation): boolean {
-  return rule.active && !situation.switchedOnAgain && rule.repeat !== true;
+  return rule.active === true && !situation.switchedOnAgain && rule.repeat !== true;
 }
 
 /** The opening of a rule nothing holds back. */

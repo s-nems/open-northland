@@ -527,10 +527,10 @@ describe('the opened rule', () => {
   it('writes the objective text in place with the rule as one step, and leads to its row in the texts', async () => {
     const { model, history, opens, words } = await openRulesStage();
     click(ruleRow(2));
-    expect(control('goalText')?.closest<HTMLElement>('.editor-addon__field')?.hidden).toBe(true);
+    expect(control('objective')?.closest<HTMLElement>('.editor-addon__field')?.hidden).toBe(true);
     click(control('visible') as Element);
     // Switched on, the keyboard is in the new field; the way to the texts waits for a text.
-    const field = control('goalText') as HTMLInputElement;
+    const field = control('objective') as HTMLInputElement;
     expect(document.activeElement).toBe(field);
     // Without a text the player sees nothing of the rule: the row and the field say so.
     const warning = () => document.querySelector<HTMLElement>('.editor-rule__goalwarning');
@@ -544,9 +544,9 @@ describe('the opened rule', () => {
     field.focus();
     field.value = ' Zbuduj osadę ';
     key(field, { key: 'Enter' });
-    expect(rulesOf(model)[1]?.goalText).toBe('t2');
+    expect(rulesOf(model)[1]?.objective).toBe('t2');
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
-    expect(history.nextUndo?.name.key).toBe('rules.steps.goalText');
+    expect(history.nextUndo?.name.key).toBe('rules.steps.objective');
     expect(warning()?.hidden).toBe(true);
     // A text led by „@” the game prints without it, in the book's accent ink, which the field says.
     const emphasis = () =>
@@ -563,14 +563,14 @@ describe('the opened rule', () => {
     click(buttonNamed(words.rules.opened.writeInTexts));
     expect(opens).toEqual(['text:t2']);
     history.undo();
-    expect(rulesOf(model)[1]?.goalText).toBeUndefined();
+    expect(rulesOf(model)[1]?.objective).toBeUndefined();
     expect(field.value).toBe('');
   });
 
   it('opens the rule whose objective text an undo or redo changed, the keyboard in that text', async () => {
     const { model, history, stage } = await openRulesStage();
     const write = (text: string) => {
-      const field = control('goalText') as HTMLInputElement;
+      const field = control('objective') as HTMLInputElement;
       field.focus();
       field.value = text;
       key(field, { key: 'Enter' });
@@ -588,13 +588,13 @@ describe('the opened rule', () => {
     stage.travelled();
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
     expect(ruleRow(2).getAttribute('aria-current')).toBe('true');
-    expect(document.activeElement).toBe(control('goalText'));
+    expect(document.activeElement).toBe(control('objective'));
     click(ruleRow(3));
     history.redo();
     stage.travelled();
     expect([ruleRow(2).getAttribute('aria-current'), document.activeElement]).toEqual([
       'true',
-      control('goalText'),
+      control('objective'),
     ]);
   });
 
@@ -608,16 +608,16 @@ describe('the opened rule', () => {
       `Ten tekst jest też w 2 innych miejscach: zmiana zmieni je wszystkie. ${words.rules.opened.shared.own}`,
     ]);
     click(buttonNamed(words.rules.opened.shared.own));
-    expect([rulesOf(model)[3]?.goalText, model.main.strings.texts.t2]).toEqual(['t2', { pol: 'Witaj' }]);
+    expect([rulesOf(model)[3]?.objective, model.main.strings.texts.t2]).toEqual(['t2', { pol: 'Witaj' }]);
     expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ text: 't1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.ownText');
-    expect([line()?.hidden, document.activeElement]).toEqual([true, control('goalText')]);
+    expect([line()?.hidden, document.activeElement]).toEqual([true, control('objective')]);
   });
 
   it('dims a text the objectives do not show, saying so, and says where an emptied text went', async () => {
     const { model, words } = await openRulesStage();
     click(ruleRow(4));
-    const field = control('goalText') as HTMLInputElement;
+    const field = control('objective') as HTMLInputElement;
     const box = field.closest<HTMLElement>('.editor-rule__goaltext');
     const said = () =>
       [...(box?.querySelectorAll<HTMLElement>('.editor-note, .editor-fieldnote') ?? [])]
@@ -628,7 +628,7 @@ describe('the opened rule', () => {
     field.focus();
     field.value = ' ';
     key(field, { key: 'Enter' });
-    expect(rulesOf(model)[3]?.goalText).toBeUndefined();
+    expect(rulesOf(model)[3]?.objective).toBeUndefined();
     // The field stays with the keyboard in it, saying what the player sees now.
     expect([box?.hidden, document.activeElement, said()]).toEqual([
       false,
@@ -652,7 +652,7 @@ describe('the opened rule', () => {
     await openRulesStage(script);
     click(ruleRow(4));
     click(control('visible') as Element);
-    const box = control('goalText')?.closest<HTMLElement>('.editor-rule__goaltext');
+    const box = control('objective')?.closest<HTMLElement>('.editor-rule__goaltext');
     const said = [...(box?.querySelectorAll<HTMLElement>('.editor-note') ?? [])]
       .filter((line) => !line.hidden)
       .map((line) => line.textContent);
@@ -664,7 +664,7 @@ describe('the opened rule', () => {
     click(ruleRow(4));
     // The press on row 3 takes the focus from the field, which commits, before the press ends.
     const pressed = ruleRow(3);
-    const field = control('goalText') as HTMLInputElement;
+    const field = control('objective') as HTMLInputElement;
     field.value = 'Wygraj';
     field.dispatchEvent(new Event('change'));
     expect(model.main.strings.texts.t1).toEqual({ pol: 'Wygraj' });
@@ -681,7 +681,7 @@ describe('the opened rule', () => {
     const { history, stage } = await openRulesStage();
     // t1 is r2's tribute text before it is r4's objective.
     click(ruleRow(4));
-    const field = control('goalText') as HTMLInputElement;
+    const field = control('objective') as HTMLInputElement;
     field.focus();
     field.value = 'Wygraj';
     key(field, { key: 'Enter' });
@@ -690,7 +690,7 @@ describe('the opened rule', () => {
     stage.travelled();
     expect([ruleRow(4).getAttribute('aria-current'), document.activeElement]).toEqual([
       'true',
-      control('goalText'),
+      control('objective'),
     ]);
   });
 
@@ -701,11 +701,11 @@ describe('the opened rule', () => {
     ]);
     click(ruleRow(2));
     click(control('visible') as Element);
-    const field = control('goalText') as HTMLInputElement;
+    const field = control('objective') as HTMLInputElement;
     field.focus();
     field.value = 'Cel';
     key(field, { key: 'Enter' });
-    expect(rulesOf(model)[1]?.goalText).toBeUndefined();
+    expect(rulesOf(model)[1]?.objective).toBeUndefined();
     const note = field.closest('.editor-addon__field')?.querySelector<HTMLElement>('.editor-fieldnote');
     expect([note?.hidden, note?.textContent]).toEqual([false, words.shell.noFreeId]);
     expect(document.activeElement).toBe(field);

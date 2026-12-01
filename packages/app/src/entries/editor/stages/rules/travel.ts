@@ -96,7 +96,7 @@ function changedRule(before: ScriptDocument, now: ScriptDocument, open: RuleId |
       }
     }
     if (held === undefined) return { id: rule.id, focus: null };
-    if (held.goalText !== rule.goalText) return { id: rule.id, focus: GOAL_KEY };
+    if (held.objective !== rule.objective) return { id: rule.id, focus: GOAL_KEY };
     if (held.visible !== rule.visible) return { id: rule.id, focus: VISIBLE_KEY };
     if (held.active !== rule.active) return { id: rule.id, focus: STATE_KEYS.active };
     if (held.skip !== rule.skip) return { id: rule.id, focus: STATE_KEYS.skip };
@@ -174,7 +174,7 @@ function changedText(
     for (const use of [...uses.filter((each) => 'rule' in each && each.rule === from), ...uses]) {
       if (use.where === 'line')
         return { id: use.rule, focus: { list: use.list, at: use.index, field: null } };
-      if (use.where === 'goalText') return { id: use.rule, focus: GOAL_KEY };
+      if (use.where === 'objective') return { id: use.rule, focus: GOAL_KEY };
     }
   }
   return null;

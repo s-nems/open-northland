@@ -1,5 +1,5 @@
 import {
-  AI_ATTACK_STANCES,
+  AI_ATTACK_ORDERS,
   type ComputerSeat,
   conditionSlot,
   type ScriptDocument,
@@ -20,11 +20,12 @@ import {
   type PlanTask,
   planPick,
   removeCombined,
-  setCombinedMode,
+  setCombinedRequire,
   setConditionField,
   setConditionLabel,
   setSignal,
   setTaskField,
+  setTaskLabel,
 } from '@open-northland/editor/players';
 import {
   addPlace,
@@ -192,7 +193,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       if (target.list === 'actions') return { plan: setTaskField(plan, target.index, field, value) };
       const joined = combinedIndex(field);
       const row = plan.conditions[target.index];
-      if (joined !== null && row?.kind === 'onConditions' && joined === row.slots.length) {
+      if (joined !== null && row?.kind === 'combined' && joined === row.conditions.length) {
         const grown = addCombined(plan, target.index);
         return 'plan' in grown ? { plan: setConditionField(grown.plan, target.index, field, value) } : grown;
       }
@@ -271,7 +272,8 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     return [...fixed, ...others];
   };
 
-  /** The name of a condition: a line of text, „Gotowe” and „Bez nazwy”; a refused name is said under it. */
+  /** The name of a condition or of a task: a line of text, „Gotowe” and „Bez nazwy”; a refused name is
+   *  said under it. */
   function nameField(target: PlanSlotTarget, held: unknown): HTMLElement[] {
     const line = element('div', 'editor-slot-menu__entry');
     const input = quietTextField(
@@ -285,7 +287,10 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     line.append(input, ok);
     const refused = createNote();
     const name = (typed: string): boolean => {
-      const change = setConditionLabel(deps.plan(), target.index, typed);
+      const change =
+        target.list === 'conditions'
+          ? setConditionLabel(deps.plan(), target.index, typed)
+          : setTaskLabel(deps.plan(), target.index, typed);
       if (!('plan' in change)) {
         refused.say(deps.refusal(change));
         return false;
@@ -312,7 +317,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     write(clear, own.name.clear);
     clear.addEventListener('click', () => name(''));
     const note = element('p', 'editor-note');
-    write(note, own.name.note);
+    write(note, target.list === 'conditions' ? own.name.note : own.name.taskNote);
     return [line, refused.element, clear, note];
   }
 
@@ -482,11 +487,11 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         const shown = listing(target, conditionEntries(target, true), held, { wide: true });
         const joined = combinedIndex(target.field);
         const removes =
-          row.kind === 'onConditions' &&
-          (row.mode === 'all' || row.mode === 'any') &&
+          row.kind === 'combined' &&
+          (row.require === 'all' || row.require === 'any') &&
           joined !== null &&
-          joined < row.slots.length &&
-          row.slots.length > 1;
+          joined < row.conditions.length &&
+          row.conditions.length > 1;
         if (!removes) return shown;
         const remove = button('on-button');
         write(remove, own.choices.combinedRemove);
@@ -495,7 +500,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         );
         return { ...shown, buttons: [remove] };
       }
-      case 'source':
+      case 'of':
         return listing(target, conditionEntries(target, false), held, { wide: true });
       case 'seat': {
         const seats = slotChoices({ kind: 'seat', form: null }, source()) ?? [];
@@ -526,7 +531,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
           deps
             .plan()
             .conditions.flatMap((other, at) =>
-              other.kind === 'onExternal' && at !== target.index ? [other.signal] : [],
+              other.kind === 'signalRaised' && at !== target.index ? [other.signal] : [],
             ),
         );
         const signals = scope.script.signals
@@ -544,8 +549,8 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         return { ...listing(target, signals, held, { pick: pickSignal }), buttons: [newSignal(target)] };
       }
       case 'stance':
-      case 'soldierStance':
-      case 'mode':
+      case 'orders':
+      case 'require':
       case 'number':
       case 'time':
         return null;
@@ -573,25 +578,25 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     switch (pick.kind) {
       case 'stance':
         return [words(Stance.options.map((value) => ({ label: reading.names.stance(value), value })))];
-      case 'soldierStance': {
+      case 'orders': {
         const names = deps.names();
-        const label = (value: (typeof AI_ATTACK_STANCES)[number]): string =>
+        const label = (value: (typeof AI_ATTACK_ORDERS)[number]): string =>
           value === 'none'
-            ? vocabulary.plan.values.stanceNone
+            ? vocabulary.plan.values.ordersNone
             : value === 'flee'
-              ? vocabulary.plan.values.stanceFlee
-              : names.stance(value);
-        return [words(AI_ATTACK_STANCES.map((value) => ({ label: label(value), value })))];
+              ? vocabulary.plan.values.ordersFlee
+              : names.orders(value);
+        return [words(AI_ATTACK_ORDERS.map((value) => ({ label: label(value), value })))];
       }
-      case 'mode': {
+      case 'require': {
         const shown =
-          row.kind === 'onConditions' && row.mode === 'never' ? [...MODES, 'never' as const] : MODES;
+          row.kind === 'combined' && row.require === 'never' ? [...MODES, 'never' as const] : MODES;
         const pickMode = (mode: (typeof shown)[number]) => () =>
-          edit(target, (plan) => ({ plan: setCombinedMode(plan, target.index, mode) }));
+          edit(target, (plan) => ({ plan: setCombinedRequire(plan, target.index, mode) }));
         return [
           wordRow(
             shown.map((mode) => ({
-              label: vocabulary.plan.modes[mode],
+              label: vocabulary.plan.require[mode],
               chosen: mode === held,
               pick: pickMode(mode),
             })),
@@ -605,7 +610,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         return [timeField(target, held)];
       // A list opens in a window of its own.
       case 'condition':
-      case 'source':
+      case 'of':
       case 'seat':
       case 'place':
       case 'houseType':

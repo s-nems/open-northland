@@ -1,10 +1,5 @@
 import { HALF_CELLS_PER_CELL, MAP_WEATHER_DENSITY_FULL } from '@open-northland/data';
-import {
-  MAX_LIST_ENTRIES,
-  type ScriptDocument,
-  type SubMapId,
-  WEATHER_SECTION,
-} from '@open-northland/data/map-format';
+import { MAX_LIST_ENTRIES, type ScriptDocument, type SubMapId } from '@open-northland/data/map-format';
 import { WEATHER_KINDS } from '@open-northland/render/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import {
@@ -28,12 +23,12 @@ const WEATHER_PARTS: readonly ModelPart[] = ['terrain'];
 
 /** Throws for an area the map cannot hold: a kind the game lacks, a density past the format's, a
  *  corner off the map's lattice or past the other. */
-function assertArea(terrain: EditorTerrain, { weather, min, max, density }: WeatherArea): void {
+function assertArea(terrain: EditorTerrain, { kind, min, max, density }: WeatherArea): void {
   const nodesX = terrain.width * HALF_CELLS_PER_CELL;
   const nodesY = terrain.height * HALF_CELLS_PER_CELL;
   const onMap = (hx: number, hy: number) =>
     Number.isInteger(hx) && Number.isInteger(hy) && hx >= 0 && hy >= 0 && hx < nodesX && hy < nodesY;
-  if (!WEATHER_KINDS.includes(weather)) throw new RangeError(`weather area: no weather ${weather}`);
+  if (!WEATHER_KINDS.includes(kind)) throw new RangeError(`weather area: no weather ${kind}`);
   if (!Number.isInteger(density) || density < 0 || density > MAP_WEATHER_DENSITY_FULL)
     throw new RangeError(`weather area: no density ${density}`);
   if (!onMap(min.hx, min.hy) || !onMap(max.hx, max.hy) || min.hx > max.hx || min.hy > max.hy)
@@ -74,24 +69,14 @@ export function withWeatherAreaAt(
   );
 }
 
-/**
- * `script` without the weather area at `index`. A weather line the map keeps as written stands where
- * it stood among the areas: one placed after the area moves up with the areas after it.
- */
+/** `script` without the weather area at `index`. */
 export function withoutWeatherArea(script: ScriptDocument, index: number): ScriptDocument {
   const { weather } = script.start;
   if (weather[index] === undefined) throw new RangeError(`weather area: no area ${index}`);
-  const moves = (line: ScriptDocument['unparsed'][number]) =>
-    line.section === WEATHER_SECTION && line.at !== undefined && line.at > index;
-  const next = withAreas(
+  return withAreas(
     script,
     weather.filter((_, at) => at !== index),
   );
-  if (!script.unparsed.some(moves)) return next;
-  return {
-    ...next,
-    unparsed: script.unparsed.map((line) => (moves(line) ? { ...line, at: (line.at ?? 0) - 1 } : line)),
-  };
 }
 
 /** Puts `edit` of the script of the main map or sub-map `subMap`, one of the functions above, in place

@@ -51,7 +51,7 @@ function opened(note: Partial<ConvertedNote>, deps: Partial<ConvertedDialogDeps>
     scale: 1,
     note: {
       map: MAP,
-      notes: { lost: [], keptAsText: 0, resolved: [], changed: [{ kind: 'roads' }] },
+      notes: { lost: [], resolved: [], changed: [{ kind: 'roads' }] },
       lone: false,
       ...note,
     },
@@ -79,33 +79,29 @@ describe('„Mapa wczytana”', () => {
     );
   });
 
-  it('lists what did not carry over apart from the lines kept as text, and says where those are', () => {
+  it('lists what did not carry over, a row the map format cannot hold among it', () => {
     const dialog = opened({
-      notes: { lost: [{ kind: 'skippedUnits', count: 3 }], keptAsText: 2, resolved: [], changed: [] },
+      notes: {
+        lost: [
+          { kind: 'skippedUnits', count: 3 },
+          { kind: 'lostRows', count: 2 },
+        ],
+        resolved: [],
+        changed: [],
+      },
     });
-    const sections = [...dialog.querySelectorAll('.editor-mapfile__heading')].map((heading) => {
-      let text = '';
-      for (
-        let at = heading.nextElementSibling;
-        at !== null && at.tagName !== 'H3';
-        at = at.nextElementSibling
-      )
-        if (!at.classList.contains('editor-dialog__foot')) text += at.textContent;
-      return [heading.textContent, text];
-    });
-    expect(sections.map(([title]) => title)).toEqual(['Nie przeniesiono', 'Zachowano jako tekst']);
-    const [lost, kept] = sections.map(([, lines]) => lines ?? '');
-    expect(lost).toContain('Pominięte budynki');
-    expect(lost).not.toContain('jako tekst');
-    expect(kept).toContain(': 2.');
-    expect(kept).toContain('„Sprawdzenie” je wymienia');
+    const headings = [...dialog.querySelectorAll('.editor-mapfile__heading')].map((each) => each.textContent);
+    expect(headings).toEqual(['Nie przeniesiono']);
+    expect(dialog.textContent).toContain('Pominięte budynki');
+    expect(dialog.textContent).toContain(
+      'których format mapy nie mieści, pominięte; mapa może przez to grać inaczej: 2.',
+    );
   });
 
   it('names each rule line the conversion left out or replaced, by its rule and the words the original wrote', () => {
     const dialog = opened({
       notes: {
         lost: [{ kind: 'resolvedLines', count: 3 }],
-        keptAsText: 0,
         resolved: [
           { rule: 4, list: 'actions', tokens: ['Disable All'], reason: 'unknownOpcode', became: 'dropped' },
           {

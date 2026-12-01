@@ -10,16 +10,18 @@ import { liftScript } from '../../src/script/lift.js';
 import { CONVERSION_VIEW, TABLES } from '../support/maps.js';
 import { LATTICE, liftIni, ruleOf, scriptOf } from '../support/script.js';
 
-/** The script the game reads of the lifted document of `ini`, over the test content. */
+/** The script the game reads of the lifted document of `ini`, over the test content, and the lift's
+ *  report. */
 function relowered(ini: string) {
-  return lowerScript(liftIni(ini).document, CONVERSION_VIEW.joins);
+  const { document, report } = liftIni(ini);
+  return { ...lowerScript(document, CONVERSION_VIEW.joins), report };
 }
 
 const lines = (rows: readonly { readonly key: string; readonly values: readonly string[] }[]) =>
   rows.map(({ key, values }) => `${key} ${values.join(' ')}`);
 
 describe('a lifted script, lowered', () => {
-  it('gives back the rows the game read, the kept ones included', () => {
+  it('gives back the rows the typed form holds, and none of the rows it counts as lost or dropped', () => {
     const ini =
       '[playerdata]\nplayer 0 1 1 0\nplayer 1 2 2 4\nplayer 17 2 1 3\nplayer 2 1 99 5\n' +
       'diplomacy 0 1 3\ndiplomacy 1 0 1\ndiplomacy 0 17 3\ndiplomacy 1 1 1\n' +
@@ -33,34 +35,43 @@ describe('a lifted script, lowered', () => {
       '[multiplayer]\nplayeroption 0 1 2\nplayeroption 17 1\nplayerfixcolors 1\n' +
       '[misc_multiplayer_goals]\ngoalwonwhengoods 1 50 2 10\ngoalwonwhengoods 99 5\ngoalwonbymission\n';
     const { script: source } = scriptOf(ini);
-    const { script } = relowered(ini);
-    const bySeat = <Row extends { readonly player: number }>(rows: readonly Row[]) =>
-      [...rows].sort((a, b) => a.player - b.player);
-    expect(bySeat(script.players)).toEqual(bySeat(source.players));
-    expect(script.diplomacy).toEqual(expect.arrayContaining(source.diplomacy));
-    expect(script.diplomacy).toHaveLength(source.diplomacy.length);
-    expect(script.relationFlags).toEqual(expect.arrayContaining(source.relationFlags));
-    expect(script.specialItems).toEqual(expect.arrayContaining(source.specialItems));
-    expect(script.specialItems).toHaveLength(source.specialItems.length);
-    expect(script.permissions).toEqual(expect.arrayContaining(source.permissions ?? []));
-    expect(script.tradeAgreements).toEqual(expect.arrayContaining(source.tradeAgreements));
+    const { script, report } = relowered(ini);
+    const [seat0, seat1] = source.players;
+    expect(script.players).toEqual([seat0, seat1]);
+    expect(script.diplomacy).toEqual(source.diplomacy.slice(0, 2));
+    expect(script.relationFlags).toEqual([{ kind: 'hide', a: 0, b: 1 }]);
+    expect(script.specialItems).toEqual(source.specialItems.slice(0, 2));
+    expect(script.permissions).toEqual([source.permissions?.[0]]);
+    expect(script.tradeAgreements).toEqual([source.tradeAgreements[0]]);
     expect(script.humanNames).toEqual(source.humanNames);
     expect(script.humanPalettes).toEqual(source.humanPalettes);
-    expect(script.weather).toEqual(expect.arrayContaining(source.weather));
-    expect(script.multiplayer?.slotOptions).toEqual(source.multiplayer?.slotOptions);
-    expect(script.multiplayer?.fixedColors).toBe(true);
-    expect(script.multiplayerGoals).toEqual(expect.arrayContaining(source.multiplayerGoals ?? []));
-    expect(script.multiplayerGoals).toHaveLength(3);
-    expect(lines(script.misc)).toEqual(
-      expect.arrayContaining(['nametribe 0 50', 'playerneverdies 1', 'noseenfirstmessage 0 1']),
-    );
+    expect(script.weather).toEqual([source.weather[0]]);
+    expect(script.multiplayer).toEqual({
+      slotOptions: [source.multiplayer?.slotOptions[0]],
+      hiddenSlots: [],
+      fixedColors: true,
+      other: [],
+    });
+    const [goods, , byMission] = source.multiplayerGoals ?? [];
+    expect(script.multiplayerGoals).toEqual([goods, byMission]);
+    expect(lines(script.misc)).toEqual(['nametribe 0 50', 'playerneverdies 1', 'noseenfirstmessage 0 1']);
+    expect(report.lost).toEqual({
+      // Seat 17 in the roster and the lobby, and a lock toward seat 19.
+      seatPastSeats: 3,
+      // A seat's tribe, a paper's house type, a trade's good and a victory good the content lacks.
+      nameWithoutRecord: 4,
+      // A weather density past full.
+      valueOutOfRange: 1,
+      allowRow: 1,
+    });
+    expect(report.dropped).toEqual({ relationOfNoSeat: 1, pairOfOneSeat: 1, banOfNothing: 1 });
   });
 
-  it('carries a colour past the original ten through the game script and back', () => {
+  it('carries a color past the original ten through the game script and back', () => {
     const { document } = liftIni('[playerdata]\nplayer 0 1 1 0\n');
     const widened = ScriptDocument.parse({
       ...document,
-      seats: document.seats.map((entry) => ({ ...entry, colour: 'azure' })),
+      seats: document.seats.map((entry) => ({ ...entry, color: 'azure' })),
     });
     const { script } = lowerScript(widened, CONVERSION_VIEW.joins);
     expect(MapScript.parse(script).players.map((row) => row.colorId)).toEqual([
@@ -71,7 +82,7 @@ describe('a lifted script, lowered', () => {
       { id: 'wyspa', script: rows, entities: undefined, lattice: LATTICE },
       TABLES.script,
     );
-    expect(back.document.seats.map((entry) => entry.colour)).toEqual(['azure']);
+    expect(back.document.seats.map((entry) => entry.color)).toEqual(['azure']);
   });
 
   it('gives back the program the mission decoder read', () => {
@@ -96,7 +107,7 @@ describe('a lifted script, lowered', () => {
     expect(mission?.results).toEqual(known?.map((line) => decodeOriginalResult(line)));
   });
 
-  it('runs the rows the typed form could not hold at their place, in the order the game read them', () => {
+  it('lowers the typed rows in the order the game read them, the lost ones left out', () => {
     const ini =
       '[playerdata]\nplayer 0 1 1 0\n' +
       '[AIData]\nAI_SetCondition_OnTime 0 1 3\nAI_MainTask_SelfDestroyPlayer 0 1\n' +
@@ -104,31 +115,29 @@ describe('a lifted script, lowered', () => {
       'AI_MainTask_CreateCreatures 0 5 1 3 31 4 4 4294967296 1 0\n' +
       '[misc_weather]\nsetrainrectangle 1 2 9 8 500\nsetsnowrectangle 0 0 4 4 90000\nsetrainrectangle 1 1 2 2 10\n' +
       '[specialItems]\nadd 0 3 77\nadd 0 1\n' +
-      '[allowedthings]\nforbidjob 0 1 8\nforbidgood 0 1 99\nallowhouse 0 1 3\n' +
       '[misc_tradeagreement]\ntradeagreement 5 1 2 2 1\ntradeagreement 5 9 1 1 1\ntradeagreement 5 2 1 1 1\n' +
       ruleOf('successfullif 7', 'goal "TimeGone" 5');
     const { script: source } = scriptOf(ini);
-    const { script } = relowered(ini);
+    const { script, report } = relowered(ini);
     expect(script.ai[0]?.conditions).toEqual(source.ai[0]?.conditions);
-    // The trader 51 has no slug of its own and the last task a number no group holds: both were
-    // kept as lines, the last as the dragon the game plays a Byzantine wooden spearman as.
-    const [first, trader, defend, spearman] = source.ai[0]?.tasks ?? [];
-    expect(script.ai[0]?.tasks).toEqual([first, trader, defend, { ...spearman, tribe: 42, job: 30 }]);
-    expect(script.weather).toEqual(source.weather);
-    expect(script.specialItems).toEqual(source.specialItems);
-    expect(script.permissions).toEqual(source.permissions);
-    expect(script.tradeAgreements).toEqual(source.tradeAgreements);
+    // The trader 51 has no slug of its own and the last task a number no group holds.
+    const [first, , defend] = source.ai[0]?.tasks ?? [];
+    expect(script.ai[0]?.tasks).toEqual([first, defend]);
+    expect(script.weather).toEqual([source.weather[0], source.weather[2]]);
+    expect(script.specialItems).toEqual([source.specialItems[1]]);
+    expect(script.tradeAgreements).toEqual([source.tradeAgreements[0], source.tradeAgreements[2]]);
+    expect(report.lost).toEqual({ nameWithoutRecord: 3, valueOutOfRange: 2 });
     // Original behavior: a rule whose code is none of 0..3 holds for no count of conditions.
     expect(script.missions[0]).toMatchObject({ successfullIf: 4 });
     expect(script.missions[0]?.goals).toEqual([{ opcode: 'TimeGone', seconds: 5 }]);
   });
 
-  it('gives each house its trades in the order the source wrote them, a kept one among them', () => {
+  it('gives each house its trades in the order the source wrote them', () => {
     // The placed house makes the group of number 1 first, so the trades lower in another order
-    // than the source's; good 9 has no record, so its trade is kept as a line.
+    // than the source's.
     const ini =
       '[StaticObjects]\nsethouse 0 "viking home" 0 1 4 4 1\n' +
-      '[misc_tradeagreement]\ntradeagreement 2 1 2 2 1\ntradeagreement 2 9 1 1 1\n' +
+      '[misc_tradeagreement]\ntradeagreement 2 1 2 2 1\ntradeagreement 2 2 1 2 1\n' +
       'tradeagreement 1 2 1 1 1\ntradeagreement 2 2 3 1 1\n';
     const { script: source } = scriptOf(ini);
     const { script } = relowered(ini);
@@ -137,16 +146,5 @@ describe('a lifted script, lowered', () => {
     expect(script.tradeAgreements.map((row) => row.missionId)).toEqual([1, 2, 2, 2]);
     expect(ofHouse(script.tradeAgreements, 2)).toEqual(ofHouse(source.tradeAgreements, 2));
     expect(ofHouse(script.tradeAgreements, 1)).toEqual(ofHouse(source.tradeAgreements, 1));
-  });
-
-  it('gives back every OnExternal line of a slot, whose raised flag the game reads', () => {
-    const ini =
-      '[playerdata]\nplayer 0 1 1 0\n' +
-      '[AIData]\nAI_SetCondition_OnExternal 0 3 0\nAI_SetCondition_True 0 4\nAI_SetCondition_OnExternal 0 3 1\n';
-    expect(relowered(ini).script.ai[0]?.conditions).toEqual([
-      { kind: 'onExternal', slot: 3, raised: false },
-      { kind: 'true', slot: 4 },
-      { kind: 'onExternal', slot: 3, raised: true },
-    ]);
   });
 });

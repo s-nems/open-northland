@@ -78,9 +78,9 @@ describe('the gear schedule form', () => {
   it("adds a good from the pick, and keeps a grant's last good and the grant a delivery needs", async () => {
     const opened = await openAddons(modulesScript(), GEAR);
     pick('steps.1.grants.0.goods.add', 'shoes');
-    expect(gearOf(opened)?.steps[1]?.grants[0]?.goods).toEqual(['armor_chain', 'shoes']);
+    expect(gearOf(opened)?.steps[1]?.grants?.[0]?.goods).toEqual(['armor_chain', 'shoes']);
     click(control('steps.0.grants.1.goods.0.delete'));
-    expect(gearOf(opened)?.steps[0]?.grants[1]?.goods).toEqual(['shoes']);
+    expect(gearOf(opened)?.steps[0]?.grants?.[1]?.goods).toEqual(['shoes']);
     expect(notes()).toEqual([opened.words.gearSchedule.lastGood]);
     const grant = control<HTMLButtonElement>('steps.1.grants.0.delete');
     click(grant);
@@ -117,9 +117,9 @@ describe('the gear schedule form', () => {
   it('offers the first weapon not yet upgraded, and says beside it why an upgrade that changes nothing is refused', async () => {
     const opened = await openAddons(modulesScript(), GEAR);
     click(control('steps.0.upgrades.add'));
-    expect(gearOf(opened)?.steps[0]?.weaponUpgrades[1]).toEqual({ from: 'spear_iron', to: 'sword_long' });
+    expect(gearOf(opened)?.steps[0]?.weaponUpgrades?.[1]).toEqual({ from: 'spear_iron', to: 'sword_long' });
     pick('steps.0.upgrades.1.from', 'spear_wooden');
-    expect(gearOf(opened)?.steps[0]?.weaponUpgrades[1]?.from).toBe('spear_iron');
+    expect(gearOf(opened)?.steps[0]?.weaponUpgrades?.[1]?.from).toBe('spear_iron');
     expect(notes()).toEqual([opened.words.gearSchedule.refusals.weaponTwice]);
   });
 

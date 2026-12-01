@@ -5,8 +5,9 @@ type Modules = ScriptDocument['modules'];
 type Notice = { readonly title: TextId; readonly detail?: TextId };
 
 /**
- * The folder's modules as the document holds them: without their revisions, and naming each notice
- * line by text id. `texts` is called with every text id they name.
+ * The folder's modules as the document holds them: without their revisions, under the format's field
+ * names, an empty list left out, and naming each notice line by text id. `texts` is called with every
+ * text id they name.
  */
 export function liftModules(modules: MapModules | undefined, texts: (id: TextId) => void): Modules {
   if (modules === undefined) return {};
@@ -32,7 +33,12 @@ export function liftModules(modules: MapModules | undefined, texts: (id: TextId)
       : {
           gearSchedule: {
             seats: gearSchedule.seats,
-            steps: gearSchedule.steps.map(({ notice: told, ...step }) => ({ ...step, ...notice(told) })),
+            steps: gearSchedule.steps.map(({ notice: told, atSeconds, grants, weaponUpgrades }) => ({
+              atSeconds,
+              ...notice(told),
+              ...(grants.length === 0 ? {} : { grants }),
+              ...(weaponUpgrades.length === 0 ? {} : { weaponUpgrades }),
+            })),
           },
         }),
     ...(deathDrops === undefined ? {} : { deathDrops: { withheldSeats: deathDrops.withheldSeats } }),
@@ -40,19 +46,67 @@ export function liftModules(modules: MapModules | undefined, texts: (id: TextId)
 }
 
 function liftSiege(
-  { version: _, attacks, landings, ...siege }: NonNullable<MapModules['siege']>,
+  siege: NonNullable<MapModules['siege']>,
   notice: (value: MapNotice | undefined) => { readonly notice?: Notice },
 ): NonNullable<Modules['siege']> {
-  const { notice: attackNotice, launches, ...schedule } = attacks;
+  const { version: _, stronghold, attacks, guard, landings, porters, towerGarrison, ...rest } = siege;
+  const { notice: attackNotice, launches, repeat, targets, ...schedule } = attacks;
+  const { baseMen, stepMen, maxMen, ...pulse } = guard.refill;
   return {
-    ...siege,
+    ...rest,
+    stronghold: {
+      seat: stronghold.seat,
+      houseType: stronghold.building,
+      at: { hx: stronghold.x, hy: stronghold.y },
+      range: stronghold.range,
+    },
     attacks: {
       ...schedule,
-      launches: launches.map(({ notice: told, ...launch }) => ({ ...launch, ...notice(told) })),
+      launches: launches.map(({ notice: told, landMen, ...launch }) => ({
+        landPeople: landMen,
+        ...launch,
+        ...notice(told),
+      })),
+      repeat: {
+        everySeconds: repeat.everySeconds,
+        waves: repeat.waves.map(({ landMen, ships }) => ({ landPeople: landMen, ships })),
+      },
+      targets: targets.map(({ seat, raider, x, y, landings: points }) => ({
+        seat,
+        raider,
+        at: { hx: x, hy: y },
+        ...(points.length === 0
+          ? {}
+          : {
+              landings: points.map((point) => ({
+                spawn: { hx: point.spawnX, hy: point.spawnY },
+                at: { hx: point.x, hy: point.y },
+              })),
+            }),
+      })),
       ...notice(attackNotice),
     },
+    guard: { ...guard, refill: { ...pulse, basePeople: baseMen, stepPeople: stepMen, maxPeople: maxMen } },
     ...(landings === undefined
       ? {}
-      : { landings: (({ notice: told, ...rest }) => ({ ...rest, ...notice(told) }))(landings) }),
+      : {
+          landings: {
+            vehicleType: landings.vehicle,
+            peoplePerShip: landings.menPerShip,
+            ...notice(landings.notice),
+            revealNodes: landings.revealNodes,
+          },
+        }),
+    ...(porters === undefined
+      ? {}
+      : {
+          porters: {
+            count: porters.count,
+            vehicleType: porters.vehicle,
+            at: { hx: porters.x, hy: porters.y },
+            rangeNodes: porters.radius,
+          },
+        }),
+    ...(towerGarrison === undefined ? {} : { towerGarrison: { posts: towerGarrison.slots } }),
   };
 }

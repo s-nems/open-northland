@@ -123,7 +123,7 @@ describe('the ending line', () => {
         ...script,
         folders: script.folders.map((folder) =>
           folder.id === written.id
-            ? { ...folder, rules: folder.rules.map((rule) => ({ ...rule, active: false })) }
+            ? { ...folder, rules: folder.rules.map(({ active: _, ...rule }) => rule) }
             : folder,
         ),
       }),
@@ -140,7 +140,7 @@ describe('the ending line', () => {
     choose('Limit czasu');
     click(buttonNamed('Zostaw jako moje reguły'));
     // The changed rule stays as the author's own, and the new ending writes a folder of its own.
-    expect(rulesOf(model).find((rule) => rule.id === id)?.active).toBe(false);
+    expect(rulesOf(model).find((rule) => rule.id === id)?.active).toBeUndefined();
     expect(endingFolder(model)?.label).toBe('Limit czasu');
     expect(endingFolder(model)?.id).not.toBe(written.id);
   });
@@ -202,7 +202,7 @@ describe('the ending line', () => {
   it('names the allies at the start, which need not be out, and the other people’s seats only for rivals', async () => {
     const script = ScriptSchema.parse({
       ...rulesScript(),
-      seats: rulesScript().seats.map((row) => (row.seat === 1 ? { ...row, type: 'human' } : row)),
+      seats: rulesScript().seats.map((row) => (row.seat === 1 ? { ...row, control: 'human' } : row)),
       relations: [
         { from: 0, to: 2, stance: 'friend' },
         { from: 2, to: 0, stance: 'friend' },
@@ -218,7 +218,7 @@ describe('the ending line', () => {
   });
 
   it('says on a map with a lobby what the game does, read from its rules as the game reads them', async () => {
-    const lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
+    const lobby = { offers: [] };
     const { model } = await openRulesStage(ScriptSchema.parse({ ...rulesScript(), lobby }), GOODS);
     model.setMeta({ ...model.meta, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
     const state = () => line().querySelector('.editor-rules__ending-state')?.textContent;
@@ -245,7 +245,7 @@ describe('the ending line', () => {
     expect(choiceShown()).toBe('Ostatni na mapie');
     choose('Towary');
     type('ending.goods.0', '50');
-    expect(model.main.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'gold', amount: 50 }] }]);
+    expect(model.main.script.victory).toEqual([{ kind: 'goods', goods: [{ good: 'gold', amount: 50 }] }]);
     expect(model.meta.ending).toEqual({ choice: 'goods' });
     // The one good left has no remove button: a row of no goods would end the match at once.
     const removes = () => [
@@ -253,7 +253,7 @@ describe('the ending line', () => {
     ];
     expect(removes().map((each) => each.hidden)).toEqual([true]);
     pickChoice('ending.goods.add', 'Drewno', line());
-    expect(model.main.script.goals).toEqual([
+    expect(model.main.script.victory).toEqual([
       {
         kind: 'goods',
         goods: [
@@ -265,6 +265,6 @@ describe('the ending line', () => {
     expect(detail()?.textContent).toContain('Wygrywa, kto pierwszy zbierze 50 × Złoto, 200 × Drewno.');
     const [first] = removes();
     if (first !== undefined) click(first);
-    expect(model.main.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 200 }] }]);
+    expect(model.main.script.victory).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 200 }] }]);
   });
 });

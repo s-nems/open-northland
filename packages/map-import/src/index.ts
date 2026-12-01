@@ -45,9 +45,9 @@ export { type ScriptNames, scriptNames } from './script/names.js';
 export type {
   ChangeKind,
   DropReason,
+  LostReason,
   ResolvedLine,
   ScriptLiftReport,
-  UnparsedReason,
   UntypedReason,
 } from './script/report.js';
 export {

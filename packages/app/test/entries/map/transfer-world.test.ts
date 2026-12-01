@@ -18,8 +18,8 @@ import { authoredTerrainDocument } from '../../support/world-maps.js';
 it('boots transferred authored map and roster with the same world hash', async () => {
   const script = scriptDocument('island', {
     seats: [
-      { seat: 0, type: 'human', tribe: 'viking', colour: 'yellow' },
-      { seat: 1, type: 'computer', tribe: 'viking', colour: 'cyan' },
+      { seat: 0, control: 'human', tribe: 'viking', color: 'yellow' },
+      { seat: 1, control: 'computer', tribe: 'viking', color: 'cyan' },
     ],
     relations: [{ from: 0, to: 1, stance: 'friend' }],
     units: [

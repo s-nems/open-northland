@@ -109,14 +109,14 @@ function siegePoints(words: SiegeWords, siege: Siege): readonly FormPoint[] {
   }
   siege.attacks.targets.forEach((target, at) => {
     const n = at + 1;
-    placed.push({ label: `${words.columns.march} ${n}`, point: { x: target.x, y: target.y } });
-    target.landings.forEach((landing, row) => {
+    placed.push({ label: `${words.columns.march} ${n}`, point: target.at });
+    (target.landings ?? []).forEach((landing, row) => {
       const where = `${n}.${row + 1}`;
       placed.push({
         label: `${words.columns.sea} ${where}`,
-        point: { x: landing.spawnX, y: landing.spawnY },
+        point: landing.spawn,
       });
-      placed.push({ label: `${words.columns.shore} ${where}`, point: { x: landing.x, y: landing.y } });
+      placed.push({ label: `${words.columns.shore} ${where}`, point: landing.at });
     });
   });
   return placed;

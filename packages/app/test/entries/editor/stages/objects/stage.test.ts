@@ -559,7 +559,7 @@ describe('the Objects stage', () => {
       'script',
       {
         ...script,
-        seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, type: 'none' } : entry)),
+        seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, control: 'none' } : entry)),
       },
       ['seats'],
     );
@@ -699,7 +699,7 @@ describe('the Objects stage', () => {
     expect(personAt(first)).toMatchObject({
       hitpoints: 9999,
       scalePct: 200,
-      behaviour: MISSION_BEHAVIOUR.NOT_CONTROLLABLE,
+      behavior: MISSION_BEHAVIOUR.NOT_CONTROLLABLE,
     });
     // Past its bounds a field refuses and keeps what it held.
     type(kit(), 'unit.scale', '300');
@@ -729,7 +729,7 @@ describe('the Objects stage', () => {
     ]);
     // A behaviour's switch sets its bit on both and keeps the bits they hold.
     block()?.querySelector<HTMLButtonElement>('[data-key="unit.behaviour.ghost"]')?.click();
-    expect([personAt(first), personAt(second)].map((person) => person?.behaviour)).toEqual([
+    expect([personAt(first), personAt(second)].map((person) => person?.behavior)).toEqual([
       MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GHOST,
       MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GHOST,
     ]);
@@ -808,7 +808,7 @@ describe('the Objects stage', () => {
       'script',
       {
         ...model.main.script,
-        seats: model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, type: 'none' } : row)),
+        seats: model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, control: 'none' } : row)),
       },
       ['seats'],
     );
@@ -835,7 +835,7 @@ describe('the Objects stage', () => {
                   ...unit,
                   home: 'u9' as const,
                   experience: [{ track: 'fight', amount: 3 }],
-                  behaviour: MISSION_BEHAVIOUR.IMPORTED,
+                  behavior: MISSION_BEHAVIOUR.IMPORTED,
                 }
               : unit,
           ),
@@ -868,6 +868,20 @@ describe('the Objects stage', () => {
     chips()[1]?.click();
     expect(model.main.script.units.find((unit) => unit.id === 'u1')?.seat).toBe(1);
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.owner');
+    // The author's label is one step to write and one to take off again.
+    const label = () => props()?.querySelector<HTMLInputElement>('input[data-key="unit.label"]');
+    const type = (text: string): void => {
+      const field = label();
+      if (field === null || field === undefined) throw new Error('no label field');
+      field.value = text;
+      field.dispatchEvent(new Event('change'));
+    };
+    type('  Bjarni  ');
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')?.label).toBe('Bjarni');
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.label');
+    expect(label()?.value).toBe('Bjarni');
+    type('');
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).not.toHaveProperty('label');
     const x = props()?.querySelector<HTMLInputElement>('input[data-key="unit.x"]');
     if (x === null || x === undefined) throw new Error('no position field');
     x.value = '3';
@@ -903,7 +917,7 @@ describe('the Objects stage', () => {
       hy: 5,
       seat: 0,
       tribe: 'viking',
-      vehicle: 'handcart',
+      vehicleType: 'handcart',
     } as const;
     model.setDocument(
       null,
@@ -913,7 +927,7 @@ describe('the Objects stage', () => {
         units: [
           ...script.units.map((unit) =>
             unit.id === 'u1' && unit.kind === 'person'
-              ? { ...unit, crews: { vehicle: 'u8' as const, inside: true } }
+              ? { ...unit, crews: { vehicle: 'u8' as const, inside: true as const } }
               : unit,
           ),
           cart,
@@ -941,7 +955,7 @@ describe('the Objects stage', () => {
       'script',
       {
         ...model.main.script,
-        seats: model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, type: 'none' } : row)),
+        seats: model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, control: 'none' } : row)),
       },
       ['seats'],
     );
@@ -1938,11 +1952,11 @@ describe('„Zaznacz” of the Objects stage', () => {
       hy: 5,
       seat: 0,
       tribe: 'viking',
-      vehicle: 'handcart',
+      vehicleType: 'handcart',
     } as const;
     const crewed = script.units.map((unit) =>
       unit.id === 'u1' && unit.kind === 'person'
-        ? { ...unit, crews: { vehicle: 'u8' as const, inside: true } }
+        ? { ...unit, crews: { vehicle: 'u8' as const, inside: true as const } }
         : unit,
     );
     model.setDocument(null, 'script', { ...script, units: [...crewed, cart] }, ['units']);
@@ -2298,11 +2312,11 @@ describe('the inspector of the kinds a map rarely holds', () => {
         hy: CART_AT.row,
         seat: 0,
         tribe: 'viking',
-        vehicle: 'cart',
+        vehicleType: 'cart',
         stock: [
-          { good: 'wood', count: 15 },
-          { good: 'stone', count: 10 },
-          { good: 'iron', count: 1 },
+          { good: 'wood', amount: 15 },
+          { good: 'stone', amount: 10 },
+          { good: 'iron', amount: 1 },
         ],
       },
     ]);
@@ -2326,8 +2340,8 @@ describe('the inspector of the kinds a map rarely holds', () => {
     cargo()?.querySelector<HTMLButtonElement>('[data-key="unit.cargo.iron.remove"]')?.click();
     expect(model.main.script.units.find((unit) => unit.id === 'u8')).toMatchObject({
       stock: [
-        { good: 'wood', count: 15 },
-        { good: 'stone', count: 10 },
+        { good: 'wood', amount: 15 },
+        { good: 'stone', amount: 10 },
       ],
     });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.cargo');
@@ -2341,7 +2355,7 @@ describe('the inspector of the kinds a map rarely holds', () => {
     expect(crew()?.textContent).toContain('Nikt nie jest w załodze.');
     crew()?.querySelector<HTMLButtonElement>('[data-key="unit.crew.add"]')?.click();
     pickAt(1, 1);
-    expect(person(model, 'u1')?.crews).toEqual({ vehicle: 'u8', inside: false });
+    expect(person(model, 'u1')?.crews).toEqual({ vehicle: 'u8' });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.crew');
     expect(crew()?.textContent).toContain('Zajęte miejsca: 1 z 1.');
     // The carrier on (4, 2) is player 1's: the game seats only people of the cart's owner.
@@ -2384,7 +2398,7 @@ describe('the inspector of the kinds a map rarely holds', () => {
     click(canvas, BEAR_AT.col, BEAR_AT.row);
     inspector(stage)?.querySelector<HTMLButtonElement>('[data-key="animal.behaviour.neverBreeds"]')?.click();
     expect(model.main.script.units.find((unit) => unit.id === 'u7')).toMatchObject({
-      behaviour: ANIMAL_FLAG.NEVER_BREEDS,
+      behavior: ANIMAL_FLAG.NEVER_BREEDS,
     });
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.animalBehaviour', params: { count: 1 } });
     click(canvas, 1, 1);

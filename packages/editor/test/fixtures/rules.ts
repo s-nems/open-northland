@@ -7,16 +7,16 @@ const header = { document: 'script', format: 1, map: MAP_ID } as const;
 /** The parts of a script the rule tests do not read. */
 const REST = {
   seats: [
-    { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
-    { seat: 1, type: 'computer', tribe: 'viking', colour: 'red' },
-    { seat: 2, type: 'computer', tribe: 'frank', colour: 'yellow' },
+    { seat: 0, control: 'human', tribe: 'viking', color: 'blue' },
+    { seat: 1, control: 'computer', tribe: 'viking', color: 'red' },
+    { seat: 2, control: 'computer', tribe: 'frank', color: 'yellow' },
   ],
+  victory: [],
   relations: [],
-  relationLocks: [],
+  relationFlags: [],
   families: [],
-  start: { papers: [], permissions: [], weather: [] },
+  start: { papers: [], bans: [], weather: [] },
   modules: {},
-  unparsed: [],
 } as const;
 
 /**
@@ -35,7 +35,7 @@ export function rulesScript(): ScriptDocument {
       { id: 'p1', kind: 'point', hx: 10, hy: 12, label: 'Plaża' },
       { id: 'a1', kind: 'area', hx: 20, hy: 22, range: 5, label: 'Wioska' },
       { id: 'a2', kind: 'area', hx: 30, hy: 32, range: 8 },
-      { id: 'sq1', kind: 'square', hx: 40, hy: 42, half: 6 },
+      { id: 'sq1', kind: 'square', hx: 40, hy: 42, range: 6 },
     ],
     groups: [
       { id: 'g1', kind: 'people', number: 200, label: 'Bjarni' },
@@ -57,7 +57,6 @@ export function rulesScript(): ScriptDocument {
             id: 'r1',
             label: 'Odprawa',
             active: true,
-            visible: false,
             require: 'all',
             conditions: [{ kind: 'always' }],
             actions: [
@@ -68,8 +67,6 @@ export function rulesScript(): ScriptDocument {
           },
           {
             id: 'r2',
-            active: false,
-            visible: false,
             require: 'all',
             conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }],
             actions: [
@@ -80,8 +77,6 @@ export function rulesScript(): ScriptDocument {
           },
           {
             id: 'r3',
-            active: false,
-            visible: false,
             require: 'all',
             conditions: [
               { kind: 'seatDefeated', seat: 2 },
@@ -103,7 +98,7 @@ export function rulesScript(): ScriptDocument {
             id: 'r4',
             active: true,
             visible: true,
-            goalText: 't1',
+            objective: 't1',
             require: 'all',
             conditions: [{ kind: 'ruleLastHeld', rule: 'r3' }],
             actions: [{ kind: 'winMatch', seat: 0 }],
@@ -111,7 +106,6 @@ export function rulesScript(): ScriptDocument {
           {
             id: 'r5',
             active: true,
-            visible: false,
             require: 'any',
             conditions: [{ kind: 'timePassed', seconds: 600 }, { kind: 'always' }],
             actions: [
@@ -126,15 +120,12 @@ export function rulesScript(): ScriptDocument {
     computer: [
       {
         seat: 1,
-        allDisabled: false,
-        computerDisabled: false,
-        disabledModules: [],
-        defaultPosition: 'a2',
-        conditions: [{ kind: 'onExternal', signal: 'sg1', raised: false }],
+        idleArea: 'a2',
+        conditions: [{ kind: 'signalRaised', signal: 'sg1' }],
         tasks: [
-          { kind: 'defend', weight: 1, condition: 3, area: 'a2', min: 2, max: 10 },
+          { kind: 'defend', weight: 1, condition: 3, area: 'a2', soldiers: { min: 2, max: 10 } },
           {
-            kind: 'createCreatures',
+            kind: 'spawnPeople',
             weight: 1,
             condition: 'always',
             tribe: 'viking',
@@ -145,7 +136,6 @@ export function rulesScript(): ScriptDocument {
             once: true,
           },
         ],
-        unparsed: [],
       },
     ],
   });
@@ -223,8 +213,7 @@ export function largeScript(): ScriptDocument {
   const longer = actions - actionsPer * rules;
   const ruleList: Rule[] = Array.from({ length: rules }, (_, n) => ({
     id: rule(n),
-    active: n === 0,
-    visible: false,
+    ...(n === 0 ? { active: true as const } : {}),
     require: 'all',
     conditions: [condition(n)],
     actions: Array.from({ length: actionsPer + (n < longer ? 1 : 0) }, (_, at) => action(n, at)),

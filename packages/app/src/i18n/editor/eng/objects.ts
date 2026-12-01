@@ -898,6 +898,8 @@ export const objects = {
       tip: 'This is how the wonder stands when the game starts. Rules can raise or lower it with the action "{rule}", counting the levels from 1 the same way.',
     },
     basics: 'Basics',
+    label: 'Label',
+    labelTip: 'Your own name for this unit. The game does not read it.',
     traits: 'Traits',
     crew: {
       title: 'Crew',
@@ -1132,6 +1134,7 @@ export const objects = {
     },
     steps: {
       people: 'people: {kind}',
+      label: 'label: {kind}',
       kind: 'type: {kind}',
       family: 'family: {kind}',
       name: 'name: {kind}',

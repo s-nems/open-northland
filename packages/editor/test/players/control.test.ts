@@ -21,7 +21,7 @@ const ROWS: LoweringRows = { tribes: [{ typeId: 1, id: 'viking' }] };
 function written(script: ScriptDocument) {
   const seat = script.seats.find((entry) => entry.seat === 1);
   return {
-    type: seat?.type,
+    stored: seat?.control,
     offers: script.lobby?.offers.find((offer) => offer.seat === 1)?.allowed ?? null,
     plan: script.computer.some((row) => row.seat === 1),
   };
@@ -38,18 +38,23 @@ function lobbyShows(script: ScriptDocument) {
 }
 
 const twoSeats = (fields: Readonly<Record<string, unknown>> = {}) =>
-  playersScript({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')], ...fields });
+  playersScript({ seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')], ...fields });
 
 describe('setControl', () => {
   it('writes each control as MAP-FORMAT.md says, and the lobby then shows the seat as designed', () => {
     const cases: readonly [MapKind, WrittenControl, ReturnType<typeof written>, string][] = [
-      ['scenario', 'human', { type: 'human', offers: null, plan: false }, 'person'],
-      ['scenario', 'computer', { type: 'computer', offers: null, plan: false }, 'mapAi'],
-      ['skirmish', 'computer', { type: 'computer', offers: ['computer'], plan: false }, 'mapAi'],
-      ['scenario', 'mapAi', { type: 'computer', offers: null, plan: true }, 'mapAi'],
-      ['skirmish', 'mapAi', { type: 'computer', offers: ['computer'], plan: true }, 'mapAi'],
-      ['skirmish', 'room', { type: 'computer', offers: ['human', 'computer', 'none'], plan: false }, 'room'],
-      ['scenario', 'closed', { type: 'none', offers: null, plan: false }, 'absent'],
+      ['scenario', 'human', { stored: 'human', offers: null, plan: false }, 'person'],
+      ['scenario', 'computer', { stored: 'computer', offers: null, plan: false }, 'mapAi'],
+      ['skirmish', 'computer', { stored: 'computer', offers: ['computer'], plan: false }, 'mapAi'],
+      ['scenario', 'mapAi', { stored: 'computer', offers: null, plan: true }, 'mapAi'],
+      ['skirmish', 'mapAi', { stored: 'computer', offers: ['computer'], plan: true }, 'mapAi'],
+      [
+        'skirmish',
+        'room',
+        { stored: 'computer', offers: ['human', 'computer', 'none'], plan: false },
+        'room',
+      ],
+      ['scenario', 'closed', { stored: 'none', offers: null, plan: false }, 'absent'],
     ];
     for (const [kind, control, fields, shows] of cases) {
       // From a seat that reads otherwise, so every control writes something.
@@ -65,12 +70,12 @@ describe('setControl', () => {
   it('reads a converted seat by the first row of the format order it matches', () => {
     const script = playersScript({
       seats: [
-        seatRow(0, 'blue', { type: 'human' }),
-        seatRow(1, 'red', { type: 'human' }),
-        seatRow(2, 'yellow', { type: 'human' }),
+        seatRow(0, 'blue', { control: 'human' }),
+        seatRow(1, 'red', { control: 'human' }),
+        seatRow(2, 'yellow', { control: 'human' }),
         seatRow(3, 'cyan'),
         seatRow(4, 'green'),
-        seatRow(5, 'purple', { type: 'none' }),
+        seatRow(5, 'purple', { control: 'none' }),
         seatRow(6, 'grey'),
       ],
       lobby: {
@@ -81,9 +86,6 @@ describe('setControl', () => {
           { seat: 5, allowed: ['human', 'computer', 'none'] },
           { seat: 6, allowed: ['none'] },
         ],
-        hidden: [],
-        fixedColours: false,
-        unparsed: [],
       },
       computer: [heldPlan(0), heldPlan(3), heldPlan(4)],
     });
@@ -105,43 +107,37 @@ describe('setControl', () => {
         { seat: 1, allowed: ['human'] },
         { seat: 2, allowed: ['human', 'none'] },
       ],
-      hidden: [],
-      fixedColours: false,
-      unparsed: [],
     };
     const script = playersScript({
       seats: [
         seatRow(0, 'blue'),
-        seatRow(1, 'red', { type: 'human' }),
-        seatRow(2, 'yellow', { type: 'human' }),
+        seatRow(1, 'red', { control: 'human' }),
+        seatRow(2, 'yellow', { control: 'human' }),
       ],
       lobby,
       computer: [heldPlan(0)],
     });
     for (const seat of [0, 1, 2]) {
       const entry = script.seats[seat];
-      if (entry === undefined || entry.type === 'none') throw new Error('fixture seat');
+      if (entry === undefined || entry.control === 'none') throw new Error('fixture seat');
       const closed = setControl(script, 'skirmish', seat, 'closed').script;
-      expect({ seat, reads: reopenedControl(closed, seat, entry.type) }).toEqual({
+      expect({ seat, reads: reopenedControl(closed, seat, entry.control) }).toEqual({
         seat,
         reads: seatControl(script, entry),
       });
-      expect(reopenSeat(closed, 'skirmish', seat, entry.type).script).toEqual(script);
+      expect(reopenSeat(closed, 'skirmish', seat, entry.control).script).toEqual(script);
     }
   });
 
   it('a seat closed before the session reopens as the computer, read by the row and plan it kept', () => {
     const script = playersScript({
       seats: [
-        seatRow(0, 'blue', { type: 'none' }),
-        seatRow(1, 'red', { type: 'none' }),
-        seatRow(2, 'yellow', { type: 'none' }),
+        seatRow(0, 'blue', { control: 'none' }),
+        seatRow(1, 'red', { control: 'none' }),
+        seatRow(2, 'yellow', { control: 'none' }),
       ],
       lobby: {
         offers: [{ seat: 1, allowed: ['human', 'none'] }],
-        hidden: [],
-        fixedColours: false,
-        unparsed: [],
       },
       computer: [heldPlan(0)],
     });
@@ -170,8 +166,8 @@ describe('setControl', () => {
 
   it('a seat that reads as a person once given back turns the other person over, whatever its type', () => {
     const script = playersScript({
-      seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { type: 'none' })],
-      lobby: { offers: [{ seat: 1, allowed: ['human'] }], hidden: [], fixedColours: false, unparsed: [] },
+      seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { control: 'none' })],
+      lobby: { offers: [{ seat: 1, allowed: ['human'] }] },
     });
     const change = reopenSeat(script, 'scenario', 1, 'computer');
     expect(change.demoted).toEqual([0]);
@@ -190,7 +186,7 @@ describe('setControl', () => {
 
   it('a plan with only a switch set holds something, so taking it away is not silent', () => {
     expect(isBlankPlan({ ...heldPlan(1), conditions: [] })).toBe(true);
-    expect(isBlankPlan({ ...heldPlan(1), conditions: [], computerDisabled: true })).toBe(false);
+    expect(isBlankPlan({ ...heldPlan(1), conditions: [], planOnly: true })).toBe(false);
   });
 
   it('„Komputer” takes a plan away and says which, and an unchanged control writes nothing', () => {

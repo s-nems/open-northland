@@ -80,9 +80,6 @@ const roomScript = () =>
     folders: [{ id: 'f1', rules: [] }],
     lobby: {
       offers: [{ seat: 1, allowed: ['human', 'computer'] }],
-      hidden: [],
-      fixedColours: false,
-      unparsed: [],
     },
   });
 /** One terrain edit that puts an object of `name` on each node of `nodes` of the main map. */
@@ -516,7 +513,7 @@ describe('„Gotowe reguły”', () => {
       ...script,
       folders: script.folders.map((folder) => ({
         ...folder,
-        rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, goalText: 't1' } : rule)),
+        rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, objective: 't1' } : rule)),
       })),
     });
     const { model } = await openRulesStage(objective, CHOICES);
@@ -548,7 +545,6 @@ describe('„Gotowe reguły”', () => {
     click(buttonNamed('Utwórz reguły'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Cel',
-      visible: false,
       conditions: [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
       actions: [
         { kind: 'switchOnRule', rule: 'r2' },
@@ -599,7 +595,8 @@ describe('„Gotowe reguły”', () => {
     click(buttonNamed('Utwórz reguły'));
     const [change, back] = model.main.script.folders.at(-1)?.rules ?? [];
     expect(change?.actions.map((line) => line.kind)).toEqual(['setWeather', 'tintArea', 'switchOnRule']);
-    expect(back).toMatchObject({ active: false, conditions: [{ kind: 'timePassed', seconds: 300 }] });
+    expect(back).toMatchObject({ conditions: [{ kind: 'timePassed', seconds: 300 }] });
+    expect(back?.active).toBeUndefined();
     expect(model.main.script.places.slice(-2).map((place) => [place.kind, place.label])).toEqual([
       ['square', 'Cała mapa'],
       ['area', 'Cała mapa'],

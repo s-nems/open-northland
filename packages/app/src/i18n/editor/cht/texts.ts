@@ -518,7 +518,7 @@ export const texts = {
     scoped: '{subMap} · {where}',
   },
   kinds: {
-    goalText: '任務目標',
+    objective: '任務目標',
     infoLine: '資訊行',
     tribute: '貢品說明',
     characterName: '角色名字',

@@ -423,7 +423,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     subMaps: deps.subMaps,
     map: {
       pick: (label, write, back) => pickFormPoint(map, words.rules.slots, label, write, back),
-      showPoint: (point) => map.showPlace(nodePlace(point.x, point.y)),
+      showPoint: (point) => map.showPlace(nodePlace(point.hx, point.hy)),
       show(points) {
         addonPoints = points;
         if (tab === 'addons') marks.showTab(tabMarks());

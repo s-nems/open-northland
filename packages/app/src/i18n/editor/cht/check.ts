@@ -119,16 +119,6 @@ export const check = {
         '玩家 {seat}（{seatName}）有交易提議，但遊戲只在電腦控制的玩家的建築裡交易：這些提議不起作用。',
       foreignBuildings:
         '玩家 {seat}（{seatName}）擁有其他民族的建築（{buildings}）。遊戲會放置這些建築，他的人也會在裡面工作，但在「職業發展」開啟時（預設如此），該玩家無法升級它們。',
-      keptLobbyRows: {
-        one: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-        few: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-        many: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-      },
-      keptPlanRows: {
-        one: '玩家 {seat}（{seatName}）的電腦計畫中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-        few: '玩家 {seat}（{seatName}）的電腦計畫中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-        many: '玩家 {seat}（{seatName}）的電腦計畫中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-      },
       startApart: {
         one: '{count} 個起點與大多數起點不在同一塊陸地上：那裡的人無法步行到達其他起點。',
         few: '{count} 個起點與大多數起點不在同一塊陸地上：那裡的人無法步行到達其他起點。',
@@ -166,7 +156,7 @@ export const check = {
       noWayToWin: '遊戲執行的規則中沒有一條會帶來勝利：遊戲會載入地圖，但沒有人能贏。',
       endingWaiting: '遊戲結束方式在等待玩家：等地圖上有了真人玩家和對手，它的規則才會寫入。',
       endingOutdated: '遊戲結束的規則是為另一種地圖或與現在不同的玩家寫的：請重新選擇結束方式。',
-      goalsWithoutLobby:
+      victoryWithoutLobby:
         'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
       neverSwitchedOn: {
         one: '{count} 條規則開局時未啟用，也沒有其他規則啟用：永遠不會觸發。',
@@ -202,16 +192,6 @@ export const check = {
         one: '{count} 個群組沒有被任何規則或電腦計畫使用：屬於這些群組在對局中不會改變任何東西。',
         few: '{count} 個群組沒有被任何規則或電腦計畫使用：屬於這些群組在對局中不會改變任何東西。',
         many: '{count} 個群組沒有被任何規則或電腦計畫使用：屬於這些群組在對局中不會改變任何東西。',
-      },
-      keptRuleRows: {
-        one: '{count} 條規則有原樣沿用自原版的行：編輯器不顯示也不修改它們。',
-        few: '{count} 條規則有原樣沿用自原版的行：編輯器不顯示也不修改它們。',
-        many: '{count} 條規則有原樣沿用自原版的行：編輯器不顯示也不修改它們。',
-      },
-      keptMapRows: {
-        one: '地圖資料中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-        few: '地圖資料中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
-        many: '地圖資料中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
       },
     },
     texts: {
@@ -284,8 +264,8 @@ export const check = {
   conversion: {
     noScript: '地圖沒有腳本：沒有玩家、建築、人物或規則。',
     noTexts: '地圖沒有文字：沒有簡介、規則文字或簡報頁。',
-    keptAsText:
-      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    lostRows:
+      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
     resolvedLines:
       'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
     unreadRows: '因遊戲從不讀取而略去的規則行：{count}。',

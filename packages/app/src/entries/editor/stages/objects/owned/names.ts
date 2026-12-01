@@ -36,8 +36,8 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
         return personName(words, choices, unit);
       case 'vehicle':
         return (
-          vehicleName(unit.vehicle) ??
-          formatMessage(words.rules.addons.form.missingName, { name: unit.vehicle })
+          vehicleName(unit.vehicleType) ??
+          formatMessage(words.rules.addons.form.missingName, { name: unit.vehicleType })
         );
       case 'signpost':
         return signpost;
@@ -61,7 +61,7 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
           : unit.kind === 'person'
             ? personKey(unit)
             : unit.kind === 'vehicle'
-              ? unit.vehicle
+              ? unit.vehicleType
               : '';
       const key = `${unit.kind}:${what}`;
       if (!labels.has(key)) labels.set(key, unitName(unit));

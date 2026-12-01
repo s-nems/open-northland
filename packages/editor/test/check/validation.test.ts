@@ -41,7 +41,7 @@ describe('game stage findings', () => {
   });
 
   it('leads a person seat without a unit to that seat, and a missing person seat to the roster', () => {
-    const { model } = openWithScript(playersScript({ seats: [seatRow(3, 'red', { type: 'human' })] }));
+    const { model } = openWithScript(playersScript({ seats: [seatRow(3, 'red', { control: 'human' })] }));
     expect(rowsOf(model, 'playable.personSeatWithoutUnit')).toEqual([
       {
         subject: { subMap: null, thing: { kind: 'seat', seat: 3 } },
@@ -50,7 +50,9 @@ describe('game stage findings', () => {
         message: { key: 'playable.personSeatWithoutUnit', params: { seat: 3 } },
       },
     ]);
-    const { model: closed } = openWithScript(playersScript({ seats: [seatRow(3, 'red', { type: 'none' })] }));
+    const { model: closed } = openWithScript(
+      playersScript({ seats: [seatRow(3, 'red', { control: 'none' })] }),
+    );
     expect(rowsOf(closed, 'playable.noPersonSeat')).toEqual([
       {
         subject: { subMap: null, thing: { kind: 'map' } },
@@ -70,9 +72,7 @@ describe('game stage findings', () => {
         folders: [
           {
             id: 'f1',
-            rules: [
-              { id: 'r5', active: true, visible: false, require: 'all', conditions: [], actions: [unread] },
-            ],
+            rules: [{ id: 'r5', active: true, require: 'all', conditions: [], actions: [unread] }],
           },
         ],
       }),
@@ -98,8 +98,8 @@ describe('game stage findings', () => {
         {
           id: 'f1',
           rules: [
-            { id: 'r9', active: true, visible: false, require: 'all', conditions: [], actions: [] },
-            { id: 'r1', active: true, visible: false, require: 'all', conditions: [], actions: [unread] },
+            { id: 'r9', active: true, require: 'all', conditions: [], actions: [] },
+            { id: 'r1', active: true, require: 'all', conditions: [], actions: [unread] },
           ],
         },
       ],

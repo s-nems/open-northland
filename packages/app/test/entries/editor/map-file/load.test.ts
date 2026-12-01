@@ -43,7 +43,6 @@ const MAP: ImportedMap = {
 };
 const NOTES = {
   lost: [{ kind: 'skippedUnits' as const, count: 2 }],
-  keptAsText: 5,
   resolved: [],
   changed: [],
 };
@@ -201,7 +200,7 @@ describe('loading a map from disk', () => {
     expect(stored).toHaveLength(1);
     const summary = document.querySelector('dialog');
     expect(summary?.getAttribute('aria-label')).toBe('Wczytano 1 z 1 mapy');
-    expect(summary?.textContent).toContain('Nie przeniesiono: 1, zachowano jako tekst: 5, zmieniono: 0.');
+    expect(summary?.textContent).toContain('Nie przeniesiono: 1, zmieniono: 0.');
     expect(summary?.textContent).toContain('„Moich mapach”');
   });
 

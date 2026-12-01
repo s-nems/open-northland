@@ -4,6 +4,8 @@ import {
   type BriefingDocument,
   isMapFileSuffix,
   MAP_FORMAT_VERSION,
+  MAX_LABEL_CHARS,
+  MAX_LONG_LIST_ENTRIES,
   type MapContentNames,
   type MetaDocument,
   ScriptDocument,
@@ -56,20 +58,38 @@ export function scriptDocument(mapId: string, fields: Partial<ScriptDocument> = 
   return ScriptDocument.parse({
     header: { document: 'script', format: MAP_FORMAT_VERSION, map: mapId },
     seats: [],
+    victory: [],
     relations: [],
-    relationLocks: [],
+    relationFlags: [],
+    start: { papers: [], bans: [], weather: [] },
     places: [],
     groups: [],
     signals: [],
     tributes: [],
-    units: [],
-    families: [],
-    start: { papers: [], permissions: [], weather: [] },
     folders: [{ id: 'f1', rules: [] }],
     computer: [],
     modules: {},
-    unparsed: [],
+    units: [],
+    families: [],
     ...fields,
+  });
+}
+
+/** The script document of a map whose labels hold `words`, cut over its places, its groups and its
+ *  units in turn: the bulk of a large document. Throws for more words than those labels hold. */
+export function wordyScriptDocument(mapId: string, words: string): ScriptDocument {
+  const labels: string[] = [];
+  for (let at = 0; at < words.length; at += MAX_LABEL_CHARS)
+    labels.push(words.slice(at, at + MAX_LABEL_CHARS));
+  const [places = [], groups = [], units = [], ...rest] = Array.from(
+    { length: Math.ceil(labels.length / MAX_LONG_LIST_ENTRIES) },
+    (_, list) => labels.slice(list * MAX_LONG_LIST_ENTRIES, (list + 1) * MAX_LONG_LIST_ENTRIES),
+  );
+  if (rest.length > 0) throw new Error('more words than the labels of a script hold');
+  return scriptDocument(mapId, {
+    places: places.map((label, at) => ({ id: `p${at + 1}`, kind: 'point', hx: 0, hy: 0, label })),
+    groups: groups.map((label, at) => ({ id: `g${at + 1}`, kind: 'vehicles', number: at + 1, label })),
+    units: units.map((label, at) => ({ id: `u${at + 1}`, kind: 'signpost', label, hx: 0, hy: 0, seat: 0 })),
   });
 }
 

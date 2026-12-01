@@ -3,7 +3,7 @@ import {
   oreYieldOf,
   playerStep,
   scriptEdit,
-  setFixedColours,
+  setFixedColors,
   setOreYield,
 } from '@open-northland/editor/players';
 import { RESOURCE_YIELD_FACTORS } from '@open-northland/lockstep';
@@ -38,7 +38,7 @@ export function createRoom(ctx: PlayersContext): Room {
 
   const colours = createSwitch(own.fixedColours, own.fixedColoursTip, (on) => {
     const script = ctx.scope.script;
-    ctx.commit(scriptEdit(playerStep('fixedColours'), script, setFixedColours(script, on)));
+    ctx.commit(scriptEdit(playerStep('fixedColors'), script, setFixedColors(script, on)));
   });
   colours.element.setAttribute(KEY_ATTRIBUTE, COLOURS_KEY);
   const coloursRow = switchRow(own.fixedColours, own.fixedColoursNote, colours.element);
@@ -75,7 +75,7 @@ export function createRoom(ctx: PlayersContext): Room {
     element: root,
     show(view) {
       setHidden(coloursRow.row, view.kind !== 'skirmish');
-      const fixed = view.script.lobby?.fixedColours === true;
+      const fixed = view.script.lobby?.fixedColors === true;
       colours.update(fixed, true);
       const preset = oreYieldOf(view.meta);
       ore.setEntries(factors(preset));

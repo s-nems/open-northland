@@ -1,8 +1,7 @@
 import { MapScript, type TerrainEntities } from '@open-northland/data';
 import { MAP_FORMAT_VERSION, type MapId, ScriptDocument, type TextId } from '@open-northland/data/map-format';
-import { computerSeatLines, liftComputer } from './computer.js';
+import { liftComputer } from './computer.js';
 import { liftGroupRows } from './groups.js';
-import { keptLines } from './kept-lines.js';
 import { liftModules } from './modules.js';
 import type { ScriptNames } from './names.js';
 import { ScriptRegistry } from './registry.js';
@@ -33,11 +32,10 @@ export interface LiftedScript {
  * The v1 script document of an original map: its seats, lobby and relations, its units and their
  * groups, its rules as one folder of typed lines, its computer seats and its modules. Names are the
  * content's slugs, joined as the world build joins them, so `names` decides what resolves. What the
- * typed form cannot hold stays as an `unparsed` row, is left out where the game skips it too, or, for
- * a rule's line, is resolved as `ResolvedLine` says, each counted by reason in `report`. A map without
- * a script lifts to an empty one. Throws `ScriptRefused` (`script:` prefix) for a script no document
- * holds: something the game reads is past a list's cap or outside its field's range and has no
- * `unparsed` place.
+ * typed form cannot hold is left out, as lost where the game reads it and as dropped where the game
+ * skips it too, or, for a rule's line, is resolved as `ResolvedLine` says, each counted by reason in
+ * `report`. A map without a script lifts to an empty one. Throws `ScriptRefused` (`script:` prefix) for
+ * a script no document holds: something the game reads is past a list's cap.
  */
 export function liftScript(
   { id, script: source, entities, lattice }: ScriptSource,
@@ -53,40 +51,24 @@ export function liftScript(
   const context = { names, registry, tally, texts };
 
   const { units, families } = liftUnits({ ...context, lattice }, entities);
-  const groupRows = liftGroupRows(context, script);
+  liftGroupRows(context, script);
   const folders = liftRules(
     { ...context, rules: script.missions.length, buildingNumbers: buildingSlotNumbers(script.missions) },
     script.missions,
   );
-  const seatLines = computerSeatLines(script.misc, script.ai);
-  const computer = liftComputer(context, script.ai, seatLines);
-  const roster = liftRoster(context, {
-    ...script,
-    misc: script.misc.filter((line) => !seatLines.has(line)),
-  });
+  const computer = liftComputer(context, script.ai);
+  const roster = liftRoster(context, script);
   const modules = liftModules(script.modules, texts);
 
-  const { places, groups, signals, tributes } = registry.listed();
-  const { seats, lobby, goals, relations, relationLocks, start } = roster;
-  const kept = [...roster.kept, ...groupRows, ...computer.kept];
   const parsed = ScriptDocument.safeParse({
     header: { document: 'script', format: MAP_FORMAT_VERSION, map: id },
-    seats,
-    ...(lobby === undefined ? {} : { lobby }),
-    ...(goals === undefined ? {} : { goals }),
-    relations,
-    relationLocks,
-    places,
-    groups,
-    signals,
-    tributes,
+    ...roster,
+    ...registry.listed(),
+    folders,
+    computer,
+    modules,
     units,
     families,
-    start,
-    folders,
-    computer: computer.computer,
-    modules,
-    unparsed: keptLines(kept, roster.unread, tally, 'the kept rows of the script'),
   });
   if (!parsed.success) {
     const [issue] = parsed.error.issues;

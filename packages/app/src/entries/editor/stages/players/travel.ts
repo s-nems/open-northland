@@ -48,7 +48,7 @@ const isPlayerStep = (name: string): name is PlayerStep => STEPS.has(name);
 /** The control of a seat that each step of who it is changed; a deleted seat's is its row of the list. */
 const ROW_STEPS: Readonly<Partial<Record<PlayerStep, RowControl>>> = {
   addPlayer: 'name',
-  colour: 'colour',
+  color: 'colour',
   name: 'name',
   tribe: 'tribe',
   control: 'control',
@@ -112,7 +112,7 @@ export function travelTarget(
       return { at: 'map', from: number('a'), to: number('b'), key: lockKey(String(step.params.kind)) };
     case 'oreYield':
       return { at: 'map', key: ORE_KEY };
-    case 'fixedColours':
+    case 'fixedColors':
       return { at: 'map', key: COLOURS_KEY };
     default:
       return null;

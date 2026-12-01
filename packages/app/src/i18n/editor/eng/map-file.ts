@@ -65,8 +65,7 @@ export const mapFile = {
       many: 'Loaded {done} of {count} maps',
     },
     note: 'Each loaded map is a copy in the new format, already saved in My maps. The file on the disk stays as it is.',
-    notes:
-      'Not carried over: {lost}, kept as text: {kept}, changed: {changed}. You see the details when you open this map.',
+    notes: 'Not carried over: {lost}, changed: {changed}. You see the details when you open this map.',
     whole: 'Everything carried over.',
     draft: 'Draft: {reason}',
     ok: 'OK',
@@ -85,8 +84,6 @@ export const mapFile = {
       always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
       never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
     },
-    kept: 'Kept as text',
-    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Changed in conversion',
     recordings: 'Voice recordings saved as Ogg Opus: {count}, {size} MiB in all.',
     roads: 'Painted roads are now roads the settlers walk on.',

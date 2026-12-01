@@ -616,7 +616,6 @@ export const terrain = {
       roads: 'Straßen-Hexfelder',
       tinted: 'getönte Felder',
       handFixed: 'von Hand korrigierte Felder',
-      startPositions: 'in der Originalkarte gespeicherte Startpositionen',
       marks: 'Vermerke „So gewollt“ auf abgeschnittenen Feldern',
     },
     emptied: 'Das Spiel lädt die Karte erst, wenn du diese leeren Felder ausfüllst.',

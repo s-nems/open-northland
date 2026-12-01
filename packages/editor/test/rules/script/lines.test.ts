@@ -162,7 +162,6 @@ describe('rule lines', () => {
       id: edit.rule,
       label: 'Po zapłacie',
       active: true,
-      visible: false,
       require: 'all',
       conditions: [paid],
       actions: [],

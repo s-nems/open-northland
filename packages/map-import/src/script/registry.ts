@@ -70,15 +70,15 @@ export class ScriptRegistry {
     }));
   }
 
-  square(hx: number, hy: number, half: number): SquareId {
+  square(hx: number, hy: number, range: number): SquareId {
     this.node(hx, hy);
-    if (!isCount(half)) throw new Unstorable('valueOutOfRange');
-    return this.place(`sq:${hx}:${hy}:${half}`, 'square', (n) => ({
+    if (!isCount(range)) throw new Unstorable('valueOutOfRange');
+    return this.place(`sq:${hx}:${hy}:${range}`, 'square', (n) => ({
       id: `sq${n}` as const,
       kind: 'square',
       hx,
       hy,
-      half,
+      range,
     }));
   }
 

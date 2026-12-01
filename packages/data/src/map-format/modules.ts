@@ -38,8 +38,12 @@ const seat = z
   .int()
   .min(0)
   .max(MAP_PLAYER_SLOTS - 1);
-const mapPoint = z.number().int().min(0).max(MAX_MAP_POINT);
-const men = z.number().int().min(0).max(MAX_SPAWN_MEN);
+/** A half-cell node of the map. */
+const node = z.strictObject({
+  hx: z.number().int().min(0).max(MAX_MAP_POINT),
+  hy: z.number().int().min(0).max(MAX_MAP_POINT),
+});
+const people = z.number().int().min(0).max(MAX_SPAWN_MEN);
 const crew = z.number().int().min(0).max(MAX_CREW);
 const pct = z.number().int().min(0).max(FULL_PCT);
 const slug = z.string().min(1).max(MAX_NAME_CHARS);
@@ -49,22 +53,25 @@ const ascending = (values: readonly number[]) => values.every((v, i) => i === 0 
 /** A centre-screen notice told in the map's own words: a title and an optional second line. */
 const Notice = z.strictObject({ title: TextId, detail: TextId.optional() });
 
-/** What one attack sends against each targeted seat: men on foot from the stronghold, and ships. */
-const WaveSize = z.strictObject({ landMen: men, ships: z.number().int().min(0).max(MAX_SHIPS) });
+/** An optional list is left out when empty, so equal content keeps one form. */
+const someOf = <Item extends z.ZodType>(item: Item, max: number) => z.array(item).min(1).max(max).optional();
+
+/** What one attack sends against each targeted seat: people on foot from the stronghold, and ships. */
+const WaveSize = z.strictObject({ landPeople: people, ships: z.number().int().min(0).max(MAX_SHIPS) });
 
 /**
  * A siege: a stronghold seat that keeps its garrison growing and sends a fresh attack against every
  * occupied player seat on a fixed schedule. Times count from match start. Its fields mean what the
- * game's siege module reads (`MapSiege` in `packages/data/src/map-modules/schema.ts`); only a converted
- * original holds one.
+ * game's siege module reads (`MapSiege` in `packages/data/src/map-modules/schema.ts`), named as the
+ * rest of the script names them; only a converted original holds one.
  */
 const Siege = z
   .strictObject({
+    /** The keep is a finished building of `houseType` within `range` hexes of `at`. */
     stronghold: z.strictObject({
       seat,
-      building: slug,
-      x: mapPoint,
-      y: mapPoint,
+      houseType: slug,
+      at: node,
       range: z.number().int().min(0).max(MAX_MAP_POINT),
     }),
     tribe: slug,
@@ -88,12 +95,10 @@ const Siege = z
           z.strictObject({
             seat,
             raider: seat,
-            x: mapPoint,
-            y: mapPoint,
-            landings: z
-              .array(z.strictObject({ spawnX: mapPoint, spawnY: mapPoint, x: mapPoint, y: mapPoint }))
-              .max(MAX_SHIPS)
-              .default(() => []),
+            /** Where the raiders march. */
+            at: node,
+            /** Where each ship appears (`spawn`) and puts its people ashore (`at`). */
+            landings: someOf(z.strictObject({ spawn: node, at: node }), MAX_SHIPS),
           }),
         )
         .min(MIN_ENTRIES)
@@ -102,21 +107,21 @@ const Siege = z
     }),
     guard: z.strictObject({
       base: z.number().int().min(0).max(MAX_GUARD_MEN),
-      perSeatStep: men,
+      perSeatStep: people,
       stepSeconds: interval,
-      perSeatMax: men,
+      perSeatMax: people,
       refill: z.strictObject({
         everySeconds: pulse,
-        baseMen: men,
-        stepMen: men,
+        basePeople: people,
+        stepPeople: people,
         stepSeconds: interval,
-        maxMen: men,
+        maxPeople: people,
       }),
     }),
     landings: z
       .strictObject({
-        vehicle: slug,
-        menPerShip: men,
+        vehicleType: slug,
+        peoplePerShip: people,
         notice: Notice.optional(),
         revealNodes: z.number().int().min(0).max(MAX_REVEAL_NODES).default(MODULE_DEFAULTS.revealNodes),
       })
@@ -126,15 +131,16 @@ const Siege = z
     porters: z
       .strictObject({
         count: crew,
-        vehicle: slug,
-        x: mapPoint,
-        y: mapPoint,
-        radius: z.number().int().min(0).max(MAX_MAP_POINT),
+        vehicleType: slug,
+        /** Their flag, whose work area reaches `rangeNodes` nodes, counted along the lattice's rows
+         *  and columns. */
+        at: node,
+        rangeNodes: z.number().int().min(0).max(MAX_MAP_POINT),
       })
       .optional(),
     towerGarrison: z
       .strictObject({
-        slots: z
+        posts: z
           .array(z.strictObject({ job: slug, count: crew.min(MIN_TOWER_POSTS) }))
           .min(MIN_ENTRIES)
           .max(MAX_LIST),
@@ -145,7 +151,7 @@ const Siege = z
     if (!ascending(siege.attacks.launches.map((row) => row.atSeconds)))
       ctx.addIssue({ code: 'custom', path: ['attacks', 'launches'], message: 'launches must ascend' });
     const refill = siege.guard.refill;
-    if (refill.baseMen > refill.maxMen)
+    if (refill.basePeople > refill.maxPeople)
       ctx.addIssue({ code: 'custom', path: ['guard', 'refill'], message: 'refill starts above its max' });
     const targets = siege.attacks.targets;
     const seats = new Set(targets.map((row) => row.seat));
@@ -159,11 +165,11 @@ const Siege = z
     for (const [wrong, message] of problems)
       if (wrong) ctx.addIssue({ code: 'custom', path: ['attacks', 'targets'], message });
     const waves = [...siege.attacks.launches, ...siege.attacks.repeat.waves];
-    if (waves.some((wave) => wave.landMen * targets.length > MAX_LAUNCH_MEN))
+    if (waves.some((wave) => wave.landPeople * targets.length > MAX_LAUNCH_MEN))
       ctx.addIssue({
         code: 'custom',
         path: ['attacks'],
-        message: `an attack sends more than ${MAX_LAUNCH_MEN} men on foot`,
+        message: `an attack sends more than ${MAX_LAUNCH_MEN} people on foot`,
       });
   });
 
@@ -181,16 +187,13 @@ const GearStep = z
   .strictObject({
     atSeconds: seconds,
     notice: Notice.optional(),
-    grants: z
-      .array(GearGrant)
-      .max(MAX_LIST)
-      .default(() => []),
-    weaponUpgrades: z
-      .array(z.strictObject({ from: slug, to: slug }))
-      .max(MAX_LIST)
-      .default(() => []),
+    grants: someOf(GearGrant, MAX_LIST),
+    weaponUpgrades: someOf(z.strictObject({ from: slug, to: slug }), MAX_LIST),
   })
-  .refine((step) => step.grants.length + step.weaponUpgrades.length > 0, 'a gear step gives nothing');
+  .refine(
+    (step) => step.grants !== undefined || step.weaponUpgrades !== undefined,
+    'a gear step gives nothing',
+  );
 
 /** Gear handed out over time: the seats whose soldiers get it, and the steps, ascending. */
 const GearSchedule = z

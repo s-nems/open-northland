@@ -42,12 +42,12 @@ export function createSiegeTimeline(words: EditorMessages['rules']['addons']['si
     element: root,
     show(siege) {
       const marks = siegeTimeline(siege, HORIZON_SECONDS);
-      const most = Math.max(1, ...marks.map((mark) => mark.landMen));
+      const most = Math.max(1, ...marks.map((mark) => mark.landPeople));
       const labelled = marks.length <= LABELLED_MARKS;
       const said = marks.map((mark) =>
         formatMessage(words.timelineMark, {
           time: clockText(mark.atSeconds),
-          men: mark.landMen,
+          men: mark.landPeople,
           ships: mark.ships,
         }),
       );
@@ -57,10 +57,10 @@ export function createSiegeTimeline(words: EditorMessages['rules']['addons']['si
           setAttribute(node, 'data-repeat', String(mark.repeat));
           setStyleVar(node, '--at', `${(mark.atSeconds / HORIZON_SECONDS) * PERCENT}%`);
           // The height counts the men on foot against the largest attack of the hour.
-          const height = MIN_MARK_SHARE + (1 - MIN_MARK_SHARE) * (mark.landMen / most);
+          const height = MIN_MARK_SHARE + (1 - MIN_MARK_SHARE) * (mark.landPeople / most);
           setStyleVar(node, '--height', `${height * PERCENT}%`);
           setTip(node, said[at] ?? '');
-          if (labelled) node.append(markLabel(mark.landMen, mark.ships));
+          if (labelled) node.append(markLabel(mark.landPeople, mark.ships));
           return node;
         }),
       );

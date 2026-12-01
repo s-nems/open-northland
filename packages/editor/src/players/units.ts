@@ -118,8 +118,8 @@ export const groupOf = (unit: Unit): GroupId | undefined =>
 export function namedUnits(script: ScriptDocument): Set<string> {
   const named = new Set<string>();
   for (const link of script.families) {
-    if (link.kind === 'marry') named.add(link.woman).add(link.man);
-    else named.add(link.child).add(link.woman);
+    if (link.kind === 'couple') named.add(link.woman).add(link.man);
+    else named.add(link.child).add(link.mother);
   }
   for (const unit of script.units) {
     if (unit.kind !== 'person') continue;
@@ -174,9 +174,9 @@ export function removalEffects(
   );
   const emptied = script.groups.filter((group) => held.has(group.id) && !members.has(group.id));
   let links = script.families.filter((link) =>
-    link.kind === 'marry'
+    link.kind === 'couple'
       ? ids.has(link.woman) || ids.has(link.man)
-      : ids.has(link.child) || ids.has(link.woman),
+      : ids.has(link.child) || ids.has(link.mother),
   ).length;
   for (const unit of script.units) {
     if (unit.kind !== 'person' || ids.has(unit.id)) continue;
@@ -207,7 +207,7 @@ export function startsLost(
     }
     if (!ids.has(unit.id)) kept.add(unit.seat);
     else {
-      const goods = (unit.stock ?? []).reduce((sum, row) => sum + row.count, 0);
+      const goods = (unit.stock ?? []).reduce((sum, row) => sum + row.amount, 0);
       removed.set(unit.seat, (removed.get(unit.seat) ?? 0) + goods);
     }
   }
@@ -235,9 +235,9 @@ export function withoutUnits(script: ScriptDocument, ids: ReadonlySet<string>): 
     return [kept];
   });
   const families = script.families.filter((link) =>
-    link.kind === 'marry'
+    link.kind === 'couple'
       ? !ids.has(link.woman) && !ids.has(link.man)
-      : !ids.has(link.child) && !ids.has(link.woman),
+      : !ids.has(link.child) && !ids.has(link.mother),
   );
   return { ...script, units, families };
 }

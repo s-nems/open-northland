@@ -72,8 +72,7 @@ export const mapFile = {
       many: 'Mappe caricate: {done} su {count}',
     },
     note: "Ogni mappa caricata è una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com'è.",
-    notes:
-      'Non riportato: {lost}, conservato come testo: {kept}, cambiato: {changed}. Vedrai i dettagli quando apri questa mappa.',
+    notes: 'Non riportato: {lost}, cambiato: {changed}. Vedrai i dettagli quando apri questa mappa.',
     whole: 'È stato riportato tutto.',
     draft: 'Bozza: {reason}',
     ok: 'OK',
@@ -92,8 +91,6 @@ export const mapFile = {
       always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
       never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
     },
-    kept: 'Conservato come testo',
-    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Cambiato nella conversione',
     recordings: 'Registrazioni del narratore salvate in formato Ogg Opus: {count}, in tutto {size} MiB.',
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',

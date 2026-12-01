@@ -1,5 +1,5 @@
-import { HALF_CELLS_PER_CELL, START_POSITIONS_SECTION } from '@open-northland/data';
-import { MetaDocument, ScriptDocument, WEATHER_SECTION } from '@open-northland/data/map-format';
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { nodeShift, type ResizeFrame, resizeFrame } from '../../../src/model/index.js';
 import { movedMarks, movedScript } from '../../../src/terrain/resize/documents.js';
@@ -12,9 +12,8 @@ const SIZE = { width: 80, height: 70 } as const;
 
 /**
  * The siege script with a node in every place the format's script holds one, on a map of `SIZE`: its
- * four places, units of every kind with family, home, workplace and crew links, two weather areas
- * between two weather lines kept as written, a siege whose targets have sea landings and whose porters
- * have a flag, two heroes, two kept start positions and a rule line kept as written.
+ * four places, units of every kind with family, home, workplace and crew links, three weather areas,
+ * and a siege whose targets have sea landings and whose porters have a flag.
  */
 function everyNode(): ScriptDocument {
   const base = siegeScript();
@@ -32,64 +31,56 @@ function everyNode(): ScriptDocument {
         group: 'g1',
         home: 'u6',
         work: 'u2',
-        crews: { vehicle: 'u5', inside: false },
+        crews: { vehicle: 'u5' },
       },
       { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'g2' },
       { id: 'u3', ...person, hx: 150, hy: 6 },
       { id: 'u4', kind: 'animal', hx: 10, hy: 130, seat: 'wild', species: 'sheep' },
-      { id: 'u5', kind: 'vehicle', hx: 140, hy: 130, seat: 0, tribe: 'viking', vehicle: 'handcart' },
+      { id: 'u5', kind: 'vehicle', hx: 140, hy: 130, seat: 0, tribe: 'viking', vehicleType: 'handcart' },
       { id: 'u6', kind: 'building', hx: 100, hy: 125, seat: 0, house: 'viking home', level: 0 },
       { id: 'u7', kind: 'signpost', hx: 50, hy: 60, seat: 0 },
     ],
     families: [
-      { kind: 'marry', woman: 'u3', man: 'u1' },
-      { kind: 'childOf', child: 'u1', woman: 'u3' },
+      { kind: 'couple', woman: 'u3', man: 'u1' },
+      { kind: 'child', child: 'u1', mother: 'u3' },
     ],
     places: [
       { id: 'p1', kind: 'point', hx: 10, hy: 12, label: 'Plaża' },
       { id: 'a1', kind: 'area', hx: 130, hy: 22, range: 5, label: 'Wioska' },
       { id: 'a2', kind: 'area', hx: 30, hy: 32, range: 8 },
-      { id: 'sq1', kind: 'square', hx: 40, hy: 135, half: 6 },
+      { id: 'sq1', kind: 'square', hx: 40, hy: 135, range: 6 },
     ],
     start: {
       ...base.start,
       weather: [
-        { weather: 'rain', min: { hx: 10, hy: 10 }, max: { hx: 20, hy: 20 }, density: 5000 },
-        { weather: 'snow', min: { hx: 100, hy: 100 }, max: { hx: 130, hy: 110 }, density: 10_000 },
-        { weather: 'sand', min: { hx: 125, hy: 125 }, max: { hx: 158, hy: 138 }, density: 2500 },
+        { kind: 'rain', min: { hx: 10, hy: 10 }, max: { hx: 20, hy: 20 }, density: 5000 },
+        { kind: 'snow', min: { hx: 100, hy: 100 }, max: { hx: 130, hy: 110 }, density: 10_000 },
+        { kind: 'sand', min: { hx: 125, hy: 125 }, max: { hx: 158, hy: 138 }, density: 2500 },
       ],
     },
     modules: {
       ...base.modules,
       siege: {
         ...siege,
-        stronghold: { ...siege.stronghold, x: 60, y: 60 },
+        stronghold: { ...siege.stronghold, at: { hx: 60, hy: 60 } },
         attacks: {
           ...siege.attacks,
           targets: [
             {
               seat: 0,
               raider: 3,
-              x: 20,
-              y: 20,
+              at: { hx: 20, hy: 20 },
               landings: [
-                { spawnX: 2, spawnY: 4, x: 10, y: 20 },
-                { spawnX: 155, spawnY: 4, x: 30, y: 20 },
+                { spawn: { hx: 2, hy: 4 }, at: { hx: 10, hy: 20 } },
+                { spawn: { hx: 155, hy: 4 }, at: { hx: 30, hy: 20 } },
               ],
             },
-            { seat: 1, raider: 4, x: 150, y: 30, landings: [] },
+            { seat: 1, raider: 4, at: { hx: 150, hy: 30 } },
           ],
         },
-        porters: { count: 3, vehicle: 'handcart', x: 125, y: 40, radius: 40 },
+        porters: { count: 3, vehicleType: 'handcart', at: { hx: 125, hy: 40 }, rangeNodes: 40 },
       },
     },
-    unparsed: [
-      { section: WEATHER_SECTION, key: 'weather', values: ['bad'], at: 1 },
-      { section: WEATHER_SECTION, key: 'weather', values: ['worse'], at: 3 },
-      { section: START_POSITIONS_SECTION, key: 'startposition', values: ['0', '12', '14'] },
-      { section: START_POSITIONS_SECTION, key: 'startposition', values: ['1', '150', '14'] },
-      { section: START_POSITIONS_SECTION, key: 'startposition', values: ['2', 'here'] },
-    ],
   });
 }
 
@@ -97,11 +88,11 @@ describe('moved script', () => {
   it('finds a node in every place the script holds one, by its shape', () => {
     const shapes = new Set(nodesIn(everyNode()).map(({ path, keys }) => `${pathOf(path)} ${keys.join(',')}`));
     expect([...shapes].sort()).toEqual([
-      'modules.siege.attacks.targets.# x,y',
-      'modules.siege.attacks.targets.#.landings.# spawnX,spawnY',
-      'modules.siege.attacks.targets.#.landings.# x,y',
-      'modules.siege.porters x,y',
-      'modules.siege.stronghold x,y',
+      'modules.siege.attacks.targets.#.at hx,hy',
+      'modules.siege.attacks.targets.#.landings.#.at hx,hy',
+      'modules.siege.attacks.targets.#.landings.#.spawn hx,hy',
+      'modules.siege.porters.at hx,hy',
+      'modules.siege.stronghold.at hx,hy',
       'places.# hx,hy',
       'start.weather.#.max hx,hy',
       'start.weather.#.min hx,hy',
@@ -115,23 +106,8 @@ describe('moved script', () => {
       const frame = resizeFrame(SIZE, { width: SIZE.width + 13, height: SIZE.height + 14, anchor });
       const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
       const [dx, dy] = [frame.west * HALF_CELLS_PER_CELL, frame.north * HALF_CELLS_PER_CELL];
-      const positions = (unparsed: ScriptDocument['unparsed']) =>
-        unparsed.map((line) => (line.section === START_POSITIONS_SECTION ? line.values : []));
-      expect(positions(moved.unparsed)).toEqual([
-        [],
-        [],
-        ['0', String(12 + dx), String(14 + dy)],
-        ['1', String(150 + dx), String(14 + dy)],
-        ['2', 'here'],
-      ]);
-      expect(movedApart(script, { ...moved, unparsed: script.unparsed }, dx, dy), anchor).toBeNull();
-      expect(lost).toMatchObject({
-        units: [],
-        places: [],
-        links: 0,
-        siege: null,
-        startPositions: 0,
-      });
+      expect(movedApart(script, moved, dx, dy), anchor).toBeNull();
+      expect(lost).toMatchObject({ units: [], places: [], links: 0, siege: null });
       expect(lost.weather).toEqual({ clipped: 0, removed: 0 });
     }
   });
@@ -139,7 +115,7 @@ describe('moved script', () => {
   it('keeps a weather area that reaches an edge at the edge on every side a growth adds to', () => {
     // As the original stores a whole-map area: from the first node to one past the last.
     const whole = {
-      weather: 'rain',
+      kind: 'rain',
       min: { hx: 0, hy: 0 },
       max: { hx: 160, hy: 140 },
       density: 5000,
@@ -163,7 +139,7 @@ describe('moved script', () => {
 
   it('cuts down only a weather area the frame cuts and moves one within the map whole', () => {
     const inner = {
-      weather: 'snow',
+      kind: 'snow',
       min: { hx: 4, hy: 6 },
       max: { hx: 150, hy: 130 },
       density: 5000,
@@ -207,26 +183,21 @@ describe('moved script', () => {
     expect(lines).toContainEqual({ kind: 'peopleInArea', people: 'g1', area: null });
 
     expect(lost.weather).toEqual({ clipped: 1, removed: 1 });
-    expect(moved.start.weather.map((area) => [area.weather, area.max])).toEqual([
+    expect(moved.start.weather.map((area) => [area.kind, area.max])).toEqual([
       ['rain', { hx: 20, hy: 20 }],
       ['snow', { hx: 119, hy: 110 }],
-    ]);
-    // The line kept after the removed third area moves up with the areas after it.
-    expect(moved.unparsed.filter((line) => line.section === WEATHER_SECTION).map((line) => line.at)).toEqual([
-      1, 2,
     ]);
 
     expect(lost.siege).toEqual({ off: false, targets: 1, landings: 1, porters: true });
     const siege = moved.modules.siege;
-    expect(siege?.attacks.targets.map((target) => [target.seat, target.landings.length])).toEqual([[0, 1]]);
+    expect(siege?.attacks.targets.map((target) => [target.seat, target.landings?.length])).toEqual([[0, 1]]);
     expect(siege).not.toHaveProperty('porters');
-    expect(lost.startPositions).toBe(1);
     expect(ScriptDocument.safeParse(moved).success).toBe(true);
   });
 
   it('takes the offers of a group of buildings the crop leaves without a building, and says how many', () => {
     const base = everyNode();
-    const offer = { give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 };
+    const offer = { give: { good: 'wood', amount: 1 }, take: { good: 'iron', amount: 1 } };
     // u6, the home the crop cuts off, is the one building of a trading group.
     const script = ScriptDocument.parse({
       ...base,
@@ -253,7 +224,10 @@ describe('moved script', () => {
       ...script,
       modules: {
         ...script.modules,
-        siege: { ...script.modules.siege, stronghold: { ...script.modules.siege?.stronghold, x: 2 } },
+        siege: {
+          ...script.modules.siege,
+          stronghold: { ...script.modules.siege?.stronghold, at: { hx: 2, hy: 60 } },
+        },
       },
     });
     const cut = movedScript(keepless, SIZE, frame, nodeShift(frame));

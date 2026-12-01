@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  lockOn,
-  setLock,
+  relationFlagOn,
+  setRelationFlag,
   setStance,
   setTeam,
   stanceOf,
@@ -86,7 +86,7 @@ describe('teams', () => {
   });
 });
 
-describe('stances and locks', () => {
+describe('stances and relation flags', () => {
   it('a stance goes one way or both, and the rows stay one per direction in order', () => {
     const script = playersScript({ seats: seats(3) });
     const one = setStance(script, 2, 0, 'neutral', false);
@@ -96,12 +96,14 @@ describe('stances and locks', () => {
     expect(setStance(both, 0, 2, 'friend', true)).toBe(both);
   });
 
-  it('a lock belongs to the pair whichever way it is named', () => {
-    const script = setLock(playersScript({ seats: seats(3) }), 'hide', 2, 1, true);
-    expect(script.relationLocks).toEqual([{ kind: 'hide', a: 1, b: 2 }]);
-    expect(lockOn(script, 'hide', 1, 2)).toBe(true);
-    const both = setLock(script, 'notChangeable', 0, 1, true);
-    expect(both.relationLocks.map((lock) => lock.kind)).toEqual(['notChangeable', 'hide']);
-    expect(setLock(both, 'hide', 1, 2, false).relationLocks).toEqual([{ kind: 'notChangeable', a: 0, b: 1 }]);
+  it('a relation flag belongs to the pair whichever way it is named', () => {
+    const script = setRelationFlag(playersScript({ seats: seats(3) }), 'hidden', 2, 1, true);
+    expect(script.relationFlags).toEqual([{ kind: 'hidden', a: 1, b: 2 }]);
+    expect(relationFlagOn(script, 'hidden', 1, 2)).toBe(true);
+    const both = setRelationFlag(script, 'locked', 0, 1, true);
+    expect(both.relationFlags.map((flag) => flag.kind)).toEqual(['locked', 'hidden']);
+    expect(setRelationFlag(both, 'hidden', 1, 2, false).relationFlags).toEqual([
+      { kind: 'locked', a: 0, b: 1 },
+    ]);
   });
 });

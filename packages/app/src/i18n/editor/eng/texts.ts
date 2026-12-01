@@ -574,7 +574,7 @@ export const texts = {
   },
   /** What a text is to the player. */
   kinds: {
-    goalText: 'Mission objective',
+    objective: 'Mission objective',
     infoLine: 'Info line',
     tribute: 'Tribute description',
     characterName: 'Character name',

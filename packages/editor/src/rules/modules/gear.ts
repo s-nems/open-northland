@@ -29,8 +29,8 @@ import { computerSeats, toggledSeat } from './seats.js';
 
 export type GearSchedule = ModuleOf<'gearSchedule'>;
 type GearStep = GearSchedule['steps'][number];
-type GearGrant = GearStep['grants'][number];
-type WeaponUpgrade = GearStep['weaponUpgrades'][number];
+type GearGrant = NonNullable<GearStep['grants']>[number];
+type WeaponUpgrade = NonNullable<GearStep['weaponUpgrades']>[number];
 
 /** Why an edit of the schedule left the script as it was: a list is at its longest (`full`) or keeps its
  *  last entry (`last`); a step would give nothing (`givesNothing`); a new step would fall past the
@@ -146,7 +146,7 @@ export function blankGearSchedule(script: ScriptDocument): GearSchedule | null {
   if (seats.length === 0) return null;
   return {
     seats,
-    steps: [{ atSeconds: NEW_STEP_SECONDS, grants: [cloneGrant(NEW_GRANT)], weaponUpgrades: [] }],
+    steps: [{ atSeconds: NEW_STEP_SECONDS, grants: [cloneGrant(NEW_GRANT)] }],
   };
 }
 
@@ -166,14 +166,28 @@ export function setGearSeat(script: ScriptDocument, seat: Seat, on: boolean): Ge
 }
 
 const cloneGrant = (grant: GearGrant): GearGrant => ({ ...grant, goods: [...grant.goods] });
-const cloneStep = ({ atSeconds, grants, weaponUpgrades }: GearStep): GearStep => ({
-  atSeconds,
-  grants: grants.map(cloneGrant),
-  weaponUpgrades: weaponUpgrades.map((upgrade) => ({ ...upgrade })),
-});
+/** `step` giving `grants` and `weaponUpgrades`; a list that holds nothing is the absent field. */
+function withGiven(
+  step: GearStep,
+  grants: readonly GearGrant[],
+  weaponUpgrades: readonly WeaponUpgrade[],
+): GearStep {
+  const { grants: _, weaponUpgrades: __, ...rest } = step;
+  return {
+    ...rest,
+    ...(grants.length === 0 ? {} : { grants: [...grants] }),
+    ...(weaponUpgrades.length === 0 ? {} : { weaponUpgrades: [...weaponUpgrades] }),
+  };
+}
+const cloneStep = ({ atSeconds, grants = [], weaponUpgrades = [] }: GearStep): GearStep =>
+  withGiven(
+    { atSeconds },
+    grants.map(cloneGrant),
+    weaponUpgrades.map((upgrade) => ({ ...upgrade })),
+  );
 
 /** Whether a step gives something, as the module asks of each one. */
-const gives = (step: GearStep): boolean => step.grants.length + step.weaponUpgrades.length > 0;
+const gives = (step: GearStep): boolean => step.grants !== undefined || step.weaponUpgrades !== undefined;
 
 /** How a list is read, written back and counted, and the steps that add or take a row. */
 interface GearRows<Row> extends Rows<Row, GearSchedule> {
@@ -199,8 +213,8 @@ function stepRows(gear: GearSchedule): GearRows<GearStep> {
 function grantRows(gear: GearSchedule, at: number): GearRows<GearGrant> {
   const step = rowAt(gear.steps, at, 'steps');
   return {
-    rows: step.grants,
-    put: (grants) => withStep(gear, at, { ...step, grants: [...grants] }),
+    rows: step.grants ?? [],
+    put: (grants) => withStep(gear, at, withGiven(step, grants, step.weaponUpgrades ?? [])),
     min: 0,
     max: list,
     add: 'addGrant',
@@ -211,8 +225,8 @@ function grantRows(gear: GearSchedule, at: number): GearRows<GearGrant> {
 function upgradeRows(gear: GearSchedule, at: number): GearRows<WeaponUpgrade> {
   const step = rowAt(gear.steps, at, 'steps');
   return {
-    rows: step.weaponUpgrades,
-    put: (weaponUpgrades) => withStep(gear, at, { ...step, weaponUpgrades: [...weaponUpgrades] }),
+    rows: step.weaponUpgrades ?? [],
+    put: (weaponUpgrades) => withStep(gear, at, withGiven(step, step.grants ?? [], weaponUpgrades)),
     min: 0,
     max: list,
     add: 'addUpgrade',
@@ -322,7 +336,7 @@ function upgradeRefusal(
   upgrade: WeaponUpgrade,
 ): GearRefusal | null {
   if (upgrade.from === upgrade.to) return 'sameWeapon';
-  const others = rowAt(gear.steps, step, 'steps').weaponUpgrades.filter((_, at) => at !== row);
+  const others = (rowAt(gear.steps, step, 'steps').weaponUpgrades ?? []).filter((_, at) => at !== row);
   return others.some((other) => other.from === upgrade.from) ? 'weaponTwice' : null;
 }
 
@@ -419,7 +433,7 @@ export function setGearCell(script: ScriptDocument, cell: GearCell): GearEdit {
       assertSlug(cell.value, slug);
       const { column, value } = cell;
       const params = rowParams(cell, cell.row);
-      const old = rowAt(rowAt(gear.steps, cell.step, 'steps').weaponUpgrades, cell.row, 'upgrades');
+      const old = rowAt(rowAt(gear.steps, cell.step, 'steps').weaponUpgrades ?? [], cell.row, 'upgrades');
       const upgrade = column === 'from' ? { ...old, from: value } : { ...old, to: value };
       if (upgrade[column] === old[column]) return gearEdit(script, gear, step, params);
       const why = upgradeRefusal(gear, cell.step, cell.row, upgrade);

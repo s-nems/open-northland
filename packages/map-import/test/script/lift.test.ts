@@ -76,7 +76,7 @@ describe('liftScript in a conversion', () => {
     );
     expect(map.scriptDocument.header).toEqual({ document: 'script', format: 1, map: 'wyspa' });
     expect(map.scriptDocument.folders[0]?.rules[0]).toMatchObject({
-      goalText: 't99',
+      objective: 't99',
       // The game does nothing for the result it does not know, so the document leaves it out.
       actions: { length: 3 },
     });
@@ -234,7 +234,7 @@ describe('liftScript on hostile scripts', () => {
       ['building', 'g1'],
       ['animal', 'g2'],
     ]);
-    expect(script.units[0]).toMatchObject({ stock: [{ good: 'wood', count: 3 }] });
+    expect(script.units[0]).toMatchObject({ stock: [{ good: 'wood', amount: 3 }] });
     expect(script.groups.map(({ kind, number }) => [kind, number])).toEqual([
       ['buildings', 6],
       ['animals', 7],
@@ -257,28 +257,20 @@ describe('liftScript on hostile scripts', () => {
     ).toThrow(/^script: the map makes no valid script document: placed person 1/);
   });
 
-  it('keeps the lines nothing reads up to the cap of a list, and names a long line by its first tokens', () => {
+  it('leaves out the lines nothing reads, however many, and names a long line by its first tokens', () => {
     const tokens = new Array(MAX_LIST_ENTRIES + 5).fill('7').join(' ');
-    const stray = new Array(MAX_LIST_ENTRIES + 3)
-      .fill('[misc_startpositions]\nstartposition 0 1 1')
-      .join('\n');
+    const strays = MAX_LIST_ENTRIES + 3;
+    const stray = new Array(strays).fill('[misc_startpositions]\nstartposition 0 1 1').join('\n');
     const lifted = liftIni(
-      `[playerdata]\nplayer 0 1 1 0\ndiplomacy 0 0 1\n${stray}\n${ruleOf(`goal "NoSuchGoal" ${tokens}`)}`,
+      `[playerdata]\nplayer 0 1 1 0\n${stray}\n${ruleOf(`goal "NoSuchGoal" ${tokens}`)}`,
     );
-    // The row the game reads stays; the lines nothing reads fill the rest of the list.
-    expect(lifted.document.unparsed).toHaveLength(MAX_LIST_ENTRIES);
-    expect(lifted.document.unparsed[0]).toEqual({
-      section: 'playerdata',
-      key: 'diplomacy',
-      values: ['0', '0', '1'],
-    });
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([{ kind: 'always' }]);
     expect(lifted.report.resolvedLines.map((line) => line.tokens.length)).toEqual([RESOLVED_LINE_TOKENS]);
-    expect(lifted.report.dropped).toEqual({ unreadLinePastCap: 4 });
+    expect(lifted.report.dropped).toEqual({ undecodedLine: strays });
+    // A line nothing reads warns of nothing.
     expect(liftWarnings(lifted.report)).toEqual([
       'script lines no typed line holds: unknownOpcode 1',
       expect.stringContaining('rule 0, conditions: ["NoSuchGoal","7",'),
-      'script rows left out: unreadLinePastCap 4',
     ]);
   });
 
@@ -317,15 +309,15 @@ describe('liftWarnings', () => {
   it('names each loss with its count and stays silent on rows that lose nothing', () => {
     const { report } = liftIni(
       '[playerdata]\nplayer 0 1 1 0\ndiplomacy 0 0 1\n[misc_startpositions]\nstartposition 0 1 1\n' +
-        '[allowedthings]\nforbidjob 0 1 36\n[StaticObjects]\nsethuman 0 "viking" "no such job" 1 1 0 0\n' +
+        '[allowedthings]\nforbidjob 0 1 36\nallowjob 0 1 8\n[StaticObjects]\nsethuman 0 "viking" "no such job" 1 1 0 0\n' +
         `${ruleOf('goal "NoSuchGoal"', 'goal "PlayerDied" 99')}`,
     );
     expect(liftWarnings(report)).toEqual([
       'script lines no typed line holds: unknownOpcode 1, playerNotASeat 1',
       'rule 0, conditions: ["NoSuchGoal"] (unknownOpcode) stored as always',
       'rule 0, conditions: ["PlayerDied","99"] (playerNotASeat) stored as never',
-      'script rows kept unparsed: nameWithoutRecord 1',
-      'script rows left out: unitNameUnresolved 1',
+      'script rows the format cannot hold, left out: allowRow 1',
+      'script rows left out: unitNameUnresolved 1, banOfNothing 1',
     ]);
     expect(liftWarnings(liftIni('[misc_startpositions]\nstartposition 0 1 1\n').report)).toEqual([]);
   });

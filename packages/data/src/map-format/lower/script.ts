@@ -3,26 +3,26 @@ import {
   type LoweredMapScript,
   type LoweredRule,
   MAP_SPECIAL_ITEM_NO_PARAM,
-  type MapSectionLine,
   PLAYER_COLOR_NAMES,
 } from '../../schema/maps/script.js';
 import type { MapText } from '../../schema/maps/strings.js';
-import { emptyScriptRows, foldScriptSection, type ScriptRows } from '../../script-lines/sections.js';
-import { decimalCode, safeInt } from '../../script-lines/tokens.js';
+import { emptyScriptRows, type ScriptRows } from '../../script-lines/sections.js';
 import { idNumber } from '../ids.js';
 import {
+  BAN_ROW_KINDS,
+  type Ban,
   FIRST_SEEN_KEY,
   type Group,
-  NO_GOAL_TEXT,
+  NO_OBJECTIVE,
   PAPER_KIND_CODES,
   type Paper,
-  PERMISSION_ROW_KINDS,
-  type RawSection,
+  RELATION_FLAG_ROW_KINDS,
   RULE_REQUIREMENTS,
   type Rule,
   type ScriptDocument,
   SEAT_LINE_KEYS,
   SEAT_PLAYER_TYPES,
+  VICTORY_ROW_KINDS,
 } from '../script.js';
 import type { StringsDocument } from '../strings.js';
 import { lowerComputerSeat } from './computer.js';
@@ -47,53 +47,10 @@ export interface LoweredScript {
   readonly entities: TerrainEntities;
 }
 
-/** The script sections whose lines the lowering writes. */
+/** The script section a seat's name and flag lines are written in. */
 const SEAT_LINE_SECTION = 'playermisc';
-const AI_SECTION = 'aidata';
-/** The rule header lines a rule's `unparsed` holds for the fields that could not hold them. */
-const LABEL_KEY = 'debuginfo';
-const GOAL_TEXT_KEY = 'description';
-
-/** The sections whose rows the game reads in order, so a row kept as a line stands at its place. */
-const PAPERS_SECTION = 'specialitems';
-const PERMISSIONS_SECTION = 'allowedthings';
-/** The section of the weather rows (MAP-FORMAT.md "Start"), which an edit of the list keeps its lines in. */
+/** The section of the weather rows (MAP-FORMAT.md "Start"). */
 export const WEATHER_SECTION = 'misc_weather';
-const GOALS_SECTION = 'misc_multiplayer_goals';
-const TRADES_SECTION = 'misc_tradeagreement';
-const ORDERED_SECTIONS: ReadonlySet<string> = new Set([
-  PAPERS_SECTION,
-  PERMISSIONS_SECTION,
-  WEATHER_SECTION,
-  GOALS_SECTION,
-  TRADES_SECTION,
-]);
-
-/** A row kept as a line, with its place among the typed rows of its list when it has one. */
-interface Placed {
-  readonly at?: number | undefined;
-}
-
-/**
- * Walks a list in the order the source held it: each typed row to `place`, and each line of `kept`
- * to `read` before the typed row its `at` counts up to. A line without a place, or past the list's
- * end, comes after the typed rows.
- */
-function inSourceOrder<Row, Line extends Placed>(
-  typed: readonly Row[],
-  kept: readonly Line[],
-  place: (row: Row, index: number) => void,
-  read: (line: Line) => void,
-): void {
-  const placed = kept.filter((line) => line.at !== undefined).sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
-  let next = 0;
-  for (const [index, row] of typed.entries()) {
-    for (; next < placed.length && (placed[next]?.at ?? 0) <= index; next++) read(placed[next] as Line);
-    place(row, index);
-  }
-  for (const line of placed.slice(next)) read(line);
-  for (const line of kept) if (line.at === undefined) read(line);
-}
 
 /** A text of the strings document as a map text; undefined for a record without a language. */
 function textOf(texts: StringsDocument['texts'] | undefined, id: string): MapText | undefined {
@@ -106,10 +63,7 @@ function lowerRoster(
   names: LoweringNames,
   texts: StringsDocument['texts'] | undefined,
   rows: ScriptRows,
-  /** The lines kept of `section`, each with its place in the section's list. */
-  keptOf: (section: string) => readonly RawSection[],
 ): void {
-  const read = (line: RawSection): void => readKeptLine(rows, line);
   const seatLine = (key: string, ...values: number[]): void => {
     rows.misc.push({ section: SEAT_LINE_SECTION, key, values: values.map(String) });
   };
@@ -120,9 +74,9 @@ function lowerRoster(
     const name = entry.name === undefined ? undefined : textOf(texts, entry.name);
     rows.players.push({
       player: seat,
-      type: SEAT_PLAYER_TYPES[entry.type],
+      type: SEAT_PLAYER_TYPES[entry.control],
       tribeId: names.seatTribe(entry.tribe, `seats.${index}.tribe`),
-      colorId: PLAYER_COLOR_NAMES.indexOf(entry.colour),
+      colorId: PLAYER_COLOR_NAMES.indexOf(entry.color),
       ...(name === undefined ? {} : { name }),
     });
     if (entry.name !== undefined) seatLine(SEAT_LINE_KEYS.name, seat, idNumber(entry.name));
@@ -130,9 +84,9 @@ function lowerRoster(
     if (entry.neverDies === true) seatLine(SEAT_LINE_KEYS.neverDies, seat);
   }
   for (const { from, to, stance } of document.relations) rows.diplomacy.push({ from, to, state: stance });
-  for (const { kind, a, b } of document.relationLocks) {
-    if (kind === 'noFirstSeenMessage') seatLine(FIRST_SEEN_KEY, a, b);
-    else rows.relationFlags.push({ kind, a, b });
+  for (const { kind, a, b } of document.relationFlags) {
+    if (kind === 'firstMeetingSilent') seatLine(FIRST_SEEN_KEY, a, b);
+    else rows.relationFlags.push({ kind: RELATION_FLAG_ROW_KINDS[kind], a, b });
   }
 
   const { lobby } = document;
@@ -142,134 +96,98 @@ function lowerRoster(
         player: seat,
         allowed: allowed.map((control) => SEAT_PLAYER_TYPES[control]),
       })),
-      hiddenSlots: [...lobby.hidden],
-      ...(lobby.fixedColours ? { fixedColors: true } : {}),
+      hiddenSlots: [...(lobby.hidden ?? [])],
+      ...(lobby.fixedColors === true ? { fixedColors: true } : {}),
       other: [],
     };
   }
-  const { goals } = document;
-  if (goals !== undefined) rows.multiplayerGoals = [];
-  inSourceOrder(
-    goals ?? [],
-    keptOf(GOALS_SECTION),
-    (goal, index) => {
-      rows.multiplayerGoals?.push(
-        goal.kind !== 'goods'
-          ? goal
-          : {
-              kind: 'goods',
-              goods: goal.goods.map(({ good, amount }, at) => ({
-                good: names.good(good, `goals.${index}.goods.${at}.good`),
-                amount,
-              })),
-            },
-      );
-    },
-    read,
-  );
+  if (document.victory.length > 0) {
+    rows.multiplayerGoals = document.victory.map((row, index) => {
+      if (row.kind === 'inhabitants')
+        return { kind: 'inhabitants', count: row.count, soldiers: row.soldiers === true };
+      if (row.kind !== 'goods') return { kind: VICTORY_ROW_KINDS[row.kind] };
+      return {
+        kind: 'goods',
+        goods: row.goods.map(({ good, amount }, at) => ({
+          good: names.good(good, `victory.${index}.goods.${at}.good`),
+          amount,
+        })),
+      };
+    });
+  }
 
-  const { papers, permissions, weather } = document.start;
-  inSourceOrder(
-    papers,
-    keptOf(PAPERS_SECTION),
-    (paper, index) => {
-      const param = paperParam(names, paper, `start.papers.${index}`);
-      rows.specialItems.push({ player: paper.seat, kind: PAPER_KIND_CODES[paper.kind], param });
-    },
-    read,
-  );
-  inSourceOrder(
-    permissions,
-    keptOf(PERMISSIONS_SECTION),
-    (row, index) => {
-      const where = `start.permissions.${index}`;
-      const typeOf = { job: names.job, houseType: names.houseType, good: names.good }[row.kind];
-      rows.permissions.push({
-        player: row.seat,
-        tribe: names.seatTribe(row.tribe, `${where}.tribe`),
-        kind: PERMISSION_ROW_KINDS[row.kind],
-        typeId: typeOf(row.name, `${where}.name`),
-        allowed: row.allowed,
-      });
-    },
-    read,
-  );
-  inSourceOrder(weather, keptOf(WEATHER_SECTION), (rectangle) => rows.weather.push(rectangle), read);
+  const { papers, bans, weather } = document.start;
+  for (const [index, paper] of papers.entries()) {
+    const param = paperParam(names, paper, `start.papers.${index}`);
+    rows.specialItems.push({ player: paper.seat, kind: PAPER_KIND_CODES[paper.kind], param });
+  }
+  for (const [index, ban] of bans.entries()) {
+    const where = `start.bans.${index}`;
+    rows.permissions.push({
+      player: ban.seat,
+      tribe: names.seatTribe(ban.tribe, `${where}.tribe`),
+      kind: BAN_ROW_KINDS[ban.kind],
+      typeId: bannedType(names, ban, where),
+      allowed: false,
+    });
+  }
+  for (const { kind, min, max, density } of weather) rows.weather.push({ weather: kind, min, max, density });
+}
+
+/** The type id of the job, house type or good a ban names. */
+function bannedType(names: LoweringNames, ban: Ban, where: string): number {
+  switch (ban.kind) {
+    case 'job':
+      return names.job(ban.job, `${where}.job`);
+    case 'houseType':
+      return names.houseType(ban.houseType, `${where}.houseType`);
+    case 'good':
+      return names.good(ban.good, `${where}.good`);
+  }
 }
 
 /** The game's parameter of a starting paper: the type id of the house, job or good it names, or the
  *  code of none. */
 function paperParam(names: LoweringNames, paper: Paper, where: string): number {
-  if ('house' in paper) return names.houseType(paper.house, `${where}.house`);
+  if ('houseType' in paper) return names.houseType(paper.houseType, `${where}.houseType`);
   if ('job' in paper) return names.job(paper.job, `${where}.job`);
   if ('good' in paper) return names.good(paper.good, `${where}.good`);
   return MAP_SPECIAL_ITEM_NO_PARAM;
 }
 
-/**
- * The names, palettes and trades the groups carry, as the rows of their sections. `keptTrades` are
- * the trades kept as lines: each stands at its place among the trades of the group whose number it
- * names, and one of a number no buildings group holds after them all.
- */
-function lowerGroupRows(
-  groups: readonly Group[],
-  names: LoweringNames,
-  rows: ScriptRows,
-  keptTrades: readonly RawSection[],
-): void {
-  const keptOf = new Map<number | undefined, RawSection[]>();
-  for (const line of keptTrades) {
-    const number = safeInt(line.values[0]);
-    keptOf.set(number, [...(keptOf.get(number) ?? []), line]);
-  }
-  const read = (line: RawSection): void => readKeptLine(rows, line);
+/** The names, palettes and trades the groups carry, as the rows of their sections. */
+function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: ScriptRows): void {
   for (const [index, group] of groups.entries()) {
     if (group.kind === 'people') {
       if (group.name !== undefined)
         rows.humanNames.push({ humanId: group.number, stringId: idNumber(group.name) });
       for (const recipe of group.palettes ?? []) rows.humanPalettes.push({ humanId: group.number, recipe });
     } else if (group.kind === 'buildings') {
-      const kept = keptOf.get(group.number) ?? [];
-      keptOf.delete(group.number);
-      inSourceOrder(
-        group.trades ?? [],
-        kept,
-        (trade, at) => {
-          const where = `groups.${index}.trades.${at}`;
-          rows.tradeAgreements.push({
-            missionId: group.number,
-            giveGood: names.good(trade.give, `${where}.give`),
-            giveAmount: trade.giveAmount,
-            takeGood: names.good(trade.take, `${where}.take`),
-            takeAmount: trade.takeAmount,
-          });
-        },
-        read,
-      );
+      for (const [at, { give, take }] of (group.trades ?? []).entries()) {
+        const where = `groups.${index}.trades.${at}`;
+        rows.tradeAgreements.push({
+          missionId: group.number,
+          giveGood: names.good(give.good, `${where}.give.good`),
+          giveAmount: give.amount,
+          takeGood: names.good(take.good, `${where}.take.good`),
+          takeAmount: take.amount,
+        });
+      }
     }
   }
-  for (const lines of keptOf.values()) for (const line of lines) read(line);
 }
 
-/**
- * How many trade agreements the map hands the game: every trade of its groups of buildings, and each
- * kept `tradeagreement` line the game's reader makes a row of (a line short of its five numbers it
- * skips).
- */
+/** How many trade agreements the map hands the game: every trade of its groups of buildings. */
 export function tradeAgreementCount(document: ScriptDocument): number {
-  const typed = document.groups.reduce(
+  return document.groups.reduce(
     (sum, group) => sum + (group.kind === 'buildings' ? (group.trades?.length ?? 0) : 0),
     0,
   );
-  const rows = emptyScriptRows();
-  const kept = document.unparsed.filter((line) => line.section === TRADES_SECTION);
-  foldScriptSection(rows, TRADES_SECTION, kept, decimalCode);
-  return typed + rows.tradeAgreements.length;
 }
 
 /** A skipped rule: one that does nothing, so every other rule keeps its index. */
 const SKIPPED_RULE: LoweredRule = {
-  descriptionStringId: NO_GOAL_TEXT,
+  descriptionStringId: NO_OBJECTIVE,
   active: false,
   visible: false,
   successfullIf: 0,
@@ -280,44 +198,27 @@ const SKIPPED_RULE: LoweredRule = {
 
 function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): LoweredRule {
   if (rule.skip === true) return SKIPPED_RULE;
-  const header = (key: string): string | undefined =>
-    rule.unparsed?.find((line) => line.key === key)?.values[0];
-  const label = rule.label ?? header(LABEL_KEY);
-  const goalText = rule.goalText === undefined ? safeInt(header(GOAL_TEXT_KEY)) : idNumber(rule.goalText);
   const results = rule.actions.map((line, at) => lowerResult(scope, line, `${where}.actions.${at}`));
   // A repeating rule ends on switching itself on again.
   if (rule.repeat === true) results.push({ opcode: 'ActivateMission', missionIndex: index });
   return {
-    ...(label === undefined ? {} : { debugName: label }),
-    descriptionStringId: goalText ?? NO_GOAL_TEXT,
-    active: rule.active,
-    visible: rule.visible,
+    ...(rule.label === undefined ? {} : { debugName: rule.label }),
+    descriptionStringId: rule.objective === undefined ? NO_OBJECTIVE : idNumber(rule.objective),
+    active: rule.active === true,
+    visible: rule.visible === true,
     successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),
     goals: rule.conditions.map((line, at) => lowerGoal(scope, line, `${where}.conditions.${at}`)),
     results,
-    other: (rule.unparsed ?? [])
-      .filter(({ key }) => key !== LABEL_KEY && key !== GOAL_TEXT_KEY)
-      .map(({ key, values }) => ({ key, values: [...values] })),
+    other: [],
   };
 }
 
-/** Reads a row kept as a line back into `rows` as the original's reader reads its section; a line of
- *  a section that is none of the script's stays a line. */
-function readKeptLine(rows: ScriptRows, { section, key, values }: Omit<RawSection, 'at'>): void {
-  const line: MapSectionLine = { section, key, values: [...values] };
-  if (!foldScriptSection(rows, section, [line], decimalCode)) rows.misc.push(line);
-}
-
 /**
- * A script document as the world build reads it: the roster, relations, lobby, goals, start rows and
- * computer programs with names as type ids, every rule as a `[MissionData]` trigger whose lines are
- * the goals and results the game runs, each field under the parameter it stands for, and the units as
- * authored placements. The lines the
- * document keeps unparsed are read back as the original's reader reads them, after the typed rows
- * of their section: a computer seat's and the script's `aidata` lines into the seats' programs, any
- * other into its row, and what makes no row into `misc`. A rule header its fields could not hold
- * lowers from the rule's `unparsed`. Throws `ScriptNotLowered` for an empty field, an id that names nothing, a repeated id and a
- * name `content` lacks.
+ * A script document as the world build reads it: the roster, relations, lobby, victory table, start
+ * rows and computer programs with names as type ids, every rule as a `[MissionData]` trigger whose
+ * lines are the goals and results the game runs, each field under the parameter it stands for, and the
+ * units as authored placements. Throws `ScriptNotLowered` for an empty field, an id that names nothing,
+ * a repeated id and a name `content` lacks.
  */
 export function lowerScript(
   document: ScriptDocument,
@@ -326,12 +227,8 @@ export function lowerScript(
 ): LoweredScript {
   const names = loweringNames(content);
   const rows = emptyScriptRows();
-  const placed = new Set(
-    document.unparsed.filter((line) => line.at !== undefined && ORDERED_SECTIONS.has(line.section)),
-  );
-  const keptOf = (section: string) => [...placed].filter((line) => line.section === section);
-  lowerRoster(document, names, surroundings.texts, rows, keptOf);
-  lowerGroupRows(document.groups, names, rows, keptOf(TRADES_SECTION));
+  lowerRoster(document, names, surroundings.texts, rows);
+  lowerGroupRows(document.groups, names, rows);
 
   const rules = document.folders.flatMap((folder) => folder.rules);
   const groups = byId(document.groups, 'groups');
@@ -345,20 +242,8 @@ export function lowerScript(
   };
   const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));
 
-  for (const [index, seat] of document.computer.entries()) {
-    // The seat's tasks run in their order, so a task kept as a line is read at its place.
-    const { tasks, ...program } = lowerComputerSeat(scope, names, seat, `computer.${index}`);
-    const row = { ...program, tasks: [] as typeof tasks };
-    rows.ai.push(row);
-    inSourceOrder(
-      tasks,
-      seat.unparsed,
-      (task) => row.tasks.push(task),
-      ({ key, values }) => readKeptLine(rows, { section: AI_SECTION, key, values }),
-    );
-  }
-  for (const line of document.lobby?.unparsed ?? []) readKeptLine(rows, line);
-  for (const line of document.unparsed) if (!placed.has(line)) readKeptLine(rows, line);
+  for (const [index, seat] of document.computer.entries())
+    rows.ai.push(lowerComputerSeat(scope, names, seat, `computer.${index}`));
 
   const modules = lowerModules(document.modules);
   const { seats: _seats, permissions, multiplayer, multiplayerGoals, ...lowered } = rows;

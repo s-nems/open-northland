@@ -3,36 +3,37 @@ import type { PlanVocabulary } from '@open-northland/editor/rules';
 /** The sentences of a computer seat's plan. */
 export const planVocabulary = {
   conditions: {
-    true: 'always',
-    onTime: '{seconds} have passed since the map started',
-    onTimer: 'first off for {delaySeconds}, then in turn: on for {activeSeconds}, off for {inactiveSeconds}',
-    onConditions: '{mode}: {slots}',
-    onConditionChangeDelayed: {
-      activation: '{delaySeconds} have passed since {source} came true',
-      deactivation: '{delaySeconds} have passed since {source} stopped being true',
+    always: 'always',
+    timeSinceStart: '{seconds} have passed since the map started',
+    timerCycle:
+      'first off for {delaySeconds}, then in turn: on for {activeSeconds}, off for {inactiveSeconds}',
+    combined: '{require}: {conditions}',
+    delayedChange: {
+      activation: '{delaySeconds} have passed since {of} came true',
+      deactivation: '{delaySeconds} have passed since {of} stopped being true',
     },
-    onDiplomacyChange: 'player {from} has a {stance} attitude toward player {to}',
-    onCreatureInRange: {
-      seat: 'someone of player {player} is in area {area}',
-      any: '{player} has someone in area {area}',
+    stanceIs: 'player {from} has a {stance} attitude toward player {to}',
+    someoneInArea: {
+      seat: 'someone of player {seat} is in area {area}',
+      any: '{seat} has someone in area {area}',
     },
-    onHouseInRange: {
-      seat: 'player {player} has in area {area}: {houseType}',
-      any: '{player} has in area {area}: {houseType}',
+    buildingInArea: {
+      seat: 'player {seat} has in area {area}: {houseType}',
+      any: '{seat} has in area {area}: {houseType}',
     },
-    onPlayerSeen: 'player {seer} has met player {seen}',
-    onPlayerDead: 'player {player} is out',
-    onNumberOfSoldiers: 'player {player} has at least {count} soldiers',
-    onExternal: 'the rules have sent this player signal {signal}',
+    seatMet: 'player {seer} has met player {seen}',
+    seatDefeated: 'player {seat} is out',
+    soldierCount: 'player {seat} has at least {count} soldiers',
+    signalRaised: 'the rules have sent this player signal {signal}',
   },
   tasks: {
     defend: '{condition}: defend area {area} with {min} to {max} soldiers, weight {weight}',
     attack:
-      '{condition}: attack area {area} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {soldierStance}',
-    createCreatures:
+      '{condition}: attack area {area} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {orders}',
+    spawnPeople:
       '{condition}: this player gets {count} × {job} at point {point}[, tribe: {tribe}][, group: {group}]',
-    changeDiplomacy: '{condition}: attitude toward player {player}: {stance}, once',
-    selfDestroyPlayer: '{condition}: this player lets all its people go, once',
+    setStance: '{condition}: attitude toward player {to}: {stance}, once',
+    disband: '{condition}: this player lets all its people go, once',
   },
   flags: {
     sticky: ' (once true, it stays true)',
@@ -43,7 +44,7 @@ export const planVocabulary = {
     once: ', once',
     inactive: ' (off: the game does not run it)',
   },
-  modes: {
+  require: {
     all: 'all of these are true',
     any: 'at least one of these is true',
     not: 'this is not true',
@@ -66,8 +67,8 @@ export const planVocabulary = {
     anyHouse: 'any building',
     noSignal: 'no signal',
     noCap: 'any number of',
-    stanceNone: 'no stance',
-    stanceFlee: 'Flee',
+    ordersNone: 'no stance',
+    ordersFlee: 'Flee',
   },
 } satisfies PlanVocabulary;
 
@@ -139,18 +140,18 @@ export const planWords = {
     seldom: 'The game checks this condition every {seconds} s. The range leaves out its edge.',
     noSignal: 'The map has no signal this condition waits for. Pick a signal.',
     kinds: {
-      onNumberOfSoldiers: 'Soldiers of a player',
-      onCreatureInRange: 'Someone in an area',
-      onHouseInRange: 'A building in an area',
-      onTime: 'Time since the start',
-      onTimer: 'A timer',
-      onConditionChangeDelayed: 'Time since a condition changed',
-      onExternal: 'A signal from the rules',
-      onConditions: 'Several conditions together',
-      onDiplomacyChange: 'Attitude of players',
-      onPlayerSeen: 'A player has met a player',
-      onPlayerDead: 'A player is out',
-      true: 'Always',
+      soldierCount: 'Soldiers of a player',
+      someoneInArea: 'Someone in an area',
+      buildingInArea: 'A building in an area',
+      timeSinceStart: 'Time since the start',
+      timerCycle: 'A timer',
+      delayedChange: 'Time since a condition changed',
+      signalRaised: 'A signal from the rules',
+      combined: 'Several conditions together',
+      stanceIs: 'Attitude of players',
+      seatMet: 'A player has met a player',
+      seatDefeated: 'A player is out',
+      always: 'Always',
     },
   },
   tasks: {
@@ -163,16 +164,10 @@ export const planWords = {
     kinds: {
       defend: 'Defend an area',
       attack: 'Attack an area',
-      createCreatures: 'Reinforcements',
-      changeDiplomacy: 'Change of attitude',
-      selfDestroyPlayer: 'The player lets its people go',
+      spawnPeople: 'Reinforcements',
+      setStance: 'Change of attitude',
+      disband: 'The player lets its people go',
     },
-  },
-  kept: {
-    title: 'Lines the editor does not read',
-    note: 'They stay in the map unchanged and the game runs them.',
-    before: 'Before task {number}.',
-    after: 'After every task.',
   },
   refusals: {
     slotsFull: 'The plan has {count} conditions already, as many as the game reads.',
@@ -188,14 +183,14 @@ export const planWords = {
   slots: {
     label: 'name',
     condition: 'condition',
-    source: 'condition',
-    mode: 'how they join',
-    slots: 'condition',
+    of: 'condition',
+    require: 'how they join',
+    conditions: 'condition',
     signal: 'signal',
     area: 'area',
     point: 'point',
     rally: 'gathering point',
-    player: 'player',
+    seat: 'player',
     from: 'player',
     to: 'player',
     seer: 'player',
@@ -205,7 +200,7 @@ export const planWords = {
     tribe: 'tribe',
     group: 'group',
     stance: 'attitude',
-    soldierStance: 'stance',
+    orders: 'stance',
     count: 'number',
     min: 'fewest soldiers',
     max: 'most soldiers (0: no limit)',
@@ -218,6 +213,7 @@ export const planWords = {
   name: {
     clear: 'No name',
     note: 'The tasks pick the condition by this name. Without one it reads by a number of its own, which moving or removing other conditions does not change; picking a signal can, and says so.',
+    taskNote: 'Your own note for this task. The game does not read it, and two tasks may share one.',
   },
   choices: {
     always: 'holds through the whole match',
@@ -226,6 +222,7 @@ export const planWords = {
     combinedAdd: 'Join one more condition',
     groupNone: 'No group',
     addSignal: 'New signal',
+    nameAdd: 'Give this task a name',
   },
   renumbered: {
     line: 'Picking the signal changed the numbers of conditions: {changes}.',

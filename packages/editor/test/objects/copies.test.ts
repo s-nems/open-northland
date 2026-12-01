@@ -14,7 +14,7 @@ const HOME: Unit = {
   level: 0,
   group: 'g1',
 };
-const CART: Unit = { id: 'u2', kind: 'vehicle', hx: 6, hy: 4, seat: 1, tribe: 'viking', vehicle: 'cart' };
+const CART: Unit = { id: 'u2', kind: 'vehicle', hx: 6, hy: 4, seat: 1, tribe: 'viking', vehicleType: 'cart' };
 const WOMAN: Unit = {
   id: 'u3',
   kind: 'person',
@@ -25,13 +25,13 @@ const WOMAN: Unit = {
   job: 'woman',
   home: 'u1',
   work: 'u9',
-  crews: { vehicle: 'u2', inside: false },
+  crews: { vehicle: 'u2' },
 };
 const MAN: Unit = { id: 'u4', kind: 'person', hx: 10, hy: 4, seat: 0, tribe: 'viking', job: 'man' };
 const WOLF: Unit = { id: 'u5', kind: 'animal', hx: 12, hy: 4, seat: 'wild', species: 'wolves' };
 const FAMILIES: ScriptDocument['families'] = [
-  { kind: 'marry', woman: 'u3', man: 'u4' },
-  { kind: 'childOf', child: 'u4', woman: 'u3' },
+  { kind: 'couple', woman: 'u3', man: 'u4' },
+  { kind: 'child', child: 'u4', mother: 'u3' },
 ];
 const at = (unit: Unit) => ({ unit, at: { hx: unit.hx, hy: unit.hy + 2 } });
 
@@ -68,8 +68,8 @@ describe('copies of units', () => {
     // The man the game names by his group keeps the name on the original.
     expect(pasted.left).toEqual({ homes: 1, crews: 1, groups: 1, names: 1 });
     expect(pasted.families).toEqual([
-      { kind: 'marry', woman: 'u11', man: 'u12' },
-      { kind: 'childOf', child: 'u12', woman: 'u11' },
+      { kind: 'couple', woman: 'u11', man: 'u12' },
+      { kind: 'child', child: 'u12', mother: 'u11' },
     ]);
   });
 

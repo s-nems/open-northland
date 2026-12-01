@@ -71,8 +71,7 @@ function wholeMapPlace<Kind extends 'square' | 'area'>(
     RANGE_MAX,
     kind === 'square' ? Math.max(size.width, size.height) : size.width + size.height + WHOLE_MAP_MARGIN,
   );
-  const sizeOf = (place: Place): number | null =>
-    place.kind === 'square' ? place.half : place.kind === 'area' ? place.range : null;
+  const sizeOf = (place: Place): number | null => (place.kind === 'point' ? null : place.range);
   const covers = (place: Place): boolean =>
     place.kind === kind && place.hx === hx && place.hy === hy && sizeOf(place) === reach;
   const held = writer.script().places.find(covers);
@@ -80,7 +79,7 @@ function wholeMapPlace<Kind extends 'square' | 'area'>(
     held !== undefined
       ? { held: held.id }
       : kind === 'square'
-        ? { place: { kind: 'square', hx, hy, half: reach }, label }
+        ? { place: { kind: 'square', hx, hy, range: reach }, label }
         : { place: { kind: 'area', hx, hy, range: reach }, label };
   // The place is of `kind`, so its id takes that kind's prefix.
   return writer.place(choice) as (Kind extends 'square' ? SquareId : AreaId) | null;

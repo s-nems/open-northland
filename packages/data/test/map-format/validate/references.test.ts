@@ -39,21 +39,13 @@ describe('references stage', () => {
     ]);
   });
 
-  it('refuses a computer seat with an unfilled condition, combined slot or place', () => {
+  it('refuses a computer seat with an unfilled condition, combined condition or place', () => {
     const computer = {
       ...computerSeat(0),
-      defaultPosition: null,
+      idleArea: null,
       conditions: [
-        { slot: 1, kind: 'onConditions', sticky: true, mode: 'any', slots: [7, null] },
-        {
-          slot: 2,
-          kind: 'onCreatureInRange',
-          sticky: true,
-          area: null,
-          player: 'any',
-          enemiesOnly: true,
-          soldiersOnly: true,
-        },
+        { slot: 1, kind: 'combined', require: 'any', conditions: [7, null] },
+        { slot: 2, kind: 'someoneInArea', area: null, seat: 'any' },
       ],
       tasks: [
         {
@@ -61,13 +53,12 @@ describe('references stage', () => {
           weight: 1,
           condition: null,
           area: null,
-          min: 1,
-          max: 2,
+          soldiers: { min: 1, max: 2 },
           rally: null,
-          stance: 'attack',
+          orders: 'attack',
         },
         {
-          kind: 'createCreatures',
+          kind: 'spawnPeople',
           weight: 1,
           condition: 'always',
           tribe: 'viking',
@@ -79,8 +70,8 @@ describe('references stage', () => {
       ],
     };
     expect(refused({ computer: [computer] })).toEqual([
-      'references.emptyField @ script computer.0.defaultPosition',
-      'references.emptyField @ script computer.0.conditions.0.slots.1',
+      'references.emptyField @ script computer.0.idleArea',
+      'references.emptyField @ script computer.0.conditions.0.conditions.1',
       'references.emptyField @ script computer.0.conditions.1.area',
       'references.emptyField @ script computer.0.tasks.0.condition',
       'references.emptyField @ script computer.0.tasks.0.area',
@@ -141,15 +132,23 @@ describe('references stage', () => {
   });
 
   it('puts a unit into a group of its kind, a person into buildings and a vehicle, a family of people', () => {
-    const cart = { id: 'u3', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'viking', vehicle: 'handcart' };
+    const cart = {
+      id: 'u3',
+      kind: 'vehicle',
+      hx: 2,
+      hy: 1,
+      seat: 0,
+      tribe: 'viking',
+      vehicleType: 'handcart',
+    };
     const units = [
       { ...PERSON, group: 'g2', home: 'u3', work: 'u9', crews: { vehicle: 'u2', inside: true } },
       { ...HOUSE, group: 'g9' },
       cart,
     ];
     const families = [
-      { kind: 'marry', woman: 'u1', man: 'u2' },
-      { kind: 'childOf', child: 'u9', woman: 'u1' },
+      { kind: 'couple', woman: 'u1', man: 'u2' },
+      { kind: 'child', child: 'u9', mother: 'u3' },
     ];
     expect(refused({ units, families, groups: [group('g2', 'buildings', 2)] })).toEqual([
       'references.wrongKind @ script units.0.group',
@@ -159,6 +158,7 @@ describe('references stage', () => {
       'references.dangling @ script units.1.group',
       'references.wrongKind @ script families.0.man',
       'references.dangling @ script families.1.child',
+      'references.wrongKind @ script families.1.mother',
     ]);
   });
 
@@ -171,12 +171,12 @@ describe('references stage', () => {
       seats: [{ ...SEAT, name: 't1', shortName: 't2' }],
       groups: [{ ...group('g1', 'people', 1), name: 't3' }],
       modules: { gearSchedule },
-      folders: [{ id: 'f1', rules: [rule('r1', [], [], { goalText: 't5' })] }],
+      folders: [{ id: 'f1', rules: [rule('r1', [], [], { objective: 't5' })] }],
     };
     expect(refusalsOf(draft({ script: script(fields), strings: strings({ t1: {} }) }))).toEqual([
       'references.dangling @ script seats.0.shortName',
       'references.dangling @ script groups.0.name',
-      'references.dangling @ script folders.0.rules.0.goalText',
+      'references.dangling @ script folders.0.rules.0.objective',
       'references.dangling @ script modules.gearSchedule.steps.0.notice.title',
     ]);
   });

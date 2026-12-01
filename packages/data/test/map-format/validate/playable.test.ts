@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { draft, meta, PERSON, refusalsOf, SEAT, script, subMap } from './fixture.js';
 
-const seat = (number: number, type: string) => ({ ...SEAT, seat: number, type });
-const lobby = (offers: object[]) => ({ offers, hidden: [], fixedColours: false, unparsed: [] });
+const seat = (number: number, control: string) => ({ ...SEAT, seat: number, control });
+const lobby = (offers: object[]) => ({ offers });
 const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
 
 describe('playable stage', () => {
@@ -12,7 +12,7 @@ describe('playable stage', () => {
     expect(refused({ seats: [] })).toEqual(['playable.noPersonSeat @ script seats']);
   });
 
-  it('reads who may take a seat from its lobby row, and from its type only without one', () => {
+  it('reads who may take a seat from its lobby row, and from its control only without one', () => {
     const offered = lobby([{ seat: 0, allowed: ['human', 'computer'] }]);
     expect(refused({ seats: [seat(0, 'computer')], lobby: offered })).toEqual([]);
     const machineOnly = lobby([{ seat: 0, allowed: ['computer'] }]);

@@ -26,7 +26,7 @@ const skirmish = (fields: Partial<MetaDocument> = {}): MetaDocument =>
 const controls = (script: ScriptDocument) => script.seats.map((entry) => seatControl(script, entry));
 
 /** A skirmish of five seats: two the room chooses (0 and 1, a team), the computer (2), the map's plan
- *  (3) and a closed one (4); its room locks the colours and its goal table ends on 300 wood. */
+ *  (3) and a closed one (4); its room locks the colors and its victory table ends on 300 wood. */
 function skirmishScript(): ScriptDocument {
   return playersScript({
     seats: [
@@ -34,7 +34,7 @@ function skirmishScript(): ScriptDocument {
       seatRow(1, 'red'),
       seatRow(2, 'yellow'),
       seatRow(3, 'green'),
-      seatRow(4, 'grey', { type: 'none' }),
+      seatRow(4, 'grey', { control: 'none' }),
     ],
     lobby: {
       offers: [
@@ -43,11 +43,9 @@ function skirmishScript(): ScriptDocument {
         { seat: 2, allowed: ['computer'] },
         { seat: 3, allowed: ['computer'] },
       ],
-      hidden: [],
-      fixedColours: true,
-      unparsed: [],
+      fixedColors: true,
     },
-    goals: [{ kind: 'goods', goods: [{ good: 'wood', amount: 300 }] }, { kind: 'wonByMission' }],
+    victory: [{ kind: 'goods', goods: [{ good: 'wood', amount: 300 }] }, { kind: 'wonByRule' }],
     relations: [
       { from: 0, to: 1, stance: 'friend' },
       { from: 1, to: 0, stance: 'friend' },
@@ -61,15 +59,15 @@ function skirmishScript(): ScriptDocument {
  *  (2), neutral toward both. */
 function scenarioScript(): ScriptDocument {
   return playersScript({
-    seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')],
+    seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')],
     relations: [
       { from: 0, to: 1, stance: 'friend' },
       { from: 1, to: 0, stance: 'friend' },
       { from: 1, to: 2, stance: 'neutral' },
     ],
-    relationLocks: [
-      { kind: 'notChangeable', a: 0, b: 1 },
-      { kind: 'hide', a: 1, b: 2 },
+    relationFlags: [
+      { kind: 'locked', a: 0, b: 1 },
+      { kind: 'hidden', a: 1, b: 2 },
     ],
   });
 }
@@ -85,8 +83,9 @@ describe('changing the kind of a map', () => {
       { seat: 0, from: 'room', to: 'human' },
       { seat: 1, from: 'room', to: 'computer' },
     ]);
-    expect('lobby' in change.script || 'goals' in change.script).toBe(false);
-    expect([change.goals, change.fixedColours]).toEqual([1, true]);
+    expect('lobby' in change.script).toBe(false);
+    expect(change.script.victory).toEqual([]);
+    expect([change.victoryRows, change.fixedColors]).toEqual([1, true]);
     // The goods row became the rule of the same choice, in a folder of its own.
     expect(change.meta.ending).toEqual({ choice: 'goods', folder: 'f2' });
     expect(readEnding(change.meta, change.script)).toMatchObject({
@@ -122,9 +121,9 @@ describe('changing the kind of a map', () => {
       stanceOf(change.script, 2, 1),
       stanceOf(change.script, 0, 1),
     ]).toEqual(['enemy', 'enemy', 'friend']);
-    expect([change.stances, change.locks]).toEqual([4, 1]);
-    expect(change.script.relationLocks).toEqual([{ kind: 'notChangeable', a: 0, b: 1 }]);
-    expect(change.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 200 }] }]);
+    expect([change.stances, change.relationFlags]).toEqual([4, 1]);
+    expect(change.script.relationFlags).toEqual([{ kind: 'locked', a: 0, b: 1 }]);
+    expect(change.script.victory).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 200 }] }]);
     expect(change.ending).toEqual({
       from: 'goods',
       to: 'goods',
@@ -148,9 +147,10 @@ describe('changing the kind of a map', () => {
     const [first, ending] = deadline.script.folders;
     const rule = ending?.rules[0];
     if (first === undefined || ending === undefined || rule === undefined) throw new Error('no ending rule');
+    const { active: _, ...off } = rule;
     const edited: ScriptDocument = {
       ...deadline.script,
-      folders: [first, { ...ending, rules: [{ ...rule, label: 'Mój koniec', active: false }] }],
+      folders: [first, { ...ending, rules: [{ ...off, label: 'Mój koniec' }] }],
     };
     const kept = changeKind(deadline.meta, edited, 'skirmish', LABEL);
     expect(kept.ending).toMatchObject({ to: 'eliminate', removed: null, kept: 'f2' });

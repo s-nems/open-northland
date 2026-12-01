@@ -4,7 +4,7 @@ import { playersScript, seatRow } from '../../fixtures/players.js';
 import { checked, mapOf } from './support.js';
 
 const script = playersScript({
-  seats: [seatRow(0, 'blue', { type: 'human' })],
+  seats: [seatRow(0, 'blue', { control: 'human' })],
   units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' }],
 });
 

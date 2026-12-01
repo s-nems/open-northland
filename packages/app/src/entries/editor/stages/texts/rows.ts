@@ -6,7 +6,7 @@ import { isMissing, type MapTextEntry, type TextPlace, type TextUse } from '@ope
 
 /** What a row of „Teksty reguł” is to the player, a key under `texts.kinds` of the editor catalogue. */
 export type TextKind =
-  | 'goalText'
+  | 'objective'
   | 'infoLine'
   | 'tribute'
   | 'characterName'
@@ -135,8 +135,8 @@ function scriptNames({ script, briefing }: ScopeDocuments): ScriptNames {
 
 function useKind(use: TextUse): TextKind {
   switch (use.kind) {
-    case 'goalText':
-      return 'goalText';
+    case 'objective':
+      return 'objective';
     case 'line':
       return LINE_KINDS[use.lineKind] ?? 'ruleText';
     case 'seatName':
@@ -154,7 +154,7 @@ function useKind(use: TextUse): TextKind {
 
 function useWhere(use: TextUse, names: ScriptNames): RowWhere {
   switch (use.kind) {
-    case 'goalText':
+    case 'objective':
     case 'line': {
       const rule = names.rules.get(use.rule);
       return { kind: 'rule', rule: use.rule, number: rule?.number ?? 0, label: rule?.label };
@@ -185,7 +185,7 @@ const META_KINDS = {
 /** The uses that make a text one of the rules and players: a rule's, a seat's name, a group's name,
  *  an add-on's. */
 const RULE_USES: ReadonlySet<TextUse['kind']> = new Set([
-  'goalText',
+  'objective',
   'line',
   'seatName',
   'groupName',

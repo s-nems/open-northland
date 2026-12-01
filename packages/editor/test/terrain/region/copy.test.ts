@@ -15,7 +15,7 @@ describe('copy region', () => {
     const region = copyRegion(model.main, REGION_BOX, RULES);
     // The person on the half row below the last row of vertices stands outside, and so does the wife’s child.
     expect(region.units.map(({ unit }) => unit.id)).toEqual(['u3', 'u4', 'u5', 'u6', 'u8', 'u9', 'u11']);
-    expect(region.families).toEqual([{ kind: 'marry', woman: 'u6', man: 'u4' }]);
+    expect(region.families).toEqual([{ kind: 'couple', woman: 'u6', man: 'u4' }]);
     expect(region.outsideFamilies).toBe(1);
     const objects = [...region.nodes.objects.at].map((_, index) => ({
       kind: region.names.objects[region.nodes.objects.type[index] ?? 0],

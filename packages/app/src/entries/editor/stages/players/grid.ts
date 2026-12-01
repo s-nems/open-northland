@@ -1,11 +1,12 @@
-import { LOCK_LINE_KEYS, type Seat } from '@open-northland/data/map-format';
+import { MAP_RELATION_FLAG_KEYS } from '@open-northland/data';
+import { RELATION_FLAG_ROW_KINDS, type Seat } from '@open-northland/data/map-format';
 import {
-  type LockKind,
-  lockOn,
   playerStep,
+  type RelationFlagKind,
+  relationFlagOn,
   type Stance,
   scriptEdit,
-  setLock,
+  setRelationFlag,
   setStance,
   stanceOf,
   teamOf,
@@ -22,9 +23,9 @@ import { type PlayersView, seatName, seatText } from './view.js';
 
 const STANCES: readonly Stance[] = ['friend', 'neutral', 'enemy'];
 /** The locks the author switches, in the order the pair editor lists them. */
-const SWITCHED_LOCKS = ['notChangeable', 'hide', 'hideDetails'] as const satisfies readonly LockKind[];
+const SWITCHED_LOCKS = ['locked', 'hidden', 'detailsHidden'] as const satisfies readonly RelationFlagKind[];
 /** The lock a converted map carries that the game does not read: shown, never switched. */
-const READ_ONLY_LOCK: LockKind = 'noFirstSeenMessage';
+const READ_ONLY_LOCK: RelationFlagKind = 'firstMeetingSilent';
 
 export const cellKey = (from: Seat, to: Seat): string => `grid.${from}.${to}`;
 /** The key a change in the pair editor is said under. */
@@ -242,18 +243,18 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       const label = formatMessage(own.locks[kind], window);
       const toggle = createSwitch(
         label,
-        formatMessage(own.locks.key, { key: LOCK_LINE_KEYS[kind] }),
+        formatMessage(own.locks.key, { key: MAP_RELATION_FLAG_KEYS[RELATION_FLAG_ROW_KINDS[kind]] }),
         (next) => {
           const script = ctx.scope.script;
           const step = playerStep('lock', { a: Math.min(a, b), b: Math.max(a, b), kind });
-          ctx.commit(scriptEdit(step, script, setLock(script, kind, a, b, next)));
+          ctx.commit(scriptEdit(step, script, setRelationFlag(script, kind, a, b, next)));
         },
       );
       toggle.element.setAttribute(KEY_ATTRIBUTE, lockKey(kind));
-      toggle.update(lockOn(view.script, kind, a, b), true);
+      toggle.update(relationFlagOn(view.script, kind, a, b), true);
       box.append(switchRow(label, formatMessage(own.locks.notes[kind], window), toggle.element).row);
     }
-    if (lockOn(view.script, READ_ONLY_LOCK, a, b)) box.append(noteLine(own.locks.firstSeen));
+    if (relationFlagOn(view.script, READ_ONLY_LOCK, a, b)) box.append(noteLine(own.locks.firstSeen));
     return box;
   }
 
@@ -274,7 +275,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     const pairNow = [
       view.script.seats,
       view.script.relations,
-      view.script.relationLocks,
+      view.script.relationFlags,
       view.teams,
       view.strings,
       selected,

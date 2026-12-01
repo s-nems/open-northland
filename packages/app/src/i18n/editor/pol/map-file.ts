@@ -68,8 +68,7 @@ export const mapFile = {
       many: 'Wczytano {done} z {count} map',
     },
     note: 'Każda wczytana mapa jest kopią w nowym formacie, już zapisaną w „Moich mapach”. Plik na dysku zostaje bez zmian.',
-    notes:
-      'Nie przeniesiono: {lost}, zachowano jako tekst: {kept}, zmieniono: {changed}. Szczegóły zobaczysz, gdy otworzysz tę mapę.',
+    notes: 'Nie przeniesiono: {lost}, zmieniono: {changed}. Szczegóły zobaczysz, gdy otworzysz tę mapę.',
     whole: 'Wszystko się przeniosło.',
     draft: 'Wersja robocza: {reason}',
     ok: 'OK',
@@ -87,8 +86,6 @@ export const mapFile = {
       always: 'Reguła {rule}, warunek {line}: zapisany jako „od razu”, bo gra zawsze uznaje go za spełniony.',
       never: 'Reguła {rule}, warunek {line}: zapisany jako „nigdy”, bo gra nigdy nie uznaje go za spełniony.',
     },
-    kept: 'Zachowano jako tekst',
-    keptWhere: 'Edytor przechowuje te wiersze bez zmian, choć ich nie pokazuje. „{check}” je wymienia.',
     changed: 'Zmieniono przy konwersji',
     recordings: 'Nagrania lektora zapisane w formacie Ogg Opus: {count}, razem {size} MiB.',
     roads: 'Namalowane drogi są teraz drogami, po których chodzą osadnicy.',

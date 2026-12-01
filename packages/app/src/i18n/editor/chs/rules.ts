@@ -26,7 +26,7 @@ export const rules = {
     switchOff: '开局时关闭规则',
     showGoal: '在任务目标中显示',
     hideGoal: '从任务目标中隐藏',
-    goalText: '任务目标中的文本',
+    objective: '任务目标中的文本',
     ownText: '单独的文本副本',
     require: '修改需要成立的条件数',
     skip: '在游戏中略过规则',

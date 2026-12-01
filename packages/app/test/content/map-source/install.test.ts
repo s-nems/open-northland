@@ -392,7 +392,7 @@ describe('installing a catalogue entry', () => {
 
   it("refuses a map the game's loader would refuse at its start, past the documents' shapes", async () => {
     const entry = catalogEntry('cn-twice');
-    const seat = { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' } as const;
+    const seat = { seat: 0, control: 'human', tribe: 'viking', color: 'blue' } as const;
     const twice = scriptDocument('cn-twice', { seats: [seat, seat] });
     const { store: target, records } = store();
     await expect(

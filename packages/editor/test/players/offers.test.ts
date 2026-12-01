@@ -23,7 +23,7 @@ const building = (id: `u${number}`, seat: number, group?: `g${number}`): Unit =>
   level: 0,
   ...(group === undefined ? {} : { group }),
 });
-const iron = { give: 'iron', giveAmount: 5, take: 'gold', takeAmount: 1 };
+const iron = { give: { good: 'iron', amount: 5 }, take: { good: 'gold', amount: 1 } };
 
 /** Seats 0 and 1; seat 0's building u1 in no group, u2 and seat 1's u3 in the trading group g1. */
 function tradingScript(trades = [NEW_OFFER]): ScriptDocument {
@@ -68,13 +68,6 @@ describe('trade offers', () => {
   it('refuses an offer past the limit the game registers, and a new group without an id', () => {
     const full = tradingScript(Array.from({ length: OFFER_LIMIT }, () => NEW_OFFER));
     expect(addOffer(full, 'u2', iron, 'Magazyn')).toEqual({ script: full, refused: 'full' });
-    // A kept line the game reads counts toward the limit.
-    const kept = { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['4', '4', '1', '5', '1'] };
-    const near = {
-      ...tradingScript(Array.from({ length: OFFER_LIMIT - 1 }, () => NEW_OFFER)),
-      unparsed: [kept],
-    };
-    expect(addOffer(near, 'u2', iron, 'Magazyn').refused).toBe('full');
     const spent = {
       ...tradingScript(),
       groups: [{ id: 'g999999999' as const, kind: 'people' as const, number: 1 }],
@@ -84,8 +77,9 @@ describe('trade offers', () => {
 
   it('changes and removes one offer, the group and its buildings kept', () => {
     const script = tradingScript([NEW_OFFER, iron]);
-    const changed = setOffer(script, 'g1', 1, { ...iron, takeAmount: 3 });
-    expect(offersOf(changed, 0)[0]?.offers).toEqual([NEW_OFFER, { ...iron, takeAmount: 3 }]);
+    const dearer = { ...iron, take: { good: 'gold', amount: 3 } };
+    const changed = setOffer(script, 'g1', 1, dearer);
+    expect(offersOf(changed, 0)[0]?.offers).toEqual([NEW_OFFER, dearer]);
     expect(setOffer(script, 'g1', 1, iron)).toBe(script);
     const removed = removeOffer(removeOffer(script, 'g1', 0), 'g1', 0);
     expect(removed.groups[0]).toEqual({ id: 'g1', kind: 'buildings', number: 4, label: 'Faktoria' });

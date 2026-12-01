@@ -49,36 +49,35 @@ const shortcuts = Object.fromEntries(
 /** The plan's words, each template naming its fields as `field={field}`. */
 const PLAN_WORDS: PlanVocabulary = {
   conditions: {
-    true: 'always',
-    onTime: 'time seconds={seconds}',
-    onTimer: 'timer delay={delaySeconds} on={activeSeconds} off={inactiveSeconds}',
-    onConditions: '{mode}: {slots}',
-    onConditionChangeDelayed: {
-      activation: 'delay={delaySeconds} after {source} came true',
-      deactivation: 'delay={delaySeconds} after {source} ceased',
+    always: 'always',
+    timeSinceStart: 'time seconds={seconds}',
+    timerCycle: 'timer delay={delaySeconds} on={activeSeconds} off={inactiveSeconds}',
+    combined: '{require}: {conditions}',
+    delayedChange: {
+      activation: 'delay={delaySeconds} after {of} came true',
+      deactivation: 'delay={delaySeconds} after {of} ceased',
     },
-    onDiplomacyChange: 'from={from} to={to} stance={stance}',
-    onCreatureInRange: {
-      seat: 'creature player={player} area={area}',
-      any: 'creature any={player} area={area}',
+    stanceIs: 'from={from} to={to} stance={stance}',
+    someoneInArea: {
+      seat: 'creature player={seat} area={area}',
+      any: 'creature any={seat} area={area}',
     },
-    onHouseInRange: {
-      seat: 'house player={player} area={area} type={houseType}',
-      any: 'house any={player} area={area} type={houseType}',
+    buildingInArea: {
+      seat: 'house player={seat} area={area} type={houseType}',
+      any: 'house any={seat} area={area} type={houseType}',
     },
-    onPlayerSeen: 'seer={seer} seen={seen}',
-    onPlayerDead: 'dead player={player}',
-    onNumberOfSoldiers: 'soldiers player={player} count={count}',
-    onExternal: 'signal={signal}',
+    seatMet: 'seer={seer} seen={seen}',
+    seatDefeated: 'dead player={seat}',
+    soldierCount: 'soldiers player={seat} count={count}',
+    signalRaised: 'signal={signal}',
   },
   tasks: {
     defend: '{condition}: defend area={area} min={min} max={max} weight={weight}',
     attack:
-      '{condition}: attack area={area} min={min} max={max} weight={weight} rally={rally} stance={soldierStance}',
-    createCreatures:
-      '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={group}]',
-    changeDiplomacy: '{condition}: player={player} stance={stance}',
-    selfDestroyPlayer: '{condition}: let go',
+      '{condition}: attack area={area} min={min} max={max} weight={weight} rally={rally} stance={orders}',
+    spawnPeople: '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={group}]',
+    setStance: '{condition}: player={to} stance={stance}',
+    disband: '{condition}: let go',
   },
   flags: {
     sticky: ' +sticky',
@@ -89,7 +88,7 @@ const PLAN_WORDS: PlanVocabulary = {
     once: ' +once',
     inactive: ' +off',
   },
-  modes: { all: 'all of', any: 'any of', not: 'not', either: 'either of', never: 'never' },
+  require: { all: 'all of', any: 'any of', not: 'not', either: 'either of', never: 'never' },
   when: {
     lasting: 'while {condition}',
     once: 'when {condition}',
@@ -106,8 +105,8 @@ const PLAN_WORDS: PlanVocabulary = {
     anyHouse: 'any building',
     noSignal: 'no signal',
     noCap: 'any',
-    stanceNone: 'no stance',
-    stanceFlee: 'flee',
+    ordersNone: 'no stance',
+    ordersFlee: 'flee',
   },
 };
 
@@ -220,7 +219,7 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
       ({
         p1: { id: 'p1', kind: 'point', hx: 64, hy: 40, label: 'Beach' },
         a1: { id: 'a1', kind: 'area', hx: 120, hy: 88, range: 3 },
-        sq1: { id: 'sq1', kind: 'square', hx: 10, hy: 12, half: 1 },
+        sq1: { id: 'sq1', kind: 'square', hx: 10, hy: 12, range: 1 },
       })[id] as never,
     group: (id) =>
       ({

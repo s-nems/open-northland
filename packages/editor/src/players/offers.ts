@@ -12,8 +12,8 @@ import { addGroup, joinGroup, type ThingRefusal } from '../rules/script/things.j
 type Group = ScriptDocument['groups'][number];
 type Building = Extract<ScriptDocument['units'][number], { kind: 'building' }>;
 export type BuildingsGroup = Extract<Group, { kind: 'buildings' }>;
-/** A merchant who comes to a building of the group gives `giveAmount` of `give` and gets `takeAmount`
- *  of `take`. */
+/** A merchant who comes to a building of the group gives the goods of `give` and gets those of
+ *  `take`. */
 export type Offer = NonNullable<BuildingsGroup['trades']>[number];
 
 /** The most offers a map holds: the game registers no more. */
@@ -21,7 +21,7 @@ export const OFFER_LIMIT = MAP_TRADE_AGREEMENTS_MAX;
 /** The amounts an offer's two sides take. Editor design values. */
 export const OFFER_AMOUNTS = { min: 1, max: 999 } as const;
 /** A new offer: the merchant gives 10 wood and gets 2 iron. Editor design value. */
-export const NEW_OFFER: Offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+export const NEW_OFFER: Offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
 
 /** A group of buildings that holds a seat's building, its buildings of every seat and its offers. */
 export interface OfferHolder {
@@ -128,5 +128,5 @@ function freeName(script: ScriptDocument, name: string): string {
   return free;
 }
 
-const sameOffer = (a: Offer, b: Offer): boolean =>
-  a.give === b.give && a.giveAmount === b.giveAmount && a.take === b.take && a.takeAmount === b.takeAmount;
+const sameGoods = (a: Offer['give'], b: Offer['give']): boolean => a.good === b.good && a.amount === b.amount;
+const sameOffer = (a: Offer, b: Offer): boolean => sameGoods(a.give, b.give) && sameGoods(a.take, b.take);
