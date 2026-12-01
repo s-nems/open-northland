@@ -188,6 +188,10 @@ export const shell = {
       name: 'Kisten',
       tip: 'Jede Kiste der Karte, auf der Minikarte als goldenes Kästchen markiert',
     },
+    signposts: {
+      name: 'Signposts',
+      tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
+    },
   },
   legendTitle: 'Legende',
   legendShow: 'Legende zeigen',
@@ -217,6 +221,12 @@ export const shell = {
     gapRing:
       'dünne rote Linie: {gap} Hexfelder vom Start eines anderen Spielers, näher kann kein Start stehen',
     chests: 'goldenes Kästchen auf der Minikarte: eine Kiste',
+    signpostReach:
+      "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
+    signpostLinks:
+      'line between signposts: they link into one network; a ring without a dot: a signpost linked to none',
+    signpostBand:
+      'dimmed ground: a player could not raise this signpost here, for example closer than {spacing} hexes to another of theirs',
   },
   hexStates: {
     build: 'Gehen und Bauen',

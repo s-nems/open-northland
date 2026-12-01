@@ -30,6 +30,11 @@ import type { MapOverlayControls } from '../../hud/map-overlays.js';
 const NETWORK_COLOURS = [0x72c7ec, 0xe9b967, 0xb5a0ed, 0x9dc97a, 0xe898a8, 0x72d7c1];
 const ISOLATED = 0xffc56b;
 
+/** The colour of a seat's network by its rank among the seat's networks, so neighbouring networks part. */
+function rankedNetworkColour(rank: number): number {
+  return NETWORK_COLOURS[rank % NETWORK_COLOURS.length] ?? ISOLATED;
+}
+
 export function exploredOverlayNode(fog: FogView | null, hx: number, hy: number): boolean {
   if (fog === null) return true;
   const { cx, cy } = cellOfNode(hx, hy);
@@ -161,7 +166,8 @@ export interface SignpostMapOverlay {
   dispose(): void;
 }
 
-/** Goods-search areas come from the sim; colour and borders distinguish disconnected networks. */
+/** Goods-search areas come from the sim; colour and borders distinguish disconnected networks.
+ *  `networkColour` colours a network by its rank among the player's. */
 export function createSignpostMapOverlay(
   parent: Container,
   state: MapOverlayControls,
@@ -169,6 +175,7 @@ export function createSignpostMapOverlay(
   elevation?: ElevationField,
   reachFor?: (player: number) => SignpostReachView | null,
   selectedIds: () => readonly number[] = () => [],
+  networkColour: (rank: number) => number = rankedNetworkColour,
 ): SignpostMapOverlay {
   const root = new Container();
   root.zIndex = 890;
@@ -207,7 +214,7 @@ export function createSignpostMapOverlay(
         for (const p of reach?.posts ?? []) reachPosts.set(p.id, p);
         const groups = [...new Set(reach?.posts.map((p) => p.group) ?? [])].sort((a, b) => a - b);
         groups.forEach((group, i) => {
-          colours.set(group, NETWORK_COLOURS[i % NETWORK_COLOURS.length] ?? ISOLATED);
+          colours.set(group, networkColour(i));
         });
       }
       const selected = selectedIds();

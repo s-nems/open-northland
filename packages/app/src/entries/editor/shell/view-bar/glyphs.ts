@@ -27,6 +27,8 @@ export const LAYER_GLYPH: Readonly<Record<ViewLayerId, string>> = {
   ),
   /* A pennant on its pole. */
   owners: glyph('<path d="M6 3v18M6 4h12l-3 4.5 3 4.5H6M4 21h4"/>'),
+  /* A signpost with a board each way, the game's own overlay button. */
+  signposts: glyph('<path d="M9 21.5V2.5M9 3.5h10.8l-2.4 3.6 2.4 3.6H9M9 12H4.2l2.4 3.6-2.4 3.6H9"/>'),
   /* A tree standing in the hex it takes. */
   occupied: glyph('<path d="M3 17 12 12.5 21 17 12 21.5ZM12 17V9.5"/><circle cx="12" cy="6.5" r="3.5"/>'),
   /* Ingots stacked as a deposit's amount. */

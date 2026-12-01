@@ -1308,6 +1308,8 @@ export const objects = {
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
   replaces: 'заменит: {thing}',
+  signpostTooClose: "too close to this player's signpost: {near} apart, in the game at least {spacing} hexes",
+  signpostNoErect: 'in the game a player could not raise a signpost here',
   runPartial: 'Поставлено {placed} из {asked} столбов: {reason}.',
   picked: 'Взято с карты: {kind}.',
   nothingToPick: 'Здесь нет объекта, который можно взять.',

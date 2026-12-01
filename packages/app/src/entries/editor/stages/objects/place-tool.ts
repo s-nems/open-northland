@@ -35,6 +35,7 @@ import {
   unitNodes,
 } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
+import { components } from '@open-northland/sim';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
@@ -152,6 +153,7 @@ export interface PlaceToolDeps {
 /** Whether `entry` is a person's kind, which a drag lays as a squad. */
 const isPerson = (entry: CatalogueEntry): entry is OwnedEntry =>
   entry.thing === 'owned' && entry.kind === 'person';
+const isSignpost = (entry: CatalogueEntry): boolean => entry.thing === 'owned' && entry.kind === 'signpost';
 const nodeOf = (at: Tile): LatticeNode => ({ hx: at.col, hy: at.row });
 
 /** The keys the mouse line names for taking a kind, for a straight run and for taking a run back, as the
@@ -159,6 +161,9 @@ const nodeOf = (at: Tile): LatticeNode => ({ hx: at.col, hy: at.row });
 const ALT_KEY = 'Alt';
 const SHIFT_KEY = 'Shift';
 const ESC_KEY = 'Esc';
+
+/** How far apart the game keeps a player's signposts, in hexes. */
+const SIGNPOST_SPACING_NODES = components.SIGNPOST_SPACING_NODES;
 
 /** The most steps a run takes from its press: a drag across the view at the scale it opens at. An editor
  *  design value; the game's own wall line, which builders raise, takes twenty. */
@@ -497,10 +502,28 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         return null;
     }
   };
+  /** What the game tells a player of the node a held signpost is over, put into words under the ghost;
+   *  null where it says nothing. */
+  const signpostNote = (
+    placing: Placing,
+    at: Tile | null,
+  ): { readonly text: string; readonly warns: boolean } | null => {
+    const seat = placing.owner;
+    const held = isSignpost(placing.entry) && seat !== null ? { seat, at } : null;
+    const spot = map.signposts.hold(held);
+    if (spot?.fits !== false) return null;
+    return spot.near === null
+      ? { text: words.signpostNoErect, warns: false }
+      : {
+          text: formatMessage(words.signpostTooClose, { near: spot.near, spacing: SIGNPOST_SPACING_NODES }),
+          warns: true,
+        };
+  };
   const draw = (): void => {
     if (!armed) return;
     const placing = deps.placing(hover?.at ?? null);
     const { entry } = placing;
+    const posted = signpostNote(placing, hover === null || hover.offMap ? null : hover.at);
     const key = entry.thing === 'landscape' ? `${entry.kind.name}:${placing.level}` : '';
     if (key !== wanted) {
       wanted = key;
@@ -562,8 +585,9 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
             }
           : deps.amount(placing),
       refusal: reason,
-      note: replaced === null ? null : formatMessage(words.replaces, { thing: replaced.text }),
-      warns: replaced?.warns === true,
+      note:
+        replaced === null ? (posted?.text ?? null) : formatMessage(words.replaces, { thing: replaced.text }),
+      warns: replaced === null ? posted?.warns === true : replaced.warns,
     });
   };
   /** The people a drag from `laid.from` to `laid.to` lays, or why none: the person `placing` names, and
@@ -958,6 +982,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (!ownEdit) placedAt = null;
     draw();
   });
+  // The game's verdict on a held signpost's node lands after the pointer reached it.
+  const stopSpots = map.signposts.listen(draw);
   const holdAlt = (held: boolean): void => {
     if (altHeld === held) return;
     altHeld = held;
@@ -1073,6 +1099,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           squad = null;
           dropRun();
           hover = null;
+          map.signposts.hold(null);
           map.ghost(null);
           map.units.hover(null, false);
           map.setMouse(null);
@@ -1087,6 +1114,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       squad = null;
       dropRun();
       hover = null;
+      map.signposts.hold(null);
       map.ghost(null);
       map.units.hover(null, false);
       map.setMouse(null);
@@ -1098,6 +1126,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       armed = false;
       lifetime.abort();
       stop();
+      stopSpots();
+      map.signposts.hold(null);
       dropRun();
       runPicture?.picture?.texture.destroy(true);
       map.ghost(null);

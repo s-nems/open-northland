@@ -1300,6 +1300,8 @@ export const objects = {
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
   replaces: 'zastąpi: {thing}',
+  signpostTooClose: 'za blisko drogowskazu tego gracza: odstęp {near}, w grze co najmniej {spacing} hexów',
+  signpostNoErect: 'w grze gracz nie postawiłby tu drogowskazu',
   runPartial: 'Postawiono {placed} z {asked} pali: {reason}.',
   picked: 'Pobrano z mapy: {kind}.',
   nothingToPick: 'Tu nie stoi żaden obiekt do pobrania.',

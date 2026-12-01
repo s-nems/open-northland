@@ -1330,6 +1330,8 @@ export const objects = {
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
   replaces: 'ersetzt: {thing}',
+  signpostTooClose: "too close to this player's signpost: {near} apart, in the game at least {spacing} hexes",
+  signpostNoErect: 'in the game a player could not raise a signpost here',
   runPartial: '{placed} von {asked} Pfosten gesetzt: {reason}.',
   picked: 'Von der Karte übernommen: {kind}.',
   nothingToPick: 'Hier steht kein Objekt zum Übernehmen.',

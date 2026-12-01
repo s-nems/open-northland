@@ -7,6 +7,7 @@ import type { MapPick } from '../../shell/armed.js';
 import type { ToolMouse } from '../../shell/mouse-line.js';
 import type { ShowPlace } from '../../shell/show-on-map.js';
 import type { HexNames } from '../../view/hex-names.js';
+import type { SignpostAids } from '../../view/signposts.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
 import type { StartWorld } from '../players/start-ground.js';
 import type { GhostView } from './ghost.js';
@@ -42,6 +43,9 @@ export interface ObjectsMap {
   shownNodes(): NodeRange | null;
   /** Show the ghost, or hide it with null. */
   ghost(view: GhostView | null): void;
+  /** A held signpost shows its seat's networks, the ground where a player of the seat could not raise
+   *  one, and its own reach, as the game shows a player placing one; a click still places it. */
+  readonly signposts: Pick<SignpostAids, 'hold' | 'listen'>;
   /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
    *  for none: the game clears the landscape objects there when it places the building. */
   buildingAt(hx: number, hy: number): string | null;

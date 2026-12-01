@@ -187,6 +187,10 @@ export const shell = {
       name: 'Skrzynie',
       tip: 'Każda skrzynia mapy zaznaczona na minimapie złotą skrzynką',
     },
+    signposts: {
+      name: 'Drogowskazy',
+      tip: 'Zasięg drogowskazów każdego gracza w jego kolorze i połączenia między nimi, jak w nakładce „Drogowskazy” w grze',
+    },
   },
   legendTitle: 'Legenda',
   legendShow: 'Pokaż legendę',
@@ -215,6 +219,12 @@ export const shell = {
     ghostRing: 'przerywana linia wokół stawianego startu: teren, który zajmie jego zestaw',
     gapRing: 'cienka czerwona linia: {gap} hexów od startu innego gracza, bliżej start nie stanie',
     chests: 'złota skrzynka na minimapie: skrzynia',
+    signpostReach:
+      'pole w kolorze gracza: zasięg jego drogowskazów, w którym osadnicy szukają towaru; każda sieć ma własny obrys',
+    signpostLinks:
+      'linia między drogowskazami: łączą się w jedną sieć; kółko bez kropki: drogowskaz bez połączenia',
+    signpostBand:
+      'przyciemniony teren: gracz nie postawiłby tu tego drogowskazu, np. bliżej niż {spacing} hexów od innego swojego',
   },
   hexStates: {
     build: 'chodzenie i budowa',

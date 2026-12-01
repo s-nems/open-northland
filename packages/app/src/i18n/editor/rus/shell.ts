@@ -186,6 +186,10 @@ export const shell = {
       name: 'Сундуки',
       tip: 'Каждый сундук карты отмечен на мини-карте золотым сундучком',
     },
+    signposts: {
+      name: 'Signposts',
+      tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
+    },
   },
   legendTitle: 'Легенда',
   legendShow: 'Показать легенду',
@@ -213,6 +217,12 @@ export const shell = {
     ghostRing: 'пунктир вокруг старта, который вы ставите: земля, которую займёт его набор',
     gapRing: 'тонкая красная линия: {gap} гексов от старта другого игрока, ближе старт не встанет',
     chests: 'золотой сундучок на мини-карте: сундук',
+    signpostReach:
+      "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
+    signpostLinks:
+      'line between signposts: they link into one network; a ring without a dot: a signpost linked to none',
+    signpostBand:
+      'dimmed ground: a player could not raise this signpost here, for example closer than {spacing} hexes to another of theirs',
   },
   hexStates: {
     build: 'проход и застройка',

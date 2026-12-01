@@ -182,6 +182,10 @@ export const shell = {
       name: '箱子',
       tip: '地圖上的每個箱子都在小地圖上標為金色小箱子',
     },
+    signposts: {
+      name: 'Signposts',
+      tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
+    },
   },
   legendTitle: '圖例',
   legendShow: '顯示圖例',
@@ -209,6 +213,12 @@ export const shell = {
     ghostRing: '正在放置的起點周圍的虛線：它的配置佔用的地面',
     gapRing: '紅色細線：距其他玩家起點 {gap} 格，起點不能離得更近',
     chests: '小地圖上的金色小箱子：箱子',
+    signpostReach:
+      "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
+    signpostLinks:
+      'line between signposts: they link into one network; a ring without a dot: a signpost linked to none',
+    signpostBand:
+      'dimmed ground: a player could not raise this signpost here, for example closer than {spacing} hexes to another of theirs',
   },
   hexStates: {
     build: '可通行可建造',

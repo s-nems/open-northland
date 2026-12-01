@@ -187,6 +187,10 @@ export const shell = {
       name: 'Chests',
       tip: 'Every chest of the map, marked on the minimap with a gold box',
     },
+    signposts: {
+      name: 'Signposts',
+      tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
+    },
   },
   legendTitle: 'Legend',
   legendShow: 'Show the legend',
@@ -214,6 +218,12 @@ export const shell = {
     ghostRing: 'dashed line round the start being placed: the ground its kit takes',
     gapRing: "thin red line: {gap} hexes from another player's start, no start stands closer",
     chests: 'gold box on the minimap: a chest',
+    signpostReach:
+      "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
+    signpostLinks:
+      'line between signposts: they link into one network; a ring without a dot: a signpost linked to none',
+    signpostBand:
+      'dimmed ground: a player could not raise this signpost here, for example closer than {spacing} hexes to another of theirs',
   },
   hexStates: {
     build: 'walking and building',

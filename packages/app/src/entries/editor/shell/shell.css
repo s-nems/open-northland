@@ -782,6 +782,43 @@
   border: 2px solid #14110c;
   background: linear-gradient(var(--editor-chest) 40%, #14110c 40% 60%, var(--editor-chest) 60%);
 }
+/* „Drogowskazy”, as the game's overlay draws them: a reach, a faint fill in a player's colour inside its
+   outline; a link, a line between two of its dark rings; and round a held signpost the ground it could
+   not stand on, dimmed as the game's placement dims it. */
+.on-hud .editor-legend__row[data-sign="signpostReach"] .editor-legend__sign {
+  border: 1px solid #e6d33e;
+  background: #e6d33e33;
+}
+.on-hud .editor-legend__row[data-sign="signpostLinks"] .editor-legend__sign {
+  width: 22px;
+  border: 0;
+  background:
+    radial-gradient(
+      circle at 4px 7px,
+      #e6d33e 0 1.5px,
+      #102624 1.5px 2.5px,
+      #e6d33e 2.5px 4px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at 18px 7px,
+      #e6d33e 0 1.5px,
+      #102624 1.5px 2.5px,
+      #e6d33e 2.5px 4px,
+      transparent 4px
+    ),
+    linear-gradient(
+      transparent 5.5px,
+      #102624 5.5px 6px,
+      #e6d33e 6px 8px,
+      #102624 8px 8.5px,
+      transparent 8.5px
+    );
+}
+.on-hud .editor-legend__row[data-sign="signpostBand"] .editor-legend__sign {
+  border-color: #14110c;
+  background: linear-gradient(#0000006b, #0000006b), #6a7a4a;
+}
 
 /* The minimap flush in the bottom right corner of the view, on the status bar and the window's edge,
    with a hairline on its two open sides; a map of another shape than the panel sits on dark ground. */

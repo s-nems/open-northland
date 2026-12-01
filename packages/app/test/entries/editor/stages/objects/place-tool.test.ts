@@ -19,6 +19,7 @@ import type { SownMark } from '../../../../../src/entries/editor/stages/objects/
 import type { OwnedPlacing } from '../../../../../src/entries/editor/stages/objects/owned/placing.js';
 import { createPlaceTool } from '../../../../../src/entries/editor/stages/objects/place-tool.js';
 import { NOTHING_CLEARED, type ThingOn } from '../../../../../src/entries/editor/stages/objects/replacing.js';
+import type { HeldSignpost, SignpostSpot } from '../../../../../src/entries/editor/view/signposts.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { WORLD } from '../../../../support/players-stage.js';
 
@@ -149,6 +150,10 @@ async function toolOver(
     toasts: [] as string[],
     pick: null as MapPick | null,
     putDowns: 0,
+    /** What the map tells of a held signpost's node, and the signposts the tool held. */
+    spot: null as SignpostSpot | null,
+    held: [] as (HeldSignpost | null)[],
+    spotListeners: [] as (() => void)[],
   };
   const tool = createPlaceTool({
     words,
@@ -179,6 +184,16 @@ async function toolOver(
       reveal: () => {},
       shownNodes: () => null,
       ghost: (view) => seen.ghosts.push(view),
+      signposts: {
+        hold(held) {
+          seen.held.push(held);
+          return held?.at == null ? null : seen.spot;
+        },
+        listen(listener) {
+          seen.spotListeners.push(listener);
+          return () => {};
+        },
+      },
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
       buildingOn: () => null,
       unitAt: () => null,
@@ -698,6 +713,45 @@ describe('the place tool', () => {
       'Nic tu nie stanęło: drzewa nie rosną w wodzie.',
       'Nic tu nie stanęło: poza mapą.',
     ]);
+  });
+
+  it('tells under a held signpost what a player could not do there, as the answer lands, and puts it down with the tool', async () => {
+    const owned: OwnedPlacing = {
+      ...NO_OWNED,
+      unitOf: () => ({ kind: 'signpost', seat: 1 }),
+      refusalAt: () => null,
+    };
+    const entry: CatalogueEntry = {
+      thing: 'owned',
+      kind: 'signpost',
+      slug: '',
+      group: null,
+      tribe: '',
+      people: '',
+      label: 'Drogowskaz',
+      search: SEARCH,
+    };
+    const { tool, pick, seen } = await armedTool({ entry, level: 0, owner: 1 }, false, () => null, owned);
+    const note = () => [seen.ghosts.at(-1)?.refusal, seen.ghosts.at(-1)?.note, seen.ghosts.at(-1)?.warns];
+    pick.hovering?.(FREE_NODE, false);
+    expect(seen.held.at(-1)).toEqual({ seat: 1, at: FREE_NODE });
+    expect(note()).toEqual([null, null, false]);
+    // The game's verdict lands after the pointer reached the node.
+    seen.spot = { fits: false, near: 3 };
+    for (const listener of seen.spotListeners) listener();
+    expect(note()).toEqual([
+      null,
+      'za blisko drogowskazu tego gracza: odstęp 3, w grze co najmniej 16 hexów',
+      true,
+    ]);
+    seen.spot = { fits: false, near: null };
+    pick.hovering?.(TREE_NODE, false);
+    expect(note()).toEqual([null, 'w grze gracz nie postawiłby tu drogowskazu', false]);
+    seen.spot = { fits: true, near: null };
+    pick.hovering?.(FREE_NODE, false);
+    expect(note()).toEqual([null, null, false]);
+    tool.release();
+    expect(seen.held.at(-1)).toBeNull();
   });
 
   it('draws nothing more once disposed, as the stage ends', async () => {

@@ -1264,6 +1264,8 @@ export const objects = {
   squad: '{count} × {kind}',
   run: '{count} × {kind}',
   replaces: '將替換：{thing}',
+  signpostTooClose: "too close to this player's signpost: {near} apart, in the game at least {spacing} hexes",
+  signpostNoErect: 'in the game a player could not raise a signpost here',
   runPartial: '只放下了 {asked} 根立柱中的 {placed} 根：{reason}。',
   picked: '已從地圖取用：{kind}。',
   nothingToPick: '這裡沒有可取用的物件。',

@@ -1,4 +1,5 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
+import { components } from '@open-northland/sim';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { CHEST_DOT_COLOUR } from '../../../../hud/minimap/dots.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -134,7 +135,10 @@ export function createLegend(
       ...VIEW_LAYERS.filter((layer) => on.has(layer)).flatMap(rowsOf),
       ...stageRows.map((sign) => ({
         sign,
-        text: formatMessage(words.legend[sign], { gap: MIN_START_GAP_HEXES }),
+        text: formatMessage(words.legend[sign], {
+          gap: MIN_START_GAP_HEXES,
+          spacing: components.SIGNPOST_SPACING_NODES,
+        }),
       })),
     ];
     const key = rows.map(({ sign, text }) => `${sign}:${text}`).join('\n');

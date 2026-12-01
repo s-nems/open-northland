@@ -271,6 +271,7 @@ async function openedStage(
       reveal: (box) => seen.revealed.push(box),
       shownNodes: () => ({ x0: 0, x1: 99, y0: 0, y1: 99 }),
       ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
+      signposts: { hold: () => null, listen: () => () => {} },
       buildingAt: () => null,
       buildingOn: () => null,
       unitAt: () => null,

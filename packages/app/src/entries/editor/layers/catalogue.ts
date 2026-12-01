@@ -11,6 +11,7 @@ export const VIEW_LAYERS = [
   'starts',
   'occupied',
   'owners',
+  'signposts',
   'amounts',
   'tints',
   'chests',
@@ -71,7 +72,12 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   flat: ['flat'],
   seeThrough: ['seeThrough'],
   chests: ['chests'],
+  signposts: ['signpostReach', 'signpostLinks'],
 };
+
+/** What a held signpost adds to the legend: the ground a player could not raise one on, after the rows
+ *  of „Drogowskazy”, which it shows too while that layer is off. */
+export const HELD_SIGNPOST_ROWS: readonly LegendSign[] = ['signpostBand'];
 
 /** „Rodzaje podłoża”'s rows once a cell of the map was fixed by hand, in place of its own. */
 export const HAND_FIXED_ROWS: readonly LegendSign[] = ['picked'];

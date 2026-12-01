@@ -97,6 +97,8 @@ const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   seeThrough: [],
   // The minimap marks the chests (`shell/minimap.ts`); the map draws them as they are.
   chests: [],
+  // The game's own overlay draws the networks (`view/signposts.ts`).
+  signposts: [],
 };
 
 /**

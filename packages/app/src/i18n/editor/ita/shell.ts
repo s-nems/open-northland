@@ -187,6 +187,10 @@ export const shell = {
       name: 'Casse',
       tip: 'Ogni cassa della mappa, segnata sulla minimappa con una cassetta dorata',
     },
+    signposts: {
+      name: 'Signposts',
+      tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
+    },
   },
   legendTitle: 'Legenda',
   legendShow: 'Mostra la legenda',
@@ -218,6 +222,12 @@ export const shell = {
     gapRing:
       'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino non può stare nessuna partenza',
     chests: 'cassetta dorata sulla minimappa: una cassa',
+    signpostReach:
+      "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
+    signpostLinks:
+      'line between signposts: they link into one network; a ring without a dot: a signpost linked to none',
+    signpostBand:
+      'dimmed ground: a player could not raise this signpost here, for example closer than {spacing} hexes to another of theirs',
   },
   hexStates: {
     build: 'passaggio e costruzione',

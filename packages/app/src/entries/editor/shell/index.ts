@@ -56,6 +56,8 @@ import { fillHelp } from '../help/help.js';
 import {
   GROUND_WASH_PARTNER,
   HAND_FIXED_ROWS,
+  HELD_SIGNPOST_ROWS,
+  LEGEND_ROWS,
   type LegendSign,
   RINGED_WALK_ROWS,
   type ViewLayerId,
@@ -110,6 +112,7 @@ import { ACTUAL_SIZE } from '../view/camera.js';
 import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
+import type { HeldSignpost, SignpostAids, SignpostSpot } from '../view/signposts.js';
 import type { UnitPreview } from '../view/unit-preview.js';
 import { createWorldUnits } from '../view/world-units.js';
 import { createArmedMap } from './armed.js';
@@ -180,6 +183,8 @@ const STARTS_LAYER: ViewLayerId = 'starts';
 const SEE_THROUGH_LAYER: ViewLayerId = 'seeThrough';
 /** The layer that marks the map's chests on the minimap, „Skrzynie”. */
 const CHESTS_LAYER: ViewLayerId = 'chests';
+/** The layer of the game's signpost overlay, „Drogowskazy”. */
+const SIGNPOSTS_LAYER: ViewLayerId = 'signposts';
 /** The stages without a tool of their own, whose click on an object or a unit opens Obiekty with it. */
 const JUMPING_STAGES: ReadonlySet<StageId> = new Set<StageId>(['players', 'rules', 'texts', 'check']);
 
@@ -249,6 +254,8 @@ export interface EditorShellDeps {
   readonly world: () => ShellWorld;
   /** The units the map shows before the world the view draws has them. */
   readonly units: UnitPreview;
+  /** The game's signpost overlay on the map. */
+  readonly signposts: SignpostAids;
   /** Paints a good's icon from the game's art. */
   readonly goodIcons: GoodIconPainter;
   /** An owner's pennant colour. */
@@ -708,6 +715,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       shownNodes: () =>
         visibleNodes(camera.uncoveredView(), deps.elevation.maxLift, nodeBounds(deps.terrain)),
       ghost: (view) => ghost.show(view),
+      signposts: {
+        hold: (held) => holdSignpost(held),
+        listen: (listener) => deps.signposts.listen(listener),
+      },
       buildingAt(hx, hy) {
         const { hexes, snapshot, hexNames } = deps.world();
         const taker = hexAt(hexes, hx, hy)?.taker;
@@ -1193,6 +1204,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     onLayer: (layer, on) => {
       layers.set(layer, on);
       if (layer === CHESTS_LAYER) showMinimapChests();
+      if (layer === SIGNPOSTS_LAYER) {
+        deps.signposts.showAll(on);
+        if (signpostHeld) showSignpostRows();
+      }
     },
     seeThroughKey,
     wheelSizes: readStoredSettings().editorWheelSizes,
@@ -1201,6 +1216,23 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       showWheel();
     },
   });
+  /** Whether a signpost is held, whose rows the legend then shows: the ones of „Drogowskazy” too while
+   *  that layer is off. */
+  let signpostHeld = false;
+  function showSignpostRows(): void {
+    viewBar.setStageRows(
+      signpostHeld
+        ? [...(viewBar.isOn(SIGNPOSTS_LAYER) ? [] : LEGEND_ROWS.signposts), ...HELD_SIGNPOST_ROWS]
+        : [],
+    );
+  }
+  function holdSignpost(held: HeldSignpost | null): SignpostSpot | null {
+    if ((held !== null) !== signpostHeld) {
+      signpostHeld = held !== null;
+      showSignpostRows();
+    }
+    return deps.signposts.hold(held);
+  }
   /** The open stage's tool whose brush the wheel may size; null on a stage without one. */
   const brushStage = (): Pick<typeof terrain, 'brushed' | 'resizeBrush'> | null =>
     stage === 'terrain' ? terrain : stage === 'objects' ? objects : null;
@@ -1766,6 +1798,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     seesThrough: () => viewBar.isOn(SEE_THROUGH_LAYER) && !cleanView.shown(),
     afterFrame() {
       tips.refresh();
+      deps.signposts.frame(!cleanView.shown());
       const view = camera.camera();
       if (view !== shownCamera || viewMoved) {
         shownCamera = view;

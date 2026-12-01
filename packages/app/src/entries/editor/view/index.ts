@@ -95,6 +95,7 @@ import { startMapViewLoop } from './loop.js';
 import { type Reopening, reopenView, scopeRequests } from './reopen.js';
 import { buildMapScene, groundRulesOf, type MapScene } from './scene.js';
 import { type EditorSession, openEditorSession } from './session.js';
+import { createSignpostAids } from './signposts.js';
 import { createUnitPreview } from './unit-preview.js';
 import { unitEntitiesAt } from './world-units.js';
 
@@ -409,6 +410,17 @@ function mountMapView(
     }),
     ownerColour: scene.ownerColour,
   });
+  // Before the shell, whose marks draw over the signposts'.
+  const signposts = createSignpostAids({
+    screen: app.screen,
+    renderer,
+    camera: () => camera.camera(),
+    world: () => world.shown(),
+    host: scene.worldHost,
+    mapSize: terrainGrid,
+    elevation,
+    ownerColour: scene.ownerColour,
+  });
   let shellWorld = shellWorldOf(world.shown());
   const bridge = bindModelToView({
     model,
@@ -474,6 +486,7 @@ function mountMapView(
     ),
     world: () => shellWorld,
     units,
+    signposts,
     goodIcons: createGoodIconPainter(presentationPack(params), scene.content),
     ownerColour: scene.ownerColour,
     prepareTribe: (tribe) => scene.prepareTribe(tribe),
@@ -652,6 +665,7 @@ function mountMapView(
       stopWorld();
       stopHolding();
       units.dispose();
+      signposts.dispose();
       bridge.dispose();
       scene.worldHost.dispose();
       world.dispose();
