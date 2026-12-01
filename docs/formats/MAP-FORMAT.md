@@ -1024,10 +1024,10 @@ the meaning MISSIONS.md's goal and result tables give it, what it tests or chang
    judged, so it stays true after that rule fired until it is judged again, and a rule never judged
    counts every condition as not held. `ruleActive` reads the named rule's switch.
 10. **Unknown answers.** A condition the game cannot judge (one that needs map data the map lacks, a
-    `ruleHolds` that leads back to a rule being judged) is neither
-    true nor false. A rule fires only when its known conditions decide its `require` whatever the
-    unknown ones say, so one known true condition fires an `any` rule and an unknown one holds back an
-    `all` or `none` rule; `ruleLastHeld` keeps the answer unknown.
+    `ruleHolds` that leads back to a rule being judged) is neither true nor false. A rule fires only
+    when its known conditions decide its `require` whatever the unknown ones say, so one known true
+    condition fires an `any` rule and an unknown one holds back an `all` or `none` rule;
+    `ruleLastHeld` keeps the answer unknown.
 11. **What ends a pass.** `showPage` ends the pass once the rest of its rule's actions have run;
     the later rules wait for the next pass. `switchOffAllRules` switches every rule off, its own included, and
     the rest of its rule's actions still run. `travelToMap` and `returnToMainMap` take effect once
