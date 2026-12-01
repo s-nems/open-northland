@@ -5,11 +5,11 @@
   "lines": [
     {
       "from": "sethuman 0 \"viking\" \"jester\" 264 272 0 0",
-      "to": "sethuman 0 \"viking\" \"civilist\" 264 272 0 0"
+      "to": "sethuman 0 \"viking\" \"civilian\" 264 272 0 0"
     },
     {
       "from": "sethuman 0 \"viking\" \"jester\" 248 235 0 0",
-      "to": "sethuman 0 \"viking\" \"civilist\" 248 235 0 0"
+      "to": "sethuman 0 \"viking\" \"civilian\" 248 235 0 0"
     }
   ]
 }
