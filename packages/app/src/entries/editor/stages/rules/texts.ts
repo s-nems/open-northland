@@ -50,16 +50,16 @@ export function ruleTexts(
   let made: (ScopeDocuments & { readonly meta: MetaDocument }) | null = null;
   const texts = new Map<RuleId, RuleText>();
   return (rule) => {
-    const { script, strings, briefing } = scope;
+    const { script, texts: document, briefing } = scope;
     const now = meta();
     if (
       made === null ||
       made.script !== script ||
-      made.strings !== strings ||
+      made.texts !== document ||
       made.briefing !== briefing ||
       made.meta !== now
     ) {
-      made = { script, strings, briefing, meta: now };
+      made = { script, texts: document, briefing, meta: now };
       texts.clear();
     }
     const known = texts.get(rule.id);

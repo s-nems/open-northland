@@ -3,8 +3,8 @@ import {
   type BriefingDocument,
   blockTexts,
   type Page,
-  type StringsDocument,
   type SubMapId,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
 import type { PagePlace } from './rows.js';
@@ -12,7 +12,7 @@ import type { PagePlace } from './rows.js';
 /** A scope's documents the pages read, as the tab last drew them. */
 export interface SeenPages {
   readonly briefing: BriefingDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
 }
 
 /** The page a change of the documents touched, and the block of it the change wrote; `place` is null
@@ -28,10 +28,7 @@ export interface PageChange {
 /** The documents each scope of `map` holds now, to tell a later change against. */
 export function seenPages(map: MapContent): ReadonlyMap<SubMapId | null, SeenPages> {
   return new Map(
-    [map.main, ...map.subMaps.values()].map(({ subMap, briefing, strings }) => [
-      subMap,
-      { briefing, strings },
-    ]),
+    [map.main, ...map.subMaps.values()].map(({ subMap, briefing, texts }) => [subMap, { briefing, texts }]),
   );
 }
 
@@ -45,7 +42,7 @@ export function pageChange(
   seen: ReadonlyMap<SubMapId | null, SeenPages>,
   map: MapContent,
 ): PageChange | null {
-  for (const { subMap, briefing, strings } of [map.main, ...map.subMaps.values()]) {
+  for (const { subMap, briefing, texts } of [map.main, ...map.subMaps.values()]) {
     const before = seen.get(subMap);
     if (before === undefined) continue;
     if (before.briefing !== briefing) {
@@ -62,13 +59,13 @@ export function pageChange(
         return { place: neighbour === undefined ? null : { subMap, id: neighbour.id } };
       }
     }
-    if (before.strings === strings) continue;
+    if (before.texts === texts) continue;
     for (const page of briefing.pages) {
       if (!('layout' in page)) continue;
       for (const [at, block] of page.layout.entries()) {
         for (const { id } of blockTexts(block)) {
-          const was = before.strings.texts[id];
-          const is = strings.texts[id];
+          const was = before.texts.texts[id];
+          const is = texts.texts[id];
           if (was === is) continue;
           const language = LANGUAGES.find((each) => was?.[each] !== is?.[each]) ?? null;
           return { place: { subMap, id: page.id }, block: { at, language } };

@@ -78,7 +78,7 @@ it.each([
       });
       const converted = await result;
       expect(converted.maps).toHaveLength(1);
-      expect(converted.maps[0]?.files.get('.json')?.length).toBeGreaterThan(0);
+      expect(converted.maps[0]?.files.get('.terrain.json')?.length).toBeGreaterThan(0);
       expect(phases).toContain('reading');
       if (format !== 'folder') expect(phases).toContain('unpacking');
       expect(phases).toContain('converting');

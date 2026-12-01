@@ -10,8 +10,8 @@ import {
   type MapScope,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   type SubMapId,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
 import type { CopyStamp } from '../io/index.js';
@@ -173,7 +173,7 @@ export function plannedScope(place: BlankScopePlace, plan: GroundPlan, rules: Gr
       units: [],
       families: [],
     }),
-    strings: StringsDocument.parse({ header: header('strings'), texts: {} }),
+    texts: TextsDocument.parse({ header: header('texts'), texts: {} }),
     briefing: BriefingDocument.parse({ header: header('briefing'), pages: [] }),
   };
 }

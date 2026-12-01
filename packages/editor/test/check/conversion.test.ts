@@ -48,7 +48,7 @@ function fixture(edit: (main: MapDocuments['main']) => Partial<MapDocuments['mai
 describe('the notes of a converted map', () => {
   it('count each kind of loss once, in its row of the problem model', () => {
     const map = fixture((main) => ({
-      strings: { ...main.strings, texts: { ...main.strings.texts, t2: {}, t3: {} } },
+      texts: { ...main.texts, texts: { ...main.texts.texts, t2: {}, t3: {} } },
       briefing: {
         ...main.briefing,
         pages: [...main.briefing.pages, { id: 'pg2', label: 'Strona 2', converted: {} }],
@@ -96,7 +96,7 @@ describe('the notes of a converted map', () => {
   it('say a map of the terrain alone has no script and no texts', () => {
     const map = fixture((main) => ({
       script: { ...main.script, seats: [], units: [], folders: [{ id: 'f1', rules: [] }] },
-      strings: { ...main.strings, texts: {} },
+      texts: { ...main.texts, texts: {} },
       briefing: { ...main.briefing, pages: [] },
     }));
     const notes = conversionNotes(NOTHING, map);

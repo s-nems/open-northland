@@ -2,9 +2,9 @@ import { isLanguage, LANGUAGES, type Language } from '@open-northland/data';
 import type {
   BriefingDocument,
   MetaDocument,
-  StringsDocument,
   SubMapId,
   TextId,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import {
   type MapContent,
@@ -24,7 +24,7 @@ export type MetaTextField = 'title' | 'description' | 'modeTitle' | 'modeDescrip
 export type SubMapTextField = 'subMapTitle' | 'subMapDescription';
 
 /** Where a text of the map lives: a field of the meta document, a sub-map's title or description, or a
- *  record of the strings document of the main map (`subMap` null) or of a sub-map. */
+ *  record of the texts document of the main map (`subMap` null) or of a sub-map. */
 export type TextPlace =
   | { readonly kind: MetaTextField }
   | { readonly kind: SubMapTextField; readonly subMap: SubMapId }
@@ -82,7 +82,7 @@ export interface MapTexts {
   missingCount(language: Language): number;
 }
 
-/** How many patches a reader follows back to the strings it last read before reading anew. */
+/** How many patches a reader follows back to the texts it last read before reading anew. */
 const MAX_PATCH_CHAIN = 8;
 
 /** What a scope's entries were read from, and what they hold. */
@@ -134,9 +134,9 @@ function briefingLanguagesOf(briefing: BriefingDocument): Set<Language> {
 
 /** The ids the patches between `from` and `to` wrote, or null when `to` is no patch of `from` within
  *  {@link MAX_PATCH_CHAIN} steps. */
-function patchedIds(from: StringsDocument, to: StringsDocument): Set<TextId> | null {
+function patchedIds(from: TextsDocument, to: TextsDocument): Set<TextId> | null {
   const ids = new Set<TextId>();
-  let at: StringsDocument = to;
+  let at: TextsDocument = to;
   for (let step = 0; step < MAX_PATCH_CHAIN; step++) {
     if (at === from) return ids;
     const patch: StringsPatch | undefined = stringsPatchOf(at);
@@ -149,7 +149,7 @@ function patchedIds(from: StringsDocument, to: StringsDocument): Set<TextId> | n
 
 /**
  * The texts of `map`. A scope's uses are read again only when its script or briefing is new. When
- * only its strings are new and a patch made them from the ones last read, only the patched records
+ * only its texts are new and a patch made them from the ones last read, only the patched records
  * are read again and every other entry keeps its object; otherwise the scope is read anew.
  */
 export function mapTexts(map: MapContent): MapTexts {
@@ -173,15 +173,15 @@ export function mapTexts(map: MapContent): MapTexts {
   });
 
   const readScope = (scope: MapScopeModel, last: ScopeTexts | undefined, required: Language): ScopeTexts => {
-    const { subMap, script, briefing, strings } = scope;
+    const { subMap, script, briefing, texts } = scope;
     const uses = last?.script === script && last.briefing === briefing ? last.uses : textUses(scope);
     const entries: MapTextEntry[] = [];
     const at = new Map<TextId, number>();
     for (const [text, named] of uses) {
       at.set(text, entries.length);
-      entries.push(recordEntry(subMap, text, strings.texts[text] ?? NO_WORDS, named));
+      entries.push(recordEntry(subMap, text, texts.texts[text] ?? NO_WORDS, named));
     }
-    for (const [id, words] of Object.entries(strings.texts)) {
+    for (const [id, words] of Object.entries(texts.texts)) {
       // The document's keys are its text ids.
       const text = id as TextId;
       if (uses.has(text)) continue;
@@ -193,13 +193,13 @@ export function mapTexts(map: MapContent): MapTexts {
     for (const entry of entries) count(entry, required, 1, written, missing);
     const briefingLanguages =
       last?.briefing === briefing ? last.briefingLanguages : briefingLanguagesOf(briefing);
-    return { script, briefing, strings, uses, entries, at, written, briefingLanguages, required, missing };
+    return { script, briefing, texts, uses, entries, at, written, briefingLanguages, required, missing };
   };
 
-  /** `last` with the records `ids` read again from `strings`; null where a record came or went. */
+  /** `last` with the records `ids` read again from `texts`; null where a record came or went. */
   const patchScope = (
     last: ScopeTexts,
-    strings: StringsDocument,
+    texts: TextsDocument,
     ids: ReadonlySet<TextId>,
   ): ScopeTexts | null => {
     const entries = [...last.entries];
@@ -208,7 +208,7 @@ export function mapTexts(map: MapContent): MapTexts {
     for (const id of ids) {
       const index = last.at.get(id);
       const old = index === undefined ? undefined : entries[index];
-      const words = strings.texts[id];
+      const words = texts.texts[id];
       if (index === undefined || old === undefined || (words === undefined && old.uses.length === 0)) {
         return null;
       }
@@ -217,17 +217,17 @@ export function mapTexts(map: MapContent): MapTexts {
       count(next, last.required, 1, written, missing);
       entries[index] = next;
     }
-    return { ...last, strings, entries, written, missing };
+    return { ...last, texts, entries, written, missing };
   };
 
   const scopeTexts = (scope: MapScopeModel): ScopeTexts => {
-    const { subMap, script, briefing, strings } = scope;
+    const { subMap, script, briefing, texts } = scope;
     const required = map.meta.language;
     const last = scopes.get(subMap);
     if (last?.script === script && last.briefing === briefing && last.required === required) {
-      if (last.strings === strings) return last;
-      const ids = patchedIds(last.strings, strings);
-      const patched = ids === null ? null : patchScope(last, strings, ids);
+      if (last.texts === texts) return last;
+      const ids = patchedIds(last.texts, texts);
+      const patched = ids === null ? null : patchScope(last, texts, ids);
       if (patched !== null) {
         scopes.set(subMap, patched);
         return patched;

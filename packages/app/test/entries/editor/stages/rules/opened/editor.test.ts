@@ -545,7 +545,7 @@ describe('the opened rule', () => {
     field.value = ' Zbuduj osadę ';
     key(field, { key: 'Enter' });
     expect(rulesOf(model)[1]?.objective).toBe('t2');
-    expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
+    expect(model.main.texts.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.objective');
     expect(warning()?.hidden).toBe(true);
     // A text led by „@” the game prints without it, in the book's accent ink, which the field says.
@@ -586,7 +586,7 @@ describe('the opened rule', () => {
     click(ruleRow(3));
     history.undo();
     stage.travelled();
-    expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
+    expect(model.main.texts.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
     expect(ruleRow(2).getAttribute('aria-current')).toBe('true');
     expect(document.activeElement).toBe(control('objective'));
     click(ruleRow(3));
@@ -608,7 +608,7 @@ describe('the opened rule', () => {
       `Ten tekst jest też w 2 innych miejscach: zmiana zmieni je wszystkie. ${words.rules.opened.shared.own}`,
     ]);
     click(buttonNamed(words.rules.opened.shared.own));
-    expect([rulesOf(model)[3]?.objective, model.main.strings.texts.t2]).toEqual(['t2', { pol: 'Witaj' }]);
+    expect([rulesOf(model)[3]?.objective, model.main.texts.texts.t2]).toEqual(['t2', { pol: 'Witaj' }]);
     expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ text: 't1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.ownText');
     expect([line()?.hidden, document.activeElement]).toEqual([true, control('objective')]);
@@ -667,7 +667,7 @@ describe('the opened rule', () => {
     const field = control('objective') as HTMLInputElement;
     field.value = 'Wygraj';
     field.dispatchEvent(new Event('change'));
-    expect(model.main.strings.texts.t1).toEqual({ pol: 'Wygraj' });
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Wygraj' });
     expect([pressed.isConnected, ruleRow(3)]).toEqual([true, pressed]);
     const nameField = name() as HTMLInputElement;
     nameField.value = 'Zwycięstwo';
@@ -696,7 +696,7 @@ describe('the opened rule', () => {
 
   it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {
     const { model, words } = await openRulesStage();
-    model.setDocument(null, 'strings', { ...model.main.strings, texts: { t999999999: { pol: 'Ostatni' } } }, [
+    model.setDocument(null, 'texts', { ...model.main.texts, texts: { t999999999: { pol: 'Ostatni' } } }, [
       'texts',
     ]);
     click(ruleRow(2));

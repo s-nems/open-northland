@@ -7,7 +7,7 @@ import { holdsEntries, languageRecord } from './canonical.js';
 import { documentHeader } from './header.js';
 import { AssetId, GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
 import type { Group } from './script.js';
-import { clipText } from './strings.js';
+import { clipText } from './texts.js';
 
 /** The most empty lines one blank block of an editor page holds. */
 export const MAX_BLANK_LINES = 20;
@@ -159,7 +159,7 @@ export function untitledPageLabel(n: number): string {
 /** A page's label is the name the author and the rules see; the player never sees it. */
 const pageName = { id: PageId, label: Label };
 
-/** A page made in the editor: one layout, its texts translated in the strings document. */
+/** A page made in the editor: one layout, its texts translated in the texts document. */
 const LayoutPage = z.strictObject({ ...pageName, layout: z.array(PageBlock) });
 
 /** A converted page: its blocks in each language it is written in. A page with no language stands

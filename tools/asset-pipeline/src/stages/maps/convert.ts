@@ -7,6 +7,7 @@ import {
   convertMapFolder,
   findMapFolders,
   isMapTreePath,
+  MAP_FILE_SUFFIXES,
   type MapDatTerrainFile,
   MapImportError,
   type MapOverlayOutcome,
@@ -33,13 +34,13 @@ export interface MapDatConversion {
   readonly index: MapsIndexEntry;
   readonly width: number;
   readonly height: number;
-  /** The terrain JSON's path relative to `outDir`. */
+  /** The terrain document's path relative to `outDir`. */
   readonly output: string;
   /** What the lift of the map's script kept raw, kept as lines, left out and changed. */
   readonly scriptReport: ScriptLiftReport;
   /** Whether the map's briefing holds a page. */
   readonly briefing: boolean;
-  /** Whether the map's strings hold a text. */
+  /** Whether the map's texts document holds a text. */
   readonly strings: boolean;
   /** The `[StaticObjects]` verbs the decoder skipped because it does not know them, sorted. */
   readonly unknownStaticVerbs: readonly string[];
@@ -67,10 +68,10 @@ export function summarizeConversion(map: ConvertedMap): MapDatConversion {
     index: map.index,
     width: map.terrainDocument.width,
     height: map.terrainDocument.height,
-    output: `${MAPS_DIR}/${map.id}.json`,
+    output: `${MAPS_DIR}/${map.id}${MAP_FILE_SUFFIXES.terrain}`,
     scriptReport: map.scriptReport,
     briefing: map.documents.briefing.pages.length > 0,
-    strings: Object.keys(map.documents.strings.texts).length > 0,
+    strings: Object.keys(map.documents.texts.texts).length > 0,
     unknownStaticVerbs: map.unknownStaticVerbs,
     datDigest: map.datDigest,
     overlays: map.overlays,

@@ -203,7 +203,7 @@ async function openSample(mapId: string): Promise<Sample> {
   const loaded = await loadMapDocuments(mapId, names, await mapFetch(mapId));
   if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
   const model = openMapModel(loaded.map, loaded.assets);
-  const lowered = lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+  const lowered = lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
   return { ir, model, script: lowered.script, entities: lowered.entities };
 }
 
@@ -385,7 +385,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const { merge } = await loadContentUnderTest();
       const content = { ir, content: merge.content };
       const lowered = () =>
-        lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+        lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
       const build = createEditorWorldBuilder(content);
       const opened = build({ terrain: { kind: 'whole', terrain }, ...lowered() });
 
@@ -560,7 +560,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       });
       const original = texts();
       const lowered = () =>
-        lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+        lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
       // The view's world: the whole terrain once, then what each edit changed, as its worker gets them.
       const outbox = createTerrainOutbox(model, null);
       const build = createEditorWorldBuilder(content);
@@ -607,7 +607,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       // A full load of the edited documents, as the game reads their text.
       const map = lowerMapTerrain(decodeTerrainDocument(JSON.parse(edited.terrain)), ir);
       const script = lowerMapScript(ScriptDocument.parse(JSON.parse(edited.script)), ir, {
-        strings: model.main.strings,
+        texts: model.main.texts,
         meta: model.meta,
       });
       const loaded = buildEditorWorld({ map, ...script, ir, content: merge.content }).world;
@@ -679,7 +679,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       // The game's full load of the documents, as it reads their text: a rule field the deletion emptied
       // refuses the map until the author fills it or drops the rule.
-      const neighbours = { strings: model.main.strings, meta: model.meta };
+      const neighbours = { texts: model.main.texts, meta: model.meta };
       const text = (edited: ScriptDocument) =>
         ScriptDocument.parse(JSON.parse(writeMapDocument(ScriptDocument, edited)));
       expect(emptied.size).toBeGreaterThan(0);
@@ -725,7 +725,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const terrain = model.main.terrain;
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
-      const neighbours = { strings: model.main.strings, meta: model.meta };
+      const neighbours = { texts: model.main.texts, meta: model.meta };
       const choices = playerChoices(merge.content, {
         content: (_kind, slug) => slug,
         stance: (stance) => stance,
@@ -826,7 +826,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
       const lowered = (script: ScriptDocument) =>
-        lowerMapScript(script, ir, { strings: model.main.strings, meta: model.meta });
+        lowerMapScript(script, ir, { texts: model.main.texts, meta: model.meta });
       const opened = build({ terrain: { kind: 'whole', terrain }, ...lowered(model.main.script) });
       const choices = playerChoices(merge.content, {
         content: (_kind, slug) => slug,

@@ -9,9 +9,9 @@ import {
   MapAssets,
   type MetaDocument,
   placedTextDocument,
-  type StringsDocument,
   TEXT_DOCUMENT_KINDS,
   type TextId,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import { briefingDocument, type ResolvedBriefing } from './briefing.js';
 import { MapImportError } from './errors.js';
@@ -25,7 +25,7 @@ import { liftStrings } from './text.js';
 /** A converted map's documents beside its terrain and script. */
 export interface ConvertedDocuments {
   readonly meta: MetaDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   readonly briefing: BriefingDocument;
 }
 
@@ -84,7 +84,7 @@ export function liftMapDocuments(
   fitMapCaps(assets, recordings, folder);
   const listed = [...assets.values()].map(({ asset }) => asset);
 
-  const strings = liftStrings(source.mapId, source.tables, source.namedTexts, (message) =>
+  const texts = liftStrings(source.mapId, source.tables, source.namedTexts, (message) =>
     folder.warn(message),
   );
   const briefing = briefingDocument(
@@ -102,13 +102,13 @@ export function liftMapDocuments(
       mapId: source.mapId,
       meta: source.meta,
       provenance: source.provenance,
-      strings,
+      texts,
       picture: menuPicture,
       assets: listed,
     },
     (message) => folder.warn(message),
   );
-  const documents = { meta, strings, briefing };
+  const documents = { meta, texts, briefing };
   for (const kind of TEXT_DOCUMENT_KINDS) {
     const read = placedTextDocument(kind, documents[kind], source.mapId);
     if (!read.ok) {

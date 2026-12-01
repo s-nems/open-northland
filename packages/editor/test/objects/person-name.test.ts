@@ -32,25 +32,25 @@ function modelWith(edit: (script: ScriptDocument) => ScriptDocument): MapModel {
 describe('a placed person’s name', () => {
   it('gives a person without a group one of his own, and taking the name away leaves the map as it was', () => {
     const model = openMapModel(openedFixture().map);
-    const [script, strings] = [model.main.script, model.main.strings];
+    const [script, strings] = [model.main.script, model.main.texts];
     const history = createHistory();
     const named = setPersonName(model, null, 'u1', '  Bjarni ');
     commit(model, history, named);
     const made = new Set(named.made === null ? [] : [named.made]);
     const name = personName(model.main.script, 'u1');
     if (name?.kind !== 'named') throw new Error('u1 is named');
-    expect(model.main.strings.texts[name.text]).toEqual({ pol: 'Bjarni' });
+    expect(model.main.texts.texts[name.text]).toEqual({ pol: 'Bjarni' });
     expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ group: name.group });
     // The other person keeps no name.
     expect(personName(model.main.script, 'u2')).toEqual({ kind: 'unnamed', group: null });
 
     expect(named.made).toBe(name.group);
     commit(model, history, setPersonName(model, null, 'u1', 'Bjarni Mocny', made));
-    expect(model.main.strings.texts[name.text]).toEqual({ pol: 'Bjarni Mocny' });
+    expect(model.main.texts.texts[name.text]).toEqual({ pol: 'Bjarni Mocny' });
 
     commit(model, history, removePersonName(model, null, 'u1', made));
     expect(model.main.script).toEqual(script);
-    expect(model.main.strings).toEqual(strings);
+    expect(model.main.texts).toEqual(strings);
   });
 
   it('keeps a group the map had, the person alone in it, when his name goes', () => {
@@ -93,7 +93,7 @@ describe('a placed person’s name', () => {
     }));
     commit(model, createHistory(), removePersonName(model, null, 'u1'));
     expect(model.main.script.groups[0]).toEqual({ id: 'g1', kind: 'people', number: 1, label: 'Wodzowie' });
-    expect(model.main.strings.texts.t1).toEqual({ pol: 'Witaj' });
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Witaj' });
     expect(personName(model.main.script, 'u2')).toEqual({ kind: 'named', group: 'g2', text: 't1' });
   });
 
@@ -112,7 +112,7 @@ describe('a placed person’s name', () => {
     const own = personName(model.main.script, 'u1');
     if (own?.kind !== 'named') throw new Error('u1 is named');
     expect(own.text).not.toBe('t1');
-    expect(model.main.strings.texts[own.text]).toEqual({ pol: 'Witaj' });
+    expect(model.main.texts.texts[own.text]).toEqual({ pol: 'Witaj' });
     expect(nameShares(model, null, 'u1')).toBe(1);
 
     // The people groups hold numbers 1 and 3, so a new name's group takes 2.

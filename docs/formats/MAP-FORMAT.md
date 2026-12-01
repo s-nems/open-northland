@@ -44,8 +44,8 @@ update; that is no broken promise. The editor's help tells authors the same.
 
 | Served path `/maps/<mapId><suffix>` | Document |
 | --- | --- |
-| `.json`, `.script.json`, `.meta.json`, `.strings.json`, `.briefing.json` | terrain, script, meta, strings, briefing |
-| `.sub-<subMapId>.json`, `.sub-<subMapId>.script.json`, `.sub-<subMapId>.strings.json`, `.sub-<subMapId>.briefing.json` | the four documents of one sub-map |
+| `.terrain.json`, `.script.json`, `.meta.json`, `.texts.json`, `.briefing.json` | terrain, script, meta, texts, briefing |
+| `.sub-<subMapId>.terrain.json`, `.sub-<subMapId>.script.json`, `.sub-<subMapId>.texts.json`, `.sub-<subMapId>.briefing.json` | the four documents of one sub-map |
 | `.asset-<assetId>.png`, `.asset-<assetId>.webp`, `.asset-<assetId>.ogg` | an uploaded or converted picture or recording |
 | `.editor.json` | the editor's own document ("Editor document"), no document of the format; optional |
 
@@ -78,7 +78,7 @@ when a listed map carries its title in every language.
 
 ```ts
 interface Header {
-  readonly document: 'terrain' | 'script' | 'meta' | 'strings' | 'briefing';
+  readonly document: 'terrain' | 'script' | 'meta' | 'texts' | 'briefing';
   readonly format: number;      // MAP_FORMAT_VERSION the document was written in; equal in all documents
   readonly map: MapId;          // the map's id; a document of another map is refused
   readonly subMap?: SubMapId;   // present exactly on a sub-map's four documents
@@ -229,7 +229,7 @@ written out (`packages/data/test/map-format/defaults.test.ts`).
 | point, area, square | `p<n>`, `a<n>`, `sq<n>` | one script document | importer: order of first use; editor: largest `n` + 1 |
 | group, unit | `g<n>`, `u<n>` | one script document | importer: order of first use, units in placement order |
 | tribute, signal | `tr<n>`, `sg<n>` | one script document | importer: `n` is the slot; editor: largest `n` + 1 |
-| text | `t<n>` | one strings document | importer: `n` is the original string id; editor: largest `n` + 1 |
+| text | `t<n>` | one texts document | importer: `n` is the original string id; editor: largest `n` + 1 |
 | page | `pg<n>` | one briefing document | importer: `n` is the original cutscene id; editor: largest `n` + 1 |
 | asset | 16 lowercase hex digits: the start of the SHA-256 of the stored bytes | the map | computed |
 | seat | the script number 0..15 (`MAP_PLAYER_SLOTS`, the sim's `MAX_PLAYERS`) | the script | authored |
@@ -237,8 +237,8 @@ written out (`packages/data/test/map-format/defaults.test.ts`).
 `n` is a decimal integer without leading zeros, at most 9 digits. A field that holds a reference
 must hold an id of the right prefix; a wrong prefix refuses the map. For texts and pages `n` is also
 the number the lowered program uses; for every other kind `n` carries no meaning. A script and the
-meta of the main map reference the strings, briefing and assets of the same map; a sub-map's script
-references its own strings and briefing and the map's assets. A dangling reference refuses the map at load, naming the field path and the id; the editor still
+meta of the main map reference the texts, briefing and assets of the same map; a sub-map's script
+references its own texts and briefing and the map's assets. A dangling reference refuses the map at load, naming the field path and the id; the editor still
 saves such a map, which the game then lists as a draft with that reason. The exception is the meta
 field `listing.mode.of`, which only warns.
 
@@ -1293,9 +1293,9 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   format. A record is written with its known languages first, in `LANGUAGES` order, then the others
   by code.
 - Every `MapText` in any document holds at least one language, and no value is an empty string; an
-  emptied translation is removed. The one exception is a record of the strings document, which may
-  hold no language ("Strings document"). A `title`, `description`, sub-map title or description or
-  mode text missing in `language` warns, as a strings record does.
+  emptied translation is removed. The one exception is a record of the texts document, which may
+  hold no language ("Texts document"). A `title`, `description`, sub-map title or description or
+  mode text missing in `language` warns, as a texts record does.
 - `language` of a new map is the editor's interface language; a converted map takes the first source
   language with texts. The editor offers no way to change it.
 - **Version envelope**: `header.format` and `identity.saved.release` are all a later format keeps of
@@ -1304,7 +1304,7 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 - `origin.copyOf` names the map a copy was made from, and its revision then where the copy knew it.
   It is information about the copy's lineage, never a reference that must resolve: a reader that
   holds no such map shows the copy as one of a map it lacks, and an import keeps it either way.
-- The texts of the strings document, `origin.folder` and the `listing.campaignMission` numbers have no
+- The texts of the texts document, `origin.folder` and the `listing.campaignMission` numbers have no
   bound of their own; the 64 MiB document cap ("Validation" stage 1) bounds them.
 - `listing.mode.of` names the map this one is a mode of. The picker lists the maps the game has, each
   by its title in the editor's language (registry fallback order) with its id in small type, and
@@ -1367,11 +1367,11 @@ type Ending = 'eliminate' | 'goods' | 'inhabitants' | 'soldiers' | 'timeLimit' |
   longer fires when it saves, and lists a mark about something the map no longer has as a warning.
 - A save that changes only this document writes it alone and leaves the map's revision as it is.
 
-## Strings document
+## Texts document
 
 ```ts
-interface StringsDocument {
-  readonly header: Header;                          // document: 'strings'
+interface TextsDocument {
+  readonly header: Header;                          // document: 'texts'
   readonly texts: Readonly<Record<TextId, MapText>>;   // a record may hold no language (below)
 }
 ```
@@ -1569,7 +1569,7 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    `humanNames`, `humanPalettes` and `tradeAgreements` rows. A man of no people becomes a row whose
    tribe and trade read `none`, an engine-owned experience row its track.
 4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the color its id 0..23
-   (0..9 the original's codes), `name` and `shortName` a `MapText` from the strings document (none
+   (0..9 the original's codes), `name` and `shortName` a `MapText` from the texts document (none
    for an empty record), a `firstMeetingSilent` flag a `noseenfirstmessage` line, the other relation
    flags the rows `notChangeable`, `hide` and `hideDetails`. Bans, papers, victory rows, trades and
    computer seats turn slugs into the codes today's schema holds, a ban into a row that forbids,
@@ -1718,7 +1718,7 @@ the holder of the map library can tell.
   differently. A map without sub-maps hashes its main map alone. Before
   hashing, headers are removed (a copy under a new identity matches its original), lanes are
   re-encoded at their narrowest width, an all-zero `tints` lane is removed, and so are the editor-only
-  fields: every `label`, `materials` and `picks`. Strings,
+  fields: every `label`, `materials` and `picks`. Texts,
   briefing, meta and assets stay out, so two players with the same rules and different translations
   play together. Assets are checked by their own hashes.
 - The **room fingerprint** (`roomRulesFingerprint`): a room plays the main map alone, since it sends

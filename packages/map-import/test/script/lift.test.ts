@@ -53,8 +53,8 @@ const OPTIONS = { tables: TABLES, opus: testOpus, provenance: 'user', rootName: 
 
 /** What the format's stages after the shape stage refuse the converted map for. */
 function refusalsOf(map: ConvertedMap): string[] {
-  const { meta, strings, briefing } = map.documents;
-  const main = { terrain: decodeTerrain(map.terrainDocument), script: map.scriptDocument, strings, briefing };
+  const { meta, texts, briefing } = map.documents;
+  const main = { terrain: decodeTerrain(map.terrainDocument), script: map.scriptDocument, texts, briefing };
   return mapStageRefusals({ meta, main, subMaps: new Map() }, null, NO_NAMES).flatMap(({ refusals }) =>
     refusals.map((refusal) => `${refusal.reason} ${refusal.path.join('.')}`),
   );
@@ -81,7 +81,7 @@ describe('liftScript in a conversion', () => {
       actions: { length: 3 },
     });
     // The texts and the page the script names and the folder lacks get empty records.
-    expect(map.documents.strings.texts).toMatchObject({ t66: {}, t77: {}, t88: {}, t99: {} });
+    expect(map.documents.texts.texts).toMatchObject({ t66: {}, t77: {}, t88: {}, t99: {} });
     expect(map.documents.briefing.pages.map((page) => page.id)).toEqual(['pg3']);
     expect(refusalsOf(map)).toEqual([]);
     expect(warnings).toEqual([

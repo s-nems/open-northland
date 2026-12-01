@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PAGE_PARAGRAPHS } from '../../../src/map-format/lower/page.js';
-import { briefing, draft, PERSON, refusalsOf, SEAT, script, strings, warningsOf } from './fixture.js';
+import { briefing, draft, PERSON, refusalsOf, SEAT, script, textsDocument, warningsOf } from './fixture.js';
 
 /** The fixture map is 2 x 2 cells, so its lattice ends at node 3. */
 const EDGE = 3;
@@ -32,8 +32,8 @@ describe('fit stage', () => {
     const paragraphs = (count: number) => 'akapit\n\n'.repeat(count);
     const page = { id: 'pg1', label: 'Wstęp', layout: [{ kind: 'body', text: 't1' }] };
     const texts = { t1: { pol: paragraphs(MAX_PAGE_PARAGRAPHS), eng: paragraphs(MAX_PAGE_PARAGRAPHS + 1) } };
-    expect(refusalsOf(draft({ strings: strings(texts), briefing: briefing([page]) }))).toEqual([
-      'fit.pageTextTooLong @ strings texts.t1.eng',
+    expect(refusalsOf(draft({ texts: textsDocument(texts), briefing: briefing([page]) }))).toEqual([
+      'fit.pageTextTooLong @ texts texts.t1.eng',
     ]);
   });
 

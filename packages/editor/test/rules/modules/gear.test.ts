@@ -113,11 +113,11 @@ describe('gear schedule', () => {
   it("writes a step's notice into the map's texts as one undo step with the script", () => {
     const { model, stored } = openWithScript(modulesScript());
     const history = createHistory();
-    const edit = setGearNotice(model.main.script, model.main.strings, 1, 'title', 'pol', ' Zbroje! ');
+    const edit = setGearNotice(model.main.script, model.main.texts, 1, 'title', 'pol', ' Zbroje! ');
     expect(gearOf(edit).steps[1]?.notice).toEqual({ title: 't2' });
     expect(edit.step).toEqual({ key: 'rules.addons.gearSchedule.steps.stepNotice', params: { n: 2 } });
     commitScriptAndTextsEdit(model, history, edit);
-    expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbroje!' });
+    expect(model.main.texts.texts.t2).toEqual({ pol: 'Zbroje!' });
     history.undo();
     expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
   });
@@ -128,13 +128,13 @@ describe('gear schedule', () => {
     commitScriptAndTextsEdit(
       model,
       history,
-      setGearNotice(model.main.script, model.main.strings, 0, 'description', 'pol', 'Miecze'),
+      setGearNotice(model.main.script, model.main.texts, 0, 'description', 'pol', 'Miecze'),
     );
     const kept = gearOf({ script: model.main.script }).steps[0]?.notice;
-    const emptied = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', '');
+    const emptied = setGearNotice(model.main.script, model.main.texts, 0, 'title', 'pol', '');
     expect(gearOf(emptied).steps[0]?.notice).toBeUndefined();
     commitScriptAndTextsEdit(model, history, emptied);
-    const again = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', 'Znowu', kept);
+    const again = setGearNotice(model.main.script, model.main.texts, 0, 'title', 'pol', 'Znowu', kept);
     expect(gearOf(again).steps[0]?.notice).toEqual({ title: 't1', description: 't2' });
     expect(again.records.get('t1')?.after).toEqual({ pol: 'Znowu' });
   });

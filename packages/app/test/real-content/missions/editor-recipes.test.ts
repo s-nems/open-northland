@@ -459,7 +459,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       const sim = await savedWorld((model, history) => {
         bare(model);
         // The next objective is off at the start and has a text for the mission objectives: any of the map's.
-        const [text] = Object.keys(model.main.strings.texts) as TextId[];
+        const [text] = Object.keys(model.main.texts.texts) as TextId[];
         const next: Rule = {
           id: 'r1',
           label: 'Następny cel',

@@ -11,7 +11,7 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
 import type { SaveGame, Simulation } from '@open-northland/sim';
@@ -76,7 +76,7 @@ export interface RealMapWorld {
 }
 
 export function realMapPath(mapId: string): string {
-  return resolve(contentDir(), `maps/${mapId}.json`);
+  return resolve(contentDir(), `maps/${mapId}.terrain.json`);
 }
 
 /** The served document of `kind` under `stem`, parsed by `schema`; null when none is served. */
@@ -95,14 +95,14 @@ export function realMapMeta(mapId: string): MetaDocument | null {
 }
 
 /** The script document served under `stem`, a map's or a sub-map's (`servedStem`), as the game lowers
- *  it over the content under test beside its strings and its map's meta, with its authored units;
+ *  it over the content under test beside its texts and its map's meta, with its authored units;
  *  null for one that ships none. The browser's `loadMapScript` twin. */
 export function realLoweredScript(stem: string): LoweredScript | null {
   const document = servedDocument(stem, 'script', ScriptDocument);
   if (document === null) return null;
   const ir = rawIrUnderTest() as ContentIr;
   return lowerMapScript(document, ir, {
-    strings: servedDocument(stem, 'strings', StringsDocument),
+    texts: servedDocument(stem, 'texts', TextsDocument),
     meta: realMapMeta(mapOfStem(stem)),
   });
 }

@@ -1,4 +1,4 @@
-import type { StringsDocument } from '@open-northland/data/map-format';
+import type { TextsDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { commitDocumentEdit, createHistory, type DocumentEdit } from '../../src/history/index.js';
 import { saveDocuments } from '../../src/io/index.js';
@@ -9,10 +9,10 @@ const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const STEP = { key: 'texts.steps.translation', params: {} };
 const PARTS = ['texts'] as const;
 
-/** `strings` with text `t1` written in English too. */
-const translated = (strings: StringsDocument): StringsDocument => ({
-  ...strings,
-  texts: { ...strings.texts, t1: { ...strings.texts.t1, eng: 'Welcome' } },
+/** `document` with text `t1` written in English too. */
+const translated = (document: TextsDocument): TextsDocument => ({
+  ...document,
+  texts: { ...document.texts, t1: { ...document.texts.t1, eng: 'Welcome' } },
 });
 
 /** One step over the meta document and the texts of the main map and the sub-map. */
@@ -31,17 +31,17 @@ function wholeMapEdit(model: MapModel): DocumentEdit {
         parts: PARTS,
       },
       {
-        document: 'strings',
+        document: 'texts',
         subMap: null,
-        base: model.main.strings,
-        next: translated(model.main.strings),
+        base: model.main.texts,
+        next: translated(model.main.texts),
         parts: PARTS,
       },
       {
-        document: 'strings',
+        document: 'texts',
         subMap: SUB_MAP,
-        base: sub.strings,
-        next: translated(sub.strings),
+        base: sub.texts,
+        next: translated(sub.texts),
         parts: PARTS,
       },
     ],
@@ -60,15 +60,15 @@ describe('committing a document edit', () => {
 
     expect(heard.map((change) => change.kind === 'document' && [change.subMap, change.document])).toEqual([
       [null, 'meta'],
-      [null, 'strings'],
-      [SUB_MAP, 'strings'],
+      [null, 'texts'],
+      [SUB_MAP, 'texts'],
     ]);
     expect(history.nextUndo).toEqual({ name: STEP, stage: 'texts', subMap: null });
     history.undo();
     expect(history.nextUndo).toBeNull();
     expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
     history.redo();
-    expect(model.subMaps.get(SUB_MAP)?.strings.texts.t1).toEqual({ pol: 'Witaj', eng: 'Welcome' });
+    expect(model.subMaps.get(SUB_MAP)?.texts.texts.t1).toEqual({ pol: 'Witaj', eng: 'Welcome' });
   });
 
   it('refuses an edit made from another document, naming it, and changes nothing', () => {
@@ -76,7 +76,7 @@ describe('committing a document edit', () => {
     const history = createHistory();
     const stale = wholeMapEdit(model);
     commitDocumentEdit(model, history, { ...stale, swaps: stale.swaps.slice(1, 2) });
-    expect(() => commitDocumentEdit(model, history, stale)).toThrow('another strings document');
+    expect(() => commitDocumentEdit(model, history, stale)).toThrow('another texts document');
     expect(model.meta.title).toEqual({ pol: 'Dolina' });
   });
 });

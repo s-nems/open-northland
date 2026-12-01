@@ -1,23 +1,23 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
 import {
   type MetaDocument,
-  type StringsDocument,
   type SubMapId,
   TextId,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { metaWords, type TextPlace, type TextWords } from '@open-northland/editor/texts';
 
-/** The map's texts as they stood at one moment: the meta document and each scope's strings. */
+/** The map's texts as they stood at one moment: the meta document and each scope's texts. */
 export interface TextDocuments {
   readonly meta: MetaDocument;
-  readonly strings: ReadonlyMap<SubMapId | null, StringsDocument>;
+  readonly texts: ReadonlyMap<SubMapId | null, TextsDocument>;
 }
 
 export function textDocuments(model: MapModel): TextDocuments {
-  const strings = new Map<SubMapId | null, StringsDocument>([[null, model.main.strings]]);
-  for (const [id, scope] of model.subMaps) strings.set(id, scope.strings);
-  return { meta: model.meta, strings };
+  const texts = new Map<SubMapId | null, TextsDocument>([[null, model.main.texts]]);
+  for (const [id, scope] of model.subMaps) texts.set(id, scope.texts);
+  return { meta: model.meta, texts };
 }
 
 /** A text an undo or redo changed, and the first language its words changed in. */
@@ -38,11 +38,11 @@ export function changedText(before: TextDocuments, now: TextDocuments): TextChan
     const language = changedLanguage(metaWords(before.meta, field), metaWords(now.meta, field));
     if (language !== null) return { place: { kind: field }, language };
   }
-  for (const [subMap, strings] of now.strings) {
-    const was = before.strings.get(subMap);
-    if (was === undefined || was === strings) continue;
+  for (const [subMap, texts] of now.texts) {
+    const was = before.texts.get(subMap);
+    if (was === undefined || was === texts) continue;
     const held = new Map<string, TextWords>(Object.entries(was.texts));
-    const holds = new Map<string, TextWords>(Object.entries(strings.texts));
+    const holds = new Map<string, TextWords>(Object.entries(texts.texts));
     for (const id of new Set([...held.keys(), ...holds.keys()])) {
       const text = TextId.safeParse(id);
       const language = held.get(id) === holds.get(id) ? null : changedLanguage(held.get(id), holds.get(id));

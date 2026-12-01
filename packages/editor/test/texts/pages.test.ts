@@ -6,7 +6,7 @@ import {
   type Page,
   type Rule,
   ScriptDocument,
-  StringsDocument,
+  TextsDocument,
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -68,7 +68,7 @@ function valid(model: MapModel, stored: ReturnType<typeof textsFixture>['stored'
         ...stored.documents,
         meta: writeMapDocument(MetaDocument, model.meta),
         script: writeMapDocument(ScriptDocument, model.main.script),
-        strings: writeMapDocument(StringsDocument, model.main.strings),
+        texts: writeMapDocument(TextsDocument, model.main.texts),
         briefing: writeMapDocument(BriefingDocument, model.main.briefing),
       },
     },
@@ -103,7 +103,7 @@ describe('a new briefing page', () => {
         { kind: 'body', text: 't15' },
       ],
     });
-    expect([model.main.strings.texts.t14, model.main.strings.texts.t15]).toEqual([{}, {}]);
+    expect([model.main.texts.texts.t14, model.main.texts.texts.t15]).toEqual([{}, {}]);
     expect(valid(model, stored)).toBe(true);
 
     commitTextEdit(model, history, renamePage(model, null, 'pg1', 'Strona 4'));
@@ -114,15 +114,13 @@ describe('a new briefing page', () => {
     history.undo();
     history.undo();
     expect(model.main.briefing.pages.map((page) => page.id)).toEqual(['pg1', 'pg2']);
-    expect(model.main.strings.texts.t14).toBeUndefined();
+    expect(model.main.texts.texts.t14).toBeUndefined();
   });
 
   it('makes no page once the text ids ran out', () => {
     const { model } = opened();
-    const strings = model.main.strings;
-    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
-      'texts',
-    ]);
+    const strings = model.main.texts;
+    model.setDocument(null, 'texts', { ...strings, texts: { ...strings.texts, t999999999: {} } }, ['texts']);
     expect(addPage(model, null, label)).toBeNull();
   });
 });
@@ -156,7 +154,7 @@ describe('deleting a briefing page', () => {
     commitTextEdit(model, history, deletePage(model, null, 'pg1'));
     expect(model.main.briefing.pages.map((page) => page.id)).toEqual(['pg2']);
     expect(shownPages(model)).toEqual([null, 'pg2', null]);
-    expect(model.main.strings.texts.t10).toEqual({ pol: 'Wstęp', eng: 'Introduction' });
+    expect(model.main.texts.texts.t10).toEqual({ pol: 'Wstęp', eng: 'Introduction' });
 
     history.undo();
     expect(model.main.briefing.pages.map((page) => page.id)).toEqual(['pg1', 'pg2']);

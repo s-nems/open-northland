@@ -164,9 +164,9 @@ export const TERRAIN_TABLES: TerrainTables = TABLES.terrain;
 
 /** A converted map's script as the world build reads it: its document lowered through {@link TABLES}. */
 export function loweredScript(map: Pick<ConvertedMap, 'scriptDocument' | 'documents'>): LoweredMapScript {
-  const { strings, meta } = map.documents;
+  const { texts, meta } = map.documents;
   return lowerScript(map.scriptDocument, TABLES.lowering, {
-    texts: strings.texts,
+    texts: texts.texts,
     subMaps: meta.subMaps.map((subMap) => subMap.id),
   }).script;
 }

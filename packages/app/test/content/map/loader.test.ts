@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   loadMapMeta,
   loadMapScript,
-  loadMapStrings,
+  loadMapTexts,
   loadScriptDocument,
   loadTerrainMap,
   lowerMapScript,
   MapScriptUnreadable,
 } from '../../../src/content/map/loader.js';
-import { metaDocument, scriptDocument, stringsDocument } from '../../support/catalog-maps.js';
+import { metaDocument, scriptDocument, textsDocument } from '../../support/catalog-maps.js';
 import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
@@ -37,7 +37,7 @@ describe('loadTerrainMap', () => {
 
     const map = await loadTerrainMap('oasis_o_plenty', fetchImpl as unknown as typeof fetch);
 
-    expect(fetchImpl).toHaveBeenCalledWith('/maps/oasis_o_plenty.json');
+    expect(fetchImpl).toHaveBeenCalledWith('/maps/oasis_o_plenty.terrain.json');
     expect(map).toEqual(terrain);
   });
 
@@ -84,37 +84,37 @@ describe('loadMapMeta', () => {
   });
 });
 
-describe('loadMapStrings', () => {
+describe('loadMapTexts', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('fetches /maps/<id>.strings.json and validates its texts', async () => {
-    const strings = stringsDocument('cn_1', {
+  it('fetches /maps/<id>.texts.json and validates its texts', async () => {
+    const strings = textsDocument('cn_1', {
       t930: { pol: 'Drewno dla sąsiada', eng: 'Timber for the neighbour' },
     });
     const fetchImpl = vi.fn(async () => jsonResponse(strings));
-    expect(await loadMapStrings('cn_1', fetchImpl as unknown as typeof fetch)).toEqual(strings);
-    expect(fetchImpl).toHaveBeenCalledWith('/maps/cn_1.strings.json');
+    expect(await loadMapTexts('cn_1', fetchImpl as unknown as typeof fetch)).toEqual(strings);
+    expect(fetchImpl).toHaveBeenCalledWith('/maps/cn_1.texts.json');
   });
 
   it('falls back to null on a 404, a malformed table, or an unsafe id', async () => {
     expect(
-      await loadMapStrings(
+      await loadMapTexts(
         'cn_1',
         vi.fn(async () => jsonResponse(null, false, 404)) as unknown as typeof fetch,
       ),
     ).toBeNull();
     expect(
-      await loadMapStrings(
+      await loadMapTexts(
         'cn_1',
         vi.fn(async () =>
-          jsonResponse(stringsDocument('cn_1', { t1: { pol: '' } })),
+          jsonResponse(textsDocument('cn_1', { t1: { pol: '' } })),
         ) as unknown as typeof fetch,
       ),
     ).toBeNull();
     const fetchImpl = vi.fn();
-    expect(await loadMapStrings('../ir', fetchImpl as unknown as typeof fetch)).toBeNull();
+    expect(await loadMapTexts('../ir', fetchImpl as unknown as typeof fetch)).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
@@ -170,23 +170,23 @@ describe('a sub-map of a map', () => {
     const header = (document: string) => ({ document, format: 1, map: 'cn_0', subMap: 's1' });
     const sub = {
       script: { ...scriptDocument('cn_0'), header: header('script') },
-      strings: { ...stringsDocument('cn_0', { t1: { pol: 'Jaskinia' } }), header: header('strings') },
+      texts: { ...textsDocument('cn_0', { t1: { pol: 'Jaskinia' } }), header: header('texts') },
     };
     const files: Record<string, unknown> = {
       '/maps/cn_0.meta.json': metaDocument('cn_0', { subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }),
       '/maps/cn_0.sub-s1.script.json': sub.script,
-      '/maps/cn_0.sub-s1.strings.json': sub.strings,
-      '/maps/cn_0.sub-s1.json': JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(4, 4)))),
+      '/maps/cn_0.sub-s1.texts.json': sub.texts,
+      '/maps/cn_0.sub-s1.terrain.json': JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(4, 4)))),
     };
     const fetched = vi.fn(async (path: string) =>
       path in files ? jsonResponse(files[path]) : jsonResponse(null, false, 404),
     ) as unknown as typeof fetch;
     expect((await loadTerrainMap('cn_0', fetched, 's1'))?.width).toBe(4);
-    expect(await loadMapStrings('cn_0', fetched, 's1')).toEqual(sub.strings);
+    expect(await loadMapTexts('cn_0', fetched, 's1')).toEqual(sub.texts);
     expect(await loadMapScript('cn_0', {}, fetched, 's1')).toMatchObject({ script: { players: [] } });
-    expect(await loadMapStrings('cn_0', fetched, 's2')).toBeNull();
-    files['/maps/cn_0.sub-s2.strings.json'] = sub.strings;
-    expect(await loadMapStrings('cn_0', fetched, 's2')).toBeNull();
+    expect(await loadMapTexts('cn_0', fetched, 's2')).toBeNull();
+    files['/maps/cn_0.sub-s2.texts.json'] = sub.texts;
+    expect(await loadMapTexts('cn_0', fetched, 's2')).toBeNull();
     files['/maps/cn_0.sub-s2.script.json'] = sub.script;
     await expect(loadScriptDocument('cn_0', fetched, 's2')).rejects.toBeInstanceOf(MapScriptUnreadable);
   });

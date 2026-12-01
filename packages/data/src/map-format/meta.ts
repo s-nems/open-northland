@@ -6,7 +6,7 @@ import { MapAssets } from './assets.js';
 import { boundedLists } from './bounded.js';
 import { documentHeader } from './header.js';
 import { AssetId, CampaignPair, MapId, SubMapId } from './ids.js';
-import { mapText } from './strings.js';
+import { mapText } from './texts.js';
 import { RELEASE_PATTERN } from './version.js';
 
 /** The longest title and description the format holds, in characters. */

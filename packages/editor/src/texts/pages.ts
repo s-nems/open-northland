@@ -40,10 +40,10 @@ export function withPage(briefing: BriefingDocument, id: PageId, next: Page | nu
   return { ...briefing, pages };
 }
 
-/** Two new texts of a scope's strings, the title's and the body's of one page; null once the text ids
+/** Two new texts of a scope's texts document, the title's and the body's of one page; null once the text ids
  *  ran out. */
-function pageTexts(strings: Parameters<typeof newTextId>[0]): readonly [TextId, TextId] | null {
-  const title = newTextId(strings);
+function pageTexts(document: Parameters<typeof newTextId>[0]): readonly [TextId, TextId] | null {
+  const title = newTextId(document);
   const body = title === null ? null : freeId('t', [title]);
   return title === null || body === null ? null : [title, body];
 }
@@ -58,12 +58,12 @@ export function addPage(
   subMap: SubMapId | null,
   label: (n: number) => string,
 ): NewPage | null {
-  const { briefing, strings } = scopeOf(map, subMap);
+  const { briefing, texts: document } = scopeOf(map, subMap);
   const id = freeId(
     'pg',
     briefing.pages.map((page) => page.id),
   );
-  const texts = pageTexts(strings);
+  const texts = pageTexts(document);
   if (id === null || texts === null) return null;
   const [title, body] = texts;
   const page: LayoutPage = {
@@ -85,7 +85,7 @@ export function addPage(
       step: textStep('newPage'),
       subMap,
       swaps: [
-        recordsSwap(subMap, strings, records),
+        recordsSwap(subMap, document, records),
         { document: 'briefing', subMap, base: briefing, next, parts: TEXT_PARTS },
       ],
       clipped: false,
@@ -116,7 +116,7 @@ export function renamePage(map: MapContent, subMap: SubMapId | null, id: PageId,
 
 /**
  * The map without page `id` of scope `subMap`. Every rule field that shows it is emptied, which the game
- * refuses until the author fills it; its texts stay in the strings document, where nothing names them.
+ * refuses until the author fills it; its texts stay in the texts document, where nothing names them.
  */
 export function deletePage(map: MapContent, subMap: SubMapId | null, id: PageId): TextEdit {
   const { briefing, script } = scopeOf(map, subMap);

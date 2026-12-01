@@ -135,7 +135,7 @@ describe('saving the open map into the web library', () => {
     retitle(model, 'Wąwóz');
     expect(saver.status).toBe('unsaved');
     await saver.save();
-    expect(commits.at(-1)?.sort()).toEqual(['.json', '.meta.json']);
+    expect(commits.at(-1)?.sort()).toEqual(['.meta.json', '.terrain.json']);
     // The library dates the map by its last save.
     const [again] = await createInstalledMapStore(storage, { budget: null }).list();
     expect(again?.installedAt).toBeGreaterThan(record?.installedAt ?? Number.POSITIVE_INFINITY);
@@ -298,19 +298,17 @@ describe('saving the open map into the web library', () => {
     await saver.save();
     const scope = model.subMaps.get(SUB_MAP);
     if (scope === undefined) throw new Error('the fixture has a sub-map');
-    model.setDocument(SUB_MAP, 'strings', { ...scope.strings, texts: { t1: { pol: 'W jaskini' } } }, [
-      'texts',
-    ]);
+    model.setDocument(SUB_MAP, 'texts', { ...scope.texts, texts: { t1: { pol: 'W jaskini' } } }, ['texts']);
     const id = model.assetFiles.put({ type: 'image/png', bytes: PNG });
     const picture = { id, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 } as const;
     model.setMeta({ ...model.meta, assets: [picture] }, ['texts']);
     await saver.save();
 
     const suffix = `.asset-${id}.png`;
-    expect(commits.at(-1)?.sort()).toEqual([suffix, '.meta.json', `.sub-${SUB_MAP}.strings.json`].sort());
+    expect(commits.at(-1)?.sort()).toEqual([suffix, '.meta.json', `.sub-${SUB_MAP}.texts.json`].sort());
     const { files } = await storedMap(storage, COPY_ID);
     expect(files.get(suffix as MapFileSuffix)).toEqual(PNG);
-    expect(new TextDecoder().decode(files.get(`.sub-${SUB_MAP}.strings.json`))).toContain('W jaskini');
+    expect(new TextDecoder().decode(files.get(`.sub-${SUB_MAP}.texts.json`))).toContain('W jaskini');
     retitle(model, 'Wąwóz');
     await saver.save();
     expect(commits.at(-1)).toEqual(['.meta.json']);
@@ -325,7 +323,7 @@ describe('saving the open map into the web library', () => {
     const listed = { ...meta, subMaps: [...meta.subMaps, { id: ADDED, title: { pol: 'Wieża' } }] };
     model.addSubMap(listed, subMapDocuments(ADDED, COPY_ID), SUB_MAP_STEP);
     await saver.save();
-    const added = ['.json', '.script.json', '.strings.json', '.briefing.json'].map(
+    const added = ['.terrain.json', '.script.json', '.texts.json', '.briefing.json'].map(
       (suffix) => `.sub-${ADDED}${suffix}`,
     );
     expect(commits.at(-1)?.sort()).toEqual([...added, '.meta.json'].sort());
@@ -421,7 +419,7 @@ describe('saving the open map into the web library', () => {
 
     expect((await saver.save()).saved).toBe(true);
     expect([saver.status, saver.failure]).toEqual(['saved', null]);
-    expect(commits.at(-1)?.sort()).toEqual(['.json', '.meta.json']);
+    expect(commits.at(-1)?.sort()).toEqual(['.meta.json', '.terrain.json']);
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
   });
 
@@ -949,7 +947,9 @@ describe('the open map written to a zip', () => {
     expect([...zipped.map.subMaps.keys()]).toEqual([ADDED]);
     const subMapFiles = [...zipped.files.keys()].filter((suffix) => suffix.startsWith('.sub-')).sort();
     expect(subMapFiles).toEqual(
-      ['.briefing.json', '.json', '.script.json', '.strings.json'].map((suffix) => `.sub-${ADDED}${suffix}`),
+      ['.briefing.json', '.script.json', '.terrain.json', '.texts.json'].map(
+        (suffix) => `.sub-${ADDED}${suffix}`,
+      ),
     );
     expect((await storedMap(storage, COPY_ID)).files).toEqual(before.files);
   });

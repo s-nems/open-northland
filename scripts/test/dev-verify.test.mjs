@@ -17,7 +17,7 @@ async function fixture(t) {
         { stem: 'worker', image: 'd00d.webp' },
       ],
     ],
-    ['/maps/forest.json', {}],
+    ['/maps/forest.terrain.json', {}],
     ['/maps/forest.meta.json', {}],
     ['/bobs/atlases.json', {}],
     ['/bobs/c0ffee.png', 'png'],
@@ -68,9 +68,9 @@ test('rejects missing generated content even if the server answers HTTP 200', as
 
 test('rejects an indexed map or sprite that was not actually generated', async (t) => {
   const f = await fixture(t);
-  f.files.delete('/maps/forest.json');
-  await assert.rejects(verifyPreview(f.url, expected), /forest.json/);
-  f.files.set('/maps/forest.json', {});
+  f.files.delete('/maps/forest.terrain.json');
+  await assert.rejects(verifyPreview(f.url, expected), /forest.terrain.json/);
+  f.files.set('/maps/forest.terrain.json', {});
   f.files.delete('/bobs/c0ffee.png');
   await assert.rejects(verifyPreview(f.url, expected), /c0ffee.png/);
 });

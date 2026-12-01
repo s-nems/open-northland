@@ -30,7 +30,7 @@ const withNextGoal = () => {
 describe('„Cel do wykonania”', () => {
   it('lists the objective with its text and gives the reward, then the page, once the goods lie in the area', () => {
     const { model } = openWithScript(rulesScript());
-    const { script, strings } = swapped(model, objective(model, null, GOODS, NAMES));
+    const { script, texts } = swapped(model, objective(model, null, GOODS, NAMES));
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toEqual({
       id: 'r6',
@@ -45,7 +45,7 @@ describe('„Cel do wykonania”', () => {
         { kind: 'showPage', page: 'pg1', current: false },
       ],
     });
-    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Zgromadź 50 × Drewno w wiosce' });
+    expect(texts.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Zgromadź 50 × Drewno w wiosce' });
   });
 
   it('asks a building, people or a place reached, rewarding with men, an unlock or a revealed area', () => {
@@ -111,7 +111,7 @@ describe('„Cel do wykonania”', () => {
   it('waits off the start for another rule, out of the list until shown, and switches the next goal on', () => {
     const { model } = openWithScript(withNextGoal());
     const values: Objective = { ...GOODS, active: false, reward: null, after: { next: 'r2', page: null } };
-    const { script, strings } = swapped(model, objective(model, null, values, NAMES));
+    const { script, texts } = swapped(model, objective(model, null, values, NAMES));
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       actions: [
@@ -119,7 +119,7 @@ describe('„Cel do wykonania”', () => {
         { kind: 'setRuleVisible', rule: 'r2', visible: true },
       ],
     });
-    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: GOODS.text });
+    expect(texts.texts[rule?.objective ?? 't0']).toEqual({ pol: GOODS.text });
     // Without a text the objective stays out of the mission book.
     const hidden = objective(model, null, { ...values, text: ' ', active: true }, NAMES);
     const [quiet] = swapped(model, hidden).script.folders.at(-1)?.rules ?? [];

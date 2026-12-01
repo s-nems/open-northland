@@ -9,10 +9,10 @@ import { silentOggOpus } from './ogg-opus.js';
 import { tinyTerrainDocument } from './world-maps.js';
 
 /** The room envelope written out by hand from its layout (`content/transfer/envelope.ts`): "ONRM",
- *  version 7 and the documents' byte length as 32-bit little-endian, the documents JSON, then each
+ *  version 8 and the documents' byte length as 32-bit little-endian, the documents JSON, then each
  *  file as 16 ASCII hex digits, its length and its bytes. */
 const MAGIC = [0x4f, 0x4e, 0x52, 0x4d];
-const VERSION = 7;
+const VERSION = 8;
 const HEADER_BYTES = 12;
 const ID_BYTES = 16;
 const FILE_HEADER_BYTES = 20;
@@ -34,7 +34,7 @@ export const documents = (change: Record<string, unknown> = {}) => ({
   mapId: 'island',
   map: MAP,
   script: SCRIPT,
-  strings: null,
+  texts: null,
   briefing: null,
   meta: null,
   ...change,
@@ -127,7 +127,7 @@ export function storedMap(
   script: unknown = SCRIPT,
 ): typeof fetch {
   const served = new Map<string, Uint8Array>([
-    ['/maps/island.json', new TextEncoder().encode(JSON.stringify(MAP))],
+    ['/maps/island.terrain.json', new TextEncoder().encode(JSON.stringify(MAP))],
     ['/maps/island.script.json', new TextEncoder().encode(JSON.stringify(script))],
     ['/maps/island.meta.json', new TextEncoder().encode(JSON.stringify(meta))],
   ]);

@@ -9,7 +9,7 @@ import {
   lowerPage,
   MAX_PAGE_PARAGRAPHS,
 } from '../../../src/map-format/lower/page.js';
-import type { StringsDocument } from '../../../src/map-format/strings.js';
+import type { TextsDocument } from '../../../src/map-format/texts.js';
 import { callbackVoice } from '../../../src/schema/maps/briefing.js';
 
 const header = { document: 'briefing', format: 1, map: 'wyspa' } as const;
@@ -19,8 +19,8 @@ const ASSETS: readonly Asset[] = [
   { id: PICTURE, type: 'image/png', bytes: 100, width: 320, height: 200 },
   { id: VOICE, type: 'audio/ogg', bytes: 100 },
 ];
-const strings = (texts: StringsDocument['texts']): StringsDocument => ({
-  header: { document: 'strings', format: 1, map: 'wyspa' },
+const textsDocument = (texts: TextsDocument['texts']): TextsDocument => ({
+  header: { document: 'texts', format: 1, map: 'wyspa' },
   texts,
 });
 /** Voices that number each editor page's voice blocks from `first`. */
@@ -42,15 +42,11 @@ const PAGE: LayoutPage = {
 
 describe('an editor page in the mission book', () => {
   it('reads each text along the reader`s order and reads in the language of its body', () => {
-    const texts = strings({
+    const texts = textsDocument({
       t1: { pol: 'Wstęp', eng: 'Introduction' },
       t2: { pol: 'Eryk przybił do brzegu.' },
     });
-    const english = lowerPage(
-      PAGE,
-      { strings: texts, assets: ASSETS, voices: clipsFrom(7), groups: [] },
-      'eng',
-    );
+    const english = lowerPage(PAGE, { texts, assets: ASSETS, voices: clipsFrom(7), groups: [] }, 'eng');
     expect(english.lang).toBe('pol');
     expect(english.blocks).toEqual([
       { kind: 'text', style: 'title', text: 'Introduction' },
@@ -81,7 +77,7 @@ describe('an editor page in the mission book', () => {
       { id: 'g2', kind: 'people', number: 7 },
       { id: 'g3', kind: 'buildings', number: 8 },
     ] as const;
-    const { blocks } = lowerPage(page, { strings: null, assets: [], voices: NO_VOICES, groups }, 'pol');
+    const { blocks } = lowerPage(page, { texts: null, assets: [], voices: NO_VOICES, groups }, 'pol');
     expect(blocks).toEqual([
       { kind: 'icons', icons: [[1, 40, 12, 0]], align: 'center' },
       { kind: 'icons', icons: [[2, 7, 0, 0]], align: 'center' },
@@ -90,8 +86,8 @@ describe('an editor page in the mission book', () => {
   });
 
   it('sets the body`s paragraphs apart by the empty lines between them, a line break kept inside one', () => {
-    const texts = strings({ t1: {}, t2: { pol: '\nPierwszy\nwiersz\n\nDrugi\n \n\nTrzeci\n\n' } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
+    const texts = textsDocument({ t1: {}, t2: { pol: '\nPierwszy\nwiersz\n\nDrugi\n \n\nTrzeci\n\n' } });
+    const page = lowerPage(PAGE, { texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
     expect(page.blocks).toEqual([
       { kind: 'text', style: 'body', text: 'Pierwszy\nwiersz', role: 'prose' },
       { kind: 'blank', lines: 1 },
@@ -101,12 +97,16 @@ describe('an editor page in the mission book', () => {
     ]);
     // No text at all reads in the reader's language.
     expect(
-      lowerPage(PAGE, { strings: strings({}), assets: [], voices: NO_VOICES, groups: [] }, 'ger').lang,
+      lowerPage(PAGE, { texts: textsDocument({}), assets: [], voices: NO_VOICES, groups: [] }, 'ger').lang,
     ).toBe('ger');
   });
 
   it('sets each heading and paragraph in its own alignment and colour, in block order', () => {
-    const texts = strings({ t1: { pol: 'Wstęp' }, t2: { pol: 'Pierwszy\n\nDrugi' }, t3: { pol: 'Koniec' } });
+    const texts = textsDocument({
+      t1: { pol: 'Wstęp' },
+      t2: { pol: 'Pierwszy\n\nDrugi' },
+      t3: { pol: 'Koniec' },
+    });
     const page: LayoutPage = {
       id: 'pg3',
       label: 'Wstęp',
@@ -117,9 +117,7 @@ describe('an editor page in the mission book', () => {
         { kind: 'title', text: 't3', align: 'right' },
       ],
     };
-    expect(
-      lowerPage(page, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol').blocks,
-    ).toEqual([
+    expect(lowerPage(page, { texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol').blocks).toEqual([
       { kind: 'text', style: 'body', text: 'Pierwszy', align: 'center', color: 'dimmed', role: 'prose' },
       { kind: 'blank', lines: 1 },
       { kind: 'text', style: 'body', text: 'Drugi', align: 'center', color: 'dimmed', role: 'prose' },
@@ -130,7 +128,7 @@ describe('an editor page in the mission book', () => {
   });
 
   it('tells the book which paragraph is prose, the signature and a spoken line, whatever its words say', () => {
-    const texts = strings({
+    const texts = textsDocument({
       t1: { pol: 'by the river' },
       t2: { pol: 'Uwaga: wróg nadchodzi' },
       t3: { pol: ' Stworzone przez Eryka ' },
@@ -150,7 +148,7 @@ describe('an editor page in the mission book', () => {
         { kind: 'signature', text: 't3' },
       ],
     };
-    const lowered = lowerPage(page, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
+    const lowered = lowerPage(page, { texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
     expect(lowered.blocks).toEqual([
       { kind: 'text', style: 'body', text: 'by the river', role: 'prose' },
       { kind: 'text', style: 'body', text: 'Uwaga: wróg nadchodzi', role: 'prose' },
@@ -161,8 +159,8 @@ describe('an editor page in the mission book', () => {
   });
 
   it('sets no more paragraphs than the book holds, however many the text has', () => {
-    const texts = strings({ t1: {}, t2: { pol: 'akapit\n\n'.repeat(150_000) } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
+    const texts = textsDocument({ t1: {}, t2: { pol: 'akapit\n\n'.repeat(150_000) } });
+    const page = lowerPage(PAGE, { texts, assets: [], voices: NO_VOICES, groups: [] }, 'pol');
     expect(page.blocks.filter((block) => block.kind === 'text')).toHaveLength(MAX_PAGE_PARAGRAPHS);
   });
 });
@@ -209,7 +207,7 @@ describe('a converted page in the mission book', () => {
     const [page] = briefing.pages;
     if (page === undefined) throw new Error('no page');
     const voices = briefingVoices(briefing);
-    const lowered = lowerBriefingPage(page, { strings: null, assets: ASSETS, voices, groups }, 'eng');
+    const lowered = lowerBriefingPage(page, { texts: null, assets: ASSETS, voices, groups }, 'eng');
     expect(lowered).toEqual({
       lang: 'pol',
       blocks: [
@@ -238,9 +236,7 @@ describe('a converted page in the mission book', () => {
 
   it('reads none for a page that holds no blocks in any language', () => {
     const page: BriefingDocument['pages'][number] = { id: 'pg2', label: 'Pusta', converted: { pol: [] } };
-    expect(lowerBriefingPage(page, { strings: null, assets: [], voices: NO_VOICES, groups }, 'pol')).toBe(
-      null,
-    );
+    expect(lowerBriefingPage(page, { texts: null, assets: [], voices: NO_VOICES, groups }, 'pol')).toBe(null);
   });
 });
 

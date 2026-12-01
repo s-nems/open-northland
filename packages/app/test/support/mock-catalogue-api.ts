@@ -31,7 +31,7 @@ import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
 const DEFAULT_PORT = 8797;
-const SIDECARS = ['.json', '.meta.json', '.script.json', '.strings.json', '.briefing.json', '.png'];
+const SIDECARS = ['.terrain.json', '.meta.json', '.script.json', '.texts.json', '.briefing.json', '.png'];
 /** The terrain files open with their width and height; this many bytes always hold both. */
 const TERRAIN_HEAD_BYTES = 256;
 const BYTES_PER_MB = 1024 * 1024;
@@ -354,7 +354,7 @@ function terrainSize(file: string): { width: number; height: number } | null {
 function shippedMaps(contentDir: string): readonly ShippedMap[] {
   const rows = JSON.parse(readFileSync(join(contentDir, 'maps-index.json'), 'utf8')) as MapsIndexEntry[];
   return rows.flatMap((row) => {
-    const file = join(contentDir, 'maps', `${row.id}.json`);
+    const file = join(contentDir, 'maps', `${row.id}.terrain.json`);
     const size = existsSync(file) && row.campaign === undefined ? terrainSize(file) : null;
     return size === null ? [] : [{ row, ...size }];
   });
@@ -419,7 +419,7 @@ export function mockCatalogue(options: MockCatalogueOptions) {
     const copy = closest(shipped, map, index + revision);
     sources.set(mapId, { shippedId: copy.row.id, revision });
     const terrain: unknown = JSON.parse(
-      readFileSync(join(options.contentDir, 'maps', `${copy.row.id}.json`), 'utf8'),
+      readFileSync(join(options.contentDir, 'maps', `${copy.row.id}.terrain.json`), 'utf8'),
     );
     const scriptFile = join(options.contentDir, 'maps', `${copy.row.id}.script.json`);
     const script: unknown = existsSync(scriptFile) ? JSON.parse(readFileSync(scriptFile, 'utf8')) : null;
@@ -523,7 +523,7 @@ export function mockCatalogue(options: MockCatalogueOptions) {
       if (!served) return null;
       const type = suffix === '.png' ? 'image/png' : 'application/json';
       if (source.shippedId === null || options.contentDir === null)
-        return suffix === '.json'
+        return suffix === '.terrain.json'
           ? { body: Buffer.from(JSON.stringify(tinyTerrain(source.revision))), type }
           : null;
       const file = join(options.contentDir, 'maps', `${source.shippedId}${suffix}`);

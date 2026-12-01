@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { StringsDocument, TextId } from '@open-northland/data/map-format';
+import type { TextId, TextsDocument } from '@open-northland/data/map-format';
 import type { RecordChange } from '../../history/index.js';
 import type { IdRefusal } from '../../model/index.js';
 import { writtenText } from '../../texts/records.js';
@@ -28,7 +28,7 @@ type Records = ReadonlyMap<TextId, RecordChange>;
  * back the same object when the texts it names are the same, or when a new text has no id left.
  */
 export function writtenNotice(
-  strings: StringsDocument,
+  strings: TextsDocument,
   notice: ModuleNotice | undefined,
   line: 'title' | 'description',
   language: Language,

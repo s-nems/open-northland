@@ -32,7 +32,7 @@ export function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): bo
 
 /**
  * Stage 6: every id a document names exists in its scope and is of the kind the field takes, and no
- * field of a typed line or a computer seat is null. A script names its own strings and briefing and
+ * field of a typed line or a computer seat is null. A script names its own texts and briefing and
  * the map's assets and sub-maps, and no sub-map's starts lead back to it.
  */
 export function referenceRefusals(

@@ -259,7 +259,7 @@ export async function presentMapWorld(
   const mapFiles = delivered ?? (mapId === null ? null : mapFileSource(await findMapSource(mapId)));
   const pictures = await mapBriefingPictures(world.briefing, meta?.assets ?? [], mapFiles);
   const pageSources: PageSources = {
-    strings: world.strings,
+    texts: world.texts,
     assets: meta?.assets ?? [],
     voices: briefingVoices(world.briefing ?? { pages: [] }),
     groups: world.groups,
@@ -349,9 +349,9 @@ export async function presentMapWorld(
     ...(loaded !== null && ir !== null && simHeld !== null
       ? { soundScenery: soundScenery(loaded.objects, ir, simHeld) }
       : {}),
-    mapText: mapStringLookup(world.strings, currentLocale()),
+    mapText: mapStringLookup(world.texts, currentLocale()),
     // The same strings with their language, so the mission book translates the foreign ones.
-    missionText: mapStringLookupWithLang(world.strings, currentLocale()),
+    missionText: mapStringLookupWithLang(world.texts, currentLocale()),
     ...(parentSave !== undefined ? { parentSave } : {}),
     ...(stagedSave !== null ? { restoredView: stagedSave.header.view } : {}),
     petNames: givenNames,

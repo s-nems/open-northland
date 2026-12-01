@@ -10,7 +10,7 @@ function watched() {
   const { model } = openWithScript(rulesScript());
   const history = createHistory();
   const scope = model.main;
-  const watch = createStepWatch(() => ({ script: scope.script, strings: scope.strings }), history);
+  const watch = createStepWatch(() => ({ script: scope.script, texts: scope.texts }), history);
   model.listen(() => watch.heard());
   const rename = (label: string) =>
     commitScriptEdit(model, history, setRule(scope.script, 'r1', { setting: 'label', value: label }));
@@ -35,9 +35,9 @@ describe('the documents before the last step', () => {
     const entry = mapTexts(model).entryOf({ kind: 'record', subMap: null, text: 't1' });
     if (entry === undefined) throw new Error('no text t1');
     commitTextEdit(model, history, setText(model, entry, 'eng', 'Welcome'));
-    const translated = scope.strings;
+    const translated = scope.texts;
     history.undo();
-    expect(watch.before()).toEqual({ script: scope.script, strings: translated });
+    expect(watch.before()).toEqual({ script: scope.script, texts: translated });
     rename('A');
     history.undo();
     rename('C');

@@ -260,14 +260,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
 
   function show(view: PlayersView): void {
     const key = focusedKey(root);
-    const gridNow = [
-      view.script.seats,
-      view.script.relations,
-      view.teams,
-      view.strings,
-      selected,
-      apart.size,
-    ];
+    const gridNow = [view.script.seats, view.script.relations, view.teams, view.texts, selected, apart.size];
     if (!gridNow.every((held, at) => held === drawnGrid[at])) {
       drawnGrid = gridNow;
       drawGrid(view);
@@ -277,7 +270,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       view.script.relations,
       view.script.relationFlags,
       view.teams,
-      view.strings,
+      view.texts,
       selected,
       ctx.told(PAIR_KEY),
     ];

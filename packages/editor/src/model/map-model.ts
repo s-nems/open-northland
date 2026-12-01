@@ -9,9 +9,9 @@ import {
   type MapScope,
   type MetaDocument,
   type ScriptDocument,
-  type StringsDocument,
   type SubMapDocumentKind,
   type SubMapId,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { Change } from '../history/index.js';
 import { type AssetFiles, createAssetFiles } from './asset-files.js';
@@ -50,7 +50,7 @@ export type EditedDocument = DocumentRef & {
 /** The documents of the main map or a sub-map that are values: an edit replaces them whole. */
 export interface ScopeDocuments {
   readonly script: ScriptDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   readonly briefing: BriefingDocument;
 }
 
@@ -333,7 +333,7 @@ export function openMapModel(
     addSubMap(next, documents, step) {
       const id = documents.terrain.header.subMap;
       if (id === undefined) throw new Error('map model: a sub-map is added without its id');
-      for (const document of [documents.terrain, documents.script, documents.strings, documents.briefing]) {
+      for (const document of [documents.terrain, documents.script, documents.texts, documents.briefing]) {
         const place = { document: document.header.document, map: meta.header.map, subMap: id };
         const mismatch = headerMismatch(document.header, place);
         if (mismatch !== null) {
@@ -407,7 +407,7 @@ export function openMapModel(
       // The step holds the sub-map while the model does not.
       bytes:
         terrainBytes(state.terrain) +
-        (textChars(values.script) + textChars(values.strings) + textChars(values.briefing)) *
+        (textChars(values.script) + textChars(values.texts) + textChars(values.briefing)) *
           HEAP_BYTES_PER_TEXT_CHAR,
       apply: swap(true),
       revert: swap(false),
@@ -415,11 +415,11 @@ export function openMapModel(
   }
 }
 
-function scopeState(subMap: SubMapId | null, { terrain, script, strings, briefing }: MapScope): ScopeState {
+function scopeState(subMap: SubMapId | null, { terrain, script, texts, briefing }: MapScope): ScopeState {
   const state: ScopeState = {
     subMap,
     terrain: editorTerrainOf(terrain),
-    values: { script, strings, briefing },
+    values: { script, texts, briefing },
     lanesChangedAt: new Map(),
     dictionariesChangedAt: new Map(),
     view: {
@@ -430,8 +430,8 @@ function scopeState(subMap: SubMapId | null, { terrain, script, strings, briefin
       get script() {
         return state.values.script;
       },
-      get strings() {
-        return state.values.strings;
+      get texts() {
+        return state.values.texts;
       },
       get briefing() {
         return state.values.briefing;

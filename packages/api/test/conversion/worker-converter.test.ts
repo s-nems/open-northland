@@ -70,7 +70,7 @@ describe('worker archive conversion', () => {
     const before = bytes.slice();
     const result = await instance.convert(bytes, 'cn-island', NO_MAP_OVERLAYS, () => undefined);
     expect(result.maps[0]?.mapId).toBe('cn-island-island');
-    expect(result.files.has('cn-island-island.json')).toBe(true);
+    expect(result.files.has('cn-island-island.terrain.json')).toBe(true);
     expect(bytes).toEqual(before);
     await expect(
       instance.convert(new Uint8Array([1, 2, 3]), 'cn-invalid', NO_MAP_OVERLAYS, () => undefined),
@@ -165,7 +165,7 @@ describe('worker archive conversion', () => {
     await service.idle();
     expect(served('cn-island').conversion?.verdict).toBe('ok');
     expect(await readFile(manifestPath, 'utf8')).toBe(before);
-    const sidecar = await service.file('cn-island-island', 'cn-island-island.json');
+    const sidecar = await service.file('cn-island-island', 'cn-island-island.terrain.json');
     expect(sidecar).not.toBeNull();
     await sidecar?.handle.close();
     await service.stop();

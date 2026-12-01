@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import type { TextScriptEdit } from '../script/edit.js';
 import { type ModuleNotice, noticed, writtenNotice } from './notice.js';
@@ -54,7 +54,7 @@ const NOTICE_STEPS: Readonly<Record<NoticeAt['at'], SiegeStep>> = {
  */
 export function setSiegeNotice(
   script: ScriptDocument,
-  strings: StringsDocument,
+  texts: TextsDocument,
   where: NoticeAt,
   line: 'title' | 'description',
   language: Language,
@@ -63,12 +63,12 @@ export function setSiegeNotice(
 ): TextScriptEdit & { readonly refused: IdRefusal | null } {
   const siege = siegeOf(script);
   const old = siegeNotice(siege, where);
-  const written = writtenNotice(strings, old, line, language, typed, kept);
+  const written = writtenNotice(texts, old, line, language, typed, kept);
   const changed = written.notice === old ? siege : withNotice(siege, where, written.notice);
   const params = where.at === 'launch' ? { n: where.row + 1 } : {};
   return {
     ...siegeEdit(script, changed, NOTICE_STEPS[where.at], params),
-    baseStrings: strings,
+    baseStrings: texts,
     records: written.records,
     refused: written.refused,
   };

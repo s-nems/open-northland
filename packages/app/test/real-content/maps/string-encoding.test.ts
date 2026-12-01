@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { StringsDocument } from '@open-northland/data/map-format';
+import { TextsDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
 
@@ -9,8 +9,8 @@ describe.runIf(hasRealIr())('generated map string encoding', () => {
     const root = resolve(contentDir(), 'maps');
     let russianTables = 0;
     let cyrillicTables = 0;
-    for (const file of readdirSync(root).filter((name) => name.endsWith('.strings.json'))) {
-      const { texts } = StringsDocument.parse(JSON.parse(readFileSync(resolve(root, file), 'utf8')));
+    for (const file of readdirSync(root).filter((name) => name.endsWith('.texts.json'))) {
+      const { texts } = TextsDocument.parse(JSON.parse(readFileSync(resolve(root, file), 'utf8')));
       const russian = Object.values(texts).flatMap((text) => (text.rus === undefined ? [] : [text.rus]));
       if (russian.length === 0) continue;
       russianTables++;

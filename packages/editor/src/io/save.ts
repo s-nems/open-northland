@@ -128,7 +128,7 @@ export function saveMap(
     suffixes: [...storedTexts(stored).keys(), ...stays],
     saved: { stored, assets: listed, fingerprint, ...(preview === null ? {} : { preview: preview.suffix }) },
     index: listingRow(map, fingerprint, deps.content, preview?.suffix ?? null),
-    languages: textLanguages(map.main.strings),
+    languages: textLanguages(map.main.texts),
   };
 }
 
@@ -219,7 +219,7 @@ function listingRow(
   return ownMapsIndexRow(
     {
       script: map.main.script,
-      documents: { meta: map.meta, strings: map.main.strings, briefing: map.main.briefing },
+      documents: { meta: map.meta, texts: map.main.texts, briefing: map.main.briefing },
       content,
     },
     fingerprint,

@@ -7,7 +7,7 @@ import {
   MISSION_BEHAVIOUR,
   mapLobbySlots,
 } from '@open-northland/data';
-import { type LoweredScript, StringsDocument } from '@open-northland/data/map-format';
+import { type LoweredScript, TextsDocument } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   components,
@@ -50,9 +50,9 @@ function script(): LoweredMapScript {
   return lowered().script;
 }
 
-function realMapStrings(): StringsDocument {
-  return StringsDocument.parse(
-    JSON.parse(readFileSync(resolve(contentDir(), `maps/${MAP_ID}.strings.json`), 'utf8')),
+function realMapStrings(): TextsDocument {
+  return TextsDocument.parse(
+    JSON.parse(readFileSync(resolve(contentDir(), `maps/${MAP_ID}.texts.json`), 'utf8')),
   );
 }
 

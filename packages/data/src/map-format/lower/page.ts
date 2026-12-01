@@ -17,9 +17,9 @@ import {
 } from '../briefing.js';
 import type { AssetId, PageId, TextId } from '../ids.js';
 import type { Group } from '../script.js';
-import type { StringsDocument } from '../strings.js';
+import type { TextsDocument } from '../texts.js';
 
-/** A briefing page made in the editor: one layout, its texts in the strings document. */
+/** A briefing page made in the editor: one layout, its texts in the texts document. */
 export type LayoutPage = Extract<Page, { readonly layout: unknown }>;
 /** A converted page: its blocks in each language it is written in. */
 export type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
@@ -90,7 +90,7 @@ const clipsKey = (page: PageId, language: Language | null): string => `${page}/$
 /** What a page reads beside its blocks: its scope's texts, the map's assets, the clips `briefingVoices`
  *  gives its scope's voice blocks, and its scope's groups, which a view and a move name. */
 export interface PageSources {
-  readonly strings: StringsDocument | null;
+  readonly texts: TextsDocument | null;
   readonly assets: readonly Asset[];
   readonly voices: BriefingVoices;
   readonly groups: readonly Pick<Group, 'id' | 'kind' | 'number'>[];
@@ -179,13 +179,13 @@ function addBody(blocks: BookBlock[], text: string, set: ParagraphSet): void {
  */
 export function lowerPage(
   page: LayoutPage,
-  { strings, assets, voices, groups }: PageSources,
+  { texts, assets, voices, groups }: PageSources,
   lang: Language,
 ): PageText {
   const order = textReadingOrder(lang);
   const clips = voices.clips(page.id, null);
   const read = (id: TextId): { readonly text: string; readonly lang: Language } | null => {
-    const words = strings?.texts[id];
+    const words = texts?.texts[id];
     for (const code of order) {
       const text = words?.[code];
       if (text !== undefined && text.trim() !== '') return { text, lang: code };

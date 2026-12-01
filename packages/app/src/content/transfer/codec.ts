@@ -46,7 +46,7 @@ export function mapDeliveryAllowed(provenance: Pick<MapProvenance, 'kind'> | nul
 
 /** The documents' keys: the map's id, the two fingerprinted documents and the map's text documents, of
  *  the main map alone, since a network game starts no sub-map. */
-const DOCUMENT_KEYS = ['mapId', 'map', 'script', 'strings', 'briefing', 'meta'];
+const DOCUMENT_KEYS = ['mapId', 'map', 'script', 'texts', 'briefing', 'meta'];
 /** The JSON's own keys and map id beside documents already bounded by the local limit. */
 const ENVELOPE_OVERHEAD_BYTES = 1024;
 /** The longest documents JSON a received envelope holds, as long as the documents alone may be. */
@@ -175,8 +175,8 @@ export async function decodeMapTransfer(
   ) {
     throw new Error('Map envelope does not match room');
   }
-  const { strings, briefing, meta } = record;
-  const handle = verifyMapDocuments(expected.mapId, record.map, record.script, { strings, briefing, meta });
+  const { texts, briefing, meta } = record;
+  const handle = verifyMapDocuments(expected.mapId, record.map, record.script, { texts, briefing, meta });
   if (handle.fingerprint !== expected.fingerprint) throw new Error('Map fingerprint does not match creator');
   const { script, meta: listing } = readVerifiedMapDocuments(handle);
   // A member plays the maps this build ships from its own copy, so a peer's documents are never its

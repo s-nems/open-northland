@@ -6,8 +6,8 @@ import {
   type MapDocuments,
   type MetaDocument,
   type ScriptDocument,
-  type StringsDocument,
   type SubMapId,
+  type TextsDocument,
   validateMap,
 } from '@open-northland/data/map-format';
 import { type GameSession, seatColourOf } from '@open-northland/lockstep';
@@ -165,7 +165,7 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   /** The sub-map the world plays as the map's meta lists it; null for the main map. */
   readonly subMap: MetaDocument['subMaps'][number] | null;
   readonly briefing: BriefingDocument | null;
-  readonly strings: StringsDocument | null;
+  readonly texts: TextsDocument | null;
   /** The script's groups, whose numbers a briefing's view of a person draws by. */
   readonly groups: ScriptDocument['groups'];
   readonly tribes: WorldTribes;
@@ -339,11 +339,11 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const decoded = verified !== undefined ? decodeTerrain(verified.map) : (scope?.terrain ?? null);
     const scriptDocument = verified !== undefined ? verified.script : (scope?.script ?? null);
     const briefing = verified !== undefined ? verified.briefing : (scope?.briefing ?? null);
-    const strings = verified !== undefined ? verified.strings : (scope?.strings ?? null);
+    const texts = verified !== undefined ? verified.texts : (scope?.texts ?? null);
     // A script lowers over the content, so the session it seats waits for the content too. A
     // roster-less map keeps the defaults: seat 0, and colour = slot id.
     const lowered =
-      scriptDocument === null || ir === null ? null : lowerMapScript(scriptDocument, ir, { strings, meta });
+      scriptDocument === null || ir === null ? null : lowerMapScript(scriptDocument, ir, { texts, meta });
     const script = lowered?.script ?? null;
     if (plan.multiplayer) assertMultiplayerMap(script);
     const session = plan.sessionFor(script === null ? [] : mapLobbySlots(script));
@@ -461,7 +461,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       meta,
       subMap,
       briefing,
-      strings,
+      texts,
       groups: scriptDocument?.groups ?? [],
       tribes,
       seatedPlayers: seating.players,

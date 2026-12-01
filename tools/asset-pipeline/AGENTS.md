@@ -93,7 +93,7 @@ An entry may use `"from": null` to add a missing id, whole, to an existing langu
 only if that id is absent; an occupied id, even one already reading `to`, fails the correction check.
 It never creates a missing language table.
 
-`corrections/strings/maps.json` does the same for a map's own strings (`maps/<map>.strings.json`), such
+`corrections/strings/maps.json` does the same for a map's own strings (`maps/<map>.texts.json`), such
 as mission goals kept in an encrypted `text/<lang>/strings.cif` that no line swap can reach. Each entry
 names `map` (the map id) instead of `table`; the maps stage swaps the decoded text before the meta,
 script and strings files read it, under the same `from` check and the same failure rule. A community

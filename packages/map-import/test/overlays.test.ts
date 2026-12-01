@@ -46,7 +46,7 @@ function pageText(map: ConvertedMap, lang: Language): string {
 /** The map's strings in `lang`, by string id. */
 function stringsIn(map: ConvertedMap, lang: Language): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(map.documents.strings.texts).flatMap(([id, text]) => {
+    Object.entries(map.documents.texts.texts).flatMap(([id, text]) => {
       const value = text[lang];
       return value === undefined ? [] : [[id.slice(1), value]];
     }),
@@ -244,7 +244,7 @@ describe('convertMapFolder with translation overlays', () => {
   it('records no outcome for a map without overlays', async () => {
     const { map } = await convert(briefedMap(), new Map());
     expect(map.overlays).toEqual([]);
-    expect(textLanguages(map.documents.strings)).toEqual(['pol']);
+    expect(textLanguages(map.documents.texts)).toEqual(['pol']);
   });
 });
 
@@ -317,7 +317,7 @@ describe('convertMapFolder with copies of one map.dat that ship other text', () 
 
     const { map, warnings } = await convert(copy('Trzecia wyprawa'), overlays);
 
-    expect(textLanguages(map.documents.strings)).not.toContain('chs');
+    expect(textLanguages(map.documents.texts)).not.toContain('chs');
     expect(map.overlays).toEqual([{ lang: 'chs', status: 'ambiguous', candidates: bases }]);
     expect(warnings).toEqual([
       expect.stringContaining(

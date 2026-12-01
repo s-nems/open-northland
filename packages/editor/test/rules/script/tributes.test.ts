@@ -5,7 +5,7 @@ import { openedFixture } from '../../fixtures/map.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-const strings = () => openedFixture().map.main.strings;
+const strings = () => openedFixture().map.main.texts;
 const OPENING: TributeOpening = {
   tribute: 'tr1',
   payer: 0,

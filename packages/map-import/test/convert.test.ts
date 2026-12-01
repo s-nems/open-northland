@@ -123,7 +123,7 @@ describe('convertMapTree', () => {
       minimap: false,
     });
     expect(sub.index.picture).toBeUndefined();
-    expect(sub.documents.strings.texts).toEqual({ t0: { pol: 'Wyprawa' }, t1: { pol: 'Opis' } });
+    expect(sub.documents.texts.texts).toEqual({ t0: { pol: 'Wyprawa' }, t1: { pol: 'Opis' } });
   });
 
   it('fingerprints one map the same under two folder paths, as the served documents hash', async () => {
@@ -152,7 +152,7 @@ describe('convertMapTree', () => {
     };
     expect(first.index.fingerprint).toBe(
       mapRulesFingerprint({
-        terrain: decodeTerrain(TerrainDocument.parse(read('wyspa.json'))),
+        terrain: decodeTerrain(TerrainDocument.parse(read('wyspa.terrain.json'))),
         script: ScriptDocument.parse(read('wyspa.script.json')),
       }),
     );
@@ -350,7 +350,7 @@ describe('convertMapTree', () => {
       'user-abc-1',
       'user-abc-1',
     ]);
-    expect([...mapFiles(renamed).keys()]).toContain('user-abc-1.json');
+    expect([...mapFiles(renamed).keys()]).toContain('user-abc-1.terrain.json');
   });
 
   it('fails a map the terrain lift cannot take, or whose document the loader would refuse', async () => {
@@ -384,8 +384,8 @@ describe('mapFiles', () => {
     if (map === undefined) throw new Error('no map');
     const files = mapFiles(map);
     expect([...files.keys()]).toEqual([
-      'arena.json',
-      'arena.strings.json',
+      'arena.terrain.json',
+      'arena.texts.json',
       'arena.meta.json',
       'arena.script.json',
       'arena.briefing.json',

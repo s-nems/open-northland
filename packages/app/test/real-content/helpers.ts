@@ -8,6 +8,7 @@ import {
   type TerrainMapFile,
 } from '@open-northland/data';
 import {
+  MAP_DOCUMENT_SUFFIXES,
   type MapConversionView,
   mapConversionView,
   type SubMapId,
@@ -99,6 +100,7 @@ export function mapsDir(): string {
 /** A served terrain document's stem: a map's id, a dotless slug, or a sub-map's `<id>.sub-<subMap>`;
  *  any other dotted stem is a sidecar (`.meta.json`, `.script.json`, ...), not terrain. */
 const TERRAIN_STEM = /^[^.]+(\.sub-s\d+)?$/;
+const TERRAIN_SUFFIX = MAP_DOCUMENT_SUFFIXES.terrain;
 
 /** The stem the documents of map `mapId`, or of its sub-map `subMap`, are served under in `maps/`. */
 export function servedStem(mapId: string, subMap: SubMapId | null = null): string {
@@ -114,15 +116,15 @@ export function mapOfStem(stem: string): string {
 /** The stems of the decoded map grids under test, sorted: every map's and every sub-map's. */
 export function mapIds(): string[] {
   return readdirSync(mapsDir())
-    .filter((file) => file.endsWith('.json'))
-    .map((file) => file.slice(0, -'.json'.length))
+    .filter((file) => file.endsWith(TERRAIN_SUFFIX))
+    .map((file) => file.slice(0, -TERRAIN_SUFFIX.length))
     .filter((stem) => TERRAIN_STEM.test(stem))
     .sort();
 }
 
 /** Map `mapId`'s served terrain as the game holds it once loaded over the IR under test. */
 export function servedTerrain(mapId: string): TerrainMapFile {
-  const document = JSON.parse(readFileSync(resolve(mapsDir(), `${mapId}.json`), 'utf8'));
+  const document = JSON.parse(readFileSync(resolve(mapsDir(), `${mapId}${TERRAIN_SUFFIX}`), 'utf8'));
   return lowerMapTerrain(decodeTerrainDocument(document), rawIrUnderTest() as ContentIr);
 }
 

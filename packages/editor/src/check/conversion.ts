@@ -133,11 +133,11 @@ function tally<Reason extends string>(
  * converted page with no language is a page they open and the folder lacks.
  */
 export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): ConversionNotes {
-  const { script, strings, briefing, terrain } = map.main;
+  const { script, texts, briefing, terrain } = map.main;
   const counted = new Map<ConversionLoss, number>();
   const rules = script.folders.reduce((sum, folder) => sum + folder.rules.length, 0);
   if (script.seats.length === 0 && script.units.length === 0 && rules === 0) counted.set('noScript', 1);
-  const records = Object.values(strings.texts);
+  const records = Object.values(texts.texts);
   if (records.length === 0 && briefing.pages.length === 0) counted.set('noTexts', 1);
   const resolved = Object.values(report.untypedLines).reduce((sum, count) => sum + count, 0);
   if (resolved > 0) counted.set('resolvedLines', resolved);

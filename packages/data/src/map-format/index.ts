@@ -193,7 +193,6 @@ export {
   VICTORY_ROW_KINDS,
   type VictoryRow,
 } from './script.js';
-export { clipText, StringsDocument, textLanguages } from './strings.js';
 export { MAX_FISH_PER_SWARM, MAX_FISH_SWARMS, TerrainDocument } from './terrain.js';
 export * from './terrain-lanes.js';
 export {
@@ -202,6 +201,7 @@ export {
   type TextDocumentKind,
   type TextDocuments,
 } from './text-documents.js';
+export { clipText, TextsDocument, textLanguages } from './texts.js';
 export { assetRefusals } from './validate/assets.js';
 export {
   CONTENT_NAME_KINDS,

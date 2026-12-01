@@ -4,8 +4,8 @@ import {
   type MapDocuments,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   type SubMapId,
+  TextsDocument,
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -95,9 +95,9 @@ function scriptDocument(): ScriptDocument {
   });
 }
 
-function stringsDocument(): StringsDocument {
-  return StringsDocument.parse({
-    header: header('strings'),
+function textsDocument(): TextsDocument {
+  return TextsDocument.parse({
+    header: header('texts'),
     texts: {
       t1: { pol: 'Zbuduj osadę', eng: 'Build a settlement' },
       t2: { pol: 'Eryk', eng: 'Eric' },
@@ -178,7 +178,7 @@ export function textsFixture(): { readonly map: MapDocuments; readonly stored: S
       ...base.documents,
       meta: writeMapDocument(MetaDocument, metaDocument()),
       script: writeMapDocument(ScriptDocument, scriptDocument()),
-      strings: writeMapDocument(StringsDocument, stringsDocument()),
+      texts: writeMapDocument(TextsDocument, textsDocument()),
       briefing: writeMapDocument(BriefingDocument, briefingDocument()),
     },
   };
@@ -199,7 +199,7 @@ export function revalidated(model: MapModel, stored: StoredMap) {
       documents: {
         ...stored.documents,
         meta: writeMapDocument(MetaDocument, model.meta),
-        strings: writeMapDocument(StringsDocument, model.main.strings),
+        texts: writeMapDocument(TextsDocument, model.main.texts),
         briefing: writeMapDocument(BriefingDocument, model.main.briefing),
       },
       subMaps: new Map([
@@ -207,7 +207,7 @@ export function revalidated(model: MapModel, stored: StoredMap) {
           SUB_MAP,
           {
             ...stored.subMaps.get(SUB_MAP),
-            strings: writeMapDocument(StringsDocument, sub.strings),
+            texts: writeMapDocument(TextsDocument, sub.texts),
             briefing: writeMapDocument(BriefingDocument, sub.briefing),
           },
         ],

@@ -20,9 +20,9 @@ describe('the text checks', () => {
     const model = mapOf(script);
     model.setDocument(
       null,
-      'strings',
+      'texts',
       {
-        ...model.main.strings,
+        ...model.main.texts,
         texts: { t1: { pol: 'Witaj', eng: 'Hello' }, t2: { pol: 'Żegnaj' }, t3: { pol: 'Las', ger: 'Wald' } },
       },
       ['texts'],

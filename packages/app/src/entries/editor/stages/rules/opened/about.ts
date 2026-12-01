@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { Rule, RuleId, ScriptDocument, StringsDocument, TextId } from '@open-northland/data/map-format';
+import type { Rule, RuleId, ScriptDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
 import {
   groupText,
   ownText,
@@ -35,7 +35,7 @@ export interface AboutDeps {
   readonly index: ScriptIndex;
   readonly script: () => ScriptDocument;
   /** The main map's texts and the language the editor writes them in, the map's required one. */
-  readonly strings: () => StringsDocument;
+  readonly strings: () => TextsDocument;
   readonly language: () => Language;
   readonly commit: (edit: ScriptEdit) => void;
   /** Commit an edit of the main map's script and texts as one undo step. */

@@ -132,10 +132,10 @@ describe('the Texts stage', () => {
         ...rest,
       ],
     });
-    const strings = { ...cave.strings, texts: { ...cave.strings.texts, t9: { pol: 'W jaskini ciemno' } } };
+    const texts = { ...cave.texts, texts: { ...cave.texts.texts, t9: { pol: 'W jaskini ciemno' } } };
     const { openedElsewhere } = await openTextsStage({
       ...map,
-      subMaps: new Map([[SUB_MAP, { ...cave, script, strings }]]),
+      subMaps: new Map([[SUB_MAP, { ...cave, script, texts }]]),
     });
     click(tabNamed('Teksty reguł'));
     const row = [...document.querySelectorAll('.editor-texts__row')].find((each) =>
@@ -164,14 +164,14 @@ describe('the Texts stage', () => {
 
   it('counts every paragraph of a converted page a language lacks, and says so under „Tylko brakujące” with the way there', async () => {
     const { model } = await open();
-    const strings = model.main.strings;
+    const strings = model.main.texts;
     const all = Object.fromEntries(
       Object.entries(strings.texts).map(([id, words]) => [
         id,
         'pol' in words ? { ...words, ger: 'x' } : words,
       ]),
     );
-    model.setDocument(null, 'strings', { ...strings, texts: all }, ['texts']);
+    model.setDocument(null, 'texts', { ...strings, texts: all }, ['texts']);
     click(tabNamed('Mapa'));
     const german = () =>
       [...document.querySelectorAll<HTMLElement>('.editor-texts__lang-main')].find((each) =>
@@ -193,9 +193,9 @@ describe('the Texts stage', () => {
 
   it('walks the language chips with the arrows as one tab stop, and removes one with Delete', async () => {
     const { model } = await open();
-    const strings = model.main.strings;
+    const strings = model.main.texts;
     const texts = { ...strings.texts, t1: { ...strings.texts.t1, ger: 'Baue eine Siedlung' } };
-    model.setDocument(null, 'strings', { ...strings, texts }, ['texts']);
+    model.setDocument(null, 'texts', { ...strings, texts }, ['texts']);
     click(tabNamed('Mapa'));
     const chips = () => [...document.querySelectorAll<HTMLElement>('.editor-texts__lang-main')];
     expect(chips().map((each) => [each.querySelector('b')?.textContent, each.tabIndex])).toEqual([
@@ -215,9 +215,9 @@ describe('the Texts stage', () => {
 
   it('shows the required language always and at most one more beside it, the open tab staying', async () => {
     const { model } = await open();
-    const strings = model.main.strings;
+    const strings = model.main.texts;
     const texts = { ...strings.texts, t1: { ...strings.texts.t1, ger: 'Baue eine Siedlung' } };
-    model.setDocument(null, 'strings', { ...strings, texts }, ['texts']);
+    model.setDocument(null, 'texts', { ...strings, texts }, ['texts']);
     await settled();
     const pressed = () =>
       [...document.querySelectorAll('.editor-texts__langs [aria-pressed="true"] b')].map(
@@ -257,14 +257,14 @@ describe('the Texts stage', () => {
     const { model, history } = await open();
     click(buttonNamed('Tylko brakujące'));
     commit(cell('Gracz 1', 'eng'), ' Franks ');
-    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie', eng: 'Franks' });
+    expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie', eng: 'Franks' });
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.translation', params: {} });
     expect(places()).toHaveLength(8);
     expect(cell('Gracz 1', 'eng').value).toBe('Franks');
     expect(chip()?.textContent).toBe('English7brakuje');
     history.undo();
     await settled();
-    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie' });
+    expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie' });
     expect(chip()?.textContent).toBe('English8brakuje');
   });
 
@@ -331,7 +331,7 @@ describe('the Texts stage', () => {
     expect(field.parentElement?.querySelector('.editor-texts__stale')?.textContent).toBe('ukryte znaki');
     field.focus();
     key(field, { key: 'Enter' });
-    expect(model.main.strings.texts.t4?.eng).toBe('Fr\u202eanks\nof the west');
+    expect(model.main.texts.texts.t4?.eng).toBe('Fr\u202eanks\nof the west');
   });
 
   it('finds a text by its words without diacritics, and Esc clears the search', async () => {
@@ -354,7 +354,7 @@ describe('the Texts stage', () => {
       'nic go nie używaNieużywany tekst',
     ]);
     click(document.querySelector('.editor-texts__actions button:not([hidden])') as Element);
-    expect(Object.keys(model.main.strings.texts)).not.toContain('t12');
+    expect(Object.keys(model.main.texts.texts)).not.toContain('t12');
   });
 
   it('opens a rule text the Rules stage asks for on its row, the keyboard in the second language', async () => {
@@ -376,7 +376,7 @@ describe('the Texts stage', () => {
     // The step is undone from another stage, which leaves the keyboard nowhere here.
     (document.activeElement as HTMLElement | null)?.blur();
     stage.travelled(stepName(history.undo()));
-    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie' });
+    expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie' });
     expect(document.activeElement).toBe(cell('Gracz 1', 'eng'));
     click(tabNamed('Mapa'));
     const name = document.querySelector<HTMLInputElement>('.editor-texts__map input');
@@ -395,7 +395,7 @@ describe('the Texts stage', () => {
     expect(document.activeElement).toBe(cell('Gracz 1', 'eng'));
     stage.travelled(stepName(history.redo()));
     await settled();
-    expect([model.main.strings.texts.t4?.eng, cell('Gracz 1', 'eng').value]).toEqual(['Franks', 'Franks']);
+    expect([model.main.texts.texts.t4?.eng, cell('Gracz 1', 'eng').value]).toEqual(['Franks', 'Franks']);
   });
 
   it('adds a language for the session as an undo step, and asks before removing one with texts', async () => {
@@ -427,11 +427,11 @@ describe('the Texts stage', () => {
     click(buttonNamed('Dodaj język'));
     click(buttonNamed('Deutsch'));
     commit(cell('Gracz 1', 'ger'), 'Franken');
-    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie', ger: 'Franken' });
+    expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie', ger: 'Franken' });
     click(buttonNamed('Dodaj język'));
     click(buttonNamed('Italiano'));
     commit(cell('Gracz 1', 'ita'), 'Franchi');
-    expect(model.main.strings.texts.t4?.ita).toBe('Franchi');
+    expect(model.main.texts.texts.t4?.ita).toBe('Franchi');
   });
 
   it('undoes a removed language with its texts, then its translation, then the language itself', async () => {
@@ -443,13 +443,13 @@ describe('the Texts stage', () => {
     commit(cell('Gracz 1', 'ger'), 'Franken');
     click(document.querySelectorAll('.editor-texts__lang-remove')[1] as Element);
     click(buttonNamed('Usuń język'));
-    expect([chips(), model.main.strings.texts.t4?.ger]).toEqual([['English'], undefined]);
+    expect([chips(), model.main.texts.texts.t4?.ger]).toEqual([['English'], undefined]);
     history.undo();
     await settled();
-    expect([chips(), model.main.strings.texts.t4?.ger]).toEqual([['English', 'Deutsch'], 'Franken']);
+    expect([chips(), model.main.texts.texts.t4?.ger]).toEqual([['English', 'Deutsch'], 'Franken']);
     history.undo();
     await settled();
-    expect([chips(), model.main.strings.texts.t4?.ger]).toEqual([['English', 'Deutsch'], undefined]);
+    expect([chips(), model.main.texts.texts.t4?.ger]).toEqual([['English', 'Deutsch'], undefined]);
     history.undo();
     expect(chips()).toEqual(['English']);
   });

@@ -53,7 +53,7 @@ export function createGearForm(deps: AddonFormDeps & { readonly openPlayers: () 
     note: deps.words.kinds.gearSchedule.note,
     read: () => scope.script.modules.gearSchedule,
     blank: () => blankGearSchedule(scope.script),
-    watched: () => [scope.strings, scope.script.seats],
+    watched: () => [scope.texts, scope.script.seats],
     switchOn: (gear) => switchGearSchedule(scope.script, gear),
     switchOff: () => switchGearSchedule(scope.script, null),
     filled: () => [],

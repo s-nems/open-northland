@@ -556,13 +556,13 @@ try {
     }
     const read = async (suffix) =>
       JSON.parse(await readFile(resolve(repoRoot, `content/maps/${mapId}${suffix}`), 'utf8'));
-    const source = mapFormat.decodeTerrain(mapFormat.TerrainDocument.parse(await read('.json')));
+    const source = mapFormat.decodeTerrain(mapFormat.TerrainDocument.parse(await read('.terrain.json')));
     const mirrored = mapFormat.encodeTerrain(
       mirrorTerrain(source, size.width, size.height, mapFormat.MAX_FISH_SWARMS),
     );
     const script = await read('.script.json');
     const served = {
-      '.json': JSON.stringify(mirrored),
+      '.terrain.json': JSON.stringify(mirrored),
       '.script.json': JSON.stringify({ ...script, ...mirrorUnits(script, source, size.width, size.height) }),
     };
     for (const [suffix, body] of Object.entries(served)) {

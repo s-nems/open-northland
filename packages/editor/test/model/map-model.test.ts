@@ -278,7 +278,7 @@ describe('map model', () => {
 
   it('keeps every document under its own header', () => {
     const model = openFixtureModel();
-    expect(() => model.setDocument(null, 'strings', subMapOf(model).strings, ['texts'])).toThrow();
+    expect(() => model.setDocument(null, 'texts', subMapOf(model).texts, ['texts'])).toThrow();
     expect(() =>
       model.setMeta({ ...model.meta, header: { ...model.meta.header, map: 'another' } }, ['texts']),
     ).toThrow();
@@ -336,7 +336,7 @@ describe('map model', () => {
       '/meta',
       `${ADDED}/terrain`,
       `${ADDED}/script`,
-      `${ADDED}/strings`,
+      `${ADDED}/texts`,
       `${ADDED}/briefing`,
     ]);
     expect(edited[1]?.lanes).toHaveLength(Object.keys(model.main.terrain.lanes).length);

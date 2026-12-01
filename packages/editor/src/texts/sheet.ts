@@ -57,7 +57,7 @@ export function reshapePage(
   if (scope === undefined || page === undefined) return null;
   const { lead } = where;
   const records = new Map<TextId, RecordChange>();
-  const texts = scope.strings.texts;
+  const texts = scope.texts.texts;
   const taken = Object.keys(texts);
   /** The words a text holds as the pieces read so far leave them. */
   const wordsOf = (id: TextId) => records.get(id)?.after ?? texts[id] ?? {};

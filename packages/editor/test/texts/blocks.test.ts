@@ -5,7 +5,7 @@ import {
   MetaDocument,
   type PageBlock,
   type PictureAsset,
-  StringsDocument,
+  TextsDocument,
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -55,7 +55,7 @@ function valid(model: MapModel, stored: ReturnType<typeof textsFixture>['stored'
       documents: {
         ...stored.documents,
         meta: writeMapDocument(MetaDocument, model.meta),
-        strings: writeMapDocument(StringsDocument, model.main.strings),
+        texts: writeMapDocument(TextsDocument, model.main.texts),
         briefing: writeMapDocument(BriefingDocument, model.main.briefing),
       },
     },
@@ -97,32 +97,30 @@ describe('the blocks of an editor page', () => {
     const { model, stored, history } = opened();
     commitTextEdit(model, history, made(addParagraph(model, at(1))));
     expect(layoutOf(model)).toEqual([PG1[0], { kind: 'body', text: 't14' }, ...PG1.slice(1)]);
-    expect(model.main.strings.texts.t14).toEqual({});
+    expect(model.main.texts.texts.t14).toEqual({});
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.newBlock', params: {} });
     expect(valid(model, stored)).toBe(true);
 
     // The removed paragraph's text held no words and nothing else named it, so it goes in the same step.
     commitTextEdit(model, history, made(removeRows(model, at(1), [1])));
     expect(layoutOf(model)).toEqual(PG1);
-    expect(model.main.strings.texts.t14).toBeUndefined();
+    expect(model.main.texts.texts.t14).toBeUndefined();
     expect(valid(model, stored)).toBe(true);
     history.undo();
-    expect(model.main.strings.texts.t14).toEqual({});
+    expect(model.main.texts.texts.t14).toEqual({});
     history.undo();
     expect(layoutOf(model)).toEqual(PG1);
 
     expect(addParagraph(model, at(9))).toBeNull();
-    const strings = model.main.strings;
-    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
-      'texts',
-    ]);
+    const strings = model.main.texts;
+    model.setDocument(null, 'texts', { ...strings, texts: { ...strings.texts, t999999999: {} } }, ['texts']);
     expect(addParagraph(model, at(0))).toBeNull();
   });
 
   it('keeps a removed block`s text that holds words or that something else names', () => {
     const { model, history } = opened();
-    const strings = model.main.strings;
-    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t1: {} } }, ['texts']);
+    const strings = model.main.texts;
+    model.setDocument(null, 'texts', { ...strings, texts: { ...strings.texts, t1: {} } }, ['texts']);
     const briefing = model.main.briefing;
     const shared: PageBlock[] = [
       ...PG1,
@@ -136,10 +134,10 @@ describe('the blocks of an editor page', () => {
     // `t10` holds words; the empty `t1` is a rule's goal text too; the empty `t13` names two blocks.
     for (const block of [5, 4, 0])
       commitTextEdit(model, history, made(removeRows(model, at(block), [block])));
-    expect(model.main.strings.texts).toMatchObject({ t1: {}, t10: { pol: 'Wstęp' }, t13: {} });
+    expect(model.main.texts.texts).toMatchObject({ t1: {}, t10: { pol: 'Wstęp' }, t13: {} });
     // The last block naming `t13` takes it along.
     commitTextEdit(model, history, made(removeRows(model, at(3), [3])));
-    expect(model.main.strings.texts.t13).toBeUndefined();
+    expect(model.main.texts.texts.t13).toBeUndefined();
   });
 
   it('sets a style, an alignment and an ink on the paragraphs named, keeping their words, the default unwritten', () => {
@@ -167,17 +165,17 @@ describe('the blocks of an editor page', () => {
     const spoken = layoutOf(model)[2];
     const speaker = spoken?.kind === 'speech' ? spoken.speaker : 't0';
     expect(spoken).toEqual({ kind: 'speech', speaker, text: 't11' });
-    expect(model.main.strings.texts[speaker]).toEqual({});
+    expect(model.main.texts.texts[speaker]).toEqual({});
     expect(valid(model, stored)).toBe(true);
     // The book sets a spoken line its own way, so an alignment does not reach it.
     const aligned = made(setTextLook(model, at(0), [2], { align: 'right' }));
     expect(aligned.swaps.every((swap) => swap.document !== 'briefing' || swap.next === swap.base)).toBe(true);
     commitTextEdit(model, history, made(setTextLook(model, at(0), [2], { style: 'signature' })));
     expect(layoutOf(model)[2]).toEqual({ kind: 'signature', text: 't11' });
-    expect(model.main.strings.texts[speaker]).toBeUndefined();
+    expect(model.main.texts.texts[speaker]).toBeUndefined();
     expect(valid(model, stored)).toBe(true);
     history.undo();
-    expect([layoutOf(model)[2], model.main.strings.texts[speaker]]).toEqual([spoken, {}]);
+    expect([layoutOf(model)[2], model.main.texts.texts[speaker]]).toEqual([spoken, {}]);
   });
 
   it('holds the empty lines before a row to the format`s count', () => {

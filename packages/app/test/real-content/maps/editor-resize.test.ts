@@ -7,8 +7,8 @@ import {
   type MapFiles,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   TerrainDocument,
+  TextsDocument,
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -83,7 +83,7 @@ async function openSample(mapId: string) {
 const scopeTexts = (scope: MapScopeModel) => ({
   terrain: writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(scope.terrain))),
   script: writeMapDocument(ScriptDocument, scope.script),
-  strings: writeMapDocument(StringsDocument, scope.strings),
+  texts: writeMapDocument(TextsDocument, scope.texts),
   briefing: writeMapDocument(BriefingDocument, scope.briefing),
 });
 
@@ -124,7 +124,7 @@ async function matchUnits(
   const { merge } = await loadContentUnderTest();
   const texts = scopeTexts(model.main);
   const lowered = lowerMapScript(read(ScriptDocument.parse(JSON.parse(texts.script))), ir, {
-    strings: model.main.strings,
+    texts: model.main.texts,
     meta: model.meta,
   });
   const { sim } = buildMapWorldFromInputs({

@@ -129,24 +129,21 @@ export type NameEdit = PlayersEdit & { readonly refused: IdRefusal | null };
  */
 export function setSeatName(map: MapContent, subMap: SubMapId | null, seat: Seat, typed: string): NameEdit {
   const step = playerStep('name', { seat });
-  const { script, strings } = scopeOf(map, subMap);
+  const { script, texts } = scopeOf(map, subMap);
   const language = map.meta.language;
   const entry = seatEntry(script, seat);
   if (entry === undefined) return { step, swaps: [], refused: null };
   if (entry.name !== undefined) {
-    const records = writeRecord(strings, entry.name, language, typed);
-    return { step, swaps: [recordsSwap(subMap, strings, records)], refused: null };
+    const records = writeRecord(texts, entry.name, language, typed);
+    return { step, swaps: [recordsSwap(subMap, texts, records)], refused: null };
   }
   if (typed.trim() === '') return { step, swaps: [], refused: null };
-  const id = newTextId(strings);
+  const id = newTextId(texts);
   if (id === null) return { step, swaps: [], refused: 'noFreeId' };
   const named = { ...script, seats: script.seats.map((row) => (row === entry ? { ...row, name: id } : row)) };
   return {
     step,
-    swaps: [
-      scriptSwap(script, named),
-      recordsSwap(subMap, strings, writeRecord(strings, id, language, typed)),
-    ],
+    swaps: [scriptSwap(script, named), recordsSwap(subMap, texts, writeRecord(texts, id, language, typed))],
     refused: null,
   };
 }

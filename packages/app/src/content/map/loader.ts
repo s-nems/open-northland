@@ -19,13 +19,13 @@ import {
   placedTextDocument,
   ScriptDocument,
   ScriptNotLowered,
-  type StringsDocument,
   type SubMapDocumentKind,
   type SubMapId,
   subMapDocumentSuffix,
   TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import { systems } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
@@ -202,13 +202,13 @@ export function loadMapMeta(
   return loadTextDocument(id, 'meta', fetchImpl);
 }
 
-/** A map's or one sub-map's strings document: the texts its script and the meta name by id. */
-export function loadMapStrings(
+/** A map's or one sub-map's texts document: the texts its script and the meta name by id. */
+export function loadMapTexts(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
   subMap: SubMapId | null = null,
-): Promise<StringsDocument | null> {
-  return loadTextDocument(id, 'strings', fetchImpl, subMap);
+): Promise<TextsDocument | null> {
+  return loadTextDocument(id, 'texts', fetchImpl, subMap);
 }
 
 /**
@@ -257,7 +257,7 @@ export async function loadScriptDocument(
 
 /** The map's documents a script is lowered beside; an absent one names no seat and no sub-map. */
 export interface ScriptNeighbours {
-  readonly strings?: StringsDocument | null;
+  readonly texts?: TextsDocument | null;
   readonly meta?: MetaDocument | null;
 }
 
@@ -269,11 +269,11 @@ export interface ScriptNeighbours {
 export function lowerMapScript(
   document: ScriptDocument,
   ir: ContentIr,
-  { strings, meta }: ScriptNeighbours = {},
+  { texts, meta }: ScriptNeighbours = {},
 ): LoweredScript {
   try {
     return lowerScript(document, ir, {
-      ...(strings == null ? {} : { texts: strings.texts }),
+      ...(texts == null ? {} : { texts: texts.texts }),
       ...(meta == null ? {} : { subMaps: meta.subMaps.map((subMap) => subMap.id) }),
     });
   } catch (err) {
@@ -283,17 +283,17 @@ export function lowerMapScript(
 }
 
 /** A map's or one sub-map's script as the world build reads it, loaded with the documents it is
- *  lowered beside: its own strings and the map's meta; null when it has none. */
+ *  lowered beside: its own texts and the map's meta; null when it has none. */
 export async function loadMapScript(
   id: string,
   ir: ContentIr,
   fetchImpl: ContentFetch = contentFetch,
   subMap: SubMapId | null = null,
 ): Promise<LoweredScript | null> {
-  const [document, strings, meta] = await Promise.all([
+  const [document, texts, meta] = await Promise.all([
     loadScriptDocument(id, fetchImpl, subMap),
-    loadMapStrings(id, fetchImpl, subMap),
+    loadMapTexts(id, fetchImpl, subMap),
     loadMapMeta(id, fetchImpl),
   ]);
-  return document === null ? null : lowerMapScript(document, ir, { strings, meta });
+  return document === null ? null : lowerMapScript(document, ir, { texts, meta });
 }

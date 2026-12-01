@@ -99,7 +99,7 @@ describe('deleteSeat', () => {
       planLines: 1,
       plan: false,
     });
-    const named = model.main.strings.texts.t1;
+    const named = model.main.texts.texts.t1;
     const next = deleted(model, 1);
     expect(next).toMatchObject({ relations: [], relationFlags: [], families: [] });
     expect(next.lobby).toEqual({ offers: [] });
@@ -108,7 +108,7 @@ describe('deleteSeat', () => {
       { id: 'u5', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' },
     ]);
     // The fixture's briefing page still names the seat's name, so the text stays.
-    expect(model.main.strings.texts.t1).toEqual(named);
+    expect(model.main.texts.texts.t1).toEqual(named);
     expect(canonicalScript(next)).toEqual(next);
   });
 
@@ -122,19 +122,19 @@ describe('deleteSeat', () => {
     model.setDocument(null, 'script', script, ['seats']);
     model.setDocument(
       null,
-      'strings',
+      'texts',
       {
-        ...model.main.strings,
-        texts: { ...model.main.strings.texts, t7: { pol: 'Wróg' }, t8: { pol: 'W' } },
+        ...model.main.texts,
+        texts: { ...model.main.texts.texts, t7: { pol: 'Wróg' }, t8: { pol: 'W' } },
       },
       ['texts'],
     );
-    const before = { script: model.main.script, strings: model.main.strings };
+    const before = { script: model.main.script, texts: model.main.texts };
     commitSeatDeletion(model, history, deleteSeat(model.main, 2));
-    expect(Object.keys(model.main.strings.texts)).toEqual(['t1']);
+    expect(Object.keys(model.main.texts.texts)).toEqual(['t1']);
     history.undo();
     expect(model.main.script).toBe(before.script);
-    expect(model.main.strings).toEqual(before.strings);
+    expect(model.main.texts).toEqual(before.texts);
   });
 
   it('drops the trade offers of a group its buildings leave without a building, and keeps a shared one', () => {

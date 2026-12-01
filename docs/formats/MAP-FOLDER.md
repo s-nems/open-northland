@@ -40,7 +40,7 @@ The map's id comes from its folder name (accents folded, lower-cased, runs of ot
 | the pages a `PlayCutscene` names | briefing |
 | `minimap.pcx`, page pictures, spoken lines | assets: pictures as PNG, spoken lines as Ogg Opus |
 
-The strings document holds a record for every text the script names, empty when no table has it, so
+The texts document holds a record for every text the script names, empty when no table has it, so
 every reference resolves. A map whose `map.dat` does not decode, whose `opennorthland.json` does not
 fit it, or whose script makes no valid document is refused and skipped; the other maps of the same
 archive still convert. Any other unreadable file is left out with a warning.

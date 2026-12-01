@@ -2,9 +2,9 @@ import type { Language } from '@open-northland/data';
 import {
   type RuleId,
   type ScriptDocument,
-  type StringsDocument,
   storedIn,
   TextId,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import { copiedText, writtenText } from '../../texts/records.js';
@@ -24,14 +24,14 @@ export type RuleTextEdit = TextScriptEdit & { readonly refused: IdRefusal | null
  */
 export function setObjective(
   script: ScriptDocument,
-  strings: StringsDocument,
+  texts: TextsDocument,
   id: RuleId,
   language: Language,
   typed: string,
 ): RuleTextEdit {
-  const written = writtenText(strings, ruleOf(script, id).objective, language, typed);
+  const written = writtenText(texts, ruleOf(script, id).objective, language, typed);
   const edit = setRule(script, id, { setting: 'objective', value: written.id });
-  return { ...edit, baseStrings: strings, records: written.records, refused: written.refused };
+  return { ...edit, baseStrings: texts, records: written.records, refused: written.refused };
 }
 
 /** Where a rule names a text: its objective, or a text field of one of its lines. */
@@ -54,31 +54,31 @@ const NO_SEATS = { seatTribe: () => undefined };
  * the documents as they were, once the text ids ran out; a place that names no text the map holds
  * stays as it is.
  */
-export function ownText(script: ScriptDocument, strings: StringsDocument, place: RuleText): RuleTextEdit {
+export function ownText(script: ScriptDocument, texts: TextsDocument, place: RuleText): RuleTextEdit {
   const step = ruleStep('ownText');
   const unchanged = (refused: IdRefusal | null): RuleTextEdit => ({
     ...ruleEdit(script, script, step),
-    baseStrings: strings,
+    baseStrings: texts,
     records: new Map(),
     refused,
   });
   const rule = ruleOf(script, place.rule);
   if (place.at === 'goal') {
     if (rule.objective === undefined) return unchanged(null);
-    const copy = copiedText(strings, rule.objective);
+    const copy = copiedText(texts, rule.objective);
     if (copy.refused !== null || copy.id === rule.objective) return unchanged(copy.refused);
     const edit = setRule(script, place.rule, { setting: 'objective', value: copy.id });
-    return { ...edit, step, baseStrings: strings, records: copy.records, refused: null };
+    return { ...edit, step, baseStrings: texts, records: copy.records, refused: null };
   }
   const line = rule[place.list][place.index];
   if (line === undefined) return unchanged(null);
   const held = TextId.safeParse(storedIn(line, place.field));
   if (!held.success) return unchanged(null);
-  const copy = copiedText(strings, held.data);
+  const copy = copiedText(texts, held.data);
   if (copy.refused !== null || copy.id === held.data) return unchanged(copy.refused);
   // The line stands in the list it was read from.
   const slot = { list: place.list, line } as SlotLine;
   const filled = filledSlot(slot, { [place.field]: copy.id }, NO_SEATS);
   const edit = setLine(script, place.rule, place.index, filled);
-  return { ...edit, step, baseStrings: strings, records: copy.records, refused: null };
+  return { ...edit, step, baseStrings: texts, records: copy.records, refused: null };
 }

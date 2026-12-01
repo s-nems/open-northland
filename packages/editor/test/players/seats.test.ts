@@ -117,11 +117,11 @@ describe('setSeatName', () => {
     const renamed = setSeatName(model, null, 0, 'Osada Olafa');
     expect(renamed.swaps.map((swap) => swap.document)).toEqual(['textRecords']);
     commitPlayersEdit(model, history, renamed);
-    expect(model.main.strings.texts.t2).toEqual({ pol: 'Osada Olafa' });
+    expect(model.main.texts.texts.t2).toEqual({ pol: 'Osada Olafa' });
 
     const full = {
       ...model,
-      main: { ...model.main, strings: { ...model.main.strings, texts: { t999999999: {} } } },
+      main: { ...model.main, texts: { ...model.main.texts, texts: { t999999999: {} } } },
     };
     expect(setSeatName(full, null, 1, 'Osada').refused).toBe('noFreeId');
   });

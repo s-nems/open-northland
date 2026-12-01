@@ -79,7 +79,7 @@ function briefingOf(converted: Partial<Record<Language, ConvertedBlock[]>>): Bri
 
 /** A converted page reads nothing beside its blocks. */
 const NO_SOURCES: PageSources = {
-  strings: null,
+  texts: null,
   assets: [],
   voices: briefingVoices({ pages: [] }),
   groups: [],
@@ -134,12 +134,12 @@ describe('briefingPage and missionBrief', () => {
         { id: 'pg501', label: 'Stara', converted: { pol: [...POLISH, { kind: 'voice', asset: voice }] } },
       ],
     };
-    const strings = {
-      header: { document: 'strings', format: 1, map: 'burza' },
+    const texts = {
+      header: { document: 'texts', format: 1, map: 'burza' },
       texts: { t1: { pol: 'Plan', eng: 'The plan' } },
     } as const;
     expect(
-      briefingPage(made, { strings, assets: [], voices: briefingVoices(made), groups: [] }, 'eng', 500),
+      briefingPage(made, { texts, assets: [], voices: briefingVoices(made), groups: [] }, 'eng', 500),
     ).toEqual({
       blocks: [
         { kind: 'text', style: 'title', text: 'The plan' },

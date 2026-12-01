@@ -29,14 +29,14 @@ export async function servedDocument(mapId, kind) {
 
 /**
  * The script and authored units served under `mapId`, a map's id or a sub-map's `<map id>.sub-<id>`,
- * as the world build reads them beside its strings and its map's meta, or undefined for one without a
+ * as the world build reads them beside its texts and its map's meta, or undefined for one without a
  * script document. Throws when the document is not the format's or does not lower.
  */
 export async function loweredScript(mapId) {
   const { ScriptDocument, lowerScript } = await builtMapFormat();
   const raw = await servedDocument(mapId, 'script');
   if (raw === undefined) return undefined;
-  const texts = (await servedDocument(mapId, 'strings'))?.texts;
+  const texts = (await servedDocument(mapId, 'texts'))?.texts;
   // A map id holds no dot, so a sub-map's name starts with its map's.
   const [map] = mapId.split('.');
   const subMaps = (await servedDocument(map, 'meta'))?.subMaps?.map((subMap) => subMap.id);

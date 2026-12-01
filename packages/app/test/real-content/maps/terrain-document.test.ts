@@ -168,7 +168,7 @@ interface ServedMap extends GroundTrip, TransitionTrip {
 }
 const MAIN_DOCUMENTS: readonly DocumentRef[] = [
   { subMap: null, document: 'meta' },
-  ...(['terrain', 'script', 'strings', 'briefing'] as const).map((document) => ({ subMap: null, document })),
+  ...(['terrain', 'script', 'texts', 'briefing'] as const).map((document) => ({ subMap: null, document })),
 ];
 const SAVED = { release: '0.9.0', at: '2026-01-01T00:00:00Z' };
 
@@ -190,13 +190,13 @@ function wholeMap(
   terrain: DecodedTerrain,
   names: MapContentNames,
 ): Pick<ServedMap, 'refusals' | 'savedDocuments'> {
-  const { texts, meta, strings, briefing } = servedTextDocuments(id);
+  const { files, meta, texts, briefing } = servedTextDocuments(id);
   const script = servedScript(id);
-  const map = { meta, main: { terrain, script: script.document, strings, briefing }, subMaps: new Map() };
+  const map = { meta, main: { terrain, script: script.document, texts, briefing }, subMaps: new Map() };
   const refusals = mapStageRefusals(map, null, names).flatMap(({ stage, refusals: reasons }) =>
     reasons.map((refusal) => `${stage}: ${refusal.reason} at ${refusal.path.join('.')}`),
   );
-  const stored = { ...texts, terrain: text, script: script.text };
+  const stored = { ...files, terrain: text, script: script.text };
   // Last: the model takes the decoded lanes as its own, though it writes none of them here.
   const model = openMapModel(map);
   const save = saveDocuments(model, MAIN_DOCUMENTS, { documents: stored, subMaps: new Map() }, SAVED);
@@ -209,7 +209,7 @@ function servedMap(
   rules: GroundRules,
   names: MapContentNames,
 ): ServedMap {
-  const text = readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8');
+  const text = readFileSync(resolve(mapsDir(), `${id}.terrain.json`), 'utf8');
   const terrain = decodeTerrainDocument(JSON.parse(text));
   return {
     id,
@@ -266,7 +266,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
     expect(sum(maps, 'shadeExceptions')).toBe(0);
   });
 
-  it('pass every stage of the format with their strings, briefing, meta and script', () => {
+  it('pass every stage of the format with their texts, briefing, meta and script', () => {
     expect(maps.flatMap(({ id, refusals }) => refusals.map((refusal) => `${id}: ${refusal}`))).toEqual([]);
   });
 

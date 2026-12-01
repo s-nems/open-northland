@@ -141,7 +141,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   const notices = new Map<string, string>();
   let shown: OwnedUnit | null = null;
   let drawnScript: ScriptDocument | null = null;
-  let drawnStrings: MapScopeModel['strings'] | null = null;
+  let drawnTexts: MapScopeModel['texts'] | null = null;
   /** Set while the properties are drawn: a control the drawing takes away commits as it loses the
    *  keyboard, and the drawing its edit asks for waits until this one is done. */
   let drawing = false;
@@ -267,7 +267,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     if (unit === null) return;
     if (!keep) {
       drawnScript = scope.script;
-      drawnStrings = scope.strings;
+      drawnTexts = scope.texts;
     }
     const key = focusedKey(root);
     frame.lay(header(unit), [
@@ -283,9 +283,9 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   return {
     element: root,
     show(unit) {
-      const { script, strings } = scope;
+      const { script, texts } = scope;
       // An edit clears what the edits before it said.
-      const edited = script !== drawnScript || strings !== drawnStrings;
+      const edited = script !== drawnScript || texts !== drawnTexts;
       if (edited) notices.clear();
       if (unit === shown && !edited) return;
       shown = unit;

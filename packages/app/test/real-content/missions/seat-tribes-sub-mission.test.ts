@@ -66,7 +66,9 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
   beforeEach(() => {
     vi.spyOn(mapLoader, 'loadTerrainMap').mockImplementation(async (id, _files, subMap = null) =>
       decodeTerrainDocument(
-        JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${servedStem(id, subMap)}.json`), 'utf8')),
+        JSON.parse(
+          readFileSync(resolve(contentDir(), 'maps', `${servedStem(id, subMap)}.terrain.json`), 'utf8'),
+        ),
       ),
     );
     vi.spyOn(mapLoader, 'loadMapScript').mockImplementation(async (id, _ir, _files, subMap = null) =>

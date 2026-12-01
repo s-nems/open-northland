@@ -9,7 +9,7 @@ import { openWithScript } from '../../fixtures/rules.js';
 import { siegeScript } from '../../fixtures/siege.js';
 
 const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
-const strings = () => openedFixture().map.main.strings;
+const strings = () => openedFixture().map.main.texts;
 
 describe('siege notices', () => {
   it("writes a new notice into a new text in the map's language, one undo step with the script", () => {
@@ -17,7 +17,7 @@ describe('siege notices', () => {
     const history = createHistory();
     const edit = setSiegeNotice(
       model.main.script,
-      model.main.strings,
+      model.main.texts,
       { at: 'landings' },
       'title',
       'pol',
@@ -25,7 +25,7 @@ describe('siege notices', () => {
     );
     expect(siegeOf(edit.script).landings?.notice).toEqual({ title: 't2' });
     commitScriptAndTextsEdit(model, history, edit);
-    expect(model.main.strings.texts.t2).toEqual({ pol: 'Statki!' });
+    expect(model.main.texts.texts.t2).toEqual({ pol: 'Statki!' });
     history.undo();
     expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
   });
@@ -40,18 +40,11 @@ describe('siege notices', () => {
   it('gives a second line a text of its own, and an emptied one leaves the notice its title', () => {
     const where = { at: 'launch', row: 1 } as const;
     const { model } = openWithScript(siegeScript());
-    const added = setSiegeNotice(
-      model.main.script,
-      model.main.strings,
-      where,
-      'description',
-      'pol',
-      'Z morza',
-    );
+    const added = setSiegeNotice(model.main.script, model.main.texts, where, 'description', 'pol', 'Z morza');
     expect(siegeOf(added.script).attacks.launches[1]?.notice).toEqual({ title: 't1', description: 't2' });
     expect(added.step).toEqual({ key: 'rules.addons.siege.steps.launchNotice', params: { n: 2 } });
     commitScriptAndTextsEdit(model, createHistory(), added);
-    const emptied = setSiegeNotice(model.main.script, model.main.strings, where, 'description', 'pol', ' ');
+    const emptied = setSiegeNotice(model.main.script, model.main.texts, where, 'description', 'pol', ' ');
     expect(siegeOf(emptied.script).attacks.launches[1]?.notice).toEqual({ title: 't1' });
     expect(emptied.records.size).toBe(0);
   });

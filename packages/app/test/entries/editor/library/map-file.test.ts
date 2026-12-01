@@ -280,7 +280,7 @@ describe('a file the library does not take', () => {
   it('says what the game’s loader finds wrong with a document, a version, a missing or an unlisted sub-map', async () => {
     const zip = await exported((await library()).client);
     const wrongDocument = await edited(zip, (files) => {
-      const strings = files.get(MAP_DOCUMENT_SUFFIXES.strings);
+      const strings = files.get(MAP_DOCUMENT_SUFFIXES.texts);
       if (strings !== undefined) files.set(MAP_DOCUMENT_SUFFIXES.meta, strings);
     });
     expect(await refused(new Blob([wrongDocument]))).toMatchObject({
@@ -466,7 +466,7 @@ describe('a converted original stored in the library', () => {
     const client = libraryClientOver(watched.open, CONVERSION_VIEW.joins);
     const map = await converted(folder());
     const files = new Map(map.files);
-    files.set(MAP_DOCUMENT_SUFFIXES.strings, Uint8Array.of(0xff, 0xfe, 0xfd));
+    files.set(MAP_DOCUMENT_SUFFIXES.texts, Uint8Array.of(0xff, 0xfe, 0xfd));
     expect(await client.importConverted({ ...map, files }, FIRST, [])).toEqual({
       imported: false,
       failure: { kind: 'zip', refusal: 'damaged' },

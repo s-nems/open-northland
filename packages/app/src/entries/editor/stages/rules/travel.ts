@@ -7,8 +7,8 @@ import {
   RESULT_FIELDS,
   type RuleId,
   type ScriptDocument,
-  type StringsDocument,
   storedIn,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex } from '@open-northland/editor/rules';
@@ -17,7 +17,7 @@ import { STATE_KEYS, type StateKey } from './opened/head.js';
 import type { LineList } from './opened/lines.js';
 
 /** The main map's documents a rule reads, as they stood at one moment. */
-export type RuleDocuments = Pick<ScopeDocuments, 'script' | 'strings'>;
+export type RuleDocuments = Pick<ScopeDocuments, 'script' | 'texts'>;
 
 /** Where the keyboard goes in a rule an undo or redo changed, the control that changed: a line of it,
  *  on the field of it that changed where one did, a control of the state row or of „Cele misji” by its
@@ -68,7 +68,7 @@ export function changedByStep(
 ): RuleChange | null {
   return (
     changedRule(before.script, scope.script, open) ??
-    changedText(before.strings, scope.strings, index, writtenFrom)
+    changedText(before.texts, scope.texts, index, writtenFrom)
   );
 }
 
@@ -164,8 +164,8 @@ function changedField(table: LineTable, at: number): string | null {
  *  the objective that names it: the rule the text was last written from while that rule still names it,
  *  else the first in run order. */
 function changedText(
-  before: StringsDocument,
-  now: StringsDocument,
+  before: TextsDocument,
+  now: TextsDocument,
   index: ScriptIndex,
   writtenFrom: (text: string) => RuleId | undefined,
 ): RuleChange | null {

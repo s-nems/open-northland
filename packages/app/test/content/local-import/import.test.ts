@@ -63,7 +63,7 @@ describe('local conversion and retained sources', () => {
       expect(result.maps).toHaveLength(1);
       expect(result.maps[0]?.record.index.provenance?.kind).toBe('user');
       expect(result.maps[0]?.record.languages).toEqual(['pol']);
-      expect(JSON.parse(new TextDecoder().decode(result.maps[0]?.files.get('.json')))).toMatchObject({
+      expect(JSON.parse(new TextDecoder().decode(result.maps[0]?.files.get('.terrain.json')))).toMatchObject({
         width: 2,
         height: 1,
       });
@@ -309,7 +309,7 @@ describe('local conversion and retained sources', () => {
     expect(source.catalog).toBeUndefined();
     expect(source.local?.entryId).toBe(prepared.source.record.entryId);
     const files = await registry.fetchFor(source.entry.id);
-    expect(await (await files(`/maps/${source.entry.id}.json`)).json()).toMatchObject({
+    expect(await (await files(`/maps/${source.entry.id}.terrain.json`)).json()).toMatchObject({
       width: 2,
       height: 1,
     });

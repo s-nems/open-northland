@@ -24,7 +24,7 @@ import {
   SEAT_PLAYER_TYPES,
   VICTORY_ROW_KINDS,
 } from '../script.js';
-import type { StringsDocument } from '../strings.js';
+import type { TextsDocument } from '../texts.js';
 import { lowerComputerSeat } from './computer.js';
 import { type LineScope, lowerGoal, lowerResult } from './lines.js';
 import { lowerModules } from './modules.js';
@@ -34,8 +34,8 @@ import { lowerUnits } from './units.js';
 
 /** What a script document is lowered beside: the map's other documents. */
 export interface ScriptSurroundings {
-  /** The texts of the map's strings document, which a seat's name is read from; none names no seat. */
-  readonly texts?: StringsDocument['texts'];
+  /** The texts of the map's texts document, which a seat's name is read from; none names no seat. */
+  readonly texts?: TextsDocument['texts'];
   /** The ids of the map's sub-maps, in the order of its meta document. */
   readonly subMaps?: readonly string[];
 }
@@ -52,16 +52,16 @@ const SEAT_LINE_SECTION = 'playermisc';
 /** The section of the weather rows (MAP-FORMAT.md "Start"). */
 export const WEATHER_SECTION = 'misc_weather';
 
-/** A text of the strings document as a map text; undefined for a record without a language. */
-function textOf(texts: StringsDocument['texts'] | undefined, id: string): MapText | undefined {
-  const text = texts?.[id as keyof StringsDocument['texts']];
+/** A text of the texts document as a map text; undefined for a record without a language. */
+function textOf(texts: TextsDocument['texts'] | undefined, id: string): MapText | undefined {
+  const text = texts?.[id as keyof TextsDocument['texts']];
   return text === undefined || Object.keys(text).length === 0 ? undefined : text;
 }
 
 function lowerRoster(
   document: ScriptDocument,
   names: LoweringNames,
-  texts: StringsDocument['texts'] | undefined,
+  texts: TextsDocument['texts'] | undefined,
   rows: ScriptRows,
 ): void {
   const seatLine = (key: string, ...values: number[]): void => {

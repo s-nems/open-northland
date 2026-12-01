@@ -17,7 +17,6 @@ import {
 import { encodeIndexSet, encodeLane } from '../../src/map-format/lanes.js';
 import { MetaDocument } from '../../src/map-format/meta.js';
 import { ScriptDocument } from '../../src/map-format/script.js';
-import { StringsDocument } from '../../src/map-format/strings.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
 import {
   decodeTerrain,
@@ -25,6 +24,7 @@ import {
   NO_OVERLAY,
   overlayValue,
 } from '../../src/map-format/terrain-lanes.js';
+import { TextsDocument } from '../../src/map-format/texts.js';
 import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 import { HALF_CELLS_PER_CELL } from '../../src/schema/maps/terrain/file.js';
 
@@ -586,8 +586,8 @@ const mainScript = {
   },
 };
 
-const mainStrings = {
-  header: header('strings'),
+const mainTexts = {
+  header: header('texts'),
   texts: {
     t31: { pol: 'Na północnym brzegu zatoki czeka osada.', eng: 'A settlement waits on the north shore.' },
     t1: { pol: 'Zbuduj przystań.', eng: 'Build a harbour.' },
@@ -716,8 +716,8 @@ const subScript = {
   computer: [],
   modules: {},
 };
-const subStrings = {
-  header: header('strings', SUB),
+const subTexts = {
+  header: header('texts', SUB),
   texts: { t1: { pol: 'Wyjdź z jaskini.' }, t2: { pol: 'Jaskinia' } },
 };
 const subBriefing = {
@@ -732,17 +732,14 @@ const write = (suffix: string, text: string) => writeFileSync(new URL(`${MAP}${s
 write(MAP_DOCUMENT_SUFFIXES.terrain, terrainOf(8, 6, undefined, true));
 write(MAP_DOCUMENT_SUFFIXES.script, writeMapDocument(ScriptDocument, ScriptDocument.parse(mainScript)));
 write(MAP_DOCUMENT_SUFFIXES.meta, writeMapDocument(MetaDocument, MetaDocument.parse(meta)));
-write(MAP_DOCUMENT_SUFFIXES.strings, writeMapDocument(StringsDocument, StringsDocument.parse(mainStrings)));
+write(MAP_DOCUMENT_SUFFIXES.texts, writeMapDocument(TextsDocument, TextsDocument.parse(mainTexts)));
 write(
   MAP_DOCUMENT_SUFFIXES.briefing,
   writeMapDocument(BriefingDocument, BriefingDocument.parse(mainBriefing)),
 );
 write(subMapDocumentSuffix(SUB, 'terrain'), terrainOf(4, 4, SUB, false));
 write(subMapDocumentSuffix(SUB, 'script'), writeMapDocument(ScriptDocument, ScriptDocument.parse(subScript)));
-write(
-  subMapDocumentSuffix(SUB, 'strings'),
-  writeMapDocument(StringsDocument, StringsDocument.parse(subStrings)),
-);
+write(subMapDocumentSuffix(SUB, 'texts'), writeMapDocument(TextsDocument, TextsDocument.parse(subTexts)));
 write(
   subMapDocumentSuffix(SUB, 'briefing'),
   writeMapDocument(BriefingDocument, BriefingDocument.parse(subBriefing)),

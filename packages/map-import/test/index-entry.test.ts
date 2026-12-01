@@ -49,7 +49,7 @@ describe('mapsIndexEntry', () => {
 
   it('lists the menu picture, the narrated languages, the campaign place, the mode and the room defaults', async () => {
     const map = await convertMapFolder(treeOf(ARENA), '', OPTIONS);
-    const { meta, strings, briefing } = map.documents;
+    const { meta, texts, briefing } = map.documents;
     const mode = { of: 'arena_base', title: { pol: 'Ragnarok' }, description: { pol: 'Bogowie walczą.' } };
     const roomDefaults = { oreYield: 3 } as const;
     const listing = { ...meta.listing, campaignMission: { campaign: 2, mission: 5 }, mode, roomDefaults };
@@ -66,7 +66,7 @@ describe('mapsIndexEntry', () => {
       terrain: decodeTerrain(map.terrainDocument),
       script: map.scriptDocument,
       documents: {
-        strings,
+        texts,
         meta: { ...meta, picture: ASSET, listing },
         briefing: { ...briefing, pages: [voiced] },
       },

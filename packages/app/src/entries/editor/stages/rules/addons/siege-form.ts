@@ -55,7 +55,7 @@ export function createSiegeForm(deps: AddonFormDeps & { readonly openPlayers: ()
     note: deps.words.kinds.siege.note,
     read: () => scope.script.modules.siege,
     blank: () => blankSiege(scope.script, cells),
-    watched: () => [scope.strings, scope.script.seats],
+    watched: () => [scope.texts, scope.script.seats],
     switchOn: (siege) => switchSiege(scope.script, siege),
     switchOff: () => switchSiege(scope.script, null),
     filled: () => [KEEP_POINT, marchKey(0)],

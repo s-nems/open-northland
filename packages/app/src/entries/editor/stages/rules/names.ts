@@ -56,7 +56,7 @@ export function mapNames(
   const seat = (number: number) => seats(scope.script.seats).get(number);
   // A sentence asks only for the ids its lines hold, each of its slot's kind.
   const text = (id: string): string | undefined =>
-    localizedMapText(scope.strings.texts[id as TextId], language);
+    localizedMapText(scope.texts.texts[id as TextId], language);
 
   /** Seat `number`'s authored name, undefined without one. */
   const authored = (entry: SeatEntry): string | undefined =>

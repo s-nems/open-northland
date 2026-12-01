@@ -13,7 +13,7 @@ import type { ScopeDocuments } from '../model/index.js';
 import type { ActionKind, ConditionKind } from '../rules/catalogue.js';
 import { forEachTypedLine } from '../rules/script/references.js';
 
-/** Where a scope names a text of its strings document. `skipped` marks a use in a rule „Pomiń w
+/** Where a scope names a text of its texts document. `skipped` marks a use in a rule „Pomiń w
  *  grze”, which the game plays as an empty rule. */
 export type TextUse =
   | { readonly kind: 'seatName' | 'seatShortName'; readonly seat: number }

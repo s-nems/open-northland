@@ -208,7 +208,7 @@ it('offers a map of the editor „Otwórz w edytorze” in place of removal, and
     },
     installedAt: 1,
     size: 1,
-    suffixes: ['.json'],
+    suffixes: ['.terrain.json'],
     editor: {
       width: 4,
       height: 4,
@@ -218,7 +218,7 @@ it('offers a map of the editor „Otwórz w edytorze” in place of removal, and
     },
   });
   for (const record of [authored('mine', 'Moja dolina', null), authored('binned', 'W koszu', 1)])
-    await store.install(record.mapId, [{ record, files: new Map([['.json', new Uint8Array(1)]]) }]);
+    await store.install(record.mapId, [{ record, files: new Map([['.terrain.json', new Uint8Array(1)]]) }]);
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
   const edited: string[] = [];
   const { view } = await mounted(initialCatalogueMemory(), (mapId) => edited.push(mapId));

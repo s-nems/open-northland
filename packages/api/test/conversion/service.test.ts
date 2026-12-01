@@ -58,9 +58,9 @@ function withVariant(overlays: CatalogMapOverlays, lang: Language): CatalogMapOv
   );
 }
 
-/** The strings document the service serves for `mapId`, inflated. */
+/** The texts document the service serves for `mapId`, inflated. */
 async function servedStrings(service: ConversionService, mapId: string): Promise<unknown> {
-  const file = await service.file(mapId, `${mapId}${MAP_FILE_SUFFIXES.strings}`);
+  const file = await service.file(mapId, `${mapId}${MAP_FILE_SUFFIXES.texts}`);
   if (file === null) throw new Error(`no strings sidecar for ${mapId}`);
   const bytes = await file.handle.readFile().finally(() => file.handle.close());
   return JSON.parse(gunzipSync(bytes).toString('utf8'));
@@ -445,7 +445,7 @@ describe('ConversionService', () => {
     await service.idle();
     expect(await readdir(join(dir, 'archives'))).toEqual([ENTRY]);
     expect(await readdir(join(dir, 'converted', `${IR_VERSION}-${MAP_FORMAT_VERSION}`))).toEqual([ENTRY]);
-    expect(await service.file('cn-other-inna', 'cn-other-inna.json')).toBeNull();
+    expect(await service.file('cn-other-inna', 'cn-other-inna.terrain.json')).toBeNull();
     expect(files.requests).toEqual([fileUrl(ENTRY), fileUrl('cn-other')]);
   });
 
@@ -473,7 +473,7 @@ describe('ConversionService', () => {
     }
     expect(await readFile(join(converted(), 'conversion.json'), 'utf8')).toBe(manifest);
     expect(served(ENTRY).conversion).toEqual(before);
-    const file = await service.file(`${ENTRY}-wyspa`, `${ENTRY}-wyspa.strings.json`);
+    const file = await service.file(`${ENTRY}-wyspa`, `${ENTRY}-wyspa.texts.json`);
     if (file === null) throw new Error('previous strings missing');
     try {
       expect(gunzipSync(await file.handle.readFile()).toString()).toContain('First');
@@ -513,7 +513,7 @@ describe('ConversionService', () => {
       resume();
       await service.idle();
       expect(served(ENTRY).conversion?.verdict).toBe('ok');
-      const file = await service.file(`${ENTRY}-wyspa`, `${ENTRY}-wyspa.json`);
+      const file = await service.file(`${ENTRY}-wyspa`, `${ENTRY}-wyspa.terrain.json`);
       expect(file).not.toBeNull();
       await file?.handle.close();
       expect(await readdir(join(dir, 'archives'))).toEqual([ENTRY]);
@@ -529,13 +529,13 @@ describe('ConversionService', () => {
     service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
     await service.idle();
     const mapId = `${ENTRY}-wyspa`;
-    const old = await service.file(mapId, `${mapId}.strings.json`);
+    const old = await service.file(mapId, `${mapId}.texts.json`);
     if (old === null) throw new Error('old strings missing');
     try {
       files.serve(ENTRY, zipOf(under('Wyspa', plaintextMap('Replacement'))));
       service.setCatalog(syncedOf([catalogEntry(ENTRY, { kind: 'archive' }, LATER)]));
       await service.idle();
-      const current = await service.file(mapId, `${mapId}.strings.json`);
+      const current = await service.file(mapId, `${mapId}.texts.json`);
       if (current === null) throw new Error('replacement strings missing');
       try {
         const previousBytes = gunzipSync(await old.handle.readFile());

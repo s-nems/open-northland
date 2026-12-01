@@ -4,7 +4,7 @@ import {
   MAX_AUTHOR_CHARS,
   MAX_TITLE_CHARS,
   MetaDocument,
-  StringsDocument,
+  TextsDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
@@ -55,9 +55,9 @@ describe('writing a text', () => {
     const added = setText(model, entryOf(model, 'record', 't4'), 'eng', '  Franks ');
     expect(added.step).toEqual({ key: 'texts.steps.translation', params: {} });
     commitTextEdit(model, history, added);
-    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie', eng: 'Franks' });
+    expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie', eng: 'Franks' });
     commitTextEdit(model, history, setText(model, entryOf(model, 'record', 't4'), 'eng', ''));
-    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie' });
+    expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie' });
   });
 
   it('names the step of the required language after the text', () => {
@@ -235,7 +235,7 @@ describe('dropping an unused text', () => {
         commitTextEdit(model, history, dropText(model, place.subMap, place.text));
       }
     }
-    expect(Object.keys(model.main.strings.texts)).not.toContain('t12');
+    expect(Object.keys(model.main.texts.texts)).not.toContain('t12');
     expect(revalidated(model, stored).ok).toBe(true);
   });
 
@@ -275,9 +275,9 @@ function expectCanonical(model: MapModel): void {
     model.meta,
   );
   for (const scope of [model.main, ...model.subMaps.values()]) {
-    const strings = StringsDocument.parse(JSON.parse(writeMapDocument(StringsDocument, scope.strings)));
+    const strings = TextsDocument.parse(JSON.parse(writeMapDocument(TextsDocument, scope.texts)));
     const briefing = BriefingDocument.parse(JSON.parse(writeMapDocument(BriefingDocument, scope.briefing)));
-    expect(strings).toStrictEqual(scope.strings);
+    expect(strings).toStrictEqual(scope.texts);
     expect(briefing).toStrictEqual(scope.briefing);
   }
 }

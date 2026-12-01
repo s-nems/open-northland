@@ -1,6 +1,6 @@
 /**
  * A stand-in older format for rehearsing a format change before one exists: format 0, which names
- * the meta document's `title` `caption` and keeps the briefing's pages in the strings document, with
+ * the meta document's `title` `caption` and keeps the briefing's pages in the texts document, with
  * no briefing document of its own. Its one step lifts it to format 1.
  */
 import {
@@ -33,10 +33,10 @@ function renamed(document: unknown, from: string, to: string): unknown {
 
 /** One scope written back in the rehearsal format. */
 function lowerScope(scope: StepScope): StepScope {
-  const { briefing, strings, meta, ...rest } = scope;
+  const { briefing, texts, meta, ...rest } = scope;
   const pages = isRecord(briefing) ? briefing.pages : undefined;
   const documents: Record<string, unknown> = { ...rest };
-  if (strings !== undefined) documents.strings = isRecord(strings) ? { ...strings, pages } : strings;
+  if (texts !== undefined) documents.texts = isRecord(texts) ? { ...texts, pages } : texts;
   if (meta !== undefined) documents.meta = renamed(meta, 'title', 'caption');
   return Object.fromEntries(
     Object.entries(documents).map(([name, document]) => [name, inFormat(document, REHEARSAL_FORMAT)]),
@@ -44,16 +44,16 @@ function lowerScope(scope: StepScope): StepScope {
 }
 
 function liftScope(scope: StepScope): StepScope {
-  const { strings, meta, ...rest } = scope;
+  const { texts, meta, ...rest } = scope;
   const documents: Record<string, unknown> = { ...rest };
   if (meta !== undefined) documents.meta = renamed(meta, 'caption', 'title');
-  if (isRecord(strings)) {
-    const { pages, ...texts } = strings;
-    documents.strings = texts;
-    if (isRecord(strings.header)) {
-      documents.briefing = { header: { ...strings.header, document: 'briefing' }, pages };
+  if (isRecord(texts)) {
+    const { pages, ...records } = texts;
+    documents.texts = records;
+    if (isRecord(texts.header)) {
+      documents.briefing = { header: { ...texts.header, document: 'briefing' }, pages };
     }
-  } else if (strings !== undefined) documents.strings = strings;
+  } else if (texts !== undefined) documents.texts = texts;
   return Object.fromEntries(
     Object.entries(documents).map(([name, document]) => [name, inFormat(document, REHEARSAL_FORMAT + 1)]),
   );

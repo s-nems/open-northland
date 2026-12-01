@@ -12,7 +12,7 @@ import type { MapTransferDocuments } from './documents.js';
  * file passes through the JSON, and a map whose files do not travel has none after it.
  */
 export const ENVELOPE_MAGIC = [0x4f, 0x4e, 0x52, 0x4d];
-export const MAP_ENVELOPE_VERSION = 7;
+export const MAP_ENVELOPE_VERSION = 8;
 const UINT32_BYTES = 4;
 export const ENVELOPE_VERSION_AT = ENVELOPE_MAGIC.length;
 export const ENVELOPE_DOCUMENTS_LENGTH_AT = ENVELOPE_VERSION_AT + UINT32_BYTES;

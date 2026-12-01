@@ -9,7 +9,7 @@ const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } a
 const EVERY_DOCUMENT: readonly DocumentRef[] = [
   { subMap: null, document: 'meta' },
   ...[null, SUB_MAP].flatMap((subMap) =>
-    (['terrain', 'script', 'strings', 'briefing'] as const).map((document) => ({ subMap, document })),
+    (['terrain', 'script', 'texts', 'briefing'] as const).map((document) => ({ subMap, document })),
   ),
 ];
 

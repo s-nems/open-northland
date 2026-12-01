@@ -1,4 +1,4 @@
-import type { MetaDocument, ScriptDocument, StringsDocument, TextId } from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
 import {
   commitDocumentEdit,
   type DocumentSwap,
@@ -116,9 +116,9 @@ export type EditorScriptEdit = ScriptEdit & {
   readonly editor: EditorDocument;
 };
 
-/** A script edit that writes texts too: `records` of the scope's strings document `baseStrings`. */
+/** A script edit that writes texts too: `records` of the scope's texts document `baseStrings`. */
 export type TextScriptEdit = ScriptEdit & {
-  readonly baseStrings: StringsDocument;
+  readonly baseStrings: TextsDocument;
   readonly records: ReadonlyMap<TextId, RecordChange>;
 };
 
@@ -166,7 +166,7 @@ export function commitEndingEdit(model: MapModel, history: History, edit: Editor
 }
 
 /** As {@link commitScriptEdit}, with the records of `edit` written and undone in the same step; refuses
- *  an edit made from another strings document than the one in place. */
+ *  an edit made from another texts document than the one in place. */
 export function commitScriptAndTextsEdit(model: MapModel, history: History, edit: TextScriptEdit): void {
   const subMap = scopeOfDocument(edit.base);
   commitDocumentEdit(model, history, {

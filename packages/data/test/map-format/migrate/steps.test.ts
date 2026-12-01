@@ -5,7 +5,7 @@ import { liftedStoredMap } from '../../../src/map-format/migrate/stored.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { MAP_FORMAT_VERSION } from '../../../src/map-format/version.js';
 import { inRehearsalFormat, REHEARSAL_FORMAT, REHEARSAL_STEP } from '../../support/rehearsal-format.js';
-import { type Draft, draft, filesOf, MAP, meta, NAMES, strings, subMap } from '../validate/fixture.js';
+import { type Draft, draft, filesOf, MAP, meta, NAMES, subMap, textsDocument } from '../validate/fixture.js';
 
 const STEPS = [REHEARSAL_STEP];
 const WITH_SUB_MAP = { meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }) };
@@ -85,10 +85,10 @@ describe('the migration chain', () => {
     };
     const { documents } = filesOf(older(draft()));
     const suffixes = {
-      terrain: '.json',
+      terrain: '.terrain.json',
       script: '.script.json',
       meta: '.meta.json',
-      strings: '.strings.json',
+      texts: '.texts.json',
     };
     const stored = new Map<MapFileSuffix, string>(
       Object.entries(suffixes).map(([kind, suffix]) => [
@@ -99,10 +99,7 @@ describe('the migration chain', () => {
     const served = liftedStoredMap(stored, [counting]);
     expect(runs).toBe(1);
     const texts = Object.fromEntries(
-      [...(served?.texts ?? [])].map(([suffix, text]) => [
-        suffix === '.json' ? 'terrain' : suffix.slice(1, -'.json'.length),
-        text,
-      ]),
+      [...(served?.texts ?? [])].map(([suffix, text]) => [suffix.slice(1, -'.json'.length), text]),
     );
     expect(
       validateMap({ copy: 'whole', documents: texts, subMaps: new Map(), assets: null }, NAMES, [counting])
@@ -112,7 +109,7 @@ describe('the migration chain', () => {
   });
 
   it('refuses documents written in different formats by that, not by their shape', () => {
-    const mixed = { ...draft(), strings: older(draft()).strings } as Draft;
+    const mixed = { ...draft(), texts: older(draft()).texts } as Draft;
     expect(reasonsOf(mixed)).toEqual([
       { reason: 'version.mixed', params: { oldest: REHEARSAL_FORMAT, newest: MAP_FORMAT_VERSION } },
     ]);
@@ -121,7 +118,7 @@ describe('the migration chain', () => {
   it('lifts whatever JSON an older map holds without throwing, and leaves the shape stage to name it', () => {
     const hostile: readonly unknown[] = [null, 7, 'text', [], { header: 3 }, { header: { format: 0 } }];
     for (const document of hostile) {
-      for (const kind of ['meta', 'strings', 'script', 'terrain'] as const) {
+      for (const kind of ['meta', 'texts', 'script', 'terrain'] as const) {
         const read = validateMap(filesOf({ ...older(draft()), [kind]: document } as Draft), NAMES, STEPS);
         expect(read.ok, `${kind} as ${JSON.stringify(document)}`).toBe(false);
       }
@@ -133,10 +130,10 @@ describe('the documents a store serves of an older map', () => {
   const stored = (map: Draft): Map<MapFileSuffix, string> => {
     const { documents } = filesOf(map);
     const suffixes = {
-      terrain: '.json',
+      terrain: '.terrain.json',
       script: '.script.json',
       meta: '.meta.json',
-      strings: '.strings.json',
+      texts: '.texts.json',
     };
     return new Map(
       Object.entries(suffixes).flatMap(([kind, suffix]) => {
@@ -150,7 +147,7 @@ describe('the documents a store serves of an older map', () => {
     const lifted = liftedStoredMap(stored(older(draft())), STEPS);
     expect(lifted?.from).toBe(REHEARSAL_FORMAT);
     expect([...(lifted?.texts.keys() ?? [])].sort()).toEqual(
-      ['.briefing.json', '.json', '.meta.json', '.script.json', '.strings.json'].sort(),
+      ['.briefing.json', '.meta.json', '.script.json', '.terrain.json', '.texts.json'].sort(),
     );
     const briefing: unknown = JSON.parse(lifted?.texts.get('.briefing.json') ?? 'null');
     expect(briefing).toEqual({
@@ -163,7 +160,7 @@ describe('the documents a store serves of an older map', () => {
     expect(liftedStoredMap(stored(draft()), STEPS)).toBeNull();
     const newer = { ...meta(), header: { ...meta().header, format: MAP_FORMAT_VERSION + 1 } };
     expect(liftedStoredMap(stored(draft({ meta: newer })), STEPS)).toBeNull();
-    const mixed = { ...older(draft()), strings: strings() } as Draft;
+    const mixed = { ...older(draft()), texts: textsDocument() } as Draft;
     expect(liftedStoredMap(stored(mixed), STEPS)).toBeNull();
   });
 });

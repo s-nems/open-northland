@@ -129,7 +129,7 @@ describe.skipIf(!hasRealIr())('a map in its zip', () => {
       if (written.kind !== 'zip') throw new Error('the saved map was not written to a zip');
       const { zip } = written;
       const source = await from.storage.readMap(COPY.id);
-      const terrain = JSON.parse(new TextDecoder().decode(source.files.get('.json')));
+      const terrain = JSON.parse(new TextDecoder().decode(source.files.get('.terrain.json')));
       expect(terrain.width).toBe(largest ? LARGEST_SIDE : served.map.main.terrain.width);
       if (mapId === CAMPAIGN) {
         expect([...source.files.keys()].some((suffix) => suffix.startsWith('.sub-'))).toBe(true);

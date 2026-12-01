@@ -15,10 +15,10 @@ export function editorSeats(model: MapModel): SeatNaming {
   return {
     number: (seat) => seat,
     name: (seat) => {
-      const { script, strings } = model.main;
+      const { script, texts } = model.main;
       const entry = script.seats.find((row) => row.seat === seat);
       if (entry === undefined) return undefined;
-      const typed = entry.name === undefined ? '' : (strings.texts[entry.name]?.[model.meta.language] ?? '');
+      const typed = entry.name === undefined ? '' : (texts.texts[entry.name]?.[model.meta.language] ?? '');
       return typed === '' ? seatColourName(entry.color) : shownMapText(typed);
     },
     // Inside its stages the editor counts players as the script does, before the name.

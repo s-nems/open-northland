@@ -10,9 +10,9 @@ import {
   SEAT,
   script,
   scriptWithRules,
-  strings,
   subMap,
   terrain,
+  textsDocument,
   warningsOf,
 } from './fixture.js';
 
@@ -78,20 +78,20 @@ describe('map warnings', () => {
   });
 
   it("warns of a text, title or description the map's language lacks", () => {
-    const texts = strings({ t1: { pol: 'Wikingowie' }, t2: { eng: 'Franks' }, t3: {} });
+    const texts = textsDocument({ t1: { pol: 'Wikingowie' }, t2: { eng: 'Franks' }, t3: {} });
     const listed = meta({
       title: { eng: 'Valley' },
       description: { pol: 'Dolina wśród gór' },
       subMaps: [{ id: 's1', title: { ger: 'Höhle' }, description: { eng: 'A dark cave' } }],
     });
-    const cave = subMap('s1', { strings: strings({ t7: { eng: 'Cave' } }, 's1') });
-    expect(warningsOf(draft({ meta: listed, strings: texts, subMaps: { s1: cave } }))).toEqual([
+    const cave = subMap('s1', { texts: textsDocument({ t7: { eng: 'Cave' } }, 's1') });
+    expect(warningsOf(draft({ meta: listed, texts: texts, subMaps: { s1: cave } }))).toEqual([
       'meta.missingMainLanguage @ meta title',
       'meta.missingMainLanguage @ meta subMaps.0.title',
       'meta.missingMainLanguage @ meta subMaps.0.description',
-      'strings.missingMainLanguage @ strings texts.t2',
-      'strings.missingMainLanguage @ strings texts.t3',
-      'strings.missingMainLanguage @ s1/strings texts.t7',
+      'texts.missingMainLanguage @ texts texts.t2',
+      'texts.missingMainLanguage @ texts texts.t3',
+      'texts.missingMainLanguage @ s1/texts texts.t7',
     ]);
   });
 

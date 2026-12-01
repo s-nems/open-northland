@@ -22,7 +22,7 @@ const WARNING_CHECKS: { readonly [Id in WarningId]: EditorCheckId } = {
   'script.repeatWithoutTime': 'rules.repeatWithoutPause',
   'script.animalsReadBuildings': 'rules.animalsReadBuildings',
   'script.victoryWithoutLobby': 'rules.victoryWithoutLobby',
-  'strings.missingMainLanguage': 'texts.missingMainLanguage',
+  'texts.missingMainLanguage': 'texts.missingMainLanguage',
   'meta.missingMainLanguage': 'texts.missingMainLanguage',
   'meta.unreferencedAsset': 'texts.unusedFile',
   'terrain.unknownMaterial': 'terrain.unknownMaterial',
@@ -136,7 +136,7 @@ function warningMessage(warning: MapWarning): CatalogueText {
     case 'script.repeatWithoutTime':
     case 'script.animalsReadBuildings':
     case 'script.victoryWithoutLobby':
-    case 'strings.missingMainLanguage':
+    case 'texts.missingMainLanguage':
     case 'meta.missingMainLanguage':
     case 'meta.unreferencedAsset':
       return text(WARNING_CHECKS[warning.warning]);

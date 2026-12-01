@@ -41,7 +41,7 @@ export const pageGroupKey = ({ kind, number }: PageGroup): string => `${kind}:${
 
 export interface LiftedScript {
   readonly document: ScriptDocument;
-  /** Every text id the document names, for the strings document to hold a record of. */
+  /** Every text id the document names, for the texts document to hold a record of. */
   readonly texts: ReadonlySet<TextId>;
   readonly report: ScriptLiftReport;
   /** The group each page group of the source is, by `pageGroupKey`; one whose number a group of

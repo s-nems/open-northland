@@ -62,11 +62,11 @@ describe('committing a script edit', () => {
     const { model } = openWithScript(siegeScript());
     const history = createHistory();
     const notice = (text: string) =>
-      setSiegeNotice(model.main.script, model.main.strings, { at: 'attacks' }, 'title', 'pol', text);
+      setSiegeNotice(model.main.script, model.main.texts, { at: 'attacks' }, 'title', 'pol', text);
     const stale = notice('Atak');
     commitScriptAndTextsEdit(model, history, notice('Fala'));
-    expect(() => commitScriptAndTextsEdit(model, history, stale)).toThrow('another strings document');
-    expect(model.main.strings.texts.t1).toEqual({ pol: 'Fala' });
+    expect(() => commitScriptAndTextsEdit(model, history, stale)).toThrow('another texts document');
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Fala' });
   });
 
   it('records no step for an edit that changed nothing', () => {

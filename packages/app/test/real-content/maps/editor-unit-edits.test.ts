@@ -69,7 +69,7 @@ describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is r
       const build = createEditorWorldBuilder({ ir, content: merge.content });
       const lowered = (units: readonly Unit[]) =>
         lowerMapScript(drawnScript({ ...model.main.script, units: [...units] }), ir, {
-          strings: model.main.strings,
+          texts: model.main.texts,
           meta: model.meta,
         });
       const before = model.main.script.units;

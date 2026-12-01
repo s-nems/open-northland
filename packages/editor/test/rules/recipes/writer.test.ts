@@ -3,7 +3,7 @@ import {
   type Folder,
   MAX_LIST_ENTRIES,
   ScriptDocument,
-  StringsDocument,
+  TextsDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,7 @@ import { canonicalScript } from '../../support/canonical-script.js';
 const documents = (model: MapModel) =>
   [
     writeMapDocument(ScriptDocument, model.main.script),
-    writeMapDocument(StringsDocument, model.main.strings),
+    writeMapDocument(TextsDocument, model.main.texts),
     writeMapDocument(BriefingDocument, model.main.briefing),
   ].join('\n');
 
@@ -58,7 +58,7 @@ describe('a recipe', () => {
     const written = everything(model);
     expect(written.refused).toBeNull();
     commitDocumentEdit(model, history, written.edit);
-    const { script, strings, briefing } = model.main;
+    const { script, texts: document, briefing } = model.main;
     const folder = script.folders.at(-1);
     expect(folder).toMatchObject({ id: written.folder, label: 'Wszystko' });
     expect(folder?.rules.map((rule) => rule.id)).toEqual(written.rules);
@@ -70,13 +70,13 @@ describe('a recipe', () => {
     const page = briefing.pages.at(-1);
     expect(page?.label).toBe('Odprawa');
     const texts = page !== undefined && 'layout' in page ? page.layout : [];
-    expect(texts.map((block) => ('text' in block ? strings.texts[block.text]?.pol : null))).toEqual([
+    expect(texts.map((block) => ('text' in block ? document.texts[block.text]?.pol : null))).toEqual([
       'Atak',
       'Wróg nadchodzi.',
     ]);
     const rule = folder?.rules[0];
     expect(rule).toMatchObject({ visible: true, require: 'all' });
-    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Przetrwaj' });
+    expect(document.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Przetrwaj' });
     expect(script.tributes.at(-1)).toMatchObject({ label: 'Okup', slot: 1 });
     expect(canonicalScript(script)).toStrictEqual(script);
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.recipe', params: { name: 'Wszystko' } });

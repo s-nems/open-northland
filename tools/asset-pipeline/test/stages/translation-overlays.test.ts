@@ -12,7 +12,7 @@ import {
   OVERLAY_VERSION,
   objectTableSourceDigest,
 } from '@open-northland/data';
-import { BriefingDocument, StringsDocument } from '@open-northland/data/map-format';
+import { BriefingDocument, TextsDocument } from '@open-northland/data/map-format';
 import { parseBriefingBlocks } from '@open-northland/formats/hypertext';
 import { mapSourceTextDigest } from '@open-northland/map-import';
 import type { TranslationOverlays } from '@open-northland/translations';
@@ -107,7 +107,7 @@ describe('base maps stage', () => {
     const done = await shipBaseMaps(roots, temp.out, TABLES);
 
     const strings = async (id: string) =>
-      StringsDocument.parse(await readJson(join(temp.out, 'maps', `${id}.strings.json`))).texts;
+      TextsDocument.parse(await readJson(join(temp.out, 'maps', `${id}.texts.json`))).texts;
     expect(await strings('fjord')).toEqual({ t0: { pol: 'Fjord', eng: 'Fjord', chs: '峡湾' } });
     expect(await strings('loose')).toEqual({ t0: { pol: 'Luzna', chs: '峡湾' } });
     expect(done.find((map) => map.id === 'loose')?.overlays).toEqual([
@@ -179,7 +179,7 @@ describe('base maps stage, an edit of a community map', () => {
 
     corrections.assertApplied();
     expect(map?.overlays).toEqual([{ lang: 'pol', status: 'applied', stale: false }]);
-    const strings = StringsDocument.parse(await readJson(join(temp.out, 'maps', 'samouczek.strings.json')));
+    const strings = TextsDocument.parse(await readJson(join(temp.out, 'maps', 'samouczek.texts.json')));
     expect(strings.texts).toEqual({ t0: { pol: 'Samouczek' }, t1: { pol: 'Zbuduj farme.' } });
     const briefing = BriefingDocument.parse(
       await readJson(join(temp.out, 'maps', 'samouczek.briefing.json')),
@@ -487,8 +487,8 @@ describe('campaigns stage', () => {
       'chs:applied',
       'cht:applied',
     ]);
-    const strings = StringsDocument.parse(
-      await readJson(join(temp.out, 'maps', `${campaignMapId(CAMPAIGN, MAPS[0])}.strings.json`)),
+    const strings = TextsDocument.parse(
+      await readJson(join(temp.out, 'maps', `${campaignMapId(CAMPAIGN, MAPS[0])}.texts.json`)),
     );
     expect(strings.texts).toEqual({ t0: { pol: 'Etap 1', chs: '第一阶段', cht: '第一階段' } });
     expect(warnings()).toEqual(

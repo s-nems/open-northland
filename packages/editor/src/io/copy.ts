@@ -4,8 +4,8 @@ import type {
   ListingType,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   SubMapId,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import { defaultEditorDocument, type EditorDocument } from '../model/index.js';
 import type { SaveStamp } from './save-documents.js';
@@ -32,7 +32,7 @@ export const LISTINGS_OF_KIND: Readonly<Record<EditorDocument['kind'], readonly 
 interface CopiedScope {
   readonly terrain: { readonly header: Header };
   readonly script: ScriptDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   readonly briefing: BriefingDocument;
 }
 
@@ -75,7 +75,7 @@ export function copyAsEditorMap<Scope extends CopiedScope>(
     ...copied,
     terrain: under(copied.terrain),
     script: withoutSiege(under(copied.script)),
-    strings: under(copied.strings),
+    texts: under(copied.texts),
     briefing: under(copied.briefing),
   });
   const { meta } = map;

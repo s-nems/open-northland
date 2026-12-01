@@ -51,7 +51,7 @@ export function kindChangeLines(change: KindChange, model: MapModel, words: Edit
   }
   const seatOf = (seat: number): string => {
     const entry = change.script.seats.find((row) => row.seat === seat);
-    const view = { strings: model.main.strings, language: model.meta.language };
+    const view = { texts: model.main.texts, language: model.meta.language };
     return formatMessage(words.shell.seat, { seat, name: entry === undefined ? '' : seatName(view, entry) });
   };
   const turnedTo = new Map<SeatControl, number[]>();

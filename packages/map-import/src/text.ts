@@ -1,5 +1,5 @@
 import { MAP_TEXT_LANGUAGES, type MapText } from '@open-northland/data';
-import { MAP_FORMAT_VERSION, type StringsDocument, TextId } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, TextId, type TextsDocument } from '@open-northland/data/map-format';
 import { parseIniSections, type RuleSection } from '@open-northland/formats/ini';
 import type { MapStringTables } from './meta.js';
 
@@ -37,7 +37,7 @@ export function scriptFileSections(bytes: Uint8Array): RuleSection[] {
 }
 
 /**
- * A folder's string tables as the map's strings document: one record per string id, with the text
+ * A folder's string tables as the map's texts document: one record per string id, with the text
  * of every language whose table carries it. An empty translation is not stored, so a string every
  * table leaves empty keeps a record with no language, and so does each text of `named`, the ids the
  * script names, that no table has. A string id no text id can name (negative, or longer than an
@@ -48,7 +48,7 @@ export function liftStrings(
   tables: MapStringTables,
   named: Iterable<TextId>,
   warn: (message: string) => void,
-): StringsDocument {
+): TextsDocument {
   const texts: Record<TextId, MapText> = {};
   const unnamed = new Set<string>();
   for (const lang of MAP_TEXT_LANGUAGES) {
@@ -65,5 +65,5 @@ export function liftStrings(
   }
   for (const id of named) texts[id] ??= {};
   if (unnamed.size > 0) warn(`string id(s) no text id can name skipped: ${[...unnamed].join(', ')}`);
-  return { header: { document: 'strings', format: MAP_FORMAT_VERSION, map: mapId }, texts };
+  return { header: { document: 'texts', format: MAP_FORMAT_VERSION, map: mapId }, texts };
 }

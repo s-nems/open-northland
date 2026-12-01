@@ -9,7 +9,7 @@ import {
   type MapContentNames,
   type MetaDocument,
   ScriptDocument,
-  type StringsDocument,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
@@ -40,9 +40,9 @@ export function metaDocument(mapId: string, fields: Partial<MetaDocument> = {}):
   };
 }
 
-/** The strings document of a map holding `texts`. */
-export function stringsDocument(mapId: string, texts: StringsDocument['texts'] = {}): StringsDocument {
-  return { header: { document: 'strings', format: MAP_FORMAT_VERSION, map: mapId }, texts };
+/** The texts document of a map holding `texts`. */
+export function textsDocument(mapId: string, texts: TextsDocument['texts'] = {}): TextsDocument {
+  return { header: { document: 'texts', format: MAP_FORMAT_VERSION, map: mapId }, texts };
 }
 
 /** The briefing document of a map holding `pages`. */
@@ -121,10 +121,10 @@ export const CATALOG_CONTENT_NAMES: MapContentNames = {
 /** The documents of a map with nothing in them, as the catalogue serves them. */
 function emptyDocuments(mapId: string): Record<string, unknown> {
   return {
-    [`${mapId}.json`]: tinyMapOf(mapId),
+    [`${mapId}.terrain.json`]: tinyMapOf(mapId),
     [`${mapId}.script.json`]: scriptDocument(mapId),
     [`${mapId}.meta.json`]: metaDocument(mapId),
-    [`${mapId}.strings.json`]: stringsDocument(mapId),
+    [`${mapId}.texts.json`]: textsDocument(mapId),
     [`${mapId}.briefing.json`]: briefingDocument(mapId),
   };
 }

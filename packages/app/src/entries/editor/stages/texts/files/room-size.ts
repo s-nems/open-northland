@@ -53,7 +53,7 @@ export function createRoomSize(
       const documents = {
         map: encodeTerrain(decodedTerrainOf(main.terrain)),
         script: main.script,
-        strings: main.strings,
+        texts: main.texts,
         briefing: main.briefing,
         meta,
       };

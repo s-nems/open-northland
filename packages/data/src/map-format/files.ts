@@ -4,8 +4,8 @@ import { MAP_DOCUMENTS, type MapDocumentKind } from './header.js';
 import { ASSET_ID_HEX_DIGITS, type AssetId, SubMapId } from './ids.js';
 import { MAX_SUB_MAPS, type MetaDocument } from './meta.js';
 import type { ScriptDocument } from './script.js';
-import type { StringsDocument } from './strings.js';
 import type { DecodedTerrain } from './terrain-lanes.js';
+import type { TextsDocument } from './texts.js';
 import { MAP_FORMAT_VERSION } from './version.js';
 
 /** The most bytes the documents of a map and its sub-maps hold together, as UTF-8; it also bounds
@@ -70,7 +70,7 @@ export type MapFiles =
 export interface MapScope {
   readonly terrain: DecodedTerrain;
   readonly script: ScriptDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   readonly briefing: BriefingDocument;
 }
 
@@ -84,10 +84,10 @@ export interface MapDocuments {
 
 /** The suffix each document of a map is stored and served under, after the map id. */
 export const MAP_DOCUMENT_SUFFIXES = {
-  terrain: '.json',
+  terrain: '.terrain.json',
   script: '.script.json',
   meta: '.meta.json',
-  strings: '.strings.json',
+  texts: '.texts.json',
   briefing: '.briefing.json',
 } as const satisfies Record<MapDocumentKind, string>;
 export type MapDocumentSuffix = (typeof MAP_DOCUMENT_SUFFIXES)[MapDocumentKind];

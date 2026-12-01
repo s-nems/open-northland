@@ -38,7 +38,7 @@ const sheet = (model: MapModel) => {
   const page = pageOf(model, 'pg1');
   return (page !== undefined && 'layout' in page ? page.layout : []).map((block) =>
     block.kind === 'title' || block.kind === 'body'
-      ? `${block.kind}:${model.main.strings.texts[block.text]?.pol ?? ''}`
+      ? `${block.kind}:${model.main.texts.texts[block.text]?.pol ?? ''}`
       : block.kind === 'blank'
         ? `blank:${block.lines}`
         : block.kind,
@@ -63,7 +63,7 @@ describe('the sheet of an editor page', () => {
     ]);
     history.undo();
     expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
-    expect(model.main.strings.texts.t14).toBeUndefined();
+    expect(model.main.texts.texts.t14).toBeUndefined();
   });
 
   it('makes a paragraph of each pasted line', () => {
@@ -78,7 +78,7 @@ describe('the sheet of an editor page', () => {
     const lower = sheet(model).indexOf('body:do brzegu.');
     run(joinParagraph(model, at(lower), 'Eryk przybił do brzegu.'));
     expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
-    expect(model.main.strings.texts.t14).toBeUndefined();
+    expect(model.main.texts.texts.t14).toBeUndefined();
     history.undo();
     expect(sheet(model)).toContain('body:do brzegu.');
     // A picture stands above the first paragraph: nothing to join.
@@ -139,7 +139,7 @@ describe('the sheet of an editor page', () => {
     run(removeRows(model, at(3), [3]));
     expect(sheet(model)).toEqual(['title:Wstęp', 'picture', 'voice']);
     // The paragraph's words stay as an unused text of the map.
-    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
+    expect(model.main.texts.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
   });
 
   it('goes on from a spoken line in prose, and takes its unnamed speaker`s text along when it goes', () => {
@@ -156,8 +156,8 @@ describe('the sheet of an editor page', () => {
     expect(layout()[4]).toMatchObject({ kind: 'body' });
     expect(Object.keys(layout()[4] ?? {})).toEqual(['kind', 'text']);
     run(removeRows(model, at(2), [2]));
-    expect(model.main.strings.texts[speaker]).toBeUndefined();
-    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił' });
+    expect(model.main.texts.texts[speaker]).toBeUndefined();
+    expect(model.main.texts.texts.t11).toEqual({ pol: 'Eryk przybił' });
   });
 });
 

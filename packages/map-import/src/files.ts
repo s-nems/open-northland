@@ -4,10 +4,10 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   type SubMapDocumentKind,
   subMapDocumentSuffix,
   TerrainDocument,
+  TextsDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import type { ConvertedMap } from './convert.js';
@@ -25,16 +25,16 @@ export function mapFileNames(id: string): string[] {
  *  format's documents in their canonical form, its sub-maps' among them. */
 export function mapFiles(map: ConvertedMap): Map<string, string | Uint8Array> {
   const files = new Map<string, string | Uint8Array>();
-  const { meta, strings, briefing } = map.documents;
+  const { meta, texts, briefing } = map.documents;
   files.set(`${map.id}${MAP_FILE_SUFFIXES.terrain}`, writeMapDocument(TerrainDocument, map.terrainDocument));
-  files.set(`${map.id}${MAP_FILE_SUFFIXES.strings}`, writeMapDocument(StringsDocument, strings));
+  files.set(`${map.id}${MAP_FILE_SUFFIXES.texts}`, writeMapDocument(TextsDocument, texts));
   files.set(`${map.id}${MAP_FILE_SUFFIXES.meta}`, writeMapDocument(MetaDocument, meta));
   files.set(`${map.id}${MAP_FILE_SUFFIXES.script}`, writeMapDocument(ScriptDocument, map.scriptDocument));
   files.set(`${map.id}${MAP_FILE_SUFFIXES.briefing}`, writeMapDocument(BriefingDocument, briefing));
   for (const [subMap, documents] of map.subMaps) {
     const name = (kind: SubMapDocumentKind) => `${map.id}${subMapDocumentSuffix(subMap, kind)}`;
     files.set(name('terrain'), writeMapDocument(TerrainDocument, documents.terrainDocument));
-    files.set(name('strings'), writeMapDocument(StringsDocument, documents.strings));
+    files.set(name('texts'), writeMapDocument(TextsDocument, documents.texts));
     files.set(name('script'), writeMapDocument(ScriptDocument, documents.scriptDocument));
     files.set(name('briefing'), writeMapDocument(BriefingDocument, documents.briefing));
   }

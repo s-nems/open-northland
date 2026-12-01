@@ -75,10 +75,10 @@ const storeVariants = async ({ savedId, draftTitle, newerTitle, newerRelease }) 
   const { savedCheck } = await import('/src/content/map-source/installed.ts');
   const { servedContentNames } = await import('/src/content/map/loader.ts');
   const DOCUMENTS = {
-    '.json': 'terrain',
+    '.terrain.json': 'terrain',
     '.script.json': 'script',
     '.meta.json': 'meta',
-    '.strings.json': 'strings',
+    '.texts.json': 'texts',
     '.briefing.json': 'briefing',
   };
   /** The documents of a map's texts by suffix, as the format's validator takes a whole copy. */

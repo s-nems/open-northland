@@ -38,7 +38,7 @@ describe('contentFile', () => {
   it('rejects directories, absent files and malformed percent sequences', async () => {
     expect(await contentFile(root, '/')).toBeUndefined();
     expect(await contentFile(root, '/maps')).toBeUndefined();
-    expect(await contentFile(root, '/maps/missing.json')).toBeUndefined();
+    expect(await contentFile(root, '/maps/missing.terrain.json')).toBeUndefined();
     expect(await contentFile(root, '/maps/%zz.json')).toBeUndefined();
   });
 });
@@ -48,7 +48,7 @@ describe('isContentPath', () => {
     for (const path of [
       '/ir.json',
       '/maps-index.json',
-      '/maps/missing.json',
+      '/maps/missing.terrain.json',
       '/bobs/x.png',
       '/campaigns-index.json',
       '/campaigns/x/intro.webm',

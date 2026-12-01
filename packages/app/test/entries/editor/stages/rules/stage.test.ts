@@ -388,8 +388,8 @@ describe('the Rules stage', () => {
     // r3 waits for seat 2, named by the text t1.
     search('(witaj)');
     expect(numbers()).toContain('3');
-    const strings = model.main.strings;
-    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t1: { pol: 'Bjørn' } } }, [
+    const strings = model.main.texts;
+    model.setDocument(null, 'texts', { ...strings, texts: { ...strings.texts, t1: { pol: 'Bjørn' } } }, [
       'texts',
     ]);
     search('(bjørn)');

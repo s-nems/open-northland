@@ -14,9 +14,9 @@ import {
   rule,
   script,
   scriptWithRules,
-  strings,
   subMap,
   terrain,
+  textsDocument,
 } from './fixture.js';
 
 const validate = (map: Draft) => validateMap(filesOf(map), NAMES);
@@ -77,7 +77,7 @@ describe('hostile input', () => {
 
   it('bounds the refusals of a record of malformed texts', () => {
     const texts = Object.fromEntries(Array.from({ length: 50_000 }, (_, at) => [`t${at}`, 5]));
-    const result = validate(draft({ strings: strings(texts) }));
+    const result = validate(draft({ texts: textsDocument(texts) }));
     expect(result.ok ? [] : result.refusals).toHaveLength(MAX_REFUSED_ENTRIES + 1);
   });
 

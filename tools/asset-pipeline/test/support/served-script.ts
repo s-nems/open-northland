@@ -6,7 +6,7 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import { TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { MAPS_DIR } from '../../src/stages/content-tree.js';
@@ -15,7 +15,7 @@ import { MAPS_DIR } from '../../src/stages/content-tree.js';
 export async function servedScript(outDir: string, id: string): Promise<LoweredMapScript> {
   const read = async (suffix: string): Promise<unknown> =>
     JSON.parse(await readFile(join(outDir, MAPS_DIR, `${id}${suffix}`), 'utf8'));
-  const { texts } = StringsDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.strings));
+  const { texts } = TextsDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.texts));
   const document = ScriptDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.script));
   const { subMaps } = MetaDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.meta));
   return lowerScript(document, TABLES.lowering, { texts, subMaps: subMaps.map((subMap) => subMap.id) })

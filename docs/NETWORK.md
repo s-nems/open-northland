@@ -603,13 +603,13 @@ creator reports starts the asking anew. At the end of the patience it says the c
 map. A refused map request is the transfer's own: the lobby shows nothing for it. A client returning to a started game
 retries a map request refused with `retryTooSoon` once after it.
 
-A map's bytes are the clients' contract: gzip of the envelope version 7, so `MAX_BLOB_BYTES` bounds the
+A map's bytes are the clients' contract: gzip of the envelope version 8, so `MAX_BLOB_BYTES` bounds the
 compressed map. Its integers are 32-bit little-endian: a 12-byte header of the ASCII magic `ONRM`, the
 version and the byte length of the documents; the documents as the UTF-8 JSON
-`{ mapId, map, script, strings, briefing, meta }`; then each picture and recording `meta.assets` lists,
+`{ mapId, map, script, texts, briefing, meta }`; then each picture and recording `meta.assets` lists,
 in its order, as its id in 16 ASCII hex digits, its byte length and its bytes. No file passes through
 the JSON. The fingerprint covers the rules: `map`, `script` and the ordered ids of `meta`'s sub-maps
-(`roomRulesFingerprint`). The rest of `meta`, `strings` and `briefing` are the map's words, checked
+(`roomRulesFingerprint`). The rest of `meta`, `texts` and `briefing` are the map's words, checked
 against their schemas and `null` when the map has none, so a member who already holds the map under the
 same fingerprint keeps the words and files of their own copy. No file follows the documents when the map
 lists none, or its documents and files together pass `MAX_BLOB_BYTES`, or a listed file of the sender's

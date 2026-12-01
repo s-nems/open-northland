@@ -32,7 +32,7 @@ export function scopesOf(map: MapDocuments): ValidatedScope[] {
   ];
 }
 
-function scopeIds({ script, strings, briefing }: MapScope): ScopeIds {
+function scopeIds({ script, texts, briefing }: MapScope): ScopeIds {
   const idsOf = (rows: readonly { readonly id: string }[]) => new Set(rows.map((row) => row.id));
   return {
     places: idsOf(script.places),
@@ -42,7 +42,7 @@ function scopeIds({ script, strings, briefing }: MapScope): ScopeIds {
     folders: idsOf(script.folders),
     tributes: idsOf(script.tributes),
     signals: idsOf(script.signals),
-    texts: new Set(Object.keys(strings.texts)),
+    texts: new Set(Object.keys(texts.texts)),
     pages: idsOf(briefing.pages),
     seats: new Set(script.seats.map((row) => row.seat)),
   };

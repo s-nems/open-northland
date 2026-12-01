@@ -374,7 +374,7 @@ export function journeyDifferences(before: MapDocuments, after: MapDocuments, ed
       const inside = node !== null && boxes.some((box) => inBox(box, Number(node[2]), Number(node[3])));
       if (!inside) unexpected.push(`${where}.terrain: ${difference}`);
     }
-    for (const kind of ['script', 'strings', 'briefing'] as const) {
+    for (const kind of ['script', 'texts', 'briefing'] as const) {
       const differences: string[] = [];
       jsonDifferences(was[kind], now[kind], '', differences);
       for (const path of differences) {
@@ -397,13 +397,13 @@ export function journeyDifferences(before: MapDocuments, after: MapDocuments, ed
 
 /** Whether `path` of document `kind` of the main map is a place the journey's edits write. */
 function expectedPath(
-  kind: 'script' | 'strings' | 'briefing',
+  kind: 'script' | 'texts' | 'briefing',
   path: string,
   before: MapDocuments['main'],
   edits: JourneyEdits,
 ): boolean {
   const parts = path.split('.');
-  if (kind === 'strings') return edits.text !== null && path.startsWith(`texts.${edits.text}.`);
+  if (kind === 'texts') return edits.text !== null && path.startsWith(`texts.${edits.text}.`);
   if (kind !== 'script') return false;
   if (parts[0] === 'units' && (parts[2] === 'hx' || parts[2] === 'hy')) {
     const unit = before.script.units[Number(parts[1])];
@@ -450,7 +450,7 @@ function missingEdits(mapBefore: MapDocuments, mapAfter: MapDocuments, edits: Jo
   if (moved.length !== edits.moved.size) missing.push('the moved start');
   const rule = after.script.folders.flatMap((folder) => folder.rules).find(({ id }) => id === edits.rule);
   if (edits.rule !== null && rule?.label !== JOURNEY_LABEL) missing.push("the rule's name");
-  if (edits.text !== null && !Object.values(after.strings.texts[edits.text] ?? {}).includes(JOURNEY_TEXT))
+  if (edits.text !== null && !Object.values(after.texts.texts[edits.text] ?? {}).includes(JOURNEY_TEXT))
     missing.push('the text');
   return missing;
 }
@@ -484,8 +484,8 @@ export function journeyWorld(
 
 /** The world the game builds from the main map `model` holds, its documents lowered as they stand. */
 export function modelWorld(model: MapModel, played: PlayedContent): Simulation {
-  const { terrain, script, strings } = model.main;
-  const lowered = lowerMapScript(script, played.ir, { strings, meta: model.meta });
+  const { terrain, script, texts } = model.main;
+  const lowered = lowerMapScript(script, played.ir, { texts, meta: model.meta });
   return journeyWorld(decodedTerrainOf(terrain), lowered, played);
 }
 

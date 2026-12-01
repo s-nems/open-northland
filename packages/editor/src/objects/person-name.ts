@@ -118,17 +118,17 @@ export function setPersonName(
 ): PersonNameEdit {
   const text = typed.trim();
   if (text === '') return removePersonName(map, subMap, id, made);
-  const { script, strings } = scopeOf(map, subMap);
+  const { script, texts } = scopeOf(map, subMap);
   const language = map.meta.language;
   const name = personName(script, id);
   if (name === null || name.kind === 'second') return NO_EDIT;
   if (name.kind === 'named')
     return {
-      swaps: [recordsSwap(subMap, strings, writeRecord(strings, name.text, language, text))],
+      swaps: [recordsSwap(subMap, texts, writeRecord(texts, name.text, language, text))],
       made: null,
       refused: null,
     };
-  const textId = newTextId(strings);
+  const textId = newTextId(texts);
   if (textId === null) return refusedEdit('noFreeId');
   let next: ScriptDocument;
   let group: GroupId | null = null;
@@ -149,7 +149,7 @@ export function setPersonName(
   return {
     swaps: [
       scriptSwap(subMap, script, next),
-      recordsSwap(subMap, strings, writeRecord(strings, textId, language, text)),
+      recordsSwap(subMap, texts, writeRecord(texts, textId, language, text)),
     ],
     made: group,
     refused: null,
@@ -189,7 +189,7 @@ export function removePersonName(
   made: ReadonlySet<GroupId> = new Set(),
 ): PersonNameEdit {
   const scope = scopeOf(map, subMap);
-  const { script, strings, briefing } = scope;
+  const { script, texts, briefing } = scope;
   const name = personName(script, id);
   if (name?.kind !== 'named') return NO_EDIT;
   const row = script.groups.find(
@@ -216,11 +216,11 @@ export function removePersonName(
     });
   }
   const records = new Map<TextId, RecordChange>();
-  const before = strings.texts[name.text];
-  if (before !== undefined && !textUses({ script: next, strings, briefing }).has(name.text))
+  const before = texts.texts[name.text];
+  if (before !== undefined && !textUses({ script: next, texts, briefing }).has(name.text))
     records.set(name.text, { before, after: undefined });
   return {
-    swaps: [scriptSwap(subMap, script, next), recordsSwap(subMap, strings, records)],
+    swaps: [scriptSwap(subMap, script, next), recordsSwap(subMap, texts, records)],
     made: null,
     refused: null,
   };
@@ -238,16 +238,16 @@ export function nameShares(map: MapContent, subMap: SubMapId | null, id: UnitId)
  *  writing it leaves the other places that share the text as they are. Refused once the text ids ran
  *  out; a person without a name stays as he is. */
 export function ownName(map: MapContent, subMap: SubMapId | null, id: UnitId): PersonNameEdit {
-  const { script, strings } = scopeOf(map, subMap);
+  const { script, texts } = scopeOf(map, subMap);
   const name = personName(script, id);
   if (name?.kind !== 'named') return NO_EDIT;
-  const copy = copiedText(strings, name.text);
+  const copy = copiedText(texts, name.text);
   if (copy.refused !== null) return refusedEdit(copy.refused);
   const copied = copy.id;
   if (copied === undefined || copied === name.text) return NO_EDIT;
   const next = withGroup(script, name.group, (group) => ({ ...group, name: copied }));
   return {
-    swaps: [scriptSwap(subMap, script, next), recordsSwap(subMap, strings, copy.records)],
+    swaps: [scriptSwap(subMap, script, next), recordsSwap(subMap, texts, copy.records)],
     made: null,
     refused: null,
   };

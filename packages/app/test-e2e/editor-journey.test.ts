@@ -26,7 +26,7 @@ const CONTENT_MAP = resolve(
   checkoutRoot(),
   process.env.ON_CONTENT_DIR ?? 'content',
   'maps',
-  `${JOURNEY_MAP}.json`,
+  `${JOURNEY_MAP}.terrain.json`,
 );
 
 let server: ViteDevServer | undefined;

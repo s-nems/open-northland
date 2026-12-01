@@ -94,7 +94,7 @@ describe('liftStrings', () => {
     );
     // A text the script names and no table has keeps an empty record, so the reference resolves.
     expect(strings).toEqual({
-      header: { document: 'strings', format: 1, map: 'wyspa' },
+      header: { document: 'texts', format: 1, map: 'wyspa' },
       texts: { t0: { pol: 'Wyspa', eng: 'Island' }, t1: {}, t7: { pol: 'Opis' }, t12: {} },
     });
     expect(warnings).toEqual(['string id(s) no text id can name skipped: -1']);

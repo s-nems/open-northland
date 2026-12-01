@@ -18,10 +18,10 @@ import {
   roomRulesFingerprint,
   ScriptDocument,
   type StageRefusals,
-  type StringsDocument,
   TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
+  type TextsDocument,
   validateMap,
 } from '@open-northland/data/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
@@ -38,15 +38,15 @@ export interface VerifiedMapDocuments {
   readonly mapId: string;
   readonly fingerprint: string;
 }
-/** The map's words: its string table, briefing pages and meta; an absent one is null. They travel with
+/** The map's words: its texts, briefing pages and meta; an absent one is null. They travel with
  *  the map and change no rule, so the fingerprint leaves them out: a player who already holds the map
  *  under the same fingerprint reads the words of their own copy. */
 export interface MapTextDocuments {
-  readonly strings: unknown;
+  readonly texts: unknown;
   readonly briefing: unknown;
   readonly meta: unknown;
 }
-const NO_TEXT_DOCUMENTS: MapTextDocuments = { strings: null, briefing: null, meta: null };
+const NO_TEXT_DOCUMENTS: MapTextDocuments = { texts: null, briefing: null, meta: null };
 /** The documents a room envelope carries: the fingerprinted two and the map's words. */
 export interface MapTransferDocuments extends MapTextDocuments {
   readonly map: unknown;
@@ -58,7 +58,7 @@ export interface MapTransferDocuments extends MapTextDocuments {
 interface ParsedDocuments {
   readonly map: TerrainDocument;
   readonly script: ScriptDocument | null;
-  readonly strings: StringsDocument | null;
+  readonly texts: TextsDocument | null;
   readonly briefing: BriefingDocument | null;
   readonly meta: MetaDocument | null;
 }
@@ -149,8 +149,8 @@ function verified(
   assets: HeldAssets,
 ): VerifiedMapDocuments {
   validMapId(mapId);
-  const { strings, briefing, meta } = words;
-  const text = JSON.stringify({ map, script, strings, briefing, meta });
+  const { texts, briefing, meta } = words;
+  const text = JSON.stringify({ map, script, texts, briefing, meta });
   if (
     text.length > MAX_MAP_DOCUMENT_BYTES ||
     new TextEncoder().encode(text).byteLength > MAX_MAP_DOCUMENT_BYTES
@@ -164,7 +164,7 @@ function verified(
   const parsed = deepFreeze({
     map: terrain,
     script: placedScript(mapId, raw.script),
-    strings: placed(mapId, 'strings', raw.strings),
+    texts: placed(mapId, 'texts', raw.texts),
     briefing: placed(mapId, 'briefing', raw.briefing),
     meta: placed(mapId, 'meta', raw.meta),
   });
@@ -200,7 +200,7 @@ export function roomCopyRefusal(handle: VerifiedMapDocuments, names: MapContentN
       documents: {
         terrain: text(raw.map),
         script: text(raw.script),
-        strings: text(raw.strings),
+        texts: text(raw.texts),
         briefing: text(raw.briefing),
         meta: text(raw.meta),
       },
@@ -271,8 +271,8 @@ export function lowerVerifiedMapScript(
   ir: ContentIr,
   mapId: string = handle.mapId,
 ): LoweredScript | null {
-  const { script, strings, meta } = readVerifiedMapDocuments(handle, mapId);
-  return script === null ? null : lowerMapScript(script, ir, { strings, meta });
+  const { script, texts, meta } = readVerifiedMapDocuments(handle, mapId);
+  return script === null ? null : lowerMapScript(script, ir, { texts, meta });
 }
 
 async function readDocument(path: string, fetchImpl: ContentFetch): Promise<unknown> {
@@ -322,6 +322,6 @@ export async function loadVerifiedMapDocuments(
     const value = read.get(kind) ?? null;
     return placedTextDocument(kind, value, mapId).ok ? value : null;
   };
-  const words = { strings: own('strings'), briefing: own('briefing'), meta: own('meta') };
+  const words = { texts: own('texts'), briefing: own('briefing'), meta: own('meta') };
   return verified(mapId, map, read.get('script') ?? null, words, { kind: 'stored', fetch: fetchImpl });
 }

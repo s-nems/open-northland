@@ -257,7 +257,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         if (views === null) deps.commit(edit);
         else deps.commitPage(edit, { ...views.edit, step: edit.step });
       },
-      documents: () => [scope.strings, scope.briefing],
+      documents: () => [scope.texts, scope.briefing],
       shown: (group, anew) => deps.shown(group, group === null ? NO_MEMBERS : membersOf(group), anew),
       // Esc closes the clothing's choice before anything else of the tab.
       dialog: () => clothing.popover(),

@@ -46,7 +46,7 @@ if (lowered === undefined) {
 }
 const { script } = lowered;
 const meta = (await servedDocument(mapId, 'meta')) ?? {};
-const strings = (await servedDocument(mapId, 'strings'))?.texts ?? {};
+const strings = (await servedDocument(mapId, 'texts'))?.texts ?? {};
 /** Each converted page's blocks in `lang`, by its cutscene number (`pg<n>`). */
 const briefing = Object.fromEntries(
   ((await servedDocument(mapId, 'briefing'))?.pages ?? [])

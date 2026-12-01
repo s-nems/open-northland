@@ -98,14 +98,14 @@ interface Blocked {
 /** How a seat of `scope` is named in running text: its authored name, else its colour; undefined for a
  *  seat the roster lacks. */
 export function seatNaming(
-  scope: Pick<MapScopeModel, 'script' | 'strings'>,
+  scope: Pick<MapScopeModel, 'script' | 'texts'>,
   seat: Seat,
 ): SeatNaming | undefined {
-  const { script, strings } = scope;
+  const { script, texts } = scope;
   const entry = script.seats.find((row) => row.seat === seat);
   if (entry === undefined) return undefined;
   const language = mapTextLanguage(currentLocale());
-  const name = entry.name === undefined ? undefined : localizedMapText(strings.texts[entry.name], language);
+  const name = entry.name === undefined ? undefined : localizedMapText(texts.texts[entry.name], language);
   return { name, colour: entry.color };
 }
 

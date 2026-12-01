@@ -1,4 +1,4 @@
-import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
@@ -148,7 +148,7 @@ const SIEGE_NOTICES: readonly NoticeAt[] = [{ at: 'attacks' }, { at: 'launch', r
 /** One edit of the siege chosen by `draw`; undefined while the script has none to edit. */
 function randomSiegeEdit(
   script: ScriptDocument,
-  strings: StringsDocument,
+  strings: TextsDocument,
   draw: (bound: number) => number,
 ): ScriptEdit | TextScriptEdit | undefined {
   const siege = script.modules.siege;
@@ -233,7 +233,7 @@ type MapEdit = ScriptEdit | EndingEdit | MetaScriptEdit | TextScriptEdit;
 function randomModuleEdit(
   meta: MetaDocument,
   script: ScriptDocument,
-  strings: StringsDocument,
+  strings: TextsDocument,
   draw: (bound: number) => number,
 ): MapEdit | undefined {
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
@@ -295,7 +295,7 @@ function randomModuleEdit(
 function randomEdit(
   { meta, editor }: { readonly meta: MetaDocument; readonly editor: EditorDocument },
   script: ScriptDocument,
-  strings: StringsDocument,
+  strings: TextsDocument,
   draw: (bound: number) => number,
 ): MapEdit | undefined {
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
@@ -461,7 +461,7 @@ function walk(
     if (choice === 0) history.undo();
     else if (choice === 1) history.redo();
     else {
-      const edit = choose(model, model.main.script, model.main.strings, draw);
+      const edit = choose(model, model.main.script, model.main.texts, draw);
       if (edit !== undefined && 'baseMeta' in edit) commitMetaScriptEdit(model, history, edit);
       else if (edit !== undefined && 'baseEditor' in edit) commitEndingEdit(model, history, edit);
       else if (edit !== undefined && 'baseStrings' in edit) commitScriptAndTextsEdit(model, history, edit);

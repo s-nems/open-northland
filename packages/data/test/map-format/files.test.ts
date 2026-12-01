@@ -11,9 +11,9 @@ import {
 describe('map file suffixes', () => {
   it('names the documents of the map, of each sub-map and its assets', () => {
     expect(SUB_MAP_DOCUMENTS.map((kind) => subMapDocumentSuffix('s12', kind))).toEqual([
-      '.sub-s12.json',
+      '.sub-s12.terrain.json',
       '.sub-s12.script.json',
-      '.sub-s12.strings.json',
+      '.sub-s12.texts.json',
       '.sub-s12.briefing.json',
     ]);
     for (const suffix of [

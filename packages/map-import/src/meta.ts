@@ -19,7 +19,7 @@ import {
   MAX_TITLE_CHARS,
   MapId,
   type MetaDocument,
-  type StringsDocument,
+  type TextsDocument,
   textLanguages,
 } from '@open-northland/data/map-format';
 import type { CifDecodeLimits } from '@open-northland/formats/cif';
@@ -202,7 +202,7 @@ export interface MetaSource {
   readonly mapId: string;
   readonly meta: MapMeta;
   readonly provenance: MapProvenance;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   /** The menu picture. */
   readonly picture: AssetId | undefined;
   readonly assets: readonly Asset[];
@@ -214,8 +214,8 @@ export interface MetaSource {
  * are left out with a warning.
  */
 export function liftMeta(source: MetaSource, warn: (message: string) => void): MetaDocument {
-  const { mapId, meta, strings } = source;
-  const language = textLanguages(strings)[0] ?? LANGUAGES[0];
+  const { mapId, meta, texts } = source;
+  const language = textLanguages(texts)[0] ?? LANGUAGES[0];
   const title = boundedText(meta.name, MAX_TITLE_CHARS, 'name', warn) ?? { [language]: mapId };
   const description = boundedText(meta.description, MAX_DESCRIPTION_CHARS, 'description', warn);
   return {

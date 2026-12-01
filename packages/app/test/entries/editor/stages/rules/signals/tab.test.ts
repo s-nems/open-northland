@@ -390,8 +390,8 @@ describe('the Trybuty i sygnały tab', () => {
 
     document.body.replaceChildren();
     const texts = await openTab();
-    const strings = texts.model.main.strings;
-    texts.model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
+    const strings = texts.model.main.texts;
+    texts.model.setDocument(null, 'texts', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
       'texts',
     ]);
     fill();

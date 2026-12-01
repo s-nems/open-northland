@@ -25,7 +25,7 @@ import {
 import { readMapFiles } from '../../../src/content/map/documents.js';
 import {
   loadMapMeta,
-  loadMapStrings,
+  loadMapTexts,
   loadScriptDocument,
   loadTerrainMap,
 } from '../../../src/content/map/loader.js';
@@ -194,7 +194,7 @@ describe('a map stored in an older format', () => {
     expect(absent).toEqual([]);
     expect(validateMap(files, NAMES)).toEqual(current);
     expect(await loadScriptDocument(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.script);
-    expect(await loadMapStrings(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.strings);
+    expect(await loadMapTexts(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.texts);
     expect(await loadMapMeta(mapId, fetchFile)).toEqual(read.meta);
     expect(await loadTerrainMap(mapId, fetchFile, SUB_MAP)).toEqual(read.subMaps.get(SUB_MAP)?.terrain);
 

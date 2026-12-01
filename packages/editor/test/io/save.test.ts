@@ -16,8 +16,8 @@ const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } a
 const REMOVE = { name: { key: 'rules.steps.deleteSubMap', params: {} }, stage: 'rules' } as const;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const DEPS = { stamp: STAMP, assetFile: () => undefined, content: LOWERING };
-const MAIN = ['.json', '.script.json', '.meta.json', '.strings.json', '.briefing.json', '.editor.json'];
-const SUB = ['.json', '.script.json', '.strings.json', '.briefing.json'].map(
+const MAIN = ['.terrain.json', '.script.json', '.meta.json', '.texts.json', '.briefing.json', '.editor.json'];
+const SUB = ['.terrain.json', '.script.json', '.texts.json', '.briefing.json'].map(
   (suffix) => `.sub-${SUB_MAP}${suffix}`,
 );
 
@@ -68,7 +68,7 @@ describe('saving a map', () => {
     raise(model, SUB_MAP, 30);
     const save = saved(saveMap(model, model.edited(since), first.saved, DEPS));
 
-    expect([...save.documents.keys()]).toEqual([`.sub-${SUB_MAP}.json`, '.meta.json']);
+    expect([...save.documents.keys()]).toEqual([`.sub-${SUB_MAP}.terrain.json`, '.meta.json']);
     expect([...save.suffixes].sort()).toEqual([...first.suffixes].sort());
     const revision = (text: string | undefined) =>
       MetaDocument.parse(JSON.parse(text ?? '')).identity.revision;
@@ -92,9 +92,7 @@ describe('saving a map', () => {
   it('reads the rules fingerprint again for a terrain or script edit, and keeps it for any other', () => {
     const { model, first } = storedFixture();
     let since = model.generation;
-    model.setDocument(null, 'strings', { ...model.main.strings, texts: { t1: { pol: 'Żegnaj' } } }, [
-      'texts',
-    ]);
+    model.setDocument(null, 'texts', { ...model.main.texts, texts: { t1: { pol: 'Żegnaj' } } }, ['texts']);
     const texts = saved(saveMap(model, model.edited(since), first.saved, DEPS));
     expect(texts.saved.fingerprint).toBe(first.saved.fingerprint);
     expect(texts.index.fingerprint).toBe(first.index.fingerprint);

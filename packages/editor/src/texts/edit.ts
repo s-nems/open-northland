@@ -84,7 +84,7 @@ export interface TextEdit {
 /** The fields the format requires once present, which keep their last language. */
 const REQUIRED_FIELDS: ReadonlySet<TextPlace['kind']> = new Set(['title', 'subMapTitle', 'modeTitle']);
 /** The longest text each place holds in one language, the format's own bounds; a record of the
- *  strings document has none of its own. */
+ *  texts document has none of its own. */
 const PLACE_CHARS: Readonly<Record<TextPlace['kind'], number | null>> = {
   title: MAX_TITLE_CHARS,
   subMapTitle: MAX_TITLE_CHARS,
@@ -159,9 +159,9 @@ export function setText(map: MapContent, entry: MapTextEntry, language: Language
   const fitted = max === null ? trimmed : clipText(trimmed, max);
   const clipped = fitted !== trimmed;
   if (place.kind === 'record') {
-    const { strings } = scopeOf(map, place.subMap);
-    const records = writeRecord(strings, place.text, language, fitted);
-    return { step, subMap: place.subMap, swaps: [recordsSwap(place.subMap, strings, records)], clipped };
+    const { texts } = scopeOf(map, place.subMap);
+    const records = writeRecord(texts, place.text, language, fitted);
+    return { step, subMap: place.subMap, swaps: [recordsSwap(place.subMap, texts, records)], clipped };
   }
   const base = map.meta;
   const words = 'subMap' in place ? subMapWords(base, place.kind, place.subMap) : metaWords(base, place.kind);
@@ -248,14 +248,14 @@ export function removeLanguage(map: MapContent, language: Language, name: string
   if (subMaps.some((subMap, at) => subMap !== meta.subMaps[at])) meta = { ...meta, subMaps };
   const swaps: DocumentSwap[] = [{ document: 'meta', base, next: meta, parts: TEXT_PARTS }];
 
-  for (const { subMap, strings, briefing } of [map.main, ...map.subMaps.values()]) {
+  for (const { subMap, texts: document, briefing } of [map.main, ...map.subMaps.values()]) {
     const changes = new Map<TextId, RecordChange>();
-    for (const [id, words] of Object.entries(strings.texts)) {
+    for (const [id, words] of Object.entries(document.texts)) {
       const next = without(words, false);
       // The document's keys are its text ids.
       if (next !== words) changes.set(id as TextId, { before: words, after: next });
     }
-    swaps.push(recordsSwap(subMap, strings, changes));
+    swaps.push(recordsSwap(subMap, document, changes));
 
     let pagesChanged = false;
     const nextPages = briefing.pages.map((page) => {
@@ -304,14 +304,14 @@ function pageWithout(
   };
 }
 
-/** The map without the record `text` of a scope's strings, which nothing names. */
+/** The map without the record `text` of a scope's texts document, which nothing names. */
 export function dropText(map: MapContent, subMap: SubMapId | null, text: TextId): TextEdit {
   const scope = scopeOf(map, subMap);
   if (textUses(scope).has(text)) throw new Error(`texts: ${text} is named, so it cannot go`);
-  const before = scope.strings.texts[text];
+  const before = scope.texts.texts[text];
   const changes = new Map<TextId, RecordChange>();
   if (before !== undefined) changes.set(text, { before, after: undefined });
-  const swaps = [recordsSwap(subMap, scope.strings, changes)];
+  const swaps = [recordsSwap(subMap, scope.texts, changes)];
   return { step: textStep('dropText'), subMap, swaps, clipped: false };
 }
 

@@ -92,7 +92,7 @@ export async function convertArchive(
       mapId,
       folder: map.id,
       fingerprint: renamed.index.fingerprint,
-      languages: textLanguages(renamed.documents.strings),
+      languages: textLanguages(renamed.documents.texts),
       cells: { width: renamed.terrainDocument.width, height: renamed.terrainDocument.height },
       index: renamed.index,
     });

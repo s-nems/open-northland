@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_RECORD_LANGUAGES } from '../../src/map-format/canonical.js';
-import { mapText, StringsDocument, textLanguages } from '../../src/map-format/strings.js';
+import { mapText, TextsDocument, textLanguages } from '../../src/map-format/texts.js';
 
-const header = { document: 'strings', format: 1, map: 'magiczny_las' } as const;
+const header = { document: 'texts', format: 1, map: 'magiczny_las' } as const;
 
 describe('map texts', () => {
-  it('hold at least one language and no empty translation; only a strings record may hold none', () => {
+  it('hold at least one language and no empty translation; only a texts record may hold none', () => {
     const text = mapText(64);
     expect(text.safeParse({ ger: 'Wald' }).success).toBe(true);
     expect(text.safeParse({}).success).toBe(false);
     expect(text.safeParse({ pol: 'Las', eng: '' }).success).toBe(false);
     expect(text.safeParse({ Pol: 'Las' }).success).toBe(false);
-    expect(StringsDocument.safeParse({ header, texts: { t4: {} } }).success).toBe(true);
-    expect(StringsDocument.safeParse({ header, texts: { t4: { pol: '' } } }).success).toBe(false);
+    expect(TextsDocument.safeParse({ header, texts: { t4: {} } }).success).toBe(true);
+    expect(TextsDocument.safeParse({ header, texts: { t4: { pol: '' } } }).success).toBe(false);
   });
 
   it('keep a language this release does not know after the known ones, which readers pass over', () => {
@@ -28,15 +28,14 @@ describe('map texts', () => {
         ]),
       );
     // A document holds a record of at most so many languages.
-    const holds = (count: number) =>
-      StringsDocument.safeParse({ header, texts: { t1: codes(count) } }).success;
+    const holds = (count: number) => TextsDocument.safeParse({ header, texts: { t1: codes(count) } }).success;
     expect([holds(MAX_RECORD_LANGUAGES), holds(MAX_RECORD_LANGUAGES + 1)]).toEqual([true, false]);
-    const strings = StringsDocument.parse({ header, texts: { t1: { fin: 'Metsä', ger: 'Wald' } } });
-    expect(textLanguages(strings)).toEqual(['ger']);
+    const document = TextsDocument.parse({ header, texts: { t1: { fin: 'Metsä', ger: 'Wald' } } });
+    expect(textLanguages(document)).toEqual(['ger']);
   });
 
-  it('refuses a strings document with an unknown field', () => {
-    expect(StringsDocument.safeParse({ header, texts: {}, fallback: 'eng' }).success).toBe(false);
+  it('refuses a texts document with an unknown field', () => {
+    expect(TextsDocument.safeParse({ header, texts: {}, fallback: 'eng' }).success).toBe(false);
   });
 
   it('caps each translation where the text has a cap', () => {

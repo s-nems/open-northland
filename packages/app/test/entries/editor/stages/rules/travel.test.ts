@@ -22,7 +22,7 @@ function watched() {
   const history = createHistory();
   const scope = model.main;
   const index = scriptIndex(scope);
-  const watch = createStepWatch(() => ({ script: scope.script, strings: scope.strings }), history);
+  const watch = createStepWatch(() => ({ script: scope.script, texts: scope.texts }), history);
   model.listen((change) => {
     if (change.kind === 'document' && change.subMap === null) watch.heard();
   });
@@ -32,7 +32,7 @@ function watched() {
   const rename = (rule: RuleId, label: string) =>
     commitScriptEdit(model, history, setRule(scope.script, rule, { setting: 'label', value: label }));
   const goal = (rule: RuleId, text: string) =>
-    commitScriptAndTextsEdit(model, history, setObjective(scope.script, scope.strings, rule, 'pol', text));
+    commitScriptAndTextsEdit(model, history, setObjective(scope.script, scope.texts, rule, 'pol', text));
   return { model, history, scope, changed, rename, goal, writtenFrom };
 }
 

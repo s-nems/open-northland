@@ -349,8 +349,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       (change.kind === 'document' &&
         change.document === 'script' &&
         selection.units.size + selection.nodes.size > 0) ||
-      // A person's properties show his name, a text of the strings.
-      (change.kind === 'document' && change.document === 'strings' && selection.units.size > 0) ||
+      // A person's properties show his name, a text of the texts document.
+      (change.kind === 'document' && change.document === 'texts' && selection.units.size > 0) ||
       (change.kind === 'fish' && selection.shoals.size > 0) ||
       (change.kind === 'nodes' && OBJECT_LANES.has(change.lane) && selection.nodes.size > 0) ||
       change.kind === 'terrain';

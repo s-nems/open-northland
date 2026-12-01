@@ -6,11 +6,12 @@ import {
   briefingVoices,
   type ConvertedBlock,
   lowerBriefingPage,
+  MAP_DOCUMENT_SUFFIXES,
   type MapScope,
   type PageId,
   ScriptDocument,
-  StringsDocument,
   type SubMapId,
+  TextsDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
@@ -57,18 +58,20 @@ function served(
   id: string,
   subMap?: MapScope & { readonly subMap: SubMapId },
 ): { readonly model: MapModel; readonly briefing: string } {
-  const { texts, meta, strings, briefing } = servedTextDocuments(id);
-  const terrain = decodeTerrainDocument(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8')));
-  const main = { terrain, script: servedScript(id).document, strings, briefing };
+  const { files, meta, texts, briefing } = servedTextDocuments(id);
+  const terrain = decodeTerrainDocument(
+    JSON.parse(readFileSync(resolve(mapsDir(), `${id}${MAP_DOCUMENT_SUFFIXES.terrain}`), 'utf8')),
+  );
+  const main = { terrain, script: servedScript(id).document, texts, briefing };
   const subMaps = new Map<SubMapId, MapScope>(subMap === undefined ? [] : [[subMap.subMap, subMap]]);
-  return { model: openMapModel({ meta, main, subMaps }), briefing: texts.briefing };
+  return { model: openMapModel({ meta, main, subMaps }), briefing: files.briefing };
 }
 
 const written = (model: MapModel): string => writeMapDocument(BriefingDocument, model.main.briefing);
 
 /** The sources the mission book reads the map's main pages with. */
 const sourcesOf = (model: MapModel) => ({
-  strings: model.main.strings,
+  texts: model.main.texts,
   assets: model.meta.assets,
   voices: briefingVoices(model.main.briefing),
   groups: model.main.script.groups,
@@ -195,9 +198,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
     const stored = read('.briefing.json');
     const { model } = served(map, {
       subMap,
-      terrain: decodeTerrainDocument(JSON.parse(read('.json'))),
+      terrain: decodeTerrainDocument(JSON.parse(read('.terrain.json'))),
       script: ScriptDocument.parse(JSON.parse(read('.script.json'))),
-      strings: StringsDocument.parse(JSON.parse(read('.strings.json'))),
+      texts: TextsDocument.parse(JSON.parse(read('.texts.json'))),
       briefing: BriefingDocument.parse(JSON.parse(stored)),
     });
     const sub = () => model.subMaps.get(subMap)?.briefing ?? model.main.briefing;

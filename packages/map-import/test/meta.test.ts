@@ -1,5 +1,5 @@
 import { MAP_TYPE } from '@open-northland/data';
-import { MetaDocument, type StringsDocument } from '@open-northland/data/map-format';
+import { MetaDocument, type TextsDocument } from '@open-northland/data/map-format';
 import { parseIniSections } from '@open-northland/formats/ini';
 import { describe, expect, it } from 'vitest';
 import {
@@ -134,7 +134,7 @@ describe('resolveMapMeta', () => {
   });
 });
 
-/** The `maps/<id>.strings.json` sidecar's source: mission `description`, `CreateTribute`,
+/** The `maps/<id>.texts.json` sidecar's source: mission `description`, `CreateTribute`,
  *  `InfoShowString` and `SetHumanName` all address these ids at runtime. */
 describe('loadMapStringTables', () => {
   it('decodes the Russian plaintext table as CP1251', () => {
@@ -168,15 +168,15 @@ describe('loadMapStringTables', () => {
 });
 
 describe('liftMeta', () => {
-  const strings = (texts: StringsDocument['texts'] = {}): StringsDocument => ({
-    header: { document: 'strings', format: 1, map: 'wyspa' },
+  const textsDocument = (texts: TextsDocument['texts'] = {}): TextsDocument => ({
+    header: { document: 'texts', format: 1, map: 'wyspa' },
     texts,
   });
   const source = (fields: Partial<MetaSource> = {}): MetaSource => ({
     mapId: 'wyspa',
     meta: { name: { eng: 'Island', pol: 'Wyspa' } },
     provenance: { kind: 'mod', folder: 'maps/community/Wyspa' },
-    strings: strings({ t0: { eng: 'Island', ger: 'Insel' } }),
+    texts: textsDocument({ t0: { eng: 'Island', ger: 'Insel' } }),
     picture: undefined,
     assets: [],
     ...fields,
@@ -233,7 +233,7 @@ describe('liftMeta', () => {
         campaign: { campaignId: 2 ** 31, missionId: 1 },
         mode: { of: 'Not An Id', name: { pol: 'Tryb' } },
       },
-      strings: strings({ t3: { ger: 'Insel' } }),
+      texts: textsDocument({ t3: { ger: 'Insel' } }),
     });
     expect(meta.title).toEqual({ ger: 'wyspa' });
     expect(meta.language).toBe('ger');
@@ -248,6 +248,6 @@ describe('liftMeta', () => {
   });
 
   it('takes the first registry language for a map without any text', () => {
-    expect(lift({ strings: strings() }).meta.language).toBe('pol');
+    expect(lift({ texts: textsDocument() }).meta.language).toBe('pol');
   });
 });

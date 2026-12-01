@@ -702,8 +702,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     let tails: ReadonlyMap<number, string> = new Map();
     const read = (): ReadonlyMap<number, string> => {
       const { seats: entries } = script();
-      if (readFrom[0] === entries && readFrom[1] === scope.strings) return tails;
-      readFrom = [entries, scope.strings];
+      if (readFrom[0] === entries && readFrom[1] === scope.texts) return tails;
+      readFrom = [entries, scope.texts];
       tails = new Map(
         entries.flatMap(({ seat }): [number, string][] => {
           const text = foldPhrase(reading.names.seatText(seat));
@@ -1216,7 +1216,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step
   // included: the script, and the texts, briefing and meta document its sentences read.
-  const steps = createStepWatch(() => ({ script: scope.script, strings: scope.strings }), history);
+  const steps = createStepWatch(() => ({ script: scope.script, texts: scope.texts }), history);
   const unlisten = model.listen((change) => {
     if (!touchesScope(change, scope.subMap)) return;
     steps.heard();

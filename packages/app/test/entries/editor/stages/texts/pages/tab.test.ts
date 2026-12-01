@@ -140,7 +140,7 @@ const layoutOf = (model: MapModel) => {
   const page = model.main.briefing.pages.find((each) => each.id === 'pg1');
   return (page !== undefined && 'layout' in page ? page.layout : []).map((block) =>
     block.kind === 'title' || block.kind === 'body'
-      ? `${block.kind}:${model.main.strings.texts[block.text]?.pol ?? ''}`
+      ? `${block.kind}:${model.main.texts.texts[block.text]?.pol ?? ''}`
       : block.kind === 'blank'
         ? `blank:${block.lines}`
         : block.kind,
@@ -394,17 +394,17 @@ describe('the sheet of a page', () => {
   it('writes the title where the author types it and its translation on the second sheet, each one undo step', async () => {
     const { model, history } = await open();
     change(fields()[0] as HTMLElement, 'Przybycie');
-    expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Introduction' });
+    expect(model.main.texts.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Introduction' });
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageText', params: {} });
     change(fields('beside')[0] as HTMLElement, 'Arrival');
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.translation', params: {} });
-    expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Arrival' });
+    expect(model.main.texts.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Arrival' });
   });
 
   it('prints a title typed in capitals as the book does until the caret returns, and leaves Enter to an input method composing', async () => {
     const { model } = await open();
     change(fields()[0] as HTMLElement, 'WYPRAWA NA PÓŁNOC');
-    expect(model.main.strings.texts.t10?.pol).toBe('WYPRAWA NA PÓŁNOC');
+    expect(model.main.texts.texts.t10?.pol).toBe('WYPRAWA NA PÓŁNOC');
     fields()[1]?.focus();
     expect(fields()[0]?.textContent).toBe('Wyprawa Na Północ');
     fields()[0]?.focus();
@@ -556,24 +556,24 @@ describe('the sheet of a page', () => {
     expect(block).toEqual({ kind: 'speech', speaker, text: 't11' });
     expect(document.activeElement).toBe(who());
     change(who() as HTMLElement, 'Eryk');
-    expect(model.main.strings.texts[speaker]).toEqual({ pol: 'Eryk' });
-    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
+    expect(model.main.texts.texts[speaker]).toEqual({ pol: 'Eryk' });
+    expect(model.main.texts.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
     expect(lines()[2]?.dataset.look).toBe('speech');
     // The speaker's name translates on the second sheet, the base name its placeholder.
     expect(who('beside')?.dataset.placeholder).toBe('Eryk');
     change(who('beside') as HTMLElement, 'Eric');
-    expect(model.main.strings.texts[speaker]).toEqual({ pol: 'Eryk', eng: 'Eric' });
+    expect(model.main.texts.texts[speaker]).toEqual({ pol: 'Eryk', eng: 'Eric' });
     caret(fields()[1] as HTMLElement, 0);
     pick(styleSelect(), 'text');
     expect(blockOf(model, 2)).toEqual({ kind: 'body', text: 't11' });
-    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
+    expect(model.main.texts.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.' });
   });
 
   it('keeps a paragraph of an editor page prose whatever it starts with', async () => {
     const { model } = await open();
     for (const words of ['Uwaga: wróg nadchodzi', 'by the river', '~~ Koniec ~~']) {
       change(fields()[1] as HTMLElement, words);
-      expect([model.main.strings.texts.t11, lines()[2]?.dataset.look, who()]).toEqual([
+      expect([model.main.texts.texts.t11, lines()[2]?.dataset.look, who()]).toEqual([
         { pol: words },
         'para',
         null,
@@ -617,7 +617,7 @@ describe('the sheet of a page', () => {
     type(translation, 'Eric landed.', 4);
     press(translation, 'Enter');
     leave(translation);
-    expect(model.main.strings.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.', eng: 'Eric landed.' });
+    expect(model.main.texts.texts.t11).toEqual({ pol: 'Eryk przybił do brzegu.', eng: 'Eric landed.' });
     expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
     caret(fields('beside')[1] as HTMLElement, 0);
     expect(styleSelect().disabled).toBe(true);

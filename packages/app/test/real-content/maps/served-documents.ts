@@ -5,7 +5,7 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { mapOfStem, mapsDir } from '../helpers.js';
@@ -21,19 +21,19 @@ export function servedScript(id: string): { readonly text: string; readonly docu
   return { text, document: ScriptDocument.parse(JSON.parse(text)) };
 }
 
-/** The served meta, strings and briefing documents of `id`, a map's or a sub-map's stem, each as its
- *  text and as its schema parses it; a sub-map's meta is its map's. */
+/** The served meta, texts and briefing documents of `id`, a map's or a sub-map's stem, each as its
+ *  file's text (`files`) and as its schema parses it; a sub-map's meta is its map's. */
 export function servedTextDocuments(id: string) {
-  const texts = {
+  const files = {
     meta: servedText(mapOfStem(id), MAP_DOCUMENT_SUFFIXES.meta),
-    strings: servedText(id, MAP_DOCUMENT_SUFFIXES.strings),
+    texts: servedText(id, MAP_DOCUMENT_SUFFIXES.texts),
     briefing: servedText(id, MAP_DOCUMENT_SUFFIXES.briefing),
   };
   return {
-    texts,
-    meta: MetaDocument.parse(JSON.parse(texts.meta)),
-    strings: StringsDocument.parse(JSON.parse(texts.strings)),
-    briefing: BriefingDocument.parse(JSON.parse(texts.briefing)),
+    files,
+    meta: MetaDocument.parse(JSON.parse(files.meta)),
+    texts: TextsDocument.parse(JSON.parse(files.texts)),
+    briefing: BriefingDocument.parse(JSON.parse(files.briefing)),
   };
 }
 

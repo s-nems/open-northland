@@ -1,9 +1,9 @@
 import type {
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   SubMapId,
   TextId,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import {
   type CatalogueText,
@@ -20,21 +20,21 @@ import {
 } from '../model/index.js';
 import type { History } from './history.js';
 
-/** A record of a strings document before and after an edit; undefined where it is absent. */
+/** A record of a texts document before and after an edit; undefined where it is absent. */
 export interface RecordChange {
   readonly before: TextRecord | undefined;
   readonly after: TextRecord | undefined;
 }
 
 /** One document an edit replaces: the one it was made from (`base`), the one it leaves (`next`), and
- *  the parts of the map model the change touches. An edit of a strings document's records names the
+ *  the parts of the map model the change touches. An edit of a texts document's records names the
  *  records it changes instead (`textRecords`): its step holds those records alone, and the document
  *  in place is patched with their one side or the other. */
 export type DocumentSwap =
   | {
       readonly document: 'textRecords';
       readonly subMap: SubMapId | null;
-      readonly base: StringsDocument;
+      readonly base: TextsDocument;
       readonly records: ReadonlyMap<TextId, RecordChange>;
       readonly parts: readonly ModelPart[];
     }
@@ -74,8 +74,8 @@ const DOCUMENT_NAMES: Readonly<Record<DocumentSwap['document'], string>> = {
   meta: 'meta document',
   editor: "editor's document",
   script: 'script',
-  strings: 'strings document',
-  textRecords: 'strings document',
+  texts: 'texts document',
+  textRecords: 'texts document',
   briefing: 'briefing document',
 };
 
@@ -116,7 +116,7 @@ export function swapChanges(swap: DocumentSwap): boolean {
 function documentInPlace(model: MapModel, swap: DocumentSwap): object {
   if (swap.document === 'meta') return model.meta;
   if (swap.document === 'editor') return model.editor;
-  return scopeOf(model, swap.subMap)[swap.document === 'textRecords' ? 'strings' : swap.document];
+  return scopeOf(model, swap.subMap)[swap.document === 'textRecords' ? 'texts' : swap.document];
 }
 
 /** The records of `records` as one side of their change writes them. */
@@ -140,15 +140,15 @@ function putDocument(model: MapModel, swap: DocumentSwap, side: 'base' | 'next')
     case 'script':
       model.setDocument(swap.subMap, 'script', swap[side], swap.parts);
       break;
-    case 'strings':
-      model.setDocument(swap.subMap, 'strings', swap[side], swap.parts);
+    case 'texts':
+      model.setDocument(swap.subMap, 'texts', swap[side], swap.parts);
       break;
     case 'briefing':
       model.setDocument(swap.subMap, 'briefing', swap[side], swap.parts);
       break;
     case 'textRecords': {
-      const strings = patchStrings(scopeOf(model, swap.subMap).strings, writesOf(swap.records, side));
-      model.setDocument(swap.subMap, 'strings', strings, swap.parts);
+      const texts = patchStrings(scopeOf(model, swap.subMap).texts, writesOf(swap.records, side));
+      model.setDocument(swap.subMap, 'texts', texts, swap.parts);
       break;
     }
   }

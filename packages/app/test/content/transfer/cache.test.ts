@@ -51,7 +51,7 @@ it('deletes an entry of another envelope version or whose text is not the one it
   await createMapCache(store, () => 1).write(map, 'user');
   const [entry] = entries.values();
   if (entry === undefined) throw Error('missing fixture');
-  entries.set(entry.meta.key, { ...entry, meta: { ...entry.meta, envelope: 6 as 7 } });
+  entries.set(entry.meta.key, { ...entry, meta: { ...entry.meta, envelope: 7 as 8 } });
   expect(await createMapCache(store).read('island')).toBeNull();
   expect(entries.size).toBe(0);
   await createMapCache(store, () => 2).write(map, 'user');
@@ -86,7 +86,7 @@ it('keeps the newest entries up to the count', () => {
     mapId: 'island',
     fingerprint: '0'.repeat(64),
     origin: 'user',
-    envelope: 7,
+    envelope: 8,
     storedAt: i,
     size: 1,
   });

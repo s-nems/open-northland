@@ -50,9 +50,9 @@ export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
 /** {@link mapsIndexEntry} for a holder that already knows the map's rules fingerprint, which costs a
  *  pass over the terrain. */
 export function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
-  const { strings, meta } = map.documents;
+  const { texts, meta } = map.documents;
   const { script } = lowerScript(map.script, map.content, {
-    texts: strings.texts,
+    texts: texts.texts,
     subMaps: meta.subMaps.map((subMap) => subMap.id),
   });
   return listedMap(map, fingerprint, script);

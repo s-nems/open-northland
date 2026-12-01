@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MetaDocument, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
+import { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { DEFAULT_IMPORT_LIMITS, mapIdFromPath } from '@open-northland/map-import';
@@ -43,12 +43,12 @@ describe('convertMapDatTree', () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it('writes maps/<id>.json for every map.dat, sorted by rel path, id from folder', async () => {
+  it('writes maps/<id>.terrain.json for every map.dat, sorted by rel path, id from folder', async () => {
     const done = await shipBaseMaps({ data: game }, out, TABLES);
     expect(done.map((d) => d.id)).toEqual(['forteca', 'tutorial_002']); // sorted by rel path
     expect(done.find((d) => d.id === 'tutorial_002')).toMatchObject({ width: 2, height: 1 });
 
-    const grid = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.json'), 'utf8'));
+    const grid = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.terrain.json'), 'utf8'));
     expect(grid).toMatchObject({ header: { document: 'terrain', map: 'tutorial_002' }, width: 2, height: 1 });
     // The id joins onto the same-folder map.cif's MapInfo id.
     expect(done.map((d) => d.id)).toContain(mapIdFromPath(join('maps/community', 'tutorial_002', 'map.dat')));
@@ -77,16 +77,16 @@ describe('convertMapDatTree', () => {
     await writeFile(join(dir, 'map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));
     const done = await shipBaseMaps({ data: game }, out, TABLES);
     expect(done.map((d) => d.id)).toEqual(['forteca', 'tutorial_002']); // no ghost `text` map
-    await expect(readFile(join(out, 'maps', 'text.json'))).rejects.toThrow();
+    await expect(readFile(join(out, 'maps', 'text.terrain.json'))).rejects.toThrow();
   });
 
   it('drops the artifacts of a map that vanished from the source between runs', async () => {
     await shipBaseMaps({ data: game }, out, TABLES);
-    await readFile(join(out, 'maps', 'forteca.json')); // emitted on the first run
+    await readFile(join(out, 'maps', 'forteca.terrain.json')); // emitted on the first run
     await rm(join(game, 'maps/community', 'forteca'), { recursive: true, force: true });
     const done = await shipBaseMaps({ data: game }, out, TABLES);
     expect(done.map((d) => d.id)).toEqual(['tutorial_002']);
-    await expect(readFile(join(out, 'maps', 'forteca.json'))).rejects.toThrow();
+    await expect(readFile(join(out, 'maps', 'forteca.terrain.json'))).rejects.toThrow();
   });
 
   it('skips a malformed map.dat with a warning instead of aborting the batch', async () => {
@@ -345,7 +345,7 @@ describe('convertMapDatTree', () => {
     expect((await metaOf('tutorial_002')).title).toEqual({ pol: 'tutorial_002' });
   });
 
-  it('emits the strings document per text id, and empties it when the text folder goes', async () => {
+  it('emits the texts document per text id, and empties it when the text folder goes', async () => {
     const dir = join(game, 'maps/community', 'tutorial_002');
     await mkdir(join(dir, 'text', 'pol'), { recursive: true });
     await mkdir(join(dir, 'text', 'eng'), { recursive: true });
@@ -360,9 +360,8 @@ describe('convertMapDatTree', () => {
     const done = await shipBaseMaps({ data: game }, out, TABLES);
     expect(done.find((d) => d.id === 'tutorial_002')).toMatchObject({ strings: true });
     const texts = async () =>
-      StringsDocument.parse(
-        JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.strings.json'), 'utf8')),
-      ).texts;
+      TextsDocument.parse(JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.texts.json'), 'utf8')))
+        .texts;
     expect(await texts()).toEqual({
       t0: { pol: 'Nazwa', eng: 'Name' },
       t12: { pol: 'Zaplac danine', eng: 'Pay the tribute' },

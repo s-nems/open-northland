@@ -48,16 +48,14 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
     ];
     const rules = triggers.map((trigger) => {
       const written = followUp(model, null, { trigger, after: { ...NO_OUTCOME, page } }, NAMES);
-      const { script, strings, briefing } = swapped(model, written);
+      const { script, texts, briefing } = swapped(model, written);
       const rule = script.folders.at(-1)?.rules[0];
       // The rule shows the new page, which holds the typed title and text in the map's language.
       const made = briefing.pages.at(-1);
       expect(rule?.actions).toEqual([{ kind: 'showPage', page: made?.id, current: false }]);
       const layout = made !== undefined && 'layout' in made ? made.layout : [];
       const words = (kind: string) =>
-        layout.flatMap((block) =>
-          block.kind === kind && 'text' in block ? [strings.texts[block.text]] : [],
-        );
+        layout.flatMap((block) => (block.kind === kind && 'text' in block ? [texts.texts[block.text]] : []));
       expect([words('title'), words('body')]).toEqual([[{ pol: page.title }], [{ pol: page.body }]]);
       return rule;
     });

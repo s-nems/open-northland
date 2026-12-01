@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { StringsDocument, SubMapId, TextId } from '@open-northland/data/map-format';
+import type { SubMapId, TextId, TextsDocument } from '@open-northland/data/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
 import { freeId, type IdRefusal } from '../model/index.js';
 
@@ -13,7 +13,7 @@ export const TEXT_PARTS = ['texts'] as const;
 export const BRIEFING_PARTS = ['texts', 'assets'] as const;
 
 /** The id a new text of `strings` takes; null once the text ids ran out. */
-export function newTextId(strings: StringsDocument): TextId | null {
+export function newTextId(strings: TextsDocument): TextId | null {
   return freeId('t', Object.keys(strings.texts));
 }
 
@@ -33,7 +33,7 @@ export function withWords(words: TextWords, language: Language, value: string): 
 /** The change of record `id` of `strings`, new or held, that writes `value` in `language` as
  *  {@link withWords} does; empty when the record reads so already. */
 export function writeRecord(
-  strings: StringsDocument,
+  strings: TextsDocument,
   id: TextId,
   language: Language,
   value: string,
@@ -58,7 +58,7 @@ export interface WrittenText {
  * changes where the text reads so already.
  */
 export function writtenText(
-  strings: StringsDocument,
+  strings: TextsDocument,
   id: TextId | undefined,
   language: Language,
   typed: string,
@@ -72,7 +72,7 @@ export function writtenText(
 
 /** A new record holding the words text `id` holds in every language, and its id; refused, the record
  *  not made, once the text ids ran out or where `strings` lacks the text. */
-export function copiedText(strings: StringsDocument, id: TextId): WrittenText {
+export function copiedText(strings: TextsDocument, id: TextId): WrittenText {
   const words = strings.texts[id];
   if (words === undefined) return { id, records: new Map(), refused: null };
   const copy = newTextId(strings);
@@ -80,10 +80,10 @@ export function copiedText(strings: StringsDocument, id: TextId): WrittenText {
   return { id: copy, records: new Map([[copy, { before: undefined, after: words }]]), refused: null };
 }
 
-/** The swap that writes `records` into `strings`, the strings document of scope `subMap`. */
+/** The swap that writes `records` into `strings`, the texts document of scope `subMap`. */
 export function recordsSwap(
   subMap: SubMapId | null,
-  strings: StringsDocument,
+  strings: TextsDocument,
   records: ReadonlyMap<TextId, RecordChange>,
 ): DocumentSwap {
   return { document: 'textRecords', subMap, base: strings, records, parts: TEXT_PARTS };

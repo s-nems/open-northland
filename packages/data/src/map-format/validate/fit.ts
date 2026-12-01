@@ -13,17 +13,17 @@ import type { ValidatedScope } from './scope.js';
 export function fitRefusals(scopes: readonly ValidatedScope[]): Findings<MapRefusal> {
   const refusals = new Findings<MapRefusal>();
   for (const { subMap, documents, ids } of scopes) {
-    const { terrain, script, strings, briefing } = documents;
+    const { terrain, script, texts, briefing } = documents;
     for (const page of briefing.pages) {
       if (!('layout' in page)) continue;
       for (const block of page.layout) {
         if (block.kind !== 'body') continue;
-        for (const [language, text] of Object.entries(strings.texts[block.text] ?? {})) {
+        for (const [language, text] of Object.entries(texts.texts[block.text] ?? {})) {
           // A language this release does not know is passed over.
           if (text === undefined || !isLanguage(language)) continue;
           const paragraphs = pageParagraphs(text).length;
           if (paragraphs <= MAX_PAGE_PARAGRAPHS) continue;
-          const at: FindingDocument = { document: 'strings', subMap };
+          const at: FindingDocument = { document: 'texts', subMap };
           const params = { paragraphs, max: MAX_PAGE_PARAGRAPHS };
           refusals.push(refusal('fit.pageTextTooLong', at, ['texts', block.text, language], params));
         }

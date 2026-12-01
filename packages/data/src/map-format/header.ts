@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MapId, SubMapId } from './ids.js';
 import { MAP_FORMAT_VERSION } from './version.js';
 
-export const MAP_DOCUMENTS = ['terrain', 'script', 'meta', 'strings', 'briefing'] as const;
+export const MAP_DOCUMENTS = ['terrain', 'script', 'meta', 'texts', 'briefing'] as const;
 export type MapDocumentKind = (typeof MAP_DOCUMENTS)[number];
 
 /** A document's header in the shape every format version keeps, so a reader can place a document and

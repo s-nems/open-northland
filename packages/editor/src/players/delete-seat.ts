@@ -93,7 +93,7 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
  */
 export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
   const step = playerStep('deleteSeat', { seat });
-  const { subMap, script, strings, terrain } = scope;
+  const { subMap, script, texts, terrain } = scope;
   const entry = script.seats.find((row) => row.seat === seat);
   if (entry === undefined)
     return { step, swaps: [], subMap, objects: [], lost: losses(script, seat, [], []) };
@@ -124,7 +124,7 @@ export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
   const named = textUses({ ...scope, script: next });
   const records = new Map<TextId, RecordChange>();
   for (const text of [entry.name, entry.shortName]) {
-    const before = text === undefined ? undefined : strings.texts[text];
+    const before = text === undefined ? undefined : texts.texts[text];
     if (text !== undefined && before !== undefined && !named.has(text))
       records.set(text, { before, after: undefined });
   }
@@ -132,7 +132,7 @@ export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
     step,
     swaps: [
       scriptSwap(script, next, DELETE_PARTS),
-      ...(records.size === 0 ? [] : [recordsSwap(subMap, strings, records)]),
+      ...(records.size === 0 ? [] : [recordsSwap(subMap, texts, records)]),
     ],
     subMap,
     objects,

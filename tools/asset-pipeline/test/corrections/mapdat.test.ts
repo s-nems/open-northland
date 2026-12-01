@@ -90,7 +90,7 @@ describe('map.dat object corrections', () => {
   /** The served objects as placement triples, the form the corrections name them in. */
   const convert = async (corrections: Awaited<ReturnType<typeof load>>) => {
     await shipBaseMaps({ data, corrections }, join(temp.path, 'out'), TABLES);
-    const served = JSON.parse(await readFile(join(temp.path, 'out/maps/sample.json'), 'utf8'));
+    const served = JSON.parse(await readFile(join(temp.path, 'out/maps/sample.terrain.json'), 'utf8'));
     return lowerTerrain(decodeTerrain(TerrainDocument.parse(served)), TABLES.terrain.grounds).objects;
   };
   beforeEach(async () => {

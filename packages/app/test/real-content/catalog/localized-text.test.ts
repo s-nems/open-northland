@@ -49,7 +49,7 @@ describe.runIf(hasRealIr())('generated localized text', () => {
         for (const page of briefing.pages) {
           if (!('converted' in page) || page.converted[lang] === undefined) continue;
           const id = Number(page.id.slice('pg'.length));
-          const sources = { strings: null, assets: [], voices: briefingVoices(briefing), groups: [] };
+          const sources = { texts: null, assets: [], voices: briefingVoices(briefing), groups: [] };
           expect(briefingPage(briefing, sources, lang, id)?.lang, `${file}:${id}`).toBe(lang);
           pages++;
         }

@@ -121,11 +121,11 @@ describe('a map folder with opennorthland.json', () => {
     expect(plain).not.toHaveProperty('group');
     const group = groups.find((row) => named?.kind === 'person' && row.id === named.group);
     expect(group).toMatchObject({ kind: 'people', name: `t${name}` });
-    expect(map.documents.strings.texts[`t${name}`]).toEqual({ pol: 'Opis' });
+    expect(map.documents.texts.texts[`t${name}`]).toEqual({ pol: 'Opis' });
 
-    const { strings, meta } = map.documents;
+    const { texts, meta } = map.documents;
     const lowered = lowerScript(map.scriptDocument, TABLES.lowering, {
-      texts: strings.texts,
+      texts: texts.texts,
       subMaps: meta.subMaps.map((subMap) => subMap.id),
     });
     expect(lowered.entities.humans.at(-2)).toMatchObject({ missionId: group?.number, hitpoints: 30_000 });

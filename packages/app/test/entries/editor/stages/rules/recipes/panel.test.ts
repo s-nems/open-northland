@@ -3,7 +3,7 @@
 import {
   BriefingDocument,
   ScriptDocument as ScriptSchema,
-  StringsDocument,
+  TextsDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
@@ -98,7 +98,7 @@ const card = (recipe: string) => {
 const documents = (model: MapModel) =>
   [
     writeMapDocument(ScriptSchema, model.main.script),
-    writeMapDocument(StringsDocument, model.main.strings),
+    writeMapDocument(TextsDocument, model.main.texts),
     writeMapDocument(BriefingDocument, model.main.briefing),
   ].join('\n');
 

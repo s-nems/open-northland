@@ -5,9 +5,9 @@ import { MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from '../../src/map-format/
 import { mapRulesFingerprint } from '../../src/map-format/fingerprint.js';
 import { MetaDocument } from '../../src/map-format/meta.js';
 import { ScriptDocument } from '../../src/map-format/script.js';
-import { StringsDocument } from '../../src/map-format/strings.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
 import { decodeTerrain } from '../../src/map-format/terrain-lanes.js';
+import { TextsDocument } from '../../src/map-format/texts.js';
 import { committedMap } from '../support/committed-map.js';
 import { reversed } from './reversed.js';
 
@@ -26,19 +26,19 @@ function committedText(suffix: MapFileSuffix): string {
 
 describe('canonical writer', () => {
   it('writes keys in declared order and records by number and language, whatever the key order', () => {
-    const strings = StringsDocument.parse({
+    const document = TextsDocument.parse({
       texts: { t10: { eng: 'Ten', pol: 'Dziesięć' }, t9: { ger: 'Neun', pol: 'Dziewięć' } },
-      header: { map: MAP, format: 1, document: 'strings' },
+      header: { map: MAP, format: 1, document: 'texts' },
     });
-    const reordered = StringsDocument.parse({
-      header: { document: 'strings', format: 1, map: MAP },
+    const reordered = TextsDocument.parse({
+      header: { document: 'texts', format: 1, map: MAP },
       texts: { t9: { pol: 'Dziewięć', ger: 'Neun' }, t10: { pol: 'Dziesięć', eng: 'Ten' } },
     });
-    expect(writeMapDocument(StringsDocument, strings)).toBe(
-      '{\n"header":{"document":"strings","format":1,"map":"magiczny_las"},' +
+    expect(writeMapDocument(TextsDocument, document)).toBe(
+      '{\n"header":{"document":"texts","format":1,"map":"magiczny_las"},' +
         '\n"texts":{\n"t9":{"pol":"Dziewięć","ger":"Neun"},\n"t10":{"pol":"Dziesięć","eng":"Ten"}}\n}',
     );
-    expect(writeMapDocument(StringsDocument, reordered)).toBe(writeMapDocument(StringsDocument, strings));
+    expect(writeMapDocument(TextsDocument, reordered)).toBe(writeMapDocument(TextsDocument, document));
 
     const page = (converted: object) =>
       BriefingDocument.parse({

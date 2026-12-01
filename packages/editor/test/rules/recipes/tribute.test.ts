@@ -21,12 +21,12 @@ const SHOP: TributeReward = {
 describe('„Trybut: zapłać i dostań”', () => {
   it('opens the tribute with its whole price at the start, and rewards the payment once', () => {
     const { model } = openWithScript(rulesScript());
-    const { script, strings } = swapped(model, tributeReward(model, null, SHOP, NAMES));
+    const { script, texts } = swapped(model, tributeReward(model, null, SHOP, NAMES));
     const tribute = script.tributes.at(-1);
     expect(tribute).toMatchObject({ label: 'Trybut', slot: 1 });
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
     const text = opening?.actions[0]?.kind === 'openTribute' ? opening.actions[0].text : null;
-    expect(strings.texts[text ?? 't0']).toEqual({ pol: 'Miecze za złoto' });
+    expect(texts.texts[text ?? 't0']).toEqual({ pol: 'Miecze za złoto' });
     expect(opening).toMatchObject({
       label: 'Trybut otwarty',
       active: true,

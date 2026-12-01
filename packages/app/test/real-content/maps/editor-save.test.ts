@@ -18,7 +18,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
   loadMapMeta,
   loadMapScript,
-  loadMapStrings,
+  loadMapTexts,
   loadTerrainMap,
   lowerMapScript,
   lowerMapTerrain,
@@ -81,7 +81,7 @@ function raiseSubMap(model: MapModel, subMap: SubMapId): number {
 /** The three edits: a raised cell in the middle of the map, the first rule that has an action
  *  without its last one, and the first text in Polish. */
 function editMap(model: MapModel): { cell: number; rule: string; actions: number; text: string } {
-  const { terrain, script, strings } = model.main;
+  const { terrain, script, texts } = model.main;
   const cell = Math.floor(terrain.height / 2) * terrain.width + Math.floor(terrain.width / 2);
   const edit = model.editTerrain(null);
   edit.set('elevation', cell, RAISED_TO);
@@ -95,12 +95,12 @@ function editMap(model: MapModel): { cell: number; rule: string; actions: number
     ),
   }));
   model.setDocument(null, 'script', { ...script, folders }, ['rules']);
-  const [text] = Object.keys(strings.texts);
+  const [text] = Object.keys(texts.texts);
   if (text === undefined) throw new Error('the map has no text');
   model.setDocument(
     null,
-    'strings',
-    { ...strings, texts: { ...strings.texts, [text]: { ...strings.texts[text], pol: NEW_TEXT } } },
+    'texts',
+    { ...texts, texts: { ...texts.texts, [text]: { ...texts.texts[text], pol: NEW_TEXT } } },
     ['texts'],
   );
   return { cell, rule: target.id, actions: target.actions.length - 1, text };
@@ -144,10 +144,10 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       expect(library.commits).toHaveLength(2);
       expect([...(library.commits[1] ?? [])].sort()).toEqual(
         [
-          '.json',
+          '.terrain.json',
           '.meta.json',
           '.script.json',
-          '.strings.json',
+          '.texts.json',
           ...(subMap === undefined ? [] : [subMapDocumentSuffix(subMap, 'terrain')]),
         ].sort(),
       );
@@ -168,17 +168,17 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       expect(source?.refused).toBeUndefined();
       expect((await registry.find(mapId))?.editor).toBeUndefined();
       const fetchFile = await registry.fetchFor(COPY.id);
-      const [terrain, lowered, strings, meta] = await Promise.all([
+      const [terrain, lowered, texts, meta] = await Promise.all([
         loadTerrainMap(COPY.id, fetchFile),
         loadMapScript(COPY.id, ir, fetchFile),
-        loadMapStrings(COPY.id, fetchFile),
+        loadMapTexts(COPY.id, fetchFile),
         loadMapMeta(COPY.id, fetchFile),
       ]);
       if (terrain === null || lowered === null) throw new Error('the saved map does not load');
 
       // The three edits are in what the game loaded, written by the second save.
       expect(terrain.elevation[edited.cell]).toBe(RAISED_TO);
-      expect(strings?.texts[edited.text]?.pol).toBe(NEW_TEXT);
+      expect(texts?.texts[edited.text]?.pol).toBe(NEW_TEXT);
       expect(meta?.origin).toEqual({ kind: 'editor', copyOf: { map: mapId, revision: IMPORTED_REVISION } });
       expect(meta?.identity.revision).toBe(2);
       const storedScript = ScriptDocument.parse(
@@ -188,7 +188,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         .flatMap((folder) => folder.rules)
         .find(({ id }) => id === edited.rule);
       expect(rule?.actions).toHaveLength(edited.actions);
-      const fresh = lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+      const fresh = lowerMapScript(model.main.script, ir, { texts: model.main.texts, meta: model.meta });
       expect(lowered).toEqual(fresh);
       // The model's terrain as its document holds it: an untinted map stores no tint lane.
       const document = decodeTerrain(encodeTerrain(decodedTerrainOf(model.main.terrain)));
@@ -240,7 +240,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         if (subTerrain === null || subLowered === null) throw new Error('the saved sub-map does not load');
         expect(subTerrain.elevation[subCell]).toBe(RAISED_TO);
         const scope = scopeOf(model, subMap);
-        const subFresh = lowerMapScript(scope.script, ir, { strings: scope.strings, meta: model.meta });
+        const subFresh = lowerMapScript(scope.script, ir, { texts: scope.texts, meta: model.meta });
         expect(subLowered).toEqual(subFresh);
         expect(lowerMapTerrain(subTerrain, ir)).toEqual(lowerMapTerrain(rules(scope).terrain, ir));
       }

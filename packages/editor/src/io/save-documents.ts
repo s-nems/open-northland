@@ -5,10 +5,10 @@ import {
   type MapDocumentKind,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   SUB_MAP_DOCUMENTS,
   type SubMapDocumentKind,
   TerrainDocument,
+  TextsDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import {
@@ -132,8 +132,8 @@ function scopeDocumentText(map: MapContent, { subMap, document }: ScopeRef): str
       return writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(scope.terrain)));
     case 'script':
       return writeMapDocument(ScriptDocument, scope.script);
-    case 'strings':
-      return writeMapDocument(StringsDocument, scope.strings);
+    case 'texts':
+      return writeMapDocument(TextsDocument, scope.texts);
     case 'briefing':
       return writeMapDocument(BriefingDocument, scope.briefing);
   }

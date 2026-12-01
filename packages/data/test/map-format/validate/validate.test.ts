@@ -15,8 +15,8 @@ import {
   PERSON,
   SEAT,
   script,
-  strings,
   terrain,
+  textsDocument,
 } from './fixture.js';
 
 const validate = (map: Draft) => validateMap(filesOf(map), NAMES);
@@ -26,12 +26,12 @@ const oversizedPicture = { type: 'image/png', bytes: new Uint8Array(2 * MIB + 1)
 const LISTED = { id: '0123456789abcdef', type: 'audio/ogg', bytes: 8 };
 const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
 const RULE = { id: 'r1', active: true, require: 'all', conditions: [], actions: [] };
-const newerStrings = { ...strings(), header: { ...strings().header, format: 2 } };
+const newerStrings = { ...textsDocument(), header: { ...textsDocument().header, format: 2 } };
 
 /** One way to fail each stage, in stage order, with the reason it gives. No two touch one field. */
 const BREAKS: readonly (readonly [ValidationStage, string, Partial<Draft>, object])[] = [
   ['size', 'size.assetTooLarge', { assets: { '00000000000000aa': oversizedPicture } }, {}],
-  ['version', 'version.newer', { strings: newerStrings }, {}],
+  ['version', 'version.newer', { texts: newerStrings }, {}],
   ['parse', 'parse.invalidJson', { briefing: '{"header":' }, {}],
   ['shape', 'shape.invalid', { terrain: terrain({ width: 0 }) }, {}],
   ['identity', 'identity.repeatedId', {}, { places: [POINT, POINT] }],

@@ -51,8 +51,8 @@ describe.runIf(hasRealIr())('a single-player save offered to a network room', ()
     await expect(
       validateNetworkSave(
         save,
-        verifyMapDocuments(MAP, read('.json'), read('.script.json'), {
-          strings: read('.strings.json'),
+        verifyMapDocuments(MAP, read('.terrain.json'), read('.script.json'), {
+          texts: read('.texts.json'),
           briefing: read('.briefing.json'),
           meta: read('.meta.json'),
         }),

@@ -214,7 +214,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
           computer: said.computer,
         };
       },
-      documents: () => [scope.strings, scope.briefing],
+      documents: () => [scope.texts, scope.briefing],
       shown: deps.shown,
       dialog: () => naming,
     };

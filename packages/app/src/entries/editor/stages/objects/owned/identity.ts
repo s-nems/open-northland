@@ -82,7 +82,7 @@ export function givenName(scope: MapScopeModel, unit: OwnedUnit, language: Langu
   if (unit.kind !== 'person') return null;
   const name = personName(scope.script, unit.id);
   if (name?.kind !== 'named') return null;
-  return localizedMapText(scope.strings.texts[name.text], language) ?? null;
+  return localizedMapText(scope.texts.texts[name.text], language) ?? null;
 }
 
 /** `names` calling a person of `scope` by the name the game gives him, in `language`, where he has one. */
@@ -137,7 +137,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     const caption = formatMessage(own.name, { language: bcp47Tag(required()).toUpperCase() });
     if (name.kind === 'second')
       return inspectorRow(caption, [inspectorNote(formatMessage(own.second, { first: called(name.first) }))]);
-    const record = name.kind === 'named' ? scope.strings.texts[name.text] : undefined;
+    const record = name.kind === 'named' ? scope.texts.texts[name.text] : undefined;
     const written = record?.[required()] ?? '';
     const field = quietTextField(element('input', 'editor-textfield'));
     field.type = 'text';
@@ -186,7 +186,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
   function translations(person: Person, text: TextId): HTMLElement[] {
     const others = deps.languages().filter((language) => language !== required());
     if (others.length === 0) return [];
-    const record = scope.strings.texts[text] ?? {};
+    const record = scope.texts.texts[text] ?? {};
     const missing = others.filter((language) => record[language] === undefined);
     const line = element('p', 'editor-note');
     if (missing.length > 0) {

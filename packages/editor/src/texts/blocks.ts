@@ -101,13 +101,13 @@ export function relaid(
     }
     if (changed) next = { ...page, converted };
   }
-  const { briefing, strings } = scope;
+  const { briefing, texts } = scope;
   const briefingNext = next === page ? briefing : withPage(briefing, page.id, next);
   return {
     step: textStep(step, params),
     subMap: where.subMap,
     swaps: [
-      ...(records.size === 0 ? [] : [recordsSwap(where.subMap, strings, records)]),
+      ...(records.size === 0 ? [] : [recordsSwap(where.subMap, texts, records)]),
       {
         document: 'briefing',
         subMap: where.subMap,
@@ -218,7 +218,7 @@ export function setTextLook(
     const next = list.map(change);
     return next.every((item, at) => item === list[at]) ? list : next;
   };
-  const texts = (where.subMap === null ? map.main : map.subMaps.get(where.subMap))?.strings.texts ?? {};
+  const texts = (where.subMap === null ? map.main : map.subMaps.get(where.subMap))?.texts.texts ?? {};
   const taken = Object.keys(texts);
   const records = new Map<TextId, RecordChange>();
   /** `block`, the block at `at`, as a block of kind `kind`; null once the text ids ran out. */

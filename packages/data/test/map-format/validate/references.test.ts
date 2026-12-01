@@ -12,8 +12,8 @@ import {
   SEAT,
   script,
   scriptWithRules,
-  strings,
   subMap,
+  textsDocument,
   warningsOf,
 } from './fixture.js';
 
@@ -80,7 +80,7 @@ describe('references stage', () => {
     ]);
   });
 
-  it('resolves every id a line names in its own script, strings and briefing', () => {
+  it('resolves every id a line names in its own script, texts and briefing', () => {
     const conditions = [
       { kind: 'pointRevealed', seat: 0, point: 'p9' },
       { kind: 'peopleInArea', people: 'g9', area: 'a9' },
@@ -173,7 +173,7 @@ describe('references stage', () => {
       modules: { gearSchedule },
       folders: [{ id: 'f1', rules: [rule('r1', [], [], { objective: 't5' })] }],
     };
-    expect(refusalsOf(draft({ script: script(fields), strings: strings({ t1: {} }) }))).toEqual([
+    expect(refusalsOf(draft({ script: script(fields), texts: textsDocument({ t1: {} }) }))).toEqual([
       'references.dangling @ script seats.0.shortName',
       'references.dangling @ script groups.0.name',
       'references.dangling @ script folders.0.rules.0.objective',
@@ -191,12 +191,12 @@ describe('references stage', () => {
     expect(refused({ computer: [computerSeat(0)], places: [POINT, AREA], signals })).toEqual([]);
   });
 
-  it("resolves a sub-map's texts in its own strings, and assets in the map's", () => {
+  it("resolves a sub-map's texts in its own texts document, and assets in the map's", () => {
     const listed = meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
     const named = script({ seats: [{ ...SEAT, name: 't1' }] }, 's1');
     const subMaps = { s1: subMap('s1', { script: named }) };
     expect(
-      refusalsOf(draft({ meta: listed, subMaps, strings: strings({ t1: { pol: 'Wikingowie' } }) })),
+      refusalsOf(draft({ meta: listed, subMaps, texts: textsDocument({ t1: { pol: 'Wikingowie' } }) })),
     ).toEqual(['references.dangling @ s1/script seats.0.name']);
   });
 

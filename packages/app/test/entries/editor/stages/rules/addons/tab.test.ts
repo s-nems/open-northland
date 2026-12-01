@@ -77,7 +77,7 @@ describe('the Mechaniki tab', () => {
 
   it("shows a map's siege unchangeable under its note: no control enabled, and nothing typed or pressed edits it", async () => {
     const { model, history, words } = await open(siegeScript());
-    const [siege, strings] = [siegeOf(model), model.main.strings];
+    const [siege, strings] = [siegeOf(model), model.main.texts];
     const form = shownForm();
     expect(form.querySelector('.editor-addon__locked')?.textContent).toBe(words.siege.frozen);
     // A pick's options stand in its list, which a disabled pick does not open.
@@ -95,7 +95,7 @@ describe('the Mechaniki tab', () => {
     type('attackNotice.title', 'Nowy');
     click(control<HTMLButtonElement>('part.porters'));
     expect(siegeOf(model)).toBe(siege);
-    expect(model.main.strings).toBe(strings);
+    expect(model.main.texts).toBe(strings);
     expect(history.nextUndo).toBeNull();
     expect(notes()).toEqual([]);
   });

@@ -10,7 +10,7 @@ export const STRING_CORRECTIONS_FILE = fileURLToPath(
   new URL('../corrections/strings/tables.json', import.meta.url),
 );
 
-/** The committed fixes to decoded map strings (`maps/<map>.strings.json`), under the same rules. */
+/** The committed fixes to decoded map strings (`maps/<map>.texts.json`), under the same rules. */
 export const MAP_STRING_CORRECTIONS_FILE = fileURLToPath(
   new URL('../corrections/strings/maps.json', import.meta.url),
 );

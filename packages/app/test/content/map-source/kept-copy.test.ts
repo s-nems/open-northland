@@ -10,7 +10,7 @@ import { withKeptCopies } from '../../../src/content/map-source/kept-copy.js';
 const MAP = '0b8f6a52-3c1d-4e7a-9f2b-6d5c4e3a2b1c';
 const OLDER = MAP_FORMAT_VERSION - 1;
 const COPY = keptCopySuffix(OLDER);
-const DOCUMENTS: readonly MapFileSuffix[] = ['.json', '.meta.json', '.sub-s1.json'];
+const DOCUMENTS: readonly MapFileSuffix[] = ['.terrain.json', '.meta.json', '.sub-s1.terrain.json'];
 const ASSET: MapFileSuffix = '.asset-0123456789abcdef.png';
 const bytes = (text: string) => new TextEncoder().encode(text);
 

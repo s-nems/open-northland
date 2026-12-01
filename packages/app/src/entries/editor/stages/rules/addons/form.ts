@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL, type Language } from '@open-northland/data';
-import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { IdRefusal, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -72,7 +72,7 @@ export interface FormContext<Value, Refusal extends string> {
   readonly choices: ContentChoices;
   readonly names: MapNames;
   readonly script: () => ScriptDocument;
-  readonly strings: () => StringsDocument;
+  readonly strings: () => TextsDocument;
   readonly meta: () => MetaDocument;
   /** The language the map's texts are written in, and its short tag on a text field: „PL”. */
   readonly language: Language;
@@ -253,7 +253,7 @@ export function createAddonForm<Value, Refusal extends string>(
     choices: deps.choices,
     names: deps.names,
     script: () => scope.script,
-    strings: () => scope.strings,
+    strings: () => scope.texts,
     meta: () => model.meta,
     language,
     languageTag,

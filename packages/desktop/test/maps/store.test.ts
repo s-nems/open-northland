@@ -284,7 +284,7 @@ describe('desktop installed packs', () => {
         },
       ]);
     expect(await write(randomUUID(), ['.json'])).toBe('changed');
-    expect(await write(old.record.revision, ['.json', '.strings.json'])).toBe('changed');
+    expect(await write(old.record.revision, ['.json', '.texts.json'])).toBe('changed');
     expect(await write(old.record.revision, ['.json'], ['cn-a'])).toBe('changed');
     expect(() => write(old.record.revision, ['.json', '/../escape'])).toThrow(/suffix/);
     expect(() => write(old.record.revision, ['.json', '.script.json'])).toThrow(/Duplicate/);

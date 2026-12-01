@@ -725,7 +725,7 @@ describe('a one-document update over the web storage', () => {
       ),
     ).rejects.toBeInstanceOf(InstalledMapChangedError);
     await expect(
-      store.update({ ...next(), suffixes: [...next().suffixes, '.strings.json'] }, written, revision(1)),
+      store.update({ ...next(), suffixes: [...next().suffixes, '.texts.json'] }, written, revision(1)),
     ).rejects.toThrow(/keeps only/);
     await expect(
       store.update(next(), new Map([...written, [PICTURE, text('again')]]), revision(1)),

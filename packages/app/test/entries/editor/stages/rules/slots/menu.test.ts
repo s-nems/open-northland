@@ -238,7 +238,7 @@ describe('a slot of the opened rule', () => {
     const toTexts = [...(menu()?.querySelectorAll('button') ?? [])].at(-1);
     expect(toTexts?.textContent).toBe('Przetłumacz w Tekstach');
     click(toTexts as HTMLButtonElement);
-    expect(model.main.strings.texts.t1).toEqual({ pol: 'Zapłać za most' });
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Zapłać za most' });
     expect([menu(), opens, travels.map(({ trail }) => trail)]).toEqual([null, ['text:t1'], ['#2']]);
   });
 
@@ -246,10 +246,8 @@ describe('a slot of the opened rule', () => {
     const { model, toasts, opens } = await openRulesStage(
       withActions({ kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: null }),
     );
-    const strings = model.main.strings;
-    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
-      'texts',
-    ]);
+    const strings = model.main.texts;
+    model.setDocument(null, 'texts', { ...strings, texts: { ...strings.texts, t999999999: {} } }, ['texts']);
     const pages = model.main.briefing.pages.length;
     click(ruleRow(1));
     click(control('actions:0:slot:page'));
@@ -289,9 +287,9 @@ describe('a slot of the opened rule', () => {
     const field = menu()?.querySelector<HTMLInputElement>('input');
     expect(field?.value).toBe('Witaj');
     typeInto(field, 'Zapłać za most');
-    expect(model.main.strings.texts.t1).toEqual({ pol: 'Zapłać za most' });
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Zapłać za most' });
     history.undo();
-    expect(model.main.strings.texts.t1).toEqual({ pol: 'Witaj' });
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Witaj' });
   });
 
   it('offers a slot whose text other places share a copy of its own, which the field then writes', async () => {
@@ -307,7 +305,7 @@ describe('a slot of the opened rule', () => {
     expect([line()?.hidden, document.activeElement, field.value]).toEqual([true, field, 'Zapłać za most']);
     key(field, { key: 'Enter' });
     expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ text: 't2' });
-    expect([model.main.strings.texts.t1, model.main.strings.texts.t2]).toEqual([
+    expect([model.main.texts.texts.t1, model.main.texts.texts.t2]).toEqual([
       { pol: 'Witaj' },
       { pol: 'Zapłać za most' },
     ]);

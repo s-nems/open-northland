@@ -143,7 +143,7 @@ export async function prepareLocalImport(
         fingerprint: index.fingerprint,
         irVersion: options.irVersion ?? IR_VERSION,
         mapFormat: MAP_FORMAT_VERSION,
-        languages: textLanguages(renamed.documents.strings),
+        languages: textLanguages(renamed.documents.texts),
         index,
         installedAt: options.installedAt,
         size: [...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0),

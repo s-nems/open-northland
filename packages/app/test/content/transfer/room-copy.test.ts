@@ -18,7 +18,7 @@ function roomCopy(script: (value: Record<string, unknown>) => unknown = (value) 
     MAP_ID,
     read(documents.terrain),
     script(read(documents.script) as Record<string, unknown>),
-    { strings: read(documents.strings), briefing: read(documents.briefing), meta: read(documents.meta) },
+    { texts: read(documents.texts), briefing: read(documents.briefing), meta: read(documents.meta) },
   );
 }
 

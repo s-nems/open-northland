@@ -18,12 +18,12 @@ content/
     <irVersion>.json      the content rows a map import lifts a map with; the catalogue API reads it
                           at the same path under its data directory
   maps/
-    <id>.json             the map's terrain document
+    <id>.terrain.json     the map's terrain document
     <id>.meta.json        the meta document: title, listing, origin and the assets the map holds
     <id>.script.json      the script document: seats, rules, computer programs and authored units
-    <id>.strings.json     the strings document: one record per text id, in each language it is written in
+    <id>.texts.json       the texts document: one record per text id, in each language it is written in
     <id>.briefing.json    the briefing document: the mission-window pages by cutscene id
-    <id>.sub-<subMap>.json, .sub-<subMap>.script.json, .sub-<subMap>.strings.json,
+    <id>.sub-<subMap>.terrain.json, .sub-<subMap>.script.json, .sub-<subMap>.texts.json,
     <id>.sub-<subMap>.briefing.json
                           the four documents of a sub-map the map's meta lists: a sub-mission map
                           that only the map's script starts, joined into it
@@ -183,7 +183,7 @@ fingerprint a conversion that keeps them apart gives it, and each sub-map's `id`
 `folder` it had apart, so a catalogue copy converted that way still meets it.
 
 The map's title and description (meta document `title` and `description`, `/maps-index` `name` and
-`description`) and each roster seat's `name` (the strings document's text the script names, and `/maps-index`) are `{ <lang>: text }`
+`description`) and each roster seat's `name` (the texts document's text the script names, and `/maps-index`) are `{ <lang>: text }`
 records with one entry per `text/<lang>/` table that carries the string. The app reads them in the
 player's language and falls back through the other shipped languages.
 
@@ -207,7 +207,7 @@ in its header, and a reader refuses a newer one as made with the release its met
 The content build stamp (`build-stamp.json` `mapFormat`) and the catalogue API's conversion store
 carry both versions, so a change of either converts the maps again.
 
-Each map is loaded on demand. A map's `/maps/<id>.json` is its terrain document (`TerrainDocument`,
+Each map is loaded on demand. A map's `/maps/<id>.terrain.json` is its terrain document (`TerrainDocument`,
 MAP-FORMAT.md "Terrain document"), decoded with `decodeTerrain` and lowered with `lowerTerrain`, which
 computes its continents, shade and roughness over the content's ground rows. A map's
 `/maps/<id>.script.json` is its script document (`ScriptDocument`, MAP-FORMAT.md "Script document"),

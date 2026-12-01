@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DOCUMENT_SUFFIXES } from '../../app/src/content/map-source/files.js';
 import { INSTALLED_MAP_RECORD_VERSION } from '../../app/src/content/map-source/installed.js';
-import { StringsDocument, textLanguages } from '../../data/src/map-format/strings.js';
+import { TextsDocument, textLanguages } from '../../data/src/map-format/texts.js';
 import { MAP_FORMAT_VERSION } from '../../data/src/map-format/version.js';
 import { IR_VERSION } from '../../data/src/schema/content/ir-version.js';
 import { MapsIndexEntry } from '../../data/src/schema/maps/listing.js';
@@ -36,8 +36,8 @@ export async function installedMapFixture(content: string) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
-  const strings = StringsDocument.parse(
-    JSON.parse(await readFile(join(content, 'maps', `${originalId}.strings.json`), 'utf8')),
+  const strings = TextsDocument.parse(
+    JSON.parse(await readFile(join(content, 'maps', `${originalId}.texts.json`), 'utf8')),
   );
   return {
     record: {

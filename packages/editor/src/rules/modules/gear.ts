@@ -3,7 +3,7 @@ import {
   GEAR_SCHEDULE_BOUNDS,
   type ScriptDocument,
   type Seat,
-  type StringsDocument,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { CatalogueText, IdRefusal } from '../../model/index.js';
 import type { TextScriptEdit } from '../script/edit.js';
@@ -453,7 +453,7 @@ export function gearNotice(gear: GearSchedule, step: number) {
  *  notice's line, `kept` included, committed with the script as one step. */
 export function setGearNotice(
   script: ScriptDocument,
-  strings: StringsDocument,
+  texts: TextsDocument,
   step: number,
   line: 'title' | 'description',
   language: Language,
@@ -462,11 +462,11 @@ export function setGearNotice(
 ): TextScriptEdit & { readonly refused: IdRefusal | null } {
   const gear = moduleOf(script, 'gearSchedule');
   const old = rowAt(gear.steps, step, 'steps');
-  const written = writtenNotice(strings, old.notice, line, language, typed, kept);
+  const written = writtenNotice(texts, old.notice, line, language, typed, kept);
   const next = written.notice === old.notice ? gear : withStep(gear, step, noticed(old, written.notice));
   return {
     ...gearEdit(script, next, 'stepNotice', { n: step + 1 }),
-    baseStrings: strings,
+    baseStrings: texts,
     records: written.records,
     refused: written.refused,
   };

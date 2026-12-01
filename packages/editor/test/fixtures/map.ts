@@ -8,9 +8,9 @@ import {
   type MapScope,
   MetaDocument,
   ScriptDocument,
-  StringsDocument,
   type SubMapId,
   TerrainDocument,
+  TextsDocument,
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -120,8 +120,8 @@ function scriptDocument(subMap?: string) {
   });
 }
 
-function stringsDocument(subMap?: string) {
-  return StringsDocument.parse({ header: header('strings', subMap), texts: { t1: { pol: 'Witaj' } } });
+function textsDocument(subMap?: string) {
+  return TextsDocument.parse({ header: header('texts', subMap), texts: { t1: { pol: 'Witaj' } } });
 }
 
 function briefingDocument(subMap?: string) {
@@ -182,7 +182,7 @@ export function storedFiles(): MapFiles & { readonly copy: 'whole' } {
   const scope = (terrain: TerrainDocument, subMap?: string) => ({
     terrain: writeMapDocument(TerrainDocument, terrain),
     script: writeMapDocument(ScriptDocument, scriptDocument(subMap)),
-    strings: writeMapDocument(StringsDocument, stringsDocument(subMap)),
+    texts: writeMapDocument(TextsDocument, textsDocument(subMap)),
     briefing: writeMapDocument(BriefingDocument, briefingDocument(subMap)),
   });
   return {
@@ -206,11 +206,11 @@ export function openedFixture(): { readonly map: MapDocuments; readonly stored: 
 export function subMapDocuments(id: SubMapId, map: string = MAP_ID): MapScope {
   const scope = openedFixture().map.subMaps.get(SUB_MAP);
   if (scope === undefined) throw new Error(`the fixture holds the sub-map ${SUB_MAP}`);
-  const { terrain, script, strings, briefing } = scope;
+  const { terrain, script, texts, briefing } = scope;
   return {
     terrain: { ...terrain, header: { ...terrain.header, map, subMap: id } },
     script: { ...script, header: { ...script.header, map, subMap: id } },
-    strings: { ...strings, header: { ...strings.header, map, subMap: id } },
+    texts: { ...texts, header: { ...texts.header, map, subMap: id } },
     briefing: { ...briefing, header: { ...briefing.header, map, subMap: id } },
   };
 }

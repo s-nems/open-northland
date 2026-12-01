@@ -4,7 +4,7 @@ import type {
   Person,
   ScriptDocument,
   Seat,
-  StringsDocument,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import type { EditorDocument, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -29,7 +29,7 @@ export interface PlayersView {
   readonly meta: MetaDocument;
   readonly editor: EditorDocument;
   readonly script: ScriptDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   readonly kind: EditorDocument['kind'];
   /** The language a player's name is written in. */
   readonly language: Language;
@@ -60,7 +60,7 @@ export function createViewReader(
   let folders: ScriptDocument['folders'] | undefined;
   let unfilled = 0;
   return () => {
-    const { script, strings } = scope;
+    const { script, texts } = scope;
     if (script.units !== units) {
       units = script.units;
       holdings = seatHoldings(units);
@@ -86,7 +86,7 @@ export function createViewReader(
       meta,
       editor,
       script,
-      strings,
+      texts,
       kind: editor.kind,
       language: meta.language,
       holdings,
@@ -98,12 +98,12 @@ export function createViewReader(
 }
 
 /** The name the author gave `entry` in the map's language, as typed; empty without one. */
-export function typedName(view: Pick<PlayersView, 'strings' | 'language'>, entry: SeatEntry): string {
-  return entry.name === undefined ? '' : (view.strings.texts[entry.name]?.[view.language] ?? '');
+export function typedName(view: Pick<PlayersView, 'texts' | 'language'>, entry: SeatEntry): string {
+  return entry.name === undefined ? '' : (view.texts.texts[entry.name]?.[view.language] ?? '');
 }
 
 /** How a player is named: the author's name shown safely, else its lobby colour: „czerwony”. */
-export function seatName(view: Pick<PlayersView, 'strings' | 'language'>, entry: SeatEntry): string {
+export function seatName(view: Pick<PlayersView, 'texts' | 'language'>, entry: SeatEntry): string {
   const typed = typedName(view, entry);
   return typed === '' ? seatColourName(entry.color) : shownMapText(typed);
 }

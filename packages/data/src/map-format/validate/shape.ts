@@ -8,9 +8,9 @@ import { LaneError } from '../lanes.js';
 import { RESULT_OPCODES } from '../lines.js';
 import { MetaDocument } from '../meta.js';
 import { ScriptDocument } from '../script.js';
-import { StringsDocument } from '../strings.js';
 import { TerrainDocument } from '../terrain.js';
 import { type DecodedTerrain, decodeTerrain } from '../terrain-lanes.js';
+import { TextsDocument } from '../texts.js';
 import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 import type { ReadMap, ReadScope } from './read.js';
 
@@ -56,10 +56,10 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
   const scope = (documents: ReadScope, subMap: SubMapId | null): MapScope | null => {
     const ground = terrain(documents.terrain.value, { document: 'terrain', subMap });
     const script = parse(ScriptDocument, documents.script.value, { document: 'script', subMap });
-    const strings = parse(StringsDocument, documents.strings.value, { document: 'strings', subMap });
+    const texts = parse(TextsDocument, documents.texts.value, { document: 'texts', subMap });
     const briefing = parse(BriefingDocument, documents.briefing.value, { document: 'briefing', subMap });
-    if (ground === null || script === null || strings === null || briefing === null) return null;
-    return { terrain: ground, script, strings, briefing };
+    if (ground === null || script === null || texts === null || briefing === null) return null;
+    return { terrain: ground, script, texts, briefing };
   };
 
   const meta = parse(MetaDocument, read.main.meta.value, { document: 'meta', subMap: null });

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
+import { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
@@ -236,8 +236,8 @@ describe('map string corrections', () => {
     await writeFile(file, JSON.stringify(entries));
     const corrections = await loadMapStringCorrections(file);
     await shipBaseMaps({ data: temp.game, mapStringCorrections: corrections }, temp.out, TABLES);
-    const { texts } = StringsDocument.parse(
-      JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.strings.json`), 'utf8')),
+    const { texts } = TextsDocument.parse(
+      JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.texts.json`), 'utf8')),
     );
     // Each language's texts by string id, as the folder's tables held them.
     const strings: Record<string, Record<string, string>> = {};

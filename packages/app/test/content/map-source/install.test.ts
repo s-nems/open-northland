@@ -36,10 +36,10 @@ import {
   memoryInstalledStorage,
   metaDocument,
   scriptDocument,
-  stringsDocument,
   TINY_CATALOG_FINGERPRINT,
   TINY_FINGERPRINT,
   TINY_MAP,
+  textsDocument,
   tinyMapOf,
 } from '../../support/catalog-maps.js';
 import { silentOggOpus } from '../../support/ogg-opus.js';
@@ -90,11 +90,11 @@ const inSubMap = <Doc extends { readonly header: object }>(document: Doc, subMap
 const LISTED_SUB_MAP = { title: { pol: 'Jaskinia' } };
 
 /** The four documents of map `mapId`'s sub-map `s1` as the catalogue serves them, by file name. */
-function subMapFiles(mapId: string, strings = stringsDocument(mapId)): Record<string, unknown> {
+function subMapFiles(mapId: string, strings = textsDocument(mapId)): Record<string, unknown> {
   return {
-    [`${mapId}.sub-s1.json`]: inSubMap({ ...TINY_MAP, header: { ...TINY_MAP.header, map: mapId } }),
+    [`${mapId}.sub-s1.terrain.json`]: inSubMap({ ...TINY_MAP, header: { ...TINY_MAP.header, map: mapId } }),
     [`${mapId}.sub-s1.script.json`]: inSubMap(scriptDocument(mapId)),
-    [`${mapId}.sub-s1.strings.json`]: inSubMap(strings),
+    [`${mapId}.sub-s1.texts.json`]: inSubMap(strings),
     [`${mapId}.sub-s1.briefing.json`]: inSubMap(briefingDocument(mapId)),
   };
 }
@@ -209,7 +209,7 @@ describe('installing a catalogue entry', () => {
     const signals: AbortSignal[] = [];
     const server: typeof fetch = async (input, init) => {
       if (init?.signal !== undefined && init.signal !== null) signals.push(init.signal);
-      if (String(input).endsWith('/cn-a.json')) return new Response(null, { status: 500 });
+      if (String(input).endsWith('/cn-a.terrain.json')) return new Response(null, { status: 500 });
       await remaining;
       return new Response(null, { status: 404 });
     };
@@ -261,7 +261,7 @@ describe('installing a catalogue entry', () => {
       onProgress: progress,
       now: () => 5,
     });
-    const documents = ['.json', '.script.json', '.meta.json', '.strings.json', '.briefing.json'];
+    const documents = ['.terrain.json', '.script.json', '.meta.json', '.texts.json', '.briefing.json'];
     expect(installed.map((item) => [item.mapId, item.fingerprint, item.irVersion, item.suffixes])).toEqual([
       ['cn-pack', TINY_CATALOG_FINGERPRINT, IR_VERSION, [...documents, picture]],
       ['cn-pack-2', TINY_CATALOG_FINGERPRINT, IR_VERSION, documents],
@@ -287,9 +287,9 @@ describe('installing a catalogue entry', () => {
       onProgress: progress,
     });
     const subMapSuffixes = [
-      '.sub-s1.json',
+      '.sub-s1.terrain.json',
       '.sub-s1.script.json',
-      '.sub-s1.strings.json',
+      '.sub-s1.texts.json',
       '.sub-s1.briefing.json',
     ];
     expect(record?.suffixes.filter((suffix) => suffix.startsWith('.sub-'))).toEqual(subMapSuffixes);
@@ -300,12 +300,15 @@ describe('installing a catalogue entry', () => {
     const { 'cn-deep.sub-s1.script.json': _script, ...withoutScript } = subMap;
     for (const served of [
       withoutScript,
-      { ...subMap, 'cn-deep.sub-s1.strings.json': inSubMap(stringsDocument('cn-deep'), 's2') },
+      { ...subMap, 'cn-deep.sub-s1.texts.json': inSubMap(textsDocument('cn-deep'), 's2') },
       { ...subMap, 'cn-deep.sub-s1.briefing.json': briefingDocument('cn-deep') },
       // Two heights for one cell: the schema reads it, the lane decode refuses it.
       {
         ...subMap,
-        'cn-deep.sub-s1.json': { ...(subMap['cn-deep.sub-s1.json'] as object), elevation: TWO_CELL_LANE },
+        'cn-deep.sub-s1.terrain.json': {
+          ...(subMap['cn-deep.sub-s1.terrain.json'] as object),
+          elevation: TWO_CELL_LANE,
+        },
       },
     ]) {
       const { store: other, records: none } = store();
@@ -366,8 +369,8 @@ describe('installing a catalogue entry', () => {
     const half = 'x'.repeat(MAX_MAP_DOCUMENT_BYTES / 2);
     const served = (padding: number): Record<string, unknown> => ({
       'cn-big.meta.json': meta,
-      'cn-big.strings.json': stringsDocument('cn-big', { t0: { pol: half } }),
-      ...subMapFiles('cn-big', stringsDocument('cn-big', { t0: { pol: 'x'.repeat(padding) } })),
+      'cn-big.texts.json': textsDocument('cn-big', { t0: { pol: half } }),
+      ...subMapFiles('cn-big', textsDocument('cn-big', { t0: { pol: 'x'.repeat(padding) } })),
     });
     const sizeOf = (documents: Record<string, unknown>): number =>
       Object.values(documents).reduce<number>(
@@ -416,7 +419,7 @@ describe('installing a catalogue entry', () => {
       api: API,
       store: target,
       fetchImpl: catalogServer([entry], {
-        'cn-tr.strings.json': stringsDocument('cn-tr', { t0: { pol: 'Wyspa', chs: '岛屿' } }),
+        'cn-tr.texts.json': textsDocument('cn-tr', { t0: { pol: 'Wyspa', chs: '岛屿' } }),
       }),
     });
     expect(installed.map((record) => record.languages)).toEqual([['pol', 'chs']]);
@@ -441,7 +444,7 @@ describe('installing a catalogue entry', () => {
     await expect(
       installChecked(lying, { api: API, store: target, fetchImpl: catalogServer([lying]) }),
     ).rejects.toThrow(/fingerprint/);
-    const broken = catalogServer([other], { 'cn-a.strings.json': { pol: 'not a table' } });
+    const broken = catalogServer([other], { 'cn-a.texts.json': { pol: 'not a table' } });
     await expect(installChecked(other, { api: API, store: target, fetchImpl: broken })).rejects.toThrow(
       /refused at parse/,
     );
@@ -528,7 +531,7 @@ describe('installing a catalogue entry', () => {
       store: store().store,
     });
     const room = verifyMapDocuments('cn-deep', TINY_MAP, scriptDocument('cn-deep'), {
-      strings: null,
+      texts: null,
       briefing: null,
       meta,
     }).fingerprint;

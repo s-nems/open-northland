@@ -20,7 +20,7 @@ function marksSomething(model: MapModel, mark: Mark): boolean {
     case 'asset':
       return model.meta.assets.some((asset) => asset.id === target.asset);
     case 'id': {
-      const { script, strings, briefing } = scope;
+      const { script, texts, briefing } = scope;
       const rules = script.folders.flatMap((folder) => folder.rules);
       const held = [
         script.places,
@@ -33,7 +33,7 @@ function marksSomething(model: MapModel, mark: Mark): boolean {
       ];
       return (
         held.some((list) => list.some((each) => each.id === target.id)) ||
-        target.id in strings.texts ||
+        target.id in texts.texts ||
         briefing.pages.some((page) => page.id === target.id)
       );
     }

@@ -5,8 +5,8 @@ const MAP = 'magiczny_las';
 
 describe('document header', () => {
   it('places a document in its own map and sub-map only', () => {
-    const header = { document: 'strings', format: 1, map: MAP, subMap: 's2' } as const;
-    const place = { document: 'strings', map: MAP, subMap: 's2' } as const;
+    const header = { document: 'texts', format: 1, map: MAP, subMap: 's2' } as const;
+    const place = { document: 'texts', map: MAP, subMap: 's2' } as const;
     expect(headerMismatch(header, place)).toBeNull();
     expect(headerMismatch(header, { ...place, map: 'kraina_lodu' })).toEqual({
       field: 'map',
@@ -18,7 +18,7 @@ describe('document header', () => {
       expected: null,
       found: 's2',
     });
-    expect(headerMismatch({ document: 'strings', format: 1, map: MAP }, place)).toEqual({
+    expect(headerMismatch({ document: 'texts', format: 1, map: MAP }, place)).toEqual({
       field: 'subMap',
       expected: 's2',
       found: null,
@@ -26,15 +26,15 @@ describe('document header', () => {
     expect(headerMismatch(header, { ...place, document: 'briefing' })).toEqual({
       field: 'document',
       expected: 'briefing',
-      found: 'strings',
+      found: 'texts',
     });
   });
 
   it('refuses a document written in another format version', () => {
-    const strings = documentHeader('strings');
-    expect(strings.safeParse({ document: 'strings', format: 1, map: MAP }).success).toBe(true);
+    const texts = documentHeader('texts');
+    expect(texts.safeParse({ document: 'texts', format: 1, map: MAP }).success).toBe(true);
     for (const format of [0, 2]) {
-      expect(strings.safeParse({ document: 'strings', format, map: MAP }).success).toBe(false);
+      expect(texts.safeParse({ document: 'texts', format, map: MAP }).success).toBe(false);
     }
   });
 });

@@ -36,7 +36,7 @@ export async function roomCreation(params: URLSearchParams, mapId: string): Prom
     throw new MapRefusedError(checked, refusalNaming(source?.entry.players ?? [], source?.editor === true));
   }
   const { meta, main } = checked.map;
-  const script = lowerMapScript(main.script, ir, { strings: main.strings, meta }).script;
+  const script = lowerMapScript(main.script, ir, { texts: main.texts, meta }).script;
   assertMultiplayerMap(script);
   return {
     settings: {

@@ -1,8 +1,8 @@
 import type {
   BriefingDocument,
   ScriptDocument,
-  StringsDocument,
   TextId,
+  TextsDocument,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, patchStrings } from '@open-northland/editor/model';
@@ -33,9 +33,9 @@ export function createRecipePreview(
   content: ContentNames,
   words: EditorMessages,
 ): (edit: RecipeEdit) => readonly PreviewRule[] {
-  const scope: { script: ScriptDocument; strings: StringsDocument; briefing: BriefingDocument } = {
+  const scope: { script: ScriptDocument; texts: TextsDocument; briefing: BriefingDocument } = {
     script: shown.script,
-    strings: shown.strings,
+    texts: shown.texts,
     briefing: shown.briefing,
   };
   const index = scriptIndex(scope);
@@ -43,7 +43,7 @@ export function createRecipePreview(
   const context = { ...reading.context, names };
   return (edit) => {
     scope.script = shown.script;
-    scope.strings = shown.strings;
+    scope.texts = shown.texts;
     scope.briefing = shown.briefing;
     // A recipe may write into another map too, as the return from a sub-map; the preview reads the
     // shown one.
@@ -51,7 +51,7 @@ export function createRecipePreview(
       if (swap.document === 'meta' || swap.document === 'editor' || swap.subMap !== shown.subMap) continue;
       if (swap.document === 'script') scope.script = swap.next;
       if (swap.document === 'briefing') scope.briefing = swap.next;
-      if (swap.document === 'textRecords') scope.strings = withRecords(scope.strings, swap.records);
+      if (swap.document === 'textRecords') scope.texts = withRecords(scope.texts, swap.records);
     }
     return edit.rules.flatMap((id) => {
       const rule = index.rule(id)?.rule;
@@ -63,7 +63,7 @@ export function createRecipePreview(
   };
 }
 
-/** `strings` with the records' new words. */
-function withRecords(strings: StringsDocument, records: ReadonlyMap<TextId, RecordChange>): StringsDocument {
-  return patchStrings(strings, new Map([...records].map(([id, change]) => [id, change.after] as const)));
+/** `document` with the records' new words. */
+function withRecords(document: TextsDocument, records: ReadonlyMap<TextId, RecordChange>): TextsDocument {
+  return patchStrings(document, new Map([...records].map(([id, change]) => [id, change.after] as const)));
 }

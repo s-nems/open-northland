@@ -288,7 +288,7 @@ describe('the bridge from the map model to the view', () => {
 
   it('draws nothing for a text change, a hand-picked cell or a sub-map', async () => {
     const { model, bridge, told } = bridged();
-    model.setDocument(null, 'strings', model.main.strings, ['texts']);
+    model.setDocument(null, 'texts', model.main.texts, ['texts']);
     const edit = model.editTerrain(null);
     edit.set('picks', 3, 1);
     edit.finish(STEP);

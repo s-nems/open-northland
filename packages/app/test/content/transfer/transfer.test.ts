@@ -13,12 +13,7 @@ import {
   readVerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
-import {
-  briefingDocument,
-  metaDocument,
-  scriptDocument,
-  stringsDocument,
-} from '../../support/catalog-maps.js';
+import { briefingDocument, metaDocument, scriptDocument, textsDocument } from '../../support/catalog-maps.js';
 import {
   documents,
   expected,
@@ -42,7 +37,7 @@ import { silentOggOpus } from '../../support/ogg-opus.js';
 import { decodedTerrain, tinyTerrainDocument } from '../../support/world-maps.js';
 
 const WORDS = {
-  strings: stringsDocument('island', { t7: { pol: 'Wyspa' } }),
+  texts: textsDocument('island', { t7: { pol: 'Wyspa' } }),
   briefing: briefingDocument('island', [
     { id: 'pg0', label: 'Strona 0', converted: { pol: [{ kind: 'blank', lines: 1 }] } },
   ]),
@@ -57,7 +52,7 @@ describe('verified map documents and bounded transfer', () => {
     expect(readVerifiedMapDocuments(received)).toEqual(readVerifiedMapDocuments(source));
     expect(() => readVerifiedMapDocuments(received, 'different')).toThrow();
   });
-  it("carries the map's strings, briefing and meta outside its fingerprint", async () => {
+  it("carries the map's texts, briefing and meta outside its fingerprint", async () => {
     await expect(decodeMapTransfer(wire(documents()), expected())).resolves.toMatchObject({
       mapId: 'island',
     });
@@ -65,17 +60,17 @@ describe('verified map documents and bounded transfer', () => {
     expect(source.fingerprint).toBe(handle().fingerprint);
     const received = await decodeMapTransfer(await encodeMapTransfer(source, origin), expected());
     expect(readVerifiedMapDocuments(received)).toMatchObject(WORDS);
-    expect(readVerifiedMapDocuments(handle())).toMatchObject({ strings: null, briefing: null, meta: null });
+    expect(readVerifiedMapDocuments(handle())).toMatchObject({ texts: null, briefing: null, meta: null });
   });
   it('joins a room on a map with a sub-map by the copies the room holds, whatever their sub-maps hold', async () => {
     const listed = metaDocument('island', { subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
     /** A whole stored copy of the island: its documents and those of its one sub-map. */
     const copy = (cave: unknown) => {
       const files: Record<string, unknown> = {
-        '/maps/island.json': MAP,
+        '/maps/island.terrain.json': MAP,
         '/maps/island.script.json': SCRIPT,
         '/maps/island.meta.json': listed,
-        '/maps/island.sub-s1.json': cave,
+        '/maps/island.sub-s1.terrain.json': cave,
         '/maps/island.sub-s1.script.json': scriptDocument('island'),
       };
       return async (path: string) =>
@@ -138,12 +133,12 @@ describe('verified map documents and bounded transfer', () => {
       documents({ map: { width: 1, height: 1, typeIds: [0] } }),
       documents({ script: { players: 'bad' } }),
       documents({ extra: true }),
-      documents({ strings: { pol: 'not a table' } }),
+      documents({ texts: { pol: 'not a table' } }),
       { mapId: 'island', map: MAP, script: SCRIPT },
     ]) {
       await expect(decodeMapTransfer(wire(value), expected())).rejects.toThrow();
     }
-    for (const header of [{ version: 6 }, { version: 8 }, { magic: [0x7b, 0x22, 0x76, 0x65] }, { length: 1 }])
+    for (const header of [{ version: 7 }, { version: 9 }, { magic: [0x7b, 0x22, 0x76, 0x65] }, { length: 1 }])
       await expect(decodeMapTransfer(wire(documents(), [], header), expected())).rejects.toThrow();
     const plain = bytesToBase64(payload(documents()));
     await expect(decodeMapTransfer(plain, expected())).rejects.toThrow(/not gzip/);
@@ -200,9 +195,9 @@ describe('verified map documents and bounded transfer', () => {
   });
   it('plays a local text document that is not this map`s as its schema reads it as absent', async () => {
     const files: Record<string, unknown> = {
-      '/maps/island.json': MAP,
+      '/maps/island.terrain.json': MAP,
       '/maps/island.script.json': SCRIPT,
-      '/maps/island.strings.json': { pol: 'not a table' },
+      '/maps/island.texts.json': { pol: 'not a table' },
       '/maps/island.briefing.json': briefingDocument('other_island'),
       '/maps/island.meta.json': WORDS.meta,
     };
@@ -213,7 +208,7 @@ describe('verified map documents and bounded transfer', () => {
     );
     if (local === null) throw new Error('no local map');
     expect(readVerifiedMapDocuments(local)).toMatchObject({
-      strings: null,
+      texts: null,
       briefing: null,
       meta: WORDS.meta,
     });

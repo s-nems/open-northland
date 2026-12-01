@@ -234,7 +234,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       // A name a rule cannot carry whole leaves the rule unnamed.
       const named = label !== undefined && Label.safeParse(label).success ? label : undefined;
       const place = { folder, at: holder?.rules.length ?? 0 };
-      const edit = addTributeOpening(current, scope.strings, model.meta.language, opening, place, named);
+      const edit = addTributeOpening(current, scope.texts, model.meta.language, opening, place, named);
       if (edit.rule === null) {
         deps.toast(words.shell.noFreeId);
         return null;
@@ -334,7 +334,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
           ...(leaning?.refused === undefined ? {} : { refused: leaning.refused }),
         };
       },
-      documents: () => [scope.strings, scope.briefing],
+      documents: () => [scope.texts, scope.briefing],
       forget: (thing) => {
         if (isTribute(thing)) tributes.forget(thing);
       },

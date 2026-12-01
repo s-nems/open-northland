@@ -1,11 +1,5 @@
 import { type Language, MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import type {
-  RuleId,
-  ScriptDocument,
-  Seat,
-  StringsDocument,
-  TributeId,
-} from '@open-northland/data/map-format';
+import type { RuleId, ScriptDocument, Seat, TextsDocument, TributeId } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import { writtenText } from '../../texts/records.js';
 import { ruleStep, type TextScriptEdit } from './edit.js';
@@ -34,13 +28,13 @@ export interface TributeOpening {
  * The script with a new rule at `place` named `label`, on at the start and without a condition, that
  * opens tribute `opening.tribute` and asks for its goods: one `openTribute`, then
  * one `addTributeGoods` per good, so the tribute is never open with nothing asked, which the game counts
- * as paid. The description is a new text of `strings` in `language`; a blank one leaves the line's text
+ * as paid. The description is a new text of `texts` in `language`; a blank one leaves the line's text
  * unfilled. Refused, the documents as they were, once the rule or text ids ran out. Throws for more
  * goods than a tribute asks for, a good twice, and a tribute the script lacks.
  */
 export function addTributeOpening(
   script: ScriptDocument,
-  strings: StringsDocument,
+  texts: TextsDocument,
   language: Language,
   opening: TributeOpening,
   place: RulePlace,
@@ -54,7 +48,7 @@ export function addTributeOpening(
   if (new Set(goods.map((each) => each.good)).size < goods.length)
     throw new RangeError('rules: a tribute asks for each good once');
   const added = addRule(script, place);
-  const written = writtenText(strings, undefined, language, opening.text);
+  const written = writtenText(texts, undefined, language, opening.text);
   const refused = added.refused ?? written.refused;
   if (added.rule === null || refused !== null) {
     const step = ruleStep('openTribute');
@@ -63,7 +57,7 @@ export function addTributeOpening(
       script,
       step,
       parts: added.parts,
-      baseStrings: strings,
+      baseStrings: texts,
       records: new Map(),
       rule: null,
       refused,
@@ -87,7 +81,7 @@ export function addTributeOpening(
     script: next,
     step: ruleStep('openTribute'),
     parts: added.parts,
-    baseStrings: strings,
+    baseStrings: texts,
     records: written.records,
     rule: added.rule,
     refused: null,

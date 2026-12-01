@@ -5,8 +5,8 @@ import {
   ComputerSeat,
   type MetaDocument,
   type ScriptDocument,
-  type StringsDocument,
   signalSlots,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import { defaultEditorDocument } from '@open-northland/editor/model';
 import {
@@ -66,7 +66,7 @@ interface ServedMap {
   readonly cells: { readonly width: number; readonly height: number };
   readonly meta: MetaDocument;
   readonly script: ScriptDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
 }
 
 /** A plan in its canonical form, as a save writes it. */
@@ -126,13 +126,13 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   let maps: readonly ServedMap[] = [];
   beforeAll(() => {
     maps = mapIds().map((id): ServedMap => {
-      const { width, height } = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8'));
+      const { width, height } = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.terrain.json`), 'utf8'));
       return {
         id,
         cells: { width, height },
         meta: servedTextDocuments(id).meta,
         script: servedScript(id).document,
-        strings: servedTextDocuments(id).strings,
+        texts: servedTextDocuments(id).texts,
       };
     });
   }, CORPUS_TIMEOUT_MS);
@@ -293,7 +293,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     const counted = { seats: 0, conditions: 0, tasks: 0, fields: 0 };
     const changed: string[] = [];
     for (const map of maps) {
-      const scope = { script: map.script, strings: map.strings, briefing: { pages: [] } as never };
+      const scope = { script: map.script, texts: map.texts, briefing: { pages: [] } as never };
       const names = mapNames(scope, () => map.meta, scriptIndex(scope), STORED_NAMES, 'pol', words);
       const context: SentenceContext = {
         vocabulary: words.rules.vocabulary,

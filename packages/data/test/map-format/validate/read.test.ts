@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_EDITOR_DOCUMENT_BYTES } from '../../../src/map-format/files.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
-import { briefing, draft, filesOf, MAP, meta, NAMES, refusalsOf, strings, subMap } from './fixture.js';
+import { briefing, draft, filesOf, MAP, meta, NAMES, refusalsOf, subMap, textsDocument } from './fixture.js';
 
 const MIB = 1024 * 1024;
 const twoSubMaps = meta({
@@ -25,7 +25,7 @@ describe('size stage', () => {
     const files = {
       copy: 'whole',
       documents: { briefing: text },
-      subMaps: new Map([['s1', { strings: text }]]),
+      subMaps: new Map([['s1', { texts: text }]]),
       assets: null,
     } as const;
     expect(validateMap(files, NAMES)).toMatchObject({
@@ -53,10 +53,10 @@ describe('parse and header stage', () => {
   });
 
   it('refuses a document read as another document, of another map or of another sub-map', () => {
-    expect(refusalsOf(draft({ briefing: strings() }))).toEqual(['parse.wrongDocument @ briefing']);
-    const other = { ...strings(), header: { ...strings().header, map: 'kraina_lodu' } };
-    expect(refusalsOf(draft({ strings: other }))).toEqual(['parse.wrongMap @ strings']);
-    expect(refusalsOf(draft({ strings: strings({}, 's1') }))).toEqual(['parse.wrongSubMap @ strings']);
+    expect(refusalsOf(draft({ briefing: textsDocument() }))).toEqual(['parse.wrongDocument @ briefing']);
+    const other = { ...textsDocument(), header: { ...textsDocument().header, map: 'kraina_lodu' } };
+    expect(refusalsOf(draft({ texts: other }))).toEqual(['parse.wrongMap @ texts']);
+    expect(refusalsOf(draft({ texts: textsDocument({}, 's1') }))).toEqual(['parse.wrongSubMap @ texts']);
     const swapped = { s1: subMap('s1', { briefing: briefing([], 's2') }), s2: subMap('s2') };
     expect(refusalsOf(draft({ meta: twoSubMaps, subMaps: swapped }))).toEqual([
       'parse.wrongSubMap @ s1/briefing',
@@ -64,8 +64,8 @@ describe('parse and header stage', () => {
   });
 
   it('refuses a document without a header it can place', () => {
-    expect(refusalsOf(draft({ strings: { texts: {} } }))).toEqual(['parse.unreadableHeader @ strings']);
-    expect(refusalsOf(draft({ strings: '[1, 2]' }))).toEqual(['parse.unreadableHeader @ strings']);
+    expect(refusalsOf(draft({ texts: { texts: {} } }))).toEqual(['parse.unreadableHeader @ texts']);
+    expect(refusalsOf(draft({ texts: '[1, 2]' }))).toEqual(['parse.unreadableHeader @ texts']);
   });
 
   it('takes sub-map files exactly for the sub-maps the meta document lists', () => {
@@ -76,9 +76,7 @@ describe('parse and header stage', () => {
       ['parse.missingDocument @ s2/script'],
     );
     expect(refusalsOf(draft({ meta: twoSubMaps, subMaps: { s2: subMap('s2') } }))).toEqual(
-      ['terrain', 'script', 'strings', 'briefing'].map(
-        (document) => `parse.missingDocument @ s1/${document}`,
-      ),
+      ['terrain', 'script', 'texts', 'briefing'].map((document) => `parse.missingDocument @ s1/${document}`),
     );
     expect(refusalsOf(draft({ subMaps: { s1: subMap('s1') } }))).toEqual(['parse.unlistedSubMap @ s1']);
   });
@@ -103,9 +101,7 @@ describe('version stage', () => {
   it('names the release that saved a map of a newer format, whatever else its files hold', () => {
     const { briefing: _briefing, ...withoutBriefing } = draft({ meta: fromTheFuture });
     expect(newerBy(filesOf(withoutBriefing as Parameters<typeof filesOf>[0]))).toEqual(NEWER);
-    expect(newerBy(filesOf(draft({ meta: fromTheFuture, strings: '{"header":', script: 12 })))).toEqual(
-      NEWER,
-    );
+    expect(newerBy(filesOf(draft({ meta: fromTheFuture, texts: '{"header":', script: 12 })))).toEqual(NEWER);
     const large = new Uint8Array(3 * MIB);
     const assets = { '00000000000000aa': { type: 'image/png', bytes: large } } as const;
     expect(newerBy(filesOf(draft({ meta: fromTheFuture, assets })))).toEqual(NEWER);
@@ -115,8 +111,8 @@ describe('version stage', () => {
   });
 
   it('tells a newer map by any document, and one that names no release without one', () => {
-    const newer = { ...strings(), header: { ...strings().header, format: 2 } };
-    expect(newerBy(filesOf(draft({ strings: newer })))).toEqual([
+    const newer = { ...textsDocument(), header: { ...textsDocument().header, format: 2 } };
+    expect(newerBy(filesOf(draft({ texts: newer })))).toEqual([
       { reason: 'version.newer', params: { format: 2, release: '0.9.0' } },
     ]);
     const unnamed = { header: { format: 4 } };

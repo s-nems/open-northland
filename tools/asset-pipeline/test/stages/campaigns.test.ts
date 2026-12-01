@@ -255,7 +255,7 @@ describe('shipCampaigns', () => {
       ]);
       const files = await readdir(join(out, 'maps'));
       expect(files.filter((name) => name.includes('.sub-')).sort()).toEqual(
-        ['.sub-s1.briefing.json', '.sub-s1.json', '.sub-s1.script.json', '.sub-s1.strings.json'].map(
+        ['.sub-s1.briefing.json', '.sub-s1.script.json', '.sub-s1.terrain.json', '.sub-s1.texts.json'].map(
           (suffix) => `${id}${suffix}`,
         ),
       );

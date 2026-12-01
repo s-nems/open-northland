@@ -1,5 +1,5 @@
 import { type MapText, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
-import type { StringsDocument } from '@open-northland/data/map-format';
+import type { TextsDocument } from '@open-northland/data/map-format';
 
 /** The value {@link localizedMapText} answers, with the language it read in. */
 export interface LocalizedMapString {
@@ -41,7 +41,7 @@ export function localizedMapTextWithLang(
  * id no language carries.
  */
 export function mapStringLookup(
-  strings: StringsDocument | null,
+  strings: TextsDocument | null,
   lang: MapTextLanguage,
 ): (stringId: number) => string | undefined {
   const lookup = mapStringLookupWithLang(strings, lang);
@@ -50,7 +50,7 @@ export function mapStringLookup(
 
 /** {@link mapStringLookup} with the language each string read in, for foreign-text handling. */
 export function mapStringLookupWithLang(
-  strings: StringsDocument | null,
+  strings: TextsDocument | null,
   lang: MapTextLanguage,
 ): (stringId: number) => LocalizedMapString | undefined {
   const order = textReadingOrder(lang);

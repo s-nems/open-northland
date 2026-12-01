@@ -37,11 +37,11 @@ export type PostedChange =
     };
 
 /** A scope as plain values, which a post clones. */
-const plainScope = ({ subMap, terrain, script, strings, briefing }: MapScopeModel): MapScopeModel => ({
+const plainScope = ({ subMap, terrain, script, texts, briefing }: MapScopeModel): MapScopeModel => ({
   subMap,
   terrain,
   script,
-  strings,
+  texts,
   briefing,
 });
 
@@ -135,8 +135,8 @@ function changeOf(
     }
     case 'script':
       return { subMap, document: 'script', value: scope.script };
-    case 'strings':
-      return { subMap, document: 'strings', value: scope.strings };
+    case 'texts':
+      return { subMap, document: 'texts', value: scope.texts };
     case 'briefing':
       return { subMap, document: 'briefing', value: scope.briefing };
   }

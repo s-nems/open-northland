@@ -11,9 +11,9 @@ import {
   type MapAssetFile,
   type ScriptDocument,
   ScriptNotLowered,
-  type StringsDocument,
   type SubMapId,
   type TerrainDocument,
+  type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
@@ -147,13 +147,13 @@ export interface ConvertedMap {
   readonly id: string;
   /** The spelled folder path inside the tree. */
   readonly folder: string;
-  /** `maps/<id>.json`. */
+  /** `maps/<id>.terrain.json`. */
   readonly terrainDocument: TerrainDocument;
   /** `maps/<id>.script.json`: the script and the authored units. */
   readonly scriptDocument: ScriptDocument;
   /** What the lift of the folder's script kept raw, kept as lines, left out and changed. */
   readonly scriptReport: ScriptLiftReport;
-  /** `maps/<id>.meta.json`, `.strings.json` and `.briefing.json`. */
+  /** `maps/<id>.meta.json`, `.texts.json` and `.briefing.json`. */
   readonly documents: ConvertedDocuments;
   /** `maps/<id>.asset-<assetId>.png` and `.ogg`: the pictures and recordings the documents name,
    *  its sub-maps' pages included. */
@@ -172,12 +172,12 @@ export interface ConvertedMap {
   readonly overlays: readonly MapOverlayOutcome[];
 }
 
-/** One joined sub-map's documents: `maps/<id>.sub-<subMapId>.json`, `.script.json`, `.strings.json`
+/** One joined sub-map's documents: `maps/<id>.sub-<subMapId>.terrain.json`, `.script.json`, `.texts.json`
  *  and `.briefing.json`. */
 export interface ConvertedSubMap {
   readonly terrainDocument: TerrainDocument;
   readonly scriptDocument: ScriptDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   readonly briefing: BriefingDocument;
 }
 
@@ -185,7 +185,7 @@ export interface ConvertedSubMap {
  *  sub-maps' included. */
 export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
   const { terrainDocument, scriptDocument } = map;
-  const { meta, strings, briefing } = map.documents;
+  const { meta, texts, briefing } = map.documents;
   const placed = <Doc extends { readonly header: { readonly map: string } }>(document: Doc): Doc => ({
     ...document,
     header: { ...document.header, map: id },
@@ -198,7 +198,7 @@ export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
     scriptDocument: placed(scriptDocument),
     documents: {
       meta: placed(meta),
-      strings: placed(strings),
+      texts: placed(texts),
       briefing: placed(briefing),
     },
     subMaps: new Map(
@@ -207,7 +207,7 @@ export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
         {
           terrainDocument: placed(documents.terrainDocument),
           scriptDocument: placed(documents.scriptDocument),
-          strings: placed(documents.strings),
+          texts: placed(documents.texts),
           briefing: placed(documents.briefing),
         },
       ]),

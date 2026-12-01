@@ -106,7 +106,7 @@ function loweredScript(model: MapModel, subMap: SubMapId | null, ir: ContentIr):
   const scope = scopeOf(model, subMap);
   try {
     const script = drawnScript(scope.script);
-    return lowerMapScript(script, ir, { strings: scope.strings, meta: model.meta });
+    return lowerMapScript(script, ir, { texts: scope.texts, meta: model.meta });
   } catch (err) {
     if (!(err instanceof MapScriptUnreadable)) throw err;
     return null;

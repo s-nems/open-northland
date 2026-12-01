@@ -177,7 +177,7 @@ function joinedMap(
     subMaps.set(id, {
       terrainDocument: { ...terrainDocument, header: header(terrainDocument.header) },
       scriptDocument: { ...scriptDocument, header: header(scriptDocument.header) },
-      strings: { ...documents.strings, header: header(documents.strings.header) },
+      texts: { ...documents.texts, header: header(documents.texts.header) },
       briefing: { ...documents.briefing, header: header(documents.briefing.header) },
     });
     const { title, description, listing: own } = documents.meta;

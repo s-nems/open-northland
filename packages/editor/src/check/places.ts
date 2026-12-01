@@ -65,7 +65,7 @@ function stageOfDocument({ document, path }: FindingPlace): StageId {
     case 'script':
       return typeof list === 'string' && PLAYERS_LISTS.has(list) ? 'players' : 'rules';
     case 'meta':
-    case 'strings':
+    case 'texts':
     case 'briefing':
       return 'texts';
     case null:
@@ -81,7 +81,7 @@ function located(map: MapContent, scope: MapScopeModel, at: FindingPlace): Locat
   switch (at.document) {
     case 'script':
       return scriptPlace(scope.script, at.path, subject, stage);
-    case 'strings':
+    case 'texts':
       return list === 'texts' && typeof row === 'string'
         ? {
             subject: subject({ kind: 'id', id: row as TextId }),

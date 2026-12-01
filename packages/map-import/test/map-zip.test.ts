@@ -21,11 +21,11 @@ const text = (value: string): Uint8Array => new TextEncoder().encode(value);
 function mapFiles(): Map<MapFileSuffix, Uint8Array> {
   return new Map<MapFileSuffix, Uint8Array>([
     ['.meta.json', text('{"header":{"document":"meta"}}')],
-    ['.json', text('{"header":{"document":"terrain"},"lanes":"AAAA"}')],
+    ['.terrain.json', text('{"header":{"document":"terrain"},"lanes":"AAAA"}')],
     ['.script.json', text('{"header":{"document":"script"}}')],
-    ['.strings.json', text('{"texts":{"t1":{"pol":"Łódź"}}}')],
+    ['.texts.json', text('{"texts":{"t1":{"pol":"Łódź"}}}')],
     ['.briefing.json', text('{"pages":[]}')],
-    ['.sub-s1.json', text('{"header":{"document":"terrain","subMap":"s1"}}')],
+    ['.sub-s1.terrain.json', text('{"header":{"document":"terrain","subMap":"s1"}}')],
     [`.asset-${PICTURE_ID}.png`, PNG],
   ]);
 }
@@ -91,7 +91,7 @@ describe('a map zip', () => {
     expect(await refusal(PNG)).toBe('noMap');
     expect(await refusal(text('Rar!\u001a\u0007\u0000 an original archive'))).toBe('noMap');
     expect(await refusal(zipSync({}))).toBe('noMap');
-    expect(await refusal(zipSync({ [`${MAP}.json`]: text('{}') }))).toBe('noMap');
+    expect(await refusal(zipSync({ [`${MAP}.terrain.json`]: text('{}') }))).toBe('noMap');
     expect(await refusal(zipSync({ [`folder/${MAP}.meta.json`]: text('{}') }))).toBe('noMap');
     // A zip inside the zip is never opened.
     expect(await refusal(zipSync({ 'map.zip': mapZip(MAP, mapFiles()) }))).toBe('noMap');
@@ -121,9 +121,9 @@ describe('a map zip', () => {
 
   it('is damaged when an entry holds more than it declares, before inflating past the declaration', async () => {
     const bomb = deflated(new Uint8Array(8 * MIB));
-    expect(await refusal(encodeZip([meta, { path: `${MAP}.json`, content: bomb, declaredSize: 16 }]))).toBe(
-      'damaged',
-    );
+    expect(
+      await refusal(encodeZip([meta, { path: `${MAP}.terrain.json`, content: bomb, declaredSize: 16 }])),
+    ).toBe('damaged');
   });
 
   it('is overfull before inflating when its entries declare more than a map holds', async () => {
@@ -133,7 +133,7 @@ describe('a map zip', () => {
       await refusal(
         encodeZip([
           meta,
-          { path: `${MAP}.json`, content: zeros, declaredSize: documents },
+          { path: `${MAP}.terrain.json`, content: zeros, declaredSize: documents },
           { path: `${MAP}.script.json`, content: zeros, declaredSize: documents },
         ]),
       ),
@@ -186,14 +186,14 @@ describe('a map zip', () => {
       'cafe\u0301.txt': text('y'),
     });
     expect(await refusal(unicode)).toBe('sameName');
-    expect(await refusal(same(`${MAP}.json`, `${MAP}.json`))).toBe('sameName');
+    expect(await refusal(same(`${MAP}.terrain.json`, `${MAP}.terrain.json`))).toBe('sameName');
   });
 
   it('refuses the meta documents of two maps, and ignores another map’s other files', async () => {
     const two = zipSync({ [`${MAP}.meta.json`]: text('{}'), [`${OTHER}.meta.json`]: text('{}') });
     expect(await refusal(two)).toBe('severalMaps');
     const stray = await readMapZip(
-      zipSync({ [`${MAP}.meta.json`]: text('{}'), [`${OTHER}.json`]: text('{}') }),
+      zipSync({ [`${MAP}.meta.json`]: text('{}'), [`${OTHER}.terrain.json`]: text('{}') }),
     );
     expect(stray.ok && [...stray.texts.keys()]).toEqual(['.meta.json']);
   });

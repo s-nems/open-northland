@@ -25,7 +25,7 @@ function fetchFiles(files: Record<string, unknown>): typeof fetch {
 function identity(extra: Record<string, unknown> = {}) {
   return loadLobbyCompatibility(
     'island',
-    fetchFiles({ '/ir.json': IR, '/maps/island.json': MAP, ...extra }),
+    fetchFiles({ '/ir.json': IR, '/maps/island.terrain.json': MAP, ...extra }),
     'build-a',
   );
 }
@@ -33,7 +33,7 @@ function identity(extra: Record<string, unknown> = {}) {
 describe('lobby world identity', () => {
   it('detects edited map cells and scripts independently from content', async () => {
     const original = await identity();
-    const changedMap = await identity({ '/maps/island.json': tinyTerrainDocument(1) });
+    const changedMap = await identity({ '/maps/island.terrain.json': tinyTerrainDocument(1) });
     const changedScript = await identity({ '/maps/island.script.json': scriptDocument('island') });
     expect(changedMap.map).not.toBe(original.map);
     expect(changedScript.map).not.toBe(original.map);
@@ -65,7 +65,7 @@ describe('lobby world identity', () => {
     expect(identity.map).toBe(source.fingerprint);
     const missing = await loadLobbyCompatibility(
       'island',
-      fetchFiles({ '/ir.json': IR, '/maps/island.json': MAP }),
+      fetchFiles({ '/ir.json': IR, '/maps/island.terrain.json': MAP }),
       'build-a',
       null,
     );

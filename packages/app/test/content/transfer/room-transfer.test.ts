@@ -83,7 +83,7 @@ function transport(local: boolean, kind = 'user'): typeof fetch {
             : [],
         ),
       );
-    return local && path === '/maps/island.json'
+    return local && path === '/maps/island.terrain.json'
       ? new Response(JSON.stringify(MAP))
       : new Response('', { status: 404 });
   };

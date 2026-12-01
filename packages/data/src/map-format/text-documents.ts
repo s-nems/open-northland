@@ -2,19 +2,19 @@ import { BriefingDocument } from './briefing.js';
 import { type DocumentSchema, type PlacedDocument, placedDocument } from './header.js';
 import type { SubMapId } from './ids.js';
 import { MetaDocument } from './meta.js';
-import { StringsDocument } from './strings.js';
+import { TextsDocument } from './texts.js';
 
 /** The documents of a map the game reads in the format's own shape, by kind. */
 export interface TextDocuments {
   readonly meta: MetaDocument;
-  readonly strings: StringsDocument;
+  readonly texts: TextsDocument;
   readonly briefing: BriefingDocument;
 }
 export type TextDocumentKind = keyof TextDocuments;
 
 const TEXT_DOCUMENT_SCHEMAS: { readonly [K in TextDocumentKind]: DocumentSchema<TextDocuments[K]> } = {
   meta: MetaDocument,
-  strings: StringsDocument,
+  texts: TextsDocument,
   briefing: BriefingDocument,
 };
 export const TEXT_DOCUMENT_KINDS = Object.keys(TEXT_DOCUMENT_SCHEMAS) as readonly TextDocumentKind[];

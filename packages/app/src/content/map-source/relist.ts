@@ -54,13 +54,13 @@ export async function rebuiltListing(
     const asset = assetOfSuffix(suffix);
     return asset !== null && isPictureType(asset.type) && !listed.has(asset.id) ? [asset.id] : [];
   })[0];
-  const { script, strings, briefing } = map.main;
+  const { script, texts, briefing } = map.main;
   return {
     fingerprint,
     irVersion: content.irVersion,
-    languages: textLanguages(strings),
+    languages: textLanguages(texts),
     index: ownMapsIndexRow(
-      { script, documents: { meta: map.meta, strings, briefing }, content: content.rows },
+      { script, documents: { meta: map.meta, texts, briefing }, content: content.rows },
       fingerprint,
       map.meta.picture === undefined ? preview : undefined,
     ),

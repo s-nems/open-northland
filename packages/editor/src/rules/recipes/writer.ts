@@ -18,9 +18,9 @@ import {
   type RuleId,
   type ScriptDocument,
   type SquareId,
-  type StringsDocument,
   type SubMapId,
   type TextId,
+  type TextsDocument,
   type TributeId,
   type UnitId,
   uniqueLabel,
@@ -168,7 +168,7 @@ export function writeRecipe(
   const main = scopeOf(map, subMap);
   const language = map.meta.language;
   let script = main.script;
-  let strings: StringsDocument = main.strings;
+  let texts: TextsDocument = main.texts;
   let briefing: BriefingDocument = main.briefing;
   const records = new Map<TextId, RecordChange>();
   let refused: RecipeRefusal | null = null;
@@ -176,14 +176,14 @@ export function writeRecipe(
     refused ??= why;
     return null;
   };
-  /** Records `changes` and the strings document they leave, so the next new text takes a free id. */
+  /** Records `changes` and the texts document they leave, so the next new text takes a free id. */
   const record = (changes: ReadonlyMap<TextId, RecordChange>): void => {
     for (const [id, change] of changes) {
       const held = records.get(id);
       records.set(id, { before: held === undefined ? change.before : held.before, after: change.after });
     }
     const writes = new Map([...changes].map(([id, change]) => [id, change.after] as const));
-    strings = patchStrings(strings, writes);
+    texts = patchStrings(texts, writes);
   };
   const writer: RecipeWriter = {
     language,
@@ -218,7 +218,7 @@ export function writeRecipe(
       if (refused !== null) return null;
       if ('held' in choice)
         return briefing.pages.some((each) => each.id === choice.held) ? choice.held : refuse('gone');
-      const scope = withScope(map, { ...main, script, strings, briefing });
+      const scope = withScope(map, { ...main, script, texts, briefing });
       // The page takes `label` once it is made, told apart from a page that has it already.
       const made = addPage(scope, subMap, String);
       if (made === null) return refuse('noFreeId');
@@ -227,7 +227,7 @@ export function writeRecipe(
         if (swap.document === 'textRecords') record(swap.records);
       }
       const renamed = renamePage(
-        withScope(map, { ...main, script, strings, briefing }),
+        withScope(map, { ...main, script, texts, briefing }),
         subMap,
         made.page,
         label,
@@ -236,14 +236,14 @@ export function writeRecipe(
       const page = briefing.pages.find((each) => each.id === made.page);
       const layout = page !== undefined && 'layout' in page ? page.layout : [];
       for (const block of layout) {
-        if (block.kind === 'title') record(writeRecord(strings, block.text, language, choice.title));
-        if (block.kind === 'body') record(writeRecord(strings, block.text, language, choice.body));
+        if (block.kind === 'title') record(writeRecord(texts, block.text, language, choice.title));
+        if (block.kind === 'body') record(writeRecord(texts, block.text, language, choice.body));
       }
       return made.page;
     },
     text(typed) {
       if (refused !== null) return null;
-      const written = writtenText(strings, undefined, language, typed);
+      const written = writtenText(texts, undefined, language, typed);
       if (written.refused !== null) return refuse(written.refused);
       record(written.records);
       return written.id ?? null;
@@ -294,7 +294,7 @@ export function writeRecipe(
       step: ruleStep('recipe', { name }),
       swaps: [
         { document: 'script', subMap, base: main.script, next: folder.script, parts: RECIPE_PARTS },
-        recordsSwap(subMap, main.strings, records),
+        recordsSwap(subMap, main.texts, records),
         { document: 'briefing', subMap, base: main.briefing, next: briefing, parts: BRIEFING_PARTS },
       ],
     },

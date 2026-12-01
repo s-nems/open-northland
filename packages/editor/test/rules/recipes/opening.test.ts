@@ -15,7 +15,7 @@ describe('„Odprawa na start”', () => {
       { page, objective: 'Przetrwaj do wiosny', after: { reveal: null, next: null } },
       NAMES,
     );
-    const { script, strings, briefing } = swapped(model, written);
+    const { script, texts, briefing } = swapped(model, written);
     const [rule] = script.folders.at(-1)?.rules ?? [];
     const made = briefing.pages.at(-1);
     expect(rule).toEqual({
@@ -28,7 +28,7 @@ describe('„Odprawa na start”', () => {
       conditions: [{ kind: 'always' }],
       actions: [{ kind: 'showPage', page: made?.id, current: true }],
     });
-    expect(strings.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Przetrwaj do wiosny' });
+    expect(texts.texts[rule?.objective ?? 't0']).toEqual({ pol: 'Przetrwaj do wiosny' });
     expect(made?.label).toBe('Odprawa');
   });
 

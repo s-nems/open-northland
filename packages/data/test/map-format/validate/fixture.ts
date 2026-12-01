@@ -147,8 +147,8 @@ export function originalMeta(folder?: string) {
   return { ...made, identity: { revision: 1 }, origin };
 }
 
-export const strings = (texts: Fields = {}, subMap?: string) => ({
-  header: header('strings', subMap),
+export const textsDocument = (texts: Fields = {}, subMap?: string) => ({
+  header: header('texts', subMap),
   texts,
 });
 export const briefing = (pages: readonly Fields[] = [], subMap?: string) => ({
@@ -161,7 +161,7 @@ export function subMap(id: string, documents: Fields = {}) {
   return {
     terrain: terrain({}, id),
     script: script({}, id),
-    strings: strings({}, id),
+    texts: textsDocument({}, id),
     briefing: briefing([], id),
     ...documents,
   };
@@ -223,7 +223,7 @@ export interface Draft {
   terrain: unknown;
   script: unknown;
   meta: unknown;
-  strings: unknown;
+  texts: unknown;
   briefing: unknown;
   subMaps: Record<string, Fields>;
   assets: Record<string, MapAssetFile> | null;
@@ -235,7 +235,7 @@ export function draft(fields: Partial<Draft> = {}): Draft {
     terrain: terrain(),
     script: script(),
     meta: meta(),
-    strings: strings(),
+    texts: textsDocument(),
     briefing: briefing(),
     subMaps: {},
     assets: {},

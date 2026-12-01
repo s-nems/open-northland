@@ -11,9 +11,9 @@ import {
 } from '../../src/map-format/files.js';
 import { MetaDocument } from '../../src/map-format/meta.js';
 import { ScriptDocument } from '../../src/map-format/script.js';
-import { StringsDocument } from '../../src/map-format/strings.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
 import { encodeTerrain } from '../../src/map-format/terrain-lanes.js';
+import { TextsDocument } from '../../src/map-format/texts.js';
 import { validateMap } from '../../src/map-format/validate/validate.js';
 import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 import { COMMITTED_MAP_NAMES, committedMap } from '../support/committed-map.js';
@@ -23,7 +23,7 @@ const META_SUFFIX = MAP_DOCUMENT_SUFFIXES.meta;
 const SCOPE_WRITERS: { readonly [Kind in SubMapDocumentKind]: (scope: MapScope) => string } = {
   terrain: (scope) => writeMapDocument(TerrainDocument, encodeTerrain(scope.terrain)),
   script: (scope) => writeMapDocument(ScriptDocument, scope.script),
-  strings: (scope) => writeMapDocument(StringsDocument, scope.strings),
+  texts: (scope) => writeMapDocument(TextsDocument, scope.texts),
   briefing: (scope) => writeMapDocument(BriefingDocument, scope.briefing),
 };
 
@@ -44,7 +44,7 @@ describe(`map format fixture v${MAP_FORMAT_VERSION}`, () => {
   it('plays, warning only of its unwritten text', () => {
     expect(result.ok).toBe(true);
     expect(result.warnings.map((warning) => `${warning.warning} ${warning.path.join('.')}`)).toEqual([
-      'strings.missingMainLanguage texts.t9',
+      'texts.missingMainLanguage texts.t9',
     ]);
   });
 

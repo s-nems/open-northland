@@ -85,7 +85,7 @@ describe('content route', () => {
   });
 
   it('serves a terrain document with its hash, caching, CORS and type', async () => {
-    const response = await raw(`${CONTENT}/${MAP_ID}.json`);
+    const response = await raw(`${CONTENT}/${MAP_ID}.terrain.json`);
     expect(response.status).toBe(200);
     expect(response.headers).toMatchObject({
       'content-type': 'application/json; charset=utf-8',
@@ -108,18 +108,18 @@ describe('content route', () => {
   });
 
   it('sends the stored gzip file as-is to a request that takes gzip and inflates it for any other', async () => {
-    const file = await converted.service.file(MAP_ID, `${MAP_ID}.json`);
+    const file = await converted.service.file(MAP_ID, `${MAP_ID}.terrain.json`);
     if (file === null) throw new Error('no stored terrain');
     const stored = await file.handle.readFile();
     await file.handle.close();
-    const gzipped = await raw(`${CONTENT}/${MAP_ID}.json`, { 'accept-encoding': 'br, gzip;q=0.8' });
+    const gzipped = await raw(`${CONTENT}/${MAP_ID}.terrain.json`, { 'accept-encoding': 'br, gzip;q=0.8' });
     expect(gzipped.headers['content-encoding']).toBe('gzip');
     expect(Number(gzipped.headers['content-length'])).toBe(gzipped.body.byteLength);
     expect(gzipped.body).toEqual(stored);
-    const plain = await raw(`${CONTENT}/${MAP_ID}.json`);
+    const plain = await raw(`${CONTENT}/${MAP_ID}.terrain.json`);
     expect(plain.body).toEqual(gunzipSync(stored));
     expect(plain.headers.etag).toBe(gzipped.headers.etag);
-    const refused = await raw(`${CONTENT}/${MAP_ID}.json`, { 'accept-encoding': 'gzip;q=0' });
+    const refused = await raw(`${CONTENT}/${MAP_ID}.terrain.json`, { 'accept-encoding': 'gzip;q=0' });
     expect(refused.headers['content-encoding']).toBeUndefined();
     expect(refused.body).toEqual(plain.body);
   });
@@ -148,7 +148,7 @@ describe('content route', () => {
       path: `/v1/maps/${ENTRY}/file?v=${sha256Hex(ARCHIVE)}`,
     });
     if (entry.conversion?.verdict !== 'ok') throw new Error('not converted');
-    const terrain = JSON.parse((await raw(`${CONTENT}/${MAP_ID}.json`)).body.toString('utf8'));
+    const terrain = JSON.parse((await raw(`${CONTENT}/${MAP_ID}.terrain.json`)).body.toString('utf8'));
     expect(entry.conversion.maps[0]?.cells).toEqual({ width: terrain.width, height: terrain.height });
     const catalog = CatalogBrowse.parse(
       await (await fetch(`http://127.0.0.1:${server.port}/v1/catalog`)).json(),
@@ -171,7 +171,7 @@ describe('content route', () => {
       [IR_VERSION + 1, MAP_FORMAT_VERSION],
       [IR_VERSION, MAP_FORMAT_VERSION + 1],
     ]) {
-      const response = await raw(`/v1/content/${irVersion}/${mapFormat}/maps/${MAP_ID}.json`);
+      const response = await raw(`/v1/content/${irVersion}/${mapFormat}/maps/${MAP_ID}.terrain.json`);
       expect(response.status).toBe(404);
       expect(JSON.parse(response.body.toString('utf8'))).toEqual({
         error: 'content version not served',
@@ -209,7 +209,7 @@ describe('content route', () => {
   });
 
   it('publishes the fingerprint the app computes from the served documents', async () => {
-    const map = JSON.parse((await raw(`${CONTENT}/${MAP_ID}.json`)).body.toString('utf8'));
+    const map = JSON.parse((await raw(`${CONTENT}/${MAP_ID}.terrain.json`)).body.toString('utf8'));
     const script = JSON.parse((await raw(`${CONTENT}/${MAP_ID}.script.json`)).body.toString('utf8'));
     const entry = await (await fetch(`http://127.0.0.1:${server.port}/v1/maps/${ENTRY}`)).json();
     const conversion = converted.served(ENTRY).conversion;

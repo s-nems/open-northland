@@ -96,7 +96,9 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
     const offMapSeen = new Set<string>();
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.briefing.json'))) {
       const pages = convertedPages(JSON.parse(readFileSync(resolve(dir, file), 'utf8')));
-      const map = JSON.parse(readFileSync(resolve(dir, file.replace('.briefing.json', '.json')), 'utf8'));
+      const map = JSON.parse(
+        readFileSync(resolve(dir, file.replace('.briefing.json', '.terrain.json')), 'utf8'),
+      );
       const { width, height } = map as { width: number; height: number };
       const offMap = AUTHORED_OFF_MAP_NODES.get(file) ?? [];
       for (const [, blocks] of pages) {

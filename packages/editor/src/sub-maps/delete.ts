@@ -41,7 +41,7 @@ function removal(map: MapContent, id: SubMapId): { losses: SubMapRemoval; swaps:
     size: { width: gone.terrain.width, height: gone.terrain.height },
     rules: gone.script.folders.reduce((count, folder) => count + folder.rules.length, 0),
     pages: gone.briefing.pages.length,
-    texts: Object.keys(gone.strings.texts).length,
+    texts: Object.keys(gone.texts.texts).length,
     emptied,
   };
   return { losses, swaps };

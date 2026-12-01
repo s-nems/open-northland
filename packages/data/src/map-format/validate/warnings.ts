@@ -56,7 +56,7 @@ export function mapWarnings(
   }
   for (const scope of scopes) {
     const { subMap, documents, ids } = scope;
-    const { terrain, script, strings } = documents;
+    const { terrain, script, texts } = documents;
     const ground: FindingDocument = { document: 'terrain', subMap };
     const unknown = (
       id: Extract<WarningId, `terrain.${string}`>,
@@ -81,10 +81,10 @@ export function mapWarnings(
       unknown('terrain.unknownObjectType', ['objects', 'names'], terrain.objects.names, index.landscape);
     }
 
-    for (const [id, record] of Object.entries(strings.texts)) {
+    for (const [id, record] of Object.entries(texts.texts)) {
       if (record[language] === undefined) {
-        const at: FindingDocument = { document: 'strings', subMap };
-        warnings.push(warning('strings.missingMainLanguage', at, ['texts', id], { id, language }));
+        const at: FindingDocument = { document: 'texts', subMap };
+        warnings.push(warning('texts.missingMainLanguage', at, ['texts', id], { id, language }));
       }
     }
     scriptWarnings(script, ids, { document: 'script', subMap }, terrain, warnings);

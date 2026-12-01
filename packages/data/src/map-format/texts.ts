@@ -8,25 +8,25 @@ import { TextId } from './ids.js';
 /** A text in each language it is written in. An emptied translation is removed, never stored empty. */
 const translations = (value: z.ZodString) => languageRecord(value.min(1));
 
-/** A `MapText`: at least one language, each translation at most `maxChars` long. Only a strings
- *  document record may hold no language. */
+/** A `MapText`: at least one language, each translation at most `maxChars` long. Only a record of
+ *  the texts document may hold no language. */
 export function mapText(maxChars: number) {
   return translations(z.string().max(maxChars)).refine(holdsEntries, 'holds no language');
 }
 
 /** The map's texts, one record per text id. A record may hold no language: a text a converted
  *  script names and its string tables lack, or one nobody has written yet, which only warns. */
-export const StringsDocument = boundedLists(
+export const TextsDocument = boundedLists(
   z.strictObject({
-    header: documentHeader('strings'),
+    header: documentHeader('texts'),
     texts: numberedRecord(TextId, translations(z.string()), MAX_LONG_LIST_ENTRIES),
   }),
 );
-export type StringsDocument = z.infer<typeof StringsDocument>;
+export type TextsDocument = z.infer<typeof TextsDocument>;
 
-/** The languages any text of `strings` is written in, in registry order. */
-export function textLanguages(strings: StringsDocument): Language[] {
-  const written = new Set(Object.values(strings.texts).flatMap((text) => Object.keys(text)));
+/** The languages any text of `document` is written in, in registry order. */
+export function textLanguages(document: TextsDocument): Language[] {
+  const written = new Set(Object.values(document.texts).flatMap((text) => Object.keys(text)));
   return LANGUAGES.filter((language) => written.has(language));
 }
 

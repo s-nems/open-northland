@@ -223,7 +223,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     closeMenu();
     const now = found(target);
     if (now === null) return;
-    const written = writtenText(scope.strings, named ?? undefined, model.meta.language, typed);
+    const written = writtenText(scope.texts, named ?? undefined, model.meta.language, typed);
     if (written.refused !== null) {
       deps.toast(words.shell.noFreeId);
       if (!leaving) target.refocus();
@@ -231,7 +231,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     }
     const line = filledSlot(now, { [target.field]: written.id ?? null }, names);
     const changed = setLine(scope.script, target.rule, target.index, line);
-    deps.commitText({ ...changed, baseStrings: scope.strings, records: written.records });
+    deps.commitText({ ...changed, baseStrings: scope.texts, records: written.records });
     if (!leaving) target.refocus();
   }
 
@@ -339,7 +339,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         let named = typeof value === 'string' ? (value as TextId) : null;
         const text = typedText({
           label: target.noun,
-          text: named === null ? '' : (scope.strings.texts[named]?.[language] ?? ''),
+          text: named === null ? '' : (scope.texts.texts[named]?.[language] ?? ''),
           tag: bcp47Tag(language).toUpperCase(),
           done: slots.typed.done,
           take: (typedText) => writeText(target, named, typedText),
@@ -349,7 +349,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         const refused = createNote();
         const shared = createSharedTextLine(words.rules.opened.shared, () => {
           const { rule, list, index, field } = target;
-          const edit = ownText(scope.script, scope.strings, { rule, at: 'line', list, index, field });
+          const edit = ownText(scope.script, scope.texts, { rule, at: 'line', list, index, field });
           if (edit.refused !== null) {
             refused.say(words.shell.noFreeId);
             return;
