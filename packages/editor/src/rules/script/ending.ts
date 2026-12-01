@@ -1,14 +1,14 @@
 import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
 import {
+  ActionLine,
   Amount,
+  ConditionLine,
   type Folder,
   type FolderId,
   GOAL_FIELDS,
-  GoalLine,
   MAX_LIST_ENTRIES,
   type MetaDocument,
   RESULT_FIELDS,
-  ResultLine,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -118,14 +118,14 @@ function waits(choice: Ending, players: EndingSeats | null): boolean {
 /** The one rule a scenario's choice writes, on at start: its conditions hold, then the human player
  *  wins, or loses and every rule stops at a deadline. */
 function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingSeats): Rule {
-  const rule = (conditions: GoalLine[], actions: ResultLine[]): Rule => ({
+  const rule = (conditions: ConditionLine[], actions: ActionLine[]): Rule => ({
     id,
     active: true,
     require: 'all',
     conditions,
     actions,
   });
-  const wins: ResultLine[] = [{ kind: 'winMatch', seat: human }];
+  const wins: ActionLine[] = [{ kind: 'winMatch', seat: human }];
   switch (setting.choice) {
     case 'eliminate':
       return rule(
@@ -291,8 +291,8 @@ function checkedSetting(setting: EndingSetting): void {
   if (!writesRule(setting)) return;
   const { conditions, actions } = endingRule('r1', setting, { human: 0, rivals: [], allies: [] });
   const valid =
-    conditions.every((line) => GoalLine.safeParse(line).success) &&
-    actions.every((line) => ResultLine.safeParse(line).success);
+    conditions.every((line) => ConditionLine.safeParse(line).success) &&
+    actions.every((line) => ActionLine.safeParse(line).success);
   if (!valid) throw new RangeError(`rules: the format refuses the ending ${JSON.stringify(setting)}`);
 }
 

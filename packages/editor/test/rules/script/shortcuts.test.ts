@@ -1,4 +1,4 @@
-import type { ResultLine } from '@open-northland/data/map-format';
+import type { ActionLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   addShortcut,
@@ -14,22 +14,22 @@ import { actionRowOf, actionRows } from '../../../src/rules/script/shortcuts.js'
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-const stance = (player: number, otherPlayer: number, state: 'friend' | 'enemy' = 'friend'): ResultLine => ({
+const stance = (player: number, otherPlayer: number, state: 'friend' | 'enemy' = 'friend'): ActionLine => ({
   kind: 'setStance',
   from: player,
   to: otherPlayer,
   stance: state,
 });
-const allow: ResultLine = { kind: 'allowHouseType', seat: 1, tribe: 'viking', houseType: 'barracks' };
-const enable: ResultLine = { ...allow, kind: 'discoverHouseType' };
-const won: ResultLine = { kind: 'winMatch', seat: 0 };
+const allow: ActionLine = { kind: 'allowHouseType', seat: 1, tribe: 'viking', houseType: 'barracks' };
+const enable: ActionLine = { ...allow, kind: 'discoverHouseType' };
+const won: ActionLine = { kind: 'winMatch', seat: 0 };
 
 /** The rows of `actions`, each as its first line's index, its line count and the shortcut it makes. */
-const rows = (actions: readonly ResultLine[]) =>
+const rows = (actions: readonly ActionLine[]) =>
   actionRows(actions, NO_OWN_GROUPS).map(({ index, count, shortcut }) => [index, count, shortcut]);
 
 /** The fixture with rule `r4` running `actions`. */
-const withActions = (actions: ResultLine[]) =>
+const withActions = (actions: ActionLine[]) =>
   withRule(rulesScript(), 'r4', (rule) => ({ ...rule, actions }));
 const actionsOf = (script: ReturnType<typeof rulesScript>) => ruleOf(script, 'r4').actions;
 
@@ -77,7 +77,7 @@ describe('shortcuts', () => {
     expect(rows([enable, allow]).map(([, count]) => count)).toEqual([1, 1]);
     expect(rows([allow, { ...enable, tribe: 'frank' }]).map(([, count]) => count)).toEqual([1, 1]);
     expect(rows([allow, { ...enable, seat: 2 }]).map(([, count]) => count)).toEqual([1, 1]);
-    const job: ResultLine = { kind: 'allowJob', seat: 1, tribe: 'viking', job: 'carrier' };
+    const job: ActionLine = { kind: 'allowJob', seat: 1, tribe: 'viking', job: 'carrier' };
     expect(rows([job, { ...job, kind: 'discoverJob' }])).toEqual([[0, 2, 'unlockJob']]);
   });
 

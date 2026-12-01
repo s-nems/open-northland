@@ -1,4 +1,4 @@
-import type { GoalLine, MetaDocument, ResultLine, Rule, RuleId } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine, MetaDocument, Rule, RuleId } from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import {
   originalNames,
@@ -29,7 +29,7 @@ export interface RuleText {
 }
 
 /** The names a search finds a line by: its kind, and the names the original's script spells it by. */
-const scriptName = ({ kind }: GoalLine | ResultLine): string =>
+const scriptName = ({ kind }: ConditionLine | ActionLine): string =>
   // No kind is both a condition and an action, so one of the two lists names it.
   [kind, ...originalNames('goals', kind), ...originalNames('results', kind)].join(' ');
 

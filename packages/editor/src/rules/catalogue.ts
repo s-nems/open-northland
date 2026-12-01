@@ -7,7 +7,12 @@ import {
   OWN_GOAL_NAMES,
   OWN_RESULT_NAMES,
 } from '@open-northland/data';
-import { GOAL_KINDS, type GoalLine, RESULT_KINDS, type ResultLine } from '@open-northland/data/map-format';
+import {
+  type ActionLine,
+  type ConditionLine,
+  GOAL_KINDS,
+  RESULT_KINDS,
+} from '@open-northland/data/map-format';
 
 // Editor design values: the categories, the common lists (basis: corpus use), the
 // script words search matches and the trait presets (basis: corpus masks) are the editor's choices.
@@ -27,10 +32,10 @@ export const RULE_CATEGORIES = [
 ] as const;
 export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 
-export type ConditionKind = GoalLine['kind'];
-export type ActionKind = ResultLine['kind'];
-type GoalOf<Op extends ConditionKind> = Extract<GoalLine, { readonly kind: Op }>;
-type ResultOf<Op extends ActionKind> = Extract<ResultLine, { readonly kind: Op }>;
+export type ConditionKind = ConditionLine['kind'];
+export type ActionKind = ActionLine['kind'];
+type GoalOf<Op extends ConditionKind> = Extract<ConditionLine, { readonly kind: Op }>;
+type ResultOf<Op extends ActionKind> = Extract<ActionLine, { readonly kind: Op }>;
 type FieldOf<Line> = Exclude<keyof Line, 'kind'> & string;
 
 /** An optional part beside a seat hides while it names that seat's own tribe. */
@@ -101,7 +106,7 @@ export const ONE_PERSON = 1;
  *  rest. */
 const NO_GROUP = 'none';
 const NO_BEHAVIOUR = 0;
-const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behaviour: NO_BEHAVIOUR } as const;
+const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behavior: NO_BEHAVIOUR } as const;
 /** Every corpus `spawnAnimal` line spawns adults. */
 const ADULT_ANIMAL = 'adult_animal';
 /** `placeObject` size 1 is the corpus's usual one; size 0 clears the point instead. */
@@ -273,8 +278,8 @@ export const RESULT_ROWS = {
   },
   spawnAnimal: {
     category: 'people',
-    optional: { seat: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behaviour: NO_BEHAVIOUR },
-    animalMasks: ['behaviour'],
+    optional: { seat: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behavior: NO_BEHAVIOUR },
+    animalMasks: ['behavior'],
     aliases: [...SPAWN, 'animal', 'herd'],
   },
   removePeople: { category: 'people', aliases: ['remove', 'delete'] },

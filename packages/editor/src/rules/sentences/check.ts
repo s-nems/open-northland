@@ -43,7 +43,7 @@ const EXPECTED: Expected = {
     noTint: [],
     point: ['x', 'y'],
     area: ['x', 'y', 'range'],
-    square: ['x', 'y', 'half'],
+    square: ['x', 'y', 'range'],
     hexes: ['count'],
     minutes: ['minutes'],
     seconds: ['seconds'],

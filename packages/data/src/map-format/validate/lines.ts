@@ -1,4 +1,4 @@
-import { GOAL_FIELDS, type GoalLine, type LineField, RESULT_FIELDS, type ResultLine } from '../lines.js';
+import { type ActionLine, type ConditionLine, GOAL_FIELDS, type LineField, RESULT_FIELDS } from '../lines.js';
 import type { ScriptDocument } from '../script.js';
 import type { FindingPath } from './findings.js';
 
@@ -6,7 +6,7 @@ import type { FindingPath } from './findings.js';
 export interface RuleLine {
   /** The path to the line in its script document. */
   readonly path: FindingPath;
-  readonly line: GoalLine | ResultLine;
+  readonly line: ConditionLine | ActionLine;
   readonly fields: readonly LineField[];
 }
 

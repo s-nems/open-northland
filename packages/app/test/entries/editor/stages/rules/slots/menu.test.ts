@@ -54,7 +54,7 @@ function spawning() {
     job: 'carrier',
     point: 'p1',
     people: 'none',
-    behaviour: 0,
+    behavior: 0,
     count: 4,
   } as const;
   const actions = [...r1.actions, spawn];

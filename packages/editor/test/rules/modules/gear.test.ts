@@ -135,7 +135,7 @@ describe('gear schedule', () => {
     expect(gearOf(emptied).steps[0]?.notice).toBeUndefined();
     commitScriptAndTextsEdit(model, history, emptied);
     const again = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', 'Znowu', kept);
-    expect(gearOf(again).steps[0]?.notice).toEqual({ title: 't1', detail: 't2' });
+    expect(gearOf(again).steps[0]?.notice).toEqual({ title: 't1', description: 't2' });
     expect(again.records.get('t1')?.after).toEqual({ pol: 'Znowu' });
   });
 

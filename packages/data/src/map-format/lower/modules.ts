@@ -2,11 +2,11 @@ import { MAP_MODULE_REVISION, type MapModules, type MapNotice } from '../../map-
 import { idNumber } from '../ids.js';
 import type { Modules } from '../modules.js';
 
-type Notice = { readonly title: string; readonly detail?: string | undefined };
+type Notice = { readonly title: string; readonly description?: string | undefined };
 
 function notice(value: Notice | undefined): { notice?: MapNotice } {
   if (value === undefined) return {};
-  const detail = value.detail === undefined ? {} : { detail: idNumber(value.detail) };
+  const detail = value.description === undefined ? {} : { detail: idNumber(value.description) };
   return { notice: { title: idNumber(value.title), ...detail } };
 }
 

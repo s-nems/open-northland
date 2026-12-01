@@ -118,7 +118,7 @@ describe('the rule traps', () => {
               job: 'carrier',
               point: 'p1',
               people: 'g3',
-              behaviour: 0,
+              behavior: 0,
             },
           ],
         }),

@@ -834,7 +834,7 @@ its neutral value, and the sentence hides it while it does. A neutral value is s
 | --- | --- |
 | `people`, `vehicles`, `buildings`, `animals` in a line that creates or counts | `'none'`; in `personCount` `'keep'` |
 | `tribe` beside a `seat` | the seat's own tribe |
-| `behaviour` | 0 |
+| `behavior` | 0 |
 | `size` of `placeObject` | 1 (size 0 clears the point instead of placing; MISSIONS.md "Mutable landscape and terrain") |
 | `seat` of `spawnAnimal` | `'wild'` |
 | `age` of `spawnAnimal` | `'adult_animal'` |
@@ -853,7 +853,7 @@ runs, in the names of `packages/data/src/missions/params.ts`:
 | `object` | `[GfxLandscape]` EditName | the name |
 | `point`, `destination` | point id | its node |
 | `area` | area id | its node and range |
-| `square` | square id | its node, and its `half` as the range |
+| `square` | square id | its node, and its `range` |
 | `range` | hexes, 0..2147483647; the editor offers 0..2047 | the number |
 | `people`, `otherPeople`, `vehicles`, `otherVehicles`, `buildings`, `animals` in a line that picks by a group | a group id of that kind, or `'untagged'`: everything of the kind never given a group, of every player | the group's number; 0 |
 | the same fields, and `toVehicles`, in a line that gives a group to what it makes, counts or renumbers | a group id of that kind, or `'none'`: no group, and out of any group it was in | the group's number; 0 |
@@ -861,7 +861,7 @@ runs, in the names of `packages/data/src/missions/params.ts`:
 | `tribute`, `signal` | tribute, signal id | its slot |
 | `map` | sub-map id, or `{ campaign: number; mission: number }` for a separate map | see "World build" |
 | `stance` | `Stance` | the state |
-| `behaviour`, `chestContents` | 32-bit mask, 0..4294967295 | the number |
+| `behavior`, `chestContents` | 32-bit mask, 0..4294967295 | the number |
 | a boolean (`built`, `withCaptain`, `current`, `force`, `open`, and the fields below) | boolean | the flag |
 | `weather` | `'rain'` or `'snow'` | the flag, true for snow |
 | `seconds` | seconds, 0..2147483647 | the number |
@@ -947,7 +947,7 @@ Three lines as the original writes them, as stored, and lowered:
 
 // result "SetHumanX" 3 "viking" "soldier_sword_short" 64 40 201 0 8
 { "kind": "spawnPeople", "seat": 3, "tribe": "viking", "job": "soldier_sword_short",
-  "point": "p4", "people": "g7", "behaviour": 0, "count": 8 }
+  "point": "p4", "people": "g7", "behavior": 0, "count": 8 }
 // lowered: { opcode: "SetHumanX", player: 3, tribe: "viking", job: "soldier_sword_short",
 //            point: { hx: 64, hy: 40 }, humanId: 201, behaviour: 0, amount: 8 }, each name
 //          joined to its type id at load
@@ -1188,7 +1188,7 @@ does beside the plan.
 schemas are the format's own (`Modules`, `packages/data/src/map-format/modules.ts`): a change to the
 game's module rows (`MapModules`, `packages/data/src/map-modules/schema.ts`) changes no map document.
 They hold what the game's rows hold, without a per-module `version`, every notice's `title` and
-`detail` a `TextId`, and under the names the rest of the script uses:
+`description` a `TextId`, and under the names the rest of the script uses:
 
 | Format | Game's row |
 | --- | --- |
@@ -1200,6 +1200,7 @@ They hold what the game's rows hold, without a per-module `version`, every notic
 | `porters.rangeNodes`, nodes counted along the lattice's rows and columns | `radius` |
 | `landings.revealNodes`, nodes | `revealNodes` |
 | `towerGarrison.posts` | `slots` |
+| a notice's `description` | `detail` |
 
 A distance called `range` is hexes everywhere in the script; one in nodes ends in `Nodes`. Lowering
 writes the game's names (`lowerModules`), an absent list as an empty one. Both schemas read their

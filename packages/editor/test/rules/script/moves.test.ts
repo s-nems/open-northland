@@ -1,7 +1,7 @@
 import {
-  type GoalLine,
+  ActionLine,
+  type ConditionLine,
   MAX_LIST_ENTRIES,
-  ResultLine,
   type Rule,
   ScriptDocument,
 } from '@open-northland/data/map-format';
@@ -19,11 +19,11 @@ import {
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 
-const died: GoalLine = { kind: 'seatDefeated', seat: 2 };
-const always: GoalLine = { kind: 'always' };
-const pause: GoalLine = { kind: 'timePassed', seconds: 60 };
-const won: ResultLine = { kind: 'winMatch', seat: 0 };
-const people = ResultLine.parse({
+const died: ConditionLine = { kind: 'seatDefeated', seat: 2 };
+const always: ConditionLine = { kind: 'always' };
+const pause: ConditionLine = { kind: 'timePassed', seconds: 60 };
+const won: ActionLine = { kind: 'winMatch', seat: 0 };
+const people = ActionLine.parse({
   kind: 'spawnPeople',
   seat: 0,
   tribe: 'viking',
@@ -31,12 +31,12 @@ const people = ResultLine.parse({
   point: 'p1',
   people: 'g9',
   count: 10,
-  behaviour: 0,
+  behavior: 0,
 });
-const mead = ResultLine.parse({ kind: 'equipPeople', people: 'g9', good: 'mead' });
+const mead = ActionLine.parse({ kind: 'equipPeople', people: 'g9', good: 'mead' });
 
 /** A repeating rule whose every condition must hold, with `conditions`. */
-const repeating = (conditions: readonly GoalLine[]): Rule => ({
+const repeating = (conditions: readonly ConditionLine[]): Rule => ({
   ...ruleOf(rulesScript(), 'r3'),
   conditions: [...conditions],
 });
@@ -81,7 +81,7 @@ describe('moving a condition within its rule', () => {
 });
 
 /** Rule `r4` running `actions`, group `g9` given by its people line alone. */
-function withActions(actions: readonly ResultLine[]): ScriptDocument {
+function withActions(actions: readonly ActionLine[]): ScriptDocument {
   const script = rulesScript();
   const grouped = ScriptDocument.parse({
     ...script,

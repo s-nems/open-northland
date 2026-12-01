@@ -1,13 +1,13 @@
 import { MISSION_GUI_MARKERS, MISSION_INFO_LINES, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
 import {
+  type ActionLine,
+  type ConditionLine,
   GOAL_FIELDS,
-  type GoalLine,
   INT32_MAX,
   LANDSCAPE_SIZE_MAX,
   type LineField,
   type LineWeather,
   RESULT_FIELDS,
-  type ResultLine,
   Stance,
   storedIn,
   UINT32_MAX,
@@ -49,8 +49,8 @@ export function flippedValue(field: LineField, stored: unknown): boolean | LineW
 
 /** A line of either table and the list it stands in. */
 export type SlotLine =
-  | { readonly list: 'conditions'; readonly line: GoalLine }
-  | { readonly list: 'actions'; readonly line: ResultLine };
+  | { readonly list: 'conditions'; readonly line: ConditionLine }
+  | { readonly list: 'actions'; readonly line: ActionLine };
 
 /** How one seat stands towards another. */
 type Attitude = (typeof Stance.options)[number];

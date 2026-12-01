@@ -1,4 +1,4 @@
-import type { AreaId, ResultLine, Seat } from '@open-northland/data/map-format';
+import type { ActionLine, AreaId, Seat } from '@open-northland/data/map-format';
 import type { Stance } from '../../players/relations.js';
 import { shortcutLines } from '../script/shortcuts.js';
 import type { PlaceChoice, RecipeWriter } from './writer.js';
@@ -47,7 +47,7 @@ export function rewardLines(
   writer: RecipeWriter,
   player: Seat,
   reward: Reward,
-): readonly ResultLine[] | null {
+): readonly ActionLine[] | null {
   switch (reward.kind) {
     case 'goods':
       return [{ kind: 'addGoodsToStock', seat: player, good: reward.good, amount: reward.amount }];
@@ -63,7 +63,7 @@ export function rewardLines(
           job,
           point,
           people: NO_GROUP,
-          behaviour: NO_TRAITS,
+          behavior: NO_TRAITS,
           count: amount,
         },
       ];
@@ -103,7 +103,7 @@ export function rewardLines(
 }
 
 /** The two lines of „odblokuj” for `thing`: the map ban lifted, then the discovery given. */
-function unlockLines(player: Seat, tribe: string, thing: Unlockable): readonly ResultLine[] {
+function unlockLines(player: Seat, tribe: string, thing: Unlockable): readonly ActionLine[] {
   switch (thing.kind) {
     case 'house':
       return shortcutLines('unlockHouse', {

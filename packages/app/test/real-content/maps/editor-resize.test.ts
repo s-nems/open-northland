@@ -157,8 +157,8 @@ async function matchUnits(
  *  where they stand. */
 function withoutEmptyPosts(script: ScriptDocument): ScriptDocument {
   const computer = script.computer.map((seat) => {
-    if (seat.defaultPosition !== null) return seat;
-    const { defaultPosition: _, ...rest } = seat;
+    if (seat.idleArea !== null) return seat;
+    const { idleArea: _, ...rest } = seat;
     return rest;
   });
   return { ...script, computer };

@@ -1,10 +1,10 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import type {
+  ActionLine,
   AreaId,
   GroupId,
   PageId,
   PointId,
-  ResultLine,
   Seat,
   SubMapId,
 } from '@open-northland/data/map-format';
@@ -133,7 +133,7 @@ function bySea(
   if (conditions === null || arrival === null || board === null || at === null) return [];
   if (people === null || vehicles === null || landing === null || page === null) return [];
   if (sail === undefined || ashore === undefined) return [];
-  const sailing: ResultLine[] = [
+  const sailing: ActionLine[] = [
     ...menAt(values, board, people),
     {
       kind: 'spawnVehicle',
@@ -178,7 +178,7 @@ const UNSEEN_RULES = 2;
 const SEEN_RULES = 3;
 
 /** The men of each profession at `point`, into `people`. */
-function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof NO_GROUP): ResultLine[] {
+function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof NO_GROUP): ActionLine[] {
   return values.troops.map(({ job, amount }) => ({
     kind: 'spawnPeople',
     seat: values.player,
@@ -186,13 +186,13 @@ function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof 
     job,
     point,
     people,
-    behaviour: NO_TRAITS,
+    behavior: NO_TRAITS,
     count: amount,
   }));
 }
 
 /** The camera at the arrival point and the page, as asked. */
-function arrivedLines(values: Reinforcements, arrival: PointId, page: PageId | undefined): ResultLine[] {
+function arrivedLines(values: Reinforcements, arrival: PointId, page: PageId | undefined): ActionLine[] {
   return [
     ...(values.camera ? [{ kind: 'moveCamera', point: arrival } as const] : []),
     ...(page === undefined ? [] : [{ kind: 'showPage', page, current: false } as const]),

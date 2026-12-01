@@ -150,7 +150,7 @@ export function testVocabulary(): RuleVocabulary {
       noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
-      square: '{x}, {y} (half {half})',
+      square: '{x}, {y} (range {range})',
       hexes: { one: '{count} hex', few: '{count} hexes (few)', many: '{count} hexes' },
       minutes: '{minutes} min',
       seconds: '{seconds} s',

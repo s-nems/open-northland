@@ -1,11 +1,11 @@
 import {
+  type ActionLine,
   type Asset,
   type AssetId,
   assetReferences,
   decodeTerrain,
   MapAssets,
   type MetaDocument,
-  type ResultLine,
   type ScriptDocument,
   type SubMapId,
 } from '@open-northland/data/map-format';
@@ -39,7 +39,7 @@ export interface JoinedSubMaps {
 }
 
 type CampaignPair = { readonly campaign: number; readonly mission: number };
-type SubMissionStart = Extract<ResultLine, { readonly kind: 'travelToMap' }>;
+type SubMissionStart = Extract<ActionLine, { readonly kind: 'travelToMap' }>;
 
 /** The listing type of a map only its campaign pair reaches: no menu lists it. */
 const CAMPAIGN_LISTING = 'campaign';

@@ -1,6 +1,6 @@
 import {
+  type ActionLine,
   MAX_LABEL_CHARS,
-  type ResultLine,
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/data/map-format';
@@ -117,13 +117,13 @@ describe('duplicating rules', () => {
 });
 
 /** The fixture with rule `r4` running `actions`, and group `g9` of people nobody else reaches. */
-function withActions(actions: readonly ResultLine[]): ScriptDocument {
+function withActions(actions: readonly ActionLine[]): ScriptDocument {
   const script = rulesScript();
   const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
   return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
 }
-const won: ResultLine = { kind: 'winMatch', seat: 0 };
-const squad = (people: string): ResultLine =>
+const won: ActionLine = { kind: 'winMatch', seat: 0 };
+const squad = (people: string): ActionLine =>
   ({
     kind: 'spawnPeople',
     seat: 0,
@@ -131,12 +131,12 @@ const squad = (people: string): ResultLine =>
     job: 'soldier_sword_short',
     point: 'p1',
     people,
-    behaviour: 0,
+    behavior: 0,
     count: 10,
-  }) as ResultLine;
-const equip = (people: string, good: string): ResultLine =>
-  ({ kind: 'equipPeople', people, good }) as ResultLine;
-const stance = (player: number, otherPlayer: number): ResultLine => ({
+  }) as ActionLine;
+const equip = (people: string, good: string): ActionLine =>
+  ({ kind: 'equipPeople', people, good }) as ActionLine;
+const stance = (player: number, otherPlayer: number): ActionLine => ({
   kind: 'setStance',
   from: player,
   to: otherPlayer,

@@ -45,17 +45,17 @@ export function writtenNotice(
     const title = writtenText(strings, notice?.title ?? held(kept?.title), language, typed);
     if (title.refused !== null) return { notice, records: title.records, refused: title.refused };
     if (title.id === undefined) return { notice: undefined, records: title.records, refused: null };
-    const detail = notice === undefined ? held(kept?.detail) : undefined;
-    const restored = detail === undefined ? { title: title.id } : { title: title.id, detail };
+    const detail = notice === undefined ? held(kept?.description) : undefined;
+    const restored = detail === undefined ? { title: title.id } : { title: title.id, description: detail };
     return { notice: notice ?? restored, records: title.records, refused: null };
   }
   if (notice === undefined) throw new Error('rules: a second line needs a notice with a title');
-  const detail = writtenText(strings, notice.detail, language, typed);
-  const { detail: _, ...titled } = notice;
-  if (detail.refused !== null || detail.id === notice.detail)
+  const detail = writtenText(strings, notice.description, language, typed);
+  const { description: _, ...titled } = notice;
+  if (detail.refused !== null || detail.id === notice.description)
     return { notice, records: detail.records, refused: detail.refused };
   return {
-    notice: detail.id === undefined ? titled : { ...titled, detail: detail.id },
+    notice: detail.id === undefined ? titled : { ...titled, description: detail.id },
     records: detail.records,
     refused: null,
   };

@@ -36,7 +36,7 @@ import {
   TributeId,
   UnitId,
 } from './ids.js';
-import { GoalLine, ResultLine } from './lines.js';
+import { ActionLine, ConditionLine } from './lines.js';
 import { Modules } from './modules.js';
 import { Amount, ContentName, Count, Mask, Stance } from './values.js';
 
@@ -358,8 +358,8 @@ const Rule = z.strictObject({
   objective: TextId.optional(),
   /** How many conditions must hold; `never` is a rule that fires for none, which others may still probe. */
   require: z.enum(RULE_REQUIREMENTS),
-  conditions: z.array(GoalLine),
-  actions: z.array(ResultLine),
+  conditions: z.array(ConditionLine),
+  actions: z.array(ActionLine),
   /** The rule switches itself on again as its last action, which the world build appends. */
   repeat: flag,
   /** The world build lowers the rule to one that does nothing, so no index moves. */

@@ -1,9 +1,9 @@
 import {
+  type ActionLine,
+  type ConditionLine,
   GOAL_FIELDS,
-  type GoalLine,
   type LineField,
   RESULT_FIELDS,
-  type ResultLine,
   storedIn,
 } from '@open-northland/data/map-format';
 import {
@@ -25,7 +25,7 @@ import { parseTemplate, type Token, withoutAsides } from './template.js';
 import { duration, type SentenceContext, slotText } from './values.js';
 import type { CountForms } from './vocabulary.js';
 
-type TypedLine = GoalLine | ResultLine;
+type TypedLine = ConditionLine | ActionLine;
 /** The field of the seat a tribe beside it belongs to, and of the level beside a building. */
 const SEAT_FIELD = 'seat';
 const HOUSE_LEVEL_FIELD = 'level';
@@ -132,16 +132,16 @@ function render(template: string, rendering: Rendering): Sentence {
   return read.map((token) => partOf(token, rendering));
 }
 
-function goalRendering(line: GoalLine, context: SentenceContext): Rendering {
+function goalRendering(line: ConditionLine, context: SentenceContext): Rendering {
   return { line, fields: GOAL_FIELDS[line.kind], row: goalRow(line.kind), context };
 }
 
-function resultRendering(line: ResultLine, context: SentenceContext): Rendering {
+function resultRendering(line: ActionLine, context: SentenceContext): Rendering {
   return { line, fields: RESULT_FIELDS[line.kind], row: resultRow(line.kind), context };
 }
 
 /** A condition as a sentence; `reading` gives `timePassed` its role in its rule. */
-export function goalSentence(line: GoalLine, context: SentenceContext, reading?: TimeReading): Sentence {
+export function goalSentence(line: ConditionLine, context: SentenceContext, reading?: TimeReading): Sentence {
   const rendering = goalRendering(line, context);
   const template =
     line.kind === 'timePassed' && reading !== undefined
@@ -151,13 +151,13 @@ export function goalSentence(line: GoalLine, context: SentenceContext, reading?:
 }
 
 /** An action as a sentence. */
-export function resultSentence(line: ResultLine, context: SentenceContext): Sentence {
+export function resultSentence(line: ActionLine, context: SentenceContext): Sentence {
   const rendering = resultRendering(line, context);
   return render(templateFor(context.vocabulary.results[line.kind], rendering), rendering);
 }
 
 /** Two lines a shortcut writes, read as one sentence from the fields of the first. */
-export function shortcutSentence(shortcut: Shortcut, line: ResultLine, context: SentenceContext): Sentence {
+export function shortcutSentence(shortcut: Shortcut, line: ActionLine, context: SentenceContext): Sentence {
   const { first } = SHORTCUT_ROWS[shortcut];
   if (line.kind !== first) throw new Error(`${shortcut} reads a ${first} line, not ${line.kind}`);
   return render(context.vocabulary.shortcuts[shortcut], resultRendering(line, context));

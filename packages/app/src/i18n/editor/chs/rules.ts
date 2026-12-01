@@ -420,7 +420,7 @@ export const rules = {
       amount: '数量',
       animals: '动物群组',
       area: '区域',
-      behaviour: '行为',
+      behavior: '行为',
       bit: '建筑特性',
       buildings: '建筑群组',
       chestContents: '箱子内容',
@@ -587,7 +587,7 @@ export const rules = {
     results: {
       nothing: '什么也不做',
       spawnPerson:
-        '玩家 {seat} 在点 {point} 获得：{count} × {job}[，民族：{tribe}][，群组：{people}][，行为：{behaviour}]',
+        '玩家 {seat} 在点 {point} 获得：{count} × {job}[，民族：{tribe}][，群组：{people}][，行为：{behavior}]',
       spawnVehicle: {
         on: '玩家 {seat} 在点 {point} 获得：{vehicleType}，带指挥官[，民族：{tribe}][，群组：{vehicles}]',
         off: '玩家 {seat} 在点 {point} 获得：{vehicleType}[，民族：{tribe}][，群组：{vehicles}]',
@@ -670,18 +670,18 @@ export const rules = {
       },
       endMapWithFilm: '结束本地图并播放视频 {film}',
       setSeatPeopleBehavior: {
-        on: '玩家 {seat} 当前在地图上的人获得行为：{behaviour}',
-        off: '玩家 {seat} 当前在地图上的人失去行为：{behaviour}',
+        on: '玩家 {seat} 当前在地图上的人获得行为：{behavior}',
+        off: '玩家 {seat} 当前在地图上的人失去行为：{behavior}',
       },
       setPeopleBehavior: {
-        on: '群组 {people}获得行为：{behaviour}',
-        off: '群组 {people}失去行为：{behaviour}',
+        on: '群组 {people}获得行为：{behavior}',
+        off: '群组 {people}失去行为：{behavior}',
       },
       dropChestAnywhere: '在地图上的随机位置放下一个箱子，内容为以下之一：{chestContents}',
       removePeopleInArea: '移除区域 {area} 内的所有人',
       stopPeople: '让玩家 {seat} 所有正在行走的人停下',
       spawnAnimal:
-        '在点 {point} 出现一只动物：{species}[，所有者：玩家 {seat}][，群组：{animals}][，年龄：{age}][，行为：{behaviour}]',
+        '在点 {point} 出现一只动物：{species}[，所有者：玩家 {seat}][，群组：{animals}][，年龄：{age}][，行为：{behavior}]',
       removeAnimals: '动物群组 {animals}从地图上消失',
       equipPeople: '给群组 {people}装备：{good}',
       healPeopleInArea: '治疗区域 {area} 内的所有人',
@@ -756,7 +756,7 @@ export const rules = {
       removeFireAndSmokeInArea: '移除区域 {area} 内的火焰和烟雾',
       moveCamera: '将视角移到点 {point}',
       spawnPeople:
-        '玩家 {seat} 在点 {point} 获得：{count} × {job}[，民族：{tribe}][，群组：{people}][，行为：{behaviour}]',
+        '玩家 {seat} 在点 {point} 获得：{count} × {job}[，民族：{tribe}][，群组：{people}][，行为：{behavior}]',
       damageBuildingsInAreaExcept: anyCount(
         '使玩家 {seat} 在区域 {area} 内除群组 {buildings}以外的建筑失去 {hitpoints} 点生命值',
       ),
@@ -844,7 +844,7 @@ export const rules = {
       noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y}（范围 {range}）',
-      square: '{x}, {y}（半边长 {half}）',
+      square: '{x}, {y}（半边长 {range}）',
       hexes: anyCount('{count} 格'),
       minutes: '{minutes} 分钟',
       seconds: '{seconds} 秒',

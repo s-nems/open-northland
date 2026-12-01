@@ -86,7 +86,7 @@ export function animalLair(
             age: GROWN,
             point,
             animals: 'none',
-            behaviour: LAIR_TRAITS,
+            behavior: LAIR_TRAITS,
           },
         ],
       },

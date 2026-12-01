@@ -1,4 +1,4 @@
-import { type ResultLine, ScriptDocument } from '@open-northland/data/map-format';
+import { type ActionLine, ScriptDocument } from '@open-northland/data/map-format';
 import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
@@ -73,7 +73,7 @@ describe('the entries of a slot list', () => {
     const house = (seat: number | null) =>
       slotChoices({ kind: 'house' }, from, {
         list: 'actions',
-        line: { ...blankResult('spawnBuilding'), seat } as ResultLine,
+        line: { ...blankResult('spawnBuilding'), seat } as ActionLine,
       });
     expect(house(2)).toEqual([
       { label: 'Zamek', value: 'frank hq', with: { level: 0 } },

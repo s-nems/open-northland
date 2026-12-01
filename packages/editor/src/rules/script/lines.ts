@@ -1,11 +1,11 @@
 import {
+  ActionLine,
+  ConditionLine,
   GOAL_FIELDS,
-  GoalLine,
   holdsTime,
   type LineField,
   MAX_LIST_ENTRIES,
   RESULT_FIELDS,
-  ResultLine,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -67,15 +67,15 @@ function blankFields(kind: string, fields: readonly LineField[], { optional }: N
 }
 
 // Every field of the opcode is present, so the record is that opcode's line.
-export const blankGoal = (kind: ConditionKind): GoalLine =>
-  blankFields(kind, GOAL_FIELDS[kind], goalRows[kind]) as unknown as GoalLine;
-export const blankResult = (kind: ActionKind): ResultLine =>
-  blankFields(kind, RESULT_FIELDS[kind], resultRows[kind]) as unknown as ResultLine;
+export const blankGoal = (kind: ConditionKind): ConditionLine =>
+  blankFields(kind, GOAL_FIELDS[kind], goalRows[kind]) as unknown as ConditionLine;
+export const blankResult = (kind: ActionKind): ActionLine =>
+  blankFields(kind, RESULT_FIELDS[kind], resultRows[kind]) as unknown as ActionLine;
 
 /** A condition or an action, with the list it goes into. */
 export type ListedLine =
-  | { readonly list: 'conditions'; readonly line: GoalLine }
-  | { readonly list: 'actions'; readonly line: ResultLine };
+  | { readonly list: 'conditions'; readonly line: ConditionLine }
+  | { readonly list: 'actions'; readonly line: ActionLine };
 
 const ADDED = { conditions: 'newCondition', actions: 'newAction' } as const;
 const CHANGED = { conditions: 'changeCondition', actions: 'changeAction' } as const;
@@ -83,7 +83,7 @@ const DELETED = { conditions: 'deleteCondition', actions: 'deleteAction' } as co
 
 /** Refuses a line the format refuses, such as a value outside its field's range. */
 function checked({ list, line }: ListedLine): void {
-  const valid = (list === 'conditions' ? GoalLine : ResultLine).safeParse(line).success;
+  const valid = (list === 'conditions' ? ConditionLine : ActionLine).safeParse(line).success;
   if (!valid) throw new RangeError(`rules: the format refuses the line ${JSON.stringify(line)}`);
 }
 
@@ -139,7 +139,7 @@ export function withAdded(rule: Rule, added: ListedLine): Paced {
 
 /** Whether a line of `from` may be replaced by one of `to`: of its own opcode, or a line that gives
  *  people by the other one, as its count switches it. */
-function replaceable(from: GoalLine | ResultLine, to: GoalLine | ResultLine): boolean {
+function replaceable(from: ConditionLine | ActionLine, to: ConditionLine | ActionLine): boolean {
   return from.kind === to.kind || (isPeopleLine(from) && isPeopleLine(to));
 }
 
@@ -152,7 +152,7 @@ function replaceable(from: GoalLine | ResultLine, to: GoalLine | ResultLine): bo
 export function setLine(script: ScriptDocument, id: RuleId, index: number, replaced: ListedLine): ScriptEdit {
   checked(replaced);
   const next = withRule(script, id, (rule) => {
-    const lines: readonly (GoalLine | ResultLine)[] = rule[replaced.list];
+    const lines: readonly (ConditionLine | ActionLine)[] = rule[replaced.list];
     const current = lineAt(lines, index);
     if (!replaceable(current, replaced.line)) {
       throw new Error(`rules: a ${current.kind} line cannot become a ${replaced.line.kind} line`);
@@ -235,7 +235,7 @@ export function addShortcut(
   script: ScriptDocument,
   id: RuleId,
   shortcut: Shortcut,
-  first: ResultLine,
+  first: ActionLine,
 ): ScriptEdit {
   const lines = shortcutLines(shortcut, first);
   for (const line of lines) checked({ list: 'actions', line });

@@ -6,9 +6,10 @@ import {
   type MissionNameRef,
 } from '@open-northland/data';
 import {
+  ActionLine,
+  ConditionLine,
   GOAL_FIELDS,
   GOAL_KINDS,
-  GoalLine,
   KEEP_GROUP_NUMBER,
   LANDSCAPE_SIZE_MAX,
   type LineField,
@@ -17,7 +18,6 @@ import {
   PageId,
   RESULT_FIELDS,
   RESULT_KINDS,
-  ResultLine,
   type RuleId,
   TextId,
   UNTAGGED_GROUP_NUMBER,
@@ -339,7 +339,7 @@ function spawnedUnit(context: LineContext, draft: LineDraft, op: string, decoded
 }
 
 /** The typed line of a source line; throws {@link Unstorable} where no typed line holds it. */
-function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine): GoalLine | ResultLine {
+function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine): ConditionLine | ActionLine {
   const mismatches: MissionDecodeWarning[] = [];
   const warn = (warning: MissionDecodeWarning): void => {
     mismatches.push(warning);
@@ -356,7 +356,7 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   const stored: Record<string, unknown> = { kind };
   for (const field of fields[kind] ?? []) stored[field.name] = storedValue(context, draft, field, decoded);
   Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
-  const parsed = (goal ? GoalLine : ResultLine).safeParse(stored);
+  const parsed = (goal ? ConditionLine : ActionLine).safeParse(stored);
   if (!parsed.success) throw new Unstorable('valueOutOfRange');
   if (mismatches.length > 0) draft.changes.push('tokenCount');
   return parsed.data;
@@ -369,19 +369,19 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
  * ({@link alwaysMet}), else `never`. Such a line registers no
  * place, group, signal or tribute.
  */
-export function liftLine(context: LineContext, key: 'goal', line: MapScriptLine, rule: number): GoalLine;
+export function liftLine(context: LineContext, key: 'goal', line: MapScriptLine, rule: number): ConditionLine;
 export function liftLine(
   context: LineContext,
   key: 'result',
   line: MapScriptLine,
   rule: number,
-): ResultLine | null;
+): ActionLine | null;
 export function liftLine(
   context: LineContext,
   key: LineKey,
   line: MapScriptLine,
   rule: number,
-): GoalLine | ResultLine | null {
+): ConditionLine | ActionLine | null {
   const draft: LineDraft = { key, decoded: null, texts: [], changes: [] };
   try {
     const typed = context.registry.attempt(() => typedLine(context, draft, line));

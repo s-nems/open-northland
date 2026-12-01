@@ -1,12 +1,12 @@
 import { EQUIP_MISC_PLACES, type EquipCategory, MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import {
-  type GoalLine,
+  type ActionLine,
+  type ConditionLine,
   type GroupId,
   MAX_LIST_ENTRIES,
   type MetaDocument,
   PERSON_EQUIPMENT_SLOTS,
   type PersonEquipment,
-  type ResultLine,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -23,7 +23,7 @@ import { addGroup, type ThingRefusal } from './things.js';
  * one line with a count, and the equip lines (`equipPeople`) right after one that give its own group
  * goods, read as that line's equipment.
  */
-export type PeopleLine = Extract<ResultLine, { readonly kind: 'spawnPerson' | 'spawnPeople' }>;
+export type PeopleLine = Extract<ActionLine, { readonly kind: 'spawnPerson' | 'spawnPeople' }>;
 
 /** The picker's entry of people, and the line it writes: one person, whose count the author changes. */
 export const PEOPLE_ENTRY = 'spawnPeople';
@@ -39,7 +39,7 @@ const EQUIP = 'equipPeople';
 const GROUP_FIELD = 'people';
 const STEP: RuleStep = 'equipment';
 
-export function isPeopleLine(line: GoalLine | ResultLine): line is PeopleLine {
+export function isPeopleLine(line: ConditionLine | ActionLine): line is PeopleLine {
   return line.kind === 'spawnPerson' || line.kind === 'spawnPeople';
 }
 
@@ -55,8 +55,8 @@ export function peopleCount(line: PeopleLine): number | null {
  */
 export function countedPeople(line: PeopleLine, count: number): PeopleLine {
   if (peopleCount(line) === count) return line;
-  const { seat, tribe, job, point, people, behaviour } = line;
-  const fields = { seat, tribe, job, point, people, behaviour };
+  const { seat, tribe, job, point, people, behavior } = line;
+  const fields = { seat, tribe, job, point, people, behavior };
   return count === ONE_PERSON
     ? { kind: 'spawnPerson', ...fields }
     : { kind: 'spawnPeople', ...fields, count };
@@ -68,7 +68,7 @@ export function peopleGroup(line: PeopleLine): GroupId | null {
 }
 
 /** Whether `line` gives a good to group `group`. */
-const equips = (line: ResultLine | undefined, group: GroupId): boolean =>
+const equips = (line: ActionLine | undefined, group: GroupId): boolean =>
   line?.kind === EQUIP && line.people === group && line.good !== null;
 
 /** The lines that put people into a group, by the field naming it, beside the lines that give people. */
@@ -80,7 +80,7 @@ const FILLS: ReadonlySet<string> = new Set([
 ]);
 
 /** A group a line names in its people field, never the form that stands for no group. */
-function namedGroup(line: ResultLine): GroupId | null {
+function namedGroup(line: ActionLine): GroupId | null {
   const group = storedIn(line, GROUP_FIELD);
   return typeof group === 'string' && group !== NO_GROUP ? (group as GroupId) : null;
 }
@@ -150,7 +150,7 @@ export function ownGroups(script: ScriptDocument): ReadonlySet<GroupId> {
  * ({@link ownGroups}). Any other line has none.
  */
 export function equipLinesAfter(
-  actions: readonly ResultLine[],
+  actions: readonly ActionLine[],
   index: number,
   own: ReadonlySet<GroupId>,
 ): number {
@@ -165,7 +165,7 @@ export function equipLinesAfter(
 
 /** The goods the equipment of the line that gives people at `index` of `actions` hands out, in order. */
 export function equipmentOf(
-  actions: readonly ResultLine[],
+  actions: readonly ActionLine[],
   index: number,
   own: ReadonlySet<GroupId>,
 ): readonly string[] {
@@ -280,11 +280,11 @@ export function regroupedPeopleRow(
   index: number,
   own: ReadonlySet<GroupId>,
   group: GroupId,
-): ResultLine[] {
+): ActionLine[] {
   const { line, equips } = peopleRow(rule, index, own);
   const equipment = rule.actions
     .slice(index + 1, index + 1 + equips)
-    .map((each): ResultLine => (each.kind === EQUIP ? { ...each, people: group } : each));
+    .map((each): ActionLine => (each.kind === EQUIP ? { ...each, people: group } : each));
   return [{ ...line, people: group }, ...equipment];
 }
 
@@ -310,7 +310,7 @@ function withEquipment(
 ): EquipmentEdit {
   const rule = ruleOf(script, id);
   const { line, equips } = peopleRow(rule, index, ownGroups(script));
-  const given = goods.map((good): ResultLine => ({ kind: EQUIP, people: group, good }));
+  const given = goods.map((good): ActionLine => ({ kind: EQUIP, people: group, good }));
   const actions = [
     ...rule.actions.slice(0, index),
     { ...line, people: group },

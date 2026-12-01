@@ -1,4 +1,4 @@
-import type { ResultLine, SubMapId } from '@open-northland/data/map-format';
+import type { ActionLine, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_OUTCOME, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
@@ -60,7 +60,7 @@ export function openPath(
     throw new RangeError(`rules: a passage removes 1 to ${MAX_PASSAGE_OBJECTS} objects one by one`);
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
-    const removed: ResultLine[] = [];
+    const removed: ActionLine[] = [];
     if (objects.kind === 'area') {
       const area = writer.place(objects.area);
       if (area !== null) removed.push({ kind: 'removeObjectsInArea', area });
@@ -82,7 +82,7 @@ export function openPath(
     }
     const { sound } = values;
     const heard = sound === null ? undefined : writer.place(sound.point);
-    const played: ResultLine[] =
+    const played: ActionLine[] =
       sound === null || heard === undefined || heard === null
         ? []
         : [{ kind: 'playSound', sound: sound.sound, point: heard }];

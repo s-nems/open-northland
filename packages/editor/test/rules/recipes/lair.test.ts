@@ -51,7 +51,7 @@ describe('„Legowisko zwierząt”', () => {
           age: 'adult_animal',
           point: 'p1',
           animals: 'none',
-          behaviour: LAIR_TRAITS,
+          behavior: LAIR_TRAITS,
         },
       ],
     });

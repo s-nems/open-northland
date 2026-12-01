@@ -102,7 +102,7 @@ describe('the gear schedule form', () => {
       opened.words.form.notice.detailKept,
     );
     type('steps.0.notice.title', 'Znowu');
-    expect(gearOf(opened)?.steps[0]?.notice).toEqual({ title: 't1', detail: 't2' });
+    expect(gearOf(opened)?.steps[0]?.notice).toEqual({ title: 't1', description: 't2' });
     expect(input('steps.0.notice.detail').disabled).toBe(false);
   });
 

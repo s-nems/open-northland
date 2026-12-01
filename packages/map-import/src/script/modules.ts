@@ -2,7 +2,7 @@ import type { MapModules, MapNotice } from '@open-northland/data';
 import type { ScriptDocument, TextId } from '@open-northland/data/map-format';
 
 type Modules = ScriptDocument['modules'];
-type Notice = { readonly title: TextId; readonly detail?: TextId };
+type Notice = { readonly title: TextId; readonly description?: TextId };
 
 /**
  * The folder's modules as the document holds them: without their revisions, under the format's field
@@ -22,7 +22,7 @@ export function liftModules(modules: MapModules | undefined, texts: (id: TextId)
       : {
           notice: {
             title: text(value.title),
-            ...(value.detail === undefined ? {} : { detail: text(value.detail) }),
+            ...(value.detail === undefined ? {} : { description: text(value.detail) }),
           },
         };
   const { siege, gearSchedule, deathDrops } = modules;

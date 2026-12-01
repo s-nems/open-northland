@@ -81,7 +81,7 @@ describe('lowerScript, rules', () => {
               job: 'soldier',
               point: 'p1',
               people: 'none',
-              behaviour: 0,
+              behavior: 0,
               count: 8,
             },
             { kind: 'revealArea', seat: 0, area: 'wholeMap' },
@@ -646,7 +646,7 @@ describe('lowerScript, modules', () => {
         deathDrops: { withheldSeats: [0] },
         gearSchedule: {
           seats: [0],
-          steps: [{ atSeconds: 60, notice: { title: 't21', detail: 't22' }, grants: [{ goods: ['shoes'] }] }],
+          steps: [{ atSeconds: 60, notice: { title: 't21', description: 't22' }, grants: [{ goods: ['shoes'] }] }],
         },
       },
     });

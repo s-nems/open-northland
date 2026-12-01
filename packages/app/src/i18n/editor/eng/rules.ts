@@ -484,7 +484,7 @@ export const rules = {
       amount: 'how many',
       animals: 'animal group',
       area: 'area',
-      behaviour: 'behaviour',
+      behavior: 'behaviour',
       bit: 'building trait',
       buildings: 'building group',
       chestContents: 'chest contents',
@@ -721,7 +721,7 @@ export const rules = {
     results: {
       nothing: 'do nothing',
       spawnPerson:
-        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
+        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behavior}]',
       spawnVehicle: {
         on: 'player {seat} gets: {vehicleType} with its commander at point {point}[, tribe: {tribe}][, group: {vehicles}]',
         off: 'player {seat} gets: {vehicleType} at point {point}[, tribe: {tribe}][, group: {vehicles}]',
@@ -805,18 +805,18 @@ export const rules = {
       },
       endMapWithFilm: 'end the map and play film {film}',
       setSeatPeopleBehavior: {
-        on: 'the people player {seat} has on the map now get the behaviour: {behaviour}',
-        off: 'the people player {seat} has on the map now lose the behaviour: {behaviour}',
+        on: 'the people player {seat} has on the map now get the behaviour: {behavior}',
+        off: 'the people player {seat} has on the map now lose the behaviour: {behavior}',
       },
       setPeopleBehavior: {
-        on: 'group {people} gets the behaviour: {behaviour}',
-        off: 'group {people} loses the behaviour: {behaviour}',
+        on: 'group {people} gets the behaviour: {behavior}',
+        off: 'group {people} loses the behaviour: {behavior}',
       },
       dropChestAnywhere: 'drop a chest somewhere on the map, contents, one of: {chestContents}',
       removePeopleInArea: 'remove everyone from area {area}',
       stopPeople: 'stop every walking person of player {seat}',
       spawnAnimal:
-        'an animal appears at point {point}: {species}[, owner: player {seat}][, group: {animals}][, age: {age}][, behaviour: {behaviour}]',
+        'an animal appears at point {point}: {species}[, owner: player {seat}][, group: {animals}][, age: {age}][, behaviour: {behavior}]',
       removeAnimals: 'animal group {animals} vanishes from the map',
       equipPeople: 'equip group {people} with: {good}',
       healPeopleInArea: 'heal everyone in area {area}',
@@ -900,7 +900,7 @@ export const rules = {
       removeFireAndSmokeInArea: 'remove fire and smoke from area {area}',
       moveCamera: 'move the camera to point {point}',
       spawnPeople:
-        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
+        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behavior}]',
       damageBuildingsInAreaExcept: counted(
         'take {hitpoints} hit point from the buildings of player {seat} in area {area}, except group {buildings}',
         'take {hitpoints} hit points from the buildings of player {seat} in area {area}, except group {buildings}',
@@ -999,7 +999,7 @@ export const rules = {
       noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
-      square: '{x}, {y} (half side {half})',
+      square: '{x}, {y} (half side {range})',
       hexes: counted('{count} hex', '{count} hexes'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',

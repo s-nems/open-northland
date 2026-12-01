@@ -83,7 +83,7 @@ function writtenBack(
   field: string,
   script: ScriptDocument,
 ): ComputerSeat | null {
-  if (field === SIGNAL_FIELD && row.kind === 'onExternal') {
+  if (field === SIGNAL_FIELD && row.kind === 'signalRaised') {
     const signals = signalSlots(script.signals);
     const held = heldSlots(plan, signals);
     const free = script.signals.find((signal) => !held.has(signal.slot));
@@ -166,19 +166,20 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     },
   );
 
-  it.runIf(hasScriptLiftReports())('keep as lines or leave out only the source rows of these reasons', () => {
+  it.runIf(hasScriptLiftReports())('lose no row the game reads, and leave out only these', () => {
     const reports = scriptLiftReports();
-    expect(total(reports, 'unparsed')).toEqual({
-      // 148 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 10 stray lines (2 of them
-      // `noseenfirstmessage` under `[playermisc]`), 2 lobby continuation lines, 2 `tradeagreement`
-      // rows short of their numbers and the `HAI_Disable` that names no seat.
-      undecodedLine: 167,
-      // `[allowedthings]` rows for the retired trades 36 to 39.
-      nameWithoutRecord: 8,
-      // A `diplomacy` row toward player 20.
-      seatPastSeats: 1,
-    });
+    expect(total(reports, 'lost')).toEqual({});
     expect(total(reports, 'dropped')).toEqual({
+      // 148 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 18 `playerhideinmenu`
+      // under `[playermisc]`, 9 stray lines of the roster sections, 9 of rules, 2 lobby continuation
+      // lines, 2 `tradeagreement` rows short of their numbers and the `HAI_Disable` that names no seat.
+      undecodedLine: 193,
+      // `[allowedthings]` rows for the retired trades 36 to 39.
+      banOfNothing: 8,
+      // A `diplomacy` row toward player 20.
+      relationOfNoSeat: 1,
+      // A `playerneverdies` of seat 5 on a map without one.
+      flagOfUnlistedSeat: 1,
       // Diplomacy rows, relation locks, first-sighting pairs and seat names written again.
       repeatedRow: 148,
       nameOfUnlistedSeat: 4,
@@ -243,7 +244,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       }
       for (const { seat, tasks } of script.computer) {
         for (const task of tasks)
-          if (task.kind === 'createCreatures') played(`${id} seat ${seat}`, task.tribe, task.job);
+          if (task.kind === 'spawnPeople') played(`${id} seat ${seat}`, task.tribe, task.job);
       }
     }
     expect(moved).toEqual([]);
@@ -309,7 +310,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
             const slot = signals.get(id);
             return slot === undefined ? undefined : { number: slot };
           },
-          stance: (stance) => stance,
+          orders: (orders) => orders,
         };
         const writes = (row: PlanCondition | PlanTask, at: number, fields: readonly string[]) => {
           for (const field of fields) {

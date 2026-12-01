@@ -8,13 +8,13 @@ import {
   UNTAGGED_GROUP_NUMBER,
 } from '../ids.js';
 import {
+  type ActionLine,
+  type ConditionLine,
   GOAL_FIELDS,
   GOAL_OPCODES,
-  type GoalLine,
   type LineField,
   RESULT_FIELDS,
   RESULT_OPCODES,
-  type ResultLine,
   storedIn,
   WEATHER_DENSITY_STEP,
 } from '../lines.js';
@@ -190,7 +190,7 @@ function lowerField(
 export function lowerFields(
   scope: LineScope,
   fields: readonly LineField[],
-  line: GoalLine | ResultLine,
+  line: ConditionLine | ActionLine,
   where: string,
 ): Params {
   const params: Params = {};
@@ -201,13 +201,13 @@ export function lowerFields(
 
 // The field tables drive the shapes, so each built line is asserted into the union they describe.
 /** One condition as the goal the game runs. */
-export function lowerGoal(scope: LineScope, line: GoalLine, where: string): MissionGoal {
+export function lowerGoal(scope: LineScope, line: ConditionLine, where: string): MissionGoal {
   const params = lowerFields(scope, GOAL_FIELDS[line.kind], line, where);
   return { opcode: GOAL_OPCODES[line.kind], ...params } as MissionGoal;
 }
 
 /** One action as the result the game runs. */
-export function lowerResult(scope: LineScope, line: ResultLine, where: string): MissionResult {
+export function lowerResult(scope: LineScope, line: ActionLine, where: string): MissionResult {
   const params = lowerFields(scope, RESULT_FIELDS[line.kind], line, where);
   return { opcode: RESULT_OPCODES[line.kind], ...params } as MissionResult;
 }

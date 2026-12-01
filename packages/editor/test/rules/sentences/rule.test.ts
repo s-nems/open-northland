@@ -1,4 +1,4 @@
-import type { GoalLine, ResultLine, Rule } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine, Rule } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { NO_OWN_GROUPS } from '../../../src/rules/script/people.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
@@ -7,11 +7,11 @@ import { sentenceText } from '../../../src/rules/sentences/sentence.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
 const context = testContext();
-const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
-const dead: GoalLine = { kind: 'seatDefeated', seat: 3 };
-const seen: GoalLine = { kind: 'seatMet', seer: 2, seen: 3 };
-const win: ResultLine = { kind: 'winMatch', seat: 2 };
-const stop: ResultLine = { kind: 'switchOffAllRules' };
+const time = (seconds: number): ConditionLine => ({ kind: 'timePassed', seconds });
+const dead: ConditionLine = { kind: 'seatDefeated', seat: 3 };
+const seen: ConditionLine = { kind: 'seatMet', seer: 2, seen: 3 };
+const win: ActionLine = { kind: 'winMatch', seat: 2 };
+const stop: ActionLine = { kind: 'switchOffAllRules' };
 
 /** A rule on at the start, or off there for `off`. */
 function rule(overrides: Partial<Rule>, off = false): Rule {
@@ -68,7 +68,7 @@ describe('rule sentences', () => {
   });
 
   it('reads a shortcut row as the shortcut, or as its first line where the switch shows beside it', () => {
-    const actions: ResultLine[] = [
+    const actions: ActionLine[] = [
       { kind: 'setStance', from: 2, to: 3, stance: 'friend' },
       { kind: 'setStance', from: 3, to: 2, stance: 'friend' },
     ];
@@ -128,7 +128,7 @@ describe('rule sentences', () => {
   });
 
   it('reads the two lines of a shortcut as one action, addressed by the first', () => {
-    const toward = (player: number, otherPlayer: number): ResultLine => ({
+    const toward = (player: number, otherPlayer: number): ActionLine => ({
       kind: 'setStance',
       from: player,
       to: otherPlayer,

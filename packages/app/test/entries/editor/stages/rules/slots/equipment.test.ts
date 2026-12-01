@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { EquipCategory } from '@open-northland/data';
-import type { ResultLine } from '@open-northland/data/map-format';
+import type { ActionLine } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import type { EquipmentContent } from '../../../../../../src/entries/editor/stages/objects/owned/equipment.js';
@@ -57,7 +57,7 @@ const EQUIPMENT: EquipmentContent = {
   goodIcons: () => {},
 };
 
-const spawn = (people: string): ResultLine =>
+const spawn = (people: string): ActionLine =>
   ({
     kind: 'spawnPerson',
     seat: 0,
@@ -65,8 +65,8 @@ const spawn = (people: string): ResultLine =>
     job: SOLDIER,
     point: 'p1',
     people,
-    behaviour: 0,
-  }) as ResultLine;
+    behavior: 0,
+  }) as ActionLine;
 
 /** The fixture with the first rule giving one soldier of no group, then ten soldiers of group `g1`,
  *  in which person u1 stands on the map, and mead for that group. */
@@ -75,10 +75,10 @@ function soldiers() {
   const [start, end] = script.folders;
   const [r1, ...rest] = start?.rules ?? [];
   if (start === undefined || end === undefined || r1 === undefined) throw new Error('no rule');
-  const actions: ResultLine[] = [
+  const actions: ActionLine[] = [
     ...r1.actions,
     spawn('none'),
-    { ...spawn('g1'), kind: 'spawnPeople', count: 10 } as ResultLine,
+    { ...spawn('g1'), kind: 'spawnPeople', count: 10 } as ActionLine,
     { kind: 'equipPeople', people: 'g1', good: 'mead' },
   ];
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };

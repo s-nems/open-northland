@@ -45,7 +45,7 @@ const rule = {
       job: 'soldier',
       point: 'p1',
       people: 'g3',
-      behaviour: 0,
+      behavior: 0,
       count: 8,
     },
     { kind: 'setGateOpen', seat: 3, point: 'p1', open: false },

@@ -13,7 +13,7 @@ const polish: RuleVocabulary = {
     ...words.results,
     // The people entry reads the one person's line it writes.
     spawnPerson:
-      'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behaviour}]',
+      'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behavior}]',
   },
   categories: { ...words.categories, places: 'Miejsca i ruch' },
   search: {

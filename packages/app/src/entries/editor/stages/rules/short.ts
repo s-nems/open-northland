@@ -1,9 +1,9 @@
 import {
+  type ActionLine,
+  type ConditionLine,
   GOAL_FIELDS,
-  type GoalLine,
   type LineField,
   RESULT_FIELDS,
-  type ResultLine,
   type Rule,
   SEAT_VALUES,
   storedIn,
@@ -42,7 +42,7 @@ const isLine = (part: SentencePart, list: LinePart['list']): part is LinePart =>
 
 /** The seat field `field` of `line` holds; undefined for a field that holds no seat. */
 export function seatIn(
-  line: GoalLine | ResultLine,
+  line: ConditionLine | ActionLine,
   list: LinePart['list'],
   field: string,
 ): number | undefined {
@@ -56,7 +56,7 @@ export function seatIn(
 /** The pieces of `parts`, a seat slot of `line` as a chip; an unfilled slot reads `gap`. */
 function piecesOf(
   parts: readonly SentencePart[],
-  line: GoalLine | ResultLine | undefined,
+  line: ConditionLine | ActionLine | undefined,
   list: LinePart['list'],
   gap: string,
 ): ShortPiece[] {

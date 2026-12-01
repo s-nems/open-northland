@@ -1,9 +1,9 @@
 import {
+  type ActionLine,
+  type ConditionLine,
   GOAL_FIELDS,
-  type GoalLine,
   type LineField,
   RESULT_FIELDS,
-  type ResultLine,
   type Rule,
   storedIn,
 } from '@open-northland/data/map-format';
@@ -152,7 +152,7 @@ function unshownOf(fields: readonly LineField[], sentence: Sentence): string[] {
 
 /** The fields of `fields` that name a briefing page the map has in `line`. */
 function pagesOf(
-  line: GoalLine | ResultLine,
+  line: ConditionLine | ActionLine,
   fields: readonly LineField[],
   context: SentenceContext,
 ): string[] {
@@ -166,7 +166,7 @@ function pagesOf(
 }
 
 /** The flips of `line`, whose fields `fields` are, each sentence read by `read`. */
-function flipsOf<Line extends GoalLine | ResultLine>(
+function flipsOf<Line extends ConditionLine | ActionLine>(
   line: Line,
   fields: readonly LineField[],
   read: (line: Line) => Sentence,
@@ -195,15 +195,19 @@ const NAME_JOINER = ' / ';
 /** The names the original's script spells a line's kind by; a kind of our own keeps its name. */
 const spelled = (table: 'goals' | 'results', kind: string): string =>
   originalNames(table, kind).join(NAME_JOINER) || kind;
-const goalName = (line: GoalLine): string => spelled('goals', line.kind);
-const resultName = (line: ResultLine): string => spelled('results', line.kind);
+const goalName = (line: ConditionLine): string => spelled('goals', line.kind);
+const resultName = (line: ActionLine): string => spelled('results', line.kind);
 
 /** The rules a condition the game cannot check keeps from firing: one of them holds only while every
  *  condition is known. The game counts such a condition as unknown and fires a rule only when its other
  *  conditions decide it either way. */
 const BLOCKED_BY_UNKNOWN: ReadonlySet<Rule['require']> = new Set(['all', 'none']);
 
-function noteOf(line: GoalLine | ResultLine, list: LineList, require: Rule['require']): LineView['note'] {
+function noteOf(
+  line: ConditionLine | ActionLine,
+  list: LineList,
+  require: Rule['require'],
+): LineView['note'] {
   if (runsInGame(list === 'conditions' ? 'goals' : 'results', line.kind)) return null;
   if (list === 'actions') return 'skipped';
   return BLOCKED_BY_UNKNOWN.has(require) ? 'blocks' : 'undecided';

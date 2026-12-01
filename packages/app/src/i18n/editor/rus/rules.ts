@@ -514,7 +514,7 @@ export const rules = {
       amount: 'сколько',
       animals: 'группа животных',
       area: 'область',
-      behaviour: 'поведение',
+      behavior: 'поведение',
       bit: 'свойство здания',
       buildings: 'группа зданий',
       chestContents: 'содержимое сундука',
@@ -768,7 +768,7 @@ export const rules = {
     results: {
       nothing: 'ничего не делай',
       spawnPerson:
-        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
+        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behavior}]',
       spawnVehicle: {
         on: 'игрок {seat} получает: {vehicleType} с начальником в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
         off: 'игрок {seat} получает: {vehicleType} в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
@@ -852,18 +852,18 @@ export const rules = {
       },
       endMapWithFilm: 'заверши карту и покажи видеоролик {film}',
       setSeatPeopleBehavior: {
-        on: 'люди игрока {seat}, которые сейчас есть на карте, получают поведение: {behaviour}',
-        off: 'люди игрока {seat}, которые сейчас есть на карте, теряют поведение: {behaviour}',
+        on: 'люди игрока {seat}, которые сейчас есть на карте, получают поведение: {behavior}',
+        off: 'люди игрока {seat}, которые сейчас есть на карте, теряют поведение: {behavior}',
       },
       setPeopleBehavior: {
-        on: 'группа {people} получает поведение: {behaviour}',
-        off: 'группа {people} теряет поведение: {behaviour}',
+        on: 'группа {people} получает поведение: {behavior}',
+        off: 'группа {people} теряет поведение: {behavior}',
       },
       dropChestAnywhere: 'положи сундук в случайное место карты, содержимое, одно из: {chestContents}',
       removePeopleInArea: 'убери всех людей из области {area}',
       stopPeople: 'останови всех идущих людей игрока {seat}',
       spawnAnimal:
-        'в точке {point} появляется животное: {species}[, владелец: игрок {seat}][, группа: {animals}][, возраст: {age}][, поведение: {behaviour}]',
+        'в точке {point} появляется животное: {species}[, владелец: игрок {seat}][, группа: {animals}][, возраст: {age}][, поведение: {behavior}]',
       removeAnimals: 'группа животных {animals} исчезает с карты',
       equipPeople: 'выдай группе {people} снаряжение: {good}',
       healPeopleInArea: 'вылечи всех в области {area}',
@@ -943,7 +943,7 @@ export const rules = {
       removeFireAndSmokeInArea: 'убери огонь и дым из области {area}',
       moveCamera: 'наведи камеру на точку {point}',
       spawnPeople:
-        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
+        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behavior}]',
       damageBuildingsInAreaExcept: forms(
         'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
         'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
@@ -1046,7 +1046,7 @@ export const rules = {
       noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (радиус {range})',
-      square: '{x}, {y} (половина стороны {half})',
+      square: '{x}, {y} (половина стороны {range})',
       hexes: forms('{count} гекс', '{count} гекса', '{count} гексов'),
       minutes: '{minutes} мин',
       seconds: '{seconds} с',

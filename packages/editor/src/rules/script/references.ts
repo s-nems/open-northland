@@ -1,11 +1,11 @@
 import {
+  type ActionLine,
+  type ConditionLine,
   GOAL_FIELDS,
-  type GoalLine,
   LINE_TARGETS,
   type LineField,
   NAMED_FORMS,
   RESULT_FIELDS,
-  type ResultLine,
   type Rule,
   SEAT_VALUES,
   storedIn,
@@ -15,7 +15,7 @@ import {
  *  seat by its number. */
 export type Referent = string | number;
 
-type TypedLine = GoalLine | ResultLine;
+type TypedLine = ConditionLine | ActionLine;
 
 /** A typed line of a rule, where it stands and its stored fields. */
 export interface RuleLine {
@@ -79,7 +79,7 @@ export function replaceReferents<Line extends TypedLine>(
 
 /** Whether `b` is a typed line of the opcode of `a`, whose fields are `fields`, holding the same value
  *  in every field. */
-export function sameLine(a: TypedLine, b: GoalLine | ResultLine, fields: readonly LineField[]): boolean {
+export function sameLine(a: TypedLine, b: ConditionLine | ActionLine, fields: readonly LineField[]): boolean {
   return b.kind === a.kind && fields.every(({ name }) => sameValue(storedIn(a, name), storedIn(b, name)));
 }
 

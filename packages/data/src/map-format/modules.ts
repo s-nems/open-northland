@@ -50,8 +50,8 @@ const slug = z.string().min(1).max(MAX_NAME_CHARS);
 
 const ascending = (values: readonly number[]) => values.every((v, i) => i === 0 || (values[i - 1] ?? v) < v);
 
-/** A centre-screen notice told in the map's own words: a title and an optional second line. */
-const Notice = z.strictObject({ title: TextId, detail: TextId.optional() });
+/** A center-screen notice told in the map's own words: a title and an optional second line. */
+const Notice = z.strictObject({ title: TextId, description: TextId.optional() });
 
 /** An optional list is left out when empty, so equal content keeps one form. */
 const someOf = <Item extends z.ZodType>(item: Item, max: number) => z.array(item).min(1).max(max).optional();

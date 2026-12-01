@@ -1,7 +1,7 @@
 import {
+  ConditionLine,
   type FolderId,
   GOAL_FIELDS,
-  GoalLine,
   type GroupId,
   INT32_MAX,
   type LineField,
@@ -244,7 +244,7 @@ export function shiftTimes(script: ScriptDocument, ids: readonly RuleId[], secon
     const conditions = rewritten(rule.conditions, (line, at) => {
       if (seconds === 0 || !moved.has(at) || !isTimed(line)) return line;
       const shifted = { ...line, seconds: line.seconds + seconds };
-      if (!GoalLine.safeParse(shifted).success) outOfRange = true;
+      if (!ConditionLine.safeParse(shifted).success) outOfRange = true;
       moves += 1;
       if (at === interval) paceChanged.push(rule.id);
       return shifted;

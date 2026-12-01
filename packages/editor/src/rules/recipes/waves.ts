@@ -1,9 +1,9 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import {
-  type GoalLine,
+  type ActionLine,
+  type ConditionLine,
   type GroupId,
   MAX_LONG_LIST_ENTRIES,
-  type ResultLine,
   type RuleId,
   type Seat,
   type SubMapId,
@@ -108,7 +108,7 @@ export function attackWaves(
     const ids = writer.ruleIds(count);
     if (spawn === null || target === null || group === null || ids === null) return [];
     const marching = new Set<GroupId>();
-    const wave: ResultLine[] = values.troops.flatMap(({ job, amount, arming = [] }, at): ResultLine[] => {
+    const wave: ActionLine[] = values.troops.flatMap(({ job, amount, arming = [] }, at): ActionLine[] => {
       const people = groups[at];
       if (people === null || people === undefined) return [];
       marching.add(people);
@@ -120,20 +120,20 @@ export function attackWaves(
           job,
           point: spawn,
           people,
-          behaviour: NO_TRAITS,
+          behavior: NO_TRAITS,
           count: amount,
         },
-        ...arming.map((good): ResultLine => ({ kind: 'equipPeople', people, good })),
+        ...arming.map((good): ActionLine => ({ kind: 'equipPeople', people, good })),
       ];
     });
     if (target !== undefined)
       wave.push(
-        ...[...marching].map((people): ResultLine => ({ kind: 'sendPeople', people, point: target })),
+        ...[...marching].map((people): ActionLine => ({ kind: 'sendPeople', people, point: target })),
       );
     /** What a wave after the first waits for: its time, or nobody of the wave's groups alive. */
-    const waits = (seconds: number): GoalLine[] =>
+    const waits = (seconds: number): ConditionLine[] =>
       died
-        ? [...marching].map((people): GoalLine => ({ kind: 'peopleGone', people }))
+        ? [...marching].map((people): ConditionLine => ({ kind: 'peopleGone', people }))
         : [{ kind: 'timePassed', seconds }];
     const rule = (id: RuleId, at: number, label: string, next?: RuleId): RecipeRule => ({
       id,

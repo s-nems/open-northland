@@ -588,7 +588,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         road.stamp(nodes.stamp(2 * column - step, 2 * row + step));
       road.end();
       const area = {
-        weather: 'snow' as const,
+        kind: 'snow' as const,
         min: { hx: 2 * column - WEATHER_NODES, hy: 2 * row - WEATHER_NODES },
         max: { hx: 2 * column + WEATHER_NODES, hy: 2 * row + WEATHER_NODES },
         density: WEATHER_DENSITY,
@@ -704,7 +704,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         (each) => each.kind === 'buildings' && each.trades?.includes(NEW_OFFER) === true,
       );
       expect(script?.tradeAgreements).toContainEqual(
-        expect.objectContaining({ missionId: group?.number, giveAmount: NEW_OFFER.giveAmount }),
+        expect.objectContaining({ missionId: group?.number, giveAmount: NEW_OFFER.give.amount }),
       );
     },
     SAMPLE_TIMEOUT_MS,
@@ -728,7 +728,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const sails = (vehicle: string) => ships.has(vehicle);
       // The first open player that owns a unit, whose first unit the search starts from.
       const entry = model.main.script.seats.find(
-        (row) => row.type !== 'none' && model.main.script.units.some((unit) => unit.seat === row.seat),
+        (row) => row.control !== 'none' && model.main.script.units.some((unit) => unit.seat === row.seat),
       );
       const origin = model.main.script.units.find((unit) => unit.seat === entry?.seat);
       if (entry === undefined || origin === undefined)

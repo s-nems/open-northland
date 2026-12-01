@@ -1,10 +1,10 @@
-import type { GoalLine, ResultLine } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankGoal, blankResult } from '../../src/rules/script/lines.js';
 import { filledSlot, flippedSlot, restingSlot, type SlotLine, slotPick } from '../../src/rules/slots.js';
 
-const action = (line: ResultLine): SlotLine => ({ list: 'actions', line });
-const condition = (line: GoalLine): SlotLine => ({ list: 'conditions', line });
+const action = (line: ActionLine): SlotLine => ({ list: 'actions', line });
+const condition = (line: ConditionLine): SlotLine => ({ list: 'conditions', line });
 /** Seat 0 plays the vikings and seat 1 the franks. */
 const names = { seatTribe: (seat: number) => ['viking', 'frank'][seat] };
 
@@ -66,7 +66,7 @@ describe('what a slot takes', () => {
       kind: 'seat',
       form: 'every',
     });
-    expect(slotPick(action(blankResult('spawnAnimal')), 'behaviour')).toMatchObject({
+    expect(slotPick(action(blankResult('spawnAnimal')), 'behavior')).toMatchObject({
       kind: 'number',
       max: 2 ** 32 - 1,
     });
@@ -110,7 +110,7 @@ describe('a slot edit', () => {
       seat: 1,
       tribe: 'viking',
       people: 'g1',
-    } as ResultLine);
+    } as ActionLine);
     expect(restingSlot(spawn, 'people', names).line).toMatchObject({ people: 'none' });
     expect(restingSlot(spawn, 'tribe', names).line).toMatchObject({ tribe: 'frank' });
     expect(() => restingSlot(spawn, 'job', names)).toThrow('optional');

@@ -50,7 +50,7 @@ describe('„Fale ataków”', () => {
       tribe: 'viking',
       point: spawn?.id,
       people: group?.id,
-      behaviour: 0,
+      behavior: 0,
     };
     expect(script.folders.at(-1)?.rules).toEqual([
       {

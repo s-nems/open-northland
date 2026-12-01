@@ -12,13 +12,15 @@ export function moduleTexts(modules: ScriptDocument['modules']): ModuleText[] {
   const { siege, gearSchedule } = modules;
   const notice = (
     path: readonly (string | number)[],
-    value: { readonly title: TextId; readonly detail?: TextId | undefined } | undefined,
+    value: { readonly title: TextId; readonly description?: TextId | undefined } | undefined,
   ): ModuleText[] =>
     value === undefined
       ? []
       : [
           { path: [...path, 'title'], id: value.title },
-          ...(value.detail === undefined ? [] : [{ path: [...path, 'detail'], id: value.detail }]),
+          ...(value.description === undefined
+            ? []
+            : [{ path: [...path, 'description'], id: value.description }]),
         ];
   return [
     ...notice(['siege', 'attacks', 'notice'], siege?.attacks.notice),

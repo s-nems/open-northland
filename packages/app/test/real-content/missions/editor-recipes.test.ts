@@ -463,9 +463,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const next: Rule = {
           id: 'r1',
           label: 'Następny cel',
-          active: false,
-          visible: false,
-          ...(text === undefined ? {} : { goalText: text }),
+          ...(text === undefined ? {} : { objective: text }),
           require: 'all',
           conditions: [{ kind: 'timePassed', seconds: TIMED_SECONDS }],
           actions: [],
@@ -555,7 +553,6 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
           id: 'r1',
           label: 'Po pół minucie',
           active: true,
-          visible: false,
           require: 'all',
           conditions: [{ kind: 'timePassed', seconds: TIMED_SECONDS }],
           actions: [],
@@ -681,10 +678,9 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
           seat: HUMAN,
           tribe: seat?.tribe ?? '',
           kind: 'houseType',
-          name: house,
-          allowed: false,
+          houseType: house,
         } as const;
-        const start = { ...script.start, permissions: [...script.start.permissions, ban] };
+        const start = { ...script.start, bans: [...script.start.bans, ban] };
         model.setDocument(null, 'script', { ...script, start }, ['rules', 'seats']);
         const edit = objective(
           model,

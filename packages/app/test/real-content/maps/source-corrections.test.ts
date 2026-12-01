@@ -14,7 +14,7 @@ const CORRECTED = [SIGURD, BAGHDAD, FENRIR, RANSOM, BYZANTIUM];
 
 const hidden = (id: string): number[] =>
   servedScript(id)
-    .document.relationLocks.filter((lock) => lock.kind === 'hide' && lock.a === 0)
+    .document.relationFlags.filter((lock) => lock.kind === 'hidden' && lock.a === 0)
     .map((lock) => lock.b);
 
 describe.runIf(hasRealIr() && CORRECTED.every((id) => existsSync(realMapPath(id))))(
@@ -32,8 +32,10 @@ describe.runIf(hasRealIr() && CORRECTED.every((id) => existsSync(realMapPath(id)
 
     it('let the armorer make the ransom spears, the short bow banned in his place', () => {
       const banned = servedScript(RANSOM)
-        .document.start.permissions.filter((row) => row.seat === 0 && !row.allowed)
-        .map((row) => `${row.kind} ${row.name}`);
+        .document.start.bans.filter((row) => row.seat === 0)
+        .map((row) =>
+          row.kind === 'job' ? `job ${row.job}` : row.kind === 'good' ? `good ${row.good}` : row.kind,
+        );
       expect(banned).toContain('good bow_short');
       expect(banned).not.toContain('job armorer');
     });

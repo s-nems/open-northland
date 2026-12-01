@@ -41,7 +41,7 @@ describe('siege notices', () => {
     const where = { at: 'launch', row: 1 } as const;
     const { model } = openWithScript(siegeScript());
     const added = setSiegeNotice(model.main.script, model.main.strings, where, 'detail', 'pol', 'Z morza');
-    expect(siegeOf(added.script).attacks.launches[1]?.notice).toEqual({ title: 't1', detail: 't2' });
+    expect(siegeOf(added.script).attacks.launches[1]?.notice).toEqual({ title: 't1', description: 't2' });
     expect(added.step).toEqual({ key: 'rules.addons.siege.steps.launchNotice', params: { n: 2 } });
     commitScriptAndTextsEdit(model, createHistory(), added);
     const emptied = setSiegeNotice(model.main.script, model.main.strings, where, 'detail', 'pol', ' ');

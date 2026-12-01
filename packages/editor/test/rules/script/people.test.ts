@@ -1,5 +1,5 @@
 import type { EquipCategory } from '@open-northland/data';
-import type { ResultLine, ScriptDocument } from '@open-northland/data/map-format';
+import type { ActionLine, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { commitScriptEdit } from '../../../src/rules/script/edit.js';
@@ -23,21 +23,21 @@ import { filledSlot } from '../../../src/rules/slots.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
-const one: ResultLine = {
+const one: ActionLine = {
   kind: 'spawnPerson',
   seat: 0,
   tribe: 'viking',
   job: 'soldier_sword_short',
   point: 'p1',
   people: 'none',
-  behaviour: 0,
+  behavior: 0,
 };
-const ten = (people: string): ResultLine =>
-  ({ ...one, kind: 'spawnPeople', people, count: 10 }) as ResultLine;
-const equip = (people: string, good: string): ResultLine =>
-  ({ kind: 'equipPeople', people, good }) as ResultLine;
-const won: ResultLine = { kind: 'winMatch', seat: 0 };
-const named: ResultLine = { kind: 'namePerson', people: 'g9', text: 't1' };
+const ten = (people: string): ActionLine =>
+  ({ ...one, kind: 'spawnPeople', people, count: 10 }) as ActionLine;
+const equip = (people: string, good: string): ActionLine =>
+  ({ kind: 'equipPeople', people, good }) as ActionLine;
+const won: ActionLine = { kind: 'winMatch', seat: 0 };
+const named: ActionLine = { kind: 'namePerson', people: 'g9', text: 't1' };
 
 /** The slots of the test's goods: mail and boots, two carried goods and a weapon. */
 const SLOTS: Readonly<Record<string, EquipCategory>> = {
@@ -52,7 +52,7 @@ const slotOf = (good: string) => SLOTS[good];
 
 /** The fixture with group `g9` of people nobody else reaches, and rule `r4` running `actions`. Group
  *  `g1` of the fixture holds person u1, and seat 1's computer spawns into it. */
-function withActions(actions: readonly ResultLine[]): ScriptDocument {
+function withActions(actions: readonly ActionLine[]): ScriptDocument {
   const script = rulesScript();
   const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
   return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
@@ -61,7 +61,7 @@ const actionsOf = (script: ScriptDocument) => ruleOf(script, 'r4').actions;
 /** The rows of rule `r4` of `script`, each as its first line and its line count. */
 const rows = (script: ScriptDocument) =>
   actionRows(actionsOf(script), ownGroups(script)).map(({ index, count }) => [index, count]);
-const slotOfLine = (line: ResultLine) => ({ list: 'actions', line }) as const;
+const slotOfLine = (line: ActionLine) => ({ list: 'actions', line }) as const;
 const seatTribe = { seatTribe: () => 'viking' };
 
 describe('a line that gives people', () => {
@@ -70,7 +70,7 @@ describe('a line that gives people', () => {
     expect(counted).toEqual({ ...one, kind: 'spawnPeople', count: 10 });
     expect(filledSlot(slotOfLine(counted), { count: 1 }, seatTribe).line).toEqual(one);
     // A map's counted line of one keeps its form until the author changes the count.
-    const kept = { ...counted, count: 1 } as ResultLine;
+    const kept = { ...counted, count: 1 } as ActionLine;
     expect(filledSlot(slotOfLine(kept), { count: 1 }, seatTribe).line).toEqual(kept);
   });
 

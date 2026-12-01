@@ -69,10 +69,11 @@ export {
 export * from './ids.js';
 export * from './lanes.js';
 export {
+  ActionLine,
+  ConditionLine,
   GOAL_FIELDS,
   GOAL_KINDS,
   GOAL_OPCODES,
-  GoalLine,
   holdsTime,
   LANDSCAPE_SIZE_MAX,
   LINE_TARGETS,
@@ -83,7 +84,6 @@ export {
   RESULT_FIELDS,
   RESULT_KINDS,
   RESULT_OPCODES,
-  ResultLine,
   SEAT_VALUES,
   storedIn,
   WEATHER_DENSITY_MAX,

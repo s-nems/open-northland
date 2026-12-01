@@ -1,4 +1,4 @@
-import { type GoalLine, holdsTime, type Rule } from '@open-northland/data/map-format';
+import { type ConditionLine, holdsTime, type Rule } from '@open-northland/data/map-format';
 import { EQUIPMENT_FIELD, isPeopleLine, NO_OWN_GROUPS } from '../script/people.js';
 import { repeatTimes } from '../script/repeat.js';
 import { type ActionRow, actionRows } from '../script/shortcuts.js';
@@ -31,7 +31,7 @@ export function timeReadings(rule: Rule, situation: RuleSituation): readonly (Ti
 }
 
 interface Listed {
-  readonly line: GoalLine;
+  readonly line: ConditionLine;
   readonly index: number;
   readonly reading: TimeReading | undefined;
 }

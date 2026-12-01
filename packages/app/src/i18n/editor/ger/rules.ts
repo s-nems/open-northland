@@ -488,7 +488,7 @@ export const rules = {
       amount: 'wie viele',
       animals: 'Tiergruppe',
       area: 'Gebiet',
-      behaviour: 'Verhalten',
+      behavior: 'Verhalten',
       bit: 'Gebäudeeigenschaft',
       buildings: 'Gebäudegruppe',
       chestContents: 'Inhalt der Kiste',
@@ -739,7 +739,7 @@ export const rules = {
     results: {
       nothing: 'tu nichts',
       spawnPerson:
-        'Spieler {seat} erhält: {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
+        'Spieler {seat} erhält: {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behavior}]',
       spawnVehicle: {
         on: 'Spieler {seat} erhält: {vehicleType} mit Kommandanten am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
         off: 'Spieler {seat} erhält: {vehicleType} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
@@ -824,19 +824,19 @@ export const rules = {
       },
       endMapWithFilm: 'beende die Karte und spiele Film {film} ab',
       setSeatPeopleBehavior: {
-        on: 'die Menschen, die Spieler {seat} jetzt auf der Karte hat, erhalten das Verhalten: {behaviour}',
-        off: 'die Menschen, die Spieler {seat} jetzt auf der Karte hat, verlieren das Verhalten: {behaviour}',
+        on: 'die Menschen, die Spieler {seat} jetzt auf der Karte hat, erhalten das Verhalten: {behavior}',
+        off: 'die Menschen, die Spieler {seat} jetzt auf der Karte hat, verlieren das Verhalten: {behavior}',
       },
       setPeopleBehavior: {
-        on: 'Gruppe {people} erhält das Verhalten: {behaviour}',
-        off: 'Gruppe {people} verliert das Verhalten: {behaviour}',
+        on: 'Gruppe {people} erhält das Verhalten: {behavior}',
+        off: 'Gruppe {people} verliert das Verhalten: {behavior}',
       },
       dropChestAnywhere:
         'stelle eine Kiste an eine zufällige Stelle der Karte, Inhalt, zufällig eines von: {chestContents}',
       removePeopleInArea: 'entferne alle Menschen aus dem Gebiet {area}',
       stopPeople: 'halte alle Menschen von Spieler {seat} an, die unterwegs sind',
       spawnAnimal:
-        'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {seat}][, Gruppe: {animals}][, Alter: {age}][, Verhalten: {behaviour}]',
+        'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {seat}][, Gruppe: {animals}][, Alter: {age}][, Verhalten: {behavior}]',
       removeAnimals: 'die Tiergruppe {animals} verschwindet von der Karte',
       equipPeople: 'statte Gruppe {people} aus mit: {good}',
       healPeopleInArea: 'heile alle im Gebiet {area}',
@@ -915,7 +915,7 @@ export const rules = {
       removeFireAndSmokeInArea: 'entferne Feuer und Rauch aus dem Gebiet {area}',
       moveCamera: 'bewege die Kamera zum Punkt {point}',
       spawnPeople:
-        'Spieler {seat} erhält: {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
+        'Spieler {seat} erhält: {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behavior}]',
       damageBuildingsInAreaExcept: counted(
         'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkt ab, außer Gruppe {buildings}',
         'ziehe den Gebäuden von Spieler {seat} im Gebiet {area} {hitpoints} Lebenspunkte ab, außer Gruppe {buildings}',
@@ -1015,7 +1015,7 @@ export const rules = {
       noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (Reichweite {range})',
-      square: '{x}, {y} (halbe Seitenlänge {half})',
+      square: '{x}, {y} (halbe Seitenlänge {range})',
       hexes: counted('{count} Hexfeld', '{count} Hexfelder'),
       minutes: '{minutes} Min.',
       seconds: '{seconds} s',

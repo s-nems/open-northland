@@ -1,4 +1,4 @@
-import type { GoalLine, ResultLine, Rule, RuleId, Seat } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine, Rule, RuleId, Seat } from '@open-northland/data/map-format';
 import { type RevealedArea, revealedArea } from './rewards.js';
 import type { PageChoice, RecipeRule, RecipeWriter } from './writer.js';
 
@@ -27,7 +27,7 @@ export function outcomeLines(
   writer: RecipeWriter,
   outcome: Outcome,
   pageLabel: string,
-): readonly ResultLine[] | null {
+): readonly ActionLine[] | null {
   const { reveal } = outcome;
   const area = reveal === null ? undefined : revealedArea(writer, reveal.area);
   const next = outcome.next === null ? undefined : writer.rule(outcome.next, nextObjective);
@@ -53,7 +53,7 @@ export function pageLines(
   writer: RecipeWriter,
   page: PageChoice | null,
   label: string,
-): readonly ResultLine[] | null {
+): readonly ActionLine[] | null {
   if (page === null) return [];
   const id = writer.page(page, label);
   return id === null ? null : [{ kind: 'showPage', page: id, current: false }];
@@ -65,8 +65,8 @@ export function pageLines(
 export function oneRule(
   writer: RecipeWriter,
   names: { readonly rule: string; readonly page: string },
-  conditions: readonly GoalLine[] | null,
-  actions: readonly ResultLine[] | null,
+  conditions: readonly ConditionLine[] | null,
+  actions: readonly ActionLine[] | null,
   outcome: Outcome,
 ): RecipeRule[] {
   const after = outcomeLines(writer, outcome, names.page);

@@ -1,4 +1,4 @@
-import { groundTable, type ResultLine, type Rule } from '@open-northland/data/map-format';
+import { type ActionLine, groundTable, type Rule } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, movedTerrain, resizeFrame, scopeOf } from '@open-northland/editor/model';
 import type { CellBox } from '@open-northland/render';
@@ -85,7 +85,7 @@ function bridged() {
 const UNIT = { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' } as const;
 
 /** The script of `model` with a rule added to its first folder, holding `actions`. */
-function withRule(model: MapModel, actions: ResultLine[]) {
+function withRule(model: MapModel, actions: ActionLine[]) {
   const script = model.main.script;
   const [first, ...rest] = script.folders;
   if (first === undefined) throw new Error('a script holds a folder');

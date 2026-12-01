@@ -1,7 +1,7 @@
 import {
+  type ActionLine,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
-  type ResultLine,
   type ScriptDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
@@ -30,7 +30,7 @@ const layout = (script: ScriptDocument) =>
 /** The longest label the format admits (MAP-FORMAT.md "Script document"). */
 const LONGEST_LABEL = 256;
 const TOO_LONG_NAME = 'x'.repeat(LONGEST_LABEL + 1);
-const won: ResultLine = { kind: 'winMatch', seat: 0 };
+const won: ActionLine = { kind: 'winMatch', seat: 0 };
 
 describe('rule edits', () => {
   it('adds a rule with the next free id at a place in a folder, on at start and firing once', () => {

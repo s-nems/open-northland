@@ -1,10 +1,10 @@
 import {
+  type ActionLine,
+  type ConditionLine,
   type FolderId,
   GOAL_FIELDS,
-  type GoalLine,
   type LineField,
   RESULT_FIELDS,
-  type ResultLine,
   type RuleId,
   type ScriptDocument,
   type StringsDocument,
@@ -131,8 +131,12 @@ export function changedFolder(before: ScriptDocument, now: ScriptDocument): Fold
 
 /** One list of a rule as an edit found it and as it left it. */
 type LineTable =
-  | { readonly list: 'conditions'; readonly was: readonly GoalLine[]; readonly now: readonly GoalLine[] }
-  | { readonly list: 'actions'; readonly was: readonly ResultLine[]; readonly now: readonly ResultLine[] };
+  | {
+      readonly list: 'conditions';
+      readonly was: readonly ConditionLine[];
+      readonly now: readonly ConditionLine[];
+    }
+  | { readonly list: 'actions'; readonly was: readonly ActionLine[]; readonly now: readonly ActionLine[] };
 
 /** The stored fields of line `at` as the edit left it, none for a line it removed. */
 function fieldsAt(table: LineTable, at: number): readonly LineField[] {

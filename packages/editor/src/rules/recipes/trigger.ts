@@ -1,4 +1,4 @@
-import type { AreaId, GoalLine, RuleId, Seat, TributeId } from '@open-northland/data/map-format';
+import type { AreaId, ConditionLine, RuleId, Seat, TributeId } from '@open-northland/data/map-format';
 import { doneAtStart } from '../script/rules.js';
 import type { GroupChoice, PlaceChoice, RecipeWriter } from './writer.js';
 
@@ -36,7 +36,7 @@ export const TRIGGER_KINDS = [
 /** The conditions `trigger` waits for, what it names made or checked through `writer`; null once the
  *  map ran out of room for it or lost what it names. A start waits for nothing, so its rule, on at the
  *  start, fires at the first check. */
-export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly GoalLine[] | null {
+export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly ConditionLine[] | null {
   switch (trigger.kind) {
     case 'start':
       return [];
@@ -68,7 +68,7 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly G
 
 /** „gracz … ma kogoś w obszarze …” or „ktoś z grupy … jest w obszarze …”; null once the group is gone
  *  or the map ran out of room for it. */
-export function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): GoalLine | null {
+export function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): ConditionLine | null {
   if ('seat' in who) return { kind: 'seatInArea', seat: who.seat, area };
   const people = writer.group(who.group, 'people');
   return people === null ? null : { kind: 'peopleInArea', people, area };

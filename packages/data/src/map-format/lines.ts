@@ -208,7 +208,7 @@ const KIND_FIELDS = {
   tributeSlot: { field: 'tribute', value: 'tribute' },
   externalFlag: { field: 'signal', value: 'signal' },
   diplomacyName: { field: 'stance', value: 'stance' },
-  behaviourFlags: { field: 'behaviour', value: 'mask' },
+  behaviourFlags: { field: 'behavior', value: 'mask' },
   builtFlag: { field: 'built', value: 'flag' },
   captainFlag: { field: 'withCaptain', value: 'flag' },
   /** Whether the page becomes the mission book's current page. */
@@ -269,7 +269,7 @@ const AT_LEAST_ONE = { field: 'count', value: 'atLeastOne' } as const;
 const INFO_LINE = { field: 'infoLine', value: 'infoLine' } as const;
 /** The formatter's second argument after the live count, printed where the text has a second `%d`. */
 const SECOND_NUMBER = { field: 'secondNumber', value: 'integer' } as const;
-const BEHAVIOUR = { field: 'behaviour', value: 'mask' } as const;
+const BEHAVIOUR = { field: 'behavior', value: 'mask' } as const;
 /** Whether the behaviour a line names is in force once it ran; false takes it off. */
 const ACTIVE = { field: 'active', value: 'flag' } as const;
 /** Whether a line's markers stand once it ran; false takes them away. */
@@ -588,17 +588,17 @@ type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>> = {
 }[keyof T];
 
 /** A condition of a rule. */
-export type GoalLine = OriginalLines<typeof MISSION_GOALS> | OwnLines<typeof OWN_GOAL_FIELDS>;
+export type ConditionLine = OriginalLines<typeof MISSION_GOALS> | OwnLines<typeof OWN_GOAL_FIELDS>;
 /** An action of a rule. */
-export type ResultLine = OriginalLines<typeof MISSION_RESULTS> | OwnLines<typeof OWN_RESULT_FIELDS>;
+export type ActionLine = OriginalLines<typeof MISSION_RESULTS> | OwnLines<typeof OWN_RESULT_FIELDS>;
 
-const GOALS = lineTable<GoalLine['kind'], MissionGoalName>(MISSION_GOALS, {
+const GOALS = lineTable<ConditionLine['kind'], MissionGoalName>(MISSION_GOALS, {
   overrides: LINE_OVERRIDES,
   names: KIND_NAMES,
   own: OWN_GOAL_FIELDS,
   added: ADDED_FIELDS,
 });
-const RESULTS = lineTable<ResultLine['kind'], MissionResultName>(MISSION_RESULTS, {
+const RESULTS = lineTable<ActionLine['kind'], MissionResultName>(MISSION_RESULTS, {
   overrides: LINE_OVERRIDES,
   names: KIND_NAMES,
   own: OWN_RESULT_FIELDS,
@@ -656,11 +656,11 @@ function sameValue(a: unknown, b: unknown): boolean {
 }
 
 // The tables drive the shapes, so each built schema is asserted into the union its table describes.
-export const GoalLine = lineSchema(GOAL_FIELDS) as unknown as z.ZodType<GoalLine, GoalLine>;
-export const ResultLine = lineSchema(RESULT_FIELDS) as unknown as z.ZodType<ResultLine, ResultLine>;
+export const ConditionLine = lineSchema(GOAL_FIELDS) as unknown as z.ZodType<ConditionLine, ConditionLine>;
+export const ActionLine = lineSchema(RESULT_FIELDS) as unknown as z.ZodType<ActionLine, ActionLine>;
 
 /** Whether a condition among `conditions` holds a time. */
-export function holdsTime(conditions: readonly GoalLine[]): boolean {
+export function holdsTime(conditions: readonly ConditionLine[]): boolean {
   return conditions.some((line) => GOAL_FIELDS[line.kind].some((field) => field.value === TIME));
 }
 
@@ -675,7 +675,7 @@ const BOTH_LISTS: Readonly<Record<string, readonly LineField[] | undefined>> = (
  * What a line holds in a field, given as the field or by its name: its value, its default where the
  * line leaves it out, or null while unfilled. Undefined for a name the line's kind has no field of.
  */
-export function storedIn(line: GoalLine | ResultLine, field: LineField | string): unknown {
+export function storedIn(line: ConditionLine | ActionLine, field: LineField | string): unknown {
   const stored: Line = line;
   const known =
     typeof field === 'string' ? BOTH_LISTS[line.kind]?.find((each) => each.name === field) : field;

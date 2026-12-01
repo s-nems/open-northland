@@ -1,16 +1,16 @@
 import {
+  type ActionLine,
   type AreaId,
   type ComputerSeat,
+  type ConditionLine,
   computerReferences,
   type FolderId,
   GOAL_FIELDS,
-  type GoalLine,
   type GroupId,
   type LineField,
   type PageId,
   type PointId,
   RESULT_FIELDS,
-  type ResultLine,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -191,7 +191,7 @@ function clearReferences(
 /** `rule` with the fields that name one of `gone` emptied, or their lines gone. */
 function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: DeletedLines): Rule {
   const empty = (referent: Referent) => (isGone(referent, gone) ? null : undefined);
-  const rewrite = <Line extends GoalLine | ResultLine>(line: Line, fields: readonly LineField[]) => {
+  const rewrite = <Line extends ConditionLine | ActionLine>(line: Line, fields: readonly LineField[]) => {
     if (lines === 'clear') return replaceReferents(line, fields, empty);
     const names = fields.some((field) => isGone(referentIn(field, storedIn(line, field)), gone));
     return names ? null : line;

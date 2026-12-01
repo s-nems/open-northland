@@ -1,13 +1,13 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  type ActionLine,
+  type ConditionLine,
   GOAL_FIELDS,
-  type GoalLine,
   type Group,
   type LineField,
   type LineValue,
   type Place,
   RESULT_FIELDS,
-  type ResultLine,
 } from '@open-northland/data/map-format';
 import { type CatalogueEntry, SEAT_TRIBE, SHORTCUT_ROWS } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/lines.js';
@@ -16,7 +16,7 @@ import { goalRow, goalSentence, type RowView, resultRow, resultSentence, shortcu
 import type { Sentence } from './sentence.js';
 import type { SentenceContext, SentenceNames } from './values.js';
 
-type TypedLine = GoalLine | ResultLine;
+type TypedLine = ConditionLine | ActionLine;
 type GroupKind = Group['kind'];
 
 /** The example's place and group of each kind, by id. */

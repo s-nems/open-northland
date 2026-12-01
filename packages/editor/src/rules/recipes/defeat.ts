@@ -1,4 +1,4 @@
-import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
+import type { ActionLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_OUTCOME, oneRule, pageLines } from './outcome.js';
 import { type GroupChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
@@ -33,7 +33,7 @@ export function defeatOnDeath(
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const group = writer.group(values.hero, 'people');
     const page = pageLines(writer, values.page, names.page);
-    const lost: ResultLine[] = [{ kind: 'loseMatch', seat: values.loser }, { kind: 'switchOffAllRules' }];
+    const lost: ActionLine[] = [{ kind: 'loseMatch', seat: values.loser }, { kind: 'switchOffAllRules' }];
     return oneRule(
       writer,
       names,

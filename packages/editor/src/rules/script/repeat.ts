@@ -1,5 +1,5 @@
 import {
-  type GoalLine,
+  type ConditionLine,
   holdsTime,
   MAX_LIST_ENTRIES,
   type Rule,
@@ -62,12 +62,12 @@ const DEFAULT_PAUSE_SECONDS = 60;
 
 /** `rule` with the pause the editor writes as its last condition: „nie częściej niż co 1 min”. */
 export function withPause(rule: Rule): Rule {
-  const pause: GoalLine = { kind: 'timePassed', seconds: DEFAULT_PAUSE_SECONDS };
+  const pause: ConditionLine = { kind: 'timePassed', seconds: DEFAULT_PAUSE_SECONDS };
   return { ...rule, conditions: inserted(rule.conditions, rule.conditions.length, pause, MAX_LIST_ENTRIES) };
 }
 
 /** Whether `line` paces a repeating rule. */
-export const isTime = (line: GoalLine): boolean => holdsTime([line]);
+export const isTime = (line: ConditionLine): boolean => holdsTime([line]);
 
 /** Whether the editor manages the pause of `rule`: a pause paces only where every condition must
  *  hold. */
@@ -126,7 +126,7 @@ function repeating(rule: Rule, repeat: boolean): Paced {
       ? { rule: withPause(repeats), pause: 'added' }
       : { rule: repeats, pause: 'unpaced' };
   }
-  const timeGone = (line: GoalLine) => line.kind === 'timePassed';
+  const timeGone = (line: ConditionLine) => line.kind === 'timePassed';
   const ordered = [...conditions.filter(timeGone), ...conditions.filter((line) => !timeGone(line))];
   const moved = ordered.some((line, at) => line !== conditions[at]);
   return { rule: { ...repeats, conditions: moved ? ordered : conditions }, pause: null };

@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { AreaId, Place, ResultLine, SquareId, SubMapId } from '@open-northland/data/map-format';
+import type { ActionLine, AreaId, Place, SquareId, SubMapId } from '@open-northland/data/map-format';
 import { type MapContent, scopeOf } from '../../model/index.js';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { RANGE_MAX } from '../slots.js';
@@ -113,7 +113,7 @@ export function weatherChange(
     const ids = writer.ruleIds(seconds === null ? 1 : 2);
     const [id, back] = ids ?? [];
     if (conditions === null || square === null || area === null || id === undefined) return [];
-    const weather = (to: Sky): ResultLine[] =>
+    const weather = (to: Sky): ActionLine[] =>
       square === undefined
         ? []
         : [
@@ -121,9 +121,9 @@ export function weatherChange(
               ? { kind: 'setWeather', square, weather: 'rain', density: 0 }
               : { kind: 'setWeather', square, weather: to.kind, density: to.density },
           ];
-    const tint = (entry: number): ResultLine[] =>
+    const tint = (entry: number): ActionLine[] =>
       area === undefined ? [] : [{ kind: 'tintArea', area, tint: entry }];
-    const changed: ResultLine[] = [
+    const changed: ActionLine[] = [
       ...(sky === null ? [] : weather(sky)),
       ...(light === null ? [] : tint(LIGHT_MOODS[light])),
     ];
@@ -137,7 +137,7 @@ export function weatherChange(
       },
     ];
     if (back === undefined || seconds === null) return rules;
-    const restored: ResultLine[] = [...weather({ kind: 'clear' }), ...tint(LIGHT_MOODS.normal)];
+    const restored: ActionLine[] = [...weather({ kind: 'clear' }), ...tint(LIGHT_MOODS.normal)];
     return [
       ...rules,
       {

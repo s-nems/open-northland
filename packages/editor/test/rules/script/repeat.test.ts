@@ -1,4 +1,4 @@
-import type { GoalLine, Rule, ScriptDocument } from '@open-northland/data/map-format';
+import type { ConditionLine, Rule, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   addPause,
@@ -11,13 +11,13 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
-const dead: GoalLine = { kind: 'seatDefeated', seat: 2 };
-const done: GoalLine = { kind: 'ruleLastHeld', rule: 'r3' };
-const random: GoalLine = { kind: 'randomTimePassed', seconds: 120 };
+const time = (seconds: number): ConditionLine => ({ kind: 'timePassed', seconds });
+const dead: ConditionLine = { kind: 'seatDefeated', seat: 2 };
+const done: ConditionLine = { kind: 'ruleLastHeld', rule: 'r3' };
+const random: ConditionLine = { kind: 'randomTimePassed', seconds: 120 };
 const PAUSE = time(60);
 
-function rule(conditions: GoalLine[], repeat?: true): Rule {
+function rule(conditions: ConditionLine[], repeat?: true): Rule {
   return {
     id: 'r1',
     active: true,
@@ -29,7 +29,7 @@ function rule(conditions: GoalLine[], repeat?: true): Rule {
 }
 
 /** The fixture with rule `r1` holding `conditions` under `require`. */
-const scriptWith = (conditions: GoalLine[], require: Rule['require'] = 'all'): ScriptDocument =>
+const scriptWith = (conditions: ConditionLine[], require: Rule['require'] = 'all'): ScriptDocument =>
   withRule(rulesScript(), 'r1', (one) => ({ ...one, require, conditions }));
 
 describe('repeating rules', () => {
@@ -142,6 +142,6 @@ describe('repeating rules', () => {
 });
 
 /** The fixture with rule `r1` repeating on `conditions`. */
-function repeating(conditions: GoalLine[]): ScriptDocument {
+function repeating(conditions: ConditionLine[]): ScriptDocument {
   return withRule(rulesScript(), 'r1', (one) => ({ ...one, conditions, repeat: true }));
 }

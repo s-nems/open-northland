@@ -29,7 +29,7 @@ describe('typed lines', () => {
         job: 'soldier_sword_short',
         point: 'p1',
         people: 'g2',
-        behaviour: 0,
+        behavior: 0,
         count: 8,
       },
     ]);
@@ -72,7 +72,7 @@ describe('typed lines', () => {
         age: 'collector',
         point: 'p1',
         animals: 'none',
-        behaviour: 0,
+        behavior: 0,
       },
       { kind: 'showInfoText', seat: 'every', infoLine: 1, text: 't7' },
       { kind: 'setScreenMarker', marker: 2, point: 'clear' },

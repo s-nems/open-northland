@@ -1,5 +1,5 @@
 import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
-import type { GoalLine, ResultLine } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   entrySentence,
@@ -11,8 +11,8 @@ import { type Sentence, sentenceText } from '../../../src/rules/sentences/senten
 import { testContext, testNames, testVocabulary } from '../../support/rule-vocabulary.js';
 
 const context = testContext();
-const goal = (line: GoalLine) => sentenceText(goalSentence(line, context));
-const result = (line: ResultLine) => sentenceText(resultSentence(line, context));
+const goal = (line: ConditionLine) => sentenceText(goalSentence(line, context));
+const result = (line: ActionLine) => sentenceText(resultSentence(line, context));
 
 const spawn = {
   kind: 'spawnPeople',
@@ -21,9 +21,9 @@ const spawn = {
   job: 'smith',
   point: 'p1',
   people: 'none',
-  behaviour: 0,
+  behavior: 0,
   count: 8,
-} as const satisfies ResultLine;
+} as const satisfies ActionLine;
 
 function optionalParts(sentence: Sentence) {
   return sentence.flatMap((part) => (part.kind === 'optional' ? [[part.field, part.shown]] : []));
@@ -45,12 +45,12 @@ describe('line sentences', () => {
     expect(optionalParts(resultSentence(spawn, context))).toEqual([
       ['tribe', false],
       ['people', false],
-      ['behaviour', false],
+      ['behavior', false],
     ]);
-    const changed = resultSentence({ ...spawn, tribe: 'frank', people: 'g1', behaviour: 512 }, context);
+    const changed = resultSentence({ ...spawn, tribe: 'frank', people: 'g1', behavior: 512 }, context);
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
     expect(sentenceText(changed)).toBe(
-      'spawnPeople seat=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behaviour=walks_slowly count=8',
+      'spawnPeople seat=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behavior=walks_slowly count=8',
     );
   });
 
@@ -119,12 +119,10 @@ describe('line sentences', () => {
       'startEarthquake seconds=45 s',
     ]);
     const flag = { kind: 'setPeopleBehavior', people: 'g1', active: true } as const;
-    expect(result({ ...flag, behaviour: 272507 })).toContain('behaviour=guard');
-    expect(result({ ...flag, behaviour: 512 | 8192 })).toContain(
-      'behaviour=walks_slowly, hidden_from_animals',
-    );
-    expect(result({ ...flag, behaviour: 2 ** 9 + 2 ** 10 + 2 ** 31 })).toContain(
-      'behaviour=walks_slowly, other (2147484672)',
+    expect(result({ ...flag, behavior: 272507 })).toContain('behavior=guard');
+    expect(result({ ...flag, behavior: 512 | 8192 })).toContain('behavior=walks_slowly, hidden_from_animals');
+    expect(result({ ...flag, behavior: 2 ** 9 + 2 ** 10 + 2 ** 31 })).toContain(
+      'behavior=walks_slowly, other (2147484672)',
     );
     const animal = {
       kind: 'spawnAnimal',
@@ -134,7 +132,7 @@ describe('line sentences', () => {
       point: 'p1',
       animals: 'none',
     } as const;
-    expect(result({ ...animal, behaviour: 2 | 8 })).toContain('behaviour=never_breeds, takes_no_damage');
+    expect(result({ ...animal, behavior: 2 | 8 })).toContain('behavior=never_breeds, takes_no_damage');
     expect(result({ kind: 'dropChestAnywhere', chestContents: 1 + 8 + 64 })).toBe(
       'dropChestAnywhere chestContents=soldiers, goods, potions',
     );

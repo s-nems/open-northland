@@ -1,14 +1,14 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  ActionLine,
+  ConditionLine,
   GOAL_FIELDS,
   GOAL_KINDS,
-  GoalLine,
   lineSchema,
   lineTable,
   RESULT_FIELDS,
   RESULT_KINDS,
   RESULT_OPCODES,
-  ResultLine,
   storedIn,
   WEATHER_DENSITY_STEP,
 } from '../../src/map-format/lines.js';
@@ -16,7 +16,7 @@ import { type LineScope, lowerFields, lowerGoal, lowerResult } from '../../src/m
 import { decodeOriginalGoal, decodeOriginalResult } from '../../src/missions/decode.js';
 import { MISSION_GOALS, MISSION_RESULTS } from '../../src/missions/opcodes.js';
 
-type Line<Kind> = Extract<GoalLine | ResultLine, { kind: Kind }>;
+type Line<Kind> = Extract<ConditionLine | ActionLine, { kind: Kind }>;
 
 const NO_PARTS = { overrides: {}, names: {}, own: {}, added: {} };
 const NOTHING: LineScope = {
@@ -98,35 +98,35 @@ describe('typed-line table', () => {
   });
 
   it('holds every field of the kind, an unfilled one as null, and no other', () => {
-    expect(GoalLine.safeParse({ kind: 'peopleInArea', people: null, area: 'a2' }).success).toBe(true);
-    expect(GoalLine.safeParse({ kind: 'peopleInArea', area: 'a2' }).success).toBe(false);
-    expect(GoalLine.safeParse({ kind: 'peopleInArea', people: 'g3', area: 'a2', range: 4 }).success).toBe(
-      false,
-    );
-    expect(GoalLine.safeParse({ kind: 'winMatch', seat: 0 }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'peopleInArea', people: null, area: 'a2' }).success).toBe(true);
+    expect(ConditionLine.safeParse({ kind: 'peopleInArea', area: 'a2' }).success).toBe(false);
+    expect(
+      ConditionLine.safeParse({ kind: 'peopleInArea', people: 'g3', area: 'a2', range: 4 }).success,
+    ).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'winMatch', seat: 0 }).success).toBe(false);
   });
 
   it('holds no line kept as written, and no kind under the name the original spells it by', () => {
     const raw = { kind: 'raw', tokens: ['NumberOfHumansNearPos', '0', '64'] };
-    expect(GoalLine.safeParse(raw).success).toBe(false);
-    expect(ResultLine.safeParse(raw).success).toBe(false);
+    expect(ConditionLine.safeParse(raw).success).toBe(false);
+    expect(ActionLine.safeParse(raw).success).toBe(false);
     const gate = { seat: 0, point: 'p1', open: true };
-    expect(ResultLine.safeParse({ kind: 'setGateOpen', ...gate }).success).toBe(true);
-    expect(ResultLine.safeParse({ kind: '1 Open/0 CloseWallGate', ...gate }).success).toBe(false);
-    expect(ResultLine.safeParse({ op: 'setGateOpen', ...gate }).success).toBe(false);
-    expect(ResultLine.safeParse({ kind: 'endMapWithFilm', film: 0 }).success).toBe(true);
-    expect(ResultLine.safeParse({ kind: 'Mission quit and play video', film: 0 }).success).toBe(false);
-    expect(GoalLine.safeParse({ kind: 'True' }).success).toBe(false);
-    expect(GoalLine.safeParse({ kind: 'always' }).success).toBe(true);
+    expect(ActionLine.safeParse({ kind: 'setGateOpen', ...gate }).success).toBe(true);
+    expect(ActionLine.safeParse({ kind: '1 Open/0 CloseWallGate', ...gate }).success).toBe(false);
+    expect(ActionLine.safeParse({ op: 'setGateOpen', ...gate }).success).toBe(false);
+    expect(ActionLine.safeParse({ kind: 'endMapWithFilm', film: 0 }).success).toBe(true);
+    expect(ActionLine.safeParse({ kind: 'Mission quit and play video', film: 0 }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'True' }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'always' }).success).toBe(true);
   });
 
   it('takes a square for the weather, and its kind by name, and refuses an area or a flag', () => {
     const square = { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 };
-    expect(ResultLine.safeParse(square).success).toBe(true);
-    expect(ResultLine.safeParse({ ...square, square: 'a1' }).success).toBe(false);
-    expect(ResultLine.safeParse({ ...square, weather: true }).success).toBe(false);
+    expect(ActionLine.safeParse(square).success).toBe(true);
+    expect(ActionLine.safeParse({ ...square, square: 'a1' }).success).toBe(false);
+    expect(ActionLine.safeParse({ ...square, weather: true }).success).toBe(false);
     expect(
-      ResultLine.safeParse({ kind: 'setWeather', area: 'a1', weather: 'snow', density: 5000 }).success,
+      ActionLine.safeParse({ kind: 'setWeather', area: 'a1', weather: 'snow', density: 5000 }).success,
     ).toBe(false);
   });
 
@@ -169,7 +169,7 @@ describe('typed-line table', () => {
   });
 
   it('takes a named value only where its kind reads it', () => {
-    const accepts = (line: object) => ResultLine.safeParse(line).success;
+    const accepts = (line: object) => ActionLine.safeParse(line).success;
     expect(accepts({ kind: 'clearInfoLine', seat: 'every', infoLine: 4 })).toBe(true);
     expect(accepts({ kind: 'clearInfoLine', seat: 'wild', infoLine: 4 })).toBe(false);
     expect(accepts({ kind: 'winMatch', seat: 'every' })).toBe(false);
@@ -181,9 +181,10 @@ describe('typed-line table', () => {
     expect(accepts({ kind: 'unlockMap', map: 's1' })).toBe(false);
     expect(accepts({ kind: 'unlockMap', map: { campaign: 2, mission: 5 } })).toBe(true);
     expect(
-      GoalLine.safeParse({ kind: 'personCount', seat: 0, job: 'carrier', count: 3, people: 'keep' }).success,
+      ConditionLine.safeParse({ kind: 'personCount', seat: 0, job: 'carrier', count: 3, people: 'keep' })
+        .success,
     ).toBe(true);
-    expect(GoalLine.safeParse({ kind: 'peopleGone', people: 'keep' }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'peopleGone', people: 'keep' }).success).toBe(false);
   });
 
   it('names no group by `none` where a line gives one, and by `untagged` where it picks by one', () => {
@@ -193,27 +194,27 @@ describe('typed-line table', () => {
       tribe: 'viking',
       job: 'carrier',
       point: 'p1',
-      behaviour: 0,
+      behavior: 0,
     };
-    expect(ResultLine.safeParse({ ...spawn, people: 'none' }).success).toBe(true);
-    expect(ResultLine.safeParse({ ...spawn, people: 'untagged' }).success).toBe(false);
-    expect(ResultLine.safeParse({ kind: 'removePeople', people: 'untagged' }).success).toBe(true);
-    expect(ResultLine.safeParse({ kind: 'removePeople', people: 'none' }).success).toBe(false);
+    expect(ActionLine.safeParse({ ...spawn, people: 'none' }).success).toBe(true);
+    expect(ActionLine.safeParse({ ...spawn, people: 'untagged' }).success).toBe(false);
+    expect(ActionLine.safeParse({ kind: 'removePeople', people: 'untagged' }).success).toBe(true);
+    expect(ActionLine.safeParse({ kind: 'removePeople', people: 'none' }).success).toBe(false);
     const renumber = { kind: 'regroupVehicles', vehicles: 'untagged', toVehicles: 'none' };
-    expect(ResultLine.safeParse(renumber).success).toBe(true);
-    expect(ResultLine.safeParse({ ...renumber, toVehicles: 'untagged' }).success).toBe(false);
+    expect(ActionLine.safeParse(renumber).success).toBe(true);
+    expect(ActionLine.safeParse({ ...renumber, toVehicles: 'untagged' }).success).toBe(false);
   });
 
   it('bounds each number as tightly as the game reads it', () => {
     const population = (amount: number) =>
-      GoalLine.safeParse({ kind: 'inhabitantCount', seat: 0, count: amount }).success;
+      ConditionLine.safeParse({ kind: 'inhabitantCount', seat: 0, count: amount }).success;
     // Original behavior: these conditions need one match even when asked for none.
     expect([population(0), population(1)]).toEqual([false, true]);
     const traded = (amount: number) =>
-      GoalLine.safeParse({ kind: 'tradedGoodsAmount', seat: 0, partner: 1, amount }).success;
+      ConditionLine.safeParse({ kind: 'tradedGoodsAmount', seat: 0, partner: 1, amount }).success;
     expect([traded(-1), traded(0)]).toEqual([false, true]);
     const weather = (density: number) =>
-      ResultLine.safeParse({ kind: 'setWeather', square: 'sq1', weather: 'rain', density }).success;
+      ActionLine.safeParse({ kind: 'setWeather', square: 'sq1', weather: 'rain', density }).success;
     // A density moves in hundredths of the full one, the grain the game's weather action has.
     expect([weather(-100), weather(0), weather(100), weather(150), weather(10000), weather(10100)]).toEqual([
       false,
@@ -224,7 +225,7 @@ describe('typed-line table', () => {
       false,
     ]);
     const handover = (limit: unknown) =>
-      ResultLine.safeParse({
+      ActionLine.safeParse({
         kind: 'transferAnimalsInArea',
         from: 'wild',
         species: 'wolves',
@@ -234,7 +235,7 @@ describe('typed-line table', () => {
       }).success;
     expect([handover(0), handover(1), handover('all')]).toEqual([false, true, true]);
     const chest = (chestContents: number) =>
-      ResultLine.safeParse({ kind: 'dropChestAnywhere', chestContents }).success;
+      ActionLine.safeParse({ kind: 'dropChestAnywhere', chestContents }).success;
     expect([chest(-1), chest(2 ** 32 - 1)]).toEqual([false, true]);
   });
 });
@@ -269,7 +270,7 @@ describe('a field added to a kind', () => {
     };
     const fields = table.fields.revealArea ?? [];
     // The test's table is not the game's, so the line is read as the fields say.
-    const lower = (line: object) => lowerFields(scope, fields, line as ResultLine, 'line');
+    const lower = (line: object) => lowerFields(scope, fields, line as ActionLine, 'line');
     expect(lower(before)).toEqual({ player: 0, point: { hx: 3, hy: 4 }, range: 5, lasting: true });
     expect(lower({ ...before, lasting: false })).toMatchObject({ lasting: false });
     expect(() => lower({ ...before, lasting: null })).toThrow();
@@ -278,8 +279,8 @@ describe('a field added to a kind', () => {
   it('is read by name with its default too', () => {
     const [field] = (table.fields.revealArea ?? []).slice(-1);
     if (field === undefined) throw new Error('the table lost its added field');
-    expect(storedIn(before as ResultLine, field)).toBe(true);
-    expect(storedIn({ ...before, lasting: false } as ResultLine, field)).toBe(false);
+    expect(storedIn(before as ActionLine, field)).toBe(true);
+    expect(storedIn({ ...before, lasting: false } as ActionLine, field)).toBe(false);
   });
 });
 
@@ -360,7 +361,7 @@ describe('lowering a typed line', () => {
   it("gives every condition of the original the parameters the original's own line decodes to", () => {
     for (const row of MISSION_GOALS) {
       const kind = GOAL_KINDS[row[0]];
-      const lowered = lowerGoal(SCOPE, lineOf(kind, GOAL_FIELDS[kind]) as GoalLine, kind);
+      const lowered = lowerGoal(SCOPE, lineOf(kind, GOAL_FIELDS[kind]) as ConditionLine, kind);
       expect(lowered).toEqual(named(decodeOriginalGoal({ key: 'goal', values: tokensOf(row) })));
     }
   });
@@ -368,7 +369,7 @@ describe('lowering a typed line', () => {
   it("gives every action of the original the parameters the original's own line decodes to", () => {
     for (const row of MISSION_RESULTS) {
       const kind = RESULT_KINDS[row[0]];
-      const lowered = lowerResult(SCOPE, lineOf(kind, RESULT_FIELDS[kind]) as ResultLine, kind);
+      const lowered = lowerResult(SCOPE, lineOf(kind, RESULT_FIELDS[kind]) as ActionLine, kind);
       // Two results the game runs alike are one kind, which runs as the first of them.
       const decoded = decodeOriginalResult({ key: 'result', values: tokensOf(row) });
       expect(lowered).toEqual(named({ ...decoded, opcode: RESULT_OPCODES[kind] }));

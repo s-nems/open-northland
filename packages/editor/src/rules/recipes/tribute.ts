@@ -1,5 +1,5 @@
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import type { ResultLine, RuleId, Seat, SubMapId, TextId, TributeId } from '@open-northland/data/map-format';
+import type { ActionLine, RuleId, Seat, SubMapId, TextId, TributeId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type Trigger, triggerLines } from './trigger.js';
@@ -55,13 +55,13 @@ export function tributeOffer(
   offer: TributeOffer,
   paid: RuleId,
   names: { readonly paid: string; readonly tribute: string },
-): { readonly opened: readonly ResultLine[]; readonly rule: RecipeRule } | null {
+): { readonly opened: readonly ActionLine[]; readonly rule: RecipeRule } | null {
   checkPrice(offer.price);
   const tribute = writer.tribute(names.tribute);
   const text = writer.text(offer.text);
   const reward = rewardLines(writer, offer.buyer, offer.reward);
   if (tribute === null || text === null || reward === null) return null;
-  const opened: ResultLine[] = [...openingLines(tribute, text, offer), { kind: 'switchOnRule', rule: paid }];
+  const opened: ActionLine[] = [...openingLines(tribute, text, offer), { kind: 'switchOnRule', rule: paid }];
   return {
     opened,
     // An offer that opens again switches its own rule on as its last line, as the opening rule does:
@@ -98,11 +98,11 @@ export function tributeReward(
 }
 
 /** The lines that open the tribute and ask each good of its price. */
-function openingLines(tribute: TributeId, text: TextId, offer: TributeOffer): ResultLine[] {
+function openingLines(tribute: TributeId, text: TextId, offer: TributeOffer): ActionLine[] {
   return [
     { kind: 'openTribute', tribute, from: offer.buyer, to: offer.seller, text },
     ...offer.price.map(
-      ({ good, amount }): ResultLine => ({ kind: 'addTributeGoods', tribute, good, amount }),
+      ({ good, amount }): ActionLine => ({ kind: 'addTributeGoods', tribute, good, amount }),
     ),
   ];
 }

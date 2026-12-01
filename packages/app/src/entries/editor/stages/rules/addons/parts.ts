@@ -92,7 +92,7 @@ export function textOf<Value, Refusal extends string>(
 }
 
 /** A notice's title and optional second line, each a text of the map. */
-type Notice = { readonly title: TextId; readonly detail?: TextId | undefined };
+type Notice = { readonly title: TextId; readonly description?: TextId | undefined };
 
 /**
  * The title or the second line of the notice at `key`, written in the map's language through `edit`.
@@ -118,7 +118,7 @@ export function noticeLine<Value, Refusal extends string>(
       label: formatMessage(notice[which], { language: ctx.languageTag }),
       read: (value) => {
         shown = read(value);
-        return textOf(ctx, which === 'title' ? shown?.title : (shown ?? kept())?.detail);
+        return textOf(ctx, which === 'title' ? shown?.title : (shown ?? kept())?.description);
       },
       open: (value) => which === 'title' || read(value) !== undefined,
       waits: notice.detailWaits,
@@ -160,7 +160,7 @@ export function noticeFields<Value, Refusal extends string>(
   ctx.control<Control<Value>>({
     element: waiting,
     show: (value) =>
-      setHidden(waiting, read(value) !== undefined || ctx.keptNotice(key)?.detail === undefined),
+      setHidden(waiting, read(value) !== undefined || ctx.keptNotice(key)?.description === undefined),
   });
   detail.append(waiting);
   return [line('title', formatMessage(notice.named, { name, ...tag })), detail];

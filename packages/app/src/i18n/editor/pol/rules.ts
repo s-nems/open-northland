@@ -508,7 +508,7 @@ export const rules = {
       amount: 'ile',
       animals: 'grupa zwierząt',
       area: 'obszar',
-      behaviour: 'zachowanie',
+      behavior: 'zachowanie',
       bit: 'cecha budynku',
       buildings: 'grupa budynków',
       chestContents: 'zawartość skrzyni',
@@ -750,7 +750,7 @@ export const rules = {
     results: {
       nothing: 'nic nie rób',
       spawnPerson:
-        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behaviour}]',
+        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behavior}]',
       spawnVehicle: {
         on: 'gracz {seat} dostaje: {vehicleType} z dowódcą w punkcie {point}[, plemię: {tribe}][, grupa: {vehicles}]',
         off: 'gracz {seat} dostaje: {vehicleType} w punkcie {point}[, plemię: {tribe}][, grupa: {vehicles}]',
@@ -834,18 +834,18 @@ export const rules = {
       },
       endMapWithFilm: 'zakończ mapę i odtwórz film {film}',
       setSeatPeopleBehavior: {
-        on: 'ludzie gracza {seat}, którzy są teraz na mapie, dostają zachowanie: {behaviour}',
-        off: 'ludzie gracza {seat}, którzy są teraz na mapie, tracą zachowanie: {behaviour}',
+        on: 'ludzie gracza {seat}, którzy są teraz na mapie, dostają zachowanie: {behavior}',
+        off: 'ludzie gracza {seat}, którzy są teraz na mapie, tracą zachowanie: {behavior}',
       },
       setPeopleBehavior: {
-        on: 'grupa {people} dostaje zachowanie: {behaviour}',
-        off: 'grupa {people} traci zachowanie: {behaviour}',
+        on: 'grupa {people} dostaje zachowanie: {behavior}',
+        off: 'grupa {people} traci zachowanie: {behavior}',
       },
       dropChestAnywhere: 'połóż skrzynię w losowym miejscu mapy, zawartość, jedno z: {chestContents}',
       removePeopleInArea: 'usuń wszystkich ludzi z obszaru {area}',
       stopPeople: 'zatrzymaj wszystkich idących ludzi gracza {seat}',
       spawnAnimal:
-        'w punkcie {point} pojawia się zwierzę: {species}[, właściciel: gracz {seat}][, grupa: {animals}][, wiek: {age}][, zachowanie: {behaviour}]',
+        'w punkcie {point} pojawia się zwierzę: {species}[, właściciel: gracz {seat}][, grupa: {animals}][, wiek: {age}][, zachowanie: {behavior}]',
       removeAnimals: 'grupa zwierząt {animals} znika z mapy',
       equipPeople: 'wyposaż grupę {people} w przedmiot: {good}',
       healPeopleInArea: 'ulecz wszystkich w obszarze {area}',
@@ -925,7 +925,7 @@ export const rules = {
       removeFireAndSmokeInArea: 'usuń ogień i dym z obszaru {area}',
       moveCamera: 'przesuń kamerę do punktu {point}',
       spawnPeople:
-        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behaviour}]',
+        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behavior}]',
       damageBuildingsInAreaExcept: forms(
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
@@ -1028,7 +1028,7 @@ export const rules = {
       noGroup: '{number} (bez grupy)',
       point: '{x}, {y}',
       area: '{x}, {y} (zasięg {range})',
-      square: '{x}, {y} (pół boku {half})',
+      square: '{x}, {y} (pół boku {range})',
       hexes: forms('{count} hex', '{count} hexy', '{count} hexów'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',

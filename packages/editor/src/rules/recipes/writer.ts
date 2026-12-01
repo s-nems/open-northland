@@ -1,10 +1,11 @@
 import type { Language } from '@open-northland/data';
 import {
+  ActionLine,
   type AreaId,
   type BriefingDocument,
+  ConditionLine,
   clipText,
   type FolderId,
-  GoalLine,
   type GroupId,
   holdsTime,
   MAX_LABEL_CHARS,
@@ -13,7 +14,6 @@ import {
   type PageId,
   type Place,
   type PointId,
-  ResultLine,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -89,8 +89,8 @@ export interface RecipeRule {
   readonly id: RuleId;
   readonly label: string;
   readonly active: boolean;
-  readonly conditions: readonly GoalLine[];
-  readonly actions: readonly ResultLine[];
+  readonly conditions: readonly ConditionLine[];
+  readonly actions: readonly ActionLine[];
   readonly repeat?: true;
   readonly goal?: TextId;
   readonly require?: 'none';
@@ -339,8 +339,8 @@ function folderFor(
 
 /** `rules` with `rule` at the end, checked: every line the format takes, no field left empty. */
 function addTo(rules: readonly Rule[], spec: RecipeRule): Rule[] {
-  for (const line of spec.conditions) GoalLine.parse(line);
-  for (const line of spec.actions) ResultLine.parse(line);
+  for (const line of spec.conditions) ConditionLine.parse(line);
+  for (const line of spec.actions) ActionLine.parse(line);
   const rule: Rule = {
     id: spec.id,
     label: clipText(spec.label, MAX_LABEL_CHARS),

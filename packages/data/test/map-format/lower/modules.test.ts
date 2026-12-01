@@ -33,7 +33,7 @@ const LAST_SEAT = MAP_PLAYER_SLOTS - 1;
 const SEATS_PER_TARGET = 2;
 const MOST_TARGETS = Math.floor((MAP_PLAYER_SLOTS - 1) / SEATS_PER_TARGET);
 const SLUG = 'x'.repeat(MAX_NAME_CHARS);
-const NOTICE = { title: 't1', detail: 't2' };
+const NOTICE = { title: 't1', description: 't2' };
 const FAR = { hx: MAX_MAP_POINT, hy: MAX_MAP_POINT };
 const ORIGIN = { hx: 0, hy: 0 };
 const times = (count: number, last: number) =>

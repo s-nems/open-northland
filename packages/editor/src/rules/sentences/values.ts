@@ -1,12 +1,12 @@
 import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
 import {
-  type GoalLine,
+  type ActionLine,
+  type ConditionLine,
   type Group,
   type LineField,
   type LineWeather,
   NAMED_SEAT_PLAYER,
   type Place,
-  type ResultLine,
   UNTAGGED_GROUP_NUMBER,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';
@@ -28,7 +28,7 @@ type SlotsOf<Line> = Line extends unknown
   : never;
 /** A field a sentence shows as a slot, by name: every field of a typed line but a flag or a kind of
  *  weather, which its template reads. */
-export type SlotName = SlotsOf<GoalLine | ResultLine>;
+export type SlotName = SlotsOf<ConditionLine | ActionLine>;
 
 /** A thing of the script with a number of its own beside its optional name. */
 export interface Numbered {
@@ -142,7 +142,7 @@ export function placeText(id: string, context: SentenceContext): string {
     case 'area':
       return fill(values.area, { ...at, range: counted(place.range, values.hexes, context) });
     case 'square':
-      return fill(values.square, { ...at, half: counted(place.range, values.hexes, context) });
+      return fill(values.square, { ...at, range: counted(place.range, values.hexes, context) });
   }
 }
 

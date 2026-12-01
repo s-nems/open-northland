@@ -1,4 +1,4 @@
-import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
+import type { ActionLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import type { Stance } from '../../players/relations.js';
 import { shortcutLines } from '../script/shortcuts.js';
@@ -44,7 +44,7 @@ export function attitudeChange(
       to: other,
       stance: values.stance,
     });
-    const locked: ResultLine[] = values.lock
+    const locked: ActionLine[] = values.lock
       ? [{ kind: 'setStanceLocked', a: player, b: other, locked: true }]
       : [];
     const conditions = triggerLines(writer, values.trigger);

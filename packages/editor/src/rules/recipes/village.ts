@@ -1,4 +1,4 @@
-import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
+import type { ActionLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Outcome, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';
@@ -37,7 +37,7 @@ export interface TakeoverNames {
 
 /** The line that hands `taken` to `player`; null once the group or area is gone or the map ran out of
  *  room for it. */
-function takenLine(writer: RecipeWriter, player: Seat, taken: Taken): ResultLine | null {
+function takenLine(writer: RecipeWriter, player: Seat, taken: Taken): ActionLine | null {
   switch (taken.kind) {
     case 'all':
       return { kind: 'transferEverything', from: taken.village, to: player };

@@ -1,4 +1,4 @@
-import type { GoalLine, ResultLine } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   addEntry,
@@ -15,11 +15,11 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
-const seen: GoalLine = { kind: 'seatMet', seer: 0, seen: 2 };
-const won: ResultLine = { kind: 'winMatch', seat: 1 };
-const dead: GoalLine = { kind: 'seatDefeated', seat: 2 };
-const randomTime: GoalLine = { kind: 'randomTimePassed', seconds: 120 };
+const time = (seconds: number): ConditionLine => ({ kind: 'timePassed', seconds });
+const seen: ConditionLine = { kind: 'seatMet', seer: 0, seen: 2 };
+const won: ActionLine = { kind: 'winMatch', seat: 1 };
+const dead: ConditionLine = { kind: 'seatDefeated', seat: 2 };
+const randomTime: ConditionLine = { kind: 'randomTimePassed', seconds: 120 };
 
 /** The fixture with `r3` repeating on its interval of 5 min. */
 const timedRepeating = () =>
@@ -34,7 +34,7 @@ describe('rule lines', () => {
       job: null,
       point: null,
       people: 'none',
-      behaviour: 0,
+      behavior: 0,
       count: null,
     });
     expect(blankResult('placeObject')).toMatchObject({ size: 1 });
@@ -149,7 +149,7 @@ describe('rule lines', () => {
 
   it('writes a new rule, on at start, that holds one line for the author to finish, as one named step', () => {
     const script = rulesScript();
-    const paid: GoalLine = { kind: 'tributePaid', tribute: 'tr1' };
+    const paid: ConditionLine = { kind: 'tributePaid', tribute: 'tr1' };
     const edit = addRuleWith(
       script,
       { folder: 'f2', at: 2 },

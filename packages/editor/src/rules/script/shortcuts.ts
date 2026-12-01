@@ -1,4 +1,4 @@
-import { type GroupId, RESULT_FIELDS, type ResultLine } from '@open-northland/data/map-format';
+import { type ActionLine, type GroupId, RESULT_FIELDS } from '@open-northland/data/map-format';
 import {
   type ActionKind,
   type CatalogueEntry,
@@ -59,7 +59,7 @@ export function entryWrites(entry: CatalogueEntry): EntryWrites {
  * toward B then B toward A with the same attitude, or the Allow line then the Enable line of the same
  * seat, tribe and name.
  */
-export function shortcutLines(shortcut: Shortcut, first: ResultLine): readonly [ResultLine, ResultLine] {
+export function shortcutLines(shortcut: Shortcut, first: ActionLine): readonly [ActionLine, ActionLine] {
   const { first: kind, second } = SHORTCUT_ROWS[shortcut];
   if (first.kind !== kind)
     throw new Error(`rules: ${shortcut} starts with a ${kind} line, not ${first.kind}`);
@@ -67,12 +67,12 @@ export function shortcutLines(shortcut: Shortcut, first: ResultLine): readonly [
     return [first, { ...first, from: first.to, to: first.from }];
   }
   // An unlock's second line holds the fields of its first, of the discover kind that shares them.
-  return [first, { ...first, kind: second } as ResultLine];
+  return [first, { ...first, kind: second } as ActionLine];
 }
 
 /** The row of `actions` that starts at line `index`, with the line after it where they pair, or the
  *  equip lines of one of the groups `own` after a line that gives people. */
-function rowFrom(actions: readonly ResultLine[], index: number, own: ReadonlySet<GroupId>): ActionRow {
+function rowFrom(actions: readonly ActionLine[], index: number, own: ReadonlySet<GroupId>): ActionRow {
   const first = actions[index];
   if (first === undefined) return { index, count: 1, shortcut: null, equips: 0 };
   const shortcut = shortcutStartedBy(first.kind);
@@ -89,7 +89,7 @@ function rowFrom(actions: readonly ResultLine[], index: number, own: ReadonlySet
 /** The rows of `actions` in order: two adjacent lines of exactly a shortcut's shape make one row, read
  *  from the first line on, so of three such lines the first two pair; a line that gives people takes
  *  its equipment along where its group is one of `own` (`ownGroups` of the script). */
-export function actionRows(actions: readonly ResultLine[], own: ReadonlySet<GroupId>): readonly ActionRow[] {
+export function actionRows(actions: readonly ActionLine[], own: ReadonlySet<GroupId>): readonly ActionRow[] {
   const rows: ActionRow[] = [];
   for (let index = 0; index < actions.length; ) {
     const row = rowFrom(actions, index, own);
@@ -102,7 +102,7 @@ export function actionRows(actions: readonly ResultLine[], own: ReadonlySet<Grou
 /** The row of `actions` that starts at line `index`; throws for a line inside a shortcut's row or past
  *  the end. */
 export function actionRowAt(
-  actions: readonly ResultLine[],
+  actions: readonly ActionLine[],
   index: number,
   own: ReadonlySet<GroupId>,
 ): ActionRow {
@@ -114,7 +114,7 @@ export function actionRowAt(
 /** The row of `actions` that holds line `line`, such as a line a use (`usesOf`) or a check names;
  *  throws for a line past the end. */
 export function actionRowOf(
-  actions: readonly ResultLine[],
+  actions: readonly ActionLine[],
   line: number,
   own: ReadonlySet<GroupId>,
 ): ActionRow {

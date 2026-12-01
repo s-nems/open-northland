@@ -1,4 +1,4 @@
-import { type GoalLine, INT32_MAX } from '@open-northland/data/map-format';
+import { type ConditionLine, INT32_MAX } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   moveRules,
@@ -13,7 +13,7 @@ import { canonicalScript } from '../../support/canonical-script.js';
 
 const order = (script: ReturnType<typeof rulesScript>) =>
   script.folders.map((folder) => folder.rules.map((rule) => rule.id));
-const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
+const time = (seconds: number): ConditionLine => ({ kind: 'timePassed', seconds });
 
 describe('bulk edits', () => {
   it('moves rules in run order to the end of a folder, every other rule keeping its place', () => {
@@ -74,7 +74,7 @@ describe('bulk edits', () => {
         job: 'carrier',
         point: 'p1',
         people: 'none',
-        behaviour: 0,
+        behavior: 0,
         count: 2,
       }) as const;
     const script = withRule(rulesScript(), 'r4', (rule) => ({
