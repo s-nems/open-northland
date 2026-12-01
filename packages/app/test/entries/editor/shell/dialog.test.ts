@@ -71,6 +71,33 @@ describe('a dialog closing', () => {
   });
 });
 
+describe('a click beside the window', () => {
+  const press = (target: Element): void => {
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+  };
+  const click = (target: Element): void => {
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+  };
+
+  it('closes the dialog as Esc does, and runs none of its buttons', () => {
+    const { dialog, ran, closed } = asking();
+    press(dialog.element);
+    click(dialog.element);
+    expect(closed).toHaveBeenCalledOnce();
+    expect(ran).toEqual([]);
+    expect(dialog.element.isConnected).toBe(false);
+  });
+
+  it('leaves the dialog open for a click inside, and for a drag from inside that ends beside it', () => {
+    const { dialog, closed } = asking();
+    press(dialog.window);
+    click(dialog.window);
+    press(dialog.window);
+    click(dialog.element);
+    expect(closed).not.toHaveBeenCalled();
+  });
+});
+
 describe('a dialog that asks', () => {
   it('lays out its foot under what the owner fills, and presses the primary button once with Enter', () => {
     const { dialog, ran, closed, field } = asking();
