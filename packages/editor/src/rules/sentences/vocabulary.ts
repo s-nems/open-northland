@@ -193,6 +193,8 @@ export interface PlanVocabulary {
     readonly finishedOnly: string;
     readonly raised: string;
     readonly once: string;
+    /** A task that never runs. */
+    readonly inactive: string;
   };
   /** How a combined condition joins its conditions. */
   readonly modes: {
@@ -220,8 +222,10 @@ export interface PlanVocabulary {
     /** Every seat but the plan's own, which a range condition counts. */
     readonly anyPlayer: string;
     readonly anyHouse: string;
-    /** The signal of a slot no signal of the map takes. */
+    /** A signal the map does not hold. */
     readonly noSignal: string;
+    /** A task's soldiers without a cap. */
+    readonly noCap: string;
     /** The soldiers' stances the game's words do not name. */
     readonly stanceNone: string;
     readonly stanceFlee: string;

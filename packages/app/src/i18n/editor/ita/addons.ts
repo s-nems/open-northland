@@ -77,7 +77,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      'L’assedio è in rifacimento. Per ora non si può attivare né modificare, così le mappe non si rompono dopo il cambiamento. Una mappa che lo ha già lo conserva invariato.',
+      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+    leftOut:
+      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
     needsSeats:
       "L'assedio richiede almeno tre giocatori: quello della fortezza, un bersaglio e l'assalitore che lo attacca. Aggiungili nella fase Giocatori.",
     timelineLabel: 'Attacchi nella prima ora: {times}',

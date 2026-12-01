@@ -27,12 +27,15 @@ export type ConversionLoss =
   | 'noScript'
   | 'noTexts';
 
-/** What the conversion changed: recordings now Ogg Opus, painted
- *  roads now roads of the match, and rules whose condition never holds stored as rules that never do. */
+/** What the conversion changed: recordings now Ogg Opus, painted roads now roads of the match, rules
+ *  whose condition never holds stored as rules that never do, and computer times between two seconds
+ *  stored as the nearer second. */
 export type ConversionChange =
   | { readonly kind: 'recordings'; readonly count: number; readonly bytes: number }
   | { readonly kind: 'roads' }
-  | { readonly kind: 'neverHolds'; readonly count: number };
+  | { readonly kind: ToldChange; readonly count: number };
+/** The changes of the script's lift an author hears of, by count. */
+type ToldChange = 'neverHolds' | 'roundedTimes';
 
 /** One map's conversion, each kind once and only where it happened, in the order of the types. */
 export interface ConversionNotes {
@@ -76,7 +79,7 @@ const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
   unreadTokensCut: 'unreadRows',
 };
 /** A change of form an author hears of; null for one that plays as the original did. */
-const CHANGED: Readonly<Record<ChangeKind, 'neverHolds' | null>> = {
+const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
   tokenCount: null,
   wholeMap: null,
   legacyUnit: null,
@@ -89,7 +92,9 @@ const CHANGED: Readonly<Record<ChangeKind, 'neverHolds' | null>> = {
   surplusConditionSlots: null,
   neverHolds: null,
   ownerless: null,
+  roundedTime: 'roundedTimes',
 };
+const TOLD_ORDER: readonly ToldChange[] = ['neverHolds', 'roundedTimes'];
 
 /** The check each kind of loss is a „Warto sprawdzić” row of, in the order the
  *  notes list them. The rows kept as text are no row of it: Sprawdzenie's own checks of
@@ -150,10 +155,15 @@ export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): Co
       bytes: recordings.reduce((sum, asset) => sum + asset.bytes, 0),
     });
   if (terrain.roads.nodes.length > 0) changed.push({ kind: 'roads' });
-  let neverHolds = 0;
-  for (const [kind, count] of Object.entries(report.changed) as [ChangeKind, number | undefined][])
-    if (CHANGED[kind] !== null) neverHolds += count ?? 0;
-  if (neverHolds > 0) changed.push({ kind: 'neverHolds', count: neverHolds });
+  const told = new Map<ToldChange, number>();
+  for (const [kind, count] of Object.entries(report.changed) as [ChangeKind, number | undefined][]) {
+    const as = CHANGED[kind];
+    if (as !== null) told.set(as, (told.get(as) ?? 0) + (count ?? 0));
+  }
+  for (const kind of TOLD_ORDER) {
+    const count = told.get(kind) ?? 0;
+    if (count > 0) changed.push({ kind, count });
+  }
 
   return {
     lost: LOSS_ORDER.flatMap((kind) => {

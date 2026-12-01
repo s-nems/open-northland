@@ -6,15 +6,16 @@ import {
   type MetaDocument,
   type ScriptDocument,
   type StringsDocument,
+  signalSlots,
 } from '@open-northland/data/map-format';
 import {
-  freeConditionSlot,
+  isPlanCondition,
   type PlanCondition,
   type PlanTask,
   planPick,
   SIGNAL_FIELD,
   setConditionField,
-  setSignalSlot,
+  setSignal,
   setTaskField,
 } from '@open-northland/editor/players';
 import {
@@ -30,13 +31,8 @@ import {
   scriptIndex,
 } from '@open-northland/editor/rules';
 import type { ScriptLiftReport } from '@open-northland/map-import';
-import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  heldValue,
-  shownSeconds,
-  typedTicks,
-} from '../../../src/entries/editor/stages/players/plan/values.js';
+import { heldValue } from '../../../src/entries/editor/stages/players/plan/values.js';
 import { mapNames } from '../../../src/entries/editor/stages/rules/names.js';
 import { slotFields } from '../../../src/entries/editor/stages/rules/opened/lines.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
@@ -74,10 +70,7 @@ interface ServedMap {
 /** A plan in its canonical form, as a save writes it. */
 const planText = (plan: ComputerSeat): string => JSON.stringify(ComputerSeat.parse(plan));
 
-/**
- * `plan` with field `field` of row `at` written back as its slot's popover writes what it shows: a time
- * as the seconds shown, a signal's condition moved to the lowest free slot and back.
- */
+/** `plan` with field `field` of row `at` written back as its slot's popover writes what it shows. */
 function writtenBack(
   plan: ComputerSeat,
   row: PlanCondition | PlanTask,
@@ -85,19 +78,14 @@ function writtenBack(
   field: string,
   script: ScriptDocument,
 ): ComputerSeat | null {
-  if (field === SIGNAL_FIELD && 'slot' in row) {
-    const free = freeConditionSlot(plan);
-    if (free === null) return plan;
-    const away = setSignalSlot(plan, at, free);
-    const back = 'plan' in away ? setSignalSlot(away.plan, at, row.slot) : away;
+  if (field === SIGNAL_FIELD && row.kind === 'onExternal') {
+    const back = setSignal(plan, at, row.signal, signalSlots(script.signals));
     return 'plan' in back ? back.plan : null;
   }
-  const held = heldValue(row, field, script);
-  const value =
-    planPick(row, field)?.kind === 'time'
-      ? typedTicks(shownSeconds(Number(held), TICKS_PER_SECOND), held, TICKS_PER_SECOND)
-      : held;
-  return 'slot' in row ? setConditionField(plan, at, field, value) : setTaskField(plan, at, field, value);
+  const value = heldValue(row, field);
+  return isPlanCondition(row)
+    ? setConditionField(plan, at, field, value)
+    : setTaskField(plan, at, field, value);
 }
 
 type Tally = Record<string, number>;
@@ -299,11 +287,14 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       for (const plan of map.script.computer) {
         counted.seats += 1;
         const text = planText(plan);
+        const signals = signalSlots(map.script.signals);
         const planNames: PlanNames = {
-          condition: conditionNames(plan, context),
-          signal: (slot) => map.script.signals.find((signal) => signal.slot === slot) && { number: slot },
+          condition: conditionNames(plan, context, signals),
+          signal: (id) => {
+            const slot = signals.get(id);
+            return slot === undefined ? undefined : { number: slot };
+          },
           stance: (stance) => stance,
-          ticksPerSecond: TICKS_PER_SECOND,
         };
         const writes = (row: PlanCondition | PlanTask, at: number, fields: readonly string[]) => {
           for (const field of fields) {
@@ -312,7 +303,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
             const back = writtenBack(plan, row, at, field, map.script);
             if (back === null || planText(back) !== text)
               changed.push(
-                `${map.id} seat ${plan.seat} ${'slot' in row ? 'condition' : 'task'} ${at} ${field}`,
+                `${map.id} seat ${plan.seat} ${isPlanCondition(row) ? 'condition' : 'task'} ${at} ${field}`,
               );
           }
         };

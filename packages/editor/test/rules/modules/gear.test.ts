@@ -1,4 +1,4 @@
-import { MAP_GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
+import { GEAR_SCHEDULE_BOUNDS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
@@ -73,7 +73,7 @@ describe('gear schedule', () => {
       table: 'steps',
       row: 1,
       column: 'atSeconds',
-      value: MAP_GEAR_SCHEDULE_BOUNDS.seconds,
+      value: GEAR_SCHEDULE_BOUNDS.seconds,
     });
     expect(addGearRow(late.script, { table: 'steps' }).refused).toBe('lateStep');
     expect(canonicalScript(retimed.script)).toStrictEqual(retimed.script);

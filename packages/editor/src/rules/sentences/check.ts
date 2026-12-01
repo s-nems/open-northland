@@ -191,15 +191,15 @@ function equipmentProblems(vocabulary: RuleVocabulary): readonly string[] {
 type PlanExpected = {
   readonly [G in keyof PlanVocabulary]: { readonly [K in keyof PlanVocabulary[G]]: readonly string[] };
 };
-const SOLDIERS = ['condition', 'area', 'min', 'max', 'priority'];
+const SOLDIERS = ['condition', 'area', 'min', 'max', 'weight'];
 /** The fields each plan template names, an optional part in brackets. */
 const PLAN_EXPECTED: PlanExpected = {
   conditions: {
     true: [],
-    onTime: ['ticks'],
-    onTimer: ['delayTicks', 'activeTicks', 'inactiveTicks'],
+    onTime: ['seconds'],
+    onTimer: ['delaySeconds', 'activeSeconds', 'inactiveSeconds'],
     onConditions: ['mode', 'slots'],
-    onConditionChangeDelayed: ['delayTicks', 'source'],
+    onConditionChangeDelayed: ['delaySeconds', 'source'],
     onDiplomacyChange: ['from', 'to', 'stance'],
     onCreatureInRange: ['player', 'area'],
     onHouseInRange: ['player', 'area', 'houseType'],
@@ -215,7 +215,15 @@ const PLAN_EXPECTED: PlanExpected = {
     changeDiplomacy: ['condition', 'player', 'stance'],
     selfDestroyPlayer: ['condition'],
   },
-  flags: { sticky: [], enemiesOnly: [], soldiersOnly: [], finishedOnly: [], raised: [], once: [] },
+  flags: {
+    sticky: [],
+    enemiesOnly: [],
+    soldiersOnly: [],
+    finishedOnly: [],
+    raised: [],
+    once: [],
+    inactive: [],
+  },
   modes: { all: [], any: [], not: [], either: [], never: [] },
   when: { lasting: ['condition'], once: ['condition'], alwaysLasting: [], alwaysOnce: [], never: [] },
   values: {
@@ -226,6 +234,7 @@ const PLAN_EXPECTED: PlanExpected = {
     anyPlayer: [],
     anyHouse: [],
     noSignal: [],
+    noCap: [],
     stanceNone: [],
     stanceFlee: [],
   },

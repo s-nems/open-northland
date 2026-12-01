@@ -21,7 +21,7 @@ describe('roster', () => {
       { seat: 0, type: 'human', tribe: 'viking', colour: 'blue', name: 't50', shortName: 't60' },
       // Of the seats a `playerneverdies` line lists the game reads the first.
       { seat: 1, type: 'computer', tribe: 'frank', colour: 'red', neverDies: true },
-      { seat: 2, type: 'none', tribe: 'viking', colour: 'green', hideInMenu: true },
+      { seat: 2, type: 'none', tribe: 'viking', colour: 'green' },
     ]);
     // A pair written again takes the later stance; a lock holds its pair once, the lower seat first.
     expect(lifted.document.relations).toEqual([
@@ -32,16 +32,18 @@ describe('roster', () => {
       { kind: 'hide', a: 0, b: 1 },
       { kind: 'noFirstSeenMessage', a: 0, b: 1 },
     ]);
-    // A pair of one seat and a row past the seats keep their numbers; the line nothing reads follows.
+    // A pair of one seat and a row past the seats keep their numbers; the lines nothing reads follow,
+    // the seat line the lobby's hidden seats stand in for among them.
     expect(lifted.document.unparsed).toEqual([
       { section: 'playermisc', key: 'relationnotchangeable', values: ['2', '2'] },
       { section: 'playerdata', key: 'diplomacy', values: ['1', '1', '1'] },
       { section: 'playerdata', key: 'diplomacy', values: ['4', '20', '3'] },
+      { section: 'playermisc', key: 'playerhideinmenu', values: ['2'] },
       { section: 'playermisc', key: 'something', values: ['1', '2'] },
     ]);
     expect([...lifted.texts].sort()).toEqual(['t50', 't60']);
     expect(lifted.report.dropped).toEqual({ repeatedRow: 4, nameOfUnlistedSeat: 1 });
-    expect(lifted.report.unparsed).toEqual({ undecodedLine: 1, seatPastSeats: 1, pairOfOneSeat: 2 });
+    expect(lifted.report.unparsed).toEqual({ undecodedLine: 2, seatPastSeats: 1, pairOfOneSeat: 2 });
   });
 
   it('lifts the lobby table, the match goals and what a seat starts with', () => {
@@ -50,7 +52,7 @@ describe('roster', () => {
         'playerhideinmenu 2\nplayerfixcolors 1\n#PLAYER_TYPE_NONE\n' +
         '[misc_multiplayer_goals]\ngoalwonwhengoods 1 500 2 30\ngoalwonwheninhabitants 40 1\ngoalwonbymission\n' +
         'goalwonwhengoods 99 5\ngoalwonwheninhabitants 0 0\n' +
-        '[specialItems]\nadd 0 2\nadd 1 3 3\nadd 1 3 999\n' +
+        '[specialItems]\nadd 0 2\nadd 1 3 3\nadd 1 3 999\nadd 1 6 8\nadd 1 7 2\nadd 0 2 5\n' +
         '[allowedthings]\nforbidjob 0 1 8\nallowhouse 1 2 3\nforbidgood 0 1 2\nforbidjob 0 1 36\n' +
         '[misc_weather]\nsetsnowrectangle 10 12 4 6 5000\nsetrainrectangle 0 0 4 4 20000\n' +
         '[misc_startpositions]\nstartposition 0 12 14\n',
@@ -77,8 +79,10 @@ describe('roster', () => {
     ]);
     expect(document.start).toEqual({
       papers: [
-        { seat: 0, kind: 2 },
-        { seat: 1, kind: 3, house: 'home_level_01' },
+        { seat: 0, kind: 'placeAny' },
+        { seat: 1, kind: 'placeHouse', house: 'home_level_01' },
+        { seat: 1, kind: 'learnPermit', job: 'collector' },
+        { seat: 1, kind: 'producePermit', good: 'stone' },
       ],
       permissions: [
         { seat: 0, tribe: 'viking', kind: 'job', name: 'collector', allowed: false },
@@ -93,6 +97,8 @@ describe('roster', () => {
       { section: 'misc_multiplayer_goals', key: 'goalwonwhengoods', values: ['99', '5'], at: 3 },
       { section: 'misc_multiplayer_goals', key: 'goalwonwheninhabitants', values: ['0', '0'], at: 3 },
       { section: 'specialitems', key: 'add', values: ['1', '3', '999'], at: 2 },
+      // A paper of a kind that names nothing, which carries a parameter all the same.
+      { section: 'specialitems', key: 'add', values: ['0', '2', '5'], at: 4 },
       { section: 'allowedthings', key: 'forbidjob', values: ['0', '1', '36'], at: 3 },
       { section: 'misc_weather', key: 'setrainrectangle', values: ['0', '0', '4', '4', '20000'], at: 1 },
       { section: 'misc_startpositions', key: 'startposition', values: ['0', '12', '14'] },

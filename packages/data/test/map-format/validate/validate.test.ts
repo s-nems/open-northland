@@ -45,7 +45,7 @@ const BREAKS: readonly (readonly [ValidationStage, string, Partial<Draft>, objec
     'contentNames',
     'contentNames.missing',
     {},
-    { start: { papers: [{ seat: 0, kind: 1, house: 'castle' }], permissions: [], weather: [] } },
+    { start: { papers: [{ seat: 0, kind: 'placeHouse', house: 'castle' }], permissions: [], weather: [] } },
   ],
   ['fit', 'fit.offMap', {}, { units: [{ ...PERSON, hx: 99 }] }],
   ['assets', 'assets.missing', { meta: meta({ assets: [LISTED] }) }, {}],

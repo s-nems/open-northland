@@ -1,11 +1,15 @@
 import { MAP_AI_COMBINED_CONDITIONS } from '@open-northland/data';
-import type { ComputerSeat } from '@open-northland/data/map-format';
+import { type ComputerSeat, conditionSlot, type SignalSlots } from '@open-northland/data/map-format';
 import {
   combinedField,
   combinedIndex,
+  heldSlots,
+  INACTIVE_FIELD,
+  isPlanCondition,
   judgedSeldom,
   type PlanCondition,
   type PlanTask,
+  planFlag,
   slotUsers,
   soldierShares,
 } from '@open-northland/editor/players';
@@ -50,6 +54,7 @@ const OPTIONS: readonly {
   { field: 'raised', option: 'raised', onAt: true, glyph: GLYPH.banner },
   { field: 'sticky', option: 'sticky', onAt: true, glyph: GLYPH.lock },
   { field: 'once', option: 'repeat', onAt: false, glyph: GLYPH.replay },
+  { field: INACTIVE_FIELD, option: 'inactive', onAt: true, glyph: GLYPH.stop },
 ];
 /** The mark that leads from a condition to the rows that use it, and its button's name. */
 export const USES_MARK = 'uses';
@@ -79,11 +84,13 @@ export function usersOf(plan: ComputerSeat, slot: number): PlanUser[] {
   ];
 }
 
-/** What the plan's lines are read with: the rules' sentence context, the plan's own names, the plan
- *  tabs' words, the seconds between two checks of a range condition and the language's plural rule. */
+/** What the plan's lines are read with: the rules' sentence context, the plan's own names, the map's
+ *  signals' slots, the plan tabs' words, the seconds between two checks of a range condition and the
+ *  language's plural rule. */
 export interface PlanReading {
   readonly context: SentenceContext;
   readonly names: PlanNames;
+  readonly signals: SignalSlots;
   readonly words: EditorMessages['players']['plan'];
   readonly seldomSeconds: number;
   readonly tag: string;
@@ -95,7 +102,7 @@ const keyword = (prefix: string, kind: string): string =>
 /** `row` with every option's flag down, whose sentence reads no option: the icons say them. */
 function withoutOptions<Row extends PlanCondition | PlanTask>(row: Row): Row {
   // No flag adds words while it is false.
-  const off = OPTIONS.filter(({ field }) => typeof Reflect.get(row, field) === 'boolean').map(({ field }) => [
+  const off = OPTIONS.filter(({ field }) => planFlag(row, field) !== undefined).map(({ field }) => [
     field,
     false,
   ]);
@@ -105,8 +112,8 @@ function withoutOptions<Row extends PlanCondition | PlanTask>(row: Row): Row {
 /** The options `row` holds, each on or off. */
 function togglesOf(row: PlanCondition | PlanTask, words: PlanReading['words']): LineToggle[] {
   return OPTIONS.flatMap(({ field, option, onAt, glyph }) => {
-    const value: unknown = Reflect.get(row, field);
-    if (typeof value !== 'boolean') return [];
+    const value = planFlag(row, field);
+    if (value === undefined) return [];
     return [{ field, glyph, ...words.options[option], on: value === onAt }];
   });
 }
@@ -125,10 +132,10 @@ function flipsOf<Row extends PlanCondition | PlanTask>(row: Row, read: (row: Row
 }
 
 /** The fields of `row` that name a condition `plan` holds, which a button beside the slot leads to. */
-function leadsOf(row: PlanCondition | PlanTask, plan: ComputerSeat): string[] {
-  const held = new Set(plan.conditions.map((each) => each.slot));
+function leadsOf(row: PlanCondition | PlanTask, plan: ComputerSeat, signals: SignalSlots): string[] {
+  const held = heldSlots(plan, signals);
   const names = (ref: unknown): boolean => typeof ref === 'number' && held.has(ref);
-  if (!('slot' in row)) return names(row.condition) ? ['condition'] : [];
+  if (!isPlanCondition(row)) return names(row.condition) ? ['condition'] : [];
   if (row.kind === 'onConditionChangeDelayed') return names(row.source) ? ['source'] : [];
   if (row.kind !== 'onConditions') return [];
   return row.slots.flatMap((ref, at) => (names(ref) ? [combinedField(at)] : []));
@@ -156,7 +163,8 @@ const plural = (reading: PlanReading, count: number, forms: { one: string; few: 
 export function userName(plan: ComputerSeat, user: PlanUser, reading: PlanReading): string {
   if (user.list === 'actions') return formatMessage(reading.words.taskName, { number: user.index + 1 });
   const row = plan.conditions[user.index];
-  return row === undefined ? GAP : (reading.names.condition(row.slot) ?? GAP);
+  const slot = row === undefined ? undefined : conditionSlot(row, reading.signals);
+  return slot === undefined ? GAP : (reading.names.condition(slot) ?? GAP);
 }
 
 /** The mark that says how many rows use condition `index`: quiet for none; a button that goes to the
@@ -164,7 +172,8 @@ export function userName(plan: ComputerSeat, user: PlanUser, reading: PlanReadin
 function usesMark(plan: ComputerSeat, index: number, reading: PlanReading, links: PlanLinks): LineMark {
   const { words } = reading;
   const row = plan.conditions[index];
-  const users = row === undefined ? [] : usersOf(plan, row.slot);
+  const slot = row === undefined ? undefined : conditionSlot(row, reading.signals);
+  const users = slot === undefined ? [] : usersOf(plan, slot);
   const [only] = users;
   if (only === undefined)
     return { key: USES_MARK, text: words.conditions.unused, tip: words.conditions.unusedTip, tone: 'quiet' };
@@ -193,11 +202,12 @@ function usesMark(plan: ComputerSeat, index: number, reading: PlanReading, links
  * combination that joins fewer conditions than the game reads offers one more.
  */
 export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: PlanLinks): LineView[] {
-  const { context, names, words } = reading;
+  const { context, names, words, signals } = reading;
   return plan.conditions.map((row, index): LineView => {
     const read = (shown: PlanCondition) =>
       planConditionSentence(withoutOptions(shown), plan.seat, context, names);
-    const name = names.condition(row.slot) ?? GAP;
+    const slot = conditionSlot(row, signals);
+    const name = (slot === undefined ? undefined : names.condition(slot)) ?? GAP;
     const sentence: Sentence = [
       { kind: 'slot', field: NAME_FIELD, text: name },
       { kind: 'text', text: ': ' },
@@ -215,7 +225,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
             },
           ]
         : []),
-      ...(row.kind === 'onExternal' && names.signal(row.slot) === undefined
+      ...(row.kind === 'onExternal' && names.signal(row.signal) === undefined
         ? [
             {
               key: 'noSignal',
@@ -244,7 +254,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       unshown: grows && row.kind === 'onConditions' ? [combinedField(row.slots.length)] : [],
       toggles: togglesOf(row, words),
       marks,
-      leads: leadsOf(row, plan),
+      leads: leadsOf(row, plan, signals),
       seat: (field) => seatOf(row, field),
       stored: (field) => Reflect.get(row, field),
     };
@@ -284,7 +294,7 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
                 tone: 'quiet',
               },
             ],
-      leads: leadsOf(task, plan),
+      leads: leadsOf(task, plan, reading.signals),
       seat: (field) => seatOf(task, field),
       stored: (field) => Reflect.get(task, field),
     };

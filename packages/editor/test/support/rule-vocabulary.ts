@@ -42,12 +42,12 @@ const shortcuts = Object.fromEntries(
 const PLAN_WORDS: PlanVocabulary = {
   conditions: {
     true: 'always',
-    onTime: 'time ticks={ticks}',
-    onTimer: 'timer delay={delayTicks} on={activeTicks} off={inactiveTicks}',
+    onTime: 'time seconds={seconds}',
+    onTimer: 'timer delay={delaySeconds} on={activeSeconds} off={inactiveSeconds}',
     onConditions: '{mode}: {slots}',
     onConditionChangeDelayed: {
-      activation: 'delay={delayTicks} after {source} came true',
-      deactivation: 'delay={delayTicks} after {source} ceased',
+      activation: 'delay={delaySeconds} after {source} came true',
+      deactivation: 'delay={delaySeconds} after {source} ceased',
     },
     onDiplomacyChange: 'from={from} to={to} stance={stance}',
     onCreatureInRange: {
@@ -64,9 +64,9 @@ const PLAN_WORDS: PlanVocabulary = {
     onExternal: 'signal={signal}',
   },
   tasks: {
-    defend: '{condition}: defend area={area} min={min} max={max} weight={priority}',
+    defend: '{condition}: defend area={area} min={min} max={max} weight={weight}',
     attack:
-      '{condition}: attack area={area} min={min} max={max} weight={priority} rally={rally} stance={soldierStance}',
+      '{condition}: attack area={area} min={min} max={max} weight={weight} rally={rally} stance={soldierStance}',
     createCreatures:
       '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={group}]',
     changeDiplomacy: '{condition}: player={player} stance={stance}',
@@ -79,6 +79,7 @@ const PLAN_WORDS: PlanVocabulary = {
     finishedOnly: ' +finished',
     raised: ' +raised',
     once: ' +once',
+    inactive: ' +off',
   },
   modes: { all: 'all of', any: 'any of', not: 'not', either: 'either of', never: 'never' },
   when: {
@@ -96,6 +97,7 @@ const PLAN_WORDS: PlanVocabulary = {
     anyPlayer: 'another player',
     anyHouse: 'any building',
     noSignal: 'no signal',
+    noCap: 'any',
     stanceNone: 'no stance',
     stanceFlee: 'flee',
   },

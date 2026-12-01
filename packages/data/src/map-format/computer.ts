@@ -1,12 +1,11 @@
 import { z } from 'zod';
 import {
-  ComputerModuleId,
+  type ComputerModuleId,
   MAP_AI_COMBINED_CONDITIONS,
   MAP_AI_CONDITION_SLOTS,
-  MAP_AI_DEFAULT_UNIT_LIMIT,
 } from '../schema/maps/script.js';
 import { setOf } from './canonical.js';
-import { AreaId, GroupId, Label, PointId, Seat, seatOr } from './ids.js';
+import { AreaId, GroupId, Label, PointId, Seat, SignalId, seatOr } from './ids.js';
 import { PlacedLine } from './lines.js';
 import { ContentName, Count, Stance } from './values.js';
 
@@ -24,6 +23,21 @@ export const AI_ANY_HOUSE = 'any';
 /** `not` reads exactly one slot and `either` exactly two. */
 const NOT_SLOTS = 1;
 const EITHER_SLOTS = 2;
+/** The longest time a plan may name, in seconds: a hundred hours of play. */
+export const MAX_PLAN_SECONDS = 360_000;
+
+/** The parts of a seat's computer player a plan may switch off, each the promise MAP-FORMAT.md
+ *  "Computer seats" states for it. */
+export const COMPUTER_SWITCHES = [
+  'collectResources',
+  'guideBuild',
+  'homeExpansion',
+  'houseBuild',
+  'military',
+  'roadBuild',
+] as const satisfies readonly ComputerModuleId[];
+export const ComputerSwitch = z.enum(COMPUTER_SWITCHES);
+export type ComputerSwitch = z.infer<typeof ComputerSwitch>;
 
 /** A condition's identity within its seat; a signal raises the conditions at its slot. */
 export const ConditionSlot = z
@@ -37,11 +51,13 @@ const AiRef = z.union([ConditionSlot, z.enum(['always', 'never'])]).nullable();
 const AiArea = AreaId.nullable();
 const AiPoint = PointId.nullable();
 const label = Label.optional();
+/** A time of the plan in seconds of game time. */
+const PlanSeconds = z.number().int().min(0).max(MAX_PLAN_SECONDS);
 
 /** One `AI_SetCondition_*` line. */
 export const AiCondition = z.discriminatedUnion('kind', [
   z.strictObject({ slot: ConditionSlot, kind: z.literal('true'), label }),
-  z.strictObject({ slot: ConditionSlot, kind: z.literal('onTime'), label, ticks: Count }),
+  z.strictObject({ slot: ConditionSlot, kind: z.literal('onTime'), label, seconds: PlanSeconds }),
   z
     .strictObject({
       slot: ConditionSlot,
@@ -64,7 +80,7 @@ export const AiCondition = z.discriminatedUnion('kind', [
     sticky: z.boolean(),
     source: ConditionSlot,
     onActivation: z.boolean(),
-    delayTicks: Count,
+    delaySeconds: PlanSeconds,
   }),
   z.strictObject({
     slot: ConditionSlot,
@@ -114,21 +130,22 @@ export const AiCondition = z.discriminatedUnion('kind', [
     count: Count,
     player: seatOr('any'),
   }),
-  /** Receives the signal at the condition's slot. */
-  z.strictObject({ slot: ConditionSlot, kind: z.literal('onExternal'), label, raised: z.boolean() }),
+  /** Holds while `signal` is raised for the seat; its slot is the signal's. */
+  z.strictObject({ kind: z.literal('onExternal'), label, signal: SignalId, raised: z.boolean() }),
   z.strictObject({
     slot: ConditionSlot,
     kind: z.literal('onTimer'),
     label,
-    delayTicks: Count,
-    activeTicks: Count,
-    inactiveTicks: Count,
+    delaySeconds: PlanSeconds,
+    activeSeconds: PlanSeconds,
+    inactiveSeconds: PlanSeconds,
   }),
 ]);
 
-const task = { priority: Count, condition: AiRef };
-/** The soldiers a task takes: at least `min` or none, at most `max`. */
-const soldiers = { area: AiArea, min: Count, max: Count };
+/** A task's share beside the other tasks; `inactive` keeps the task from ever running. */
+const task = { inactive: z.literal(true).optional(), weight: Count.min(1), condition: AiRef };
+/** The soldiers a task takes: at least `min` or none, at most `max`; absent `max` sets no cap. */
+const soldiers = { area: AiArea, min: Count, max: Count.min(1).optional() };
 
 /** One `AI_MainTask_*` line. */
 export const AiTask = z.discriminatedUnion('kind', [
@@ -162,14 +179,10 @@ export const ComputerSeat = z.strictObject({
   allDisabled: z.boolean(),
   /** `HAI_Disable`. */
   computerDisabled: z.boolean(),
-  disabledModules: setOf(ComputerModuleId, (module) => ComputerModuleId.options.indexOf(module)),
-  /** The civilian men the seat breeds towards. Absent means the game's default, which is never
-   *  written out. */
-  unitLimit: Count.refine(
-    (limit) => limit !== MAP_AI_DEFAULT_UNIT_LIMIT,
-    'is the default, which is left out',
-  ).optional(),
-  /** Absent sets no cap. */
+  disabledModules: setOf(ComputerSwitch, (part) => ComputerSwitch.options.indexOf(part)),
+  /** The civilian men the plan breeds towards, and the people it stops at (absent: no cap), both
+   *  read only while the seat's computer does not found families itself. */
+  unitLimit: Count.optional(),
   maxUnitLimit: Count.min(1).optional(),
   /** Unfilled while null; absent posts idle soldiers at the seat's centre, or where the computer's
    *  military module posts them while it runs. */
@@ -190,12 +203,13 @@ type ComputerPath = readonly (string | number)[];
 /**
  * What a computer seat's program names. A place and a condition may be null, a field the author has
  * not filled; a filled condition is a slot number the game addresses directly, so it resolves to
- * nothing. The kind of group a created creature joins is not fixed, so a group only has to exist.
+ * nothing. A signal names one of the script's signals. The kind of group a created creature joins is
+ * not fixed, so a group only has to exist.
  */
 export type ComputerReference =
   | { readonly path: ComputerPath; readonly names: 'place'; readonly value: string | null }
   | { readonly path: ComputerPath; readonly names: 'condition'; readonly value: number | string | null }
-  | { readonly path: ComputerPath; readonly names: 'group'; readonly value: string };
+  | { readonly path: ComputerPath; readonly names: 'group' | 'signal'; readonly value: string };
 
 export function computerReferences(computer: ComputerSeat): ComputerReference[] {
   const references: ComputerReference[] = [];
@@ -206,6 +220,8 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
   if (computer.defaultPosition !== undefined) place(['defaultPosition'], computer.defaultPosition);
   for (const [index, row] of computer.conditions.entries()) {
     if ('area' in row) place(['conditions', index, 'area'], row.area);
+    if (row.kind === 'onExternal')
+      references.push({ path: ['conditions', index, 'signal'], names: 'signal', value: row.signal });
     if (row.kind !== 'onConditions') continue;
     for (const [at, slot] of row.slots.entries()) condition(['conditions', index, 'slots', at], slot);
   }
@@ -220,6 +236,19 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     }
   }
   return references;
+}
+
+/** The slot of each of a script's signals, by id. */
+export type SignalSlots = ReadonlyMap<string, number>;
+
+export function signalSlots(signals: readonly { readonly id: string; readonly slot: number }[]): SignalSlots {
+  return new Map(signals.map((signal) => [signal.id, signal.slot]));
+}
+
+/** The slot `condition` holds in its seat: its own, or an `onExternal` condition's signal's;
+ *  undefined for a signal `signals` lacks. */
+export function conditionSlot(condition: AiCondition, signals: SignalSlots): number | undefined {
+  return condition.kind === 'onExternal' ? signals.get(condition.signal) : condition.slot;
 }
 
 /** The seats a computer seat's conditions and tasks name, each with its path; a named form such as

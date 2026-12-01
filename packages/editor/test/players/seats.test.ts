@@ -85,19 +85,17 @@ describe('seat settings', () => {
     ]);
   });
 
-  it('hiding a seat sets its flag and, on a map with a lobby table, the table hides it too', () => {
+  it("hides a seat among the lobby table's hidden seats, and leaves a map without the table as it is", () => {
     const lobby = { offers: [], hidden: [3], fixedColours: false, unparsed: [] };
     const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(3, 'red')], lobby });
     const hidden = setHiddenInMenu(script, 0, true);
-    expect(hidden.seats[0]?.hideInMenu).toBe(true);
     expect(hidden.lobby?.hidden).toEqual([0, 3]);
-    // On a map with a lobby table the table alone hides a seat, as the game reads it.
-    expect(hiddenInMenu(script, 3)).toBe(true);
-    const flagOnly = playersScript({ seats: [seatRow(0, 'blue', { hideInMenu: true })], lobby });
-    expect(hiddenInMenu(flagOnly, 0)).toBe(false);
-    expect(hiddenInMenu(playersScript({ seats: [seatRow(0, 'blue', { hideInMenu: true })] }), 0)).toBe(true);
+    expect(hiddenInMenu(hidden, 0)).toBe(true);
     const shown = setHiddenInMenu(script, 3, false);
     expect([hiddenInMenu(shown, 3), shown.lobby?.hidden]).toEqual([false, []]);
+    const tableless = playersScript({ seats: [seatRow(0, 'blue')] });
+    expect(setHiddenInMenu(tableless, 0, true)).toBe(tableless);
+    expect(hiddenInMenu(tableless, 0)).toBe(false);
   });
 });
 

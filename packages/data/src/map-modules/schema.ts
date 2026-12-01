@@ -75,31 +75,6 @@ export type MapJobShare = z.infer<typeof MapJobShare>;
 /** The most ships one attack sends against a seat, each from its own landing points. */
 export const MAP_SIEGE_MAX_SHIPS = 5;
 
-/** The bounds of the siege's fields as the schemas here hold them, for a form that offers them. */
-export const MAP_SIEGE_BOUNDS = {
-  spawnMen: MAX_SPAWN_MEN,
-  guardMen: MAX_GUARD_MEN,
-  crew: MAX_CREW,
-  minTowerPosts: MIN_TOWER_POSTS,
-  mapPoint: MAX_MAP_POINT,
-  seconds: MAX_SECONDS,
-  interval: MIN_INTERVAL,
-  pulseSeconds: MIN_PULSE_SECONDS,
-  repeatSeconds: MIN_REPEAT_SECONDS,
-  percent: FULL_PCT,
-  minEndPct: MIN_END_PCT,
-  launchMen: MAX_LAUNCH_MEN,
-  revealNodes: MAX_REVEAL_NODES,
-  launches: MAX_LAUNCHES,
-  list: MAX_LIST,
-  minEntries: MIN_ENTRIES,
-  seats: MAX_SEATS,
-  jobWeight: MAX_JOB_WEIGHT,
-  minJobWeight: MIN_JOB_WEIGHT,
-  slug: MAX_SLUG,
-  ships: MAP_SIEGE_MAX_SHIPS,
-} as const;
-
 /** What one attack sends against each targeted seat: men on foot from the stronghold, and ships, each
  *  sailing from the next of the seat's landing points. */
 export const MapSiegeWaveSize = z.strictObject({
@@ -157,219 +132,172 @@ const MapGearGrant = z.strictObject({
  *  arms, as a soldier equipping it at a store does. */
 const MapWeaponUpgrade = z.strictObject({ from: slug, to: slug });
 
-/** The bounds of the gear schedule's fields as the schemas here hold them, for a form that offers them. */
-export const MAP_GEAR_SCHEDULE_BOUNDS = {
-  seats: MAX_SEATS,
-  minEntries: MIN_ENTRIES,
-  steps: MAX_GEAR_STEPS,
-  list: MAX_LIST,
-  seconds: MAX_SECONDS,
-  percent: FULL_PCT,
-  minChancePct: MIN_CHANCE_PCT,
-  slug: MAX_SLUG,
-} as const;
-
-/** The bounds of the death drops' seats as the schema here holds them. */
-export const MAP_DEATH_DROPS_BOUNDS = { seats: MAX_SEATS, minEntries: MIN_ENTRIES } as const;
-
-/** How one set of module schemas names the map's texts, and what every module carries. */
-interface ModuleForms<Text extends z.ZodType, Carried extends z.core.$ZodLooseShape> {
-  /** A reference to one of the map's texts. */
-  readonly text: Text;
-  /** The fields every module carries before its own. */
-  readonly carried: Carried;
-}
-
-/** The module schemas of both the IR and the map format, which differ only in `forms`; a change here
- *  changes both. */
-export function mapModuleSchemas<Text extends z.ZodType, Carried extends z.core.$ZodLooseShape>(
-  forms: ModuleForms<Text, Carried>,
-) {
-  const { text, carried } = forms;
-  /** A centre-screen notice told in the map's own words: a title and an optional second line. */
-  const notice = z.strictObject({ title: text, detail: text.optional() });
-  // No carried field shares a name with a module's own, so a module's value holds its own fields.
-  const own = <Fields extends z.core.$ZodLooseShape>(value: unknown) =>
-    value as z.output<z.ZodObject<Fields>>;
-
-  /**
-   * A siege: a stronghold seat that keeps its garrison growing and sends a fresh attack from its
-   * stronghold against every occupied player seat on a fixed schedule. Times count from match start.
-   * One stronghold, and one raider seat per targeted seat, is the shape this revision knows.
-   */
-  const siegeFields = {
-    /** The stronghold seat, its keep building (kind and the range of the point it stands on) and where
-     *  its men spawn. Nothing spawns once no finished keep stands there. */
-    stronghold: z.strictObject({
-      seat,
-      building: slug,
-      x: mapPoint,
-      y: mapPoint,
-      range: z.number().int().min(0).max(MAX_MAP_POINT),
-    }),
-    /** The tribe the spawned men belong to. */
-    tribe: slug,
-    jobMix: z.array(MapJobShare).min(MIN_ENTRIES).max(MAX_LIST),
-    attacks: z.strictObject({
-      /** The scheduled launches, ascending; a launch's `notice` replaces the attack notice for it. */
-      launches: z
-        .array(MapSiegeWaveSize.extend({ atSeconds: seconds, notice: notice.optional() }))
-        .min(MIN_ENTRIES)
-        .max(MAX_LAUNCHES),
-      /** After the last launch, one more every `everySeconds`, cycling through `waves`. */
-      repeat: z.strictObject({
-        everySeconds: z.number().int().min(MIN_REPEAT_SECONDS).max(MAX_SECONDS),
-        waves: z.array(MapSiegeWaveSize).min(MIN_ENTRIES).max(MAX_LIST),
-      }),
-      /** An attack ends once this share of the men it sent (land and sea) is dead, or `endAfterSeconds`
-       *  after its launch, whichever comes first. Survivors fight on, outside the attack. */
-      endDeadPct: pct.min(MIN_END_PCT),
-      endAfterSeconds: interval,
-      targets: z.array(MapSiegeTarget).min(MIN_ENTRIES).max(MAX_SEATS),
-      /** The notice shown when an attack sets out; absent, none. */
-      notice: notice.optional(),
-    }),
-    /** The stronghold's own guard: a soldier cap of `base` plus, per occupied target seat,
-     *  `perSeatStep` for each completed `stepSeconds`, at most `perSeatMax`; filled by the refill beats. */
-    guard: z.strictObject({
-      base: z.number().int().min(0).max(MAX_GUARD_MEN),
-      perSeatStep: men,
-      stepSeconds: interval,
-      perSeatMax: men,
-      refill: MapSiegeRefill,
-    }),
-    /** The sea landings a wave with ships brings: each ship of `vehicle` carries `menPerShip`, at most
-     *  its seats, commander's included. `notice` is shown when the ships set out. Every targeted seat not
-     *  counted out sees `revealNodes` around each ship under way, 0 for none. */
-    landings: z
-      .strictObject({
-        vehicle: slug,
-        menPerShip: men,
-        notice: notice.optional(),
-        revealNodes: z.number().int().min(0).max(MAX_REVEAL_NODES).default(0),
-      })
-      .optional(),
-    /** The stronghold seat's catapults standing at the first turn come back at their spot this long
-     *  after one is lost, one per guard refill beat, while the keep stands. */
-    catapults: z.strictObject({ respawnSeconds: interval }).optional(),
-    /** The stronghold seat's builders kept at `count`, the missing ones made at the keep on each guard
-     *  refill beat while the stronghold holds; the seat's map-AI town pass sends them to its sites. */
-    builders: z.strictObject({ count: crew }).optional(),
-    /** The stronghold seat's porters: up to `count` carriers posted at its storehouse nearest the keep,
-     *  each pulling a `vehicle` hauling cart and holding a flag at (`x`, `y`) whose area reaches `radius`
-     *  half-cell nodes (Manhattan, as any flag's work area), so they carry the goods lying there into the
-     *  store. Made at the keep, cart and post included, on each guard refill beat while the stronghold
-     *  holds; a porter whose cart is gone gets a new one. */
-    porters: z
-      .strictObject({
-        count: crew,
-        vehicle: slug,
-        x: mapPoint,
-        y: mapPoint,
-        radius: z.number().int().min(0).max(MAX_MAP_POINT),
-      })
-      .optional(),
-    /** The stronghold seat's towers, each of its finished buildings with a post for a slot's trade,
-     *  manned with `slots`, each capped at the building's posts for it. The missing men are made at the
-     *  keep and posted on each guard refill beat while the stronghold holds, so a lost man is replaced
-     *  and a tower raised again is manned again. The seat's map-AI posting keeps them on the wall, gear
-     *  steps leave their weapons, and they stand outside the guard's count. */
-    towerGarrison: z
-      .strictObject({ slots: z.array(MapSiegeTowerSlot).min(MIN_ENTRIES).max(MAX_LIST) })
-      .optional(),
-  };
-  const siege = z.strictObject({ ...carried, ...siegeFields }).superRefine((value, ctx) => {
-    const siege = own<typeof siegeFields>(value);
-    if (!ascending(siege.attacks.launches.map((row) => row.atSeconds)))
-      ctx.addIssue({ code: 'custom', path: ['attacks', 'launches'], message: 'launches must ascend' });
-    const refill = siege.guard.refill;
-    if (refill.baseMen > refill.maxMen)
-      ctx.addIssue({ code: 'custom', path: ['guard', 'refill'], message: 'refill starts above its max' });
-    const targets = siege.attacks.targets;
-    const seats = new Set(targets.map((row) => row.seat));
-    if (seats.size !== targets.length)
-      ctx.addIssue({ code: 'custom', path: ['attacks', 'targets'], message: 'a seat is targeted twice' });
-    const raiders = targets.map((row) => row.raider);
-    if (new Set(raiders).size !== raiders.length)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['attacks', 'targets'],
-        message: 'a raider seat attacks twice',
-      });
-    if (raiders.includes(siege.stronghold.seat))
-      ctx.addIssue({ code: 'custom', path: ['attacks', 'targets'], message: 'the stronghold is a raider' });
-    if (raiders.some((raider) => seats.has(raider)))
-      ctx.addIssue({ code: 'custom', path: ['attacks', 'targets'], message: 'a raider seat is a target' });
-    const waves = [...siege.attacks.launches, ...siege.attacks.repeat.waves];
-    if (waves.some((wave) => wave.landMen * targets.length > MAX_LAUNCH_MEN))
-      ctx.addIssue({
-        code: 'custom',
-        path: ['attacks'],
-        message: `an attack sends more than ${MAX_LAUNCH_MEN} men on foot`,
-      });
-  });
-
-  /** At `atSeconds` every soldier of the schedule's seats gets the step's grants and weapon upgrades,
-   *  and so does every soldier they create later. */
-  const gearStep = z
-    .strictObject({
-      atSeconds: seconds,
-      notice: notice.optional(),
-      grants: z.array(MapGearGrant).max(MAX_LIST).default([]),
-      weaponUpgrades: z.array(MapWeaponUpgrade).max(MAX_LIST).default([]),
-    })
-    .refine((step) => step.grants.length + step.weaponUpgrades.length > 0, 'a gear step gives nothing');
-
-  /** Gear handed out over time: the seats whose soldiers get it, and the steps, ascending. A soldier the
-   *  map marks with the hero glow keeps what he was placed with. */
-  const gearFields = {
-    seats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
-    steps: z.array(gearStep).min(MIN_ENTRIES).max(MAX_GEAR_STEPS),
-  };
-  const gearSchedule = z
-    .strictObject({ ...carried, ...gearFields })
-    .refine(
-      (value) => ascending(own<typeof gearFields>(value).steps.map((row) => row.atSeconds)),
-      'gear steps must ascend',
-    );
-
-  /** A fallen character of one of `withheldSeats` drops nothing: everything it wore and carried stays
-   *  with its bones. */
-  const deathDrops = z.strictObject({
-    ...carried,
-    withheldSeats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
-  });
-
-  /**
-   * The rules a map adds to its script: mechanics the engine offers and the map configures. Each module
-   * stands alone; an absent one changes nothing.
-   */
-  const modules = z.strictObject({
-    siege: siege.optional(),
-    gearSchedule: gearSchedule.optional(),
-    deathDrops: deathDrops.optional(),
-  });
-
-  return { notice, siege, gearSchedule, deathDrops, modules };
-}
-
 /** The contract revision of every module of this build. */
 export const MAP_MODULE_REVISION = 1;
+/** The fields every module carries before its own: the revision a game reads exactly. */
+const carried = { version: revision(MAP_MODULE_REVISION) };
 
-/** The modules as the IR holds them: each carries its own revision, and texts are string ids. */
-const IR_MODULES = mapModuleSchemas({
-  text: stringId,
-  carried: { version: revision(MAP_MODULE_REVISION) },
-});
-
-export const MapNotice = IR_MODULES.notice;
+/** A centre-screen notice told in the map's own words: a title and an optional second line, as ids of
+ *  the map's string table. */
+export const MapNotice = z.strictObject({ title: stringId, detail: stringId.optional() });
 export type MapNotice = z.infer<typeof MapNotice>;
-export const MapSiege = IR_MODULES.siege;
+const notice = MapNotice;
+
+/**
+ * A siege: a stronghold seat that keeps its garrison growing and sends a fresh attack from its
+ * stronghold against every occupied player seat on a fixed schedule. Times count from match start.
+ * One stronghold, and one raider seat per targeted seat, is the shape this revision knows.
+ */
+const siegeFields = {
+  /** The stronghold seat, its keep building (kind and the range of the point it stands on) and where
+   *  its men spawn. Nothing spawns once no finished keep stands there. */
+  stronghold: z.strictObject({
+    seat,
+    building: slug,
+    x: mapPoint,
+    y: mapPoint,
+    range: z.number().int().min(0).max(MAX_MAP_POINT),
+  }),
+  /** The tribe the spawned men belong to. */
+  tribe: slug,
+  jobMix: z.array(MapJobShare).min(MIN_ENTRIES).max(MAX_LIST),
+  attacks: z.strictObject({
+    /** The scheduled launches, ascending; a launch's `notice` replaces the attack notice for it. */
+    launches: z
+      .array(MapSiegeWaveSize.extend({ atSeconds: seconds, notice: notice.optional() }))
+      .min(MIN_ENTRIES)
+      .max(MAX_LAUNCHES),
+    /** After the last launch, one more every `everySeconds`, cycling through `waves`. */
+    repeat: z.strictObject({
+      everySeconds: z.number().int().min(MIN_REPEAT_SECONDS).max(MAX_SECONDS),
+      waves: z.array(MapSiegeWaveSize).min(MIN_ENTRIES).max(MAX_LIST),
+    }),
+    /** An attack ends once this share of the men it sent (land and sea) is dead, or `endAfterSeconds`
+     *  after its launch, whichever comes first. Survivors fight on, outside the attack. */
+    endDeadPct: pct.min(MIN_END_PCT),
+    endAfterSeconds: interval,
+    targets: z.array(MapSiegeTarget).min(MIN_ENTRIES).max(MAX_SEATS),
+    /** The notice shown when an attack sets out; absent, none. */
+    notice: notice.optional(),
+  }),
+  /** The stronghold's own guard: a soldier cap of `base` plus, per occupied target seat,
+   *  `perSeatStep` for each completed `stepSeconds`, at most `perSeatMax`; filled by the refill beats. */
+  guard: z.strictObject({
+    base: z.number().int().min(0).max(MAX_GUARD_MEN),
+    perSeatStep: men,
+    stepSeconds: interval,
+    perSeatMax: men,
+    refill: MapSiegeRefill,
+  }),
+  /** The sea landings a wave with ships brings: each ship of `vehicle` carries `menPerShip`, at most
+   *  its seats, commander's included. `notice` is shown when the ships set out. Every targeted seat not
+   *  counted out sees `revealNodes` around each ship under way, 0 for none. */
+  landings: z
+    .strictObject({
+      vehicle: slug,
+      menPerShip: men,
+      notice: notice.optional(),
+      revealNodes: z.number().int().min(0).max(MAX_REVEAL_NODES).default(0),
+    })
+    .optional(),
+  /** The stronghold seat's catapults standing at the first turn come back at their spot this long
+   *  after one is lost, one per guard refill beat, while the keep stands. */
+  catapults: z.strictObject({ respawnSeconds: interval }).optional(),
+  /** The stronghold seat's builders kept at `count`, the missing ones made at the keep on each guard
+   *  refill beat while the stronghold holds; the seat's map-AI town pass sends them to its sites. */
+  builders: z.strictObject({ count: crew }).optional(),
+  /** The stronghold seat's porters: up to `count` carriers posted at its storehouse nearest the keep,
+   *  each pulling a `vehicle` hauling cart and holding a flag at (`x`, `y`) whose area reaches `radius`
+   *  half-cell nodes (Manhattan, as any flag's work area), so they carry the goods lying there into the
+   *  store. Made at the keep, cart and post included, on each guard refill beat while the stronghold
+   *  holds; a porter whose cart is gone gets a new one. */
+  porters: z
+    .strictObject({
+      count: crew,
+      vehicle: slug,
+      x: mapPoint,
+      y: mapPoint,
+      radius: z.number().int().min(0).max(MAX_MAP_POINT),
+    })
+    .optional(),
+  /** The stronghold seat's towers, each of its finished buildings with a post for a slot's trade,
+   *  manned with `slots`, each capped at the building's posts for it. The missing men are made at the
+   *  keep and posted on each guard refill beat while the stronghold holds, so a lost man is replaced
+   *  and a tower raised again is manned again. The seat's map-AI posting keeps them on the wall, gear
+   *  steps leave their weapons, and they stand outside the guard's count. */
+  towerGarrison: z
+    .strictObject({ slots: z.array(MapSiegeTowerSlot).min(MIN_ENTRIES).max(MAX_LIST) })
+    .optional(),
+};
+export const MapSiege = z.strictObject({ ...carried, ...siegeFields }).superRefine((siege, ctx) => {
+  if (!ascending(siege.attacks.launches.map((row) => row.atSeconds)))
+    ctx.addIssue({ code: 'custom', path: ['attacks', 'launches'], message: 'launches must ascend' });
+  const refill = siege.guard.refill;
+  if (refill.baseMen > refill.maxMen)
+    ctx.addIssue({ code: 'custom', path: ['guard', 'refill'], message: 'refill starts above its max' });
+  const targets = siege.attacks.targets;
+  const seats = new Set(targets.map((row) => row.seat));
+  if (seats.size !== targets.length)
+    ctx.addIssue({ code: 'custom', path: ['attacks', 'targets'], message: 'a seat is targeted twice' });
+  const raiders = targets.map((row) => row.raider);
+  if (new Set(raiders).size !== raiders.length)
+    ctx.addIssue({
+      code: 'custom',
+      path: ['attacks', 'targets'],
+      message: 'a raider seat attacks twice',
+    });
+  if (raiders.includes(siege.stronghold.seat))
+    ctx.addIssue({ code: 'custom', path: ['attacks', 'targets'], message: 'the stronghold is a raider' });
+  if (raiders.some((raider) => seats.has(raider)))
+    ctx.addIssue({ code: 'custom', path: ['attacks', 'targets'], message: 'a raider seat is a target' });
+  const waves = [...siege.attacks.launches, ...siege.attacks.repeat.waves];
+  if (waves.some((wave) => wave.landMen * targets.length > MAX_LAUNCH_MEN))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['attacks'],
+      message: `an attack sends more than ${MAX_LAUNCH_MEN} men on foot`,
+    });
+});
 export type MapSiege = z.infer<typeof MapSiege>;
-export const MapGearSchedule = IR_MODULES.gearSchedule;
+
+/** At `atSeconds` every soldier of the schedule's seats gets the step's grants and weapon upgrades,
+ *  and so does every soldier they create later. */
+const gearStep = z
+  .strictObject({
+    atSeconds: seconds,
+    notice: notice.optional(),
+    grants: z.array(MapGearGrant).max(MAX_LIST).default([]),
+    weaponUpgrades: z.array(MapWeaponUpgrade).max(MAX_LIST).default([]),
+  })
+  .refine((step) => step.grants.length + step.weaponUpgrades.length > 0, 'a gear step gives nothing');
+
+/** Gear handed out over time: the seats whose soldiers get it, and the steps, ascending. A soldier the
+ *  map marks with the hero glow keeps what he was placed with. */
+const gearFields = {
+  seats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
+  steps: z.array(gearStep).min(MIN_ENTRIES).max(MAX_GEAR_STEPS),
+};
+export const MapGearSchedule = z
+  .strictObject({ ...carried, ...gearFields })
+  .refine((value) => ascending(value.steps.map((row) => row.atSeconds)), 'gear steps must ascend');
 export type MapGearSchedule = z.infer<typeof MapGearSchedule>;
-export const MapDeathDrops = IR_MODULES.deathDrops;
+
+/** A fallen character of one of `withheldSeats` drops nothing: everything it wore and carried stays
+ *  with its bones. */
+export const MapDeathDrops = z.strictObject({
+  ...carried,
+  withheldSeats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
+});
 export type MapDeathDrops = z.infer<typeof MapDeathDrops>;
-export const MapModules = IR_MODULES.modules;
+
+/**
+ * The rules a map adds to its script: mechanics the engine offers and the map configures. Each module
+ * stands alone; an absent one changes nothing.
+ */
+export const MapModules = z.strictObject({
+  siege: MapSiege.optional(),
+  gearSchedule: MapGearSchedule.optional(),
+  deathDrops: MapDeathDrops.optional(),
+});
 export type MapModules = z.infer<typeof MapModules>;
 export type MapModulesInput = z.input<typeof MapModules>;

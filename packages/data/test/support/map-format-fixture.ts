@@ -143,7 +143,7 @@ const mainScript = {
     { seat: 3, type: 'none', tribe: 'fjordfolk', colour: 'grey' },
     { seat: 0, type: 'human', tribe: 'fjordfolk', colour: 'blue', name: 't10', shortName: 't11' },
     { seat: 1, type: 'computer', tribe: 'marshfolk', colour: 'red', neverDies: true },
-    { seat: 2, type: 'computer', tribe: 'marshfolk', colour: 'green', hideInMenu: true },
+    { seat: 2, type: 'computer', tribe: 'marshfolk', colour: 'green' },
   ],
   lobby: {
     offers: [
@@ -280,8 +280,10 @@ const mainScript = {
   ],
   start: {
     papers: [
-      { seat: 0, kind: 3, house: 'hall' },
-      { seat: 0, kind: 1 },
+      { seat: 0, kind: 'placeHouse', house: 'hall' },
+      { seat: 0, kind: 'indulgence' },
+      { seat: 1, kind: 'learnPermit', job: 'warden' },
+      { seat: 1, kind: 'producePermit', good: 'axe' },
     ],
     permissions: [
       { seat: 1, tribe: 'marshfolk', kind: 'job', name: 'warden', allowed: false },
@@ -471,17 +473,17 @@ const mainScript = {
       defaultPosition: 'a1',
       conditions: [
         { slot: 0, kind: 'true', label: 'Zawsze' },
-        { slot: 1, kind: 'onTime', ticks: 1440 },
+        { slot: 1, kind: 'onTime', seconds: 120 },
         { slot: 2, kind: 'onConditions', sticky: true, mode: 'either', slots: [0, 'always'] },
         { slot: 3, kind: 'onConditions', sticky: false, mode: 'not', slots: ['never'] },
-        { slot: 4, kind: 'onExternal', raised: false },
+        { kind: 'onExternal', signal: 'sg1', raised: false },
         {
           slot: 5,
           kind: 'onConditionChangeDelayed',
           sticky: false,
           source: 1,
           onActivation: true,
-          delayTicks: 120,
+          delaySeconds: 10,
         },
         { slot: 6, kind: 'onDiplomacyChange', sticky: false, from: 0, to: 1, stance: 'enemy' },
         {
@@ -506,26 +508,17 @@ const mainScript = {
         { slot: 9, kind: 'onPlayerSeen', sticky: false, seer: 1, seen: 0 },
         { slot: 10, kind: 'onPlayerDead', player: 0 },
         { slot: 11, kind: 'onNumberOfSoldiers', sticky: false, count: 10, player: 'any' },
-        { slot: 12, kind: 'onTimer', delayTicks: 0, activeTicks: 240, inactiveTicks: 480 },
+        { slot: 12, kind: 'onTimer', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
         { slot: 13, kind: 'onConditions', sticky: false, mode: 'all', slots: [1, 6] },
         { slot: 14, kind: 'onConditions', sticky: true, mode: 'any', slots: [7, 8, 9] },
         { slot: 15, kind: 'onConditions', sticky: false, mode: 'never', slots: ['never'] },
       ],
       tasks: [
-        { kind: 'defend', priority: 3, condition: 2, area: 'a1', min: 2, max: 8 },
-        {
-          kind: 'attack',
-          priority: 5,
-          condition: 14,
-          area: 'a2',
-          min: 2,
-          max: 9,
-          rally: 'p1',
-          stance: 'defend',
-        },
+        { kind: 'defend', weight: 3, condition: 2, area: 'a1', min: 2, max: 8 },
+        { kind: 'attack', weight: 5, condition: 14, area: 'a2', min: 2, rally: 'p1', stance: 'defend' },
         {
           kind: 'createCreatures',
-          priority: 1,
+          weight: 1,
           condition: 'always',
           tribe: 'marshfolk',
           job: 'warden',
@@ -534,7 +527,7 @@ const mainScript = {
           count: 3,
           once: true,
         },
-        { kind: 'changeDiplomacy', priority: 0, condition: 6, player: 0, stance: 'friend' },
+        { kind: 'changeDiplomacy', inactive: true, weight: 1, condition: 6, player: 0, stance: 'friend' },
         { kind: 'selfDestroyPlayer', condition: 10 },
       ],
       unparsed: [
@@ -544,37 +537,6 @@ const mainScript = {
     },
   ],
   modules: {
-    siege: {
-      stronghold: { seat: 1, building: 'keep', x: 12, y: 8, range: 3 },
-      tribe: 'marshfolk',
-      jobMix: [
-        { job: 'warden', weight: 3 },
-        { job: 'porter', weight: 1 },
-      ],
-      attacks: {
-        launches: [
-          { landMen: 4, ships: 1, atSeconds: 600, notice: { title: 't20', detail: 't21' } },
-          { landMen: 6, ships: 0, atSeconds: 1200 },
-        ],
-        repeat: { everySeconds: 900, waves: [{ landMen: 5, ships: 1 }] },
-        endDeadPct: 60,
-        endAfterSeconds: 600,
-        targets: [{ seat: 0, raider: 2, x: 4, y: 4, landings: [{ spawnX: 14, spawnY: 10, x: 12, y: 9 }] }],
-        notice: { title: 't22' },
-      },
-      guard: {
-        base: 10,
-        perSeatStep: 2,
-        stepSeconds: 300,
-        perSeatMax: 20,
-        refill: { everySeconds: 60, baseMen: 2, stepMen: 1, stepSeconds: 300, maxMen: 6 },
-      },
-      landings: { vehicle: 'skiff', menPerShip: 6, notice: { title: 't23' }, revealNodes: 4 },
-      catapults: { respawnSeconds: 600 },
-      builders: { count: 2 },
-      porters: { count: 1, vehicle: 'barrow', x: 12, y: 7, radius: 4 },
-      towerGarrison: { slots: [{ job: 'warden', count: 2 }] },
-    },
     gearSchedule: {
       seats: [1, 2],
       steps: [
@@ -609,10 +571,6 @@ const mainStrings = {
     t10: { pol: 'Ludzie fiordu', eng: 'Fjord folk' },
     t11: { pol: 'Fiord' },
     t12: { pol: 'Brodacz' },
-    t20: { pol: 'Nadciągają łodzie!' },
-    t21: { pol: 'Wróg płynie od wschodu.' },
-    t22: { pol: 'Atak!' },
-    t23: { pol: 'Łodzie na horyzoncie.' },
     t24: { pol: 'Nowe topory.' },
     t30: { pol: 'Zatoka Szronu', eng: 'Frost Bay' },
     t32: { pol: 'Ingrid' },

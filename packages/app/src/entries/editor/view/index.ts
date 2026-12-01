@@ -541,9 +541,11 @@ function mountMapView(
       opening.notice ??
       (cameBack(new URLSearchParams(window.location.search))
         ? { text: words.shell.play.returned, undo: false }
-        : wholeConversion === null
-          ? null
-          : { text: wholeConversion, undo: false }),
+        : wholeConversion !== null
+          ? { text: wholeConversion, undo: false }
+          : session.opened.siegeLeftOut === true
+            ? { text: words.rules.addons.siege.leftOut, undo: false }
+            : null),
     landing: opening.landing,
     // The address names the open stage, so a reload, a view built anew or the browser's way back opens
     // it again.

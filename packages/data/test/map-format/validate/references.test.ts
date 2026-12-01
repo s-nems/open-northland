@@ -55,7 +55,7 @@ describe('references stage', () => {
       tasks: [
         {
           kind: 'attack',
-          priority: 1,
+          weight: 1,
           condition: null,
           area: null,
           min: 1,
@@ -65,7 +65,7 @@ describe('references stage', () => {
         },
         {
           kind: 'createCreatures',
-          priority: 1,
+          weight: 1,
           condition: 'always',
           tribe: 'viking',
           job: 'soldier',
@@ -178,12 +178,14 @@ describe('references stage', () => {
     ]);
   });
 
-  it("resolves a computer seat's places", () => {
+  it("resolves a computer seat's places and the signal it waits for", () => {
     expect(refused({ computer: [computerSeat(0)] })).toEqual([
+      'references.dangling @ script computer.0.conditions.0.signal',
       'references.dangling @ script computer.0.tasks.0.area',
       'references.dangling @ script computer.0.tasks.0.rally',
     ]);
-    expect(refused({ computer: [computerSeat(0)], places: [POINT, AREA] })).toEqual([]);
+    const signals = [{ id: 'sg1', slot: 4 }];
+    expect(refused({ computer: [computerSeat(0)], places: [POINT, AREA], signals })).toEqual([]);
   });
 
   it("resolves a sub-map's texts in its own strings, and assets in the map's", () => {

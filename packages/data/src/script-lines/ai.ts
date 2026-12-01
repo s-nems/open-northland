@@ -1,4 +1,10 @@
-import { type ComputerModuleId, MapAiCondition, type MapAiSeat, MapAiTask } from '../schema/maps/script.js';
+import {
+  type ComputerModuleId,
+  MAP_AI_TICKS_PER_SECOND,
+  MapAiCondition,
+  type MapAiSeat,
+  MapAiTask,
+} from '../schema/maps/script.js';
 import { holdsUnsafeInt, ownEntry, type ScriptLine, safeInt, type TokenCode } from './tokens.js';
 
 /** The `HAI_Disable<Module>` keywords, lower-cased, by the computer-player capability each one stops. */
@@ -10,10 +16,10 @@ const HAI_MODULE_KEYWORDS: Readonly<Record<string, ComputerModuleId>> = {
   hai_disableroadbuild: 'roadBuild',
 };
 
-/** Ticks per authored minute and per authored second: the loader's own conversions of `OnTime` and
- *  `OnConditionChangeDelayed` arguments in the original. */
-const TICKS_PER_MINUTE = 720;
-const TICKS_PER_SECOND = 12;
+/** Seconds per authored minute: the loader converts `OnTime` from minutes and
+ *  `OnConditionChangeDelayed` from seconds to ticks. */
+const SECONDS_PER_MINUTE = 60;
+const TICKS_PER_MINUTE = SECONDS_PER_MINUTE * MAP_AI_TICKS_PER_SECOND;
 
 /** The ints after the player of one `[AIData]` line, the way the loader reads them: each in turn, a
  *  macro through the code table, and a missing one as 0. Approximation: a token that is neither reads
@@ -57,7 +63,7 @@ const AI_CONDITION_LINES: Readonly<Record<string, (slot: number, r: AiLineReader
       sticky,
       source,
       onActivation,
-      delayTicks: r.int() * TICKS_PER_SECOND,
+      delayTicks: r.int() * MAP_AI_TICKS_PER_SECOND,
     };
   },
   ai_setcondition_ondiplomacychange: (slot, r) => {

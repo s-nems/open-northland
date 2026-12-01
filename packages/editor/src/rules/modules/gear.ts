@@ -1,5 +1,10 @@
-import { type Language, MAP_GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
-import type { ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
+import type { Language } from '@open-northland/data';
+import {
+  GEAR_SCHEDULE_BOUNDS,
+  type ScriptDocument,
+  type Seat,
+  type StringsDocument,
+} from '@open-northland/data/map-format';
 import type { CatalogueText, IdRefusal } from '../../model/index.js';
 import type { TextScriptEdit } from '../script/edit.js';
 import {
@@ -101,7 +106,7 @@ const {
   percent,
   minChancePct,
   slug,
-} = MAP_GEAR_SCHEDULE_BOUNDS;
+} = GEAR_SCHEDULE_BOUNDS;
 
 const MINUTE = 60;
 /** A new schedule: one step at 1:00:00 that hands out leather armour to every soldier, the content's

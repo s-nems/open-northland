@@ -86,7 +86,7 @@ export function setTribe(script: ScriptDocument, seat: Seat, tribe: string): Scr
 }
 
 /** `entry` with the flag `key` set, or without it. */
-function withFlag(entry: SeatEntry, key: 'neverDies' | 'hideInMenu', on: boolean): SeatEntry {
+function withFlag(entry: SeatEntry, key: 'neverDies', on: boolean): SeatEntry {
   const { [key]: _, ...rest } = entry;
   return on ? { ...entry, [key]: true } : rest;
 }
@@ -101,32 +101,21 @@ export function setNeverDies(script: ScriptDocument, seat: Seat, on: boolean): S
   };
 }
 
-/** Whether `seat` is hidden in the player list: on a map with a lobby table by the table alone, which
- *  is what the game reads, else by the seat's own flag. */
+/** Whether `seat` is hidden in the player list: one of the lobby table's hidden seats. */
 export function hiddenInMenu(script: ScriptDocument, seat: Seat): boolean {
-  if (script.lobby !== undefined) return script.lobby.hidden.includes(seat);
-  return seatEntry(script, seat)?.hideInMenu === true;
+  return script.lobby?.hidden.includes(seat) ?? false;
 }
 
-/** `script` with `seat` hidden in the player list or shown: its own flag, and its place in the lobby
- *  table's hidden seats where the map has the table. */
+/** `script` with `seat` among the lobby table's hidden seats, or out of them. A map without the table
+ *  lists no players to hide one from, so it stays as it is. */
 export function setHiddenInMenu(script: ScriptDocument, seat: Seat, on: boolean): ScriptDocument {
-  const entry = seatEntry(script, seat);
-  if (entry === undefined) return script;
-  const flagged = (entry.hideInMenu === true) === on;
-  const seats = flagged
-    ? script.seats
-    : script.seats.map((row) => (row === entry ? withFlag(row, 'hideInMenu', on) : row));
   const { lobby } = script;
-  const listed = lobby === undefined || lobby.hidden.includes(seat) === on;
-  if (flagged && listed) return script;
-  const hidden = lobby === undefined ? [] : lobby.hidden.filter((each) => each !== seat);
+  if (seatEntry(script, seat) === undefined || lobby === undefined || lobby.hidden.includes(seat) === on)
+    return script;
+  const hidden = lobby.hidden.filter((each) => each !== seat);
   return {
     ...script,
-    seats,
-    ...(lobby === undefined || listed
-      ? {}
-      : { lobby: { ...lobby, hidden: on ? [...hidden, seat].sort((a, b) => a - b) : hidden } }),
+    lobby: { ...lobby, hidden: on ? [...hidden, seat].sort((a, b) => a - b) : hidden },
   };
 }
 

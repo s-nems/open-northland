@@ -130,12 +130,12 @@ export function rulesScript(): ScriptDocument {
         computerDisabled: false,
         disabledModules: [],
         defaultPosition: 'a2',
-        conditions: [{ slot: 3, kind: 'onExternal', raised: false }],
+        conditions: [{ kind: 'onExternal', signal: 'sg1', raised: false }],
         tasks: [
-          { kind: 'defend', priority: 1, condition: 3, area: 'a2', min: 2, max: 10 },
+          { kind: 'defend', weight: 1, condition: 3, area: 'a2', min: 2, max: 10 },
           {
             kind: 'createCreatures',
-            priority: 1,
+            weight: 1,
             condition: 'always',
             tribe: 'viking',
             job: 'carrier',

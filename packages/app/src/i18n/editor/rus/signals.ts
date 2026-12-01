@@ -91,7 +91,7 @@ export const signals = {
       'Используется в {count} строках правил.',
     ),
     waits:
-      'Компьютеры, которые ждут сигнал № {slot}, продолжат ждать, но ни одно правило его больше не подаст.',
+      'The computer conditions that wait for this signal go with it, and the tasks that waited for them will need filling in.',
     confirmTribute: 'Удалить дань',
     confirmSignal: 'Удалить сигнал',
     deletedTribute: 'Дань {name} удалена.',

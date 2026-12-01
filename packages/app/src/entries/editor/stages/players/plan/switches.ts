@@ -1,5 +1,4 @@
-import type { ComputerModuleId } from '@open-northland/data';
-import type { ComputerSeat, Place } from '@open-northland/data/map-format';
+import type { ComputerSeat, ComputerSwitch, Place } from '@open-northland/data/map-format';
 import {
   DEFAULT_PEOPLE,
   PLAN_BOUNDS,
@@ -38,9 +37,8 @@ const SETTLEMENT_MODULES = [
   'guideBuild',
   'collectResources',
   'homeExpansion',
-  'houseUpgrade',
-] as const satisfies readonly ComputerModuleId[];
-const ARMY_MODULES = ['military'] as const satisfies readonly ComputerModuleId[];
+] as const satisfies readonly ComputerSwitch[];
+const ARMY_MODULES = ['military'] as const satisfies readonly ComputerSwitch[];
 const PEOPLE_KEY = 'AI_UnitLimit';
 const CAP_KEY = 'AI_MaxUnitLimit';
 const POST_KEY = 'AI_SoldiersDefaultPosition';
@@ -48,7 +46,7 @@ const POST_KEY = 'AI_SoldiersDefaultPosition';
 export const SWITCH_CONTROL_KEYS = {
   plays: 'plan.plays',
   develops: 'plan.develops',
-  module: (module: ComputerModuleId) => `plan.module.${module}`,
+  module: (module: ComputerSwitch) => `plan.module.${module}`,
   people: 'plan.people',
   cap: 'plan.cap',
   post: 'plan.post',
@@ -108,7 +106,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
     toggle.element.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS[id]);
     return { id, stored, scriptKey, toggle, ...switchRow(own[id], own.off[id], toggle.element) };
   });
-  const moduleRow = (module: ComputerModuleId) => {
+  const moduleRow = (module: ComputerSwitch) => {
     const toggle = createSwitch(own.modules[module], '', (on) =>
       deps.commit(setModuleRuns(deps.plan(), module, on), 'planSwitch'),
     );

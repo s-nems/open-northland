@@ -55,7 +55,7 @@ describe('copying a start', () => {
       seats: [...placed.seats, seatRow(2, 'green')] as ScriptDocument['seats'],
       start: {
         ...placed.start,
-        papers: [{ seat: 0, kind: 2 }],
+        papers: [{ seat: 0, kind: 'placeAny' }],
         permissions: [{ seat: 0, tribe: 'viking', kind: 'job', name: 'scout', allowed: false }],
       },
     };
@@ -70,9 +70,9 @@ describe('copying a start', () => {
     const headquarters = frank.find((unit) => unit.id === 'u500');
     expect(headquarters?.kind === 'building' && headquarters.stock).toEqual(KITS.modest.stock);
     expect(change.script.start.papers).toEqual([
-      { seat: 0, kind: 2 },
-      { seat: 1, kind: 2 },
-      { seat: 2, kind: 2 },
+      { seat: 0, kind: 'placeAny' },
+      { seat: 1, kind: 'placeAny' },
+      { seat: 2, kind: 'placeAny' },
     ]);
     expect(change.script.start.permissions.map((row) => [row.seat, row.tribe])).toEqual([
       [0, 'viking'],

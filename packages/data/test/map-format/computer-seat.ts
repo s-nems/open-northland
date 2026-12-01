@@ -6,13 +6,13 @@ export function computerSeat(seat: number) {
     computerDisabled: false,
     disabledModules: ['roadBuild', 'guideBuild'],
     conditions: [
-      { slot: 4, kind: 'onExternal', raised: true },
+      { kind: 'onExternal', signal: 'sg1', raised: true },
       { slot: 5, kind: 'onConditions', sticky: false, mode: 'either', slots: [4, 'always'] },
     ],
     tasks: [
       {
         kind: 'attack',
-        priority: 1,
+        weight: 1,
         condition: 5,
         area: 'a2',
         min: 5,

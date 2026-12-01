@@ -12,6 +12,7 @@ import {
   WEATHER_MODES,
   type WeatherMode,
 } from '@open-northland/lockstep';
+import { diag } from '../../diag/index.js';
 import { fogModeParam } from '../fog.js';
 import type { WorldSetup } from '../world/index.js';
 
@@ -66,10 +67,22 @@ export function resourceYieldParam(
   return RESOURCE_YIELD_FACTORS.find((factor) => String(factor) === value) ?? null;
 }
 
-/** The ore richness a lobby starts at for a map with these room defaults, and counts as its standard;
- *  null keeps the authored stock. */
+/** The factor of the authored stock, which a session names as null. */
+const AUTHORED_YIELD = 1;
+
+/** The ore richness a lobby starts at for a map with these room defaults, and counts as its standard:
+ *  of the room's offers and the authored stock the one nearest the map's wish, the smaller of two as
+ *  near. A wish no offer meets is said in the log, never refused. Null keeps the authored stock. */
 export function mapOreYield(defaults: MapRoomDefaults | undefined): ResourceYieldFactor | null {
-  return defaults?.oreYield ?? null;
+  const wish = defaults?.oreYield;
+  if (wish === undefined) return null;
+  let nearest: ResourceYieldFactor | null = null;
+  for (const offer of RESOURCE_YIELD_FACTORS) {
+    if (Math.abs(offer - wish) < Math.abs((nearest ?? AUTHORED_YIELD) - wish)) nearest = offer;
+  }
+  if ((nearest ?? AUTHORED_YIELD) !== wish)
+    diag.info('lobby', `the map's ore yield ${wish} starts the room at ${nearest ?? AUTHORED_YIELD}`);
+  return nearest;
 }
 
 /** A new room's `rules` with the ore richness its map starts at, where the launch names none. */

@@ -1,5 +1,4 @@
-import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import { type ScriptDocument, type Seat, SIEGE_BOUNDS } from '@open-northland/data/map-format';
 import { assertNode, assertWithin, type Bounds, type ModuleNode } from './module.js';
 import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
 import {
@@ -70,7 +69,7 @@ const {
   jobWeight,
   minJobWeight,
   ships,
-} = MAP_SIEGE_BOUNDS;
+} = SIEGE_BOUNDS;
 
 /** The time a new launch takes after the last one: 10:00. Editor design value. */
 const NEW_LAUNCH_GAP_SECONDS = 600;

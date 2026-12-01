@@ -1,4 +1,4 @@
-import { MAP_GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
+import { GEAR_SCHEDULE_BOUNDS } from '@open-northland/data/map-format';
 import {
   addGearGood,
   addGearRow,
@@ -37,7 +37,7 @@ import { numberCell, numberColumn, rowsTable, tableButton } from './tables.js';
 type GearWords = EditorMessages['rules']['addons']['gearSchedule'];
 type GearContext = FormContext<GearSchedule, GearRefusal>;
 
-const { minEntries, steps: mostSteps } = MAP_GEAR_SCHEDULE_BOUNDS;
+const { minEntries, steps: mostSteps } = GEAR_SCHEDULE_BOUNDS;
 
 /**
  * The „Dostawy uzbrojenia w czasie” form: the seats whose soldiers get the gear,
@@ -58,7 +58,7 @@ export function createGearForm(deps: AddonFormDeps & { readonly openPlayers: () 
     switchOff: () => switchGearSchedule(scope.script, null),
     filled: () => [],
     refusal: (refused, params) =>
-      formatMessage(words.refusals[refused], { max: MAP_GEAR_SCHEDULE_BOUNDS.seats, ...params }),
+      formatMessage(words.refusals[refused], { max: GEAR_SCHEDULE_BOUNDS.seats, ...params }),
     sections: (ctx) => [
       { shape: (_gear, on) => shapeOf(on), build: () => seatsSection(ctx, words) },
       {

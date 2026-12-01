@@ -207,7 +207,7 @@ export const players = {
       neverDiesNote: 'Il gioco non lo considera mai sconfitto né lo conta tra i rivali da sconfiggere.',
       hidden: 'Nascosto nella lista dei giocatori',
       hiddenNote: 'La scheda della mappa e la lobby non lo elencano; nessuno può prenderlo.',
-      hiddenNoLobby: 'La mappa non ha una tabella della lobby, quindi questo non cambia nulla.',
+      hiddenNoLobby: 'The map has no lobby table, so there is no player list to hide the player from.',
       hiddenScenario: 'Solo in schermaglia: uno scenario non ha una lista di giocatori nella lobby.',
       key: 'Chiave nello script: {key}',
     },

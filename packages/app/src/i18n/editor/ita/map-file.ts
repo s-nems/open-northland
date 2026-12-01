@@ -99,6 +99,7 @@ export const mapFile = {
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',
     neverHolds:
       'Regole la cui condizione il gioco non soddisfa mai, salvate come regole che non scattano mai: {count}.',
+    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
     ok: 'OK',
     whole: 'La mappa «{name}» è stata caricata come copia nel nuovo formato. È stato riportato tutto.',
   },

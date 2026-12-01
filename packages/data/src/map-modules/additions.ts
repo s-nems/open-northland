@@ -13,8 +13,6 @@ export const MAP_ADDITIONS_VERSION = 1;
 /** The longest folder name a mode may name its map by. */
 const MAX_FOLDER_NAME = 128;
 const stringId = z.number().int().nonnegative();
-/** The session's resource yield factors (`RESOURCE_YIELD_FACTORS` in the lockstep package). */
-export const ORE_YIELD_FACTORS = [2, 3, 5] as const;
 
 /** The most landscape object edits one file may list. */
 const MAX_OBJECT_EDITS = 1000;
@@ -109,10 +107,11 @@ export const ORIGINAL_GAMES = ['asgard', 'northland', 'wonder'] as const;
 export const OriginalGame = z.enum(ORIGINAL_GAMES);
 export type OriginalGame = z.infer<typeof OriginalGame>;
 
-/** The room settings a lobby starts at when the map is chosen; the host may still change them. */
+/** The room settings a lobby starts at when the map is chosen, each a wish the lobby takes the
+ *  nearest of its own offers for; the host may still change them. */
 export const MapRoomDefaults = z.strictObject({
-  /** The ore richness, one of the factors a room offers. */
-  oreYield: z.union(ORE_YIELD_FACTORS.map((factor) => z.literal(factor))).optional(),
+  /** What the map-placed ore starts with, times its authored amount. */
+  oreYield: z.number().int().positive().optional(),
 });
 export type MapRoomDefaults = z.infer<typeof MapRoomDefaults>;
 

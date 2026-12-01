@@ -212,7 +212,7 @@ export const players = {
       neverDiesNote: 'Gra nie uznaje go za pokonanego i nie liczy wśród rywali.',
       hidden: 'Ukryty na liście graczy',
       hiddenNote: 'Karta mapy i lobby go nie wymieniają; nikt nim nie zagra.',
-      hiddenNoLobby: 'Mapa nie ma tabeli lobby, więc to nic nie zmienia.',
+      hiddenNoLobby: 'Mapa nie ma tabeli lobby, więc nie ma listy graczy, z której można go ukryć.',
       hiddenScenario: 'Tylko w potyczce: scenariusz nie ma listy graczy w lobby.',
       key: 'Klucz w skrypcie: {key}',
     },

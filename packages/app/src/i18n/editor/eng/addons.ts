@@ -77,7 +77,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      'The siege is being rebuilt. For now it cannot be switched on or changed, so that maps do not break after the change. A map that already has one keeps it unchanged.',
+      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+    leftOut:
+      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
     needsSeats:
       "A siege needs three players at least: the stronghold's, a target and the raider that attacks it. Add them in the Players stage.",
     timelineLabel: 'Attacks in the first hour: {times}',

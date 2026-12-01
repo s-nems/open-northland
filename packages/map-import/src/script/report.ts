@@ -89,7 +89,7 @@ export interface ResolvedLine {
   readonly became: 'dropped' | 'True' | 'False';
 }
 
-/** What a typed row holds differently from its source. None changes play. */
+/** What a typed row holds differently from its source. Only `roundedTime` changes play. */
 export type ChangeKind =
   /** A line with fewer or more tokens than its opcode reads: missing ones read 0, surplus ones go. */
   | 'tokenCount'
@@ -118,7 +118,10 @@ export type ChangeKind =
   | 'neverHolds'
   /** A unit of a player that is neither a seat nor 20, stored as `wild`: the game gives neither an
    *  owner. */
-  | 'ownerless';
+  | 'ownerless'
+  /** A computer condition's time between two whole seconds, stored as the nearer one: it runs up to
+   *  half a second earlier or later. */
+  | 'roundedTime';
 
 /** How the lift of one script went: what it resolved, kept verbatim, left out and changed, by reason. */
 export interface ScriptLiftReport {
@@ -200,16 +203,23 @@ const SILENT_REASONS: ReadonlySet<string> = new Set<UnparsedReason | DropReason>
   'repeatedRow',
   'pairOfOneSeat',
 ]);
-/** `what`, then each reason of `counts` an author hears of with its count; none without one. */
-function warning(what: string, counts: Readonly<Partial<Record<string, number>>>): string[] {
-  const named = Object.entries(counts).filter(([reason]) => !SILENT_REASONS.has(reason));
+/** The changes of form an author must hear of, since they change play. */
+const TOLD_CHANGES: ReadonlySet<string> = new Set<ChangeKind>(['roundedTime']);
+
+/** `what`, then each reason of `counts` that `told` picks with its count; none without one. */
+function warning(
+  what: string,
+  counts: Readonly<Partial<Record<string, number>>>,
+  told: (reason: string) => boolean = (reason) => !SILENT_REASONS.has(reason),
+): string[] {
+  const named = Object.entries(counts).filter(([reason]) => told(reason));
   return named.length === 0
     ? []
     : [`${what}: ${named.map(([reason, count]) => `${reason} ${count}`).join(', ')}`];
 }
 
-/** One warning per kind of loss of `report`, naming each reason with its count, and one per resolved
- *  line it names. What only changed form warns of nothing. */
+/** One warning per kind of loss of `report`, naming each reason with its count, one per resolved line
+ *  it names, and one of the changes that change play. What only changed form warns of nothing. */
 export function liftWarnings(report: ScriptLiftReport): string[] {
   return [
     ...warning('script lines no typed line holds', report.untypedLines),
@@ -219,5 +229,6 @@ export function liftWarnings(report: ScriptLiftReport): string[] {
     ),
     ...warning('script rows kept unparsed', report.unparsed),
     ...warning('script rows left out', report.dropped),
+    ...warning('script rows changed', report.changed, (kind) => TOLD_CHANGES.has(kind)),
   ];
 }

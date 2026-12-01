@@ -69,7 +69,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      'Oblężenie jest w przebudowie. Na razie nie można go włączać ani zmieniać, żeby mapy nie zepsuły się po zmianie. Mapa, która już je ma, zachowuje je bez zmian.',
+      'Oblężenie jest w przebudowie. Mapy z edytora nie mogą go jeszcze mieć: ma je tylko mapa z gry, która gra je dalej po swojemu. Kopia takiej mapy powstaje bez oblężenia.',
+    leftOut:
+      'Kopia nie ma oblężenia tej mapy: mapy z edytora nie mogą go jeszcze mieć. Mapa w grze ma je dalej.',
     needsSeats:
       'Oblężenie potrzebuje co najmniej trzech graczy: gracza twierdzy, celu ataku i napastnika, który go atakuje. Dodaj ich w etapie Gracze.',
     timelineLabel: 'Ataki w pierwszej godzinie: {times}',

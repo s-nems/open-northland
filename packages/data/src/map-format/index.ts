@@ -42,12 +42,19 @@ export {
   AI_NEVER_REFERENCE,
   AiCondition,
   AiTask,
+  COMPUTER_SWITCHES,
   ComputerSeat,
+  ComputerSwitch,
   computerReferences,
   computerSeats,
+  conditionSlot,
+  MAX_PLAN_SECONDS,
+  type SignalSlots,
+  signalSlots,
 } from './computer.js';
 export * from './content-names.js';
 export * from './conversion-view.js';
+export * from './defaults.js';
 export * from './derive/index.js';
 export * from './files.js';
 export { mapRulesFingerprint, roomRulesFingerprint, type SubMapRules } from './fingerprint.js';
@@ -107,10 +114,13 @@ export {
   listedForMultiplayer,
   MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
+  MAX_ROOM_FACTOR,
   MAX_SUB_MAPS,
   MAX_TITLE_CHARS,
   MetaDocument,
+  MetaShape,
   Release,
+  RoomDefaults,
 } from './meta.js';
 export {
   FORMAT_STEPS,
@@ -123,6 +133,7 @@ export {
 } from './migrate/steps.js';
 export { type LiftedTexts, liftedStoredMap } from './migrate/stored.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
+export { DEATH_DROPS_BOUNDS, GEAR_SCHEDULE_BOUNDS, Modules, SIEGE_BOUNDS } from './modules.js';
 export {
   type PictureSides,
   pictureSides,
@@ -137,10 +148,14 @@ export {
   type Folder,
   type Group,
   LAST_FIGHT_TRACK,
+  LOBBY_HIDDEN_KEY,
   LOCK_LINE_KEYS,
   NO_GOAL_TEXT,
   NO_PEOPLE_NAME,
   ofNoPeople,
+  PAPER_KIND_CODES,
+  Paper,
+  type PaperKind,
   PERSON_BODY_FIELDS,
   PERSON_EQUIPMENT_SLOTS,
   type PersonBodyField,
@@ -151,6 +166,7 @@ export {
   RULE_REQUIREMENTS,
   type Rule,
   ScriptDocument,
+  ScriptShape,
   SEAT_LINE_KEYS,
   SEAT_PLAYER_TYPES,
   Unit,

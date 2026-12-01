@@ -3,8 +3,16 @@ import {
   type AiCondition,
   type AiTask,
   type ComputerSeat,
+  conditionSlot,
+  type SignalSlots,
 } from '@open-northland/data/map-format';
-import { combinedField, lastsWhileHeld, rowField, SIGNAL_FIELD } from '../../players/plan/fields.js';
+import {
+  combinedField,
+  isPlanCondition,
+  lastsWhileHeld,
+  rowField,
+  SIGNAL_FIELD,
+} from '../../players/plan/fields.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
 import { duration, groupText, type Numbered, placeText, type SentenceContext, seatText } from './values.js';
@@ -13,17 +21,16 @@ import type { PlanVocabulary } from './vocabulary.js';
 type Ref = AiTask['condition'];
 type SoldierStance = Extract<AiTask, { kind: 'attack' }>['stance'];
 
-/** What a plan's sentences name beyond a rule's: the plan's own conditions, the map's signals by
- *  slot, the game's words for a soldier's stance and the game's ticks in a second. */
+/** What a plan's sentences name beyond a rule's: the plan's own conditions, the map's signals and
+ *  the game's words for a soldier's stance. */
 export interface PlanNames {
   /** The condition at `slot` as a reference reads it, its name or its number; undefined for a slot
    *  no condition holds. */
   condition(slot: number): string | undefined;
-  /** The signal of `slot`, by its name or its slot. */
-  signal(slot: number): Numbered | undefined;
+  /** The signal `id` names, by its name or its slot; undefined for one the map lacks. */
+  signal(id: string): Numbered | undefined;
   /** The stances the game names in its soldier panel. */
   stance(stance: Exclude<SoldierStance, 'none' | 'flee'>): string;
-  readonly ticksPerSecond: number;
 }
 
 /** A plan's row and what it is read with. */
@@ -69,26 +76,23 @@ function soldierStance(stance: SoldierStance, { names, words }: PlanRendering): 
   return stance === 'flee' ? words.values.stanceFlee : names.stance(stance);
 }
 
-/** The ticks a time field holds as the game's minutes and seconds, to the nearest second. */
-function timeText(ticks: number, { context, names }: PlanRendering): string {
-  return duration(Math.round(ticks / names.ticksPerSecond), context);
-}
-
 /** How field `field` of the row reads; null for a field left unfilled. */
 function fieldText(field: string, rendering: PlanRendering): string | null {
   const { row, context, names, words } = rendering;
-  if (field === SIGNAL_FIELD && 'slot' in row) {
-    const signal = names.signal(row.slot);
+  if (field === SIGNAL_FIELD && row.kind === 'onExternal') {
+    const signal = names.signal(row.signal);
     if (signal === undefined) return words.values.noSignal;
     const { values } = context.vocabulary;
     return signal.label === undefined
       ? fill(values.numbered, { number: signal.number })
       : fill(values.quoted, { text: signal.label });
   }
-  if (field === 'condition' && !('slot' in row)) return whenText(row, rendering);
+  if (field === 'condition' && !isPlanCondition(row)) return whenText(row, rendering);
   const value: unknown = Reflect.get(row, rowField(field));
   if (value === null) return null;
   switch (field) {
+    case 'max':
+      return value === undefined ? words.values.noCap : String(value);
     case 'player':
     case 'from':
     case 'to':
@@ -117,11 +121,11 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
       return words.modes[value as keyof PlanVocabulary['modes']];
     case 'source':
       return refText(value as number, { names, words });
-    case 'ticks':
-    case 'delayTicks':
-    case 'activeTicks':
-    case 'inactiveTicks':
-      return timeText(Number(value), rendering);
+    case 'seconds':
+    case 'delaySeconds':
+    case 'activeSeconds':
+    case 'inactiveSeconds':
+      return duration(Number(value), context);
     default:
       return String(value);
   }
@@ -158,10 +162,18 @@ function partsOf(token: Token, rendering: PlanRendering): SentencePart[] {
 }
 
 /** The flags of a row, in the order its words read them. */
-const FLAGS = ['enemiesOnly', 'soldiersOnly', 'finishedOnly', 'raised', 'once', 'sticky'] as const;
+const FLAGS = [
+  'enemiesOnly',
+  'soldiersOnly',
+  'finishedOnly',
+  'raised',
+  'once',
+  'sticky',
+  'inactive',
+] as const;
 
 function templateOf({ row, words }: PlanRendering): string {
-  if (!('slot' in row)) return words.tasks[row.kind];
+  if (!isPlanCondition(row)) return words.tasks[row.kind];
   const { conditions } = words;
   switch (row.kind) {
     case 'onConditionChangeDelayed':
@@ -209,19 +221,24 @@ export function planTaskSentence(
 const FIRST_NUMBER = 1;
 
 /** How a reference to each slot of `plan` reads: a condition's name in quotes, or its number, which
- *  stays the condition's while the list around it changes. */
+ *  stays the condition's while the list around it changes; a signal condition holds its signal's
+ *  slot of `signals`. */
 export function conditionNames(
   plan: ComputerSeat,
   context: SentenceContext,
+  signals: SignalSlots,
 ): (slot: number) => string | undefined {
   const { values, plan: words } = context.vocabulary;
   const named = new Map(
-    plan.conditions.map((row) => [
-      row.slot,
-      row.label === undefined
-        ? fill(words.values.condition, { number: row.slot + FIRST_NUMBER })
-        : fill(values.quoted, { text: row.label }),
-    ]),
+    plan.conditions.flatMap((row) => {
+      const slot = conditionSlot(row, signals);
+      if (slot === undefined) return [];
+      const text =
+        row.label === undefined
+          ? fill(words.values.condition, { number: slot + FIRST_NUMBER })
+          : fill(values.quoted, { text: row.label });
+      return [[slot, text] as const];
+    }),
   );
   return (slot) => named.get(slot);
 }

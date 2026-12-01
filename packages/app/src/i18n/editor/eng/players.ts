@@ -202,7 +202,7 @@ export const players = {
       neverDiesNote: 'The game never counts it as defeated or among the rivals to defeat.',
       hidden: 'Hidden in the player list',
       hiddenNote: 'The map card and the lobby do not list it; nobody can take it.',
-      hiddenNoLobby: 'The map has no lobby table, so this changes nothing.',
+      hiddenNoLobby: 'The map has no lobby table, so there is no player list to hide the player from.',
       hiddenScenario: 'Skirmish only: a scenario has no player list in a lobby.',
       key: 'Script key: {key}',
     },

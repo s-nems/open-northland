@@ -115,6 +115,7 @@ export function referenceRefusals(
       for (const reference of computerReferences(computer)) {
         const path = ['computer', index, ...reference.path];
         if (reference.names === 'group') known(path, reference.value, ids.groups);
+        else if (reference.names === 'signal') known(path, reference.value, ids.signals);
         else if (reference.names === 'condition') filled(path, reference.value, () => {});
         else filled(path, reference.value, (place) => named(path, 'place', place));
       }

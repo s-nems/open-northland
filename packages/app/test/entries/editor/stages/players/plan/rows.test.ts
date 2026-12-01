@@ -9,7 +9,7 @@ import {
 } from '../../../../../../src/entries/editor/stages/players/plan/rows.js';
 import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
 
-/** Seat 2's plan: a sticky range condition at slot 3, a signal's condition no signal takes at slot 6,
+/** Seat 2's plan: a sticky range condition at slot 3, a condition waiting for a signal the map lacks,
  *  a combination of slot 3, and two tasks waiting for slot 3. */
 const plan: ComputerSeat = {
   seat: 2,
@@ -26,12 +26,12 @@ const plan: ComputerSeat = {
       enemiesOnly: false,
       soldiersOnly: false,
     },
-    { slot: 6, kind: 'onExternal', raised: false },
+    { kind: 'onExternal', signal: 'sg6', raised: false },
     { slot: 7, kind: 'onConditions', sticky: false, mode: 'all', slots: [3] },
   ],
   tasks: [
-    { kind: 'defend', priority: 10, condition: 3, area: 'a1', min: 1, max: 3 },
-    { kind: 'attack', priority: 30, condition: 3, area: 'a1', min: 1, max: 3, rally: 'p1', stance: 'attack' },
+    { kind: 'defend', weight: 10, condition: 3, area: 'a1', min: 1, max: 3 },
+    { kind: 'attack', weight: 30, condition: 3, area: 'a1', min: 1, max: 3, rally: 'p1', stance: 'attack' },
   ],
   unparsed: [],
 };
@@ -46,11 +46,11 @@ async function reading(): Promise<PlanReading> {
   return {
     context,
     names: {
-      condition: conditionNames(plan, context),
+      condition: conditionNames(plan, context, new Map()),
       signal: () => undefined,
       stance: (s) => s,
-      ticksPerSecond: 12,
     },
+    signals: new Map(),
     words: words.players.plan,
     seldomSeconds: 50,
     tag: 'pl',
@@ -104,7 +104,7 @@ describe("the plan's lines", () => {
     // A new person comes once unless the row repeats: the option is the flag turned round.
     const created = {
       kind: 'createCreatures',
-      priority: 100,
+      weight: 100,
       condition: 3,
       tribe: 'viking',
       job: 'soldier',
@@ -118,8 +118,27 @@ describe("the plan's lines", () => {
     const [once, repeated] = taskViews({ ...plan, tasks }, await reading());
     expect(
       [once?.toggles, repeated?.toggles].map((toggles) => toggles?.map(({ field, on }) => [field, on])),
-    ).toEqual([[['once', false]], [['once', true]]]);
+    ).toEqual([
+      [
+        ['once', false],
+        ['inactive', false],
+      ],
+      [
+        ['once', true],
+        ['inactive', false],
+      ],
+    ]);
     expect(sentenceText(once?.sentence ?? [], '?')).toBe(sentenceText(repeated?.sentence ?? [], '?'));
+  });
+
+  it('mark an inactive task with its option lit, and give it no share of the soldiers', async () => {
+    const [defend, attack] = plan.tasks;
+    if (defend === undefined || attack === undefined) throw new Error('the plan has two tasks');
+    const tasks = [{ ...defend, inactive: true as const }, attack];
+    const [off, on] = taskViews({ ...plan, tasks }, await reading());
+    expect(off?.toggles.map(({ field, on: lit }) => [field, lit])).toEqual([['inactive', true]]);
+    expect(off?.marks).toEqual([]);
+    expect(on?.marks[0]).toMatchObject({ text: '100% żołnierzy' });
   });
 
   it("lead from a task to the condition it waits for, and mark a soldiers' task with its share", async () => {

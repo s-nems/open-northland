@@ -10,8 +10,8 @@ const plan: ComputerSeat = {
   defaultPosition: null,
   conditions: [{ slot: 4, kind: 'onConditions', sticky: false, mode: 'any', slots: [4, 7, 'always'] }],
   tasks: [
-    { kind: 'defend', priority: 10, condition: 4, area: 'a1', min: 0, max: 5 },
-    { kind: 'attack', priority: 30, condition: 7, area: null, min: 0, max: 5, rally: 'p1', stance: 'attack' },
+    { kind: 'defend', weight: 10, condition: 4, area: 'a1', min: 0, max: 5 },
+    { kind: 'attack', weight: 30, condition: 7, area: null, min: 0, max: 5, rally: 'p1', stance: 'attack' },
     { kind: 'selfDestroyPlayer', condition: 4 },
   ],
   unparsed: [],

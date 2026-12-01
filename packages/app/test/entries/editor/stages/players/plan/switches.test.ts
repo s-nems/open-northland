@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { ComputerModuleId } from '@open-northland/data';
+import { ComputerSwitch } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import {
@@ -38,7 +38,7 @@ describe("the plan's switches", () => {
     const opened = await openPlayersStage(PLANNED, 'scenario');
     selectSeat(1);
     openDetailTab(DETAIL_TAB.computer);
-    const modules = ComputerModuleId.options;
+    const modules = ComputerSwitch.options;
     expect(['plan.plays', 'plan.develops', ...modules.map((id) => `plan.module.${id}`)].map(isOn)).toEqual(
       Array.from({ length: modules.length + 2 }, () => true),
     );

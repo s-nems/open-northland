@@ -1,5 +1,5 @@
-import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
+import { SIEGE_BOUNDS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { siegeOf } from '../../../src/rules/modules/siege.js';
 import {
@@ -49,7 +49,7 @@ describe('siege tables', () => {
 
   it('shares the men an attack sends on foot over its targets, and refuses a target past that share', () => {
     const script = roomyScript();
-    expect(siegeColumnBounds(siegeOf(script), 'landMen').max).toBe(MAP_SIEGE_BOUNDS.spawnMen);
+    expect(siegeColumnBounds(siegeOf(script), 'landMen').max).toBe(SIEGE_BOUNDS.spawnMen);
     const three = addSiegeRow(script, { table: 'targets' }).script;
     expect(siegeColumnBounds(siegeOf(three), 'landMen').max).toBe(333);
     const crowded = setSiegeCell(script, { table: 'waves', row: 0, column: 'landMen', value: 400 }).script;
@@ -78,7 +78,7 @@ describe('siege tables', () => {
 
   it('refuses a landing past the most ships a target takes', () => {
     let script = siegeScript();
-    for (let more = 1; more < MAP_SIEGE_BOUNDS.ships; more++)
+    for (let more = 1; more < SIEGE_BOUNDS.ships; more++)
       script = addSiegeRow(script, { table: 'landings', target: 0 }).script;
     expect(addSiegeRow(script, { table: 'landings', target: 0 }).refused).toBe('full');
   });
@@ -101,7 +101,7 @@ describe('siege tables', () => {
       table: 'launches',
       row: 1,
       column: 'atSeconds',
-      value: MAP_SIEGE_BOUNDS.seconds,
+      value: SIEGE_BOUNDS.seconds,
     }).script;
     expect(addSiegeRow(late, { table: 'launches' }).refused).toBe('lateLaunch');
   });

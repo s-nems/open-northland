@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { mapModuleSchemas } from '../map-modules/schema.js';
 import { MISSION_TRIBUTE_SLOTS } from '../missions/slots.js';
 import {
   PLACED_SCALE_FULL_PCT,
@@ -12,7 +11,6 @@ import {
   MAP_GOAL_GOODS_MAX,
   MAP_MULTIPLAYER_GOALS_MAX,
   MAP_RELATION_FLAG_KEYS,
-  MAP_SPECIAL_ITEM_KIND_COUNT,
   MAP_WEATHER_DENSITY_FULL,
   type MapPlayerSlot,
   MapWeatherRectangle,
@@ -38,6 +36,7 @@ import {
   UnitId,
 } from './ids.js';
 import { GoalLine, keptPosition, ResultLine, UnparsedLine } from './lines.js';
+import { Modules } from './modules.js';
 import { Amount, ContentName, Count, Mask, Stance } from './values.js';
 
 /** A placed building's place on its chain, counted from 0. */
@@ -61,8 +60,9 @@ export const SEAT_LINE_KEYS = {
   name: 'nametribe',
   shortName: 'nametribeshort',
   neverDies: 'playerneverdies',
-  hideInMenu: 'playerhideinmenu',
 } as const;
+/** The `[multiplayer]` line the lobby's hidden seats lower to. */
+export const LOBBY_HIDDEN_KEY = 'playerhideinmenu';
 /** The `[playermisc]` line of a `noFirstSeenMessage` lock. */
 export const FIRST_SEEN_KEY = 'noseenfirstmessage';
 /** The `[playermisc]` line each lock of a pair is read from and lowers to. */
@@ -109,7 +109,6 @@ const SeatEntry = z.strictObject({
   name: TextId.optional(),
   shortName: TextId.optional(),
   neverDies: z.literal(true).optional(),
-  hideInMenu: z.literal(true).optional(),
 });
 
 /** The `[multiplayer]` table: the controls the lobby offers per seat, the seats it hides, whether the
@@ -267,15 +266,33 @@ const Family = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('childOf'), child: UnitId, woman: UnitId }),
 ]);
 
+/** The kinds of starting paper, each with the `SPECIAL_ITEM_TYPE_*` code it lowers to. */
+export const PAPER_KIND_CODES = {
+  indulgence: 1,
+  placeAny: 2,
+  placeHouse: 3,
+  placeStockedHouse: 4,
+  buildPermit: 5,
+  learnPermit: 6,
+  producePermit: 7,
+} as const;
+export type PaperKind = keyof typeof PAPER_KIND_CODES;
+/** A paper of a kind that names nothing, a house type, a job or a good. */
+const paper = <Kind extends PaperKind>(kind: Kind) => ({ seat: Seat, kind: z.literal(kind) });
+export const Paper = z.discriminatedUnion('kind', [
+  z.strictObject(paper('indulgence')),
+  z.strictObject(paper('placeAny')),
+  z.strictObject({ ...paper('placeHouse'), house: ContentName }),
+  z.strictObject({ ...paper('placeStockedHouse'), house: ContentName }),
+  z.strictObject({ ...paper('buildPermit'), house: ContentName }),
+  z.strictObject({ ...paper('learnPermit'), job: ContentName }),
+  z.strictObject({ ...paper('producePermit'), good: ContentName }),
+]);
+export type Paper = z.infer<typeof Paper>;
+
 const Start = z.strictObject({
-  /** `[specialItems]`: `house` names a house type where the paper's kind takes one. */
-  papers: z.array(
-    z.strictObject({
-      seat: Seat,
-      kind: z.number().int().min(1).max(MAP_SPECIAL_ITEM_KIND_COUNT),
-      house: ContentName.optional(),
-    }),
-  ),
+  /** `[specialItems]`. */
+  papers: z.array(Paper),
   /** `[allowedthings]`: `name` is a job, house type or good. */
   permissions: z
     .array(
@@ -325,48 +342,45 @@ const Folder = z.strictObject({
   rules: z.array(Rule).max(MAX_LONG_LIST_ENTRIES),
 });
 
-/** The map's modules: the IR's without per-module versions, naming texts by text id. */
-const { modules: Modules } = mapModuleSchemas({ text: TextId, carried: {} });
-
 /**
  * Who plays, where everything starts, and the rules: a map's or a sub-map's script. Lists that are
- * sets parse sorted, seats by seat; every other list keeps its order.
+ * sets parse sorted, seats by seat; every other list keeps its order. {@link ScriptDocument} bounds its
+ * lists.
  */
-export const ScriptDocument = boundedLists(
-  z.strictObject({
-    header: documentHeader('script'),
-    seats: setOf(SeatEntry, bySeat),
-    /** Its presence makes a multiplayer map. */
-    lobby: Lobby.optional(),
-    /** `[misc_multiplayer_goals]`. */
-    goals: z.array(MatchGoal).min(1).max(MAP_MULTIPLAYER_GOALS_MAX).optional(),
-    relations: setOf(
-      Relation,
-      (row) => row.from,
-      (row) => row.to,
-    ),
-    relationLocks: setOf(
-      RelationLock,
-      (row) => LockKind.options.indexOf(row.kind),
-      (row) => row.a,
-      (row) => row.b,
-    ),
-    places: z.array(Place).max(MAX_LONG_LIST_ENTRIES),
-    groups: z.array(Group).max(MAX_LONG_LIST_ENTRIES),
-    /** A signal raises every seat's `onExternal` condition at its slot. */
-    signals: z.array(z.strictObject({ id: SignalId, slot: ConditionSlot, label: Label.optional() })),
-    tributes: z.array(z.strictObject({ id: TributeId, slot: TributeSlot, label: Label.optional() })),
-    units: z.array(Unit).max(MAX_LONG_LIST_ENTRIES),
-    families: z.array(Family).max(MAX_LONG_LIST_ENTRIES),
-    start: Start,
-    /** Rules in run order: the folders' rules one after another. */
-    folders: z.array(Folder).min(1),
-    computer: setOf(ComputerSeat, bySeat),
-    modules: Modules,
-    /** Lines no reader decodes, kept verbatim. */
-    unparsed: z.array(RawSection),
-  }),
-);
+export const ScriptShape = z.strictObject({
+  header: documentHeader('script'),
+  seats: setOf(SeatEntry, bySeat),
+  /** Its presence makes a multiplayer map. */
+  lobby: Lobby.optional(),
+  /** `[misc_multiplayer_goals]`. */
+  goals: z.array(MatchGoal).min(1).max(MAP_MULTIPLAYER_GOALS_MAX).optional(),
+  relations: setOf(
+    Relation,
+    (row) => row.from,
+    (row) => row.to,
+  ),
+  relationLocks: setOf(
+    RelationLock,
+    (row) => LockKind.options.indexOf(row.kind),
+    (row) => row.a,
+    (row) => row.b,
+  ),
+  places: z.array(Place).max(MAX_LONG_LIST_ENTRIES),
+  groups: z.array(Group).max(MAX_LONG_LIST_ENTRIES),
+  /** A signal raises every seat's `onExternal` conditions that name it, at its slot. */
+  signals: z.array(z.strictObject({ id: SignalId, slot: ConditionSlot, label: Label.optional() })),
+  tributes: z.array(z.strictObject({ id: TributeId, slot: TributeSlot, label: Label.optional() })),
+  units: z.array(Unit).max(MAX_LONG_LIST_ENTRIES),
+  families: z.array(Family).max(MAX_LONG_LIST_ENTRIES),
+  start: Start,
+  /** Rules in run order: the folders' rules one after another. */
+  folders: z.array(Folder).min(1),
+  computer: setOf(ComputerSeat, bySeat),
+  modules: Modules,
+  /** Lines no reader decodes, kept verbatim. */
+  unparsed: z.array(RawSection),
+});
+export const ScriptDocument = boundedLists(ScriptShape);
 export type ScriptDocument = z.infer<typeof ScriptDocument>;
 export type Folder = z.infer<typeof Folder>;
 export type Rule = z.infer<typeof Rule>;

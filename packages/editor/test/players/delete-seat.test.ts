@@ -82,7 +82,7 @@ describe('deleteSeat', () => {
       families: [{ kind: 'marry', woman: 'u2', man: 'u5' }],
       groups: [],
       start: {
-        papers: [{ seat: 1, kind: 1 }],
+        papers: [{ seat: 1, kind: 'indulgence' }],
         permissions: [{ seat: 1, tribe: 'viking', kind: 'house', name: 'barracks', allowed: false }],
         weather: [],
       },

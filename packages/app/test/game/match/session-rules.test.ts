@@ -4,6 +4,7 @@ import { grassTerrain } from '../../../src/catalog/buildings.js';
 import {
   applySessionRuleOverrides,
   depositYieldOf,
+  mapOreYield,
   sessionRuleOverrides,
 } from '../../../src/game/match/session-rules.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';
@@ -78,6 +79,13 @@ describe('the resource richness rules', () => {
     expect([rules.basicYield, rules.oreYield]).toEqual([5, 2]);
     const bogus = sessionRuleOverrides(new URLSearchParams('basicyield=1&oreyield=4'));
     expect([bogus.basicYield, bogus.oreYield]).toEqual([null, null]);
+  });
+
+  it("starts a room at the offer nearest the map's ore yield, the smaller of two as near", () => {
+    const wished = (oreYield: number) => mapOreYield({ oreYield });
+    expect([undefined, {}].map((defaults) => mapOreYield(defaults))).toEqual([null, null]);
+    // A factor of 1 is the authored stock, which the room names as none.
+    expect([1, 2, 3, 4, 5, 10].map(wished)).toEqual([null, 2, 3, 3, 5, 5]);
   });
 
   it('multiplies each group of goods by its own factor and leaves a null group out', () => {

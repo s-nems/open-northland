@@ -1,4 +1,4 @@
-import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
+import { SIEGE_BOUNDS } from '@open-northland/data/map-format';
 import {
   blankSiege,
   blankSiegePart,
@@ -60,7 +60,7 @@ export function createSiegeForm(deps: AddonFormDeps & { readonly openPlayers: ()
     switchOff: () => switchSiege(scope.script, null),
     filled: () => [KEEP_POINT, marchKey(0)],
     refusal(refused, params) {
-      const menCap = refused === 'menCap' ? { max: MAP_SIEGE_BOUNDS.launchMen } : {};
+      const menCap = refused === 'menCap' ? { max: SIEGE_BOUNDS.launchMen } : {};
       return formatMessage(words.refusals[refused], { ...params, ...menCap });
     },
     sections: (base) =>

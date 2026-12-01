@@ -1,5 +1,4 @@
-import { MAP_DEATH_DROPS_BOUNDS } from '@open-northland/data';
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import { DEATH_DROPS_BOUNDS, type ScriptDocument, type Seat } from '@open-northland/data/map-format';
 import {
   type ModuleEdit,
   type ModuleOf,
@@ -17,7 +16,7 @@ import { computerSeats, type SeatListRefusal, toggledSeat } from './seats.js';
 export type DeathDrops = ModuleOf<'deathDrops'>;
 export type DeathDropsEdit = ModuleEdit<SeatListRefusal>;
 
-const { seats: mostSeats, minEntries } = MAP_DEATH_DROPS_BOUNDS;
+const { seats: mostSeats, minEntries } = DEATH_DROPS_BOUNDS;
 
 /** Death drops to switch on: the computer's seats withhold theirs. Null on a map without seats. */
 export function blankDeathDrops(script: ScriptDocument): DeathDrops | null {

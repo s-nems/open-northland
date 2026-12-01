@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { Paper, PaperKind, ScriptDocument } from '@open-northland/data/map-format';
 import {
   addPaper,
   papersOf,
@@ -7,7 +7,7 @@ import {
   scriptEdit,
   setPaperHouse,
 } from '@open-northland/editor/players';
-import { PAPER_KINDS, PAPER_SLOTS, type PaperKind, PLACING_PAPER_KINDS } from '@open-northland/sim';
+import { PAPER_SLOTS, PLACING_PAPER_KINDS } from '@open-northland/sim';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -22,17 +22,8 @@ type SeatEntry = ScriptDocument['seats'][number];
 export const ADD_PAPER_KEY = 'papers.add';
 /** The kinds whose paper names a building the author picks in its row. */
 const NAMED_KINDS: ReadonlySet<PaperKind> = new Set<PaperKind>(['placeHouse', 'placeStockedHouse']);
-/** The kinds whose paper names a building. */
-const HOUSE_KINDS: ReadonlySet<PaperKind | undefined> = new Set<PaperKind>([
-  'placeHouse',
-  'placeStockedHouse',
-  'buildPermit',
-]);
 /** The kinds the game spends on a placement, in the order „Dodaj papier…” offers them. */
-const OFFERED_KINDS: readonly PaperKind[] = PAPER_KINDS.filter((kind) => PLACING_PAPER_KINDS.has(kind));
-
-/** The script's number of a paper kind: its place among the game's kinds, from 1. */
-const kindNumber = (kind: PaperKind): number => PAPER_KINDS.indexOf(kind) + 1;
+const OFFERED_KINDS = ['placeAny', 'placeHouse', 'placeStockedHouse'] as const satisfies readonly PaperKind[];
 
 /** The block „Papiery” of a player's start. */
 export interface PapersBlock {
@@ -74,21 +65,18 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     const nodes: HTMLElement[] = [];
     const list = element('ul', 'editor-players__items');
     for (const [at, { row, index }] of papers.entries()) {
-      const kind = PAPER_KINDS[row.kind - 1];
+      const { kind } = row;
       const item = element('li', 'editor-players__item');
-      // A converted learn or produce permit cannot name its profession or good: the format stores a
-      // building there.
-      const subject = row.house === undefined || !HOUSE_KINDS.has(kind) ? '' : houseName(row.house);
-      const label = kind === undefined ? String(row.kind) : paperName(kind, subject);
-      if (kind !== undefined && NAMED_KINDS.has(kind)) {
+      const label = paperName(kind, subjectOf(row));
+      if ('house' in row && NAMED_KINDS.has(kind)) {
         const [before = '', after = ''] = (
           kind === 'placeHouse' ? own.placeHouse : own.placeStockedHouse
         ).split('{house}');
         const pick = dropdownControl<string>({
           label: formatMessage(own.houseLabel, { paper: label }),
           className: 'on-res-select',
-          entries: row.house === undefined ? houses : withHeld(houses, row.house, houseName(row.house)),
-          active: row.house ?? '',
+          entries: withHeld(houses, row.house, houseName(row.house)),
+          active: row.house,
           onPick: (house) => commit(seat, (script) => setPaperHouse(script, index, house)),
         });
         pick.button.setAttribute(KEY_ATTRIBUTE, `papers.${at}.house`);
@@ -100,7 +88,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
       } else {
         const text = element('span', 'editor-players__paper');
         write(text, label);
-        if (kind === undefined || !PLACING_PAPER_KINDS.has(kind)) {
+        if (!PLACING_PAPER_KINDS.has(kind)) {
           const converted = element('small', 'editor-players__converted');
           write(converted, own.converted);
           text.append(converted);
@@ -130,9 +118,10 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
       active: '',
       onPick(id) {
         const kind = OFFERED_KINDS.find((offered) => offered === id);
-        if (kind === undefined) return;
-        const house = NAMED_KINDS.has(kind) ? buildings[0]?.slug : undefined;
-        commit(seat, (script) => addPaper(script, seat, kindNumber(kind), house));
+        const house = buildings[0]?.slug;
+        if (kind === 'placeAny') commit(seat, (script) => addPaper(script, { seat, kind }));
+        else if (kind !== undefined && house !== undefined)
+          commit(seat, (script) => addPaper(script, { seat, kind, house }));
         add.setActive('');
       },
     });
@@ -144,6 +133,14 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     const papersSetting = messages().mainMenu.lobby.papers.label;
     nodes.push(noteLine(formatMessage(own.note, { max: PAPER_SLOTS, papers: papersSetting })));
     root.replaceChildren(listHead(title, addField), ...nodes);
+  }
+
+  /** What a paper names, in the game's words: its building, profession or product. */
+  function subjectOf(paper: Paper): string {
+    if ('house' in paper) return contentName(ctx.words, ctx.choices, 'houseType', paper.house);
+    if ('job' in paper) return contentName(ctx.words, ctx.choices, 'job', paper.job);
+    if ('good' in paper) return contentName(ctx.words, ctx.choices, 'good', paper.good);
+    return '';
   }
 
   function addLabel(kind: PaperKind): string {

@@ -1,6 +1,9 @@
 import {
   MAP_AI_CONDITION_SLOTS,
   MAP_AI_DEFAULT_UNIT_LIMIT,
+  MAP_AI_INACTIVE_PRIORITY,
+  MAP_AI_NO_CAP,
+  MAP_AI_TICKS_PER_SECOND,
   type MapAiCondition,
   type MapAiSeat,
   type MapAiTask,
@@ -16,6 +19,8 @@ import {
   AiCondition,
   AiTask,
   type ComputerSeat,
+  ComputerSwitch,
+  FORMAT_AI_UNIT_LIMIT,
   MAX_LIST_ENTRIES,
   NAMED_SEAT_PLAYER,
   type RawSection,
@@ -48,6 +53,8 @@ type Note = (change: ChangeKind) => void;
 /** How many slots each combinator reads, where it reads fewer than the line may hold. */
 const SLOTS_READ: Readonly<Partial<Record<(typeof AI_COMBINATORS)[number], number>>> = { not: 1, either: 2 };
 const AI_SECTION = 'aidata';
+/** The weight an inactive task is stored with: the least there is, which the game never reads. */
+const INACTIVE_WEIGHT = 1;
 
 /** The player an undecoded `[AIData]` line names, or undefined when it names none. */
 function linePlayer(line: MapSectionLine): number | undefined {
@@ -165,13 +172,14 @@ export function liftComputer(
             () => registry.area(position.x, position.y, position.range),
             () => defaultPositionLine(player, position),
           );
-    // The default limit and a cap of 0 are the absent fields' meanings.
-    const [unitLimit] = count(
-      seat.unitLimit === MAP_AI_DEFAULT_UNIT_LIMIT ? undefined : seat.unitLimit,
-      (limit) => unitLimitLine(player, limit),
+    // The original breeds towards its default without a limit line; the format's default is left out.
+    const limit = seat.unitLimit ?? MAP_AI_DEFAULT_UNIT_LIMIT;
+    const [unitLimit] = count(limit === FORMAT_AI_UNIT_LIMIT ? undefined : limit, (stored) =>
+      unitLimitLine(player, stored),
     );
-    const [maxUnitLimit] = count(seat.maxUnitLimit === 0 ? undefined : seat.maxUnitLimit, (limit) =>
-      maxUnitLimitLine(player, limit),
+    const [maxUnitLimit] = count(
+      seat.maxUnitLimit === MAP_AI_NO_CAP ? undefined : seat.maxUnitLimit,
+      (limit) => maxUnitLimitLine(player, limit),
     );
     const undecoded = [...lines]
       .filter((line) => linePlayer(line) === player)
@@ -181,7 +189,10 @@ export function liftComputer(
       seat: player,
       allDisabled: seat.allDisabled,
       computerDisabled: seat.computerDisabled,
-      disabledModules: [...new Set(seat.disabledComputerModules)],
+      // The reader decodes only switches the format holds.
+      disabledModules: [...new Set(seat.disabledComputerModules)].filter(
+        (part): part is ComputerSwitch => ComputerSwitch.safeParse(part).success,
+      ),
       ...(unitLimit === undefined ? {} : { unitLimit }),
       ...(maxUnitLimit === undefined ? {} : { maxUnitLimit }),
       ...(defaultPosition[0] === undefined ? {} : { defaultPosition: defaultPosition[0] }),
@@ -228,6 +239,12 @@ function recorded<Record>(record: Record | undefined): Record {
   return record;
 }
 
+/** Ticks of the game as whole seconds; a time between two seconds takes the nearer one. */
+function seconds(note: Note, ticks: number): number {
+  if (ticks % MAP_AI_TICKS_PER_SECOND !== 0) note('roundedTime');
+  return Math.round(ticks / MAP_AI_TICKS_PER_SECOND);
+}
+
 function liftCondition(context: ComputerContext, note: Note, condition: MapAiCondition): AiCondition {
   const { names, registry } = context;
   const { slot, kind } = condition;
@@ -266,44 +283,79 @@ function liftCondition(context: ComputerContext, note: Note, condition: MapAiCon
     case 'onNumberOfSoldiers':
       return checked(AiCondition, { ...condition, player: countedPlayer(condition.player) });
     case 'onExternal':
-      registry.signal(slot);
-      return checked(AiCondition, condition);
-    case 'true':
+      return checked(AiCondition, { kind, signal: registry.signal(slot), raised: condition.raised });
     case 'onTime':
-    case 'onConditionChangeDelayed':
+      return checked(AiCondition, { slot, kind, seconds: seconds(note, condition.ticks) });
+    case 'onConditionChangeDelayed': {
+      const { delayTicks, ...rest } = condition;
+      return checked(AiCondition, { ...rest, delaySeconds: seconds(note, delayTicks) });
+    }
+    case 'onTimer': {
+      const { delayTicks, activeTicks, inactiveTicks } = condition;
+      return checked(AiCondition, {
+        slot,
+        kind,
+        delaySeconds: seconds(note, delayTicks),
+        activeSeconds: seconds(note, activeTicks),
+        inactiveSeconds: seconds(note, inactiveTicks),
+      });
+    }
+    case 'true':
     case 'onPlayerSeen':
     case 'onPlayerDead':
-    case 'onTimer':
       return checked(AiCondition, condition);
   }
 }
 
+/** A task's weight as the document holds it: a priority of 0 is an inactive task. */
+function weightOf(priority: number): { readonly weight: number; readonly inactive?: true } {
+  return priority === MAP_AI_INACTIVE_PRIORITY
+    ? { inactive: true, weight: INACTIVE_WEIGHT }
+    : { weight: priority };
+}
+
+/** A task's soldier cap as the document holds it: none is the absent field. */
+const capOf = (max: number): { readonly max?: number } => (max === MAP_AI_NO_CAP ? {} : { max });
+
 function liftTask(context: ComputerContext, note: Note, task: MapAiTask): AiTask {
   const { names, registry } = context;
   const condition = reference(note, task.condition);
+  if (task.kind === 'selfDestroyPlayer') return checked(AiTask, { kind: task.kind, condition });
+  const weight = weightOf(task.priority);
   switch (task.kind) {
     case 'defend': {
-      const { x, y, range, ...rest } = task;
-      return checked(AiTask, { ...rest, condition, area: registry.area(x, y, range) });
-    }
-    case 'attack': {
-      const { x, y, range, rallyX, rallyY, stance, ...rest } = task;
+      const { x, y, range, priority: _, min, max, kind } = task;
       return checked(AiTask, {
-        ...rest,
+        kind,
+        ...weight,
         condition,
         area: registry.area(x, y, range),
+        min,
+        ...capOf(max),
+      });
+    }
+    case 'attack': {
+      const { x, y, range, rallyX, rallyY, stance, priority: _, min, max, kind } = task;
+      return checked(AiTask, {
+        kind,
+        ...weight,
+        condition,
+        area: registry.area(x, y, range),
+        min,
+        ...capOf(max),
         rally: registry.point(rallyX, rallyY),
         stance: AI_ATTACK_STANCES[stance],
       });
     }
     case 'createCreatures': {
-      const { x, y, missionId, tribe, job, ...rest } = task;
+      const { x, y, missionId, tribe, job, priority: _, ...rest } = task;
       const authoredTribe = recorded(names.tribe.typed(tribe));
       const authoredJob = recorded(names.job.resolve({ ref: 'id', id: job }));
       const played = names.unit(authoredTribe, authoredJob);
       if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) note('legacyUnit');
       return checked(AiTask, {
         ...rest,
+        ...weight,
         condition,
         ...played,
         point: registry.point(x, y),
@@ -311,10 +363,8 @@ function liftTask(context: ComputerContext, note: Note, task: MapAiTask): AiTask
       });
     }
     case 'changeDiplomacy': {
-      const { state, ...rest } = task;
-      return checked(AiTask, { ...rest, condition, stance: stanceOfCode(state) });
+      const { state, priority: _, ...rest } = task;
+      return checked(AiTask, { ...rest, ...weight, condition, stance: stanceOfCode(state) });
     }
-    case 'selfDestroyPlayer':
-      return checked(AiTask, { kind: task.kind, condition });
   }
 }

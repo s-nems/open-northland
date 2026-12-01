@@ -1,15 +1,17 @@
 import {
   AI_ATTACK_STANCES,
   type ComputerSeat,
-  INT32_MAX,
+  conditionSlot,
   type ScriptDocument,
   Stance,
+  signalSlots,
 } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { freeLabel } from '@open-northland/editor/model';
 import {
   addCombined,
   combinedIndex,
+  PLAN_SECONDS,
   type PlanChange,
   type PlanCondition,
   type PlanPick,
@@ -21,7 +23,7 @@ import {
   setCombinedMode,
   setConditionField,
   setConditionLabel,
-  setSignalSlot,
+  setSignal,
   setTaskField,
 } from '@open-northland/editor/players';
 import {
@@ -53,7 +55,7 @@ import { openNameDialog } from '../../rules/slots/name-dialog.js';
 import { refusalText } from '../../rules/things/tab.js';
 import '../../rules/slots/slots.css';
 import { NAME_FIELD } from './rows.js';
-import { heldValue, shownSeconds, typedTicks } from './values.js';
+import { heldValue } from './values.js';
 import { openPlanWindow } from './window.js';
 
 const ENTER = 'Enter';
@@ -199,7 +201,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   const put = (target: PlanSlotTarget, value: unknown, made?: ScriptDocument): void => {
     const row = rowOf(target);
     // A value the row holds already, chosen again, is no undo step.
-    if (row !== null && heldValue(row, target.field, scope.script) === value && made === undefined) {
+    if (row !== null && heldValue(row, target.field) === value && made === undefined) {
       closeMenu();
       target.refocus();
       return;
@@ -254,13 +256,18 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
           { label: vocabulary.plan.values.never, detail: own.choices.never, value: 'never' },
         ]
       : [];
-    const others = plan.conditions
-      .filter((_, at) => target.list !== 'conditions' || at !== target.index)
-      .map((row) => ({
-        label: names.condition(row.slot) ?? GAP,
-        detail: sentenceText(planConditionSentence(row, plan.seat, reading.context, names), GAP),
-        value: row.slot,
-      }));
+    const signals = signalSlots(scope.script.signals);
+    const others = plan.conditions.flatMap((row, at) => {
+      const slot = conditionSlot(row, signals);
+      if (slot === undefined || (target.list === 'conditions' && at === target.index)) return [];
+      return [
+        {
+          label: names.condition(slot) ?? GAP,
+          detail: sentenceText(planConditionSentence(row, plan.seat, reading.context, names), GAP),
+          value: slot,
+        },
+      ];
+    });
     return [...fixed, ...others];
   };
 
@@ -348,19 +355,16 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     return [field.element, past.element];
   }
 
-  /** A time in minutes and seconds over the ticks the field stores. */
+  /** A time in minutes and seconds, which the field stores in seconds. */
   function timeField(target: PlanSlotTarget, held: unknown): HTMLElement {
-    const { ticksPerSecond } = deps.names();
-    const seconds = typeof held === 'number' ? shownSeconds(held, ticksPerSecond) : null;
     const field = typedValue({
       label: target.noun,
-      value: seconds,
-      min: 0,
-      max: Math.floor(INT32_MAX / ticksPerSecond),
+      value: typeof held === 'number' ? held : null,
+      ...PLAN_SECONDS,
       clock: true,
       words: slots.typed,
       hint: slots.timeNote,
-      done: (value) => put(target, typedTicks(value, held, ticksPerSecond)),
+      done: (value) => put(target, value),
       leave: () => {
         closeMenu();
         target.refocus();
@@ -452,12 +456,13 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         scale: deps.scale(),
         named: (name) => {
           const made = addSignal(scope.script, name);
-          const signal = made.script.signals.find((each) => each.id === made.id);
-          if (signal === undefined) {
+          const { id } = made;
+          if (id === null) {
             deps.toast(slots.noFreeSignal);
             return;
           }
-          edit(target, (plan) => setSignalSlot(plan, target.index, signal.slot), made.script);
+          const signals = signalSlots(made.script.signals);
+          edit(target, (plan) => setSignal(plan, target.index, id, signals), made.script);
         },
         closed: () => {
           dialog = null;
@@ -471,7 +476,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   /** The window's list for a slot whose `pick` offers its choices as one, with the buttons under it;
    *  null for a slot that takes a typed value or a row of words. */
   function choices(target: PlanSlotTarget, row: PlanCondition | PlanTask, pick: PlanPick): Listing | null {
-    const held = heldValue(row, target.field, scope.script);
+    const held = heldValue(row, target.field);
     switch (pick.kind) {
       case 'condition': {
         const shown = listing(target, conditionEntries(target, true), held, { wide: true });
@@ -516,14 +521,25 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         return listing(target, groups, held);
       }
       case 'signal': {
-        const signals = scope.script.signals.map((signal) => ({
-          label: signal.label ?? slots.signalUnnamed,
-          detail: formatMessage(slots.slot, { slot: signal.slot }),
-          value: signal.id,
-        }));
+        // A signal another condition of the plan waits for holds its slot already.
+        const waited = new Set(
+          deps
+            .plan()
+            .conditions.flatMap((other, at) =>
+              other.kind === 'onExternal' && at !== target.index ? [other.signal] : [],
+            ),
+        );
+        const signals = scope.script.signals
+          .filter((signal) => !waited.has(signal.id))
+          .map((signal) => ({
+            label: signal.label ?? slots.signalUnnamed,
+            detail: formatMessage(slots.slot, { slot: signal.slot }),
+            value: signal.id,
+          }));
+        const known = signalSlots(scope.script.signals);
         const pickSignal = (id: unknown): void => {
-          const slot = scope.script.signals.find((each) => each.id === id)?.slot;
-          if (slot !== undefined) edit(target, (plan) => setSignalSlot(plan, target.index, slot));
+          const signal = scope.script.signals.find((each) => each.id === id);
+          if (signal !== undefined) edit(target, (plan) => setSignal(plan, target.index, signal.id, known));
         };
         return { ...listing(target, signals, held, { pick: pickSignal }), buttons: [newSignal(target)] };
       }
@@ -542,7 +558,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     row: PlanCondition | PlanTask,
     pick: PlanPick | null,
   ): HTMLElement[] {
-    const held = heldValue(row, target.field, scope.script);
+    const held = heldValue(row, target.field);
     if (target.field === NAME_FIELD) return nameField(target, held);
     if (pick === null) return [];
     const words = (choices: readonly { label: string; value: unknown }[]) =>

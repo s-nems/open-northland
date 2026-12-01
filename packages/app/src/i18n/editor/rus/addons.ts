@@ -72,7 +72,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      'Осада переделывается. Пока её нельзя ни включить, ни изменить, чтобы карты не сломались после изменений. Карта, в которой она уже есть, сохраняет её без изменений.',
+      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+    leftOut:
+      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
     needsSeats:
       'Для осады нужны хотя бы три игрока: игрок крепости, цель атаки и нападающий, который её атакует. Добавьте их на этапе «Игроки».',
     timelineLabel: 'Атаки за первый час: {times}',

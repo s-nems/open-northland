@@ -3,14 +3,23 @@ import {
   AiCondition,
   AiTask,
   type ComputerSeat,
+  conditionSlot,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
+  type ScriptDocument,
+  type SignalId,
+  type SignalSlots,
+  signalSlots,
 } from '@open-northland/data/map-format';
+import { addSignalAt } from '../../rules/script/things.js';
 import {
   blankCondition,
   blankTask,
   type ConditionKind,
   combinedIndex,
+  INACTIVE_FIELD,
+  isPlanCondition,
+  NO_SOLDIER_CAP,
   type PlanCondition,
   type PlanRef,
   type PlanTask,
@@ -42,20 +51,58 @@ const at = <Row>(rows: readonly Row[], index: number, what: string): Row => {
   return row;
 };
 
-/** The lowest slot no condition of `plan` holds, but those of `taken`; null once every slot is held. */
-export function freeConditionSlot(plan: ComputerSeat, taken: readonly number[] = []): number | null {
-  const held = new Set([...plan.conditions.map((condition) => condition.slot), ...taken]);
+/** The slots the conditions of `plan` hold, a signal condition its signal's of `signals`. */
+export function heldSlots(plan: ComputerSeat, signals: SignalSlots): Set<number> {
+  return new Set(plan.conditions.flatMap((row) => conditionSlot(row, signals) ?? []));
+}
+
+/** The lowest condition slot `held` lacks; null once every slot is held. */
+function lowestFreeSlot(held: ReadonlySet<number>): number | null {
   for (let slot = 0; slot < MAP_AI_CONDITION_SLOTS; slot++) if (!held.has(slot)) return slot;
   return null;
 }
 
-/** `plan` with a new condition of `kind` at the end of its list, at the lowest free slot. */
-export function addCondition(plan: ComputerSeat, kind: ConditionKind, defaults: RowDefaults): PlanChange {
-  const slot = freeConditionSlot(plan);
+/** The lowest slot no condition of `plan` holds, but those of `taken`; null once every slot is held. */
+export function freeConditionSlot(
+  plan: ComputerSeat,
+  signals: SignalSlots,
+  taken: readonly number[] = [],
+): number | null {
+  return lowestFreeSlot(new Set([...heldSlots(plan, signals), ...taken]));
+}
+
+/**
+ * The signal a new signal condition of `plan` waits for, and `script` with it: the first signal whose
+ * slot no condition of the plan holds, else a new one at the lowest slot free of both, which `script`
+ * gains. Null while the plan holds every slot.
+ */
+export function signalForCondition(
+  script: ScriptDocument,
+  plan: ComputerSeat,
+): { readonly script: ScriptDocument; readonly signal: SignalId } | null {
+  const held = heldSlots(plan, signalSlots(script.signals));
+  const free = script.signals.find((signal) => !held.has(signal.slot));
+  if (free !== undefined) return { script, signal: free.id };
+  const slot = lowestFreeSlot(new Set([...held, ...script.signals.map((signal) => signal.slot)]));
+  if (slot === null) return null;
+  const made = addSignalAt(script, slot, undefined);
+  return made.id === null ? null : { script: made.script, signal: made.id };
+}
+
+/** `plan` with a new condition of `kind` at the end of its list, at the lowest free slot, or a signal
+ *  condition at the slot of the signal `defaults` names. */
+export function addCondition(
+  plan: ComputerSeat,
+  kind: ConditionKind,
+  defaults: RowDefaults,
+  signals: SignalSlots,
+): PlanChange {
+  const slot = freeConditionSlot(plan, signals);
   if (slot === null) return { refused: 'slotsFull' };
-  const source = plan.conditions[0]?.slot ?? null;
+  const first = plan.conditions[0];
+  const source = first === undefined ? null : (conditionSlot(first, signals) ?? null);
   const row = blankCondition(kind, slot, source, defaults);
-  if (row === null) return { refused: 'noSource' };
+  if (row === null) return { refused: kind === 'onExternal' ? 'slotsFull' : 'noSource' };
   return { plan: { ...plan, conditions: [...plan.conditions, row] } };
 }
 
@@ -66,7 +113,8 @@ export function addTask(plan: ComputerSeat, kind: TaskKind, defaults: RowDefault
 }
 
 /** `row` with `field` holding `value`, checked against the format; a combined condition's
- *  `slots.<n>` is one of its references. Throws for a value the row's field cannot hold. */
+ *  `slots.<n>` is one of its references, a task's cap of none and a running task's inactive flag the
+ *  absent field. Throws for a value the row's field cannot hold. */
 function withField<Row extends PlanCondition | PlanTask>(row: Row, named: string, value: unknown): Row {
   const field = rowField(named);
   const joined = combinedIndex(field);
@@ -75,9 +123,13 @@ function withField<Row extends PlanCondition | PlanTask>(row: Row, named: string
     const slots = row.slots.map((ref, index) => (index === joined ? value : ref));
     return AiCondition.parse({ ...row, slots }) as Row;
   }
-  const next = value === undefined ? withoutField(row, field) : { ...row, [field]: value };
+  const absent =
+    value === undefined ||
+    (field === 'max' && value === NO_SOLDIER_CAP) ||
+    (field === INACTIVE_FIELD && value === false);
+  const next = absent ? withoutField(row, field) : { ...row, [field]: value };
   // Only the row's own field changes, so it stays a row of its kind.
-  return ('slot' in row ? AiCondition.parse(next) : AiTask.parse(next)) as Row;
+  return (isPlanCondition(row) ? AiCondition.parse(next) : AiTask.parse(next)) as Row;
 }
 
 function withoutField<Row extends object>(row: Row, field: string): Row {
@@ -153,12 +205,33 @@ function countingFrom(plan: ComputerSeat, slot: number): number[] {
 
 /** `plan` without condition `index`: every task and combined condition that waited for it waits for
  *  an unfilled one. A condition another counts its delay from is refused, naming those. */
-export function removeCondition(plan: ComputerSeat, index: number): PlanChange {
-  const { slot } = at(plan.conditions, index, 'condition');
-  const by = countingFrom(plan, slot);
+export function removeCondition(plan: ComputerSeat, index: number, signals: SignalSlots): PlanChange {
+  const slot = conditionSlot(at(plan.conditions, index, 'condition'), signals);
+  const by = slot === undefined ? [] : countingFrom(plan, slot);
   if (by.length > 0) return { refused: 'countedFrom', by };
   const kept = { ...plan, conditions: plan.conditions.filter((_, i) => i !== index) };
-  return { plan: retargeted(kept, new Map([[slot, null]])) };
+  return { plan: slot === undefined ? kept : retargeted(kept, new Map([[slot, null]])) };
+}
+
+/**
+ * `plan` without its conditions that wait for signal `signal`, for a signal that goes: every task and
+ * combined condition that waited for one waits for an unfilled one, and a delay counted from one counts
+ * from a slot no condition holds.
+ */
+export function withoutSignalWaits(plan: ComputerSeat, signal: SignalId, signals: SignalSlots): ComputerSeat {
+  const slot = signals.get(signal);
+  const waits = (row: PlanCondition) => row.kind === 'onExternal' && row.signal === signal;
+  if (!plan.conditions.some(waits)) return plan;
+  const conditions = plan.conditions.filter((row) => !waits(row));
+  const tasks = plan.tasks.map((task) =>
+    task.condition === slot && slot !== undefined ? { ...task, condition: null } : task,
+  );
+  const unjoined = conditions.map((row) =>
+    row.kind === 'onConditions' && slot !== undefined && row.slots.includes(slot)
+      ? { ...row, slots: row.slots.map((ref) => (ref === slot ? null : ref)) }
+      : row,
+  );
+  return { ...plan, conditions: unjoined, tasks };
 }
 
 /** `list` with the entry at `index` moved `by` places; the same list past either end. */
@@ -192,24 +265,34 @@ export function removeTask(plan: ComputerSeat, index: number): ComputerSeat {
 }
 
 /**
- * `plan` with `onExternal` condition `index` waiting for the signal at `slot`: the condition moves to
- * that slot, and a condition already there moves to the lowest free slot, every reference following
- * each.
+ * `plan` with `onExternal` condition `index` waiting for signal `signal`: the condition takes the
+ * signal's slot, and a condition already there moves to the lowest free slot, every reference following
+ * each. Throws for a signal `signals` lacks or another condition of the plan waits for.
  */
-export function setSignalSlot(plan: ComputerSeat, index: number, slot: number): PlanChange {
+export function setSignal(
+  plan: ComputerSeat,
+  index: number,
+  signal: SignalId,
+  signals: SignalSlots,
+): PlanChange {
   const row = at(plan.conditions, index, 'condition');
   if (row.kind !== 'onExternal') throw new RangeError(`plan: ${row.kind} waits for no signal`);
-  if (row.slot === slot) return { plan };
-  const holder = plan.conditions.findIndex((other) => other.slot === slot);
-  const moves = new Map<number, number | null>([[row.slot, slot]]);
-  if (holder >= 0) {
-    const free = freeConditionSlot({ ...plan, conditions: plan.conditions.filter((_, i) => i !== index) }, [
-      slot,
-    ]);
+  const slot = signals.get(signal);
+  if (slot === undefined) throw new RangeError(`plan: the map has no signal ${signal}`);
+  if (row.signal === signal) return { plan };
+  const was = conditionSlot(row, signals);
+  const holder = plan.conditions.find((other, i) => i !== index && conditionSlot(other, signals) === slot);
+  if (holder?.kind === 'onExternal') throw new RangeError(`plan: another condition waits for ${signal}`);
+  const moves = new Map<number, number | null>(was === undefined ? [] : [[was, slot]]);
+  if (holder !== undefined) {
+    const others = { ...plan, conditions: plan.conditions.filter((_, i) => i !== index) };
+    const free = freeConditionSlot(others, signals, [slot]);
     if (free === null) return { refused: 'slotsFull' };
     moves.set(slot, free);
   }
-  const conditions = plan.conditions.map((each) => {
+  const conditions = plan.conditions.map((each, i): PlanCondition => {
+    if (i === index) return { ...row, signal };
+    if (each.kind === 'onExternal') return each;
     const to = moves.get(each.slot);
     return to === undefined || to === null ? each : { ...each, slot: to };
   });

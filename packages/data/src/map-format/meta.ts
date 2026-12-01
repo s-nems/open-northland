@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LANGUAGES } from '../languages.js';
-import { MapRoomDefaults, OriginalGame } from '../map-modules/additions.js';
+import { OriginalGame } from '../map-modules/additions.js';
 import { MAP_TYPE, MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
 import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
@@ -67,6 +67,16 @@ export const LISTING_TYPE_CODES: Readonly<Record<ListingType, number>> = {
 /** The lists of maps a network plays. */
 const MULTIPLAYER_LISTINGS: ReadonlySet<ListingType> = new Set(['multiplayer', 'userMultiplayer']);
 
+/** The most a room preset may multiply a setting by. */
+export const MAX_ROOM_FACTOR = 10;
+/** The room settings a lobby starts at when the map is chosen, each a wish the lobby takes the
+ *  nearest of its own offers for; the host may still change them. */
+export const RoomDefaults = z.strictObject({
+  /** What the map-placed ore starts with, times its authored amount. */
+  oreYield: z.number().int().min(1).max(MAX_ROOM_FACTOR).optional(),
+});
+export type RoomDefaults = z.infer<typeof RoomDefaults>;
+
 const Listing = z.strictObject({
   /** The menu lists that show the map. */
   types: z.array(z.enum(LISTING_TYPES)),
@@ -77,7 +87,7 @@ const Listing = z.strictObject({
   /** This map played by other rules: the map it is a mode of, the mode's name and one line about it.
    *  Without `of` the map is the base of its modes, and the name and line are its own rules'. */
   mode: z.strictObject({ of: MapId.optional(), name: Title, detail: Description.optional() }).optional(),
-  roomDefaults: MapRoomDefaults.optional(),
+  roomDefaults: RoomDefaults.optional(),
 });
 
 /** The fields a converter cannot know, so a converted original has none of them and every other
@@ -86,69 +96,69 @@ const Listing = z.strictObject({
 const MADE_FIELDS = [['identity', 'created'], ['identity', 'saved'], ['checkedAgainst']] as const;
 
 /** The map's identity, texts about it, its listing, sub-maps and assets. Strict: an unknown field
- *  refuses the map. Only the editor reads `kind`, `ending` and `intended`. */
-export const MetaDocument = boundedLists(
-  z
-    .strictObject({
-      header: MetaHeader,
-      identity: z.strictObject({
-        id: MapId,
-        /** 1 on creation or import, one more on every save that changes a document. */
-        revision: z.number().int().min(1),
-        created: Stamp.optional(),
-        saved: Stamp.optional(),
-      }),
-      title: Title,
-      description: Description.optional(),
-      /** The author's display name, never contact data. */
-      author: z.strictObject({ name: z.string().min(1).max(MAX_AUTHOR_CHARS) }).optional(),
-      /** The language every text must carry. */
-      language: z.enum(LANGUAGES),
-      kind: z.enum(['skirmish', 'scenario']),
-      /** How the match ends, and the folder the editor wrote that ending's rules into. */
-      ending: z.strictObject({
-        choice: z.enum(['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules']),
-        folder: FolderId.optional(),
-      }),
-      /** The SHA-256 of the data pack the map's content names were checked against. */
-      checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }).optional(),
-      origin: Origin,
-      listing: Listing,
-      /** The menu picture. */
-      picture: AssetId.optional(),
-      /** In the order the lowered sub-map pairs number them from 1. */
-      subMaps: z
-        .array(
-          z.strictObject({
-            id: SubMapId,
-            title: Title,
-            description: Description.optional(),
-            music: MusicType.optional(),
-          }),
-        )
-        .max(MAX_SUB_MAPS),
-      assets: MapAssets,
-      /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */
-      intended: z
-        .array(z.strictObject({ check: IntendedText, subject: IntendedText }))
-        .max(MAX_LONG_LIST_ENTRIES),
-    })
-    .refine((meta) => meta.identity.id === meta.header.map, {
-      message: "is not the header's map",
-      path: ['identity', 'id'],
-    })
-    .superRefine((meta, ctx) => {
-      const original = meta.origin.kind === 'original';
-      for (const path of MADE_FIELDS) {
-        const present =
-          path.length === 1 ? meta.checkedAgainst !== undefined : meta.identity[path[1]] !== undefined;
-        if (present === original) {
-          const message = original ? 'is not known for a converted original' : 'is required on a made map';
-          ctx.addIssue({ code: 'custom', message, path: [...path] });
-        }
-      }
+ *  refuses the map. Only the editor reads `kind`, `ending` and `intended`. {@link MetaDocument} bounds
+ *  its lists. */
+export const MetaShape = z
+  .strictObject({
+    header: MetaHeader,
+    identity: z.strictObject({
+      id: MapId,
+      /** 1 on creation or import, one more on every save that changes a document. */
+      revision: z.number().int().min(1),
+      created: Stamp.optional(),
+      saved: Stamp.optional(),
     }),
-);
+    title: Title,
+    description: Description.optional(),
+    /** The author's display name, never contact data. */
+    author: z.strictObject({ name: z.string().min(1).max(MAX_AUTHOR_CHARS) }).optional(),
+    /** The language every text must carry. */
+    language: z.enum(LANGUAGES),
+    kind: z.enum(['skirmish', 'scenario']),
+    /** How the match ends, and the folder the editor wrote that ending's rules into. */
+    ending: z.strictObject({
+      choice: z.enum(['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules']),
+      folder: FolderId.optional(),
+    }),
+    /** The SHA-256 of the data pack the map's content names were checked against. */
+    checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }).optional(),
+    origin: Origin,
+    listing: Listing,
+    /** The menu picture. */
+    picture: AssetId.optional(),
+    /** In the order the lowered sub-map pairs number them from 1. */
+    subMaps: z
+      .array(
+        z.strictObject({
+          id: SubMapId,
+          title: Title,
+          description: Description.optional(),
+          music: MusicType.optional(),
+        }),
+      )
+      .max(MAX_SUB_MAPS),
+    assets: MapAssets,
+    /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */
+    intended: z
+      .array(z.strictObject({ check: IntendedText, subject: IntendedText }))
+      .max(MAX_LONG_LIST_ENTRIES),
+  })
+  .refine((meta) => meta.identity.id === meta.header.map, {
+    message: "is not the header's map",
+    path: ['identity', 'id'],
+  })
+  .superRefine((meta, ctx) => {
+    const original = meta.origin.kind === 'original';
+    for (const path of MADE_FIELDS) {
+      const present =
+        path.length === 1 ? meta.checkedAgainst !== undefined : meta.identity[path[1]] !== undefined;
+      if (present === original) {
+        const message = original ? 'is not known for a converted original' : 'is required on a made map';
+        ctx.addIssue({ code: 'custom', message, path: [...path] });
+      }
+    }
+  });
+export const MetaDocument = boundedLists(MetaShape);
 export type MetaDocument = z.infer<typeof MetaDocument>;
 
 /** Whether a map shows in a list of maps a network plays. */

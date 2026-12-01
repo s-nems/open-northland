@@ -1,5 +1,4 @@
-import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import { type ScriptDocument, SIEGE_BOUNDS } from '@open-northland/data/map-format';
 import { assertNode, assertSlug, assertWithin, type Bounds, type ModuleNode } from './module.js';
 import { type Siege, type SiegeEdit, type SiegeField, type SiegePart, siegeEdit, siegeOf } from './siege.js';
 
@@ -34,7 +33,7 @@ const {
   minEndPct,
   revealNodes,
   slug: longestSlug,
-} = MAP_SIEGE_BOUNDS;
+} = SIEGE_BOUNDS;
 
 /** Part `part` of `siege`; throws while it is off, where the form offers none of its fields. */
 function partOf<P extends SiegePart>(siege: Siege, part: P): NonNullable<Siege[P]> {

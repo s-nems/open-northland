@@ -75,7 +75,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      'Die Belagerung wird umgebaut. Vorerst lässt sie sich weder einschalten noch ändern, damit Karten nach dem Umbau nicht kaputtgehen. Eine Karte, die schon eine hat, behält sie unverändert.',
+      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+    leftOut:
+      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
     needsSeats:
       'Eine Belagerung braucht mindestens drei Spieler: den der Festung, ein Angriffsziel und den Angreifer, der es angreift. Füge sie im Arbeitsschritt Spieler hinzu.',
     timelineLabel: 'Angriffe in der ersten Stunde: {times}',

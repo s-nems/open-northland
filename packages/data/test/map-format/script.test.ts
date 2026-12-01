@@ -124,7 +124,7 @@ const script = blank({
   ],
   families: [{ kind: 'marry', woman: 'u6', man: 'u2' }],
   start: {
-    papers: [{ seat: 0, kind: 3, house: 'tower' }],
+    papers: [{ seat: 0, kind: 'placeHouse', house: 'tower' }],
     permissions: [{ seat: 0, tribe: 'viking', kind: 'job', name: 'druid', allowed: false }],
     weather: [{ weather: 'snow', min: { hx: 0, hy: 0 }, max: { hx: 50, hy: 50 }, density: 10000 }],
   },

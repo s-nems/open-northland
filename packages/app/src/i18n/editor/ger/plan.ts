@@ -4,13 +4,13 @@ import type { EditorMessages } from '../eng/index.js';
 export const planVocabulary = {
   conditions: {
     true: 'immer',
-    onTime: 'seit dem Kartenstart sind {ticks} vergangen',
+    onTime: 'seit dem Kartenstart sind {seconds} vergangen',
     onTimer:
-      'zuerst {delayTicks} lang nicht erfüllt, dann im Wechsel: {activeTicks} lang erfüllt, {inactiveTicks} lang nicht',
+      'zuerst {delaySeconds} lang nicht erfüllt, dann im Wechsel: {activeSeconds} lang erfüllt, {inactiveSeconds} lang nicht',
     onConditions: '{mode}: {slots}',
     onConditionChangeDelayed: {
-      activation: 'seit {source} erfüllt wurde, sind {delayTicks} vergangen',
-      deactivation: 'seit {source} nicht mehr erfüllt ist, sind {delayTicks} vergangen',
+      activation: 'seit {source} erfüllt wurde, sind {delaySeconds} vergangen',
+      deactivation: 'seit {source} nicht mehr erfüllt ist, sind {delaySeconds} vergangen',
     },
     onDiplomacyChange: 'das Verhältnis von Spieler {from} zu Spieler {to} ist {stance}',
     onCreatureInRange: {
@@ -27,9 +27,9 @@ export const planVocabulary = {
     onExternal: 'die Regeln haben diesem Spieler das Signal {signal} gesendet',
   },
   tasks: {
-    defend: '{condition}: verteidige das Gebiet {area} mit {min} bis {max} Soldaten, Gewicht {priority}',
+    defend: '{condition}: verteidige das Gebiet {area} mit {min} bis {max} Soldaten, Gewicht {weight}',
     attack:
-      '{condition}: greife das Gebiet {area} mit {min} bis {max} Soldaten an, Gewicht {priority}, Sammelpunkt {rally}, Soldatenmodus: {soldierStance}',
+      '{condition}: greife das Gebiet {area} mit {min} bis {max} Soldaten an, Gewicht {weight}, Sammelpunkt {rally}, Soldatenmodus: {soldierStance}',
     createCreatures:
       '{condition}: dieser Spieler erhält {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {group}]',
     changeDiplomacy: '{condition}: Verhältnis zu Spieler {player}: {stance}, einmal',
@@ -42,6 +42,7 @@ export const planVocabulary = {
     finishedOnly: ' (ohne Baustellen)',
     raised: ' (beim Start gesendet)',
     once: ', einmal',
+    inactive: ' (off: the game does not run it)',
   },
   modes: {
     all: 'alle sind erfüllt',
@@ -65,6 +66,7 @@ export const planVocabulary = {
     anyPlayer: 'ein anderer Spieler',
     anyHouse: 'ein beliebiges Gebäude',
     noSignal: 'kein Signal',
+    noCap: 'any number of',
     stanceNone: 'kein Soldatenmodus',
     stanceFlee: 'Flucht',
   },
@@ -96,7 +98,6 @@ export const planWords = {
       guideBuild: 'Stellt Wegweiser auf',
       collectResources: 'Teilt Arbeit zu und sammelt Rohstoffe',
       homeExpansion: 'Gründet Familien',
-      houseUpgrade: 'Gebäudeausbau',
       military: 'Rüstet das Heer aus, verteidigt die Siedlung und greift an',
     },
     people: 'Angestrebte Zahl ziviler Männer',
@@ -122,7 +123,6 @@ export const planWords = {
       houseBuild: 'Aus: Er baut nur zerstörte Gebäude und Mauern wieder auf.',
       collectResources: 'Aus: Er besetzt nur stehende Gebäude; die Lager füllt das Spiel auf.',
       homeExpansion: 'Aus: Der Plan gründet Familien nach den Zahlen unten.',
-      houseUpgrade: 'Das Spiel liest diesen Schalter nicht.',
       military: 'Aus: Die Soldaten stehen auf ihrem Posten und führen nur die Aufgaben aus.',
     },
     postNote: 'Gilt, solange „{army}“ aus ist.',
@@ -138,7 +138,7 @@ export const planWords = {
     unusedTip: 'Keine Zeile des Plans verwendet sie.',
     usedBy: 'Verwendet von {user}. Dorthin gehen.',
     seldom: 'Das Spiel prüft diese Bedingung alle {seconds} s. Die Reichweite schließt ihren Rand nicht ein.',
-    noSignal: 'Kein Signal der Karte hat ihren Platz, also sendet keine Regel es. Wähle ein Signal.',
+    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
     kinds: {
       onNumberOfSoldiers: 'Soldaten eines Spielers',
       onCreatureInRange: 'Jemand in einem Gebiet',
@@ -209,12 +209,12 @@ export const planWords = {
     soldierStance: 'Soldatenmodus',
     count: 'Anzahl',
     min: 'Mindestzahl Soldaten',
-    max: 'Höchstzahl Soldaten',
-    priority: 'Gewicht',
-    ticks: 'Zeit',
-    delayTicks: 'Zeit',
-    activeTicks: 'Zeit',
-    inactiveTicks: 'Zeit',
+    max: 'most soldiers (0: no limit)',
+    weight: 'Gewicht',
+    seconds: 'Zeit',
+    delaySeconds: 'Zeit',
+    activeSeconds: 'Zeit',
+    inactiveSeconds: 'Zeit',
   },
   name: {
     clear: 'Ohne Namen',
@@ -254,5 +254,6 @@ export const planWords = {
       label: 'wiederholen',
       tip: 'Wiederholen: Die Verstärkung kommt jedes Mal erneut, wenn sich irgendeine Bedingung des Plans ändert, solange diese erfüllt ist. Aus: Sie kommt einmal.',
     },
+    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
   },
 } as const satisfies EditorMessages['players']['plan'];

@@ -1,5 +1,4 @@
-import { ComputerModuleId } from '@open-northland/data';
-import type { AreaId, ComputerSeat } from '@open-northland/data/map-format';
+import { type AreaId, type ComputerSeat, ComputerSwitch } from '@open-northland/data/map-format';
 import { DEFAULT_PEOPLE } from './fields.js';
 
 /** The two switches over a seat's whole computer: `AI_Disable` and `HAI_Disable`. */
@@ -13,17 +12,17 @@ export function setPlanSwitch(plan: ComputerSeat, which: PlanSwitch, on: boolean
   return plan[which] === on ? plan : { ...plan, [which]: on };
 }
 
-/** `plan` with the computer running module `module` or leaving it to the plan; the switched-off
- *  modules stay in the order their type declares. */
-export function setModuleRuns(plan: ComputerSeat, module: ComputerModuleId, runs: boolean): ComputerSeat {
+/** `plan` with the computer running part `module` or leaving it to the plan; the switched-off parts
+ *  stay in the order their type declares. */
+export function setModuleRuns(plan: ComputerSeat, module: ComputerSwitch, runs: boolean): ComputerSeat {
   const off = new Set(plan.disabledModules);
   if (off.has(module) !== runs) return plan;
   if (runs) off.delete(module);
   else off.add(module);
-  return { ...plan, disabledModules: ComputerModuleId.options.filter((each) => off.has(each)) };
+  return { ...plan, disabledModules: ComputerSwitch.options.filter((each) => off.has(each)) };
 }
 
-/** `plan` breeding towards `people`; the game's default is the absent field. */
+/** `plan` breeding towards `people`; the format's default is the absent field. */
 export function setPeopleGoal(plan: ComputerSeat, people: number): ComputerSeat {
   const { unitLimit: _, ...rest } = plan;
   return people === DEFAULT_PEOPLE ? rest : { ...rest, unitLimit: people };

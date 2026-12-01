@@ -1,4 +1,9 @@
-import { type ScriptDocument, SEAT_LINE_KEYS, type Seat } from '@open-northland/data/map-format';
+import {
+  LOBBY_HIDDEN_KEY,
+  type ScriptDocument,
+  SEAT_LINE_KEYS,
+  type Seat,
+} from '@open-northland/data/map-format';
 import {
   emptyPlanFields,
   hiddenInMenu,
@@ -163,7 +168,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     const script = ctx.scope.script;
     ctx.commit(scriptEdit(playerStep('neverDies', { seat }), script, setNeverDies(script, seat, on)));
   });
-  const hidden = flag(FLAG_KEYS.hideInMenu, own.flags.hidden, SEAT_LINE_KEYS.hideInMenu, (seat, on) => {
+  const hidden = flag(FLAG_KEYS.hideInMenu, own.flags.hidden, LOBBY_HIDDEN_KEY, (seat, on) => {
     const script = ctx.scope.script;
     ctx.commit(scriptEdit(playerStep('hideInMenu', { seat }), script, setHiddenInMenu(script, seat, on)));
   });
@@ -258,10 +263,11 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     neverDies.toggle.update(dies, true);
     // Nobody picks a scenario's players in a lobby, so there is no list to hide one from.
     const scenario = view.kind === 'scenario';
-    hidden.toggle.update(hiddenInMenu(view.script, seat), !scenario);
+    const tabled = view.script.lobby !== undefined;
+    hidden.toggle.update(hiddenInMenu(view.script, seat), !scenario && tabled);
     hidden.explain(scenario ? own.flags.hiddenScenario : own.flags.hiddenNote);
-    // A switch that changes nothing on this map says so where the author looks.
-    write(hidden.note, !scenario && view.script.lobby === undefined ? own.flags.hiddenNoLobby : '');
+    // Without the lobby table there is no list to hide a player from, which the author reads here.
+    write(hidden.note, !scenario && !tabled ? own.flags.hiddenNoLobby : '');
     bans.show(view, entry);
     offers.show(view.script, { seat: entry });
     start.show(view, entry);

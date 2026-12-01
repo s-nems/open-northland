@@ -61,7 +61,7 @@ describe('content name stage', () => {
         { id: 'u5', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'frank', vehicle: 'ship' },
       ],
       start: {
-        papers: [{ seat: 0, kind: 1, house: 'tower' }],
+        papers: [{ seat: 0, kind: 'placeHouse', house: 'tower' }],
         permissions: [{ seat: 0, tribe: 'viking', kind: 'house', name: 'mill', allowed: true }],
         weather: [],
       },
@@ -93,7 +93,7 @@ describe('content name stage', () => {
           tasks: [
             {
               kind: 'createCreatures',
-              priority: 1,
+              weight: 1,
               condition: 1,
               tribe: 'viking',
               job: 'witch',

@@ -13,6 +13,8 @@ import {
   FIRST_SEEN_KEY,
   type Group,
   NO_GOAL_TEXT,
+  PAPER_KIND_CODES,
+  type Paper,
   type RawSection,
   RULE_REQUIREMENTS,
   type Rule,
@@ -49,6 +51,9 @@ const AI_SECTION = 'aidata';
 /** The rule header lines a rule's `unparsed` holds for the fields that could not hold them. */
 const LABEL_KEY = 'debuginfo';
 const GOAL_TEXT_KEY = 'description';
+
+/** The parameter of a paper that names nothing. */
+const NO_PAPER_PARAM = 0;
 
 /** The sections whose rows the game reads in order, so a row kept as a line stands at its place. */
 const PAPERS_SECTION = 'specialitems';
@@ -124,7 +129,6 @@ function lowerRoster(
     if (entry.name !== undefined) seatLine(SEAT_LINE_KEYS.name, seat, idNumber(entry.name));
     if (entry.shortName !== undefined) seatLine(SEAT_LINE_KEYS.shortName, seat, idNumber(entry.shortName));
     if (entry.neverDies === true) seatLine(SEAT_LINE_KEYS.neverDies, seat);
-    if (entry.hideInMenu === true) seatLine(SEAT_LINE_KEYS.hideInMenu, seat);
   }
   for (const { from, to, stance } of document.relations) rows.diplomacy.push({ from, to, state: stance });
   for (const { kind, a, b } of document.relationLocks) {
@@ -169,9 +173,9 @@ function lowerRoster(
   inSourceOrder(
     papers,
     keptOf(PAPERS_SECTION),
-    ({ seat, kind, house }, index) => {
-      const param = house === undefined ? 0 : names.houseType(house, `start.papers.${index}.house`);
-      rows.specialItems.push({ player: seat, kind, param });
+    (paper, index) => {
+      const param = paperParam(names, paper, `start.papers.${index}`);
+      rows.specialItems.push({ player: paper.seat, kind: PAPER_KIND_CODES[paper.kind], param });
     },
     read,
   );
@@ -192,6 +196,15 @@ function lowerRoster(
     read,
   );
   inSourceOrder(weather, keptOf(WEATHER_SECTION), (rectangle) => rows.weather.push(rectangle), read);
+}
+
+/** The game's parameter of a starting paper: the type id of the house, job or good it names, or the
+ *  code of none. */
+function paperParam(names: LoweringNames, paper: Paper, where: string): number {
+  if ('house' in paper) return names.houseType(paper.house, `${where}.house`);
+  if ('job' in paper) return names.job(paper.job, `${where}.job`);
+  if ('good' in paper) return names.good(paper.good, `${where}.good`);
+  return NO_PAPER_PARAM;
 }
 
 /**

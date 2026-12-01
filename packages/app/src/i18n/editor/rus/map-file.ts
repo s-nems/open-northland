@@ -95,6 +95,7 @@ export const mapFile = {
     roads: 'Нарисованные дороги теперь стали дорогами, по которым ходят поселенцы.',
     neverHolds:
       'Правила, условие которых в игре никогда не выполняется, сохранены как правила, которые никогда не срабатывают: {count}.',
+    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
     ok: 'OK',
     whole: 'Карта «{name}» загружена как копия в новом формате. Перенесено всё.',
   },

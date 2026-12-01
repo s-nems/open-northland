@@ -89,7 +89,7 @@ export const signals = {
     signal: 'Eliminare il segnale {name}?',
     lines: counted('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
     waits:
-      'I computer che aspettano il segnale n. {slot} continuano ad aspettare, ma nessuna regola lo invierà più.',
+      'The computer conditions that wait for this signal go with it, and the tasks that waited for them will need filling in.',
     confirmTribute: 'Elimina il tributo',
     confirmSignal: 'Elimina il segnale',
     deletedTribute: 'Tributo {name} eliminato.',

@@ -37,11 +37,11 @@ export function slotUsers(
 }
 
 /** The share of the free soldiers each defending or attacking task takes while every one of them is
- *  active, in whole percent, by task index: its weight over theirs together. None while they weigh
- *  nothing. */
+ *  active, in whole percent, by task index: its weight over theirs together. An inactive task takes
+ *  none. */
 export function soldierShares(plan: ComputerSeat): ReadonlyMap<number, number> {
   const tasks = plan.tasks.flatMap((task, index) =>
-    weighted(task.kind) && 'priority' in task ? [{ index, weight: task.priority }] : [],
+    weighted(task.kind) && 'weight' in task && task.inactive !== true ? [{ index, weight: task.weight }] : [],
   );
   const total = tasks.reduce((sum, task) => sum + task.weight, 0);
   if (total === 0) return new Map();

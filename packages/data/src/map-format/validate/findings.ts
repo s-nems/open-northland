@@ -81,6 +81,8 @@ export interface RefusalParams {
   'shape.uncheckedRest': { readonly checked: number; readonly length: number };
   /** A converted original holds what only a map made in the editor holds. */
   'shape.editorOnly': None;
+  /** A map that is no converted original holds what only a converted original holds. */
+  'shape.originalOnly': None;
   'identity.repeatedId': OfId;
   'identity.repeatedSeat': OfSeat;
   'identity.repeatedValue': { readonly value: string };
@@ -153,6 +155,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'shape.listTooLong': true,
   'shape.uncheckedRest': true,
   'shape.editorOnly': true,
+  'shape.originalOnly': true,
   'identity.repeatedId': true,
   'identity.repeatedSeat': true,
   'identity.repeatedValue': true,

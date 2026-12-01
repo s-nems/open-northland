@@ -4,13 +4,13 @@ import type { EditorMessages } from '../eng/index.js';
 export const planVocabulary = {
   conditions: {
     true: 'всегда',
-    onTime: 'с начала карты прошло {ticks}',
+    onTime: 'с начала карты прошло {seconds}',
     onTimer:
-      'сначала {delayTicks} не выполняется, затем попеременно: {activeTicks} выполняется, {inactiveTicks} нет',
+      'сначала {delaySeconds} не выполняется, затем попеременно: {activeSeconds} выполняется, {inactiveSeconds} нет',
     onConditions: '{mode}: {slots}',
     onConditionChangeDelayed: {
-      activation: 'прошло {delayTicks} с тех пор, как {source} стало выполняться',
-      deactivation: 'прошло {delayTicks} с тех пор, как {source} перестало выполняться',
+      activation: 'прошло {delaySeconds} с тех пор, как {source} стало выполняться',
+      deactivation: 'прошло {delaySeconds} с тех пор, как {source} перестало выполняться',
     },
     onDiplomacyChange: 'у игрока {from} к игроку {to} настрой {stance}',
     onCreatureInRange: {
@@ -27,9 +27,9 @@ export const planVocabulary = {
     onExternal: 'правила подали этому игроку сигнал {signal}',
   },
   tasks: {
-    defend: '{condition}: защищай область {area} силами от {min} до {max} солдат, вес {priority}',
+    defend: '{condition}: защищай область {area} силами от {min} до {max} солдат, вес {weight}',
     attack:
-      '{condition}: атакуй область {area} силами от {min} до {max} солдат, вес {priority}, сбор в точке {rally}, режим: {soldierStance}',
+      '{condition}: атакуй область {area} силами от {min} до {max} солдат, вес {weight}, сбор в точке {rally}, режим: {soldierStance}',
     createCreatures:
       '{condition}: этот игрок получает {count} × {job} в точке {point}[, племя: {tribe}][, группа: {group}]',
     changeDiplomacy: '{condition}: настрой к игроку {player}: {stance}, один раз',
@@ -42,6 +42,7 @@ export const planVocabulary = {
     finishedOnly: ' (без стройплощадок)',
     raised: ' (подан в начале)',
     once: ', один раз',
+    inactive: ' (off: the game does not run it)',
   },
   modes: {
     all: 'выполнены все',
@@ -65,6 +66,7 @@ export const planVocabulary = {
     anyPlayer: 'другой игрок',
     anyHouse: 'любое здание',
     noSignal: 'нет сигнала',
+    noCap: 'any number of',
     stanceNone: 'без режима',
     stanceFlee: 'Бегство',
   },
@@ -96,7 +98,6 @@ export const planWords = {
       guideBuild: 'Ставит знаки',
       collectResources: 'Распределяет работу и собирает сырьё',
       homeExpansion: 'Создаёт семьи',
-      houseUpgrade: 'Улучшение зданий',
       military: 'Вооружает войско, защищает поселение и нападает',
     },
     people: 'Целевое число гражданских мужчин',
@@ -122,7 +123,6 @@ export const planWords = {
       houseBuild: 'Выключено: только восстанавливает разрушенные здания и стены.',
       collectResources: 'Выключено: только заполняет людьми стоящие здания; склады пополняет игра.',
       homeExpansion: 'Выключено: семьи создаёт план, по числам ниже.',
-      houseUpgrade: 'Игра не читает этот переключатель.',
       military: 'Выключено: солдаты стоят на посту и выполняют только задачи.',
     },
     postNote: 'Действует, когда «{army}» выключено.',
@@ -138,8 +138,7 @@ export const planWords = {
     unusedTip: 'Его не использует ни одна строка плана.',
     usedBy: 'Используется: {user}. Перейти туда.',
     seldom: 'Игра проверяет это условие раз в {seconds} с. Край области в зону не входит.',
-    noSignal:
-      'Ни у одного сигнала карты нет его места, поэтому никакое правило его не подаст. Выберите сигнал.',
+    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
     kinds: {
       onNumberOfSoldiers: 'Солдаты игрока',
       onCreatureInRange: 'Кто-то в области',
@@ -210,12 +209,12 @@ export const planWords = {
     soldierStance: 'режим',
     count: 'число',
     min: 'минимум солдат',
-    max: 'максимум солдат',
-    priority: 'вес',
-    ticks: 'время',
-    delayTicks: 'время',
-    activeTicks: 'время',
-    inactiveTicks: 'время',
+    max: 'most soldiers (0: no limit)',
+    weight: 'вес',
+    seconds: 'время',
+    delaySeconds: 'время',
+    activeSeconds: 'время',
+    inactiveSeconds: 'время',
   },
   name: {
     clear: 'Без имени',
@@ -249,5 +248,6 @@ export const planWords = {
       label: 'повторять',
       tip: 'Повторять: подкрепление приходит снова при каждой смене любого условия плана, пока это условие выполнено. Выключено: приходит один раз.',
     },
+    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
   },
 } as const satisfies EditorMessages['players']['plan'];

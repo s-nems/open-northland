@@ -25,7 +25,12 @@ export function planRefusalText(
     case 'nameLong':
       return formatMessage(words.nameLong, { count: MAX_LABEL_CHARS });
     case 'countedFrom': {
-      const list = refusal.by.map((at) => names.condition(plan.conditions[at]?.slot ?? -1) ?? GAP);
+      // Only a delay counts from another condition, and a delay holds a slot of its own.
+      const slotOf = (at: number): number | undefined => {
+        const row = plan.conditions[at];
+        return row === undefined || row.kind === 'onExternal' ? undefined : row.slot;
+      };
+      const list = refusal.by.map((at) => names.condition(slotOf(at) ?? -1) ?? GAP);
       return formatMessage(words.countedFrom, { names: list.join(joiner) });
     }
     case 'combinedFull':

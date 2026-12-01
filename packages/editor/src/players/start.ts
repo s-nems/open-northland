@@ -1,7 +1,8 @@
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { Paper, ScriptDocument, Seat } from '@open-northland/data/map-format';
 
 type Start = ScriptDocument['start'];
-type Paper = Start['papers'][number];
+/** The papers that name a house type. */
+type HousePaper = Extract<Paper, { readonly house: string }>;
 type Permission = Start['permissions'][number];
 export type BanKind = Permission['kind'];
 
@@ -25,10 +26,8 @@ export function papersOf(script: ScriptDocument, seat: Seat): readonly Indexed<P
   return rowsOf(script.start.papers, seat);
 }
 
-/** `script` with a paper of `kind` for `seat` after its others, naming `house` where the kind takes
- *  one. */
-export function addPaper(script: ScriptDocument, seat: Seat, kind: number, house?: string): ScriptDocument {
-  const paper: Paper = house === undefined ? { seat, kind } : { seat, kind, house };
+/** `script` with `paper` after the other papers. */
+export function addPaper(script: ScriptDocument, paper: Paper): ScriptDocument {
   return withStart(script, { papers: [...script.start.papers, paper] });
 }
 
@@ -38,12 +37,13 @@ export function removePaper(script: ScriptDocument, index: number): ScriptDocume
   return withStart(script, { papers: script.start.papers.filter((_, at) => at !== index) });
 }
 
-/** `script` with the paper at `index` naming `house`. */
+/** `script` with the house paper at `index` naming `house`. */
 export function setPaperHouse(script: ScriptDocument, index: number, house: string): ScriptDocument {
   const paper = script.start.papers[index];
-  if (paper === undefined || paper.house === house) return script;
+  if (paper === undefined || !('house' in paper) || paper.house === house) return script;
+  const named: HousePaper = { ...paper, house };
   return withStart(script, {
-    papers: script.start.papers.map((row, at) => (at === index ? { ...row, house } : row)),
+    papers: script.start.papers.map((row, at) => (at === index ? named : row)),
   });
 }
 

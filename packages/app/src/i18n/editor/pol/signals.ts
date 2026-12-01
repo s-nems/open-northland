@@ -90,7 +90,8 @@ export const signals = {
       'Używają go {count} linie reguł.',
       'Używa go {count} linii reguł.',
     ),
-    waits: 'Komputery, które czekają na sygnał nr {slot}, czekają dalej, ale żadna reguła go już nie nada.',
+    waits:
+      'Warunki komputerów, które czekają na ten sygnał, znikną razem z nim, a zadania, które na nie czekały, trzeba będzie uzupełnić.',
     confirmTribute: 'Usuń trybut',
     confirmSignal: 'Usuń sygnał',
     deletedTribute: 'Usunięto trybut {name}.',

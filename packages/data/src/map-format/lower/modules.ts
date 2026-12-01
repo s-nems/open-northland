@@ -1,8 +1,7 @@
 import { MAP_MODULE_REVISION, type MapModules, type MapNotice } from '../../map-modules/schema.js';
 import { idNumber } from '../ids.js';
-import type { ScriptDocument } from '../script.js';
+import type { Modules } from '../modules.js';
 
-type Modules = ScriptDocument['modules'];
 type Notice = { readonly title: string; readonly detail?: string | undefined };
 
 function notice(value: Notice | undefined): { notice?: MapNotice } {

@@ -1,9 +1,11 @@
 import {
   type ComputerSeat,
   computerReferences,
+  conditionSlot,
   type Place,
   type ScriptDocument,
   type Seat,
+  signalSlots,
 } from '@open-northland/data/map-format';
 import {
   addCondition,
@@ -14,6 +16,7 @@ import {
   type ConditionKind,
   emptyPlanFields,
   freeConditionSlot,
+  isPlanCondition,
   keptLines,
   moveCondition,
   moveTask,
@@ -21,6 +24,7 @@ import {
   type PlanRefusal,
   type PlanStep,
   planEdit,
+  planFlag,
   planOf,
   type RowDefaults,
   removeCondition,
@@ -29,6 +33,7 @@ import {
   setConditionField,
   setSoldiersPost,
   setTaskField,
+  signalForCondition,
   TASK_KINDS,
   type TaskKind,
 } from '@open-northland/editor/players';
@@ -187,22 +192,23 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
 
   const plan = (): ComputerSeat => seatPlan(ctx.scope.script, shown ?? 0);
   const hud = messages().hud;
+  const slotsOf = () => signalSlots(ctx.scope.script.signals);
   const names = (): PlanNames => {
     const current = plan();
     const { signals } = ctx.scope.script;
     return {
-      condition: conditionNames(current, reading.context),
-      signal: (slot) => {
-        const signal = signals.find((each) => each.slot === slot);
+      condition: conditionNames(current, reading.context, slotsOf()),
+      signal: (id) => {
+        const signal = signals.find((each) => each.id === id);
         return signal === undefined ? undefined : { label: signal.label, number: signal.slot };
       },
       stance: (stance) => hud[stance],
-      ticksPerSecond: TICKS_PER_SECOND,
     };
   };
   const planReading = (): PlanReading => ({
     context: reading.context,
     names: names(),
+    signals: slotsOf(),
     words: own,
     seldomSeconds: SELDOM_SECONDS,
     tag,
@@ -221,12 +227,15 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   /** Each condition without a name whose number a change of a row moved, in the words before and
    *  after it, said in a toast with „Cofnij”. */
   function sayRenumbered(before: ComputerSeat, after: ComputerSeat): void {
-    const was = conditionNames(before, reading.context);
-    const now = conditionNames(after, reading.context);
+    const signals = slotsOf();
+    const was = conditionNames(before, reading.context, signals);
+    const now = conditionNames(after, reading.context, signals);
     const changes = after.conditions.flatMap((row, at) => {
       const old = before.conditions[at];
-      if (old === undefined || old.slot === row.slot || row.label !== undefined) return [];
-      return [formatMessage(own.renumbered.each, { from: was(old.slot) ?? GAP, to: now(row.slot) ?? GAP })];
+      const from = old === undefined ? undefined : conditionSlot(old, signals);
+      const to = conditionSlot(row, signals);
+      if (from === undefined || to === undefined || from === to || row.label !== undefined) return [];
+      return [formatMessage(own.renumbered.each, { from: was(from) ?? GAP, to: now(to) ?? GAP })];
     });
     if (changes.length === 0) return;
     ctx.toast(
@@ -304,7 +313,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       const current = plan();
       const change: PlanChange =
         line.list === 'conditions'
-          ? removeCondition(current, line.index)
+          ? removeCondition(current, line.index, slotsOf())
           : { plan: removeTask(current, line.index) };
       if (!('plan' in change)) {
         notes[line.list].say(refusalOf(change));
@@ -353,8 +362,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     flip(line, field) {
       const current = plan();
       const row = line.list === 'conditions' ? current.conditions[line.index] : current.tasks[line.index];
-      const value: unknown = row === undefined ? undefined : Reflect.get(row, field);
-      if (typeof value !== 'boolean') return;
+      const value = row === undefined ? undefined : planFlag(row, field);
+      if (value === undefined) return;
       const next =
         line.list === 'conditions'
           ? setConditionField(current, line.index, field, !value)
@@ -414,12 +423,13 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   /** What leads from condition `index` to the rows that use it: its mark's key and its own name. */
   const usesOf = (index: number, current: ComputerSeat) => {
     const row = current.conditions[index];
-    return row === undefined
+    const slot = row === undefined ? undefined : conditionSlot(row, slotsOf());
+    return slot === undefined
       ? null
       : {
-          row,
+          slot,
           from: lineKey('conditions', index, `mark:${USES_MARK}`),
-          name: names().condition(row.slot) ?? GAP,
+          name: names().condition(slot) ?? GAP,
         };
   };
   const goToUser = (index: number, user: PlanUser): void => {
@@ -431,7 +441,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const links: PlanLinks = {
     condition(slot, line, field) {
       const current = plan();
-      const at = current.conditions.findIndex((row) => row.slot === slot);
+      const signals = slotsOf();
+      const at = current.conditions.findIndex((row) => conditionSlot(row, signals) === slot);
       if (at < 0) return;
       const from = userName(current, { list: line.list, index: line.index }, planReading());
       goTo(
@@ -454,13 +465,13 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         const user = list === 'conditions' ? current.conditions[at] : current.tasks[at];
         if (user === undefined) return '';
         return sentenceText(
-          'slot' in user
+          isPlanCondition(user)
             ? planConditionSentence(user, current.seat, reading.context, named)
             : planTaskSentence(user, current.seat, reading.context, named),
           GAP,
         );
       };
-      const entries = usersOf(current, uses.row.slot).map((user) => ({
+      const entries = usersOf(current, uses.slot).map((user) => ({
         label: userName(current, user, read),
         detail: sentenceOf(user),
         chosen: false,
@@ -489,28 +500,36 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   // ---------- adding a line ----------
   let adding: EditorDialog | null = null;
   const addKey = (list: LineList): string => (list === 'conditions' ? KEYS.addCondition : KEYS.addTask);
-  const defaults = (): RowDefaults => {
+  /** What a new row reads off the map, and the script a new signal condition's signal was made in. */
+  const defaults = (): { readonly row: RowDefaults; readonly made: ScriptDocument } => {
     const { script } = ctx.scope;
     const seat = shown ?? 0;
     const other = script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
     const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
     const job = deps.choices.soldiers[0]?.slug ?? deps.choices.jobs[0]?.slug ?? '';
-    return { seat, other, tribe, job, ticksPerSecond: TICKS_PER_SECOND };
+    const waited = signalForCondition(script, plan());
+    return {
+      row: { seat, other, tribe, job, signal: waited?.signal ?? null },
+      made: waited?.script ?? script,
+    };
   };
   /** The window that adds a condition or a task: each kind by its name beside an example of its
    *  sentence. */
   function openAdding(list: LineList): void {
     const current = plan();
-    const made = defaults();
+    const made = defaults().row;
     const named = names();
+    const signals = slotsOf();
     const example = (kind: ConditionKind | TaskKind): string => {
       if (list === 'actions')
         return sentenceText(
           planTaskSentence(blankTask(kind as TaskKind, made), current.seat, reading.context, named),
           GAP,
         );
-      const slot = freeConditionSlot(current) ?? 0;
-      const row = blankCondition(kind as ConditionKind, slot, current.conditions[0]?.slot ?? slot, made);
+      const slot = freeConditionSlot(current, signals) ?? 0;
+      const first = current.conditions[0];
+      const source = (first === undefined ? undefined : conditionSlot(first, signals)) ?? slot;
+      const row = blankCondition(kind as ConditionKind, slot, source, made);
       return row === null
         ? ''
         : sentenceText(planConditionSentence(row, current.seat, reading.context, named), GAP);
@@ -549,17 +568,20 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   function add(list: LineList, kind: ConditionKind | TaskKind): void {
     closeAdding();
     const current = plan();
+    const { row, made } = defaults();
     const change =
       list === 'conditions'
-        ? addCondition(current, kind as ConditionKind, defaults())
-        : addTask(current, kind as TaskKind, defaults());
+        ? addCondition(current, kind as ConditionKind, row, signalSlots(made.signals))
+        : addTask(current, kind as TaskKind, row);
     if (!('plan' in change)) {
       notes[list].say(refusalOf(change));
       focusControl(addKey(list));
       return;
     }
     const at = (list === 'conditions' ? change.plan.conditions : change.plan.tasks).length - 1;
-    commit(change.plan, list === 'conditions' ? 'conditionAdd' : 'taskAdd', at);
+    // A signal condition's signal, made for it, comes in the same step.
+    const waits = list === 'conditions' && kind === 'onExternal';
+    commit(change.plan, list === 'conditions' ? 'conditionAdd' : 'taskAdd', at, waits ? made : undefined);
     focusLine(list, at, true);
   }
   /** Under a list, where its next line goes: what the list refused, and the button that adds a line, as

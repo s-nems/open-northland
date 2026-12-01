@@ -94,7 +94,8 @@ applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/forma
 
 - A map the game ships, the catalogue installed or a player converted is never written: the editor
   opens it as a copy under a new id (`copyAsEditorMap`, `io/copy.ts`), an editor map of revision 1
-  that names the map it copies, and the store first hears of it at its first save.
+  that names the map it copies, and the store first hears of it at its first save. The copy leaves out
+  a siege, which only a converted original holds (MAP-FORMAT.md "Modules").
 - `saveMap` (`io/save.ts`) is one save as a store takes it: every document the first time, later the
   edited documents whose canonical text differs from the stored one, each asset once, the files the
   map has afterwards and its row in the game's lists. It returns null when the store already holds

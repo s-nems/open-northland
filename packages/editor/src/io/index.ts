@@ -1,4 +1,4 @@
-export { type CopyStamp, copyAsEditorMap } from './copy.js';
+export { type CopyStamp, copyAsEditorMap, copyLeavesOutSiege } from './copy.js';
 export {
   type MapSave,
   type MapSaveDeps,

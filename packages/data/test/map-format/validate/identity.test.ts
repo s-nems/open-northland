@@ -88,6 +88,7 @@ describe('identity stage', () => {
       signals: [
         { id: 'sg1', slot: 4 },
         { id: 'sg2', slot: 4 },
+        { id: 'sg3', slot: 6 },
       ],
       tributes: [
         { id: 'tr1', slot: 0 },
@@ -99,7 +100,9 @@ describe('identity stage', () => {
           tasks: [],
           conditions: [
             { slot: 4, kind: 'true' },
-            { slot: 4, kind: 'onTime', ticks: 12 },
+            { slot: 4, kind: 'onTime', seconds: 1 },
+            { slot: 6, kind: 'true' },
+            { kind: 'onExternal', signal: 'sg3', raised: false },
           ],
         },
       ],
@@ -108,6 +111,7 @@ describe('identity stage', () => {
       'identity.repeatedSlot @ script signals.1.slot',
       'identity.repeatedSlot @ script tributes.1.slot',
       'identity.repeatedSlot @ script computer.0.conditions.1.slot',
+      'identity.repeatedSlot @ script computer.0.conditions.3.signal',
     ]);
   });
 

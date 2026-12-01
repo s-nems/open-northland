@@ -101,6 +101,10 @@ describe('deleting from the script', () => {
     const signal = deleteFromScript(rulesScript(), 'sg1');
     expect(ruleOf(signal.script, 'r2').actions[1]).toMatchObject({ signal: null });
     expect(signal.script.signals).toEqual([]);
+    // The computer condition that waited for the signal goes with it, and its task waits for nothing.
+    expect(signal.script.computer[0]?.conditions).toEqual([]);
+    expect(signal.script.computer[0]?.tasks[0]).toMatchObject({ condition: null });
+    expect(signal.parts).toContain('seats');
     expect(() => deleteFromScript(rulesScript(), 'g9')).toThrow('no place, group, tribute or signal g9');
   });
 });

@@ -85,7 +85,8 @@ export const signals = {
     tribute: '删除贡品{name}？',
     signal: '删除信号{name}？',
     lines: anyCount('规则中有 {count} 行使用它。'),
-    waits: '等待 {slot} 号信号的电脑会继续等待，但不会再有规则发出它。',
+    waits:
+      'The computer conditions that wait for this signal go with it, and the tasks that waited for them will need filling in.',
     confirmTribute: '删除贡品',
     confirmSignal: '删除信号',
     deletedTribute: '已删除贡品{name}。',

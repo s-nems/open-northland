@@ -4,13 +4,13 @@ import type { EditorMessages } from '../eng/index.js';
 export const planVocabulary = {
   conditions: {
     true: 'zawsze',
-    onTime: 'od startu mapy minęło {ticks}',
+    onTime: 'od startu mapy minęło {seconds}',
     onTimer:
-      'najpierw przez {delayTicks} niespełniony, potem na zmianę: przez {activeTicks} spełniony, przez {inactiveTicks} nie',
+      'najpierw przez {delaySeconds} niespełniony, potem na zmianę: przez {activeSeconds} spełniony, przez {inactiveSeconds} nie',
     onConditions: '{mode}: {slots}',
     onConditionChangeDelayed: {
-      activation: 'minęło {delayTicks} od chwili, gdy {source} zaczął być spełniony',
-      deactivation: 'minęło {delayTicks} od chwili, gdy {source} przestał być spełniony',
+      activation: 'minęło {delaySeconds} od chwili, gdy {source} zaczął być spełniony',
+      deactivation: 'minęło {delaySeconds} od chwili, gdy {source} przestał być spełniony',
     },
     onDiplomacyChange: 'gracz {from} ma wobec gracza {to} stosunek {stance}',
     onCreatureInRange: {
@@ -27,9 +27,9 @@ export const planVocabulary = {
     onExternal: 'reguły nadały temu graczowi sygnał {signal}',
   },
   tasks: {
-    defend: '{condition}: broń obszaru {area}, od {min} do {max} żołnierzy, waga {priority}',
+    defend: '{condition}: broń obszaru {area}, od {min} do {max} żołnierzy, waga {weight}',
     attack:
-      '{condition}: atakuj obszar {area}, od {min} do {max} żołnierzy, waga {priority}, zbiórka w punkcie {rally}, postawa: {soldierStance}',
+      '{condition}: atakuj obszar {area}, od {min} do {max} żołnierzy, waga {weight}, zbiórka w punkcie {rally}, postawa: {soldierStance}',
     createCreatures:
       '{condition}: ten gracz dostaje {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {group}]',
     changeDiplomacy: '{condition}: stosunek wobec gracza {player}: {stance}, raz',
@@ -42,6 +42,7 @@ export const planVocabulary = {
     finishedOnly: ' (bez placów budowy)',
     raised: ' (nadany na starcie)',
     once: ', raz',
+    inactive: ' (wyłączone: gra go nie wykonuje)',
   },
   modes: {
     all: 'spełnione są wszystkie',
@@ -65,6 +66,7 @@ export const planVocabulary = {
     anyPlayer: 'inny gracz',
     anyHouse: 'dowolny budynek',
     noSignal: 'żaden sygnał',
+    noCap: 'dowolnie wielu',
     stanceNone: 'brak postawy',
     stanceFlee: 'Ucieczka',
   },
@@ -96,7 +98,6 @@ export const planWords = {
       guideBuild: 'Stawia drogowskazy',
       collectResources: 'Przydziela pracę i zbiera surowce',
       homeExpansion: 'Zakłada rodziny',
-      houseUpgrade: 'Rozbudowa budynków',
       military: 'Zbroi wojsko, broni osady i atakuje',
     },
     people: 'Docelowo mężczyzn cywilów',
@@ -122,7 +123,6 @@ export const planWords = {
       houseBuild: 'Wyłączone: odbudowuje tylko zburzone budynki i mury.',
       collectResources: 'Wyłączone: obsadza tylko stojące budynki; składy uzupełnia gra.',
       homeExpansion: 'Wyłączone: rodziny zakłada plan, według liczb poniżej.',
-      houseUpgrade: 'Gra nie czyta tego przełącznika.',
       military: 'Wyłączone: żołnierze stoją na posterunku i wykonują tylko zadania.',
     },
     postNote: 'Działa, gdy „{army}” jest wyłączone.',
@@ -138,7 +138,7 @@ export const planWords = {
     unusedTip: 'Nie używa go żaden wiersz planu.',
     usedBy: 'Używa go {user}. Przejdź tam.',
     seldom: 'Gra sprawdza ten warunek co {seconds} s. Zasięg nie obejmuje swojego brzegu.',
-    noSignal: 'Żaden sygnał mapy nie ma jego miejsca, więc żadna reguła go nie nada. Wybierz sygnał.',
+    noSignal: 'Mapa nie ma sygnału, na który czeka ten warunek. Wybierz sygnał.',
     kinds: {
       onNumberOfSoldiers: 'Żołnierze gracza',
       onCreatureInRange: 'Ktoś w obszarze',
@@ -209,12 +209,12 @@ export const planWords = {
     soldierStance: 'postawa',
     count: 'liczba',
     min: 'najmniej żołnierzy',
-    max: 'najwięcej żołnierzy',
-    priority: 'waga',
-    ticks: 'czas',
-    delayTicks: 'czas',
-    activeTicks: 'czas',
-    inactiveTicks: 'czas',
+    max: 'najwięcej żołnierzy (0: bez limitu)',
+    weight: 'waga',
+    seconds: 'czas',
+    delaySeconds: 'czas',
+    activeSeconds: 'czas',
+    inactiveSeconds: 'czas',
   },
   name: {
     clear: 'Bez nazwy',
@@ -247,6 +247,10 @@ export const planWords = {
     repeat: {
       label: 'powtarzaj',
       tip: 'Powtarzaj: posiłki przychodzą znowu przy każdej zmianie któregokolwiek warunku planu, dopóki ten jest spełniony. Wyłączone: przychodzą raz.',
+    },
+    inactive: {
+      label: 'wyłączone',
+      tip: 'Wyłączone: gra nie wykonuje tego zadania. Plan zachowuje jego wagę.',
     },
   },
 } as const satisfies EditorMessages['players']['plan'];

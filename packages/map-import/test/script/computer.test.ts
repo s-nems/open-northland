@@ -17,9 +17,9 @@ describe('computer seats', () => {
         'AI_SetCondition_OnHouseInRange 3 2 0 10 12 6 20 1 3 1',
         'AI_SetCondition_OnExternal 3 7 1',
         'AI_MainTask_Defend 3 5 100001 10 12 6 2 8',
-        'AI_MainTask_Attack 3 6 1 20 22 4 3 9 14 15 2',
+        'AI_MainTask_Attack 3 6 1 20 22 4 3 0 14 15 2',
         'AI_MainTask_CreateCreatures 3 1 0 3 31 16 17 44 5 1',
-        'AI_MainTask_ChangeDiplomacy 3 1 2 4 3',
+        'AI_MainTask_ChangeDiplomacy 3 0 2 4 3',
         'HAI_DisableHouseBuild 3 2',
       ),
     );
@@ -40,7 +40,7 @@ describe('computer seats', () => {
         disabledModules: ['military'],
         defaultPosition: 'a1',
         conditions: [
-          { slot: 0, kind: 'onTime', ticks: 1440 },
+          { slot: 0, kind: 'onTime', seconds: 120 },
           // A reference the game never holds is `never`.
           { slot: 1, kind: 'onConditions', sticky: true, mode: 'any', slots: [0, 'always', 'never'] },
           {
@@ -53,23 +53,15 @@ describe('computer seats', () => {
             houseType: 'home_level_01',
             finishedOnly: true,
           },
-          { slot: 7, kind: 'onExternal', raised: true },
+          { kind: 'onExternal', signal: 'sg7', raised: true },
         ],
         tasks: [
-          { kind: 'defend', priority: 5, condition: 'never', area: 'a1', min: 2, max: 8 },
-          {
-            kind: 'attack',
-            priority: 6,
-            condition: 1,
-            area: 'a2',
-            min: 3,
-            max: 9,
-            rally: 'p1',
-            stance: 'defend',
-          },
+          { kind: 'defend', weight: 5, condition: 'never', area: 'a1', min: 2, max: 8 },
+          // A cap of 0 is none, and a priority of 0 a task that never runs.
+          { kind: 'attack', weight: 6, condition: 1, area: 'a2', min: 3, rally: 'p1', stance: 'defend' },
           {
             kind: 'createCreatures',
-            priority: 1,
+            weight: 1,
             condition: 0,
             // The Byzantine wooden spearman is spawned as the dragon, as a placed one is.
             tribe: 'dragon',
@@ -79,12 +71,19 @@ describe('computer seats', () => {
             count: 5,
             once: true,
           },
-          { kind: 'changeDiplomacy', priority: 1, condition: 2, player: 4, stance: 'enemy' },
+          {
+            kind: 'changeDiplomacy',
+            inactive: true,
+            weight: 1,
+            condition: 2,
+            player: 4,
+            stance: 'enemy',
+          },
         ],
         unparsed: [{ key: 'HAI_DisableHouseBuild', values: ['3', '2'] }],
       },
     ]);
-    // An `onExternal` condition receives the signal of its slot.
+    // An `onExternal` condition names the signal of its slot.
     expect(document.signals).toEqual([{ id: 'sg7', slot: 7 }]);
     expect(document.groups).toEqual([{ id: 'g1', kind: 'people', number: 44 }]);
   });
@@ -131,7 +130,7 @@ describe('computer seats', () => {
         allDisabled: true,
         computerDisabled: false,
         disabledModules: [],
-        conditions: [{ slot: 9, kind: 'onTime', ticks: 2160 }],
+        conditions: [{ slot: 9, kind: 'onTime', seconds: 180 }],
         tasks: [],
         unparsed: [
           { key: 'AI_SetCondition_OnPlayerDead', values: ['1', '0', '33'] },
@@ -177,6 +176,31 @@ describe('computer seats', () => {
   });
 });
 
+it('stores times in seconds, a time between two seconds as the nearer one', () => {
+  const lifted = liftIni(
+    ai(
+      'AI_Disable 1',
+      'AI_SetCondition_OnTimer 1 0 0 1200 6400',
+      'AI_SetCondition_OnConditionChangeDelayed 1 1 0 0 1 30',
+      'AI_UnitLimit 1 80',
+    ),
+  );
+  expect(lifted.document.computer[0]?.conditions).toEqual([
+    { slot: 0, kind: 'onTimer', delaySeconds: 0, activeSeconds: 100, inactiveSeconds: 533 },
+    {
+      slot: 1,
+      kind: 'onConditionChangeDelayed',
+      sticky: false,
+      source: 0,
+      onActivation: true,
+      delaySeconds: 30,
+    },
+  ]);
+  // The limit the format leaves out by default is no field.
+  expect(lifted.document.computer[0]?.unitLimit).toBeUndefined();
+  expect(lifted.report.changed).toEqual({ roundedTime: 1 });
+});
+
 it('counts the changes of a row kept as its line only as the line holds them', () => {
   // The spawned unit is one the content plays as another, and its group number no group holds: the
   // line names the unit as played, and the row's other changes of form do not count.
@@ -208,7 +232,9 @@ describe('kept computer lines', () => {
 
   it('keeps a second OnExternal line of a slot, whose raised flag the game reads', () => {
     const lifted = liftIni(ai('AI_SetCondition_OnExternal 1 3 0', 'AI_SetCondition_OnExternal 1 3 1'));
-    expect(lifted.document.computer[0]?.conditions).toEqual([{ slot: 3, kind: 'onExternal', raised: false }]);
+    expect(lifted.document.computer[0]?.conditions).toEqual([
+      { kind: 'onExternal', signal: 'sg3', raised: false },
+    ]);
     expect(lifted.document.computer[0]?.unparsed).toEqual([
       { key: 'AI_SetCondition_OnExternal', values: ['1', '3', '1'] },
     ]);

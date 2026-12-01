@@ -100,7 +100,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         own.unusedSignal,
       );
       unsent.show((lines.get('sends')?.length ?? 0) === 0);
-      const waiting = signalWaits(deps.script(), signal.slot);
+      const waiting = signalWaits(deps.script(), signal.id);
       const drawn = thingList(
         waiting,
         (wait) => {

@@ -182,7 +182,7 @@ export const players = {
       neverDiesNote: '游戏永远不会把它算作已被击败，也不把它算作需要击败的对手。',
       hidden: '在玩家列表中隐藏',
       hiddenNote: '地图卡片和大厅都不列出它；没有人能扮演它。',
-      hiddenNoLobby: '这张地图没有大厅表格，所以这项设置没有作用。',
+      hiddenNoLobby: 'The map has no lobby table, so there is no player list to hide the player from.',
       hiddenScenario: '仅限遭遇战：剧本在大厅中没有玩家列表。',
       key: '脚本中的键：{key}',
     },

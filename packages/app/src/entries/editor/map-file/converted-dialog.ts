@@ -53,7 +53,8 @@ function changeText(change: ConversionChange, words: EditorMessages): string {
     case 'roads':
       return own.roads;
     case 'neverHolds':
-      return formatMessage(own.neverHolds, { count: change.count });
+    case 'roundedTimes':
+      return formatMessage(own[change.kind], { count: change.count });
   }
 }
 

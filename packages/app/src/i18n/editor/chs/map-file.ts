@@ -89,6 +89,7 @@ export const mapFile = {
     recordings: '以 Ogg Opus 格式保存的旁白录音：{count} 个，共 {size} MiB。',
     roads: '绘制的道路现在都是居民会走的道路。',
     neverHolds: '游戏永远无法满足其条件的规则已保存为永不触发的规则：{count} 条。',
+    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
     ok: '确定',
     whole: '地图“{name}”已作为新格式的副本载入。全部已转入。',
   },

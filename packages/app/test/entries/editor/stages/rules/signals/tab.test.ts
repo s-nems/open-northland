@@ -452,7 +452,11 @@ describe('the Trybuty i sygnały tab', () => {
       ...script,
       computer: [
         computer,
-        { ...computer, seat: 2, conditions: [{ slot: 3, kind: 'onExternal', label: 'Brama', raised: true }] },
+        {
+          ...computer,
+          seat: 2,
+          conditions: [{ kind: 'onExternal', signal: 'sg1', label: 'Brama', raised: true }],
+        },
       ],
     });
     click(row('Atak'));

@@ -212,8 +212,10 @@ describe('lowerScript, roster', () => {
       goals: [{ kind: 'goods', goods: [{ good: 'stone', amount: 50 }] }, { kind: 'wonByMission' }],
       start: {
         papers: [
-          { seat: 0, kind: 3, house: 'tower' },
-          { seat: 0, kind: 1 },
+          { seat: 0, kind: 'placeHouse', house: 'tower' },
+          { seat: 0, kind: 'indulgence' },
+          { seat: 2, kind: 'learnPermit', job: 'soldier' },
+          { seat: 2, kind: 'producePermit', good: 'wood' },
         ],
         permissions: [{ seat: 2, tribe: 'frank', kind: 'house', name: 'tower', allowed: false }],
         weather: [],
@@ -246,6 +248,8 @@ describe('lowerScript, roster', () => {
     expect(roster.specialItems).toEqual([
       { player: 0, kind: 3, param: 7 },
       { player: 0, kind: 1, param: 0 },
+      { player: 2, kind: 6, param: 9 },
+      { player: 2, kind: 7, param: 4 },
     ]);
     expect(roster.permissions).toEqual([{ player: 2, tribe: 2, kind: 'house', typeId: 7, allowed: false }]);
   });
@@ -357,7 +361,7 @@ describe('lowerScript, computer seats', () => {
           unitLimit: 40,
           defaultPosition: 'a1',
           conditions: [
-            { slot: 0, kind: 'onTime', ticks: 1440 },
+            { slot: 0, kind: 'onTime', seconds: 120 },
             { slot: 1, kind: 'onConditions', sticky: true, mode: 'either', slots: [0, 'always'] },
             { slot: 2, kind: 'onConditions', sticky: false, mode: 'never', slots: ['never'] },
             {
@@ -370,13 +374,14 @@ describe('lowerScript, computer seats', () => {
               houseType: 'any',
               finishedOnly: false,
             },
-            { slot: 4, kind: 'onExternal', raised: false },
+            { kind: 'onExternal', signal: 'sg4', raised: false },
             { slot: 5, kind: 'onDiplomacyChange', sticky: false, from: 0, to: 1, stance: 'enemy' },
+            { slot: 6, kind: 'onTimer', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
           ],
           tasks: [
             {
               kind: 'attack',
-              priority: 5,
+              weight: 5,
               condition: 1,
               area: 'a1',
               min: 2,
@@ -384,9 +389,10 @@ describe('lowerScript, computer seats', () => {
               rally: 'p1',
               stance: 'defend',
             },
+            { kind: 'defend', inactive: true, weight: 3, condition: 1, area: 'a1', min: 0 },
             {
               kind: 'createCreatures',
-              priority: 1,
+              weight: 1,
               condition: 'always',
               tribe: 'bears',
               job: 'soldier',
@@ -426,6 +432,7 @@ describe('lowerScript, computer seats', () => {
           },
           { kind: 'onExternal', slot: 4, raised: false },
           { kind: 'onDiplomacyChange', slot: 5, sticky: false, from: 0, to: 1, state: 3 },
+          { kind: 'onTimer', slot: 6, delayTicks: 0, activeTicks: 240, inactiveTicks: 480 },
         ],
         tasks: [
           {
@@ -441,6 +448,7 @@ describe('lowerScript, computer seats', () => {
             rallyY: 40,
             stance: 2,
           },
+          { kind: 'defend', priority: 0, condition: 1, x: 120, y: 88, range: 10, min: 0, max: 0 },
           {
             kind: 'createCreatures',
             priority: 1,
@@ -456,6 +464,13 @@ describe('lowerScript, computer seats', () => {
         ],
       },
     ]);
+  });
+
+  it('refuses a signal condition whose signal the script lacks', () => {
+    const document = script({
+      computer: [seat({ conditions: [{ kind: 'onExternal', signal: 'sg9', raised: false }] })],
+    });
+    expect(refusal(document)).toBe('danglingReference computer.0.conditions.0.signal (sg9)');
   });
 
   it('runs the lines a seat keeps unparsed, as the original reads them', () => {
@@ -474,6 +489,7 @@ describe('lowerScript, computer seats', () => {
     });
     const { ai, misc } = lowered(document).script;
     expect(ai[0]).toMatchObject({
+      unitLimit: 80,
       maxUnitLimit: 250,
       conditions: [
         { kind: 'true', slot: 0 },

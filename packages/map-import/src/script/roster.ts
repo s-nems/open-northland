@@ -1,6 +1,5 @@
 import {
   MAP_SEAT_LINE_SECTIONS,
-  MAP_SPECIAL_ITEM_KIND_COUNT,
   MAP_WEATHER_DENSITY_FULL,
   type MapScript,
   type MapSectionLine,
@@ -11,6 +10,9 @@ import {
   LOCK_LINE_KEYS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
+  PAPER_KIND_CODES,
+  type Paper,
+  type PaperKind,
   type RawSection,
   type ScriptDocument,
   SEAT_LINE_KEYS,
@@ -18,7 +20,7 @@ import {
   TextId,
 } from '@open-northland/data/map-format';
 import { cutTokens, keptLines } from './kept-lines.js';
-import type { ScriptNames } from './names.js';
+import type { NameTable, ScriptNames } from './names.js';
 
 import { type LiftTally, type UnparsedReason, withinCap } from './report.js';
 import { isAmount, isInt32, isSeat } from './values.js';
@@ -55,10 +57,13 @@ const SEAT_NAME_FIELDS: ReadonlyMap<string, 'name' | 'shortName'> = new Map([
   [SEAT_LINE_KEYS.name, 'name'],
   [SEAT_LINE_KEYS.shortName, 'shortName'],
 ]);
-const SEAT_FLAG_FIELDS: ReadonlyMap<string, 'neverDies' | 'hideInMenu'> = new Map([
-  [SEAT_LINE_KEYS.neverDies, 'neverDies'],
-  [SEAT_LINE_KEYS.hideInMenu, 'hideInMenu'],
-]);
+const SEAT_FLAG_FIELDS: ReadonlyMap<string, 'neverDies'> = new Map([[SEAT_LINE_KEYS.neverDies, 'neverDies']]);
+/** The paper kind of each `SPECIAL_ITEM_TYPE_*` code. */
+const PAPER_KINDS: ReadonlyMap<number, PaperKind> = new Map(
+  Object.entries(PAPER_KIND_CODES).map(([kind, code]) => [code, kind as PaperKind]),
+);
+/** The parameter of a paper that names nothing. */
+const NO_PAPER_PARAM = 0;
 const GOALS_SECTION = 'misc_multiplayer_goals';
 const GOODS_GOAL_KEY = 'goalwonwhengoods';
 const INHABITANTS_GOAL_KEY = 'goalwonwheninhabitants';
@@ -187,16 +192,12 @@ function liftGoals(
 /** What the seats start with: the `[specialItems]` papers, the `[allowedthings]` permissions and the
  *  `[misc_weather]` rectangles. */
 function liftStart(names: ScriptNames, script: MapScript, keep: Keep): ScriptDocument['start'] {
-  const papers: ScriptDocument['start']['papers'] = [];
+  const papers: Paper[] = [];
   for (const { player, kind, param } of script.specialItems) {
-    const house = param === 0 ? undefined : names.houseType.typed(param)?.slug;
-    const fits = Number.isInteger(kind) && kind >= 1 && kind <= MAP_SPECIAL_ITEM_KIND_COUNT;
     const row = [player, kind, param];
-    if (!isSeat(player)) keep('seatPastSeats', 'specialitems', 'add', row, papers.length);
-    else if (param !== 0 && house === undefined)
-      keep('nameWithoutRecord', 'specialitems', 'add', row, papers.length);
-    else if (!fits) keep('valueOutOfRange', 'specialitems', 'add', row, papers.length);
-    else papers.push({ seat: player, kind, ...(house === undefined ? {} : { house }) });
+    const paper = isSeat(player) ? liftPaper(names, player, kind, param) : 'seatPastSeats';
+    if (typeof paper === 'string') keep(paper, 'specialitems', 'add', row, papers.length);
+    else papers.push(paper);
   }
 
   const permissions: ScriptDocument['start']['permissions'] = [];
@@ -235,6 +236,41 @@ function liftStart(names: ScriptNames, script: MapScript, keep: Keep): ScriptDoc
   withinCap(permissions.length, MAX_LONG_LIST_ENTRIES, 'the permissions');
   withinCap(weather.length, MAX_LIST_ENTRIES, 'the weather rectangles');
   return { papers, permissions, weather };
+}
+
+/** The paper a `[specialItems]` row of a seat adds, with the house, job or good its kind names by its
+ *  parameter; why it stays a line when the paper names a record the content lacks, or its kind is none
+ *  or names nothing yet carries a parameter. */
+function liftPaper(
+  names: ScriptNames,
+  seat: number,
+  code: number,
+  param: number,
+): Paper | 'nameWithoutRecord' | 'valueOutOfRange' {
+  const kind = PAPER_KINDS.get(code);
+  if (kind === undefined) return 'valueOutOfRange';
+  const named = kind !== 'indulgence' && kind !== 'placeAny';
+  if (named !== (param !== NO_PAPER_PARAM)) return 'valueOutOfRange';
+  const slug = (table: NameTable) => table.typed(param)?.slug;
+  switch (kind) {
+    case 'indulgence':
+    case 'placeAny':
+      return { seat, kind };
+    case 'placeHouse':
+    case 'placeStockedHouse':
+    case 'buildPermit': {
+      const house = slug(names.houseType);
+      return house === undefined ? 'nameWithoutRecord' : { seat, kind, house };
+    }
+    case 'learnPermit': {
+      const job = slug(names.job);
+      return job === undefined ? 'nameWithoutRecord' : { seat, kind, job };
+    }
+    case 'producePermit': {
+      const good = slug(names.good);
+      return good === undefined ? 'nameWithoutRecord' : { seat, kind, good };
+    }
+  }
 }
 
 /**

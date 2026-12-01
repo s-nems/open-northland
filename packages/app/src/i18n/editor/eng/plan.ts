@@ -4,12 +4,12 @@ import type { PlanVocabulary } from '@open-northland/editor/rules';
 export const planVocabulary = {
   conditions: {
     true: 'always',
-    onTime: '{ticks} have passed since the map started',
-    onTimer: 'first off for {delayTicks}, then in turn: on for {activeTicks}, off for {inactiveTicks}',
+    onTime: '{seconds} have passed since the map started',
+    onTimer: 'first off for {delaySeconds}, then in turn: on for {activeSeconds}, off for {inactiveSeconds}',
     onConditions: '{mode}: {slots}',
     onConditionChangeDelayed: {
-      activation: '{delayTicks} have passed since {source} came true',
-      deactivation: '{delayTicks} have passed since {source} stopped being true',
+      activation: '{delaySeconds} have passed since {source} came true',
+      deactivation: '{delaySeconds} have passed since {source} stopped being true',
     },
     onDiplomacyChange: 'player {from} has a {stance} attitude toward player {to}',
     onCreatureInRange: {
@@ -26,9 +26,9 @@ export const planVocabulary = {
     onExternal: 'the rules have sent this player signal {signal}',
   },
   tasks: {
-    defend: '{condition}: defend area {area} with {min} to {max} soldiers, weight {priority}',
+    defend: '{condition}: defend area {area} with {min} to {max} soldiers, weight {weight}',
     attack:
-      '{condition}: attack area {area} with {min} to {max} soldiers, weight {priority}, gather at point {rally}, stance: {soldierStance}',
+      '{condition}: attack area {area} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {soldierStance}',
     createCreatures:
       '{condition}: this player gets {count} × {job} at point {point}[, tribe: {tribe}][, group: {group}]',
     changeDiplomacy: '{condition}: attitude toward player {player}: {stance}, once',
@@ -41,6 +41,7 @@ export const planVocabulary = {
     finishedOnly: ' (no construction sites)',
     raised: ' (sent at the start)',
     once: ', once',
+    inactive: ' (off: the game does not run it)',
   },
   modes: {
     all: 'all of these are true',
@@ -64,6 +65,7 @@ export const planVocabulary = {
     anyPlayer: 'another player',
     anyHouse: 'any building',
     noSignal: 'no signal',
+    noCap: 'any number of',
     stanceNone: 'no stance',
     stanceFlee: 'Flee',
   },
@@ -95,7 +97,6 @@ export const planWords = {
       guideBuild: 'Puts up signposts',
       collectResources: 'Assigns work and gathers resources',
       homeExpansion: 'Founds families',
-      houseUpgrade: 'Building upgrades',
       military: 'Arms the army, defends the settlement and attacks',
     },
     people: 'Civilian men to breed toward',
@@ -121,7 +122,6 @@ export const planWords = {
       houseBuild: 'Off: it only rebuilds razed buildings and walls.',
       collectResources: 'Off: it only staffs standing buildings; the game refills the stores.',
       homeExpansion: 'Off: the plan founds families, by the numbers below.',
-      houseUpgrade: 'The game does not read this switch.',
       military: 'Off: soldiers stand at their post and run only the tasks.',
     },
     postNote: 'Counts while “{army}” is off.',
@@ -137,7 +137,7 @@ export const planWords = {
     unusedTip: 'No line of the plan uses it.',
     usedBy: 'Used by {user}. Go there.',
     seldom: 'The game checks this condition every {seconds} s. The range leaves out its edge.',
-    noSignal: 'No signal of the map has its place, so no rule sends it. Pick a signal.',
+    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
     kinds: {
       onNumberOfSoldiers: 'Soldiers of a player',
       onCreatureInRange: 'Someone in an area',
@@ -208,12 +208,12 @@ export const planWords = {
     soldierStance: 'stance',
     count: 'number',
     min: 'fewest soldiers',
-    max: 'most soldiers',
-    priority: 'weight',
-    ticks: 'time',
-    delayTicks: 'time',
-    activeTicks: 'time',
-    inactiveTicks: 'time',
+    max: 'most soldiers (0: no limit)',
+    weight: 'weight',
+    seconds: 'time',
+    delaySeconds: 'time',
+    activeSeconds: 'time',
+    inactiveSeconds: 'time',
   },
   name: {
     clear: 'No name',
@@ -247,5 +247,6 @@ export const planWords = {
       label: 'repeat',
       tip: 'Repeat: the reinforcements come again each time any condition of the plan changes while this one is true. Off: they come once.',
     },
+    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
   },
 };

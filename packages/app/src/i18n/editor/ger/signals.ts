@@ -89,7 +89,8 @@ export const signals = {
     tribute: 'Tribut {name} löschen?',
     signal: 'Signal {name} löschen?',
     lines: counted('In {count} Zeile der Regeln verwendet.', 'In {count} Zeilen der Regeln verwendet.'),
-    waits: 'Die Computer, die auf Signal Nr. {slot} warten, warten weiter, aber keine Regel sendet es mehr.',
+    waits:
+      'The computer conditions that wait for this signal go with it, and the tasks that waited for them will need filling in.',
     confirmTribute: 'Tribut löschen',
     confirmSignal: 'Signal löschen',
     deletedTribute: 'Tribut {name} gelöscht.',

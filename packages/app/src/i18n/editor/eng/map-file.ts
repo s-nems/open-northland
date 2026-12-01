@@ -91,6 +91,7 @@ export const mapFile = {
     recordings: 'Voice recordings saved as Ogg Opus: {count}, {size} MiB in all.',
     roads: 'Painted roads are now roads the settlers walk on.',
     neverHolds: 'Rules whose condition the game never meets, saved as rules that never fire: {count}.',
+    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
     ok: 'OK',
     whole: 'The map "{name}" was loaded as a copy in the new format. Everything carried over.',
   },

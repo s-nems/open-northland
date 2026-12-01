@@ -1,4 +1,5 @@
 import { MAX_REFUSED_ENTRIES } from '../bounded.js';
+import { conditionSlot, signalSlots } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import {
   type FindingDocument,
@@ -196,9 +197,23 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       }
       seenRules.add(rule.id);
     }
+    // An `onExternal` condition holds its signal's slot; one naming no signal is the references'.
+    const signals = signalSlots(script.signals);
     for (const [index, computer] of script.computer.entries()) {
       value(at, ['computer', index, 'disabledModules'], computer.disabledModules);
-      slot(at, ['computer', index, 'conditions'], computer.conditions);
+      const held = new Set<number>();
+      let repeats = 0;
+      for (const [row, condition] of computer.conditions.entries()) {
+        const own = conditionSlot(condition, signals);
+        if (own === undefined) continue;
+        if (held.has(own)) {
+          const field = condition.kind === 'onExternal' ? 'signal' : 'slot';
+          const path = ['computer', index, 'conditions', row, field];
+          refusals.push(refusal('identity.repeatedSlot', at, path, { slot: own }));
+          if (++repeats === MAX_REFUSED_ENTRIES) break;
+        }
+        held.add(own);
+      }
     }
 
     const pages: FindingDocument = { document: 'briefing', subMap };

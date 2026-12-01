@@ -1,4 +1,4 @@
-import type { MapAiCondition } from '@open-northland/data';
+import { MAP_AI_TICKS_PER_SECOND, type MapAiCondition } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -12,7 +12,7 @@ import {
 import { CommandQueue } from '../../../src/core/command-queue.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { EventBuffer, Rng, Simulation } from '../../../src/index.js';
+import { EventBuffer, Rng, Simulation, TICKS_PER_SECOND } from '../../../src/index.js';
 import type { SystemContext } from '../../../src/systems/index.js';
 import {
   conditionActive,
@@ -105,6 +105,10 @@ function active(records: readonly (MapAiConditionRecord | null)[], slot: number)
 }
 
 describe('ai program conditions - the fixed references', () => {
+  it("counts a program's times in the simulation's own ticks", () => {
+    expect(MAP_AI_TICKS_PER_SECOND).toBe(TICKS_PER_SECOND);
+  });
+
   it('reads 100000 as always, 100001 and any slot past the table as never', () => {
     expect(conditionActive([], CONDITION_ALWAYS)).toBe(true);
     expect(conditionActive([], CONDITION_NEVER)).toBe(false);

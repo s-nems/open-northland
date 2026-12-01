@@ -67,7 +67,10 @@ export const addons = {
     goods: { add: '新增貨物', remove: '刪除：{name}' },
   },
   siege: {
-    frozen: '圍城正在重做。目前無法開啟或修改，以免地圖在改動後損壞。已有圍城的地圖會原樣保留。',
+    frozen:
+      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+    leftOut:
+      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
     needsSeats: '圍城至少需要三名玩家：要塞的玩家、一個進攻目標和進攻它的進攻者。請在「玩家」階段新增。',
     timelineLabel: '第一個小時內的進攻：{times}',
     timelineNone: '第一個小時內沒有進攻。',

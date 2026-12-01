@@ -236,6 +236,13 @@ export const MAP_AI_CONDITION_SLOTS = 100;
 export const MAP_AI_COMBINED_CONDITIONS = 10;
 /** The civilian men a seat breeds towards when its script sets no `AI_UnitLimit`. Original behavior. */
 export const MAP_AI_DEFAULT_UNIT_LIMIT = 80;
+/** The game ticks in a second, which a program's times count in: the loader's conversion of authored
+ *  seconds, and the simulation's own rate. */
+export const MAP_AI_TICKS_PER_SECOND = 12;
+/** The cap of `AI_MaxUnitLimit` and of a task's soldiers that sets none. */
+export const MAP_AI_NO_CAP = 0;
+/** The priority of a task that never runs. */
+export const MAP_AI_INACTIVE_PRIORITY = 0;
 
 const mapPoint = z.number().int();
 const slot = z.number().int().nonnegative().lt(MAP_AI_CONDITION_SLOTS);

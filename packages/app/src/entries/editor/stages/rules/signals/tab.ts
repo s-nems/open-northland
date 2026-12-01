@@ -271,7 +271,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       },
       deleting(thing) {
         const tribute = isTribute(thing);
-        const waiting = !tribute && signalWaits(script(), thing.slot).length > 0;
+        const waiting = !isTribute(thing) && signalWaits(script(), thing.id).length > 0;
         return {
           title: formatMessage(tribute ? own.deleting.tribute : own.deleting.signal, { name: nameOf(thing) }),
           confirm: tribute ? own.deleting.confirmTribute : own.deleting.confirmSignal,
@@ -279,7 +279,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
             name: nameOf(thing),
           }),
           lines: own.deleting.lines,
-          notes: waiting ? [formatMessage(own.deleting.waits, { slot: thing.slot })] : [],
+          notes: waiting ? [own.deleting.waits] : [],
         };
       },
       documents: () => [scope.strings, scope.briefing],

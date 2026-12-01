@@ -1,4 +1,4 @@
-import { MAP_DEATH_DROPS_BOUNDS } from '@open-northland/data';
+import { DEATH_DROPS_BOUNDS } from '@open-northland/data/map-format';
 import {
   blankDeathDrops,
   type DeathDrops,
@@ -29,7 +29,7 @@ export function createDropsForm(deps: AddonFormDeps & { readonly openPlayers: ()
     switchOff: () => switchDeathDrops(scope.script, null),
     filled: () => [],
     refusal: (refused, params) =>
-      formatMessage(words.refusals[refused], { max: MAP_DEATH_DROPS_BOUNDS.seats, ...params }),
+      formatMessage(words.refusals[refused], { max: DEATH_DROPS_BOUNDS.seats, ...params }),
     sections: (ctx) => [
       {
         shape: (_drops, on) => String(on),
@@ -40,7 +40,7 @@ export function createDropsForm(deps: AddonFormDeps & { readonly openPlayers: ()
               key: 'seats',
               label: words.fields.seats,
               read: (drops) => drops.withheldSeats,
-              least: { count: MAP_DEATH_DROPS_BOUNDS.minEntries, why: words.refusals.last },
+              least: { count: DEATH_DROPS_BOUNDS.minEntries, why: words.refusals.last },
               write: (seat, on, note) => ctx.commit(setWithheldSeat(ctx.script(), seat, on), note),
             }),
           );

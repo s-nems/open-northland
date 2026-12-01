@@ -52,8 +52,8 @@ function named(): ScriptDocument {
         ...computer,
         seat: 2,
         conditions: [
-          { slot: 3, kind: 'onExternal', label: 'Brama', raised: true },
-          { slot: 4, kind: 'onExternal', raised: false },
+          { kind: 'onExternal', signal: 'sg1', label: 'Brama', raised: true },
+          { kind: 'onExternal', signal: 'sg4', raised: false },
         ],
         tasks: [],
       },
@@ -87,12 +87,12 @@ describe('what the rules and the computers do with a tribute or a signal', () =>
     expect([...sentTo].sort()).toEqual([1, 2]);
   });
 
-  it("finds the computers' conditions that listen at the signal's slot, seat by seat", () => {
-    expect(signalWaits(named(), 3)).toEqual([
+  it("finds the computers' conditions that wait for the signal, seat by seat", () => {
+    expect(signalWaits(named(), 'sg1')).toEqual([
       { seat: 1, index: 0, label: undefined, raised: false },
       { seat: 2, index: 0, label: 'Brama', raised: true },
     ]);
-    expect(signalWaits(named(), 9)).toEqual([]);
+    expect(signalWaits(named(), 'sg9')).toEqual([]);
   });
 
   it('titles a tribute by its first three goods and counts the rest in words', () => {

@@ -100,6 +100,7 @@ export const mapFile = {
     roads: 'Gemalte Straßen sind jetzt Straßen, auf denen die Siedler gehen.',
     neverHolds:
       'Regeln, deren Bedingung das Spiel nie erfüllt, als Regeln gespeichert, die nie greifen: {count}.',
+    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
     ok: 'OK',
     whole: 'Die Karte „{name}“ wurde als Kopie im neuen Format geladen. Alles wurde übernommen.',
   },

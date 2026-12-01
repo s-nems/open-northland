@@ -266,7 +266,10 @@ export function contentNameRefusals(
       }
     }
     for (const [row, paper] of script.start.papers.entries()) {
-      name(['start', 'papers', row, 'house'], 'houseType', paper.house);
+      const path = ['start', 'papers', row];
+      if ('house' in paper) name([...path, 'house'], 'houseType', paper.house);
+      if ('job' in paper) name([...path, 'job'], 'job', paper.job);
+      if ('good' in paper) name([...path, 'good'], 'good', paper.good);
     }
     for (const [row, permission] of script.start.permissions.entries()) {
       const path = ['start', 'permissions', row];

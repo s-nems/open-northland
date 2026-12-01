@@ -4,12 +4,12 @@ import type { EditorMessages } from '../eng/index.js';
 export const planVocabulary = {
   conditions: {
     true: '始终',
-    onTime: '地图开始后已过 {ticks}',
-    onTimer: '先在 {delayTicks}内不满足，之后交替：{activeTicks}内满足，{inactiveTicks}内不满足',
+    onTime: '地图开始后已过 {seconds}',
+    onTimer: '先在 {delaySeconds}内不满足，之后交替：{activeSeconds}内满足，{inactiveSeconds}内不满足',
     onConditions: '{mode}：{slots}',
     onConditionChangeDelayed: {
-      activation: '自{source}开始满足起已过 {delayTicks}',
-      deactivation: '自{source}不再满足起已过 {delayTicks}',
+      activation: '自{source}开始满足起已过 {delaySeconds}',
+      deactivation: '自{source}不再满足起已过 {delaySeconds}',
     },
     onDiplomacyChange: '玩家 {from} 对玩家 {to} 持{stance}立场',
     onCreatureInRange: {
@@ -26,9 +26,9 @@ export const planVocabulary = {
     onExternal: '规则已向这名玩家发出信号：{signal}',
   },
   tasks: {
-    defend: '{condition}：用 {min} 到 {max} 名士兵防守区域 {area}，权重 {priority}',
+    defend: '{condition}：用 {min} 到 {max} 名士兵防守区域 {area}，权重 {weight}',
     attack:
-      '{condition}：用 {min} 到 {max} 名士兵进攻区域 {area}，权重 {priority}，在点 {rally} 集合，士兵模式：{soldierStance}',
+      '{condition}：用 {min} 到 {max} 名士兵进攻区域 {area}，权重 {weight}，在点 {rally} 集合，士兵模式：{soldierStance}',
     createCreatures:
       '{condition}：这名玩家在点 {point} 获得 {count} × {job}[，民族：{tribe}][，群组：{group}]',
     changeDiplomacy: '{condition}：对玩家 {player} 的立场改为{stance}，仅一次',
@@ -41,6 +41,7 @@ export const planVocabulary = {
     finishedOnly: '（不算工地）',
     raised: '（开局时已发出）',
     once: '，仅一次',
+    inactive: ' (off: the game does not run it)',
   },
   modes: {
     all: '全部满足',
@@ -64,6 +65,7 @@ export const planVocabulary = {
     anyPlayer: '其他玩家',
     anyHouse: '任意建筑',
     noSignal: '无信号',
+    noCap: 'any number of',
     stanceNone: '无',
     stanceFlee: '逃跑',
   },
@@ -94,7 +96,6 @@ export const planWords = {
       guideBuild: '设立路标',
       collectResources: '分配工作并采集资源',
       homeExpansion: '组建家庭',
-      houseUpgrade: '建筑升级',
       military: '武装军队、保卫村庄并发动进攻',
     },
     people: '目标平民男子人数',
@@ -120,7 +121,6 @@ export const planWords = {
       houseBuild: '关闭：只重建被摧毁的建筑和城墙。',
       collectResources: '关闭：只为现有建筑配备人手；仓库由游戏补充。',
       homeExpansion: '关闭：由计划按下面的数字组建家庭。',
-      houseUpgrade: '游戏不读取这个开关。',
       military: '关闭：士兵待在驻守点，只执行任务。',
     },
     postNote: '在“{army}”关闭时生效。',
@@ -136,7 +136,7 @@ export const planWords = {
     unusedTip: '计划中没有任何一行使用它。',
     usedBy: '{user}使用它。转到那里。',
     seldom: '游戏每 {seconds} 秒检查一次这个条件。范围不包括其边缘。',
-    noSignal: '地图上没有任何信号对应它的位置，所以没有规则会发出它。请选择一个信号。',
+    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
     kinds: {
       onNumberOfSoldiers: '玩家的士兵',
       onCreatureInRange: '区域内有人',
@@ -207,12 +207,12 @@ export const planWords = {
     soldierStance: '士兵模式',
     count: '数量',
     min: '最少士兵',
-    max: '最多士兵',
-    priority: '权重',
-    ticks: '时间',
-    delayTicks: '时间',
-    activeTicks: '时间',
-    inactiveTicks: '时间',
+    max: 'most soldiers (0: no limit)',
+    weight: '权重',
+    seconds: '时间',
+    delaySeconds: '时间',
+    activeSeconds: '时间',
+    inactiveSeconds: '时间',
   },
   name: {
     clear: '无名称',
@@ -243,5 +243,6 @@ export const planWords = {
       label: '重复',
       tip: '重复：只要这个条件满足，计划中任何条件每次改变时，增援都会再次到来。关闭：增援只来一次。',
     },
+    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
   },
 } as const satisfies EditorMessages['players']['plan'];

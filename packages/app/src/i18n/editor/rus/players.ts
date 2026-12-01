@@ -216,7 +216,7 @@ export const players = {
       neverDiesNote: 'Игра не считает его побеждённым и не включает в число соперников.',
       hidden: 'Скрыт в списке игроков',
       hiddenNote: 'Карточка карты и лобби его не показывают; им никто не сыграет.',
-      hiddenNoLobby: 'У карты нет таблицы лобби, так что это ничего не меняет.',
+      hiddenNoLobby: 'The map has no lobby table, so there is no player list to hide the player from.',
       hiddenScenario: 'Только в схватке: у сценария нет списка игроков в лобби.',
       key: 'Ключ в скрипте: {key}',
     },

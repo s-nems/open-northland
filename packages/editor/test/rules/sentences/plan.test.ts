@@ -42,10 +42,9 @@ const plan: ComputerSeat = {
 };
 
 const names: PlanNames = {
-  condition: conditionNames(plan, context),
-  signal: (slot) => (slot === 12 ? { label: 'Horn', number: 12 } : undefined),
+  condition: conditionNames(plan, context, new Map()),
+  signal: (id) => (id === 'sg1' ? { label: 'Horn', number: 12 } : undefined),
   stance: (stance) => `game ${stance}`,
-  ticksPerSecond: 12,
 };
 const condition = (row: ComputerSeat['conditions'][number]) =>
   sentenceText(planConditionSentence(row, plan.seat, context, names));
@@ -61,7 +60,7 @@ describe('plan sentences', () => {
   });
 
   it('open a task by when it runs: while or once its condition holds, through the match, or never', () => {
-    const defend = { kind: 'defend', priority: 5, condition: 4, area: null, min: 1, max: 3 } as const;
+    const defend = { kind: 'defend', weight: 5, condition: 4, area: null, min: 1, max: 3 } as const;
     expect(task(defend)).toBe('while "Gate": defend area=… min=1 max=3 weight=5');
     expect(task({ ...defend, condition: 'always' })).toBe('all match: defend area=… min=1 max=3 weight=5');
     expect(task({ kind: 'selfDestroyPlayer', condition: 7 })).toBe('when condition 8: let go');
@@ -71,13 +70,13 @@ describe('plan sentences', () => {
 
   it("read times in minutes and seconds, a seat the roster lacks and the soldiers stance in the game's words", () => {
     expect(
-      condition({ slot: 1, kind: 'onTimer', delayTicks: 0, activeTicks: 720, inactiveTicks: 6400 }),
+      condition({ slot: 1, kind: 'onTimer', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 }),
     ).toBe('timer delay=0 s on=1 min off=8 min 53 s');
     expect(condition({ slot: 1, kind: 'onPlayerDead', player: 6 })).toBe('dead player=6');
     expect(
       task({
         kind: 'attack',
-        priority: 1,
+        weight: 1,
         condition: 'never',
         area: 'a1',
         min: 0,
@@ -93,7 +92,7 @@ describe('plan sentences', () => {
   it("leave a created person's tribe out while it is the seat's own, and show its group once it has one", () => {
     const create = {
       kind: 'createCreatures',
-      priority: 100,
+      weight: 100,
       condition: 'always',
       tribe: 'viking',
       job: 'soldier',
@@ -118,8 +117,22 @@ describe('plan sentences', () => {
     );
   });
 
-  it('name the signal of its slot, or none', () => {
-    expect(condition({ slot: 12, kind: 'onExternal', raised: true })).toBe('signal="Horn" +raised');
-    expect(condition({ slot: 13, kind: 'onExternal', raised: false })).toBe('signal=no signal');
+  it('name the signal a condition waits for, or none for one the map lacks', () => {
+    expect(condition({ kind: 'onExternal', signal: 'sg1', raised: true })).toBe('signal="Horn" +raised');
+    expect(condition({ kind: 'onExternal', signal: 'sg2', raised: false })).toBe('signal=no signal');
+  });
+
+  it('read a task without a cap of soldiers, and one that never runs', () => {
+    const defend = { kind: 'defend', weight: 5, condition: 'always', area: null, min: 1 } as const;
+    expect(task(defend)).toBe('all match: defend area=… min=1 max=any weight=5');
+    expect(task({ ...defend, inactive: true })).toBe('all match: defend area=… min=1 max=any weight=5 +off');
+  });
+
+  it("number a signal condition by its signal's slot", () => {
+    const waiting: ComputerSeat = {
+      ...plan,
+      conditions: [{ kind: 'onExternal', signal: 'sg1', raised: false }],
+    };
+    expect(conditionNames(waiting, context, new Map([['sg1', 12]]))(12)).toBe('condition 13');
   });
 });

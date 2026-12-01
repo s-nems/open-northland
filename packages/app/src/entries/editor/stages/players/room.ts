@@ -1,4 +1,3 @@
-import { ORE_YIELD_FACTORS } from '@open-northland/data';
 import {
   metaSwap,
   oreYieldOf,
@@ -7,6 +6,7 @@ import {
   setFixedColours,
   setOreYield,
 } from '@open-northland/editor/players';
+import { RESOURCE_YIELD_FACTORS } from '@open-northland/lockstep';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
@@ -27,9 +27,9 @@ export interface Room {
 }
 
 /**
- * „Pokój”: „Złoża”, the one room setting a map presets, with the lobby's own choices and „Wybiera
- * pokój”, which stores nothing; on a skirmish „Kolory z mapy” above it. A line says the room chooses
- * everything else.
+ * „Pokój”: „Złoża”, the one room setting a map presets, with the lobby's own choices, a stored factor
+ * the lobby does not offer, and „Wybiera pokój”, which stores nothing; on a skirmish „Kolory z mapy”
+ * above it. A line says the room chooses everything else.
  */
 export function createRoom(ctx: PlayersContext): Room {
   const own = ctx.words.players.room;
@@ -45,21 +45,22 @@ export function createRoom(ctx: PlayersContext): Room {
 
   const oreLabel = element('label', 'editor-players__label');
   write(oreLabel, lobby.oreYield.label);
+  /** The choices of the factors the lobby offers and of `held`, the map's preset, where it offers none. */
+  const factors = (held: number | null) => [
+    ...[...new Set([...RESOURCE_YIELD_FACTORS, ...(held === null ? [] : [held])])]
+      .sort((a, b) => a - b)
+      .map((factor) => ({ id: String(factor), label: formatMessage(lobby.oreYield.factor, { factor }) })),
+    { id: ROOM_CHOICE, label: own.roomChoice },
+  ];
   const ore = dropdownControl<string>({
     label: lobby.oreYield.label,
     className: 'on-res-select',
-    entries: [
-      ...ORE_YIELD_FACTORS.map((factor) => ({
-        id: String(factor),
-        label: formatMessage(lobby.oreYield.factor, { factor }),
-      })),
-      { id: ROOM_CHOICE, label: own.roomChoice },
-    ],
+    entries: factors(null),
     active: ROOM_CHOICE,
     onPick(id) {
       const meta = ctx.model.meta;
-      const factor = ORE_YIELD_FACTORS.find((each) => String(each) === id);
-      const next = setOreYield(meta, factor ?? null);
+      const factor = id === ROOM_CHOICE ? null : Number(id);
+      const next = setOreYield(meta, factor);
       ctx.commit({ step: playerStep('oreYield'), swaps: [metaSwap(meta, next)] });
     },
   });
@@ -77,6 +78,7 @@ export function createRoom(ctx: PlayersContext): Room {
       const fixed = view.script.lobby?.fixedColours === true;
       colours.update(fixed, true);
       const preset = oreYieldOf(view.meta);
+      ore.setEntries(factors(preset));
       ore.setActive(preset === null ? ROOM_CHOICE : String(preset));
     },
   };

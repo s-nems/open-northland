@@ -1,6 +1,11 @@
 import type { Language } from '@open-northland/data';
 import type { MapContentNames, MetaDocument } from '@open-northland/data/map-format';
-import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
+import {
+  type CopyStamp,
+  copyAsEditorMap,
+  copyLeavesOutSiege,
+  type SaveStamp,
+} from '@open-northland/editor/io';
 import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import { blankMap, type GroundPlan, type GroundRules, plannedMap } from '@open-northland/editor/terrain';
@@ -37,6 +42,8 @@ export interface OpenedMap {
   /** False for a copy the editor made of another map, which no store holds until its first save. */
   readonly stored: boolean;
   readonly copyOf: CopyOf;
+  /** A copy of a map with a siege, which the copy left out. */
+  readonly siegeLeftOut?: true;
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store
@@ -67,7 +74,8 @@ export async function openMapForEditing(
   const { meta } = loaded.map;
   const copyOf: CopyOf =
     meta.listing.campaign === undefined ? 'map' : meta.subMaps.length > 0 ? 'missionWithSubMaps' : 'mission';
-  return { model: openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets), stored: false, copyOf };
+  const model = openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets);
+  return { model, stored: false, copyOf, ...(copyLeavesOutSiege(loaded.map) ? { siegeLeftOut: true } : {}) };
 }
 
 /** A new map's kind, size in cells, one material and title, or the ground of a picture in place of

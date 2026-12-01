@@ -1,6 +1,6 @@
 import { type MapDocuments, MetaDocument, validateMap } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { copyAsEditorMap } from '../../src/io/copy.js';
+import { copyAsEditorMap, copyLeavesOutSiege } from '../../src/io/copy.js';
 import { saveMap } from '../../src/io/save.js';
 import { openMapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, MAP_ID, openedFixture, SUB_MAP } from '../fixtures/map.js';
@@ -58,6 +58,36 @@ describe('a copy as an editor map', () => {
     const { map } = openedFixture();
     const listed = { ...map, meta: { ...map.meta, listing: { types: ['userMultiplayer' as const] } } };
     expect(copyAsEditorMap(listed, STAMP).meta.listing).toEqual({ types: ['userMultiplayer'] });
+  });
+
+  it('leaves out a siege, which only a converted original holds', () => {
+    const original = convertedOriginal('skirmish');
+    const siege = {
+      stronghold: { seat: 1, building: 'keep', x: 2, y: 2, range: 3 },
+      tribe: 'viking',
+      jobMix: [{ job: 'soldier', weight: 1 }],
+      attacks: {
+        launches: [{ landMen: 4, ships: 0, atSeconds: 600 }],
+        repeat: { everySeconds: 900, waves: [{ landMen: 5, ships: 0 }] },
+        endDeadPct: 60,
+        endAfterSeconds: 600,
+        targets: [{ seat: 0, raider: 2, x: 4, y: 4, landings: [] }],
+      },
+      guard: {
+        base: 10,
+        perSeatStep: 2,
+        stepSeconds: 300,
+        perSeatMax: 20,
+        refill: { everySeconds: 60, baseMen: 2, stepMen: 1, stepSeconds: 300, maxMen: 6 },
+      },
+    };
+    const besieged = {
+      ...original,
+      main: { ...original.main, script: { ...original.main.script, modules: { siege } } },
+    };
+    expect(copyLeavesOutSiege(original)).toBe(false);
+    expect(copyLeavesOutSiege(besieged)).toBe(true);
+    expect(copyAsEditorMap(besieged, STAMP).main.script.modules).toEqual({});
   });
 
   it('saves as a map the format reads under the new id', () => {
