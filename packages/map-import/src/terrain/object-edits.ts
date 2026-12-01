@@ -38,9 +38,12 @@ export function applyMapObjectEdits(
     else at.set(node, { hx, hy, ...to });
   }
   const sorted = [...at.values()].sort((a, b) => a.hy - b.hy || a.hx - b.hx);
+  // As the decoded dictionary, the type list names only the types a placement still uses.
+  const placed = new Set(sorted.map(({ type }) => type));
+  const kept = types.filter((type) => placed.has(type));
   return {
-    types: [...types],
-    placements: sorted.flatMap(({ hx, hy, type }) => [hx, hy, types.indexOf(type)]),
+    types: kept,
+    placements: sorted.flatMap(({ hx, hy, type }) => [hx, hy, kept.indexOf(type)]),
     levels: sorted.map(({ level }) => level),
     owners: sorted.map(({ owner }) => owner),
   };

@@ -56,7 +56,7 @@ export const unitCategory = (kind: keyof typeof UNIT_CATEGORY): ObjectCategory =
 export type CategoryFilter = 'all' | ObjectCategory;
 
 /** The IR kinds (`landscapetypes.ini` slugs) of the plants that grow in stages, which gatherers take:
- *  the standing trees, bushes, mushrooms, herbs, wild bees and growing wheat, not the felling stages.
+ *  the standing trees, bushes, mushrooms, herbs and growing wheat, not the felling stages.
  *  „Rośliny” holds them. Editor design values. */
 const GROWING_KINDS: ReadonlySet<string> = new Set([
   'tree',
@@ -66,7 +66,6 @@ const GROWING_KINDS: ReadonlySet<string> = new Set([
   'bush_with_fruits',
   'mushroommine',
   'herbmine',
-  'honeymine',
   'wheat_growing',
 ]);
 

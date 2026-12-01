@@ -61,20 +61,23 @@ A correction the run did not apply fails the pipeline, including after a data re
 file: check whether the data now fixes it, then delete the file or re-pin its hash. Deleting the file
 removes the correction. Behavior differences from the original stay in code and docs, not here.
 
-An encrypted map script or the base house table (`Data/engine2d/inis/houses/houses.cif`) can use
+An encrypted map script or a base `.cif` table (such as `Data/engine2d/inis/houses/houses.cif`) can use
 `"format": "cif"` in its source correction. Its hash still pins the raw file bytes. Each edit requires
 `"line"`, the 1-based position in `decodeCifStringArray(...).lines`, and exact ASCII `from`/`to`
-property text; only level-2 properties can change. The map decoder and the base house reader apply
-these edits before any sections are read, without rewriting the binary. Reading the source
-bytes alone does not mark a CIF correction applied. A hash, line or level mismatch fails the run.
+property text; only level-2 properties can change, except that an edit naming a level-1 header in
+`from` with `"through"` set to the record's last line and an empty `to` removes that whole record.
+The map decoder and every base `.cif` table reader (`readCifSourceLines`) apply these edits before
+any sections are read, without rewriting the binary. Reading the source bytes alone does not mark a
+CIF correction applied. A hash, line or level mismatch fails the run.
 The callback names the source tree's folder path, independent of a map's published id.
 
 A `map.dat` correction uses `"format": "mapdat"` and lists `objects` instead of `lines`: each edit names
 a half-cell node `hx`/`hy`, the object it holds now (`from`) and the one it gets (`to`), each `null` or
 `{"type": <EditName>, "level": <lmlv>, "owner": <lmlp slot or null>}`. The hash pins the raw file; the
 map converter edits the decoded landscape objects, never the binary, and a node holding anything but
-`from`, a node off the map or a `to` type the map does not already place fails the run. Use it for a
-misplaced or missing authored object, such as a gap in a wall line.
+`from`, a node off the map or a `to` type the map does not already place fails the run. A type no
+placement uses any more leaves the map's type list. Use it for a misplaced or missing authored object,
+such as a gap in a wall line, or one whose record a correction removes.
 
 `corrections/strings/tables.json` is the one place for display-string fixes in all four languages,
 whether the table ships as `.ini` or `.cif`. Each entry names `lang`, `table` (its key in

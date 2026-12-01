@@ -1,0 +1,9 @@
+{
+  "reason": "Samouczek 7 stawia jedyną barć („honey mine 01”) na mapach, na węźle 157,70 obok stosu miodu. Nie da się z niej nic zebrać i żadna misja jej nie używa, a jej rekord usuwa korekta landscapes, więc zdejmujemy ją z mapy.",
+  "file": "maps/community/tutorial_007/map.dat",
+  "sha256": "028650706b0325c1e9439fb8dac72f0f3f4e3000e0ab18659e4319e4d6038d3f",
+  "format": "mapdat",
+  "objects": [
+    { "hx": 157, "hy": 70, "from": { "type": "honey mine 01", "level": 5, "owner": null }, "to": null }
+  ]
+}

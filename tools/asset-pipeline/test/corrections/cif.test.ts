@@ -79,12 +79,30 @@ describe('decoded CIF source corrections', () => {
     expect(() => corrections.assertApplied()).toThrow();
   });
 
-  it.each([{ format: 'other' }, { encoding: 'utf-8' }, { lines: [{ ...edit, line: undefined }] }])(
-    'rejects unsupported CIF edit metadata: %j',
-    async (extra) => {
-      await expect(load(extra)).rejects.toThrow(/correction lesson/);
-    },
-  );
+  it('removes a whole record from its header through its last line', async () => {
+    const removal = { line: 1, from: 'MissionData', through: LINES[2]?.text, to: [] };
+    const corrections = await load({ lines: [removal] });
+    expect(corrections.correctCifLines(FILE, bytes, LINES)).toEqual(LINES.slice(3));
+    expect(() => corrections.assertApplied()).not.toThrow();
+  });
+
+  it.each([
+    { line: 2, from: LINES[1]?.text, through: LINES[2]?.text, to: [] },
+    { line: 1, from: 'MissionData', through: LINES[1]?.text, to: [] },
+    { line: 1, from: 'MissionData', through: LINES[4]?.text, to: [] },
+  ])('refuses a removal that is not one whole record: %j', async (removal) => {
+    const corrections = await load({ lines: [removal] });
+    expect(() => corrections.correctCifLines(FILE, bytes, LINES)).toThrow(/correction lesson/);
+  });
+
+  it.each([
+    { format: 'other' },
+    { encoding: 'utf-8' },
+    { lines: [{ ...edit, line: undefined }] },
+    { lines: [{ ...edit, through: LINES[2]?.text }] },
+  ])('rejects unsupported CIF edit metadata: %j', async (extra) => {
+    await expect(load(extra)).rejects.toThrow(/correction lesson/);
+  });
 
   it('feeds corrected properties to the real map conversion without rewriting source bytes', async () => {
     await writeFile(join(data, 'maps/community/sample/map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));

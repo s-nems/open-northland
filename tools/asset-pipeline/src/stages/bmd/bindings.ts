@@ -1,6 +1,6 @@
 import {
   type BmdPaletteBinding,
-  cifBytesToSections,
+  cifLinesToSections,
   type DrawnBobs,
   extractBuildingGraphics,
   extractGraphicsBindings,
@@ -22,7 +22,7 @@ import {
   HUMAN_GRAPHICS_FILE,
   VEHICLE_GRAPHICS_FILE,
 } from '../../data-layout.js';
-import { readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
+import { readCifSourceLines, readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
 import { loadBaseOnlyHouseRecords } from '../base-houses.js';
 
 /**
@@ -217,8 +217,9 @@ async function readSections(
   try {
     const path = await resolveSourceFile(roots, relPath);
     if (path === undefined) throw new Error('unresolved');
-    const bytes = await readSourceFile(roots, path);
-    return encrypted ? cifBytesToSections(bytes) : iniBytesToSections(bytes);
+    return encrypted
+      ? cifLinesToSections(await readCifSourceLines(roots, path))
+      : iniBytesToSections(await readSourceFile(roots, path));
   } catch {
     console.warn(`[pipeline] graphics binding source not found or corrupt, skipping: ${relPath}`);
     return undefined;

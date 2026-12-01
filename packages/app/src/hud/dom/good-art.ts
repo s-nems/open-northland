@@ -13,7 +13,7 @@ import { createStaticPictures } from './static-picture.js';
 
 /**
  * A good's icon for a DOM surface, drawn as a CSS background crop of its sheet: the presentation pack's
- * icon when it has one, the swarm fish for the fish, whose pile is a copy of gold's, else the original's
+ * icon when it has one, the swarm fish for the fish, which has no pile of its own, else the original's
  * recoloured pile atlas (`ls_goods.<palette>`), the same frame the Pixi panels show, else a vehicle's or
  * an animal's own sprite for a good with no pile. `null` when nothing is served.
  */

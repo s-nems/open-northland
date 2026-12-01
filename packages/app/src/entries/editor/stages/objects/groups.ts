@@ -13,7 +13,7 @@ type PlantGroup = (typeof PLANT_GROUPS)[number];
 type SceneryGroup = Exclude<KindGroup, PlantGroup>;
 
 /** The parts of „Rośliny” by the IR kind (`landscapetypes.ini` slug): the trees, the bushes in each look,
- *  the mushrooms, and the herbs, wild bees and wheat a gatherer takes. */
+ *  the mushrooms, and the herbs and wheat a gatherer takes. */
 const PLANT_GROUP_OF_KIND: Readonly<Record<string, PlantGroup>> = {
   tree: 'trees',
   bush: 'bushes',
@@ -22,7 +22,6 @@ const PLANT_GROUP_OF_KIND: Readonly<Record<string, PlantGroup>> = {
   bush_with_fruits: 'bushes',
   mushroommine: 'mushrooms',
   herbmine: 'crops',
-  honeymine: 'crops',
   wheat_growing: 'crops',
 };
 

@@ -124,7 +124,7 @@ const served: Record<string, unknown> = {
     [FISH_STEM]: atlas(FISH_STEM, [FISH_SIDE_BOB - 1, FISH_SIDE_BOB]),
     'ls_goods.goods_gold': atlas('ls_goods.goods_gold', [GOLD_BAR_BOB]),
   }),
-  // The data's fish pile is gold's bar in gold's palette.
+  // A pile for the fish, which the swarm fish outranks.
   '/goods/manifest.json': {
     indexedStem: 'ls_goods.indexed',
     previewStem: 'ls_goods.goods_wood',
@@ -207,7 +207,7 @@ describe('a good with no pile icon', { timeout: LOADER_TIMEOUT_MS }, () => {
     });
   });
 
-  it('draws the fish as the swarm fish, never the gold bar its pile copies', async () => {
+  it('draws the fish as the swarm fish, before any pile it may have', async () => {
     stubServer();
     const goodIconSource = await freshIconSource();
     expect(await goodIconSource('fish', null, sandboxContent())).toEqual({

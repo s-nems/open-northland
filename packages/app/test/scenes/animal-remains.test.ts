@@ -7,9 +7,9 @@ import { sandboxContent } from '../../src/game/sandbox/index.js';
 import { createSceneWorld } from '../../src/scenes/runtime.js';
 import type { SceneWorld } from '../../src/scenes/types.js';
 
-/** The `meat` logic landscape (type 44) and its `meat pile 01` record (index 215), as decoded. */
+/** The `meat` logic landscape (type 44) and its `meat pile 01` record (index 214), as corrected. */
 const MEAT_LANDSCAPE_TYPE = 44;
-const MEAT_PILE_GFX = 215;
+const MEAT_PILE_GFX = 214;
 /** The sandbox wolf's `maximumcadaversize` of 4 leaves a pile of 4 / 3. */
 const WOLF_PILE = 1;
 

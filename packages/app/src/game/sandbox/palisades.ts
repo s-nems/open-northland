@@ -9,9 +9,9 @@ import {
 } from '../../content/map/palisade-rows.js';
 import { GOOD_WOOD } from './ids/index.js';
 
-export const PALISADE_WALL_GFX_INDEX = 691;
-export const PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX = 697;
-export const PALISADE_HORIZONTAL_GATE_OPEN_GFX_INDEX = 701;
+export const PALISADE_WALL_GFX_INDEX = 687;
+export const PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX = 693;
+export const PALISADE_HORIZONTAL_GATE_OPEN_GFX_INDEX = 697;
 
 const WALL_LOGIC_TYPE = 82;
 const CLOSED_GATE_LOGIC_TYPE = 83;
@@ -53,7 +53,7 @@ interface SandboxPalisadeRecord {
 
 /**
  * The five post variants, three closed gate orientations, gatepost and three matching open gates from
- * the decoded `landscapes.cif` rows 691..702. The compact block-area tuples remain source-shaped so the
+ * the corrected `landscapes.cif` rows 687..698. The compact block-area tuples remain source-shaped so the
  * fallback ContentSet and the sim's script-landscape catalog cannot drift apart.
  */
 const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
@@ -65,7 +65,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
     buildBlockAreas: WALL_BUILD,
   })),
   {
-    index: 696,
+    index: 692,
     editName: 'gate_01',
     logicType: CLOSED_GATE_LOGIC_TYPE,
     walkBlockAreas: [
@@ -84,7 +84,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, 0, 2, 3],
       [1, 0, 3, 2],
     ],
-    gate: { open: false, counterpartGfxIndex: 700 },
+    gate: { open: false, counterpartGfxIndex: 696 },
   },
   {
     index: PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
@@ -99,7 +99,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
     gate: { open: false, counterpartGfxIndex: PALISADE_HORIZONTAL_GATE_OPEN_GFX_INDEX },
   },
   {
-    index: 698,
+    index: 694,
     editName: 'gate_03',
     logicType: CLOSED_GATE_LOGIC_TYPE,
     walkBlockAreas: [
@@ -118,17 +118,17 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, -2, 2, 3],
       [1, -2, 3, 2],
     ],
-    gate: { open: false, counterpartGfxIndex: 702 },
+    gate: { open: false, counterpartGfxIndex: 698 },
   },
   {
-    index: 699,
+    index: 695,
     editName: 'wall_torpfosten',
     logicType: WALL_LOGIC_TYPE,
     walkBlockAreas: WALL_WALK,
     buildBlockAreas: WALL_BUILD,
   },
   {
-    index: 700,
+    index: 696,
     editName: 'gate_01_open',
     logicType: OPEN_GATE_LOGIC_TYPE,
     walkBlockAreas: [
@@ -144,7 +144,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, 0, 2, 3],
       [1, 0, 3, 2],
     ],
-    gate: { open: true, counterpartGfxIndex: 696 },
+    gate: { open: true, counterpartGfxIndex: 692 },
   },
   {
     index: PALISADE_HORIZONTAL_GATE_OPEN_GFX_INDEX,
@@ -162,7 +162,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
     gate: { open: true, counterpartGfxIndex: PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX },
   },
   {
-    index: 702,
+    index: 698,
     editName: 'gate_03_open',
     logicType: OPEN_GATE_LOGIC_TYPE,
     walkBlockAreas: [
@@ -178,7 +178,7 @@ const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [
       [1, -2, 2, 3],
       [1, -2, 3, 2],
     ],
-    gate: { open: true, counterpartGfxIndex: 698 },
+    gate: { open: true, counterpartGfxIndex: 694 },
   },
 ];
 

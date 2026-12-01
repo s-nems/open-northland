@@ -20,7 +20,7 @@ const RESOURCE_GFX_BASE = 2000;
 
 /** `landscapetypes.ini` type 44 `meat` and its decoded `meat pile 01` record: what a dead animal leaves. */
 const MEAT_LANDSCAPE_TYPE = 44;
-const MEAT_PILE_GFX_INDEX = 215;
+const MEAT_PILE_GFX_INDEX = 214;
 
 /**
  * `landscapetypes.ini` 79 `cadaver_leather` and 80 `cadaver_meat`, the body a hunter's kill lays: each

@@ -161,9 +161,8 @@ async function animalIcon(ir: ContentIr, tribe: number) {
 const FISH_ICON_BOB = 4;
 
 /**
- * The swarm fish for the good the swarm yields, the fish the map draws in the water. Its own pile record
- * binds gold's bar frames in gold's palette (`landscapes.cif` "fish pile 01"), so the pile cannot stand for
- * it; null for any other good, or when the atlas is not served.
+ * The swarm fish for the good the swarm yields, the fish the map draws in the water, since the fish has no
+ * pile of its own; null for any other good, or when the atlas is not served.
  */
 export async function swarmFishIcon(content: ContentSet, goodId: string): Promise<SpriteIconFrame | null> {
   const good = content.goods.find((g) => g.id === goodId);

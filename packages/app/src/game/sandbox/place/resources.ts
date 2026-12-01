@@ -79,7 +79,7 @@ export function placeResourceNode(
 }
 
 /** The `[GfxLandscape]` record index of "bush 01 fruits" (decoded `landscapes.cif`, logicType 11). */
-export const BUSH_FRUITS_GFX = 806;
+export const BUSH_FRUITS_GFX = 802;
 
 /**
  * Direct scene assembly, valid pre-tick-0 only. `x`/`y` are whole tiles and become the anchor node.

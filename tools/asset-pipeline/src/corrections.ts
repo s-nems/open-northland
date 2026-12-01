@@ -14,7 +14,8 @@ export const CORRECTIONS_DIR = fileURLToPath(new URL('../corrections/', import.m
  * spelled like `from`. With `section`, only lines inside the `[...]` block holding the one line spelled
  * `section` count, for a line that repeats verbatim across records. `line` (1-based) names the one
  * line instead, which must read `from`; the pinned hash keeps the number stable. With `through`, the
- * lines from `from` to the first line spelled `through` after it, in the same scope, are replaced as one.
+ * lines from `from` to the first line spelled `through` after it, in the same scope, are replaced as one;
+ * in a CIF correction such a run is one whole record, header to last property, and is removed.
  */
 interface LineEdit {
   readonly from: string;
@@ -165,18 +166,22 @@ export async function loadSourceCorrections(dir: string, dataRoot: string): Prom
       const correction = byFile.get(file.toLowerCase());
       if (correction?.format !== 'cif') return lines;
       const fail = refuse(correction, bytes);
-      const edits = new Map<number, LineEdit>();
+      // A replaced property maps to its edit; every line of a removed record maps to null.
+      const edits = new Map<number, LineEdit | null>();
       for (const edit of correction.lines) {
         const index = (edit.line ?? 0) - 1;
-        const source = lines[index];
-        if (source?.level !== 2 || source.text !== edit.from)
+        const last = edit.through === undefined ? index : cifRecordEnd(lines, index, edit, fail);
+        if (edit.through === undefined && (lines[index]?.level !== 2 || lines[index]?.text !== edit.from))
           fail(`decoded line ${edit.line} is not the property "${edit.from}"`);
-        if (edits.has(index)) fail(`two edits replace decoded line ${edit.line}`);
-        edits.set(index, edit);
+        for (let i = index; i <= last; i++) {
+          if (edits.has(i)) fail(`two edits replace decoded line ${i + 1}`);
+          edits.set(i, edit.through === undefined ? edit : null);
+        }
       }
       const corrected = lines.flatMap((line, index) => {
         const edit = edits.get(index);
-        return edit === undefined ? [{ ...line }] : edit.to.map((text) => ({ level: 2, text }));
+        if (edit === undefined) return [{ ...line }];
+        return edit === null ? [] : edit.to.map((text) => ({ level: 2, text }));
       });
       applied.add(correction.id);
       return corrected;
@@ -197,6 +202,30 @@ export async function loadSourceCorrections(dir: string, dataRoot: string): Prom
       }
     },
   };
+}
+
+/**
+ * The index of the last line of the CIF record whose level-1 header `edit` names at `index`: the line
+ * spelled `edit.through`, which must be the record's last. `fail` gets why the run is not one record.
+ */
+function cifRecordEnd(
+  lines: readonly CifLine[],
+  index: number,
+  edit: LineEdit,
+  fail: (why: string) => never,
+): number {
+  const header = lines[index];
+  if (header?.level !== 1 || header.text !== edit.from)
+    fail(`decoded line ${edit.line} is not the record "${edit.from}"`);
+  let last = index + 1;
+  while (last < lines.length && lines[last]?.level !== 1 && lines[last]?.text !== edit.through) last++;
+  const end = lines[last];
+  if (end === undefined || end.level === 1)
+    fail(`the record at decoded line ${edit.line} holds no line "${edit.through}"`);
+  const next = lines[last + 1];
+  if (next !== undefined && next.level !== 1)
+    fail(`"${edit.through}" does not end the record at decoded line ${edit.line}`);
+  return last;
 }
 
 /** The corrected bytes, or why the correction no longer fits the file. */
@@ -332,8 +361,11 @@ function parseCorrection(id: string, raw: unknown): SourceCorrection {
       return fail('"line" is a 1-based line number, without "every" or "section"');
     }
     if (format === 'cif' && lineNumber === undefined) return fail('CIF edits require an explicit "line"');
-    if (through !== undefined && (!isText(through) || every !== undefined || format === 'cif')) {
-      return fail('"through" is a line ending the replaced run, without "every" or "format"');
+    if (through !== undefined && (!isText(through) || every !== undefined)) {
+      return fail('"through" is a line ending the replaced run, without "every"');
+    }
+    if (through !== undefined && format === 'cif' && target.length > 0) {
+      return fail('a CIF "through" run removes whole records, so its "to" is empty');
     }
     return {
       from,

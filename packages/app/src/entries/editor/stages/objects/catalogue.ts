@@ -79,9 +79,8 @@ export interface LandscapeEntry {
   /** The label of the kind whose very picture the game draws for it, where that kind is another thing:
    *  the pack draws gold ore as the gold pile. Null for a picture of its own. */
   readonly alike: string | null;
-  /** The game's name of the good whose pile the game draws it as, where it holds none of that good: the
-   *  pack draws fish, sausage and wild bees as the gold pile. „Postaw” does not offer it; a placed one
-   *  is named, selected and kept as any other. Null otherwise. */
+  /** The game's name of the good whose pile the game draws it as, where it holds none of that good.
+   *  „Postaw” does not offer it; a placed one is named, selected and kept as any other. Null otherwise. */
   readonly drawnAs: string | null;
   /** What search matches: the label, the game's name and the family's everyday words, the graphic's name,
    *  the category's words, each as folded words. */

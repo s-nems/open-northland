@@ -1,8 +1,6 @@
-import { relative, sep } from 'node:path';
-import { decodeCifStringArray } from '@open-northland/formats/cif';
 import { cifLinesToSections, gfxHouseRecords, type RuleSection } from '@open-northland/formats/ini';
 import { BASE_BUILDING_GRAPHICS_FILE } from '../data-layout.js';
-import { readSourceFile, resolveSourceFile, type SourceRoots } from '../roots.js';
+import { readCifSourceLines, resolveSourceFile, type SourceRoots } from '../roots.js';
 
 function editNameOf(record: RuleSection): string | undefined {
   return record.props.find((p) => p.key === 'EditName')?.values[0];
@@ -34,9 +32,5 @@ export async function loadBaseOnlyHouseRecords(
 ): Promise<RuleSection[]> {
   const path = await resolveSourceFile(roots, BASE_BUILDING_GRAPHICS_FILE);
   if (path === undefined) return [];
-  const bytes = await readSourceFile(roots, path);
-  const { lines } = decodeCifStringArray(bytes);
-  const file = relative(roots.data, path).split(sep).join('/');
-  const corrected = roots.corrections?.correctCifLines(file, bytes, lines) ?? lines;
-  return baseOnlyHouseRecords(cifLinesToSections(corrected), rules);
+  return baseOnlyHouseRecords(cifLinesToSections(await readCifSourceLines(roots, path)), rules);
 }

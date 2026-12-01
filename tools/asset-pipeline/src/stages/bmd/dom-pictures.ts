@@ -6,7 +6,7 @@ import { paletteSlug } from './convert.js';
 
 /** The building whose sprite stands for a civilization in the menus (the tribe emblem). */
 const EMBLEM_BUILDING = 'headquarters';
-/** The swarm fish sheet: the fish good's icon draws it, since the fish pile copies gold's bar. */
+/** The swarm fish sheet: the fish good's icon draws it, since the fish has no pile of its own. */
 const SWARM_FISH_STEM = 'ls_fishes.fishes';
 /** The `source.layer` of a row the base game's tables wrote. */
 const BASE_LAYER = 'base';

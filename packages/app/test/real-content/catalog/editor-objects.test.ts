@@ -55,15 +55,8 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
       const hidden = (await catalogueOf(locale))
         .filter((entry) => !offered(entry))
         .map(({ kind }) => kind.name);
-      // Fish, sausage and wild bees draw as the gold pile, fruit as the bread, the stamina amulet as the
-      // food amulet's.
-      expect(hidden.sort()).toEqual([
-        'amulett stamina',
-        'fish pile 01',
-        'fruit pile 01',
-        'honey mine 01',
-        'sausage pile 01',
-      ]);
+      // The stamina amulet draws as the food amulet's.
+      expect(hidden).toEqual(['amulett stamina']);
     },
   );
 

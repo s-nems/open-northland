@@ -20,7 +20,7 @@ const fail = (why: string): never => {
 };
 
 describe('applyMapObjectEdits', () => {
-  it('adds, replaces and removes objects, keeping row-major order', () => {
+  it('adds, replaces and removes objects, keeping row-major order and only the types still placed', () => {
     const edited = applyMapObjectEdits(
       [
         { hx: 1, hy: 3, from: null, to: WALL },
@@ -31,7 +31,7 @@ describe('applyMapObjectEdits', () => {
       fail,
     );
     expect(edited).toEqual({
-      types: ['wall_01', 'stones'],
+      types: ['wall_01'],
       placements: [2, 1, 0, 1, 3, 0],
       levels: [100, 100],
       owners: [6, 6],
