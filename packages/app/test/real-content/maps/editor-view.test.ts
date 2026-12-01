@@ -617,7 +617,8 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       });
       expect(laid.length).toBeGreaterThan(0);
       expect(laid.every((node) => terrain.lanes.roads[node] === 1)).toBe(true);
-      expect(script.script?.weather).toContainEqual(area);
+      const { kind, ...rectangle } = area;
+      expect(script.script?.weather).toContainEqual({ weather: kind, ...rectangle });
 
       while (history.undo() !== null);
       expect(texts()).toEqual(original);

@@ -76,7 +76,7 @@ export function placeWhere(place: Place, source: Pick<ChoiceSource, 'reading' | 
     case 'area':
       return formatMessage(values.area, { ...at, range: hexes(place.range) });
     case 'square':
-      return formatMessage(values.square, { ...at, half: hexes(place.range) });
+      return formatMessage(values.square, { ...at, range: hexes(place.range) });
   }
 }
 

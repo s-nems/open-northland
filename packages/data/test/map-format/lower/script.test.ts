@@ -646,7 +646,9 @@ describe('lowerScript, modules', () => {
         deathDrops: { withheldSeats: [0] },
         gearSchedule: {
           seats: [0],
-          steps: [{ atSeconds: 60, notice: { title: 't21', description: 't22' }, grants: [{ goods: ['shoes'] }] }],
+          steps: [
+            { atSeconds: 60, notice: { title: 't21', description: 't22' }, grants: [{ goods: ['shoes'] }] },
+          ],
         },
       },
     });
