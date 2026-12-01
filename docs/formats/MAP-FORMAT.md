@@ -1265,8 +1265,10 @@ The loader checks in this order and stops at the first stage that refuses:
    envelope alone ("Migration"), whatever its sizes, files and headers are; so is a map with any
    document of a newer `format`, once the documents are parsed as JSON. Documents of different formats
    refuse the map (`version.mixed`). A map in one older `format` is lifted by the migration chain
-   and the later stages check the lifted documents; one no chain lifts, or whose step fails, is
-   refused (`version.unliftable`). A text that is no JSON takes no part and is named by stage 3.
+   and the later stages check the lifted documents; one no chain lifts, or whose step fails or
+   leaves a document out of the next format, is refused (`version.unliftable`). A text that is no
+   JSON takes no part and is named by stage 3, and so does a document that names a `format` below 1,
+   which no release wrote: it is a damaged file (`parse.unreadableHeader`), not an older map.
 3. **Parse and header**: every document present and valid JSON; `document` matches the file; the same
    `map` everywhere; `subMap` present exactly on a listed sub-map's files. A listing, or a copy, of
    more than 256 sub-maps is refused once, before any sub-map is read. A copy a room sent ("Assets")
@@ -1586,15 +1588,26 @@ What an author may rely on from release 0.9.0 on:
   edited there; that build changes and removes nothing of it, and exports its files as they are.
 - **The version envelope** is all that every format keeps, and all a reader takes of a map before it
   knows its format: the meta file `<mapId>.meta.json` exists, is JSON, and holds `header.format`, an
-  integer, and optionally `identity.saved.release`, a string. Everything else may change with a
-  version: the other header fields, the forms of ids, the set of documents, every size.
+  integer, and optionally `identity.saved.release`, a release's name (`^[0-9A-Za-z.+-]{1,32}$`;
+  anything else reads as no release). Everything else may change with a version: the other header
+  fields, the forms of ids, the set of documents, every size.
+- **The file name syntax** is kept by every format too, so a store of any release holds, lists and
+  writes out every file of a map of any other, whatever documents and asset types that one has.
+  After the map id a file is named: `.json` or `.<name>.json` for a document, the same after
+  `.sub-<id>` for a sub-map's; `.asset-<16 hex digits>.<extension>` for an asset;
+  `.format-<n>-copy.zip` for a kept copy. A name is a lower-case letter and up to 31 more
+  lower-case letters, digits or hyphens; a sub-map id up to 32 of those; an extension up to 8
+  lower-case letters or digits. A store keeps at most 8,192 files of one map
+  (`MAX_STORED_MAP_FILES`). Which of these names are documents and assets is a format's own.
 - No version change deletes an author's map, of the format or of the store that holds it. A map a
   build cannot read stays stored and listed, and its files can be saved to a file; so does one a
   step fails on (`version.unliftable`).
 - What a store keeps beside an editor map's files is a cache of them: its rules fingerprint, its row
   in the lists and what the game makes of it. A build other than the one that made the cache, or
-  with other content, makes it again from the lifted documents, so a fingerprint always names the
-  rules as the running release reads them; it compares copies read by one release.
+  with other content or another map format, makes it again from the lifted documents: behind the
+  list, which shows the map at once by the cache it holds, and before the map starts, so a
+  fingerprint a game records always names the rules as the running release reads them. It compares
+  copies read by one release.
 - Migration keys on `format`, never on the game release. Saves of a match are not migrated
   ("Fingerprints and saves"). How a step is written: `packages/data/AGENTS.md` "Map format migration".
 - Converted originals are converted again, not migrated.

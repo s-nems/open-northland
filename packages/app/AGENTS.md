@@ -190,8 +190,12 @@ whole and checks them again (`content/map/documents.ts`). The store is where a s
 (`served-files.ts`), so no loader reads stored bytes by itself or meets an older format, and
 `update` keeps the older documents once when a save takes the map into a newer one
 (`kept-copy.ts`). An editor record's fingerprint, row, languages and check are a cache of its
-documents, which the page's store makes again for another build or content version
-(`listingDue`, `relist.ts`); a row that does not read never hides the map.
+documents, which the page's store makes again for another build, content version or map format
+(`listingDue`, `relist.ts`): behind `list`, which answers at once with the cache a record holds,
+since a rebuild reads the map's documents (about 0.1 s a map), and `fresh` waits for one map's, as
+a map start does for its fingerprint. A row that does not read never hides the map. The stores take
+any file name of the syntax every map format keeps (`isMapFileSuffix`), so a later format's map
+keeps all its files.
 `test/content/map-source/format-rehearsal.test.ts` runs these paths over a stand-in older format;
 a new reader of stored maps joins it. An editor record of an older layout is
 lifted through `RECORD_STEPS` (`installed.ts`): a bump of `INSTALLED_MAP_RECORD_VERSION` adds the step

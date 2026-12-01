@@ -85,9 +85,17 @@ A step keeps to this contract, since it runs on documents nothing has checked bu
   older map has nothing to fill it with; a dropped document's suffix keeps its meaning, so a store
   still hands an older map's file to the step.
 
-Reading is in one order everywhere. The version envelope (`version.ts`: the meta file is JSON with
-`header.format`, an integer, and optionally `identity.saved.release`) is all that every version
-keeps, and it is read first: a newer map is `version.newer` whatever else it holds. `validateMap`
+Reading is in one order everywhere. Two things are the same in every version and never change. The
+version envelope (`version.ts`: the meta file is JSON with `header.format`, an integer, and
+optionally `identity.saved.release`, a release's name by `RELEASE_PATTERN`) is read first: a newer
+map is `version.newer` whatever else it holds. The file name syntax (`isMapFileSuffix` in
+`files.ts`: documents `.json` and `.<name>.json`, a sub-map's after `.sub-<id>`, assets
+`.asset-<id>.<extension>`, kept copies) is what a store accepts, so a map of a format with other
+documents is kept whole; which names are this version's documents and assets `documentOfSuffix`
+and `assetOfSuffix` say. A step's output must name the next format in every document, or the map
+is `version.unliftable`; a map in the current format is handed to no step, so a reader of
+documents a store already lifted lifts nothing. A format below 1 is no older version: its header
+does not read. `validateMap`
 then lifts an older map before its parse stage reads a header or asks for a document, and refuses
 documents of different formats (`version.mixed`). A store lifts the same way where it serves a stored
 map (`liftedStoredMap`), so no reader of stored files meets an older format; `placedDocument` and the
