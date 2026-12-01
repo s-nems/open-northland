@@ -974,6 +974,18 @@ describe('the open map written to a zip', () => {
     expect(commits).toHaveLength(written);
   });
 
+  it("holds the editor's document of a map opened from the library, as the store holds it", async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const first = saverOf(model, false, () => directLink(open));
+    await first.save();
+    first.dispose();
+    // Opened again from the library: the export reads the store before any save.
+    const zipped = await unzipped(await saverOf(model, true, () => directLink(open)).exportZip());
+    expect(zipped.files).toEqual(storedDocuments((await storedMap(storage, COPY_ID)).files));
+    expect(zipped.files.has('.editor.json')).toBe(true);
+  });
+
   it('holds the map as it is open while a change is unsaved, and leaves the store as it was', async () => {
     const { storage, commits, open } = watchedStorage();
     const model = copiedModel();

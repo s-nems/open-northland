@@ -3,6 +3,7 @@ import {
   assetOfSuffix,
   assetSuffix,
   documentOfSuffix,
+  EDITOR_DOCUMENT_SUFFIX,
   isMapFileSuffix,
   keptCopyFormat,
   type LoweringRows,
@@ -244,7 +245,9 @@ async function readStored(session: Session, expected: number, restore: boolean):
     // A copy the store keeps of older documents is none of the map's files.
     if (keptCopyFormat(suffix) !== null) continue;
     sizes.set(suffix, bytes.byteLength);
-    if (documentOfSuffix(suffix) !== null) texts.set(suffix, decoder.decode(bytes));
+    // The editor's document is the store's text too, which a save compares and an export writes.
+    if (documentOfSuffix(suffix) !== null || suffix === EDITOR_DOCUMENT_SUFFIX)
+      texts.set(suffix, decoder.decode(bytes));
   }
   // A map served lifted holds the documents its lift gives, not those its record lists; of any other
   // map every listed file must be there.
