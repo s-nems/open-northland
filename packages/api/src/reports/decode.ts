@@ -4,7 +4,7 @@ import {
   type REPORT_SCREENSHOT_TYPES,
   type ReportPart,
   ReportUpload,
-} from '@open-northland/data';
+} from '@open-northland/data/report';
 import { attachmentFiles, readableJson, type StoredFile } from './files.js';
 import { GZIP_MAGIC, IntakeError, isGzip } from './intake.js';
 
