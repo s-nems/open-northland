@@ -2,7 +2,7 @@ import {
   type ComputerSeat,
   FORMAT_AI_UNIT_LIMIT,
   INT32_MAX,
-  MAX_PLAN_SECONDS,
+  MAX_SCHEDULE_SECONDS,
   type Seat,
   type SignalId,
 } from '@open-northland/data/map-format';
@@ -64,7 +64,7 @@ export const PLAN_BOUNDS = {
 /** What the format stores in a number of the plan. */
 const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
 /** What the format stores in a time of the plan, in seconds. */
-export const PLAN_SECONDS: Bounds = { min: 0, max: MAX_PLAN_SECONDS };
+export const PLAN_SECONDS: Bounds = { min: 0, max: MAX_SCHEDULE_SECONDS };
 /** The soldiers field of a task that sets no cap, which the format stores as the absent field. */
 export const NO_SOLDIER_CAP = 0;
 

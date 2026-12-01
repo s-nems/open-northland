@@ -1,49 +1,34 @@
 import { z } from 'zod';
+import {
+  FULL_PCT,
+  MAX_CREW,
+  MAX_GEAR_STEPS,
+  MAX_GUARD_MEN,
+  MAX_JOB_WEIGHT,
+  MAX_LAUNCH_MEN,
+  MAX_LAUNCHES,
+  MAX_MODULE_LIST as MAX_LIST,
+  MAX_MAP_POINT,
+  MAX_REVEAL_NODES,
+  MAX_SCHEDULE_SECONDS as MAX_SECONDS,
+  MAX_SHIPS,
+  MAX_MODULE_SLUG as MAX_SLUG,
+  MAX_SPAWN_MEN,
+  MIN_CHANCE_PCT,
+  MIN_END_PCT,
+  MIN_ENTRIES,
+  MIN_INTERVAL,
+  MIN_JOB_WEIGHT,
+  MIN_PULSE_SECONDS,
+  MIN_REPEAT_SECONDS,
+  MIN_TOWER_POSTS,
+} from '../map-format/module-limits.js';
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 
-// The bounds below are ours: they cap what one beat of a map from anywhere may ask of the simulation.
-// They do not cap how many men a long match gathers; attackers that outlive their attack stay.
-
-/** The most men one spawn makes at once, as a mission's `CreateCreatures` caps its own. */
-const MAX_SPAWN_MEN = 500;
-/** The most soldiers a guard cap may ask for. */
-const MAX_GUARD_MEN = 2000;
-/** The most workers or tower men of one kind a module keeps up. */
-const MAX_CREW = 50;
+// The bounds are the map format's (`map-format/module-limits.ts`), so every module a map holds lowers
+// to rows this schema takes.
 /** The player seats a map has. */
 const MAX_SEATS = MAP_PLAYER_SLOTS;
-/** The largest half-cell coordinate a map point may name; the fit check holds it to the map's own size. */
-const MAX_MAP_POINT = 4096;
-/** The longest time a schedule may name: a hundred hours of play. */
-const MAX_SECONDS = 360_000;
-/** The shortest beat a repeating pulse may have, so a pulse never runs every few ticks. */
-const MIN_PULSE_SECONDS = 10;
-/** The shortest time between two repeated attacks. */
-const MIN_REPEAT_SECONDS = 60;
-/** The most men one attack sends on foot, over all its targets. */
-const MAX_LAUNCH_MEN = 1000;
-/** The widest view around a landing ship, in half-cell nodes. */
-const MAX_REVEAL_NODES = 50;
-const MAX_LAUNCHES = 200;
-const MAX_GEAR_STEPS = 50;
-const MAX_LIST = 50;
-/** The largest weight of one trade in a spawn mix, and the least. */
-const MAX_JOB_WEIGHT = 100;
-const MIN_JOB_WEIGHT = 1;
-/** The least a tower post is manned with. */
-const MIN_TOWER_POSTS = 1;
-/** A share of men in percent, at most all of them. */
-const FULL_PCT = 100;
-/** The least share of an attack's men whose death ends it, in percent. */
-const MIN_END_PCT = 1;
-/** The shortest time between two beats of a schedule, in seconds. */
-const MIN_INTERVAL = 1;
-/** The longest content slug. */
-const MAX_SLUG = 64;
-/** A list a module cannot run without holds one entry at least. */
-const MIN_ENTRIES = 1;
-/** The least chance a gear grant is drawn with, in percent; a grant never drawn would give nothing. */
-const MIN_CHANCE_PCT = 1;
 
 const seconds = z.number().int().min(0).max(MAX_SECONDS);
 const interval = z.number().int().min(MIN_INTERVAL).max(MAX_SECONDS);
@@ -72,14 +57,11 @@ export const MapJobShare = z.strictObject({
 });
 export type MapJobShare = z.infer<typeof MapJobShare>;
 
-/** The most ships one attack sends against a seat, each from its own landing points. */
-export const MAP_SIEGE_MAX_SHIPS = 5;
-
 /** What one attack sends against each targeted seat: men on foot from the stronghold, and ships, each
  *  sailing from the next of the seat's landing points. */
 export const MapSiegeWaveSize = z.strictObject({
   landMen: men,
-  ships: z.number().int().min(0).max(MAP_SIEGE_MAX_SHIPS),
+  ships: z.number().int().min(0).max(MAX_SHIPS),
 });
 export type MapSiegeWaveSize = z.infer<typeof MapSiegeWaveSize>;
 
@@ -100,7 +82,7 @@ const MapSiegeTarget = z.strictObject({
   raider: seat,
   x: mapPoint,
   y: mapPoint,
-  landings: z.array(MapSiegeLandingPoints).max(MAP_SIEGE_MAX_SHIPS).default([]),
+  landings: z.array(MapSiegeLandingPoints).max(MAX_SHIPS).default([]),
 });
 export type MapSiegeTarget = z.infer<typeof MapSiegeTarget>;
 

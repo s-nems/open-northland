@@ -7,6 +7,7 @@ import {
 import { setOf } from './canonical.js';
 import { AreaId, GroupId, Label, PointId, Seat, SignalId, seatOr } from './ids.js';
 import { PlacedLine } from './lines.js';
+import { MAX_SCHEDULE_SECONDS } from './module-limits.js';
 import { ContentName, Count, Stance } from './values.js';
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
@@ -23,8 +24,6 @@ export const AI_ANY_HOUSE = 'any';
 /** `not` reads exactly one slot and `either` exactly two. */
 const NOT_SLOTS = 1;
 const EITHER_SLOTS = 2;
-/** The longest time a plan may name, in seconds: a hundred hours of play. */
-export const MAX_PLAN_SECONDS = 360_000;
 
 /** The parts of a seat's computer player a plan may switch off, each the promise MAP-FORMAT.md
  *  "Computer seats" states for it. */
@@ -52,7 +51,7 @@ const AiArea = AreaId.nullable();
 const AiPoint = PointId.nullable();
 const label = Label.optional();
 /** A time of the plan in seconds of game time. */
-const PlanSeconds = z.number().int().min(0).max(MAX_PLAN_SECONDS);
+const PlanSeconds = z.number().int().min(0).max(MAX_SCHEDULE_SECONDS);
 
 /** One `AI_SetCondition_*` line. */
 export const AiCondition = z.discriminatedUnion('kind', [
@@ -180,8 +179,8 @@ export const ComputerSeat = z.strictObject({
   /** `HAI_Disable`. */
   computerDisabled: z.boolean(),
   disabledModules: setOf(ComputerSwitch, (part) => ComputerSwitch.options.indexOf(part)),
-  /** The civilian men the plan breeds towards, and the people it stops at (absent: no cap), both
-   *  read only while the seat's computer does not found families itself. */
+  /** The civilian men the plan breeds towards, absent 80 (`FORMAT_AI_UNIT_LIMIT`), and the people it
+   *  stops at, absent no cap; both read only while the seat's computer founds no families itself. */
   unitLimit: Count.optional(),
   maxUnitLimit: Count.min(1).optional(),
   /** Unfilled while null; absent posts idle soldiers at the seat's centre, or where the computer's

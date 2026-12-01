@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ComputerSeat, MAX_PLAN_SECONDS } from '../../src/map-format/computer.js';
+import { ComputerSeat } from '../../src/map-format/computer.js';
+import { MAX_SCHEDULE_SECONDS } from '../../src/map-format/module-limits.js';
 import { computerSeat } from './computer-seat.js';
 
 const seat = computerSeat(3);
@@ -57,8 +58,8 @@ describe('computer seats', () => {
 
   it('counts times in whole seconds up to a hundred hours, and names a signal by its id', () => {
     const timer = (seconds: number) => accepts({ conditions: [{ slot: 1, kind: 'onTime', seconds }] });
-    expect(timer(MAX_PLAN_SECONDS)).toBe(true);
-    expect(timer(MAX_PLAN_SECONDS + 1)).toBe(false);
+    expect(timer(MAX_SCHEDULE_SECONDS)).toBe(true);
+    expect(timer(MAX_SCHEDULE_SECONDS + 1)).toBe(false);
     expect(timer(1.5)).toBe(false);
     const external = (fields: object) =>
       accepts({ conditions: [{ kind: 'onExternal', raised: false, ...fields }] });

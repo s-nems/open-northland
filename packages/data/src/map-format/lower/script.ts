@@ -2,6 +2,7 @@ import type { TerrainEntities } from '../../schema/maps/entities.js';
 import {
   type LoweredMapScript,
   type LoweredRule,
+  MAP_SPECIAL_ITEM_NO_PARAM,
   type MapSectionLine,
   PLAYER_COLOR_NAMES,
 } from '../../schema/maps/script.js';
@@ -51,9 +52,6 @@ const AI_SECTION = 'aidata';
 /** The rule header lines a rule's `unparsed` holds for the fields that could not hold them. */
 const LABEL_KEY = 'debuginfo';
 const GOAL_TEXT_KEY = 'description';
-
-/** The parameter of a paper that names nothing. */
-const NO_PAPER_PARAM = 0;
 
 /** The sections whose rows the game reads in order, so a row kept as a line stands at its place. */
 const PAPERS_SECTION = 'specialitems';
@@ -204,7 +202,7 @@ function paperParam(names: LoweringNames, paper: Paper, where: string): number {
   if ('house' in paper) return names.houseType(paper.house, `${where}.house`);
   if ('job' in paper) return names.job(paper.job, `${where}.job`);
   if ('good' in paper) return names.good(paper.good, `${where}.good`);
-  return NO_PAPER_PARAM;
+  return MAP_SPECIAL_ITEM_NO_PARAM;
 }
 
 /**

@@ -199,6 +199,8 @@ export const MapSpecialItem = z.strictObject({
   param: z.number().int().nonnegative(),
 });
 export type MapSpecialItem = z.infer<typeof MapSpecialItem>;
+/** The `param` of a paper whose kind names nothing. */
+export const MAP_SPECIAL_ITEM_NO_PARAM = 0;
 
 /** One `[misc_humannames]` `setname <humanId> <stringId>` row: the first placed human carrying the
  *  mission object id is named after the map's own string. */
@@ -229,6 +231,10 @@ export const ComputerModuleId = z.enum([
   'roadBuild',
 ]);
 export type ComputerModuleId = z.infer<typeof ComputerModuleId>;
+/** The capabilities a module of the computer player runs under; no module runs under `houseUpgrade`. */
+export const GATED_COMPUTER_MODULES: readonly ComputerModuleId[] = ComputerModuleId.options.filter(
+  (id) => id !== 'houseUpgrade',
+);
 
 /** How many condition slots a seat's program may declare: the loader refuses a slot at or past this. */
 export const MAP_AI_CONDITION_SLOTS = 100;

@@ -1,5 +1,6 @@
 import {
   MAP_SEAT_LINE_SECTIONS,
+  MAP_SPECIAL_ITEM_NO_PARAM,
   MAP_WEATHER_DENSITY_FULL,
   type MapScript,
   type MapSectionLine,
@@ -62,8 +63,7 @@ const SEAT_FLAG_FIELDS: ReadonlyMap<string, 'neverDies'> = new Map([[SEAT_LINE_K
 const PAPER_KINDS: ReadonlyMap<number, PaperKind> = new Map(
   Object.entries(PAPER_KIND_CODES).map(([kind, code]) => [code, kind as PaperKind]),
 );
-/** The parameter of a paper that names nothing. */
-const NO_PAPER_PARAM = 0;
+
 const GOALS_SECTION = 'misc_multiplayer_goals';
 const GOODS_GOAL_KEY = 'goalwonwhengoods';
 const INHABITANTS_GOAL_KEY = 'goalwonwheninhabitants';
@@ -250,7 +250,7 @@ function liftPaper(
   const kind = PAPER_KINDS.get(code);
   if (kind === undefined) return 'valueOutOfRange';
   const named = kind !== 'indulgence' && kind !== 'placeAny';
-  if (named !== (param !== NO_PAPER_PARAM)) return 'valueOutOfRange';
+  if (named !== (param !== MAP_SPECIAL_ITEM_NO_PARAM)) return 'valueOutOfRange';
   const slug = (table: NameTable) => table.typed(param)?.slug;
   switch (kind) {
     case 'indulgence':

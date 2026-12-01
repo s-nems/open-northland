@@ -48,7 +48,6 @@ export {
   computerReferences,
   computerSeats,
   conditionSlot,
-  MAX_PLAN_SECONDS,
   type SignalSlots,
   signalSlots,
 } from './computer.js';
@@ -132,8 +131,14 @@ export {
   type StepScope,
 } from './migrate/steps.js';
 export { type LiftedTexts, liftedStoredMap } from './migrate/stored.js';
+export {
+  DEATH_DROPS_BOUNDS,
+  GEAR_SCHEDULE_BOUNDS,
+  MAX_SCHEDULE_SECONDS,
+  SIEGE_BOUNDS,
+} from './module-limits.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
-export { DEATH_DROPS_BOUNDS, GEAR_SCHEDULE_BOUNDS, Modules, SIEGE_BOUNDS } from './modules.js';
+export { Modules } from './modules.js';
 export {
   type PictureSides,
   pictureSides,
@@ -204,6 +209,7 @@ export {
   type MapWarnings,
   mapDocumentWarnings,
   mapStageRefusals,
+  outsideCopyRefusal,
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';

@@ -17,7 +17,8 @@
   `src/map-format/` follows `MAP_FORMAT_VERSION` ("Map format migration" below). The map format owns
   its own schemas and defaults (`src/map-format/modules.ts`, `src/map-format/defaults.ts`, the meta's
   room defaults) and imports no balance constant of the IR's, so a change to the IR's module rows
-  changes no stored map.
+  changes no stored map. The IR's module rows read their bounds from the format's
+  `src/map-format/module-limits.ts`.
 
 ## Layout
 

@@ -2,50 +2,33 @@ import { z } from 'zod';
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 import { MODULE_DEFAULTS } from './defaults.js';
 import { TextId } from './ids.js';
+import {
+  FULL_PCT,
+  MAX_CREW,
+  MAX_GEAR_STEPS,
+  MAX_GUARD_MEN,
+  MAX_JOB_WEIGHT,
+  MAX_LAUNCH_MEN,
+  MAX_LAUNCHES,
+  MAX_MODULE_LIST as MAX_LIST,
+  MAX_MAP_POINT,
+  MAX_REVEAL_NODES,
+  MAX_SCHEDULE_SECONDS as MAX_SECONDS,
+  MAX_SHIPS,
+  MAX_MODULE_SLUG as MAX_SLUG,
+  MAX_SPAWN_MEN,
+  MIN_CHANCE_PCT,
+  MIN_END_PCT,
+  MIN_ENTRIES,
+  MIN_INTERVAL,
+  MIN_JOB_WEIGHT,
+  MIN_PULSE_SECONDS,
+  MIN_REPEAT_SECONDS,
+  MIN_TOWER_POSTS,
+} from './module-limits.js';
 
 // The format's own module schemas: the game's module rows may change with the content, these change
-// only with the map format's version. The bounds cap what one beat of a map may ask of the game.
-
-/** The most men one spawn makes at once, as a mission's `CreateCreatures` caps its own. */
-const MAX_SPAWN_MEN = 500;
-/** The most soldiers a guard cap may ask for. */
-const MAX_GUARD_MEN = 2000;
-/** The most workers or tower men of one kind a module keeps up. */
-const MAX_CREW = 50;
-/** The largest half-cell coordinate a module point may name; the fit check holds it to the map. */
-const MAX_MAP_POINT = 4096;
-/** The longest time a schedule may name: a hundred hours of play. */
-const MAX_SECONDS = 360_000;
-/** The shortest beat a repeating pulse may have. */
-const MIN_PULSE_SECONDS = 10;
-/** The shortest time between two repeated attacks. */
-const MIN_REPEAT_SECONDS = 60;
-/** The most men one attack sends on foot, over all its targets. */
-const MAX_LAUNCH_MEN = 1000;
-/** The widest view around a landing ship, in half-cell nodes. */
-const MAX_REVEAL_NODES = 50;
-const MAX_LAUNCHES = 200;
-const MAX_GEAR_STEPS = 50;
-const MAX_LIST = 50;
-/** The largest weight of one trade in a spawn mix, and the least. */
-const MAX_JOB_WEIGHT = 100;
-const MIN_JOB_WEIGHT = 1;
-/** The least a tower post is manned with. */
-const MIN_TOWER_POSTS = 1;
-/** A share in percent, at most all of it. */
-const FULL_PCT = 100;
-/** The least share of an attack's men whose death ends it, in percent. */
-const MIN_END_PCT = 1;
-/** The shortest time between two beats of a schedule, in seconds. */
-const MIN_INTERVAL = 1;
-/** The longest content slug. */
-const MAX_SLUG = 64;
-/** A list a module cannot run without holds one entry at least. */
-const MIN_ENTRIES = 1;
-/** The least chance a gear grant is drawn with, in percent. */
-const MIN_CHANCE_PCT = 1;
-/** The most ships one attack sends against a seat. */
-const MAX_SHIPS = 5;
+// only with the map format's version. Their bounds are `module-limits.ts`.
 
 const seconds = z.number().int().min(0).max(MAX_SECONDS);
 const interval = z.number().int().min(MIN_INTERVAL).max(MAX_SECONDS);
@@ -60,46 +43,6 @@ const men = z.number().int().min(0).max(MAX_SPAWN_MEN);
 const crew = z.number().int().min(0).max(MAX_CREW);
 const pct = z.number().int().min(0).max(FULL_PCT);
 const slug = z.string().min(1).max(MAX_SLUG);
-
-/** The bounds of the siege's fields, for a form that offers them. */
-export const SIEGE_BOUNDS = {
-  spawnMen: MAX_SPAWN_MEN,
-  guardMen: MAX_GUARD_MEN,
-  crew: MAX_CREW,
-  minTowerPosts: MIN_TOWER_POSTS,
-  mapPoint: MAX_MAP_POINT,
-  seconds: MAX_SECONDS,
-  interval: MIN_INTERVAL,
-  pulseSeconds: MIN_PULSE_SECONDS,
-  repeatSeconds: MIN_REPEAT_SECONDS,
-  percent: FULL_PCT,
-  minEndPct: MIN_END_PCT,
-  launchMen: MAX_LAUNCH_MEN,
-  revealNodes: MAX_REVEAL_NODES,
-  launches: MAX_LAUNCHES,
-  list: MAX_LIST,
-  minEntries: MIN_ENTRIES,
-  seats: MAP_PLAYER_SLOTS,
-  jobWeight: MAX_JOB_WEIGHT,
-  minJobWeight: MIN_JOB_WEIGHT,
-  slug: MAX_SLUG,
-  ships: MAX_SHIPS,
-} as const;
-
-/** The bounds of the gear schedule's fields, for a form that offers them. */
-export const GEAR_SCHEDULE_BOUNDS = {
-  seats: MAP_PLAYER_SLOTS,
-  minEntries: MIN_ENTRIES,
-  steps: MAX_GEAR_STEPS,
-  list: MAX_LIST,
-  seconds: MAX_SECONDS,
-  percent: FULL_PCT,
-  minChancePct: MIN_CHANCE_PCT,
-  slug: MAX_SLUG,
-} as const;
-
-/** The bounds of the death drops' seats. */
-export const DEATH_DROPS_BOUNDS = { seats: MAP_PLAYER_SLOTS, minEntries: MIN_ENTRIES } as const;
 
 const ascending = (values: readonly number[]) => values.every((v, i) => i === 0 || (values[i - 1] ?? v) < v);
 
