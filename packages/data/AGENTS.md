@@ -18,7 +18,9 @@
   its own schemas and defaults (`src/map-format/modules.ts`, `src/map-format/defaults.ts`, the meta's
   room defaults) and imports no balance constant of the IR's, so a change to the IR's module rows
   changes no stored map. The IR's module rows read their bounds from the format's
-  `src/map-format/module-limits.ts`.
+  `src/map-format/module-limits.ts`. A schema or table the format still imports from outside (colour
+  names, weather kinds, hypertext alignment, the mission tables its rule lines are built from) is part
+  of the format: the contract test names a change to it like any other.
 
 ## Layout
 
@@ -59,9 +61,11 @@
   through, and the base64 byte pair that map lanes and the network codecs share.
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat. `test/fixtures/map-format/v<N>/` holds
-the committed map of format version N, which `test/map-format/fixture.test.ts` reads byte for byte. A
-commit that changes the current, unreleased version's documents writes its map again in the same
-commit with `npx tsx packages/data/test/support/map-format-fixture.ts`, which keeps its two asset files.
+the contract and the corpus of format version N, which `test/support/map-format/` writes and
+`test/map-format/fixture.test.ts` compares with the code (MAP-FORMAT.md "Changing the format"). A
+commit that changes the current, unreleased version writes it again in the same commit with
+`npx tsx --conditions=source packages/data/test/support/map-format/write.ts`, which keeps the asset
+files.
 
 ## Map-facing names
 
@@ -82,7 +86,8 @@ places.
 Until release 0.9.0 ships, version 1 changes like any persisted format. From then on, a release that
 changes the map documents does this once, before it ships:
 
-- Raises `MAP_FORMAT_VERSION` by one; until the release ships, the new version changes without a step.
+- Raises `MAP_FORMAT_VERSION` by one, at the first change after the release that set
+  `RELEASED_MAP_FORMAT` to it; until the next release ships, the new version changes without a step.
 - Adds one step from the previous released version, `src/map-format/migrate/v<N>.ts`: a function
   (`FormatStep`) from the whole map's version `N - 1` documents, as JSON by document name, to version
   `N`, headers included, listed in `FORMAT_STEPS` (`migrate/steps.ts`).
@@ -90,9 +95,10 @@ changes the map documents does this once, before it ships:
   in its step, a field naming the rule an older map was made under, and keeps that rule's code. The
   brightness and roughness rules are engine behaviour a release may change with no step; a map's
   stored exceptions stay absolute values (MAP-FORMAT.md "Stored and computed lanes").
-- Keeps the fixture of every released version: `v<N - 1>/` is frozen and `v<N>/` is written beside
-  it. A test lifts every older fixture and compares it with the current one, and lifts mutated copies
-  of it (a key dropped, a type changed, a list emptied) without a throw.
+- Keeps the corpus of every released version: `v<N - 1>/` is frozen by its `SHA256SUMS` and `v<N>/`
+  is written beside it. The corpus test lifts every older corpus and compares what it lowers to with
+  its own `lowered.json`; the step's own test lifts mutated copies of it (a key dropped, a type
+  changed, a list emptied) without a throw.
 
 A step keeps to this contract, since it runs on documents nothing has checked but their format:
 

@@ -103,8 +103,10 @@ player's own maps:
   version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or
   omitted. A save of another release is refused with a message that says so.
 - Map documents (`packages/data/src/map-format/`) change freely until release 0.9.0, which ships the
-  editor. From then on, a release that changes them adds one migration step from the version before,
-  written before it ships (`packages/data/AGENTS.md`). Converted original maps are converted again.
+  editor. From then on, a released format (`RELEASED_MAP_FORMAT`) keeps its committed corpus frozen,
+  and a release that changes the documents adds one migration step from the version before, written
+  before it ships ([Changing the format](docs/formats/MAP-FORMAT.md#changing-the-format)). Converted
+  original maps are converted again.
 - A player's own files are never deleted or dropped silently. A store record of an author's map is
   lifted across record versions, one step per version (`packages/app/AGENTS.md`); one a build cannot
   read stays stored, counted and exportable. Only a download or a conversion whose original is kept

@@ -222,14 +222,15 @@ with the world.
 or catalogue import; a converted map is converted again, never migrated
 ([MAP-FOLDER.md](formats/MAP-FOLDER.md)).
 
-`packages/data/test/fixtures/map-format/v1/` holds one small made map as a store keeps it: every
-document, a sub-map, every rule shape and two assets, none of it taken from the game's
-data. `test/map-format/fixture.test.ts` checks that it is valid and that the format's writers give
-back every document byte for byte. Version 1 is unreleased and changes without a migration step, so
-a commit that changes the documents writes the fixture again with them
-(`npx tsx packages/data/test/support/map-format-fixture.ts`). From release 0.9.0 on, a released
-version keeps its fixture and one step in `src/map-format/migrate/` lifts it to the next version
-(`packages/data/AGENTS.md` "Map format migration").
+`packages/data/test/fixtures/map-format/v1/` holds the contract of format 1 and its corpus: small
+invented maps that together use every part of the documents, as a store keeps them, none of it taken
+from the game's data. `test/map-format/fixture.test.ts` checks that the corpus is written as the
+format's writers write it, uses every part, lowers as it did, and that the contract states what the
+code reads. Version 1 is unreleased and changes without a migration step, so a commit that changes the
+documents writes the directory again with them
+(`npx tsx --conditions=source packages/data/test/support/map-format/write.ts`). From release 0.9.0 on, a
+released version keeps its directory and one step in `src/map-format/migrate/` lifts it to the next
+version ([MAP-FORMAT.md](formats/MAP-FORMAT.md#changing-the-format)).
 
 ## Graphics and audio
 

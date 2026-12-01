@@ -719,7 +719,7 @@ area the fix touched.
 | Army movement, orders or combat (`packages/sim/src/systems/{movement,orders,conflict}`), the snapshot mirror or session host (`packages/sim/src/inspect`, `packages/app/src/session`) or networking (`packages/lockstep`, `packages/net-*`, `packages/app/src/net`) | standard gates plus `npm run test:slow` |
 | Sim behavior | standard gates plus the focused scenario test of the changed rule |
 | Pipeline or schema | standard gates plus `npm run test:pipeline` |
-| The map format (`packages/data/src/map-format`) or a converter that writes it (`packages/map-import`, `tools/asset-pipeline/src/stages/maps`) | standard gates, which read the committed v1 map (`packages/data/test/fixtures/map-format/v1/`) and compare its canonical re-encoding byte for byte, plus `npm run test:pipeline` and, with local content, `npm run test:content` |
+| The map format (`packages/data/src/map-format`) or a converter that writes it (`packages/map-import`, `tools/asset-pipeline/src/stages/maps`) | standard gates, which compare the format's contract and corpus (`packages/data/test/fixtures/map-format/v1/`) with the code, plus `npm run test:pipeline` and, with local content, `npm run test:content` |
 | Translation overlays (`translations/`) | `npm run check:translations` with the unpacked pack present |
 | Real-content consumers | standard gates plus `npm run test:content` when local content exists |
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |

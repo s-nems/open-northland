@@ -7,7 +7,8 @@ The documents a map consists of, as the game loads them and the editor saves the
 - `MAP_FORMAT_VERSION` is one integer shared by every document of a map. It lives in
   `packages/data/src/map-format/version.ts`, beside the format schemas in
   `packages/data/src/map-format/`, and is independent of `IR_VERSION`. It starts at 1. Until release
-  0.9.0, which ships the editor, version 1 is replaced freely; from 0.9.0 on, "Migration" applies.
+  0.9.0, which ships the editor, version 1 is replaced freely; from 0.9.0 on, "Migration" and
+  "Changing the format" apply.
 - One format: the editor writes exactly what the game reads; there is no project format. Autosave
   writes the same documents to the same library. If the library keeps earlier versions of a map, each
   is a whole copy of the documents and assets; the format needs nothing for it.
@@ -201,9 +202,9 @@ encoded again.
 ### Defaults
 
 What an absent optional field means is the format's, never a constant of the game's that may change
-with a release. `packages/data/src/map-format/defaults.ts` names every optional field of the script,
-meta and briefing documents (`SCRIPT_DEFAULTS`, `META_DEFAULTS`, `BRIEFING_DEFAULTS`) with one of
-three meanings, and this file states it beside the field:
+with a release. `packages/data/src/map-format/defaults.ts` names every optional field of the five
+documents (`TERRAIN_DEFAULTS`, `SCRIPT_DEFAULTS`, `META_DEFAULTS`, `TEXTS_DEFAULTS`,
+`BRIEFING_DEFAULTS`) with one of three meanings, and this file states it beside the field:
 
 - **a value** (`civilians.target` 80, a gear grant's `chancePct` 100): absence stands for it, and a reader also
   accepts it written out. Lowering writes the value, so the game never decides what the absence means.
@@ -215,7 +216,7 @@ three meanings, and this file states it beside the field:
   release.
 
 A default is part of the format version: changing one is a format change, whose step writes the old
-value into every map that left the field out. A test fails when an optional field of the three documents
+value into every map that left the field out. A test fails when an optional field of a document
 has no entry, and lowering a script with its value defaults left out must equal lowering it with them
 written out (`packages/data/test/map-format/defaults.test.ts`).
 
@@ -2038,3 +2039,53 @@ What an author may rely on from release 0.9.0 on:
   reader gets a map holding it with the name it has now, as a lifted map, and the editor's next save
   writes the map so.
 - Converted originals are converted again, not migrated.
+
+## Changing the format
+
+What a released format is lives in code: `RELEASED_MAP_FORMAT` (`packages/data/src/map-format/version.ts`)
+is the highest format a published release wrote, and `packages/data/test/fixtures/map-format/v<N>/` holds
+each format's contract and corpus:
+
+- `schema/`: the JSON Schema of every document, the editor's and the version envelope among them, as a
+  reader accepts them, a check JSON Schema cannot state listed by its message under `x-checks` (a
+  change of such a check's logic under the same message shows only where a corpus map meets it); `contract.json`: file names, limits, refusal reasons, defaults, rule line kinds
+  with their fields, mask names, content name spaces and the language order records are written in.
+- the corpus: small invented maps that together hold every kind, every enum value, every optional field
+  present and absent, every unfilled field and every mask name form, as their writers write them;
+  `SHA256SUMS` pins every file but `lowered.json`.
+- `lowered.json`: what each corpus map means to the game, read through an invented content table:
+  whether it plays, else its refusals, and every scope lowered.
+
+`npx tsx --conditions=source packages/data/test/support/map-format/write.ts` writes the current
+format's directory and refuses a released one; `--lowered` writes only `lowered.json` of every format.
+`packages/data/test/map-format/fixture.test.ts` compares them with the code and says what to do when
+they differ. Warnings and editor check ids are not in the contract: a release adds, drops or rewords a
+warning freely, and the editor shows a mark of a retired check as stale.
+
+How to make a change once the current format is released (`MAP_FORMAT_VERSION` equals
+`RELEASED_MAP_FORMAT`); before that the current format changes in place and `write.ts` is run again:
+
+| Change | What it takes |
+| --- | --- |
+| Add a kind, an enum value, a block kind or a module part | Raise `MAP_FORMAT_VERSION`; the step is the identity with the new header. The coverage test asks for the new part in a corpus map. |
+| Add an optional field | As a kind; absent means the old behaviour, and the default goes into `defaults.ts`. A rule line field added to a released kind goes into `ADDED_FIELDS` (`lines.ts`) with its default. |
+| Rename a field, a kind or a value | Raise the version; the step renames in every document that holds it, total over any JSON (`packages/data/AGENTS.md` "Map format migration"). |
+| Remove a field, a kind or a value, or lower a limit | Raise the version; the step rewrites every older document into the new accept set, or the change is not made. |
+| Raise a limit or accept more | Raise the version, so an older release reads a newer map as newer, not as damaged. |
+| Change what a stored field means | Raise the version; the step writes the old meaning out. The lowered golden fails with "behavior of existing maps changed". |
+| Change how the game plays a field, keeping its meaning | No version; `write.ts --lowered` rewrites `lowered.json` in the same commit, which names the play change. |
+| Change the editor document | Raise `EDITOR_FORMAT` and the map format: its shape is in the contract, so an older release reads the map as newer and never drops the newer document. |
+| Rename a content name | No version: an alias ("Content names"). |
+| Add a warning | No version. |
+
+When a release ships a format change:
+
+1. The contract test failed at the first change after the last release, and `MAP_FORMAT_VERSION` was
+   raised then (the freeze test allows one format above the released one).
+2. `src/map-format/migrate/v<N>.ts` lifts format `N - 1` and is listed in `FORMAT_STEPS`; the freeze
+   test fails without it, and the corpus test lifts every older corpus and compares it with its own
+   `lowered.json`.
+3. `write.ts` wrote `v<N>/`; every older directory is unchanged, as its `SHA256SUMS` proves.
+4. Every new refusal reason has its text in the refused-map catalogs (the type check).
+5. This file states the new version's change.
+6. The release commit sets `RELEASED_MAP_FORMAT` to `N`; from then `write.ts` refuses `v<N>/`.
