@@ -47,7 +47,7 @@ export const addons = {
       tip: 'Der Editor hat hier vorerst einen Wert eingetragen: setze den Punkt dorthin, wo er hingehört.',
     },
     ranges: { to: '{label} (bis {max})', from: '{label} (ab {min})', between: '{label} ({min} bis {max})' },
-    units: { men: 'Männer', percent: '%', hexes: 'Hexfelder', nodes: 'nodes' },
+    units: { men: 'Männer', percent: '%', hexes: 'Hexfelder', nodes: 'Knoten' },
     bounds: 'Von {min} bis {max}',
     timeTip: 'Spielzeit als mm:ss, h:mm:ss oder in Sekunden, von {min} bis {max}',
     pointTip: 'Ein Knoten der Karte in Hexfeldern: x von 0 bis {x}, y von 0 bis {y}',
@@ -75,9 +75,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+      'Die Belagerung wird gerade umgebaut. Karten aus dem Editor können noch keine haben: Nur die Karten des Spiels selbst haben sie und spielen sie weiter. Eine Kopie einer solchen Karte entsteht ohne sie.',
     leftOut:
-      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
+      'Die Kopie lässt die Belagerung dieser Karte weg: Karten aus dem Editor können noch keine haben. Die Karte im Spiel behält sie.',
     needsSeats:
       'Eine Belagerung braucht mindestens drei Spieler: den der Festung, ein Angriffsziel und den Angreifer, der es angreift. Füge sie im Arbeitsschritt Spieler hinzu.',
     timelineLabel: 'Angriffe in der ersten Stunde: {times}',

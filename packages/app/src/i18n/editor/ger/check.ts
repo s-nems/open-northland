@@ -131,7 +131,7 @@ export const check = {
       closedNamedByRules:
         'Spieler {seat} ({seatName}) ist geschlossen, aber Regeln nutzen ihn ({rules}). Diese Regeln finden keine seiner Leute oder Gebäude.',
       defendWithoutCap:
-        'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
+        'Im Plan von Spieler {seat} ({seatName}) verteidigt Aufgabe {task} ein Gebiet mit mindestens {min} Soldaten ohne Obergrenze, und einer solchen Verteidigung gibt das Spiel niemanden. Lege ihre Höchstzahl Soldaten fest oder setze ihre Mindestzahl auf 0.',
       offerAtNoComputer:
         'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
       foreignBuildings:
@@ -177,7 +177,7 @@ export const check = {
       endingOutdated:
         'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
       victoryWithoutLobby:
-        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
+        'Diese Karte ist kein Gefecht, hat aber Zeilen in der Zieltabelle: Das Spiel liest sie nur im Gefecht, deshalb entscheiden hier allein die Regeln, wie die Partie endet.',
       neverSwitchedOn: {
         one: '{count} Regel ist zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greift nie.',
         few: '{count} Regeln sind zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greifen nie.',
@@ -288,11 +288,11 @@ export const check = {
     noScript: 'Die Karte hat kein Skript: keine Spieler, Gebäude, Leute oder Regeln.',
     noTexts: 'Die Karte hat keine Texte: keine Beschreibung, keine Regeltexte und keine Einleitungsseiten.',
     lostRows:
-      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
+      'Ausgelassene Zeilen des Originals, die das Kartenformat nicht fassen kann; die Karte kann sich dadurch anders spielen: {count}.',
     resolvedLines:
-      'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
+      'Regelzeilen, die die Umwandlung ausgelassen oder ersetzt hat: Eine Aktion, die das Spiel nicht ausführen kann, wurde ausgelassen, und eine Bedingung, die das Spiel immer gleich beurteilt, als „sofort“ oder „nie“ gespeichert: {count}.',
     unreadSeatRows:
-      'Rows about the seats left out because the game does nothing with them (a name or flag of a seat the map lacks, a relation to a player that is no seat, a ban of something the game does not have, a repeated computer condition): {count}.',
+      'Ausgelassene Zeilen über Spieler, mit denen das Spiel nichts anfängt (Name oder Einstellung eines Spielers, den die Karte nicht hat, ein Verhältnis zu jemandem, der kein Spieler ist, ein Verbot von etwas, das das Spiel nicht kennt, eine wiederholte Computerbedingung): {count}.',
     skippedUnits:
       'Ausgelassene Gebäude, Leute und Tiere, die auch das Spiel auslässt, weil die Spieldaten ihren Namen nicht kennen oder sie außerhalb der Karte oder auf einem belegten Platz stehen: {count}.',
     droppedDetails:

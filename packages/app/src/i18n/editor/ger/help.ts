@@ -108,7 +108,7 @@ export const help = {
     once: 'Eine Regel löst einmal aus. Erneut, wenn etwas sie einschaltet: „{repeat}“ oder eine andere Regel.',
     clock: 'Die Uhr einer Regel zählt ab ihrem Einschalten, nicht ab Spielbeginn.',
     promise:
-      'A map promises what happens and when: who plays, what each starts with, which rules, computer plans and mechanics run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
+      'Eine Karte verspricht, was wann geschieht: wer spielt, womit jeder beginnt, welche Regeln, Computerpläne und Mechaniken laufen. Sie verspricht nicht, wie stark etwas ist: Einheiten, Gebäude und wie gut der Computer spielt, ändern sich zwischen den Versionen des Spiels, also stimme eine Karte nicht auf einen einzelnen Soldaten ab.',
     clipboard: 'Die Zwischenablage bleibt, wenn du eine andere Karte öffnest.',
     mac: 'Auf dem Mac Cmd statt Ctrl drücken.',
   },

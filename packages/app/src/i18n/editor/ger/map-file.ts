@@ -12,9 +12,9 @@ export const mapFile = {
   saveFailed: 'Die Datei mit der Karte ließ sich nicht speichern.',
   editorDropped: {
     newer:
-      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      'Die Editornotizen dieser Karte stammen aus einer neueren Version und werden deshalb ausgelassen: Die Markierungen „So gewollt“ und das Spielende werden neu aus der Karte gelesen. Beim Speichern der Karte ersetzt der Editor sie durch seine jetzigen.',
     unreadable:
-      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      'Die Editornotizen dieser Karte ließen sich nicht lesen und werden deshalb ausgelassen: Die Markierungen „So gewollt“ und das Spielende werden neu aus der Karte gelesen. Beim Speichern der Karte ersetzt der Editor sie durch seine jetzigen.',
   },
   missing: {
     mapPicture: 'Die Datei wurde nicht gespeichert: Das Bild der Karte fehlt.',
@@ -48,7 +48,8 @@ export const mapFile = {
     sameName: 'Die Datei enthält zwei Einträge mit demselben Namen.',
     severalMaps: 'Die Datei enthält zwei oder mehr Karten. Lade jede aus einer eigenen Datei.',
     assets: 'Ein Bild oder eine Aufnahme der Karte fehlt darin, oder eines davon ist beschädigt.',
-    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
+    language:
+      'Ihre Texte sind in einer Sprache geschrieben, die diese Version des Editors nicht kennt: {language}.',
     full: 'Nicht genug Platz für diese Karte ({needs} MiB).',
     failed: 'Die Karte ließ sich nicht laden.',
     noDataPack:
@@ -94,18 +95,21 @@ export const mapFile = {
       'Nur das Gelände wurde geladen. Um die ganze Karte zu laden, wähle ihren Ordner und nicht die Datei map.dat allein.',
     draft: 'Die Kopie ist ein Entwurf. Das Spiel lädt sie nicht, bis du das behebst: {reason}',
     lost: 'Nicht übernommen',
-    resolved: 'Rule lines left out or replaced',
+    resolved: 'Ausgelassene oder ersetzte Regelzeilen',
     resolvedLine: {
-      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
-      always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
-      never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+      dropped: 'Regel {rule}, Aktion {line}: ausgelassen, weil das Spiel sie nicht ausführen kann.',
+      always:
+        'Regel {rule}, Bedingung {line}: als „sofort“ gespeichert, weil das Spiel sie immer als erfüllt ansieht.',
+      never:
+        'Regel {rule}, Bedingung {line}: als „nie“ gespeichert, weil das Spiel sie nie als erfüllt ansieht.',
     },
     changed: 'Bei der Umwandlung geändert',
     recordings: 'Sprecheraufnahmen im Format Ogg Opus gespeichert: {count}, zusammen {size} MiB.',
     roads: 'Gemalte Straßen sind jetzt Straßen, auf denen die Siedler gehen.',
     neverHolds:
       'Regeln, deren Bedingung das Spiel nie erfüllt, als Regeln gespeichert, die nie greifen: {count}.',
-    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
+    roundedTimes:
+      'Zeiten aus Computerplänen, die zwischen zwei vollen Sekunden lagen, auf die nächste Sekunde gerundet: {count}.',
     ok: 'OK',
     whole: 'Die Karte „{name}“ wurde als Kopie im neuen Format geladen. Alles wurde übernommen.',
   },

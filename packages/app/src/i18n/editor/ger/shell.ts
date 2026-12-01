@@ -189,8 +189,8 @@ export const shell = {
       tip: 'Jede Kiste der Karte, auf der Minikarte als goldenes Kästchen markiert',
     },
     signposts: {
-      name: 'Signposts',
-      tip: "Each player's signpost reach in the player's colour and the links between the signposts, as the game's \"Signposts\" overlay shows them",
+      name: 'Wegweiser',
+      tip: 'Die Reichweite der Wegweiser jedes Spielers in seiner Farbe und die Verbindungen zwischen den Wegweisern, wie die Anzeige „Wegweiser“ im Spiel sie zeigt',
     },
   },
   legendTitle: 'Legende',
@@ -222,11 +222,11 @@ export const shell = {
       'dünne rote Linie: {gap} Hexfelder vom Start eines anderen Spielers, näher kann kein Start stehen',
     chests: 'goldenes Kästchen auf der Minikarte: eine Kiste',
     signpostReach:
-      "area in a player's colour: the reach of their signposts, where settlers look for goods; each network has its own outline",
+      'Fläche in der Farbe eines Spielers: die Reichweite seiner Wegweiser, in der Siedler nach Waren suchen; jedes Netz hat einen eigenen Umriss',
     signpostLinks:
-      'line between signposts: they link into one network; a ring without a dot: a signpost linked to none',
+      'Linie zwischen Wegweisern: Sie verbinden sich zu einem Netz; Ring ohne Punkt: ein Wegweiser ohne Verbindung',
     signpostBand:
-      'dimmed ground: a player could not raise this signpost here, for example closer than {spacing} hexes to another of theirs',
+      'abgedunkelter Boden: Der Spieler könnte diesen Wegweiser hier nicht aufstellen, etwa näher als {spacing} Hexfelder an einem anderen seiner Wegweiser',
   },
   hexStates: {
     build: 'Gehen und Bauen',

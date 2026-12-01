@@ -42,7 +42,7 @@ export const planVocabulary = {
     finishedOnly: ' (ohne Baustellen)',
     raised: ' (beim Start gesendet)',
     once: ', einmal',
-    inactive: ' (off: the game does not run it)',
+    inactive: ' (aus: das Spiel führt sie nicht aus)',
   },
   require: {
     all: 'alle sind erfüllt',
@@ -66,7 +66,7 @@ export const planVocabulary = {
     anyPlayer: 'ein anderer Spieler',
     anyHouse: 'ein beliebiges Gebäude',
     noSignal: 'kein Signal',
-    noCap: 'any number of',
+    noCap: 'beliebig vielen',
     ordersNone: 'kein Soldatenmodus',
     ordersFlee: 'Flucht',
   },
@@ -138,7 +138,7 @@ export const planWords = {
     unusedTip: 'Keine Zeile des Plans verwendet sie.',
     usedBy: 'Verwendet von {user}. Dorthin gehen.',
     seldom: 'Das Spiel prüft diese Bedingung alle {seconds} s. Die Reichweite schließt ihren Rand nicht ein.',
-    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
+    noSignal: 'Die Karte hat kein Signal, auf das diese Bedingung wartet. Wähle ein Signal.',
     kinds: {
       soldierCount: 'Soldaten eines Spielers',
       someoneInArea: 'Jemand in einem Gebiet',
@@ -203,7 +203,7 @@ export const planWords = {
     orders: 'Soldatenmodus',
     count: 'Anzahl',
     min: 'Mindestzahl Soldaten',
-    max: 'most soldiers (0: no limit)',
+    max: 'Höchstzahl Soldaten (0: keine Grenze)',
     weight: 'Gewicht',
     seconds: 'Zeit',
     delaySeconds: 'Zeit',
@@ -213,7 +213,8 @@ export const planWords = {
   name: {
     clear: 'Ohne Namen',
     note: 'Unter diesem Namen wählen die Aufgaben die Bedingung. Ohne ihn heißt sie nach einer eigenen Nummer: Verschieben oder Entfernen anderer Bedingungen ändert sie nicht, die Wahl eines Signals kann es und sagt es.',
-    taskNote: 'Your own note for this task. The game does not read it, and two tasks may share one.',
+    taskNote:
+      'Deine eigene Notiz zu dieser Aufgabe. Das Spiel liest sie nicht, und zwei Aufgaben dürfen dieselbe haben.',
   },
   choices: {
     always: 'das ganze Spiel über erfüllt',
@@ -222,7 +223,7 @@ export const planWords = {
     combinedAdd: 'Noch eine Bedingung verknüpfen',
     groupNone: 'Ohne Gruppe',
     addSignal: 'Neues Signal',
-    nameAdd: 'Give this task a name',
+    nameAdd: 'Aufgabe benennen',
   },
   renumbered: {
     line: 'Die Wahl des Signals hat Nummern von Bedingungen geändert: {changes}.',
@@ -250,6 +251,9 @@ export const planWords = {
       label: 'wiederholen',
       tip: 'Wiederholen: Die Verstärkung kommt jedes Mal erneut, wenn sich irgendeine Bedingung des Plans ändert, solange diese erfüllt ist. Aus: Sie kommt einmal.',
     },
-    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
+    inactive: {
+      label: 'aus',
+      tip: 'Aus: Das Spiel führt diese Aufgabe nicht aus. Der Plan behält ihr Gewicht.',
+    },
   },
 } as const satisfies EditorMessages['players']['plan'];

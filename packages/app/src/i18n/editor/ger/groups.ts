@@ -99,8 +99,8 @@ export const groups = {
       '{count} Kartenansichten in den Einleitungen zeigen diese Gruppe: Sie verschwinden mit ihr.',
     ),
     moves: counted(
-      '{count} camera move in the briefings goes to this group: it goes with it.',
-      '{count} camera moves in the briefings go to this group: they go with it.',
+      '{count} Kameraschwenk in den Einleitungen führt zu dieser Gruppe: Er verschwindet mit ihr.',
+      '{count} Kameraschwenks in den Einleitungen führen zu dieser Gruppe: Sie verschwinden mit ihr.',
     ),
     computer: 'Der Computerplan ({seats}) verliert diese Gruppe.',
   },
