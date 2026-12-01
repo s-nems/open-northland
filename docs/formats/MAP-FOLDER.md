@@ -35,8 +35,8 @@ The map's id comes from its folder name (accents folded, lower-cased, runs of ot
 | --- | --- |
 | `map.dat`, with the `objects` edits of `opennorthland.json` applied | terrain |
 | the script, its `[StaticObjects]` placements and the `people` and `modules` of `opennorthland.json` | script |
-| `[misc_mapname]`, `[misc_music]`, `[misc_maptype]`, the folder's path, `mode` and `roomDefaults` | meta |
-| the string tables | strings: one record per text id, with every language that has it |
+| `[misc_mapname]`, `[misc_music]`, `[misc_maptype]`, the folder's path, and the `mode`, `roomDefaults`, `game` and `author` of `opennorthland.json` | meta |
+| the string tables | texts: one record per text id, with every language that has it |
 | the pages a `PlayCutscene` names | briefing |
 | `minimap.pcx`, page pictures, spoken lines | assets: pictures as PNG, spoken lines as Ogg Opus |
 
@@ -80,7 +80,9 @@ computer programs. The `[MissionData]` sections become the rules `r0`, `r1` and 
   owner either;
 - a computer condition's combinator or condition reference that the game never holds is stored as
   `never`, and a `not` or `either` condition keeps only the conditions the game reads;
-- a rule's `debuginfo` longer than a label's 256 characters is cut to them (`labelCut`).
+- a rule's `debuginfo` longer than a label's 256 characters is cut to them (`labelCut`);
+- a computer condition's time between two whole seconds is stored as the nearer one (`roundedTime`),
+  the one change of form that moves play, by up to half a second.
 
 **A resolved line.** A script document holds typed lines only, so a `goal` or `result` line no typed
 line holds is resolved at conversion and named in the report with its rule, its tokens and what
@@ -134,7 +136,7 @@ may change play. The reasons are `LostReason`, and no shipped map has one:
 
 | Reason | The row |
 | --- | --- |
-| `undecodedLine` | is a line no reader decodes: of a script section (`startposition` among them), of the lobby table or of a rule |
+| `undecodedLine` | is a line no reader decodes: of a script section (`startposition`, a `playerhideinmenu` under `[playermisc]`, a `setpalette` under `[misc_humannames]` among them), of the lobby table or of a rule |
 | `nameOfUnlistedSeat` | names a seat the roster lacks |
 | `flagOfUnlistedSeat` | is a `playerneverdies` line of a seat the roster lacks |
 | `pairOfOneSeat` | is a relation or relation flag of a seat with itself |
@@ -161,7 +163,7 @@ A seat's start comes from its placed units
 For each map the import warns once per kind of loss, naming each reason with its count, for example
 `script lines no typed line holds: unknownOpcode 2`, and once per resolved line, naming it.
 `undecodedLine`, `pairOfOneSeat` and `repeatedRow` lose nothing the author wrote and are not warned
-of, and neither are the changes of form. A script the document cannot hold at all, such as more than 65,536 rules, is refused
+of, and of the changes of form only `roundedTime` is. A script the document cannot hold at all, such as more than 65,536 rules, is refused
 ([MAP-FORMAT.md "Import of original maps"](MAP-FORMAT.md#import-of-original-maps) lists
 those limits and the counts over the shipped maps).
 
@@ -176,7 +178,7 @@ name. A reader accepts exactly its own `version`.
   "version": 1,
   "mode": { "of": "SPECJALNA- FORTECA", "name": 3, "detail": 4 },
   "roomDefaults": { "oreYield": 3 },
-  "modules": { "siege": { "version": 1, "...": "..." } }
+  "modules": { "deathDrops": { "version": 1, "withheldSeats": [1, 2] } }
 }
 ```
 
@@ -186,7 +188,7 @@ name. A reader accepts exactly its own `version`.
 | `mode` | this map is another map played by other rules: `of` is that map's folder name, `name` and `detail` are ids in this map's own string table (the mode's name and one line about it). Without `of`, the map is the base of its modes and `name` and `detail` describe its own rules among them. The import stores both texts, in each language the tables carry, and the base map's id when `of` names one, in the meta document |
 | `game` | the original game the map ships with, `asgard`, `northland` or `wonder`; the map card names it as the map's source and the map list shows the game's logo, for a map of the data pack only. The import stores it as the meta document's `origin.game` |
 | `author` | who made the map, as its author signs it (at most 64 characters); the map card credits it. The import stores it as the meta document's `author` |
-| `roomDefaults` | the room settings a lobby starts at when the map is chosen; the host may change them. `oreYield`: the ore richness factor, 2, 3 or 5 |
+| `roomDefaults` | the room settings a lobby starts at when the map is chosen; the host may change them. `oreYield`: the ore richness factor, a whole number from 1 to 10, of which the lobby takes its nearest offer (2, 3 or 5, or the authored amount at 1) |
 | `objects` | edits to the landscape objects `map.dat` places, applied in order at import, before the terrain is converted: each names a half-cell node `hx`/`hy`, what it holds now (`from`) and what it gets (`to`), each `null` or `{ "type": <EditName>, "level": <level>, "owner": <player slot or null> }`. The terrain document holds the edited objects and no list of edits. A node holding anything but `from`, a node off the map, a `to` type the map does not already place, or a `map.dat` without landscape objects or their levels and owners refuses the map. For what a script cannot place, such as an owned wall post |
 | `people` | people placed after the script's own, at most 50, for what a `sethuman` line cannot carry (below) |
 | `modules` | rules the simulation runs over the map's script (below) |
@@ -248,17 +250,21 @@ words when its event happens.
 The bounds cap what one beat may ask of the simulation (men per spawn, men per attack, the shortest
 pulse), since a map can come from anywhere. They do not cap how many men a long match gathers.
 
-The import stores the modules in the script document's `modules` with the same fields and bounds and
-two differences: no module carries a `version`, since the format's version covers them; and a
-notice's `title` and `detail` are text ids (`t<n>` for string `n`).
+The import stores the modules in the script document's `modules` with the same bounds, named as the
+format names them ([MAP-FORMAT.md "Modules"](MAP-FORMAT.md#modules)): no module carries a `version`,
+since the format's version covers them; a notice is `{ title, description }` of text ids (`t<n>` for
+string `n`); a point's `x` and `y` are a node `{ hx, hy }` (`stronghold.at`, a target's `at`, a
+landing's `spawn` and `at`, `porters.at`); `building` is `houseType`, `vehicle` `vehicleType`,
+`landMen`, `baseMen`, `stepMen`, `maxMen` and `menPerShip` end in `People` (`peoplePerShip`), a
+porter's `radius` is `rangeNodes` and the tower garrison's `slots` are `posts`.
 
 ## Identity and delivery
 
 - The modules are part of the map's script document, so the map's fingerprint covers them: two
   players start a match only on the same script and the same modules.
 - A save records the fingerprint of the modules it was made under and loads only under the same ones.
-- A map a player lacks reaches them from the room with its documents: terrain, script, string table,
-  briefing pages and meta. The fingerprint covers terrain and script; a player who already holds the
+- A map a player lacks reaches them from the room with the documents of its main map and its assets
+  ([MAP-FORMAT.md "Assets"](MAP-FORMAT.md#assets)). The fingerprint covers terrain and script; a player who already holds the
   map under the same fingerprint reads the words of their own copy. A locally imported map is also
   kept by the relay for members who join later; a map of the base game is never sent.
 
