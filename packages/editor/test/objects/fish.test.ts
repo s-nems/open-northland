@@ -42,7 +42,7 @@ function opened(): MapModel {
 /** Every node the ground lattice reads as water, or as anything else. */
 function nodes(model: MapModel, water: boolean): { hx: number; hy: number }[] {
   const { terrain } = model.main;
-  const ground = { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
+  const ground = { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
   const { kinds } = groundLatticeOf(WIDTH, HEIGHT, ground, GROUNDS);
   return [...kinds.keys()]
     .filter((node) => (kinds[node] === GROUND_WATER) === water)

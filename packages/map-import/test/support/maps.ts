@@ -41,7 +41,7 @@ export function terrainMapDat(terrain: DecodedTerrain, logicTypeOf: (pattern: st
   const halfCells = new Uint8Array(across * height * HALF_CELLS_PER_CELL);
   for (let row = 0; row < height; row++)
     for (let col = 0; col < width; col++) {
-      const type = logicTypeOf(ground.patterns[ground.a[row * width + col] ?? 0] ?? '');
+      const type = logicTypeOf(ground.names[ground.a[row * width + col] ?? 0] ?? '');
       for (let dy = 0; dy < HALF_CELLS_PER_CELL; dy++)
         for (let dx = 0; dx < HALF_CELLS_PER_CELL; dx++)
           halfCells[(row * HALF_CELLS_PER_CELL + dy) * across + col * HALF_CELLS_PER_CELL + dx] = type;
@@ -50,8 +50,8 @@ export function terrainMapDat(terrain: DecodedTerrain, logicTypeOf: (pattern: st
   const levels = new Uint8Array(halfCells.length);
   const owners = new Uint8Array(halfCells.length).fill(NO_BYTE);
   objects.nodes.forEach((node, at) => {
-    placed[node] = objects.type[at] ?? NO_OBJECT;
-    levels[node] = objects.level[at] ?? 0;
+    placed[node] = objects.types[at] ?? NO_OBJECT;
+    levels[node] = objects.levels[at] ?? 0;
   });
   objects.owners.nodes.forEach((node, at) => {
     owners[node] = objects.owners.seats[at] ?? NO_BYTE;
@@ -59,11 +59,11 @@ export function terrainMapDat(terrain: DecodedTerrain, logicTypeOf: (pattern: st
   return encodeMapDat([
     { tag: 'lsiz', version: 1, payload: encodeMapSize({ width, height }) },
     { tag: 'lmlt', version: 1, payload: packMapLayer(halfCells) },
-    { tag: 'eapd', version: 1, payload: encodeStringList(ground.patterns) },
+    { tag: 'eapd', version: 1, payload: encodeStringList(ground.names) },
     { tag: 'empa', version: 1, payload: packX6elLayer(Uint16Array.from(ground.a)) },
     { tag: 'empb', version: 1, payload: packX6elLayer(Uint16Array.from(ground.b)) },
     { tag: 'lmhe', version: 1, payload: packMapLayer(Uint8Array.from(elevation)) },
-    { tag: 'eald', version: 1, payload: encodeStringList(objects.types) },
+    { tag: 'eald', version: 1, payload: encodeStringList(objects.names) },
     { tag: 'emla', version: 1, payload: packX6elLayer(placed) },
     { tag: 'lmlv', version: 1, payload: packMapLayer(levels) },
     { tag: 'lmlp', version: 1, payload: packMapLayer(owners) },

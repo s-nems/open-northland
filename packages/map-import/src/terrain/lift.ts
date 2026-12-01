@@ -84,14 +84,14 @@ export function liftTerrain(
     header: { document: 'terrain', format: MAP_FORMAT_VERSION, map: id },
     width,
     height,
-    materials: inferMaterials({ width, height, ...ground }, materials),
-    ground: { patterns: ground.patterns, a: Uint16Array.from(ground.a), b: Uint16Array.from(ground.b) },
+    materials: inferMaterials({ width, height, names: ground.patterns, a: ground.a, b: ground.b }, materials),
+    ground: { names: ground.patterns, a: Uint16Array.from(ground.a), b: Uint16Array.from(ground.b) },
     transitions: {
-      records: transitions?.types ?? [],
-      a1: overlay(transitions?.a1),
-      b1: overlay(transitions?.b1),
-      a2: overlay(transitions?.a2),
-      b2: overlay(transitions?.b2),
+      names: transitions?.types ?? [],
+      layers: [
+        { a: overlay(transitions?.a1), b: overlay(transitions?.b1) },
+        { a: overlay(transitions?.a2), b: overlay(transitions?.b2) },
+      ],
     },
     elevation: terrain.elevation === undefined ? new Uint8Array(cells) : Uint8Array.from(terrain.elevation),
     ...(terrain.tints === undefined ? {} : { tints: Uint8Array.from(terrain.tints) }),
@@ -102,7 +102,11 @@ export function liftTerrain(
     fish: terrain.fishSwarms ?? [],
     picks: { transitions: new Uint32Array(0) },
   };
-  const computed = derivedLanes(lifted, grounds, groundLatticeOf(width, height, ground, grounds).kinds);
+  const computed = derivedLanes(
+    lifted,
+    grounds,
+    groundLatticeOf(width, height, lifted.ground, grounds).kinds,
+  );
   const shade = exceptionsOf(computed.shade, terrain.brightness);
   const roughness = exceptionsOf(computed.roughness, terrain.roughness);
   const document = encodeTerrain({
@@ -142,7 +146,7 @@ function liftObjects({ width, objects }: LiftedLanes): DecodedTerrain['objects']
   if (levels === undefined && count > 0)
     throw new Error('mapdat: the landscape objects have no lmlv levels, which a terrain document needs');
   const nodes = new Uint32Array(count);
-  const type = new Uint16Array(count);
+  const types = new Uint16Array(count);
   const ownerNodes: number[] = [];
   const seats: number[] = [];
   const nodesPerRow = width * HALF_CELLS_PER_CELL;
@@ -150,17 +154,17 @@ function liftObjects({ width, objects }: LiftedLanes): DecodedTerrain['objects']
     const at = i * PLACEMENT_FIELDS;
     const node = (placements[at + 1] ?? 0) * nodesPerRow + (placements[at] ?? 0);
     nodes[i] = node;
-    type[i] = placements[at + 2] ?? 0;
+    types[i] = placements[at + 2] ?? 0;
     const owner = objects?.owners?.[i] ?? null;
     if (owner === null) continue;
     ownerNodes.push(node);
     seats.push(owner);
   }
   return {
-    types: objects?.types ?? [],
+    names: objects?.types ?? [],
     nodes,
-    type,
-    level: Uint8Array.from(levels ?? []),
+    types,
+    levels: Uint8Array.from(levels ?? []),
     owners: { nodes: Uint32Array.from(ownerNodes), seats: Uint8Array.from(seats) },
   };
 }

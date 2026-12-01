@@ -35,7 +35,7 @@ export function groundKindsIn(terrain: EditorTerrain, grounds: GroundTable, box:
     a.set(lanes.groundA.subarray(from, from + columns), row * columns);
     b.set(lanes.groundB.subarray(from, from + columns), row * columns);
   }
-  const { kinds: around } = groundLatticeOf(columns, rows, { patterns: names.patterns, a, b }, grounds);
+  const { kinds: around } = groundLatticeOf(columns, rows, { names: names.patterns, a, b }, grounds);
   const nodeColumns = columns * HALF_CELLS_PER_CELL;
   const offsetX = firstColumn * HALF_CELLS_PER_CELL;
   const offsetY = firstRow * HALF_CELLS_PER_CELL;

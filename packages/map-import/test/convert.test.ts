@@ -367,7 +367,7 @@ describe('convertMapTree', () => {
     await expect(convert(liftableMapDat(['tree pine', 'tree pine']))).rejects.toMatchObject({
       kind: 'decode-failed',
       message: expect.stringMatching(
-        /no valid terrain document: objects\.types\.1 repeats the name "tree pine"/,
+        /no valid terrain document: objects\.names\.1 repeats the name "tree pine"/,
       ),
     });
   });
@@ -693,7 +693,7 @@ it('corrects the decoded landscape objects by the map.dat tree path before the t
   expect(hook).toHaveBeenCalledOnce();
   // The node of (1, 1) on the 4-node-wide lattice of the 2 x 1 map.
   const lifted = decodeTerrain(converted.terrainDocument).objects;
-  expect([lifted.types, lifted.nodes, lifted.level, lifted.owners.seats]).toEqual([
+  expect([lifted.names, lifted.nodes, lifted.levels, lifted.owners.seats]).toEqual([
     ['wall_02'],
     Uint32Array.of(5),
     Uint8Array.of(100),

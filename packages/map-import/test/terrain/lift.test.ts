@@ -22,10 +22,10 @@ describe('liftTerrain', () => {
     expect(lifted.header).toEqual({ document: 'terrain', format: 1, map: MAP_ID });
     expect(lifted.roads.nodes).toEqual(Uint32Array.from([1, 2, 15]));
     expect(lifted.objects).toEqual({
-      types: ['tree pine', 'wall h'],
+      names: ['tree pine', 'wall h'],
       nodes: Uint32Array.from([6, 9]),
-      type: Uint16Array.from([0, 1]),
-      level: Uint8Array.from([3, 100]),
+      types: Uint16Array.from([0, 1]),
+      levels: Uint8Array.from([3, 100]),
       owners: { nodes: Uint32Array.from([9]), seats: Uint8Array.from([2]) },
     });
     // Snow on triangle A of cell (1, 0) reaches the vertices of cells (1, 0), (0, 1) and (1, 1).
@@ -34,16 +34,16 @@ describe('liftTerrain', () => {
       cells: Uint16Array.from([1, 0, 0, 0]),
     });
     expect(lifted.ground).toEqual({
-      patterns: ['meadow 01', 'snow 01'],
+      names: ['meadow 01', 'snow 01'],
       a: Uint16Array.from([0, 1, 0, 0]),
       b: Uint16Array.from([0, 0, 0, 0]),
     });
     expect(lifted.transitions).toEqual({
-      records: ['snow 1'],
-      a1: Uint16Array.from([0, 0, 4, 0]),
-      b1: Uint16Array.from([1, 0, 0, 0]),
-      a2: new Uint16Array(4),
-      b2: new Uint16Array(4),
+      names: ['snow 1'],
+      layers: [
+        { a: Uint16Array.from([0, 0, 4, 0]), b: Uint16Array.from([1, 0, 0, 0]) },
+        { a: new Uint16Array(4), b: new Uint16Array(4) },
+      ],
     });
     expect(lifted.elevation).toEqual(Uint8Array.from([0, 10, 20, 250]));
     // Every cell of a 2 x 2 map lies at its edge and its 16 nodes make no continent, so the rules give
@@ -67,8 +67,8 @@ describe('liftTerrain', () => {
     ]);
     expect(lifted.fish).toEqual([{ hx: 1, hy: 0, count: 30 }]);
     expect(lifted.elevation).toEqual(new Uint8Array(1));
-    expect(lifted.transitions.records).toEqual([]);
-    expect(lifted.transitions.a1).toEqual(new Uint16Array(1));
+    expect(lifted.transitions.names).toEqual([]);
+    expect(lifted.transitions.layers[0].a).toEqual(new Uint16Array(1));
     expect(lifted.objects.nodes).toHaveLength(0);
     expect(lifted.tints).toBeUndefined();
     expect([lifted.shade.cells, lifted.roughness.nodes]).toEqual([new Uint32Array(0), new Uint32Array(0)]);

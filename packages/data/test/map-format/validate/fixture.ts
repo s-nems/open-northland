@@ -1,13 +1,14 @@
 import { assetIdOf } from '../../../src/map-format/assets.js';
 import type { MapContentNames } from '../../../src/map-format/content-names.js';
 import type { MapAssetFile, MapFiles } from '../../../src/map-format/files.js';
-import { encodeLane } from '../../../src/map-format/lanes.js';
+import { encodeIndexSet, encodeLane } from '../../../src/map-format/lanes.js';
 import type { FindingPlace } from '../../../src/map-format/validate/findings.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
 
 export const MAP = '0b8f6a52-3c1d-4e7a-9f2b-6d5c4e3a2b1c';
 export const PACK = 'c0ffee'.padEnd(64, '0');
 const EMPTY = encodeLane([]);
+const NO_INDEXES = encodeIndexSet([]);
 /** The map's side in cells; its lattice is twice that in nodes. */
 const SIDE = 2;
 const CELLS = SIDE * SIDE;
@@ -57,15 +58,27 @@ export function terrain(fields: Fields = {}, subMap?: string) {
     width: SIDE,
     height: SIDE,
     materials: { names: ['meadow green'], cells: cells(0) },
-    ground: { patterns: ['meadow 01'], a: cells(0), b: cells(0) },
-    transitions: { records: [], a1: cells(0), b1: cells(0), a2: cells(0), b2: cells(0) },
+    ground: { names: ['meadow 01'], a: cells(0), b: cells(0) },
+    transitions: {
+      names: [],
+      layers: [
+        { a: cells(0), b: cells(0) },
+        { a: cells(0), b: cells(0) },
+      ],
+    },
     elevation: cells(0),
-    shade: { cells: EMPTY, values: EMPTY },
-    roughness: { nodes: EMPTY, values: EMPTY },
-    roads: { nodes: EMPTY },
-    objects: { types: [], nodes: EMPTY, type: EMPTY, level: EMPTY, owners: { nodes: EMPTY, seats: EMPTY } },
+    shade: { cells: NO_INDEXES, values: EMPTY },
+    roughness: { nodes: NO_INDEXES, values: EMPTY },
+    roads: { nodes: NO_INDEXES },
+    objects: {
+      names: [],
+      nodes: NO_INDEXES,
+      types: EMPTY,
+      levels: EMPTY,
+      owners: { nodes: NO_INDEXES, seats: EMPTY },
+    },
     fish: [],
-    picks: { transitions: EMPTY },
+    picks: { transitions: NO_INDEXES },
     ...fields,
   };
 }

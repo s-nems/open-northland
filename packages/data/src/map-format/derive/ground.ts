@@ -35,9 +35,9 @@ export interface GroundTable {
   groundOf(editName: string): TriangleGround;
 }
 
-/** A map's ground: each cell's two triangle patterns, as indexes into `patterns`. */
+/** A map's ground: each cell's two triangle patterns, as indexes into `names`. */
 export interface GroundLanes {
-  readonly patterns: readonly string[];
+  readonly names: readonly string[];
   readonly a: ArrayLike<number>;
   readonly b: ArrayLike<number>;
 }
@@ -85,9 +85,9 @@ export function groundTable(rows: GroundRows): GroundTable {
   return { groundOf: (editName) => grounds.get(editName) ?? UNRESOLVED };
 }
 
-/** The grounds of `ground.patterns`, by the pattern indexes the lanes hold. */
+/** The grounds of `ground.names`, by the pattern indexes the lanes hold. */
 export function patternGrounds(ground: GroundLanes, table: GroundTable): readonly TriangleGround[] {
-  return ground.patterns.map((name) => table.groundOf(name));
+  return ground.names.map((name) => table.groundOf(name));
 }
 
 /** The `width x height`-cell map's ground lattice, its triangles' kinds read through `table`. */
@@ -142,7 +142,7 @@ export function groundWindow(terrain: GroundSource, box: NodeBox, reachCells: nu
   return {
     width,
     height,
-    ground: { patterns: ground.patterns, a, b },
+    ground: { names: ground.names, a, b },
     firstColumn,
     firstRow,
     local: (hx, hy) =>

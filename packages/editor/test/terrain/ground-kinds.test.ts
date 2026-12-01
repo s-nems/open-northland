@@ -17,7 +17,7 @@ describe('ground kinds in a box', () => {
     const ranks = RULES.materials.map((_, rank) => rank);
     const cells = Array.from({ length: WIDTH * HEIGHT }, () => ranks[random(ranks.length)] ?? 0);
     const { terrain } = openGround(bakedGround(RULES, WIDTH, HEIGHT, cells));
-    const ground = { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
+    const ground = { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
     const whole = groundLatticeOf(WIDTH, HEIGHT, ground, RULES.grounds).kinds;
     const nodesX = WIDTH * HALF_CELLS_PER_CELL;
     const nodesY = HEIGHT * HALF_CELLS_PER_CELL;

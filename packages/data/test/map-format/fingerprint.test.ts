@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bytesToBase64 } from '../../src/base64.js';
 import { mapRulesFingerprint, roomRulesFingerprint } from '../../src/map-format/fingerprint.js';
-import { encodeLane } from '../../src/map-format/lanes.js';
+import { encodeIndexSet, encodeLane } from '../../src/map-format/lanes.js';
 import { ScriptDocument } from '../../src/map-format/script.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
 import { decodeTerrain } from '../../src/map-format/terrain-lanes.js';
@@ -37,7 +37,7 @@ describe('mapRulesFingerprint', () => {
     };
     expect(fingerprint({}, labelled)).toBe(fingerprint({}, unlabelled));
     const materials = { names: ['snow 2x2', 'meadow green'], cells: encodeLane([1, 0, 1, 0]) };
-    expect(fingerprint({ materials, picks: { transitions: encodeLane([2]) } })).toBe(base);
+    expect(fingerprint({ materials, picks: { transitions: encodeIndexSet([2]) } })).toBe(base);
   });
 
   it('changes with what the game reads', () => {

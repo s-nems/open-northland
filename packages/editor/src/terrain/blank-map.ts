@@ -213,7 +213,7 @@ function plannedTerrain(
       b[cell] = rankB === rankA ? (a[cell] ?? 0) : patternOf(rankB, column, row);
     }
   }
-  const ground = { patterns, a, b };
+  const ground = { names: patterns, a, b };
   const none = new Uint32Array(0);
   return {
     header,
@@ -224,11 +224,11 @@ function plannedTerrain(
     transitions:
       plan.names.length === 1
         ? {
-            records: [],
-            a1: new Uint16Array(cells),
-            b1: new Uint16Array(cells),
-            a2: new Uint16Array(cells),
-            b2: new Uint16Array(cells),
+            names: [],
+            layers: [
+              { a: new Uint16Array(cells), b: new Uint16Array(cells) },
+              { a: new Uint16Array(cells), b: new Uint16Array(cells) },
+            ],
           }
         : ruledTransitions(width, height, ground, rules.transitions),
     elevation: new Uint8Array(cells),
@@ -236,10 +236,10 @@ function plannedTerrain(
     roughness: { nodes: none, values: new Uint8Array(0) },
     roads: { nodes: none },
     objects: {
-      types: [],
+      names: [],
       nodes: none,
-      type: new Uint16Array(0),
-      level: new Uint8Array(0),
+      types: new Uint16Array(0),
+      levels: new Uint8Array(0),
       owners: { nodes: none, seats: new Uint8Array(0) },
     },
     fish: [],

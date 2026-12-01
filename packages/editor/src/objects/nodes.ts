@@ -32,7 +32,7 @@ export function groundKindAt(terrain: EditorTerrain, grounds: GroundTable, hx: n
   const source = {
     width: terrain.width,
     height: terrain.height,
-    ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+    ground: { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
   };
   const [kind] = nodeKindsInBox(source, grounds, { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy });
   return kind ?? GROUND_VOID;

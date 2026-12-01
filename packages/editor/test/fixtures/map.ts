@@ -35,6 +35,7 @@ const header = (document: string, subMap?: string) => ({
   ...(subMap === undefined ? {} : { subMap }),
 });
 const empty = encodeLane([]);
+const noIndexes = encodeIndexSet([]);
 
 /**
  * A terrain holding a value in every lane: a tinted cell, a shade exception on cell 4, a roughness
@@ -47,13 +48,13 @@ export function terrainDocument(subMap?: string): TerrainDocument {
     width: WIDTH,
     height: HEIGHT,
     materials: { names: MATERIALS, cells: encodeLane([0, 0, 1, 0, 1, 1]) },
-    ground: { patterns: PATTERNS, a: encodeLane([0, 0, 1, 0, 1, 1]), b: encodeLane([0, 1, 1, 0, 1, 1]) },
+    ground: { names: PATTERNS, a: encodeLane([0, 0, 1, 0, 1, 1]), b: encodeLane([0, 1, 1, 0, 1, 1]) },
     transitions: {
-      records: TRANSITIONS,
-      a1: encodeLane([0, 3, 0, 0, 0, 0]),
-      b1: encodeLane([0, 0, 0, 0, 0, 0]),
-      a2: encodeLane([0, 0, 0, 0, 0, 0]),
-      b2: encodeLane([0, 0, 0, 1, 0, 0]),
+      names: TRANSITIONS,
+      layers: [
+        { a: encodeLane([0, 3, 0, 0, 0, 0]), b: encodeLane([0, 0, 0, 0, 0, 0]) },
+        { a: encodeLane([0, 0, 0, 0, 0, 0]), b: encodeLane([0, 0, 0, 1, 0, 0]) },
+      ],
     },
     elevation: encodeLane([0, 10, 20, 30, 40, 250]),
     tints: encodeLane([0, 0, 7, 0, 0, 0]),
@@ -61,10 +62,10 @@ export function terrainDocument(subMap?: string): TerrainDocument {
     roughness: { nodes: encodeIndexSet([5]), values: encodeLane([3]) },
     roads: { nodes: encodeIndexSet([7, 8, 13]) },
     objects: {
-      types: OBJECT_TYPES,
+      names: OBJECT_TYPES,
       nodes: encodeIndexSet([2, 9, 20]),
-      type: encodeLane([0, 1, 2]),
-      level: encodeLane([3, 1, 100]),
+      types: encodeLane([0, 1, 2]),
+      levels: encodeLane([3, 1, 100]),
       owners: { nodes: encodeIndexSet([20]), seats: encodeLane([1]) },
     },
     fish: [{ hx: 3, hy: 3, count: 4 }],
@@ -78,12 +79,18 @@ export function plainTerrainDocument(subMap?: string): TerrainDocument {
   return {
     ...terrain,
     elevation: encodeLane([0, 0, 0, 0, 0, 0]),
-    shade: { cells: empty, values: empty },
-    roughness: { nodes: empty, values: empty },
-    roads: { nodes: empty },
-    objects: { types: [], nodes: empty, type: empty, level: empty, owners: { nodes: empty, seats: empty } },
+    shade: { cells: noIndexes, values: empty },
+    roughness: { nodes: noIndexes, values: empty },
+    roads: { nodes: noIndexes },
+    objects: {
+      names: [],
+      nodes: noIndexes,
+      types: empty,
+      levels: empty,
+      owners: { nodes: noIndexes, seats: empty },
+    },
     fish: [],
-    picks: { transitions: empty },
+    picks: { transitions: noIndexes },
   };
 }
 

@@ -86,7 +86,7 @@ function opened(): { model: MapModel; history: ReturnType<typeof createHistory> 
 /** The first node without an object whose lattice kind is or is not land. */
 function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
   const { terrain } = model.main;
-  const ground = { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
+  const ground = { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
   const { kinds } = groundLatticeOf(WIDTH, HEIGHT, ground, GROUNDS);
   for (let node = 0; node < NODES; node++) {
     if (terrain.lanes.objectType[node] === NO_OBJECT && (kinds[node] === GROUND_LAND) === land)

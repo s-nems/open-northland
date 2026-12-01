@@ -165,7 +165,7 @@ function groundOf(model: MapModel) {
   const { kinds } = groundLatticeOf(
     SIZE,
     SIZE,
-    { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+    { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
     GROUNDS,
   );
   return { kinds, materials: terrain.lanes.materials };

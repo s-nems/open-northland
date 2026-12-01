@@ -349,7 +349,13 @@ export async function buildMapScene(
           materials === null
             ? null
             : {
-                patterns: { ...ground.drawn.ground, width: terrain.width, height: terrain.height },
+                patterns: {
+                  names: ground.drawn.ground.patterns,
+                  a: ground.drawn.ground.a,
+                  b: ground.drawn.ground.b,
+                  width: terrain.width,
+                  height: terrain.height,
+                },
                 materials,
               },
       }),

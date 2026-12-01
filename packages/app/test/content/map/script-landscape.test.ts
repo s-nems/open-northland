@@ -164,7 +164,7 @@ describe('script landscape content', () => {
     const map = lowerMapTerrain(
       decodedTerrain(3, 1, {
         ground: {
-          patterns: ['dry', 'wet', 'unknown'],
+          names: ['dry', 'wet', 'unknown'],
           a: Uint16Array.of(0, 0, 2),
           b: Uint16Array.of(0, 1, 2),
         },
@@ -179,7 +179,7 @@ describe('script landscape content', () => {
     expect(buildScriptLandscapeTerrain(map, ir).groundKinds).toEqual([V, V, V, W, L, L, V, V, V, L, L, L]);
     const sea = lowerMapTerrain(
       decodedTerrain(2, 1, {
-        ground: { patterns: ['dry', 'wet'], a: Uint16Array.of(0, 1), b: Uint16Array.of(1, 1) },
+        ground: { names: ['dry', 'wet'], a: Uint16Array.of(0, 1), b: Uint16Array.of(1, 1) },
       }),
       ir,
     );

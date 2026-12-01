@@ -197,7 +197,7 @@ describe('terrain upkeep', () => {
     const MEADOW_COST = 2;
     const water = uniformGround(WIDTH, HEIGHT, 'water shallow', 'block water shallow 00 00 00');
     const islandOf = ({ names, lanes }: EditorTerrain) => {
-      const ground = { patterns: names.patterns, a: lanes.groundA, b: lanes.groundB };
+      const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
       const { kinds } = groundLatticeOf(WIDTH, HEIGHT, ground, RULES.grounds);
       return [...kinds].flatMap((kind, node) => (kind === GROUND_LAND ? [node] : []));
     };

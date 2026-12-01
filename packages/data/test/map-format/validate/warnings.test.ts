@@ -111,11 +111,11 @@ describe('map warnings', () => {
     const ground = terrain();
     const renamed = terrain({
       materials: { ...ground.materials, names: ['moss'] },
-      transitions: { ...ground.transitions, records: ['meadow 1', 'moss 1'] },
+      transitions: { ...ground.transitions, names: ['meadow 1', 'moss 1'] },
     });
     expect(warningsOf(draft({ terrain: renamed }))).toEqual([
       'terrain.unknownMaterial @ terrain materials.names.0',
-      'terrain.unknownTransition @ terrain transitions.records.1',
+      'terrain.unknownTransition @ terrain transitions.names.1',
     ]);
   });
 

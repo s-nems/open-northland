@@ -4,6 +4,7 @@ import {
   decodeLane,
   encodeIndexSet,
   encodeLane,
+  type IndexSet,
   type Lane,
   LaneError,
 } from '../../src/map-format/lanes.js';
@@ -108,7 +109,7 @@ describe('lane codec', () => {
     expect(refusal(() => decodeLane(lane, column(0), { max: U8_MAX }, 'u8', 'tints')).message).toBe(
       'tints: encoding u64 is not one of u8, u16, u32',
     );
-    expect(refusal(() => decodeIndexSet(lane, 1, 'roads.nodes')).message).toBe(
+    expect(refusal(() => decodeIndexSet({ ...lane, coding: 'gaps' }, 1, 'roads.nodes')).message).toBe(
       'roads.nodes: encoding u64 is not one of u8, u16, u32',
     );
   });
@@ -121,7 +122,7 @@ describe('lane codec', () => {
 describe('gap-coded sets', () => {
   it('stores the first index and the gaps, and reads back the ascending indexes', () => {
     const lane = encodeIndexSet([5, 6, 300, 301]);
-    expect(lane).toEqual({ encoding: 'u16', data: packed([5, 0, 1, 0, 38, 1, 1, 0]) });
+    expect(lane).toEqual({ encoding: 'u16', coding: 'gaps', data: packed([5, 0, 1, 0, 38, 1, 1, 0]) });
     expect([...decodeIndexSet(lane, 302, 'objects.nodes')]).toEqual([5, 6, 300, 301]);
     expect([...decodeIndexSet(encodeIndexSet([]), 302, 'objects.nodes')]).toEqual([]);
     expect([...decodeIndexSet(encodeIndexSet([0, 301]), 302, 'objects.nodes')]).toEqual([0, 301]);
@@ -129,16 +130,17 @@ describe('gap-coded sets', () => {
   });
 
   it('refuses a repeated index and an index past the grid', () => {
-    expect(refusal(() => decodeIndexSet(encodeLane([2, 3, 0]), 100, 'objects.nodes')).message).toBe(
+    const gaps = (values: readonly number[]): IndexSet => ({ ...encodeLane(values), coding: 'gaps' });
+    expect(refusal(() => decodeIndexSet(gaps([2, 3, 0]), 100, 'objects.nodes')).message).toBe(
       'objects.nodes[2]: gap 0 repeats index 5',
     );
-    expect(refusal(() => decodeIndexSet(encodeLane([0, 7, 3]), 10, 'roads.nodes')).message).toBe(
+    expect(refusal(() => decodeIndexSet(gaps([0, 7, 3]), 10, 'roads.nodes')).message).toBe(
       "roads.nodes[2]: index 10 lies past the grid's 10",
     );
   });
 
   it('refuses a set whose bytes are not whole values', () => {
-    const lane: Lane = { encoding: 'u16', data: packed([1, 0, 2]) };
+    const lane: IndexSet = { encoding: 'u16', coding: 'gaps', data: packed([1, 0, 2]) };
     expect(refusal(() => decodeIndexSet(lane, 100, 'shade.cells')).message).toBe(
       'shade.cells: 3 bytes decoded, not a whole number of u16 values',
     );

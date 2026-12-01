@@ -33,7 +33,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the editor’s check of a 
       if (served.map === null) throw new Error(`map ${id} does not open`);
       const model = openMapModel(served.map, served.assets);
       const { width, height, names: terrainNames, lanes } = model.main.terrain;
-      const groundLanes = { patterns: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
+      const groundLanes = { names: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
       const lattice = groundLatticeOf(width, height, groundLanes, ground);
       for (const finding of groundFindings(model, mapGround(lattice, width, height), choices)) {
         if (finding.check !== 'objects.houseInWater') continue;

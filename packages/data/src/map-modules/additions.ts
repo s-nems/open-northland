@@ -19,7 +19,7 @@ const stringId = z.number().int().nonnegative();
 const MAX_OBJECT_EDITS = 1000;
 /** The largest half-cell coordinate an edit may name; the import holds it to the map's own size. */
 const MAX_MAP_POINT = 4096;
-/** The levels an object holds, as the map format's `objects.level` lane bounds them: no landscape
+/** The levels an object holds, as the map format's `objects.levels` lane bounds them: no landscape
  *  class takes 0. */
 const MIN_OBJECT_LEVEL = 1;
 const MAX_OBJECT_LEVEL = 255;

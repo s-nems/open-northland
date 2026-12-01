@@ -122,7 +122,7 @@ describe('shape stage', () => {
     expect(refusalsOf(draft({ terrain: terrain({ elevation: encodeLane([0, 0, 0]) }) }))).toEqual([
       'shape.lane @ terrain elevation',
     ]);
-    const ground = { patterns: ['meadow 01'], a: encodeLane([0, 0, 0, 1]), b: encodeLane([0, 0, 0, 0]) };
+    const ground = { names: ['meadow 01'], a: encodeLane([0, 0, 0, 1]), b: encodeLane([0, 0, 0, 0]) };
     expect(refusalsOf(draft({ terrain: terrain({ ground }) }))).toEqual(['shape.lane @ terrain ground.a']);
     const fish = [{ hx: 0, hy: 4, count: 5 }];
     expect(refusalsOf(draft({ terrain: terrain({ fish }) }))).toEqual(['shape.lane @ terrain fish']);

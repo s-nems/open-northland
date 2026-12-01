@@ -80,7 +80,7 @@ function groundTrip(terrain: DecodedTerrain, table: MaterialTable, rules: Ground
   const { width, height, materials, ground } = terrain;
   const voidRank = rules.materials.length - 1;
   const ranks = materials.names.map((name) => rules.rankOf(name));
-  const stored = ground.patterns.map((name) => table.materialOf(name) ?? voidRank);
+  const stored = ground.names.map((name) => table.materialOf(name) ?? voidRank);
   const tiled = rules.materials.map(({ tool }, rank) => tool !== null && rank !== voidRank);
   const trip = { triangles: 0, keptTriangles: 0, tiledTriangles: 0, keptPatterns: 0 };
   const count = (pattern: number, rank: number, column: number, row: number): void => {
@@ -89,7 +89,7 @@ function groundTrip(terrain: DecodedTerrain, table: MaterialTable, rules: Ground
     if (rank === material) trip.keptTriangles++;
     if (tiled[material] !== true) return;
     trip.tiledTriangles++;
-    if (ground.patterns[pattern] === rules.patternAt(material, column, row)) trip.keptPatterns++;
+    if (ground.names[pattern] === rules.patternAt(material, column, row)) trip.keptPatterns++;
   };
   for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
@@ -114,12 +114,13 @@ interface TransitionTrip {
 
 function transitionTrip(terrain: DecodedTerrain, { transitions: rule }: GroundRules): TransitionTrip {
   const { width, height, ground, transitions } = terrain;
-  const patternKinds = ground.patterns.map((name) => rule.kindOf(name));
+  const patternKinds = ground.names.map((name) => rule.kindOf(name));
   const kindOf = (lane: ArrayLike<number>) => (cell: number) => patternKinds[lane[cell] ?? -1] ?? VOID_KIND;
   const whole = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
   const kinds = triangleKinds(width, whole, kindOf(ground.a), kindOf(ground.b));
   const ruled = ruledLayers(width, height, kinds, whole, rule.drawn);
-  const recordKinds = transitions.records.map((name) => rule.kindOfRecord(name));
+  const recordKinds = transitions.names.map((name) => rule.kindOfRecord(name));
+  const [over, under] = transitions.layers;
   const storedLayer = (lane: ArrayLike<number>, cell: number, triangle: 'a' | 'b'): number => {
     const ref = transitionRef(lane[cell] ?? 0);
     if (ref === undefined) return BARE_LAYER;
@@ -138,15 +139,15 @@ function transitionTrip(terrain: DecodedTerrain, { transitions: rule }: GroundRu
     const at = cell * LAYERS_PER_CELL;
     count(
       kinds.a[cell] ?? VOID_KIND,
-      storedLayer(transitions.a1, cell, 'a'),
-      storedLayer(transitions.a2, cell, 'a'),
+      storedLayer(over.a, cell, 'a'),
+      storedLayer(under.a, cell, 'a'),
       ruled[at] ?? BARE_LAYER,
       ruled[at + 2] ?? BARE_LAYER,
     );
     count(
       kinds.b[cell] ?? VOID_KIND,
-      storedLayer(transitions.b1, cell, 'b'),
-      storedLayer(transitions.b2, cell, 'b'),
+      storedLayer(over.b, cell, 'b'),
+      storedLayer(under.b, cell, 'b'),
       ruled[at + 1] ?? BARE_LAYER,
       ruled[at + 3] ?? BARE_LAYER,
     );

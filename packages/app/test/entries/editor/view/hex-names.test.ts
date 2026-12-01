@@ -69,7 +69,7 @@ async function editorNames() {
     ],
   };
   // One meadow cell, then one of the old water set.
-  const ground = { width: 2, height: 1, patterns: ['meadow 01', 'water 01'], a: [0, 1], b: [0, 1] };
+  const ground = { width: 2, height: 1, names: ['meadow 01', 'water 01'], a: [0, 1], b: [0, 1] };
   return {
     words,
     names: createHexNames({

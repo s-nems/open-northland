@@ -66,11 +66,11 @@ function ruledOverlay(
 export function ruledTransitions(
   width: number,
   height: number,
-  ground: Pick<DecodedTerrain['ground'], 'patterns' | 'a' | 'b'>,
+  ground: Pick<DecodedTerrain['ground'], 'names' | 'a' | 'b'>,
   rules: TransitionRules,
 ): DecodedTerrain['transitions'] {
   const box = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
-  const kinds = ground.patterns.map((pattern) => rules.kindOf(pattern));
+  const kinds = ground.names.map((pattern) => rules.kindOf(pattern));
   const now = triangleKinds(
     width,
     box,
@@ -78,34 +78,33 @@ export function ruledTransitions(
     (cell) => kinds[ground.b[cell] ?? 0] ?? NO_KIND,
   );
   const ruled = ruledLayers(width, height, now, box, rules.drawn);
-  const records: string[] = [];
+  const names: string[] = [];
   const indexOf = new Map<string, number>();
   const recordIndex = (record: string): number => {
     let index = indexOf.get(record);
     if (index === undefined) {
-      index = records.push(record) - 1;
+      index = names.push(record) - 1;
       indexOf.set(record, index);
     }
     return index;
   };
   const cells = width * height;
-  const lanes = {
-    a1: new Uint16Array(cells),
-    b1: new Uint16Array(cells),
-    a2: new Uint16Array(cells),
-    b2: new Uint16Array(cells),
-  };
+  const layers = [
+    { a: new Uint16Array(cells), b: new Uint16Array(cells) },
+    { a: new Uint16Array(cells), b: new Uint16Array(cells) },
+  ] as const;
+  const [over, under] = layers;
   for (let cell = 0, at = 0; cell < cells; cell++, at += LAYERS_PER_CELL) {
     const column = cell % width;
     const row = (cell - column) / width;
     const value = (slot: number, triangle: 'a' | 'b', layer: number): number =>
       ruledOverlay(rules, recordIndex, ruled[slot] ?? BARE_LAYER, { column, row, triangle, layer });
-    lanes.a1[cell] = value(at, 'a', 0);
-    lanes.b1[cell] = value(at + 1, 'b', 0);
-    lanes.a2[cell] = value(at + TRIANGLES, 'a', 1);
-    lanes.b2[cell] = value(at + TRIANGLES + 1, 'b', 1);
+    over.a[cell] = value(at, 'a', 0);
+    over.b[cell] = value(at + 1, 'b', 0);
+    under.a[cell] = value(at + TRIANGLES, 'a', 1);
+    under.b[cell] = value(at + TRIANGLES + 1, 'b', 1);
   }
-  return { records, ...lanes };
+  return { names, layers };
 }
 
 /** The transition overlays of `terrain` through `edit`, by the rule `rules`. */

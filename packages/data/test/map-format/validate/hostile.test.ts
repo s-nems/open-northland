@@ -115,10 +115,7 @@ describe('hostile input', () => {
       const names = new Array(repeats).fill('meadow 01');
       const ground = terrain();
       const repeated = (id?: string) =>
-        terrain(
-          { ground: { ...ground.ground, patterns: names }, objects: { ...ground.objects, types: names } },
-          id,
-        );
+        terrain({ ground: { ...ground.ground, names }, objects: { ...ground.objects, names } }, id);
       const subMaps = Object.fromEntries(SUB_MAPS.map((id) => [id, subMap(id, { terrain: repeated(id) })]));
       const result = validate(draft({ meta: LISTING, terrain: repeated(), subMaps }));
       return result.ok ? 0 : result.refusals.length + result.omitted;

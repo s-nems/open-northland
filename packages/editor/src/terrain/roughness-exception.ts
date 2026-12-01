@@ -27,7 +27,7 @@ export function roughnessExceptionAt(
   const node = hy * width * HALF_CELLS_PER_CELL + hx;
   const held = lanes.roughness[node] ?? NO_ROUGHNESS_EXCEPTION;
   if (held === NO_ROUGHNESS_EXCEPTION) return null;
-  const ground = { patterns: names.patterns, a: lanes.groundA, b: lanes.groundB };
+  const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
   const roads = { nodes: lanes.roads[node] === IN_SET ? [node] : [] };
   const [rule = held] = roughnessInBox({ width, height, ground, roads }, rules.grounds, {
     minHx: hx,

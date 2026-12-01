@@ -16,13 +16,13 @@ export function lowerTerrain(terrain: DecodedTerrain, grounds: GroundTable): Ter
   return {
     width,
     height,
-    ground: { patterns: ground.patterns, a: Array.from(ground.a), b: Array.from(ground.b) },
+    ground: { patterns: ground.names, a: Array.from(ground.a), b: Array.from(ground.b) },
     transitions: {
-      types: transitions.records,
-      a1: Array.from(transitions.a1),
-      b1: Array.from(transitions.b1),
-      a2: Array.from(transitions.a2),
-      b2: Array.from(transitions.b2),
+      types: transitions.names,
+      a1: Array.from(transitions.layers[0].a),
+      b1: Array.from(transitions.layers[0].b),
+      a2: Array.from(transitions.layers[1].a),
+      b2: Array.from(transitions.layers[1].b),
     },
     objects: lowerObjects(terrain),
     elevation: Array.from(terrain.elevation),
@@ -50,10 +50,10 @@ function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
     const hx = node % nodeWidth;
     placements[i * PLACEMENT_STRIDE] = hx;
     placements[i * PLACEMENT_STRIDE + 1] = (node - hx) / nodeWidth;
-    placements[i * PLACEMENT_STRIDE + 2] = objects.type[i] ?? 0;
+    placements[i * PLACEMENT_STRIDE + 2] = objects.types[i] ?? 0;
     if (objects.owners.nodes[owned] !== node) continue;
     owners[i] = objects.owners.seats[owned] ?? null;
     owned++;
   }
-  return { types: objects.types, placements, levels: Array.from(objects.level), owners };
+  return { types: objects.names, placements, levels: Array.from(objects.levels), owners };
 }

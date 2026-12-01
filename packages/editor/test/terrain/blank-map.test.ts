@@ -27,9 +27,10 @@ describe('blank map', () => {
     const map = blankMap({ width: 60, height: 61 }, 'mud 2x2', RULES, maker);
     const { terrain } = map.main;
     expect([terrain.width, terrain.height, terrain.materials.names]).toEqual([60, 61, ['mud 2x2']]);
-    const patternOf = (cell: number) => terrain.ground.patterns[terrain.ground.a[cell] ?? 0];
+    const patternOf = (cell: number) => terrain.ground.names[terrain.ground.a[cell] ?? 0];
     expect(patternOf(60 + 2)).toBe(RULES.patternAt(MUD, 2, 1));
-    expect([...terrain.transitions.a1, ...terrain.transitions.b2].every((value) => value === 0)).toBe(true);
+    const [over, under] = terrain.transitions.layers;
+    expect([...over.a, ...under.b].every((value) => value === 0)).toBe(true);
     expect(map.main.script.units).toEqual([]);
   });
 
@@ -74,13 +75,9 @@ describe('blank map', () => {
     );
     const patternsOf = (lane: ArrayLike<number>, names: readonly string[]) =>
       Array.from(lane, (index) => names[index]);
-    expect(patternsOf(terrain.ground.a, terrain.ground.patterns)).toEqual(
-      patternsOf(baked.a, baked.patterns),
-    );
-    expect(patternsOf(terrain.ground.b, terrain.ground.patterns)).toEqual(
-      patternsOf(baked.b, baked.patterns),
-    );
-    expect(terrain.transitions.records.length).toBeGreaterThan(0);
+    expect(patternsOf(terrain.ground.a, terrain.ground.names)).toEqual(patternsOf(baked.a, baked.patterns));
+    expect(patternsOf(terrain.ground.b, terrain.ground.names)).toEqual(patternsOf(baked.b, baked.patterns));
+    expect(terrain.transitions.names.length).toBeGreaterThan(0);
     // The rule over the whole opened map changes nothing: the documents already hold its overlays.
     const model = openMapModel(map);
     const edit = model.editTerrain(null);

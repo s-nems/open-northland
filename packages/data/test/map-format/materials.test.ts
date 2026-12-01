@@ -85,7 +85,10 @@ describe('ground materials', () => {
     b[0] = 2;
     a[5] = 1;
     b[10] = 1;
-    const { names, cells } = inferMaterials({ width: 4, height: 4, patterns, a, b }, materialTable(VIEW));
+    const { names, cells } = inferMaterials(
+      { width: 4, height: 4, names: patterns, a, b },
+      materialTable(VIEW),
+    );
     expect(names).toEqual(['snow 2x2', 'meadow green', 'misc']);
     // biome-ignore format: one row of cells per line
     expect([...cells]).toEqual([
@@ -102,7 +105,7 @@ describe('ground materials', () => {
     const a = new Uint16Array(16);
     const b = new Uint16Array(16);
     a[5] = 1;
-    const ground = { width: 4, height: 4, patterns, a, b };
+    const ground = { width: 4, height: 4, names: patterns, a, b };
     const table = materialTable(VIEW);
     const inferred = inferMaterials(ground, table);
     const name = (hx: number, hy: number): string | undefined =>

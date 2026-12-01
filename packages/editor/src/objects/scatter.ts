@@ -256,7 +256,7 @@ function landscapeSpots(
   const source = {
     width: terrain.width,
     height: terrain.height,
-    ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+    ground: { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
   };
   /** The ground kinds of the nodes of `nodes`' box, read once for a stamp. */
   const kindsOf = (nodes: readonly number[]): ((node: number) => number) => {
@@ -603,7 +603,7 @@ function shoalStamper(
   const source = {
     width: terrain.width,
     height: terrain.height,
-    ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+    ground: { names: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
   };
   return {
     stamp(at) {

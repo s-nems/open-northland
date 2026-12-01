@@ -100,16 +100,24 @@ function terrainOf(width: number, height: number, subMap: string | undefined, ev
     height,
     materials: { names: ['heath', 'shallows'], cells: cellLane((x, y) => (shallows(x, y) ? 1 : 0)) },
     ground: {
-      patterns: ['heath 01', 'heath 02', 'shallows 01'],
+      names: ['heath 01', 'heath 02', 'shallows 01'],
       a: cellLane((x, y) => (shallows(x, y) ? 2 : (x + y) % 2)),
       b: cellLane((x, y) => (shallows(x, y) ? 2 : 0)),
     },
     transitions: {
-      records: everyLane ? ['heath shore 1', 'heath shore 2'] : ['heath shore 1'],
-      a1: cellLane((x, y) => (x === shore.x && y > shore.y ? overlayValue(0, 1) : NO_OVERLAY)),
-      b1: cellLane((x, y) => (y === shore.y && x > shore.x ? overlayValue(0, 3) : NO_OVERLAY)),
-      a2: cellLane((x, y) => (everyLane && x === shore.x && y === shore.y ? overlayValue(1, 2) : NO_OVERLAY)),
-      b2: cellLane(() => NO_OVERLAY),
+      names: everyLane ? ['heath shore 1', 'heath shore 2'] : ['heath shore 1'],
+      layers: [
+        {
+          a: cellLane((x, y) => (x === shore.x && y > shore.y ? overlayValue(0, 1) : NO_OVERLAY)),
+          b: cellLane((x, y) => (y === shore.y && x > shore.x ? overlayValue(0, 3) : NO_OVERLAY)),
+        },
+        {
+          a: cellLane((x, y) =>
+            everyLane && x === shore.x && y === shore.y ? overlayValue(1, 2) : NO_OVERLAY,
+          ),
+          b: cellLane(() => NO_OVERLAY),
+        },
+      ],
     },
     elevation: cellLane((x, y) => (shallows(x, y) ? 0 : 8 + x * 3 + y * 2)),
     ...(everyLane ? { tints: cellLane((x, y) => (x === 1 && y === 1 ? TINT : 0)) } : {}),
@@ -121,10 +129,10 @@ function terrainOf(width: number, height: number, subMap: string | undefined, ev
       : { nodes: empty, values: encodeLane([]) },
     roads: { nodes: encodeIndexSet(roads) },
     objects: {
-      types: everyLane ? ['birch', 'boulder', 'palisade'] : ['birch'],
+      names: everyLane ? ['birch', 'boulder', 'palisade'] : ['birch'],
       nodes: encodeIndexSet(objects.map((object) => object.at)),
-      type: encodeLane(objects.map((object) => object.type)),
-      level: encodeLane(objects.map((object) => object.level)),
+      types: encodeLane(objects.map((object) => object.type)),
+      levels: encodeLane(objects.map((object) => object.level)),
       owners: {
         nodes: encodeIndexSet(owned.map((object) => object.at)),
         seats: encodeLane(owned.map((object) => object.owner ?? 0)),

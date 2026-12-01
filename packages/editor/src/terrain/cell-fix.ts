@@ -178,7 +178,7 @@ export function cellFixAt(terrain: EditorTerrain, rules: GroundRules, cell: Cell
 /** The shade the shading rule gives the cell. */
 function shadeAtCell(terrain: EditorTerrain, rules: GroundRules, { column, row }: Cell): number {
   const { width, height, names, lanes } = terrain;
-  const ground = { patterns: names.patterns, a: lanes.groundA, b: lanes.groundB };
+  const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
   return shadeRule({ width, height, elevation: lanes.elevation, ground }, rules.grounds)(column, row);
 }
 

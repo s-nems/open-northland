@@ -82,9 +82,9 @@ function findingsOf({
   grounds,
 }: Session): GameStageFindings {
   const stages = gameStageFindings(map, names, ({ terrain }) => held(decoded, terrain, decodedTerrainOf));
-  const heldGround = held(grounds, map.main.terrain, ({ width, height, names: { patterns }, lanes }) =>
+  const heldGround = held(grounds, map.main.terrain, ({ width, height, names, lanes }) =>
     mapGround(
-      groundLatticeOf(width, height, { patterns, a: lanes.groundA, b: lanes.groundB }, ground),
+      groundLatticeOf(width, height, { names: names.patterns, a: lanes.groundA, b: lanes.groundB }, ground),
       width,
       height,
     ),

@@ -86,7 +86,7 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
     width,
     height,
     elevation: lanes.elevation,
-    ground: { patterns: names.patterns, a: lanes.groundA, b: lanes.groundB },
+    ground: { names: names.patterns, a: lanes.groundA, b: lanes.groundB },
   };
   // The rule reads the pattern dictionary as it stood when it was made.
   let shadeAt = shadeRule(ruleSource, grounds);

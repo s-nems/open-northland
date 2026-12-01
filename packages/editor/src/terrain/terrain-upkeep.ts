@@ -205,7 +205,7 @@ export function terrainUpkeep(
       }
     },
     settle() {
-      const ground = { patterns: terrain.names.patterns, a: lanes.groundA, b: lanes.groundB };
+      const ground = { names: terrain.names.patterns, a: lanes.groundA, b: lanes.groundB };
       const shadeAt = shadeRule({ width, height, elevation: lanes.elevation, ground }, grounds);
       for (const cell of shadeCells) {
         const column = cell % width;

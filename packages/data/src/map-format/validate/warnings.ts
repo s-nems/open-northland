@@ -71,14 +71,14 @@ export function mapWarnings(
     unknown('terrain.unknownMaterial', ['materials', 'names'], terrain.materials.names, index.materials);
     unknown(
       'terrain.unknownTransition',
-      ['transitions', 'records'],
-      terrain.transitions.records,
+      ['transitions', 'names'],
+      terrain.transitions.names,
       index.transitions,
     );
     // On any other map an unknown pattern or object type a lane uses is a content name the game refuses.
     if (original) {
-      unknown('terrain.unknownPattern', ['ground', 'patterns'], terrain.ground.patterns, index.patterns);
-      unknown('terrain.unknownObjectType', ['objects', 'types'], terrain.objects.types, index.landscape);
+      unknown('terrain.unknownPattern', ['ground', 'names'], terrain.ground.names, index.patterns);
+      unknown('terrain.unknownObjectType', ['objects', 'names'], terrain.objects.names, index.landscape);
     }
 
     for (const [id, record] of Object.entries(strings.texts)) {

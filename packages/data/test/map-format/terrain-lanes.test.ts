@@ -18,26 +18,26 @@ function terrain(): DecodedTerrain {
     height: 2,
     materials: { names: ['meadow green', 'snow 2x2'], cells: new Uint16Array([0, 1, 1, 0]) },
     ground: {
-      patterns: ['meadow 01', 'snow 01', 'snow 02'],
+      names: ['meadow 01', 'snow 01', 'snow 02'],
       a: new Uint16Array([0, 1, 2, 0]),
       b: new Uint16Array([0, 0, 1, 2]),
     },
     transitions: {
-      records: ['meadow snow'],
-      a1: new Uint16Array([0, 1, 6, 0]),
-      b1: new Uint16Array([0, 0, 0, 3]),
-      a2: new Uint16Array(4),
-      b2: new Uint16Array(4),
+      names: ['meadow snow'],
+      layers: [
+        { a: new Uint16Array([0, 1, 6, 0]), b: new Uint16Array([0, 0, 0, 3]) },
+        { a: new Uint16Array(4), b: new Uint16Array(4) },
+      ],
     },
     elevation: new Uint8Array([0, 120, 250, 255]),
     shade: { cells: new Uint32Array([1, 3]), values: new Uint8Array([200, 40]) },
     roughness: { nodes: new Uint32Array([5]), values: new Uint8Array([15]) },
     roads: { nodes: new Uint32Array([0, 1, 15]) },
     objects: {
-      types: ['tree pine', 'wall h'],
+      names: ['tree pine', 'wall h'],
       nodes: new Uint32Array([2, 9, 14]),
-      type: new Uint16Array([0, 1, 1]),
-      level: new Uint8Array([3, 100, 100]),
+      types: new Uint16Array([0, 1, 1]),
+      levels: new Uint8Array([3, 100, 100]),
       owners: { nodes: new Uint32Array([9, 14]), seats: new Uint8Array([0, 15]) },
     },
     fish: [{ hx: 1, hy: 2, count: 30 }],
@@ -53,23 +53,23 @@ function oneCell(): DecodedTerrain {
     width: 1,
     height: 1,
     materials: { names: ['meadow green'], cells: new Uint16Array(1) },
-    ground: { patterns: ['meadow 01'], a: new Uint16Array(1), b: new Uint16Array(1) },
+    ground: { names: ['meadow 01'], a: new Uint16Array(1), b: new Uint16Array(1) },
     transitions: {
-      records: [],
-      a1: new Uint16Array(1),
-      b1: new Uint16Array(1),
-      a2: new Uint16Array(1),
-      b2: new Uint16Array(1),
+      names: [],
+      layers: [
+        { a: new Uint16Array(1), b: new Uint16Array(1) },
+        { a: new Uint16Array(1), b: new Uint16Array(1) },
+      ],
     },
     elevation: new Uint8Array(1),
     shade: { cells: empty, values: new Uint8Array(0) },
     roughness: { nodes: empty, values: new Uint8Array(0) },
     roads: { nodes: empty },
     objects: {
-      types: [],
+      names: [],
       nodes: empty,
-      type: new Uint16Array(0),
-      level: new Uint8Array(0),
+      types: new Uint16Array(0),
+      levels: new Uint8Array(0),
       owners: { nodes: empty, seats: new Uint8Array(0) },
     },
     fish: [],
@@ -98,7 +98,7 @@ describe('terrain lanes', () => {
       picks: { transitions: none },
     };
     const stored = encodeTerrain(bare);
-    expect(stored.picks.transitions).toEqual({ encoding: 'u8', data: '' });
+    expect(stored.picks.transitions).toEqual({ encoding: 'u8', coding: 'gaps', data: '' });
     expect(decodeTerrain(TerrainDocument.parse(stored))).toEqual(bare);
   });
 
@@ -114,19 +114,25 @@ describe('terrain lanes', () => {
 
   it('bounds a lane by its dictionary, transitions by six corner masks per record', () => {
     const stored = encodeTerrain(terrain());
-    expect(refusal({ ...stored, ground: { ...stored.ground, patterns: [] } })).toBe(
-      'ground.a: indexes ground.patterns, which holds no name',
+    expect(refusal({ ...stored, ground: { ...stored.ground, names: [] } })).toBe(
+      'ground.a: indexes ground.names, which holds no name',
     );
-    expect(refusal({ ...stored, objects: { ...stored.objects, types: [] } })).toBe(
-      'objects.type: indexes objects.types, which holds no name',
+    expect(refusal({ ...stored, objects: { ...stored.objects, names: [] } })).toBe(
+      'objects.types: indexes objects.names, which holds no name',
     );
     expect(refusal({ ...stored, ground: { ...stored.ground, a: encodeLane([0, 1, 3, 0]) } })).toBe(
       'ground.a[2] (x 0, y 1): value 3 is outside 0..2',
     );
-    const transitions = { ...stored.transitions, b2: encodeLane([0, 0, 0, 7]) };
-    expect(refusal({ ...stored, transitions })).toBe('transitions.b2[3] (x 1, y 1): value 7 is outside 0..6');
-    const objects = { ...stored.objects, type: encodeLane([0, 2, 1]) };
-    expect(refusal({ ...stored, objects })).toBe('objects.type[1]: value 2 is outside 0..1');
+    const [over, under] = stored.transitions.layers;
+    const transitions: TerrainDocument['transitions'] = {
+      ...stored.transitions,
+      layers: [over, { ...under, b: encodeLane([0, 0, 0, 7]) }],
+    };
+    expect(refusal({ ...stored, transitions })).toBe(
+      'transitions.layers.1.b[3] (x 1, y 1): value 7 is outside 0..6',
+    );
+    const objects = { ...stored.objects, types: encodeLane([0, 2, 1]) };
+    expect(refusal({ ...stored, objects })).toBe('objects.types[1]: value 2 is outside 0..1');
   });
 
   it('bounds tints by the palette, roughness by its widest value, levels from 1 and owners by the seats', () => {
@@ -134,8 +140,8 @@ describe('terrain lanes', () => {
     expect(refusal({ ...stored, tints: encodeLane([0, 0, 256, 0]) })).toBe(
       'tints[2] (x 0, y 1): value 256 is outside 0..255',
     );
-    const levels = { ...stored.objects, level: encodeLane([3, 0, 100]) };
-    expect(refusal({ ...stored, objects: levels })).toBe('objects.level[1]: value 0 is outside 1..255');
+    const levels = { ...stored.objects, levels: encodeLane([3, 0, 100]) };
+    expect(refusal({ ...stored, objects: levels })).toBe('objects.levels[1]: value 0 is outside 1..255');
     const roughness = { ...stored.roughness, values: encodeLane([16]) };
     expect(refusal({ ...stored, roughness })).toBe('roughness.values[0]: value 16 is outside 0..15');
     const owners = { ...stored.objects.owners, seats: encodeLane([0, 16]) };
@@ -146,9 +152,9 @@ describe('terrain lanes', () => {
 
   it('sizes a column by its set, a set by its grid, and puts every owner on an object', () => {
     const stored = encodeTerrain(terrain());
-    const shortLevels = { ...stored.objects, level: encodeLane([3, 100]) };
+    const shortLevels = { ...stored.objects, levels: encodeLane([3, 100]) };
     expect(refusal({ ...stored, objects: shortLevels })).toBe(
-      'objects.level: 2 bytes decoded, 3 u8 values need 3',
+      'objects.levels: 2 bytes decoded, 3 u8 values need 3',
     );
     const shade = { cells: encodeIndexSet([1, 4]), values: encodeLane([200, 40]) };
     expect(refusal({ ...stored, shade })).toBe("shade.cells[1]: index 4 lies past the grid's 4");

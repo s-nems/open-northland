@@ -28,7 +28,7 @@ export function groundMap(width: number, height: number, fill: number) {
   return {
     width,
     height,
-    ground: { patterns: GROUND_VIEW.patterns.map(({ editName }) => editName ?? ''), a, b },
+    ground: { names: GROUND_VIEW.patterns.map(({ editName }) => editName ?? ''), a, b },
     /** Paints both triangles of the cells `[column, row]`. */
     paint(pattern: number, cells: readonly (readonly [number, number])[]): void {
       for (const [column, row] of cells) {

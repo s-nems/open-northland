@@ -64,10 +64,10 @@ function tiled(source: DecodedTerrain, width: number, height: number): DecodedTe
     ground: { ...ground, a: cells(ground.a), b: cells(ground.b) },
     transitions: {
       ...transitions,
-      a1: cells(transitions.a1),
-      b1: cells(transitions.b1),
-      a2: cells(transitions.a2),
-      b2: cells(transitions.b2),
+      layers: [
+        { a: cells(transitions.layers[0].a), b: cells(transitions.layers[0].b) },
+        { a: cells(transitions.layers[1].a), b: cells(transitions.layers[1].b) },
+      ],
     },
     elevation: cells(source.elevation),
     ...(source.tints === undefined ? {} : { tints: cells(source.tints) }),
@@ -77,8 +77,8 @@ function tiled(source: DecodedTerrain, width: number, height: number): DecodedTe
     objects: {
       ...objects,
       nodes: new Uint32Array(0),
-      type: none(objects.type),
-      level: none(objects.level),
+      types: none(objects.types),
+      levels: none(objects.levels),
       owners: { nodes: new Uint32Array(0), seats: none(objects.owners.seats) },
     },
     picks: { transitions: new Uint32Array(0) },

@@ -166,7 +166,7 @@ function findingsOf(
 ): Finding[] {
   const game = gameStageFindings(model, names, ({ terrain }) => decodedTerrainOf(terrain));
   const { width, height, names: terrainNames, lanes } = model.main.terrain;
-  const groundLanes = { patterns: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
+  const groundLanes = { names: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
   const lattice = groundLatticeOf(width, height, groundLanes, ground);
   const own = createProblemChecker(
     mapChecks(model, { isHeadquarters, links, houseTribe, isMonster }),

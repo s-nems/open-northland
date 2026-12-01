@@ -94,6 +94,11 @@ interface Lane {
   readonly encoding: 'u8' | 'u16' | 'u32';
   readonly data: string;        // standard base64 (RFC 4648, padded, no line breaks) of the packed values
 }
+interface IndexSet {            // a gap-coded node or cell set
+  readonly encoding: 'u8' | 'u16' | 'u32';
+  readonly coding: 'gaps';
+  readonly data: string;
+}
 ```
 
 - Values are packed little-endian, 1, 2 or 4 bytes each; `data: ""` is an empty lane. A writer
@@ -104,11 +109,14 @@ interface Lane {
   list (objects, owners, exceptions) holds as many values as the list's first column. The
   decoded byte count must equal `length * width`; anything else refuses the map with the lane's path
   and both counts.
-- **Gap-coded node or cell set**: a lane listing indexes in strictly ascending order stores the first
-  index, then each difference to the previous one. Every gap after the first is at least 1, so one
-  index appears at most once; the running sum must stay below the grid's size.
-- Dictionaries and short lists stay plain JSON. A name dictionary (`materials.names`,
-  `ground.patterns`, `transitions.records`, `objects.types`) holds each name once; a repeated name
+- **Gap-coded node or cell set** (`IndexSet`): a lane listing indexes in strictly ascending order
+  stores the first index, then each difference to the previous one, and says so with
+  `coding: 'gaps'`. Every gap after the first is at least 1, so one index appears at most once; the
+  running sum must stay below the grid's size. The six sets of the terrain document (`roads.nodes`,
+  `shade.cells`, `roughness.nodes`, `objects.nodes`, `objects.owners.nodes`, `picks.transitions`)
+  require `coding`; every other lane refuses it.
+- Dictionaries and short lists stay plain JSON. Every name dictionary is `names` (`materials.names`,
+  `ground.names`, `transitions.names`, `objects.names`) and holds each name once; a repeated name
   refuses the map at the shape stage ("Validation" stage 4).
 - **List lengths.** Every list and every record keyed by ids has a longest length, so a hostile
   document costs a reader a bounded amount of work; a longer one refuses the map at the shape stage
@@ -119,7 +127,7 @@ interface Lane {
   | --- | --- | --- |
   | `places`, `groups`, `units`, `families`, `start.bans`, a folder's `rules`, `texts` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units, 526 rules, 497 places |
   | `meta.subMaps` (`MAX_SUB_MAPS`) | 256 | 4 |
-  | a name dictionary; `transitions.records` | 65,536; 10,922 | 927 patterns |
+  | a name dictionary; `transitions.names` | 65,536; 10,922 | 927 patterns |
   | `meta.assets`; `fish`; `victory`; a victory row's goods; a `combined` condition's conditions | 512; 500 (the original map file's fish table); 19; 8; 10 | |
   | a record keyed by language | 16 codes of three lower-case letters (`MAX_RECORD_LANGUAGES`) | 7 |
   | a module's lists | the module schema's own, 4,096 where it states none | |
@@ -256,53 +264,55 @@ interface TerrainDocument {
   /** Editor-only, required. The ground material at each cell's vertex, the corner `elevation` lifts. */
   readonly materials: { readonly names: readonly string[]; readonly cells: Lane };
   /** Baked. The pattern of each cell's top (a) and bottom (b) triangle; names are `GfxPattern.editName`. */
-  readonly ground: { readonly patterns: readonly string[]; readonly a: Lane; readonly b: Lane };
-  /** Baked. Up to two overlay layers per triangle: a1/b1 on top, a2/b2 under them; names are `GfxPatternTransition.editName`. */
+  readonly ground: { readonly names: readonly string[]; readonly a: Lane; readonly b: Lane };
+  /** Baked. Two overlay layers per triangle, the first drawn over the second; names are `GfxPatternTransition.editName`. */
   readonly transitions: {
-    readonly records: readonly string[];
-    readonly a1: Lane; readonly b1: Lane; readonly a2: Lane; readonly b2: Lane;
+    readonly names: readonly string[];
+    readonly layers: readonly [TransitionLayer, TransitionLayer];
   };
   readonly elevation: Lane;                   // cell lane, 0..255
   readonly tints?: Lane;                      // cell lane, `vertexcolors` palette index, 0 untinted; written only when a cell is tinted
   /** Cells whose slope shade differs from the shading rule: imported deviations and hand picks. */
-  readonly shade: { readonly cells: Lane; readonly values: Lane };
+  readonly shade: { readonly cells: IndexSet; readonly values: Lane };
   /** Nodes whose walking roughness differs from the roughness rule (imported deviations). */
-  readonly roughness: { readonly nodes: Lane; readonly values: Lane };
+  readonly roughness: { readonly nodes: IndexSet; readonly values: Lane };
   /** Painted roads: the nodes they cover. */
-  readonly roads: { readonly nodes: Lane };
+  readonly roads: { readonly nodes: IndexSet };
   /** Landscape objects: trees, stones, deposits, crops, decor, shore waves, walls and gates. */
   readonly objects: {
-    readonly types: readonly string[];        // `[GfxLandscape]` EditNames, unique
-    readonly nodes: Lane;                     // gap-coded node set, one object per node
-    readonly type: Lane;                      // per object, index into `types`
-    readonly level: Lane;                     // per object, 1..255, meaning by landscape class (below)
-    readonly owners: { readonly nodes: Lane; readonly seats: Lane };   // owned objects only
+    readonly names: readonly string[];        // `[GfxLandscape]` EditNames, unique
+    readonly nodes: IndexSet;                 // one object per node
+    readonly types: Lane;                     // per object, index into `names`
+    readonly levels: Lane;                    // per object, 1..255, meaning by landscape class (below)
+    readonly owners: { readonly nodes: IndexSet; readonly seats: Lane };   // owned objects only
   };
   readonly fish: readonly { readonly hx: number; readonly hy: number; readonly count: number }[];
   /** Editor-only. Cells whose transition overlays the author picked by hand. */
-  readonly picks: { readonly transitions: Lane };
+  readonly picks: { readonly transitions: IndexSet };
 }
+/** The transition of each cell's top (a) and bottom (b) triangle in one layer. */
+interface TransitionLayer { readonly a: Lane; readonly b: Lane }
 ```
 
 | Lane | Per | Values and bound | Width the writer reaches | Why |
 | --- | --- | --- | --- | --- |
 | `materials.cells` | cell | index < `materials.names.length` | u8, u16 past 256 names | brush source of truth |
-| `ground.a`, `.b` | cell | index < `ground.patterns.length` | u8, u16 past 256 patterns | the content has 927 patterns |
-| `transitions.*` | cell | 0 none; else `v - 1 = record * 6 + pair`, `record < records.length`, pair 0..5 | u8 up to 42 records, then u16 | the original's u8 caps a map at 42 records |
+| `ground.a`, `.b` | cell | index < `ground.names.length` | u8, u16 past 256 patterns | the content has 927 patterns |
+| `transitions.layers[].a`, `.b` | cell | 0 none; else `v - 1 = record * 6 + pair`, `record < names.length`, pair 0..5 | u8 up to 42 records, then u16 | the original's u8 caps a map at 42 records |
 | `elevation` | cell | 0..255; the editor writes at most 250, the highest value original maps hold | u8 | |
 | `tints` | cell | < `VERTEX_PALETTE_ENTRIES` | u8 | |
 | `shade`, `roughness` (`cells` or `nodes` / `values`) | exception | gap-coded set / shade 0..255, roughness 0..15 (`ROUGHNESS_MAX`) | u32 or narrower / u8 | |
 | `roads` (`nodes`) | road node | gap-coded set | u32 or narrower | no values |
 | `objects.nodes` | object | gap-coded node set | the first index or the largest gap decides | |
-| `objects.type` | object | < `objects.types.length` | u8, u16 past 256 types | 866 landscape graphics exist |
-| `objects.level` | object | 1..255 | u8 | |
+| `objects.types` | object | < `objects.names.length` | u8, u16 past 256 types | 866 landscape graphics exist |
+| `objects.levels` | object | 1..255 | u8 | |
 | `objects.owners.nodes` / `.seats`; `picks.transitions` | owned object; picked cell | gap-coded subset of `objects.nodes` / seat; gap-coded cell set | u32 or narrower / u8 | only walls and gates carry owners |
 
-- A dictionary holds at most 65,536 names and `transitions.records` at most 10,922 records, the most
+- A dictionary holds at most 65,536 names and `transitions.names` at most 10,922 records, the most
   a u16 lane indexes; a reader keeps these index lanes at u16 whatever width the file used.
 
-- `objects.level` is 1..255 and means what the landscape class of the object's `[GfxLandscape]`
-  record reads it as; the renderer and the sim read it as today's `objects.levels`. A stage is one of
+- `objects.levels` is 1..255 and means what the landscape class of the object's `[GfxLandscape]`
+  record reads it as; the renderer and the sim read it as the lowered terrain's `objects.levels`. A stage is one of
   the graphic's drawn states, counted from the lowest; a state count, a `maxValency` and a chest's row
   are the pack's and the engine's, so a pack that changes them changes what a stored level means on
   every map:
@@ -325,9 +335,9 @@ interface TerrainDocument {
   real-content tier pins its size and digest.
 - `objects.owners.seats` are seats 0..15. Only walls and gates carry an owner; the loader ignores an
   owner on any other kind, as today, and no stage warns of it. Chests have no owner.
-- `ground.patterns` and `transitions.records` hold the names the decoded map's own dictionaries
-  already carry (today's `ground.patterns` and `transitions.types`), which the IR joins by `editName`.
-  `ground.patterns` and `objects.types` are content names: one the pack lacks that a lane uses (a
+- `ground.names` and `transitions.names` hold the names the original map's own dictionaries carry
+  (the lowered terrain's `ground.patterns` and `transitions.types`), which the IR joins by `editName`.
+  `ground.names` and `objects.names` are content names: one the pack lacks that a lane uses (a
   triangle shows the pattern, an object is of the type) refuses an editor or generator map at
   "Validation" stage 7, and warns on a converted original. A name no lane uses plays no part and is
   never refused. A transition record the pack lacks only warns, since it only draws.
@@ -1706,7 +1716,7 @@ the holder of the map library can tell.
   order numbers the main script's sub-map starts differently, so a save of one would not restore on
   the other's copy. For a map without sub-maps the two fingerprints are equal.
 - The order of a terrain dictionary and every name in it are hashed, a name no lane indexes
-  included (`ground.patterns`, `transitions.records`, `objects.types`; `materials` stays out whole):
+  included (`ground.names`, `transitions.names`, `objects.names`; `materials` stays out whole):
   one map written with a permuted dictionary and its lanes renumbered to match, or with one more
   name, gets another fingerprint. The format sets no canonical dictionary order, so a writer keeps a
   dictionary as it read it, in its order and with its unused names, and appends a name it adds. The
@@ -1754,8 +1764,9 @@ form everywhere; no reader finishes a conversion another one started.
 | `typeIds`, `shore`; `continents`, fish `continent` | dropped; continents computed at load |
 | `brightness`, `roughness` | the rule's values plus exceptions where the stored lane differs |
 | `emmi` (dropped today) | `roads`: the nodes where it is not 0. Original maps hold only the values 4 and 8, the road's two texture variants, which are not kept; any other non-zero value imports as a road node with a warning |
+| `ground.patterns`; `transitions.types`, `a1`, `b1`, `a2`, `b2` | `ground.names`; `transitions.names` and the two `layers`, `a1`/`b1` the first |
 | transition value `v`, 255 none | `v + 1`; 255 becomes 0 |
-| `objects.placements` triples, `levels`, `owners` | `objects.nodes`, `type`, `level`, `owners` (non-null only) |
+| `objects.types`; `objects.placements` triples, `levels`, `owners` | `objects.names`; `objects.nodes`, `types`, `levels`, `owners` (non-null only) |
 | `opennorthland.json` objects edits | applied to the objects before lifting |
 | none | `materials` inferred per vertex: the highest-priority material among the six touching triangles' patterns |
 | `entities.*` | `units` in kind order buildings, vehicles, humans, animals, signposts; `familyLinks`, `boardVehicleAt` from nodes to unit ids; `attachtohouse` by its role column, 1 to `home` and 2 to `work`, the last row of a role; the per-weapon fight tracks 71..75 of `setexpierence` to one `fight` row, the catapult track 76 to a `catapult` row |

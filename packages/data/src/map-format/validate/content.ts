@@ -221,10 +221,10 @@ export function contentNameRefusals(
     };
 
     const { ground: triangles, objects } = terrain;
-    for (const [pattern, value] of indexedNames(triangles.patterns, triangles.a, triangles.b))
-      name(['ground', 'patterns', pattern], 'pattern', value, ground);
-    for (const [objectType, value] of indexedNames(objects.types, objects.type))
-      name(['objects', 'types', objectType], 'landscape', value, ground);
+    for (const [pattern, value] of indexedNames(triangles.names, triangles.a, triangles.b))
+      name(['ground', 'names', pattern], 'pattern', value, ground);
+    for (const [objectType, value] of indexedNames(objects.names, objects.types))
+      name(['objects', 'names', objectType], 'landscape', value, ground);
     for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
     for (const [row, victory] of script.victory.entries()) {
       if (victory.kind !== 'goods') continue;

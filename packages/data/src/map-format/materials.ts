@@ -197,7 +197,7 @@ function bestMaterialAt(
 /** Each of `ground`'s patterns' material, void for a pattern the content lacks. */
 function patternMaterials(ground: GroundPatterns, table: MaterialTable): number[] {
   const voidMaterial = table.names.length - 1;
-  return ground.patterns.map((name) => table.materialOf(name) ?? voidMaterial);
+  return ground.names.map((name) => table.materialOf(name) ?? voidMaterial);
 }
 
 /**

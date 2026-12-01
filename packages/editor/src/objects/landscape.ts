@@ -398,7 +398,7 @@ export function landscapeRefusals(
     width: terrain.width,
     height: terrain.height,
     ground: {
-      patterns: terrain.names.patterns,
+      names: terrain.names.patterns,
       a: terrain.lanes.groundA,
       b: terrain.lanes.groundB,
     },

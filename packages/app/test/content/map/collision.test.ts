@@ -42,7 +42,7 @@ function loweredMap(
   objects: TerrainObjects,
   ir: Pick<CollisionIrView, 'gfxPatterns' | 'trianglePatternTypes'>,
 ): TerrainMapFile {
-  const ground = { patterns, a: Uint16Array.from(lanes.a), b: Uint16Array.from(lanes.b) };
+  const ground = { names: patterns, a: Uint16Array.from(lanes.a), b: Uint16Array.from(lanes.b) };
   const grounds = groundTable({
     patterns: ir.gfxPatterns ?? [],
     triangleTypes: ir.trianglePatternTypes ?? [],

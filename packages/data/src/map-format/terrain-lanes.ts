@@ -68,6 +68,12 @@ const ELEVATION_MAX = 255;
  *  takes 0. */
 const OBJECT_LEVEL = { min: 1, max: 255 } as const satisfies LaneBound;
 
+/** One overlay layer decoded: the transition value of each cell's top (a) and bottom (b) triangle. */
+export interface TransitionLayer {
+  readonly a: Kept<'transitions'>;
+  readonly b: Kept<'transitions'>;
+}
+
 /** A terrain document with its lanes decoded: value lanes in their kept width, sets as ascending
  *  indexes. `tints` stays absent where the document leaves it out. */
 export interface DecodedTerrain {
@@ -76,16 +82,14 @@ export interface DecodedTerrain {
   readonly height: number;
   readonly materials: { readonly names: readonly string[]; readonly cells: Kept<'materials'> };
   readonly ground: {
-    readonly patterns: readonly string[];
+    readonly names: readonly string[];
     readonly a: Kept<'ground'>;
     readonly b: Kept<'ground'>;
   };
   readonly transitions: {
-    readonly records: readonly string[];
-    readonly a1: Kept<'transitions'>;
-    readonly b1: Kept<'transitions'>;
-    readonly a2: Kept<'transitions'>;
-    readonly b2: Kept<'transitions'>;
+    readonly names: readonly string[];
+    /** The first layer draws over the second. */
+    readonly layers: readonly [TransitionLayer, TransitionLayer];
   };
   readonly elevation: Kept<'elevation'>;
   readonly tints?: Kept<'tints'>;
@@ -93,10 +97,10 @@ export interface DecodedTerrain {
   readonly roughness: { readonly nodes: Uint32Array; readonly values: Kept<'roughness'> };
   readonly roads: { readonly nodes: Uint32Array };
   readonly objects: {
-    readonly types: readonly string[];
+    readonly names: readonly string[];
     readonly nodes: Uint32Array;
-    readonly type: Kept<'objectType'>;
-    readonly level: Kept<'objectLevel'>;
+    readonly types: Kept<'objectType'>;
+    readonly levels: Kept<'objectLevel'>;
     readonly owners: { readonly nodes: Uint32Array; readonly seats: Kept<'ownerSeat'> };
   };
   readonly fish: TerrainDocument['fish'];
@@ -125,10 +129,15 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
   const transition = (lane: Lane, path: string) =>
     cellLane(
       lane,
-      { max: transitions.records.length * TRANSITION_PAIRS },
+      { max: transitions.names.length * TRANSITION_PAIRS },
       TERRAIN_LANE_MEMORY.transitions,
       path,
     );
+  const layer = (stored: TerrainDocument['transitions']['layers'][number], at: number): TransitionLayer => ({
+    a: transition(stored.a, `transitions.layers.${at}.a`),
+    b: transition(stored.b, `transitions.layers.${at}.b`),
+  });
+  const [over, under] = transitions.layers;
   const objectNodes = decodeIndexSet(objects.nodes, nodeCount, 'objects.nodes');
   const shadeCells = decodeIndexSet(shade.cells, cellCount, 'shade.cells');
   const roughNodes = decodeIndexSet(roughness.nodes, nodeCount, 'roughness.nodes');
@@ -147,17 +156,11 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
       ),
     },
     ground: {
-      patterns: ground.patterns,
-      a: nameLane(ground.a, ground.patterns, 'ground.patterns', TERRAIN_LANE_MEMORY.ground, 'ground.a'),
-      b: nameLane(ground.b, ground.patterns, 'ground.patterns', TERRAIN_LANE_MEMORY.ground, 'ground.b'),
+      names: ground.names,
+      a: nameLane(ground.a, ground.names, 'ground.names', TERRAIN_LANE_MEMORY.ground, 'ground.a'),
+      b: nameLane(ground.b, ground.names, 'ground.names', TERRAIN_LANE_MEMORY.ground, 'ground.b'),
     },
-    transitions: {
-      records: transitions.records,
-      a1: transition(transitions.a1, 'transitions.a1'),
-      b1: transition(transitions.b1, 'transitions.b1'),
-      a2: transition(transitions.a2, 'transitions.a2'),
-      b2: transition(transitions.b2, 'transitions.b2'),
-    },
+    transitions: { names: transitions.names, layers: [layer(over, 0), layer(under, 1)] },
     elevation: cellLane(
       document.elevation,
       { max: ELEVATION_MAX },
@@ -183,21 +186,21 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
     },
     roads: { nodes: decodeIndexSet(document.roads.nodes, nodeCount, 'roads.nodes') },
     objects: {
-      types: objects.types,
+      names: objects.names,
       nodes: objectNodes,
-      type: column(
-        objects.type,
+      types: column(
+        objects.types,
         objectNodes,
-        indexBound(objects.types, objectNodes.length, 'objects.types', 'objects.type'),
+        indexBound(objects.names, objectNodes.length, 'objects.names', 'objects.types'),
         TERRAIN_LANE_MEMORY.objectType,
-        'objects.type',
+        'objects.types',
       ),
-      level: column(
-        objects.level,
+      levels: column(
+        objects.levels,
         objectNodes,
         OBJECT_LEVEL,
         TERRAIN_LANE_MEMORY.objectLevel,
-        'objects.level',
+        'objects.levels',
       ),
       owners: owners(objects.owners, objectNodes, nodeCount),
     },
@@ -232,13 +235,13 @@ export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
     width: terrain.width,
     height: terrain.height,
     materials: { names: [...materials.names], cells: encodeLane(materials.cells) },
-    ground: { patterns: [...ground.patterns], a: encodeLane(ground.a), b: encodeLane(ground.b) },
+    ground: { names: [...ground.names], a: encodeLane(ground.a), b: encodeLane(ground.b) },
     transitions: {
-      records: [...transitions.records],
-      a1: encodeLane(transitions.a1),
-      b1: encodeLane(transitions.b1),
-      a2: encodeLane(transitions.a2),
-      b2: encodeLane(transitions.b2),
+      names: [...transitions.names],
+      layers: [
+        { a: encodeLane(transitions.layers[0].a), b: encodeLane(transitions.layers[0].b) },
+        { a: encodeLane(transitions.layers[1].a), b: encodeLane(transitions.layers[1].b) },
+      ],
     },
     elevation: encodeLane(terrain.elevation),
     ...(tints?.some((tint) => tint !== 0) === true && { tints: encodeLane(tints) }),
@@ -246,10 +249,10 @@ export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
     roughness: { nodes: encodeIndexSet(roughness.nodes), values: encodeLane(roughness.values) },
     roads: { nodes: encodeIndexSet(terrain.roads.nodes) },
     objects: {
-      types: [...objects.types],
+      names: [...objects.names],
       nodes: encodeIndexSet(objects.nodes),
-      type: encodeLane(objects.type),
-      level: encodeLane(objects.level),
+      types: encodeLane(objects.types),
+      levels: encodeLane(objects.levels),
       owners: { nodes: encodeIndexSet(objects.owners.nodes), seats: encodeLane(objects.owners.seats) },
     },
     fish: terrain.fish,

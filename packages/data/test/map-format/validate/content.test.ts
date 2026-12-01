@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeLane } from '../../../src/map-format/lanes.js';
+import { encodeIndexSet, encodeLane } from '../../../src/map-format/lanes.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { computerSeat } from '../computer-seat.js';
 import {
@@ -212,45 +212,43 @@ describe('content name stage', () => {
 
   it('refuses an object type the pack lacks, and only warns of one on a converted original', () => {
     const objects = {
-      types: ['tree 01', 'cactus 02'],
-      nodes: encodeLane([3]),
-      type: encodeLane([1]),
-      level: encodeLane([1]),
-      owners: { nodes: encodeLane([]), seats: encodeLane([]) },
+      names: ['tree 01', 'cactus 02'],
+      nodes: encodeIndexSet([3]),
+      types: encodeLane([1]),
+      levels: encodeLane([1]),
+      owners: { nodes: encodeIndexSet([]), seats: encodeLane([]) },
     };
     const planted = draft({ terrain: terrain({ objects }) });
-    expect(refusalsOf(planted)).toEqual(['contentNames.missing @ terrain objects.types.1']);
+    expect(refusalsOf(planted)).toEqual(['contentNames.missing @ terrain objects.names.1']);
     expect(warningsOf(planted)).toEqual([]);
     const original = { ...planted, meta: originalMeta() };
     expect(refusalsOf(original)).toEqual([]);
-    expect(warningsOf(original)).toEqual(['terrain.unknownObjectType @ terrain objects.types.1']);
+    expect(warningsOf(original)).toEqual(['terrain.unknownObjectType @ terrain objects.names.1']);
   });
 
   it('refuses a ground pattern the pack lacks that a triangle shows, and only warns on a converted original', () => {
     const ground = terrain().ground;
     const sides = Array.from({ length: CELLS }, (_, cell) => (cell === 0 ? 1 : 0));
     const swamp = terrain({
-      ground: { patterns: ['meadow 01', 'swamp 01'], a: ground.a, b: encodeLane(sides) },
+      ground: { names: ['meadow 01', 'swamp 01'], a: ground.a, b: encodeLane(sides) },
     });
-    expect(refusalsOf(draft({ terrain: swamp }))).toEqual([
-      'contentNames.missing @ terrain ground.patterns.1',
-    ]);
+    expect(refusalsOf(draft({ terrain: swamp }))).toEqual(['contentNames.missing @ terrain ground.names.1']);
     expect(warningsOf(draft({ terrain: swamp }))).toEqual([]);
     const original = { ...draft({ terrain: swamp }), meta: originalMeta() };
     expect(refusalsOf(original)).toEqual([]);
-    expect(warningsOf(original)).toEqual(['terrain.unknownPattern @ terrain ground.patterns.1']);
+    expect(warningsOf(original)).toEqual(['terrain.unknownPattern @ terrain ground.names.1']);
   });
 
   it('leaves a pattern or an object type no lane uses alone', () => {
     const ground = terrain().ground;
     const objects = {
-      types: ['cactus 02', 'tree 01'],
-      nodes: encodeLane([3]),
-      type: encodeLane([1]),
-      level: encodeLane([1]),
-      owners: { nodes: encodeLane([]), seats: encodeLane([]) },
+      names: ['cactus 02', 'tree 01'],
+      nodes: encodeIndexSet([3]),
+      types: encodeLane([1]),
+      levels: encodeLane([1]),
+      owners: { nodes: encodeIndexSet([]), seats: encodeLane([]) },
     };
-    const kept = terrain({ ground: { ...ground, patterns: ['meadow 01', 'swamp 01'] }, objects });
+    const kept = terrain({ ground: { ...ground, names: ['meadow 01', 'swamp 01'] }, objects });
     expect(refusalsOf(draft({ terrain: kept }))).toEqual([]);
   });
 });

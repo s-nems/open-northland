@@ -10,6 +10,17 @@ export interface Lane {
   readonly data: string;
 }
 
+/** The coding of a lane that holds a set of ascending indexes as gaps: the first index, then each
+ *  difference to the one before. */
+export const GAP_CODING = 'gaps';
+
+/** A set of ascending indexes, stored as a lane of their gaps that says so. */
+export interface IndexSet {
+  readonly encoding: LaneEncoding;
+  readonly coding: typeof GAP_CODING;
+  readonly data: string;
+}
+
 /** How many values a lane holds: one per cell of a `width x height` grid (row-major), or `length`. */
 export type LaneShape =
   | { readonly kind: 'cell'; readonly width: number; readonly height: number }
@@ -102,7 +113,7 @@ export function decodeLane<Memory extends LaneEncoding>(
 
 /** Packs strictly ascending indexes as a gap-coded set: the first index, then each difference to the
  *  previous one. Indexes out of order throw. */
-export function encodeIndexSet(indexes: ArrayLike<number>): Lane {
+export function encodeIndexSet(indexes: ArrayLike<number>): IndexSet {
   const gaps = new Array<number>(indexes.length);
   let previous = -1;
   for (let i = 0; i < indexes.length; i++) {
@@ -111,12 +122,13 @@ export function encodeIndexSet(indexes: ArrayLike<number>): Lane {
     gaps[i] = i === 0 ? index : index - previous;
     previous = index;
   }
-  return encodeLane(gaps);
+  const { encoding, data } = encodeLane(gaps);
+  return { encoding, coding: GAP_CODING, data };
 }
 
 /** Decodes a gap-coded set of a grid with `size` nodes or cells into its ascending indexes. Every gap
  *  after the first is at least 1 and every index below `size`. */
-export function decodeIndexSet(lane: Lane, size: number, path: string): Uint32Array {
+export function decodeIndexSet(lane: IndexSet, size: number, path: string): Uint32Array {
   const width = packedWidth(lane, path);
   const bytes = laneBytes(lane, path);
   if (bytes.length % width !== 0) {
