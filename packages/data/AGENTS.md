@@ -64,7 +64,7 @@ Tests mirror `src/`; `test/schema/` holds the schema tests flat. `test/fixtures/
 the contract and the corpus of format version N, which `test/support/map-format/` writes and
 `test/map-format/fixture.test.ts` compares with the code (MAP-FORMAT.md "Changing the format"). A
 commit that changes the current, unreleased version writes it again in the same commit with
-`npx tsx --conditions=source packages/data/test/support/map-format/write.ts`, which keeps the asset
+`npx tsx packages/data/test/support/map-format/write.ts`, which keeps the asset
 files.
 
 ## Map-facing names

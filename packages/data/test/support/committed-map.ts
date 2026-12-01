@@ -4,7 +4,6 @@ import type { MapContentNames } from '../../src/map-format/content-names.js';
 import {
   assetOfSuffix,
   documentOfSuffix,
-  EDITOR_DOCUMENT_SUFFIX,
   type MapAssetFile,
   type MapFileSuffix,
   type MapFiles,
@@ -24,7 +23,7 @@ export const LOWERED_FILE = 'lowered.json';
 const NO_MAP: ReadonlySet<string> = new Set([SUMS_FILE, CONTRACT_FILE, SCHEMA_DIRECTORY, LOWERED_FILE]);
 
 /** The map of the corpus other tests take as the committed map: every document, a sub-map, many rule
- *  shapes, assets and the editor's document. */
+ *  shapes and assets. */
 export const COMMITTED_MAP_ID = '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40';
 
 /** The data pack the committed map names, every name of it invented. */
@@ -67,11 +66,15 @@ export interface StoredMap {
   readonly files: Extract<MapFiles, { readonly copy: 'whole' }>;
 }
 
-/** The corpus directory of each format version that has one, oldest first, from the first format on. */
-export function corpusDirectories(): [version: number, directory: URL][] {
+/** The directory `v<N>/` under `root` of each version that has one, oldest first, from `first` on: the
+ *  map format's corpora by default. */
+export function corpusDirectories(
+  root = CORPORA,
+  first = FIRST_MAP_FORMAT,
+): [version: number, directory: URL][] {
   const found: [number, URL][] = [];
-  for (let version = FIRST_MAP_FORMAT; existsSync(new URL(`v${version}/`, CORPORA)); version++)
-    found.push([version, new URL(`v${version}/`, CORPORA)]);
+  for (let version = first; existsSync(new URL(`v${version}/`, root)); version++)
+    found.push([version, new URL(`v${version}/`, root)]);
   return found;
 }
 
@@ -95,7 +98,6 @@ function storedMap(directory: URL, mapId: string, names: readonly string[]): Sto
   const documents: { [Kind in MapDocumentKind]?: string } = {};
   const subMaps = new Map<string, { [Kind in SubMapDocumentKind]?: string }>();
   const assets = new Map<string, MapAssetFile>();
-  let editor: string | undefined;
   for (const name of names) {
     const suffix = name.slice(mapId.length) as MapFileSuffix;
     const asset = assetOfSuffix(suffix);
@@ -104,8 +106,7 @@ function storedMap(directory: URL, mapId: string, names: readonly string[]): Sto
     if (asset !== null) {
       assets.set(asset.id, { type: asset.type, bytes: new Uint8Array(file) });
       stored.set(suffix, new Uint8Array(file));
-    } else if (suffix === EDITOR_DOCUMENT_SUFFIX) editor = file.toString('utf8');
-    else if (place === null) throw new Error(`${name} is no file of map ${mapId}`);
+    } else if (place === null) throw new Error(`${name} is no file of map ${mapId}`);
     else {
       const text = file.toString('utf8');
       texts.set(suffix, text);
@@ -117,7 +118,7 @@ function storedMap(directory: URL, mapId: string, names: readonly string[]): Sto
     mapId,
     texts,
     assets: stored,
-    files: { copy: 'whole', documents, subMaps, assets, ...(editor === undefined ? {} : { editor }) },
+    files: { copy: 'whole', documents, subMaps, assets },
   };
 }
 

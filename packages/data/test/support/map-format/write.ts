@@ -4,7 +4,7 @@
  * maps lower to, and the SHA-256 of every file. A released version is frozen, so it refuses one.
  * `--lowered` writes only what each version's corpus lowers to, after a confirmed play change.
  *
- * npx tsx --conditions=source packages/data/test/support/map-format/write.ts [--lowered]
+ * npx tsx packages/data/test/support/map-format/write.ts [--lowered]
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { MAP_FORMAT_VERSION, RELEASED_MAP_FORMAT } from '../../../src/map-format/version.js';

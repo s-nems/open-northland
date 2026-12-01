@@ -9,7 +9,12 @@
       "briefing": ".briefing.json"
     },
     "subMapDocument": ".sub-<subMapId><document suffix>",
-    "editorDocument": ".editor.json",
+    "editorDocument": {
+      "suffix": ".editor.json",
+      "maxBytes": 1048576,
+      "optional": true,
+      "droppable": true
+    },
     "assets": {
       "image/png": ".png",
       "image/webp": ".webp",
@@ -23,7 +28,6 @@
   },
   "limits": {
     "documentBytes": 67108864,
-    "editorDocumentBytes": 1048576,
     "assets": 512,
     "assetBytes": 25165824,
     "pictureSide": 1024,

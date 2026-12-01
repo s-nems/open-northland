@@ -1,15 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import type { EditorDocument } from '../../../../editor/src/model/editor-document.js';
-import { writeEditorDocument } from '../../../../editor/src/model/editor-document.js';
 import { type Asset, assetIdOf } from '../../../src/map-format/assets.js';
 import { BriefingDocument } from '../../../src/map-format/briefing.js';
 import { writeMapDocument } from '../../../src/map-format/canonical.js';
-import {
-  assetSuffix,
-  EDITOR_DOCUMENT_SUFFIX,
-  MAP_DOCUMENT_SUFFIXES,
-  subMapDocumentSuffix,
-} from '../../../src/map-format/files.js';
+import { assetSuffix, MAP_DOCUMENT_SUFFIXES, subMapDocumentSuffix } from '../../../src/map-format/files.js';
 import type { MapDocumentKind } from '../../../src/map-format/header.js';
 import type { SubMapId } from '../../../src/map-format/ids.js';
 import { encodeIndexSet, encodeLane } from '../../../src/map-format/lanes.js';
@@ -42,8 +35,6 @@ export interface CorpusMap {
   readonly meta: unknown;
   readonly main: CorpusScope;
   readonly subMaps: ReadonlyMap<SubMapId, CorpusScope>;
-  /** Written by the editor's own writer; a map without one is opened with its default. */
-  readonly editor?: EditorDocument;
   readonly assets: readonly StoredAsset[];
 }
 
@@ -197,7 +188,6 @@ export function corpusFiles(map: CorpusMap): Map<string, string | Uint8Array> {
     put(MAP_DOCUMENT_SUFFIXES[kind], SCOPE_WRITERS[kind](map.main));
     for (const [id, scope] of map.subMaps) put(subMapDocumentSuffix(id, kind), SCOPE_WRITERS[kind](scope));
   }
-  if (map.editor !== undefined) put(EDITOR_DOCUMENT_SUFFIX, writeEditorDocument(map.editor));
   for (const asset of map.assets) put(assetSuffix(asset), asset.bytes);
   return files;
 }

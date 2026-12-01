@@ -1,10 +1,8 @@
-import { EDITOR_FORMAT, type EditorDocument } from '../../../../editor/src/model/editor-document.js';
 import { type CorpusMap, headerOf, storedAsset, TINT, terrainOf } from './corpus.js';
 
 /**
  * Frost Bay: a small two-seat skirmish made in the editor, read as an author would write one: every
- * document, a sub-map, rules and computer seats of many kinds, a picture and a recording, and the
- * editor's document with a mark of every kind.
+ * document, a sub-map, rules and computer seats of many kinds, a picture and a recording.
  */
 const MAP = '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40';
 const SOURCE_MAP = '9a4e7c21-5b3f-4d8a-b6e2-0c7f1d9e3a58';
@@ -18,8 +16,6 @@ const header = headerOf(MAP);
 /** The map's sides, and its sub-map's, in cells. */
 const SIDES = { width: 8, height: 6 } as const;
 const SUB_SIDE = 4;
-/** A terrain cell an intended mark names. */
-const MARKED_CELL = 5;
 
 const picture = storedAsset(MAP, '852289ab919cd6d4', 'image/png');
 const recording = storedAsset(MAP, '9f6a6127fd36cf91', 'audio/ogg');
@@ -605,21 +601,6 @@ const subBriefing = {
   pages: [{ id: 'pg1', label: 'Jaskinia', layout: [{ kind: 'title', text: 't2', align: 'center' }] }],
 };
 
-const editor: EditorDocument = {
-  editorFormat: EDITOR_FORMAT,
-  map: MAP,
-  kind: 'skirmish',
-  ending: { choice: 'goods', folder: 'f2' },
-  intended: [
-    { check: 'rules.noWayToWin', target: { kind: 'map' } },
-    { check: 'players.computerWithoutUnit', target: { kind: 'seat', seat: 2 } },
-    { check: 'objects.unitOffLand', target: { kind: 'cell', cell: MARKED_CELL } },
-    { check: 'rules.unusedPlace', target: { kind: 'id', id: 'p2' } },
-    { check: 'texts.unusedFile', target: { kind: 'asset', asset: PNG } },
-    { check: 'rules.unusedPlace', subMap: SUB, target: { kind: 'id', id: 'p1' } },
-  ],
-};
-
 export const FROST_BAY: CorpusMap = {
   id: MAP,
   meta,
@@ -640,6 +621,5 @@ export const FROST_BAY: CorpusMap = {
       },
     ],
   ]),
-  editor,
   assets: [picture, recording],
 };

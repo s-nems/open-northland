@@ -1,4 +1,3 @@
-import { EDITOR_FORMAT, type EditorDocument } from '../../../../editor/src/model/editor-document.js';
 import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '../../../src/map-format/lines.js';
 import { PLAYER_COLOR_NAMES } from '../../../src/schema/maps/script.js';
 import { type CorpusMap, headerOf, smallScope, terrainOf } from './corpus.js';
@@ -115,14 +114,6 @@ const script = {
 
 const SUB = 's1';
 
-const editor: EditorDocument = {
-  editorFormat: EDITOR_FORMAT,
-  map: MAP,
-  kind: 'scenario',
-  ending: { choice: 'ownRules' },
-  intended: [],
-};
-
 export const DRAFT: CorpusMap = {
   id: MAP,
   meta: {
@@ -147,6 +138,5 @@ export const DRAFT: CorpusMap = {
     briefing: { header: header('briefing'), pages: [] },
   },
   subMaps: new Map([[SUB, smallScope(header, SUB)]]),
-  editor,
   assets: [],
 };

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { EditorDocument } from '../../../../editor/src/model/editor-document.js';
 import { LANGUAGES } from '../../../src/languages.js';
 import {
   ASSET_EXTENSIONS,
@@ -118,7 +117,7 @@ const UNNAMED_CHECK = 'a check of its own';
 /** The JSON Schema of a document as a reader accepts it: lists and records with the length the
  *  reader bounds them to, mask names with their names, a field that may only be absent as such, and
  *  each check a JSON Schema cannot state as `x-checks`. */
-function documentSchema(schema: z.ZodType): unknown {
+export function documentSchema(schema: z.ZodType): unknown {
   return z.toJSONSchema(schema, {
     io: 'input',
     unrepresentable: 'any',
@@ -186,7 +185,14 @@ const contract = () => ({
   files: {
     documents: MAP_DOCUMENT_SUFFIXES,
     subMapDocument: '.sub-<subMapId><document suffix>',
-    editorDocument: EDITOR_DOCUMENT_SUFFIX,
+    /** The editor's own document: no document of the format, which a map may leave out and a reader
+     *  that cannot use it drops; the game never reads it. */
+    editorDocument: {
+      suffix: EDITOR_DOCUMENT_SUFFIX,
+      maxBytes: MAX_EDITOR_DOCUMENT_BYTES,
+      optional: true,
+      droppable: true,
+    },
     assets: ASSET_EXTENSIONS,
     patterns: Object.fromEntries(
       Object.entries(MAP_FILE_PATTERNS).map(([kind, pattern]) => [kind, pattern.source]),
@@ -194,7 +200,6 @@ const contract = () => ({
   },
   limits: {
     documentBytes: MAX_MAP_DOCUMENT_BYTES,
-    editorDocumentBytes: MAX_EDITOR_DOCUMENT_BYTES,
     assets: MAX_MAP_ASSETS,
     assetBytes: MAX_MAP_ASSET_BYTES,
     pictureSide: MAX_PICTURE_SIDE,
@@ -249,7 +254,6 @@ const DOCUMENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   meta: MetaShape,
   texts: TextsShape,
   briefing: BriefingShape,
-  editor: EditorDocument,
 };
 
 /** The files of the format's contract by their path in a corpus directory: the contract, and the JSON

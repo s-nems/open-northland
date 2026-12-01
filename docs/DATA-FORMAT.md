@@ -228,7 +228,7 @@ from the game's data. `test/map-format/fixture.test.ts` checks that the corpus i
 format's writers write it, uses every part, lowers as it did, and that the contract states what the
 code reads. Version 1 is unreleased and changes without a migration step, so a commit that changes the
 documents writes the directory again with them
-(`npx tsx --conditions=source packages/data/test/support/map-format/write.ts`). From release 0.9.0 on, a
+(`npx tsx packages/data/test/support/map-format/write.ts`). From release 0.9.0 on, a
 released version keeps its directory and one step in `src/map-format/migrate/` lifts it to the next
 version ([MAP-FORMAT.md](formats/MAP-FORMAT.md#changing-the-format)).
 

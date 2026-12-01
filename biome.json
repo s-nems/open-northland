@@ -7,7 +7,11 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!packages/data/test/fixtures/map-format"]
+    "includes": [
+      "**",
+      "!packages/data/test/fixtures/map-format",
+      "!packages/editor/test/fixtures/editor-document"
+    ]
   },
   "formatter": {
     "enabled": true,

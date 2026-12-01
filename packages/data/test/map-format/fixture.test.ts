@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readEditorDocument, writeEditorDocument } from '../../../editor/src/model/editor-document.js';
 import { BriefingDocument, BriefingShape } from '../../src/map-format/briefing.js';
 import { writeMapDocument } from '../../src/map-format/canonical.js';
 import {
@@ -33,7 +32,7 @@ import { formatContractFiles } from '../support/map-format/contract.js';
 import { SchemaCoverage } from '../support/map-format/coverage.js';
 import { loweredCorpus } from '../support/map-format/lowered.js';
 
-const WRITE = 'npx tsx --conditions=source packages/data/test/support/map-format/write.ts';
+const WRITE = 'npx tsx packages/data/test/support/map-format/write.ts';
 const RELEASED = MAP_FORMAT_VERSION <= RELEASED_MAP_FORMAT;
 const NEXT = MAP_FORMAT_VERSION + 1;
 /** What to do when the current format's corpus or contract no longer matches the code. */
@@ -140,14 +139,11 @@ describe('the map format freeze', () => {
     });
   });
 
-  it('stores every map of the current corpus as its writers write it, its editor document included', () => {
+  it('stores every map of the current corpus as its writers write it', () => {
     for (const { mapId, texts, files } of corpusMaps()) {
       const { map } = validateMap(files, COMMITTED_MAP_NAMES);
       if (map === null) throw new Error(`${mapId} does not read`);
       expect(canonicalTexts(map), `${mapId}: ${CHANGED}`).toEqual(Object.fromEntries(texts));
-      if (files.editor === undefined) continue;
-      const editor = readEditorDocument(files.editor, mapId);
-      expect(editor.kind === 'read' && writeEditorDocument(editor.document), mapId).toBe(files.editor);
     }
   });
 
