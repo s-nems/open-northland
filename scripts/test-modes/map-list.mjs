@@ -108,11 +108,10 @@ const storeVariants = async ({ savedId, draftTitle, newerTitle, newerRelease }) 
         continue;
       }
       const document = JSON.parse(new TextDecoder().decode(bytes));
-      document.header = { ...document.header, map: mapId, format };
-      if (document.header.document === 'meta') {
-        document.identity = { ...document.identity, id: mapId };
-        document.title = { [document.language]: title };
-      }
+      // The editor's own document names its map outside a header.
+      if (suffix === '.editor.json') document.map = mapId;
+      else document.header = { ...document.header, map: mapId, format };
+      if (document.header?.document === 'meta') document.title = { [document.language]: title };
       const text = JSON.stringify(edit(document));
       texts.set(suffix, text);
       files.set(suffix, new TextEncoder().encode(text));
@@ -137,7 +136,7 @@ const storeVariants = async ({ savedId, draftTitle, newerTitle, newerRelease }) 
     return mapId;
   };
   const troll = (document) =>
-    document.header.document === 'script' && document.header.subMap === undefined
+    document.header?.document === 'script' && document.header.subMap === undefined
       ? {
           ...document,
           seats: document.seats.map((seat, i) => (i === 0 ? { ...seat, tribe: 'troll' } : seat)),
