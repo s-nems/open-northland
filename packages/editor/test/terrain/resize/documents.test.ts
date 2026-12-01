@@ -1,9 +1,9 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { nodeShift, type ResizeFrame, resizeFrame } from '../../../src/model/index.js';
 import { movedMarks, movedScript } from '../../../src/terrain/resize/documents.js';
-import { openedFixture } from '../../fixtures/map.js';
+import { editorDocument } from '../../fixtures/map.js';
 import { siegeScript } from '../../fixtures/siege.js';
 import { movedApart, nodesIn, pathOf } from '../../support/node-walk.js';
 
@@ -239,18 +239,23 @@ describe('moved script', () => {
 
 describe('moved marks', () => {
   it('moves a mark on a cell of the resized scope and drops one on a cell cut off', () => {
-    const meta = MetaDocument.parse({
-      ...openedFixture().map.meta,
+    const cell = (at: number) => ({ kind: 'cell', cell: at }) as const;
+    const editor = {
+      ...editorDocument(),
       intended: [
-        { check: 'terrain.x', subject: `/cell${2 * SIZE.width + 3}` },
-        { check: 'terrain.x', subject: `/cell${65 * SIZE.width + 3}` },
-        { check: 'terrain.x', subject: 's1/cell5' },
-        { check: 'rules.x', subject: '/r1' },
+        { check: 'terrain.x', target: cell(2 * SIZE.width + 3) },
+        { check: 'terrain.x', target: cell(65 * SIZE.width + 3) },
+        { check: 'terrain.x', subMap: 's1' as const, target: cell(5) },
+        { check: 'rules.x', target: { kind: 'id', id: 'r1' } as const },
       ],
-    });
+    };
     const frame = resizeFrame(SIZE, { width: 61, height: 60, anchor: 'nw' });
-    const { meta: moved, removed } = movedMarks(meta, null, SIZE, frame);
+    const { editor: moved, removed } = movedMarks(editor, null, SIZE, frame);
     expect(removed).toBe(1);
-    expect(moved.intended.map((mark) => mark.subject)).toEqual([`/cell${2 * 61 + 3}`, 's1/cell5', '/r1']);
+    expect(moved.intended.map((mark) => mark.target)).toEqual([
+      cell(2 * 61 + 3),
+      cell(5),
+      { kind: 'id', id: 'r1' },
+    ]);
   });
 });

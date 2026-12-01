@@ -1,12 +1,8 @@
-import type {
-  BriefingDocument,
-  MetaDocument,
-  ScriptDocument,
-  SubMapId,
-} from '@open-northland/data/map-format';
+import type { BriefingDocument, ScriptDocument, SubMapId } from '@open-northland/data/map-format';
 import { type Change, commitDocumentEdit, type History } from '../../history/index.js';
 import {
   type CatalogueText,
+  type EditorDocument,
   type EditorTerrain,
   type EditStep,
   type MapContent,
@@ -59,12 +55,12 @@ export interface MapResize extends ResizePreview {
     readonly terrain: EditorTerrain;
     readonly script: ScriptDocument;
     readonly briefing: BriefingDocument;
-    readonly meta: MetaDocument;
+    readonly editor: EditorDocument;
   };
   readonly terrain: EditorTerrain;
   readonly script: ScriptDocument;
   readonly briefing: BriefingDocument;
-  readonly meta: MetaDocument;
+  readonly editor: EditorDocument;
 }
 
 /** The parts of the model a resize's documents touch, and its briefing's. */
@@ -83,7 +79,7 @@ function resizedDocuments(map: MapContent, subMap: SubMapId | null, request: Res
   const shift = nodeShift(frame);
   const documents = movedScript(script, terrain, frame, shift);
   const pages = movedBriefing(briefing, terrain, frame, shift);
-  const marks = movedMarks(map.meta, subMap, terrain, frame);
+  const marks = movedMarks(map.editor, subMap, terrain, frame);
   const preview: ResizePreview = {
     frame,
     lost: {
@@ -95,7 +91,7 @@ function resizedDocuments(map: MapContent, subMap: SubMapId | null, request: Res
     },
     strays: { places: documents.strayPlaces, views: pages.strays, mapViews: pages.strayMapViews },
   };
-  return { preview, script: documents.script, briefing: pages.briefing, meta: marks.meta };
+  return { preview, script: documents.script, briefing: pages.briefing, editor: marks.editor };
 }
 
 /**
@@ -124,11 +120,11 @@ export function planResize(map: MapContent, subMap: SubMapId | null, request: Re
   return {
     ...resized.preview,
     subMap,
-    base: { terrain, script, briefing, meta: map.meta },
+    base: { terrain, script, briefing, editor: map.editor },
     terrain: movedTerrain(terrain, resized.preview.frame),
     script: resized.script,
     briefing: resized.briefing,
-    meta: resized.meta,
+    editor: resized.editor,
   };
 }
 
@@ -154,7 +150,7 @@ export function losesAnything(lost: ResizeLosses): boolean {
 /**
  * Puts `resize` in place as one undo step of the Terrain stage: the terrain in its new frame, its ground
  * brought up to `rules` along the sides that moved (`settleResizedGround`), then the script, the
- * briefing and the meta document. An undo puts back the very terrain the resize replaced. Refuses a resize made from other
+ * briefing and the editor's document. An undo puts back the very terrain the resize replaced. Refuses a resize made from other
  * documents than those in place before it changes anything; the terrain it holds goes to the model, so
  * a resize is put in place once.
  */
@@ -165,7 +161,7 @@ export function commitResize(model: MapModel, history: History, rules: GroundRul
     scope.terrain !== base.terrain ||
     scope.script !== base.script ||
     scope.briefing !== base.briefing ||
-    model.meta !== base.meta
+    model.editor !== base.editor
   )
     throw new Error('resize: made from other documents than those in place');
   const step = resizeStep(resize.frame);
@@ -191,7 +187,7 @@ export function commitResize(model: MapModel, history: History, rules: GroundRul
       swaps: [
         { document: 'script', subMap, base: base.script, next: resize.script, parts: RESIZE_PARTS },
         { document: 'briefing', subMap, base: base.briefing, next: resize.briefing, parts: BRIEFING_PARTS },
-        { document: 'meta', base: base.meta, next: resize.meta, parts: RESIZE_PARTS },
+        { document: 'editor', base: base.editor, next: resize.editor, parts: RESIZE_PARTS },
       ],
     });
   } finally {

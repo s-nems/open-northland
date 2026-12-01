@@ -3,18 +3,16 @@ import { LANGUAGES } from '../languages.js';
 import { OriginalGame } from '../map-modules/additions.js';
 import { MAP_TYPE, MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
-import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
+import { boundedLists } from './bounded.js';
 import { documentHeader } from './header.js';
-import { AssetId, CampaignPair, FolderId, MapId, SubMapId } from './ids.js';
+import { AssetId, CampaignPair, MapId, SubMapId } from './ids.js';
 import { mapText } from './strings.js';
-import { MAX_NAME_CHARS } from './values.js';
 import { RELEASE_PATTERN } from './version.js';
 
 /** The longest title and description the format holds, in characters. */
 export const MAX_TITLE_CHARS = 256;
 export const MAX_DESCRIPTION_CHARS = 4096;
 export const MAX_AUTHOR_CHARS = 64;
-const IntendedText = z.string().max(MAX_NAME_CHARS);
 /** The most sub-maps one map joins; the content maps hold at most a handful. */
 export const MAX_SUB_MAPS = 256;
 
@@ -33,6 +31,10 @@ const MusicType = z
 /** The meta document is map-wide, so its header names no sub-map. */
 const MetaHeader = documentHeader('meta').omit({ subMap: true });
 
+/** The map a copy was made from, and its revision then where it was known: information about the
+ *  copy's lineage, which need not name a map the reader holds. */
+const CopyOf = z.strictObject({ map: MapId, revision: z.number().int().min(1).optional() });
+
 /** Where the map came from. `folder`, the source folder or archive path, and `game`, the original game
  *  it ships with, belong to a converted original only; `copyOf` names the map a copy was made from. */
 const Origin = z.discriminatedUnion('kind', [
@@ -40,9 +42,9 @@ const Origin = z.discriminatedUnion('kind', [
     kind: z.literal('original'),
     folder: z.string().optional(),
     game: OriginalGame.optional(),
-    copyOf: MapId.optional(),
+    copyOf: CopyOf.optional(),
   }),
-  z.strictObject({ kind: z.enum(['editor', 'generator']), copyOf: MapId.optional() }),
+  z.strictObject({ kind: z.enum(['editor', 'generator']), copyOf: CopyOf.optional() }),
 ]);
 
 /** The menu lists a map can show in. */
@@ -83,10 +85,12 @@ const Listing = z.strictObject({
   multiplayerOnly: z.literal(true).optional(),
   music: MusicType.optional(),
   /** A converted campaign map's place in its campaign. */
-  campaign: CampaignPair.optional(),
-  /** This map played by other rules: the map it is a mode of, the mode's name and one line about it.
-   *  Without `of` the map is the base of its modes, and the name and line are its own rules'. */
-  mode: z.strictObject({ of: MapId.optional(), name: Title, detail: Description.optional() }).optional(),
+  campaignMission: CampaignPair.optional(),
+  /** This map played by other rules: the map it is a mode of, the mode's title and description.
+   *  Without `of` the map is the base of its modes, and the title and description are its own rules'. */
+  mode: z
+    .strictObject({ of: MapId.optional(), title: Title, description: Description.optional() })
+    .optional(),
   roomDefaults: RoomDefaults.optional(),
 });
 
@@ -95,14 +99,12 @@ const Listing = z.strictObject({
  *  against. */
 const MADE_FIELDS = [['identity', 'created'], ['identity', 'saved'], ['checkedAgainst']] as const;
 
-/** The map's identity, texts about it, its listing, sub-maps and assets. Strict: an unknown field
- *  refuses the map. Only the editor reads `kind`, `ending` and `intended`. {@link MetaDocument} bounds
- *  its lists. */
+/** The map's identity, texts about it, its listing, sub-maps and assets; its header names the map.
+ *  Strict: an unknown field refuses the map. {@link MetaDocument} bounds its lists. */
 export const MetaShape = z
   .strictObject({
     header: MetaHeader,
     identity: z.strictObject({
-      id: MapId,
       /** 1 on creation or import, one more on every save that changes a document. */
       revision: z.number().int().min(1),
       created: Stamp.optional(),
@@ -114,12 +116,6 @@ export const MetaShape = z
     author: z.strictObject({ name: z.string().min(1).max(MAX_AUTHOR_CHARS) }).optional(),
     /** The language every text must carry. */
     language: z.enum(LANGUAGES),
-    kind: z.enum(['skirmish', 'scenario']),
-    /** How the match ends, and the folder the editor wrote that ending's rules into. */
-    ending: z.strictObject({
-      choice: z.enum(['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules']),
-      folder: FolderId.optional(),
-    }),
     /** The SHA-256 of the data pack the map's content names were checked against. */
     checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }).optional(),
     origin: Origin,
@@ -138,14 +134,6 @@ export const MetaShape = z
       )
       .max(MAX_SUB_MAPS),
     assets: MapAssets,
-    /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */
-    intended: z
-      .array(z.strictObject({ check: IntendedText, subject: IntendedText }))
-      .max(MAX_LONG_LIST_ENTRIES),
-  })
-  .refine((meta) => meta.identity.id === meta.header.map, {
-    message: "is not the header's map",
-    path: ['identity', 'id'],
   })
   .superRefine((meta, ctx) => {
     const original = meta.origin.kind === 'original';

@@ -882,7 +882,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   }
 
   function showEmpty(): void {
-    const skirmish = model.meta.kind === 'skirmish';
+    const skirmish = model.editor.kind === 'skirmish';
     const card = noteCard(own.empty.title, skirmish ? own.empty.skirmish : own.empty.scenario);
     const buttons = element('p', 'editor-note');
     write(buttons, own.empty.buttons);

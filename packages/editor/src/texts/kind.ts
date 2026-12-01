@@ -1,7 +1,7 @@
 import type { FolderId, MetaDocument, ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
-import type { IdRefusal, MapModel, ModelPart } from '../model/index.js';
+import type { EditorDocument, IdRefusal, MapModel, ModelPart } from '../model/index.js';
 import {
   EMPTY_LOBBY,
   type MapKind,
@@ -39,6 +39,8 @@ export interface KindChange {
   readonly kind: MapKind;
   readonly baseMeta: MetaDocument;
   readonly meta: MetaDocument;
+  readonly baseEditor: EditorDocument;
+  readonly editor: EditorDocument;
   readonly base: ScriptDocument;
   readonly script: ScriptDocument;
   readonly controls: readonly ControlTurn[];
@@ -157,6 +159,7 @@ function withoutLobby(script: ScriptDocument): ScriptDocument {
  */
 export function changeKind(
   meta: MetaDocument,
+  editor: EditorDocument,
   script: ScriptDocument,
   kind: MapKind,
   label: (choice: Ending) => string,
@@ -166,6 +169,8 @@ export function changeKind(
     kind,
     baseMeta: meta,
     meta,
+    baseEditor: editor,
+    editor,
     base: script,
     script,
     controls: [],
@@ -174,8 +179,8 @@ export function changeKind(
     victoryRows: 0,
     fixedColors: false,
     ending: {
-      from: meta.ending.choice,
-      to: meta.ending.choice,
+      from: editor.ending.choice,
+      to: editor.ending.choice,
       removed: null,
       kept: null,
       waiting: false,
@@ -183,23 +188,24 @@ export function changeKind(
     },
     refused: null,
   };
-  if (meta.kind === kind) return unchanged;
+  if (editor.kind === kind) return unchanged;
   const turned = teamStances(turnedControls(script, kind), kind);
-  const kinded: MetaDocument = { ...meta, kind, listing: listingOf(meta.listing, kind) };
+  const kinded: EditorDocument = { ...editor, kind };
   const reading = readEnding(kinded, turned.script);
   const setting = endingFor(kind, reading);
   const ending = setEnding(kinded, turned.script, setting, label(setting.choice), 'keep');
   if (ending.refused !== null) return { ...unchanged, refused: ending.refused };
   const victoryRows = kind === 'scenario' ? ending.script.victory.length : 0;
   const next = kind === 'scenario' ? withoutLobby(ending.script) : ending.script;
-  const folder = meta.ending.folder;
+  const folder = editor.ending.folder;
   const kept =
     reading.written === 'edited' && folder !== undefined && next.folders.some((one) => one.id === folder)
       ? folder
       : null;
   return {
     ...unchanged,
-    meta: ending.meta,
+    meta: { ...meta, listing: listingOf(meta.listing, kind) },
+    editor: ending.editor,
     script: next,
     controls: next.seats.flatMap((entry) => {
       const from = before.get(entry.seat);
@@ -211,8 +217,8 @@ export function changeKind(
     victoryRows,
     fixedColors: kind === 'scenario' && script.lobby?.fixedColors === true,
     ending: {
-      from: meta.ending.choice,
-      to: ending.meta.ending.choice,
+      from: editor.ending.choice,
+      to: ending.editor.ending.choice,
       removed: ending.removed.folder,
       kept,
       waiting: ending.waiting,
@@ -234,6 +240,7 @@ export function commitKindChange(model: MapModel, history: History, change: Kind
     swaps: [
       { document: 'script', subMap: null, base: change.base, next: change.script, parts: KIND_PARTS },
       { document: 'meta', base: change.baseMeta, next: change.meta, parts: KIND_PARTS },
+      { document: 'editor', base: change.baseEditor, next: change.editor, parts: KIND_PARTS },
     ],
   });
 }

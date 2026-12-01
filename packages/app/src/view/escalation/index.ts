@@ -17,7 +17,7 @@ import {
 export interface SiegePresentationDeps {
   readonly host: Pick<SessionHost, 'mapEscalation'>;
   /** The localized name of the mode a map with a siege is, which the mode mark shows; null otherwise. */
-  readonly modeName: string | null;
+  readonly modeTitle: string | null;
   readonly plane: HTMLElement;
   /** The map's own strings by id, in the player's map text language; the notices' words. */
   readonly mapText: (stringId: number) => string | undefined;
@@ -56,9 +56,9 @@ export function mountSiegePresentation(deps: SiegePresentationDeps): SiegePresen
       if (events.some((event) => event.kind === 'mapEscalationAttackLaunched')) deps.playAttackMusic();
     },
     frame() {
-      if (!marked && deps.modeName !== null) {
+      if (!marked && deps.modeTitle !== null) {
         marked = true;
-        deps.setModeMark(formatMessage(messages().hud.escalation.modeMark, { mode: deps.modeName }));
+        deps.setModeMark(formatMessage(messages().hud.escalation.modeMark, { mode: deps.modeTitle }));
       }
       const running = deps.host.mapEscalation()?.attackRunning === true;
       if (running !== night) {

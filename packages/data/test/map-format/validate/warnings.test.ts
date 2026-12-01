@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { MapFiles } from '../../../src/map-format/files.js';
-import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { computerSeat } from '../computer-seat.js';
 import {
   briefing,
   draft,
-  filesOf,
   meta,
-  NAMES,
   PERSON,
   picture,
   rule,
@@ -109,58 +105,6 @@ describe('map warnings', () => {
     expect(warningsOf(draft({ meta: listed, assets, briefing: briefing([page]) }))).toEqual([
       'meta.unreferencedAsset @ meta assets.2',
     ]);
-  });
-
-  it('warns of an ending folder the script lacks', () => {
-    const ending = (folder: string) => meta({ ending: { choice: 'goods', folder } });
-    expect(warningsOf(draft({ meta: ending('f1') }))).toEqual([]);
-    expect(warningsOf(draft({ meta: ending('f2') }))).toEqual([
-      'meta.danglingEndingFolder @ meta ending.folder',
-    ]);
-  });
-
-  it('warns of an intended mark whose subject the map does not have', () => {
-    const shown = picture(1);
-    const check = 'rules.repeatWithoutPause';
-    const subjects = [
-      '/map',
-      '/seat15',
-      '/cell3',
-      '/u1',
-      '/f1',
-      's1/u1',
-      `/${shown.id}`,
-      '/seat16',
-      '/cell4',
-      '/u2',
-      's2/map',
-      `s1/${shown.id}`,
-      'u1',
-      '/Map',
-    ];
-    const listed = meta({
-      intended: subjects.map((subject) => ({ check, subject })),
-      subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }],
-      assets: [shown.row],
-      picture: shown.id,
-    });
-    const marked = draft({ meta: listed, subMaps: { s1: subMap('s1') }, assets: { [shown.id]: shown.file } });
-    expect(warningsOf(marked)).toEqual(
-      [7, 8, 9, 10, 11, 12, 13].map((at) => `meta.staleIntendedMark @ meta intended.${at}`),
-    );
-  });
-
-  it('leaves a mark on a sub-map alone in a room copy, which does not hold the sub-map', () => {
-    const intended = [
-      { check: 'rules.repeatWithoutPause', subject: 's1/r9' },
-      { check: 'rules.repeatWithoutPause', subject: '/r9' },
-    ];
-    const listed = meta({ intended, subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
-    const whole = filesOf(draft({ meta: listed, subMaps: { s1: subMap('s1') } }));
-    const stale = (files: MapFiles) =>
-      validateMap(files, NAMES).warnings.map((warned) => warned.path.join('.'));
-    expect(stale(whole)).toEqual(['intended.0', 'intended.1']);
-    expect(stale({ copy: 'room', documents: whole.documents, assets: null })).toEqual(['intended.1']);
   });
 
   it('warns of a material or transition name the pack lacks', () => {

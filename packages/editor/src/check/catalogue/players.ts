@@ -73,7 +73,7 @@ function seatFindings(
   const { script, subMap } = scope;
   const holdings = seatHoldings(script.units);
   // A sub-map plays in single-player only, so only a skirmish's main map wants a headquarters.
-  const skirmish = model.meta.kind === 'skirmish' && subMap === null;
+  const skirmish = model.editor.kind === 'skirmish' && subMap === null;
   const findings: Finding[] = [];
   const add = (check: SeatCheck, entry: SeatEntry, params: Readonly<Record<string, number>> | null) =>
     findings.push(

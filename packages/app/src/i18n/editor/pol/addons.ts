@@ -50,7 +50,7 @@ export const addons = {
     notice: {
       named: '{name} ({language})',
       title: 'Komunikat ({language})',
-      detail: 'Drugi wiersz ({language})',
+      description: 'Drugi wiersz ({language})',
       detailWaits: 'Najpierw wpisz pierwszy wiersz.',
       emptied:
         'Pusty komunikat zniknie z mapy po wyjściu z pola. Edytor zapamięta go z drugim wierszem, dopóki znów nie wpiszesz pierwszego.',
@@ -372,16 +372,16 @@ export const addons = {
     },
     fields: {
       of: 'Mapa, której to tryb',
-      name: 'Nazwa trybu ({language})',
-      detail: 'Jedno zdanie o trybie ({language})',
+      title: 'Nazwa trybu ({language})',
+      description: 'Jedno zdanie o trybie ({language})',
     },
     refusals: { nameNeeded: 'Tryb potrzebuje nazwy: wpisz ją w innym języku, zanim usuniesz tę.' },
     steps: {
       on: 'tryb tej mapy: włączenie',
       off: 'tryb tej mapy: wyłączenie',
       of: 'tryb tej mapy: mapa',
-      name: 'tryb tej mapy: nazwa',
-      detail: 'tryb tej mapy: zdanie o trybie',
+      title: 'tryb tej mapy: nazwa',
+      description: 'tryb tej mapy: zdanie o trybie',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

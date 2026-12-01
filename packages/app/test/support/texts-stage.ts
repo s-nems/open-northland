@@ -1,6 +1,6 @@
 import type { MapDocuments, PictureType } from '@open-northland/data/map-format';
 import { createHistory, type History, type StepInfo } from '@open-northland/editor/history';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { type EditorDocument, type MapModel, openMapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../editor/test/fixtures/texts.js';
 import { IN_THREAD_ENVELOPES } from '../../src/content/transfer/index.js';
@@ -124,7 +124,7 @@ export function choose(input: HTMLInputElement | null, file: File): void {
 /** The Texts stage in Polish over `documents`, by default the texts fixture, appended to the page,
  *  converting uploads with `uploads` and playing the game's sounds through `sounds`. */
 export async function openTextsStage(
-  documents: MapDocuments = textsFixture().map,
+  documents: MapDocuments & { readonly editor?: EditorDocument } = textsFixture().map,
   uploads: UploadConverter = NO_UPLOADS,
   sounds: GameSoundPlayer = testSoundPlayer(),
 ): Promise<OpenedTexts> {

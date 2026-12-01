@@ -76,7 +76,7 @@ export function ownMapsIndexRow(
 ): MapsIndexEntry {
   const source: MapsIndexRowSource = {
     ...map,
-    provenance: { kind: 'user', folder: map.documents.meta.identity.id },
+    provenance: { kind: 'user', folder: map.documents.meta.header.map },
     minimap: false,
   };
   const row = (): MapsIndexEntry => {
@@ -97,12 +97,12 @@ function listedMap(
   script: MapScriptRows | null,
 ): MapsIndexEntry {
   const { meta, briefing } = map.documents;
-  const { types, campaign, multiplayerOnly, mode, roomDefaults } = meta.listing;
+  const { types, campaignMission: campaign, multiplayerOnly, mode, roomDefaults } = meta.listing;
   const players = script === null ? [] : mapLobbySlots(script);
   const relations = script === null ? [] : mapSeatRelations(script);
   const narration = narratedLanguages(briefing);
   return {
-    id: meta.identity.id,
+    id: meta.header.map,
     fingerprint,
     provenance: map.provenance,
     ...(campaign === undefined
@@ -118,7 +118,15 @@ function listedMap(
     ...(script?.multiplayer?.fixedColors === true ? { fixedColors: true } : {}),
     ...(types.length > 0 ? { mapTypes: types.map((type) => LISTING_TYPE_CODES[type]) } : {}),
     ...(multiplayerOnly === true ? { multiplayerOnly: true } : {}),
-    ...(mode === undefined ? {} : { mode }),
+    ...(mode === undefined
+      ? {}
+      : {
+          mode: {
+            ...(mode.of === undefined ? {} : { of: mode.of }),
+            name: mode.title,
+            ...(mode.description === undefined ? {} : { detail: mode.description }),
+          },
+        }),
     ...(meta.origin.kind === 'original' && meta.origin.game !== undefined ? { game: meta.origin.game } : {}),
     ...(meta.author === undefined ? {} : { author: meta.author.name }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),

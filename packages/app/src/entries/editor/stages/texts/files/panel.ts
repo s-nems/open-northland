@@ -268,7 +268,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     const replacing = new Set(session.pending.flatMap((upload) => upload.replacing ?? []));
     const listed = session.refusals.filter((note) => note.anchor.kind === 'list').map((note) => note.text);
     tab.show({
-      kind: model.meta.kind,
+      kind: model.editor.kind,
       budget: assetBudget(model.meta),
       room: roomView(),
       rows: model.meta.assets.map((asset) => ({

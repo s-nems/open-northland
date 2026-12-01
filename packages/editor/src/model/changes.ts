@@ -52,7 +52,7 @@ export type ModelChange =
   | {
       readonly kind: 'document';
       readonly subMap: SubMapId | null;
-      readonly document: Exclude<MapDocumentKind, 'terrain'>;
+      readonly document: Exclude<MapDocumentKind, 'terrain'> | 'editor';
       readonly parts: readonly ModelPart[];
     }
   | {
@@ -74,5 +74,8 @@ export type TerrainChange = Extract<ModelChange, { readonly kind: 'cells' | 'nod
 /** Whether `change` touches the documents of the main map or sub-map `subMap`, or the meta document every
  *  scope shares. */
 export function touchesScope(change: ModelChange, subMap: SubMapId | null): boolean {
-  return change.subMap === subMap || (change.kind === 'document' && change.document === 'meta');
+  return (
+    change.subMap === subMap ||
+    (change.kind === 'document' && (change.document === 'meta' || change.document === 'editor'))
+  );
 }

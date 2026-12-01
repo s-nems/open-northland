@@ -108,8 +108,8 @@ describe('the map problems', () => {
       game: gameOf(model),
     });
     retitle(model, 'Stara mapa');
-    const firing = { check: 'rules.endingFolderGone', subject: '/map' };
-    const gone = { check: 'rules.endingFolderGone', subject: '/r9' };
+    const firing = { check: 'rules.endingFolderGone', target: { kind: 'map' } } as const;
+    const gone = { check: 'rules.endingFolderGone', target: { kind: 'id', id: 'r9' } } as const;
     expect(problems.keptMarks([firing, gone, firing])).toEqual([firing]);
     retitle(model, 'Nowa mapa');
     expect(problems.keptMarks([firing])).toEqual([]);
@@ -118,7 +118,7 @@ describe('the map problems', () => {
 
   it("keeps a mark of the game's stages until their answer reads the map as it stands", async () => {
     const model = openMapModel(openedFixture().map);
-    const unread = { check: 'rules.wildSeatUnread', subject: '/r5' } as const;
+    const unread = { check: 'rules.wildSeatUnread', target: { kind: 'id', id: 'r5' } } as const;
     const game = gameOf(model);
     // The stages answer when the test lets them, as a worker answers after its round trip.
     let answer: () => void = () => undefined;
@@ -148,7 +148,7 @@ describe('the map problems', () => {
 
   it('keeps every mark while the game lists fewer findings than it found, and says how many it left out', async () => {
     const model = openMapModel(openedFixture().map);
-    const unread = { check: 'rules.wildSeatUnread', subject: '/r5' } as const;
+    const unread = { check: 'rules.wildSeatUnread', target: { kind: 'id', id: 'r5' } } as const;
     const problems = createMapProblems({
       model,
       history: createHistory(),
@@ -171,12 +171,12 @@ describe('the map problems', () => {
     const [warning] = await problems.settled();
     if (warning === undefined) throw new Error('no warning row');
     expect(problems.setIntended(warning, true)).toBe(true);
-    expect([model.meta.intended, problems.rows().map((row) => row.section)]).toEqual([
-      [{ check: 'rules.endingFolderGone', subject: '/map' }],
+    expect([model.editor.intended, problems.rows().map((row) => row.section)]).toEqual([
+      [{ check: 'rules.endingFolderGone', target: { kind: 'map' } }],
       ['intended'],
     ]);
     history.undo();
-    expect([model.meta.intended, problems.rows().map((row) => row.section)]).toEqual([[], ['warning']]);
+    expect([model.editor.intended, problems.rows().map((row) => row.section)]).toEqual([[], ['warning']]);
     problems.dispose();
   });
 });

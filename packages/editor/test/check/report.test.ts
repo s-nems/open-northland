@@ -5,6 +5,7 @@ import type { CheckId } from '../../src/check/ids.js';
 import {
   buildProblemReport,
   countProblems,
+  intendedMark,
   intendedMarksToSave,
   type ProblemRow,
   problemRowKey,
@@ -110,8 +111,8 @@ describe('problem report', () => {
     const rows = buildProblemReport(
       [finding('playable.noPersonSeat'), finding('texts.writeDescription')],
       [
-        { check: 'playable.noPersonSeat', subject: '/map' },
-        { check: 'texts.writeDescription', subject: '/map' },
+        { check: 'playable.noPersonSeat', target: { kind: 'map' } },
+        { check: 'texts.writeDescription', target: { kind: 'map' } },
       ],
     );
     expect(rows.map((row) => row.section)).toEqual(['blocks', 'todo']);
@@ -123,7 +124,7 @@ describe('problem report', () => {
         finding('terrain.unknownMaterial', cell(7), { material: 'lava' }),
         finding('terrain.unknownMaterial', cell(9), { material: 'ash' }),
       ],
-      [{ check: 'terrain.unknownMaterial', subject: '/cell7' }],
+      [{ check: 'terrain.unknownMaterial', target: { kind: 'cell', cell: 7 } }],
     );
     expect(rows.map((row) => [row.section, subjectsOf(row)])).toEqual([
       ['warning', [cell(9)]],
@@ -154,24 +155,42 @@ describe('problem report', () => {
     const lava = (at: number) => finding('terrain.unknownMaterial', cell(at), { material: 'lava' });
     const first = buildProblemReport(
       [lava(1), lava(2), lava(3)],
-      [{ check: 'terrain.unknownMaterial', subject: '/cell3' }],
+      [{ check: 'terrain.unknownMaterial', target: { kind: 'cell', cell: 3 } }],
     );
     const again = buildProblemReport(
       [lava(3), lava(2)],
-      [{ check: 'terrain.unknownMaterial', subject: '/cell3' }],
+      [{ check: 'terrain.unknownMaterial', target: { kind: 'cell', cell: 3 } }],
     );
     expect(first.map(problemRowKey)).toEqual(again.map(problemRowKey));
     expect(new Set(first.map(problemRowKey)).size).toBe(2);
   });
 
+  it('marks a finding by its check, its sub-map and what it is about, an asset with no sub-map', () => {
+    expect(intendedMark('terrain.unknownMaterial', cell(4, 's1'))).toEqual({
+      check: 'terrain.unknownMaterial',
+      subMap: 's1',
+      target: { kind: 'cell', cell: 4 },
+    });
+    expect(
+      intendedMark('texts.unusedFile', { subMap: 's1', thing: { kind: 'asset', asset: '0123456789abcdef' } }),
+    ).toEqual({
+      check: 'texts.unusedFile',
+      target: { kind: 'asset', asset: '0123456789abcdef' },
+    });
+  });
+
   it('drops on save a mark whose warning no longer fires', () => {
     const findings = [finding('terrain.unknownMaterial', cell(4, 's1'))];
-    const kept = { check: 'terrain.unknownMaterial', subject: 's1/cell4' };
+    const kept = {
+      check: 'terrain.unknownMaterial',
+      subMap: 's1',
+      target: { kind: 'cell', cell: 4 },
+    } as const;
     expect(
       intendedMarksToSave(findings, [
         kept,
-        { check: 'terrain.unknownMaterial', subject: '/cell4' },
-        { check: 'rules.renamedCheck', subject: '/r3' },
+        { check: 'terrain.unknownMaterial', target: { kind: 'cell', cell: 4 } },
+        { check: 'rules.renamedCheck', target: { kind: 'id', id: 'r3' } },
         kept,
       ]),
     ).toEqual([kept]);

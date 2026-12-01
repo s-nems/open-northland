@@ -13,7 +13,7 @@ describe('mountSiegePresentation', () => {
     let nowMs = 0;
     const siege = mountSiegePresentation({
       host: { mapEscalation: () => null },
-      modeName: null,
+      modeTitle: null,
       plane,
       mapText: () => 'Ships are landing!',
       setAttackNight: () => {},

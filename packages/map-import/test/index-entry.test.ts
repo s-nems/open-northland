@@ -50,9 +50,9 @@ describe('mapsIndexEntry', () => {
   it('lists the menu picture, the narrated languages, the campaign place, the mode and the room defaults', async () => {
     const map = await convertMapFolder(treeOf(ARENA), '', OPTIONS);
     const { meta, strings, briefing } = map.documents;
-    const mode = { of: 'arena_base', name: { pol: 'Ragnarok' }, detail: { pol: 'Bogowie walczą.' } };
+    const mode = { of: 'arena_base', title: { pol: 'Ragnarok' }, description: { pol: 'Bogowie walczą.' } };
     const roomDefaults = { oreYield: 3 } as const;
-    const listing = { ...meta.listing, campaign: { campaign: 2, mission: 5 }, mode, roomDefaults };
+    const listing = { ...meta.listing, campaignMission: { campaign: 2, mission: 5 }, mode, roomDefaults };
     const voiced = {
       id: 'pg1' as const,
       label: 'Strona 1',
@@ -79,7 +79,7 @@ describe('mapsIndexEntry', () => {
       minimap: true,
       narration: ['pol', 'eng'],
       campaign: { campaignId: 2, missionId: 5 },
-      mode,
+      mode: { of: 'arena_base', name: mode.title, detail: mode.description },
       roomDefaults,
     });
     expect(MapsIndex.parse([row])).toEqual([row]);

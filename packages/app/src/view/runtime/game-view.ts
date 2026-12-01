@@ -375,7 +375,7 @@ export interface GameViewDeps {
    *  omitted, the world plays no music. */
   readonly musicType?: number | null;
   /** The localized name of the mode the played map is; omitted or null for a map that is no mode. */
-  readonly modeName?: string | null;
+  readonly modeTitle?: string | null;
 }
 
 export interface GameViewHandle {
@@ -1087,7 +1087,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     cleanup.push(() => scriptTints.dispose());
     const siege = mountSiegePresentation({
       host,
-      modeName: deps.modeName ?? null,
+      modeTitle: deps.modeTitle ?? null,
       plane: hudDom.element,
       mapText,
       setAttackNight: (on) => renderer.setAttackNight(on),

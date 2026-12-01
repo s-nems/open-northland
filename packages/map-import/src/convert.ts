@@ -197,7 +197,7 @@ export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
     terrainDocument: placed(terrainDocument),
     scriptDocument: placed(scriptDocument),
     documents: {
-      meta: { ...placed(meta), identity: { ...meta.identity, id } },
+      meta: placed(meta),
       strings: placed(strings),
       briefing: placed(briefing),
     },
@@ -491,7 +491,6 @@ export async function convertMapFolder(
       mapId: id,
       meta,
       provenance,
-      script,
       tables: stringTables,
       namedTexts: lifted.texts,
       pageGroups: lifted.pageGroups,

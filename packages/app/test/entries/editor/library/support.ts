@@ -1,4 +1,9 @@
-import type { LoweringRows, MapContentNames, MapFileSuffix } from '@open-northland/data/map-format';
+import {
+  EDITOR_DOCUMENT_SUFFIX,
+  type LoweringRows,
+  type MapContentNames,
+  type MapFileSuffix,
+} from '@open-northland/data/map-format';
 import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
 import { createLibraryClient, type LibraryClient } from '../../../../src/entries/editor/library/client.js';
@@ -56,14 +61,17 @@ export function libraryClientOver(
   });
 }
 
-/** The documents of a stored map as they read beside who the map is: no header names a map, and the
- *  meta document holds no identity or origin, which an imported map takes of its own. */
+/** The documents of a stored map as they read beside who the map is: no header and no editor's
+ *  document names a map, and the meta document holds no identity or origin, which an imported map
+ *  takes of its own. */
 export function contents(files: ReadonlyMap<MapFileSuffix, Uint8Array>): Map<MapFileSuffix, unknown> {
   const decoder = new TextDecoder();
   return new Map(
     [...files].map(([suffix, bytes]) => {
       if (suffix.startsWith('.asset-')) return [suffix, bytes];
-      const { identity: _identity, origin: _origin, ...document } = JSON.parse(decoder.decode(bytes));
+      const parsed = JSON.parse(decoder.decode(bytes));
+      if (suffix === EDITOR_DOCUMENT_SUFFIX) return [suffix, { ...parsed, map: '' }];
+      const { identity: _identity, origin: _origin, ...document } = parsed;
       return [suffix, { ...document, header: { ...document.header, map: '' } }];
     }),
   );

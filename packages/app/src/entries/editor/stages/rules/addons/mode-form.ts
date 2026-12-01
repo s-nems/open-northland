@@ -27,7 +27,7 @@ export function createModeForm(deps: AddonFormDeps & { readonly maps: readonly M
   const { model } = deps;
   // A map a mode names is a map id of the format; an installed map's id may not be one.
   const others = deps.maps.filter(
-    (map) => map.id !== model.meta.identity.id && MapId.safeParse(map.id).success,
+    (map) => map.id !== model.meta.header.map && MapId.safeParse(map.id).success,
   );
   const copied = model.meta.origin.copyOf !== undefined;
   return createAddonForm<Mode, ModeRefusal>(deps, {
@@ -88,7 +88,7 @@ function modeSection(
     element: select.element,
     show: (mode, enabled) => select.show(mode, enabled || mode.of === ''),
   });
-  const line = (which: 'name' | 'detail', longest: number) => {
+  const line = (which: 'title' | 'description', longest: number) => {
     const note = createNote();
     const label = formatMessage(words.fields[which], { language: ctx.languageTag });
     const control = ctx.control(
@@ -111,8 +111,8 @@ function modeSection(
   };
   // The line about the mode takes the form's width, as a description does.
   root.append(
-    grid(field(words.fields.of, of.element, null, ofNote).element, line('name', MAX_TITLE_CHARS)),
-    line('detail', MAX_DESCRIPTION_CHARS),
+    grid(field(words.fields.of, of.element, null, ofNote).element, line('title', MAX_TITLE_CHARS)),
+    line('description', MAX_DESCRIPTION_CHARS),
   );
   return root;
 }

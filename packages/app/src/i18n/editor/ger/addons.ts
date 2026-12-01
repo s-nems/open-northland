@@ -55,7 +55,7 @@ export const addons = {
     notice: {
       named: '{name} ({language})',
       title: 'Meldung ({language})',
-      detail: 'Zweite Zeile ({language})',
+      description: 'Zweite Zeile ({language})',
       detailWaits: 'Schreib zuerst die erste Zeile.',
       emptied:
         'Eine leere Meldung verschwindet aus der Karte, wenn du das Feld verlässt. Der Editor behält sie mit ihrer zweiten Zeile, bis du die erste wieder eingibst.',
@@ -385,8 +385,8 @@ export const addons = {
     },
     fields: {
       of: 'Karte, deren Modus es ist',
-      name: 'Name des Modus ({language})',
-      detail: 'Ein Satz über den Modus ({language})',
+      title: 'Name des Modus ({language})',
+      description: 'Ein Satz über den Modus ({language})',
     },
     refusals: {
       nameNeeded:
@@ -396,8 +396,8 @@ export const addons = {
       on: 'Modus dieser Karte: eingeschaltet',
       off: 'Modus dieser Karte: ausgeschaltet',
       of: 'Modus dieser Karte: die Karte',
-      name: 'Modus dieser Karte: Name',
-      detail: 'Modus dieser Karte: Satz darüber',
+      title: 'Modus dieser Karte: Name',
+      description: 'Modus dieser Karte: Satz darüber',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

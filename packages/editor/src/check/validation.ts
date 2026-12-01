@@ -25,8 +25,6 @@ const WARNING_CHECKS: { readonly [Id in WarningId]: EditorCheckId } = {
   'strings.missingMainLanguage': 'texts.missingMainLanguage',
   'meta.missingMainLanguage': 'texts.missingMainLanguage',
   'meta.unreferencedAsset': 'texts.unusedFile',
-  'meta.staleIntendedMark': 'check.staleMark',
-  'meta.danglingEndingFolder': 'rules.endingFolderGone',
   'terrain.unknownMaterial': 'terrain.unknownMaterial',
   'terrain.unknownPattern': 'terrain.unknownPattern',
   'terrain.unknownTransition': 'terrain.unknownTransition',
@@ -141,8 +139,6 @@ function warningMessage(warning: MapWarning): CatalogueText {
     case 'strings.missingMainLanguage':
     case 'meta.missingMainLanguage':
     case 'meta.unreferencedAsset':
-    case 'meta.staleIntendedMark':
-    case 'meta.danglingEndingFolder':
       return text(WARNING_CHECKS[warning.warning]);
   }
 }

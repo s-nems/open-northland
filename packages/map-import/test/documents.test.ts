@@ -16,7 +16,6 @@ function sources(fields: Partial<MapDocumentSources> = {}): MapDocumentSources {
     mapId: 'wyspa',
     meta: { name: { pol: 'Wyspa' } },
     provenance: { kind: 'user', folder: 'Wyspa' },
-    script: undefined,
     tables: { pol: { 0: 'Wyspa' } },
     namedTexts: [],
     pageGroups: new Map(),

@@ -1,16 +1,15 @@
-import { MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
+import { MAX_LIST_ENTRIES } from '@open-northland/data/map-format';
 import {
   buildProblemReport,
   type Check,
   createProblemChecker,
-  type IntendedMark,
   intendedMark,
   intendedMarksToSave,
   markKey,
   type ProblemRow,
 } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { IntendedMark, MapModel } from '@open-northland/editor/model';
 import type { GameStageCheck } from './worker/link.js';
 
 /** How long the map rests after an edit before the game's stages read it again: an editor design
@@ -96,7 +95,7 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
     built = {
       at: model.generation,
       checked: game.checkedAt,
-      rows: buildProblemReport(findings, model.meta.intended),
+      rows: buildProblemReport(findings, model.editor.intended),
     };
     return built.rows;
   };
@@ -112,19 +111,19 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
     settled,
     blocking: async () => (await settled()).filter((row) => row.blocksPlay),
     setIntended(row, intended) {
-      const { meta } = model;
+      const { editor } = model;
       const marks = row.findings.map((finding) => intendedMark(finding.check, finding.subject));
       const own = new Set(marks.map(markKey));
-      const held = new Set(meta.intended.map(markKey));
+      const held = new Set(editor.intended.map(markKey));
       const next = intended
-        ? [...meta.intended, ...marks.filter((mark) => !held.has(markKey(mark)))]
-        : meta.intended.filter((mark) => !own.has(markKey(mark)));
-      if (next.length > MAX_LONG_LIST_ENTRIES) return false;
+        ? [...editor.intended, ...marks.filter((mark) => !held.has(markKey(mark)))]
+        : editor.intended.filter((mark) => !own.has(markKey(mark)));
+      if (next.length > MAX_LIST_ENTRIES) return false;
       commitDocumentEdit(model, deps.history, {
         stage: 'check',
         subMap: null,
         step: { key: intended ? 'check.steps.intended' : 'check.steps.unmarked', params: {} },
-        swaps: [{ document: 'meta', base: meta, next: { ...meta, intended: next }, parts: [] }],
+        swaps: [{ document: 'editor', base: editor, next: { ...editor, intended: next }, parts: [] }],
       });
       return true;
     },

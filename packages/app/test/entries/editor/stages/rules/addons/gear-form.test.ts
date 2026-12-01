@@ -90,11 +90,11 @@ describe('the gear schedule form', () => {
 
   it('keeps the second line of an emptied notice, unchangeable, and brings it back with a new title', async () => {
     const opened = await openAddons(modulesScript(), GEAR);
-    type('steps.0.notice.detail', 'Miecze');
+    type('steps.0.notice.description', 'Miecze');
     type('steps.0.notice.title', '');
     expect(gearOf(opened)?.steps[0]?.notice).toBeUndefined();
-    expect(input('steps.0.notice.detail').value).toBe('Miecze');
-    expect(input('steps.0.notice.detail').disabled).toBe(true);
+    expect(input('steps.0.notice.description').value).toBe('Miecze');
+    expect(input('steps.0.notice.description').disabled).toBe(true);
     const waiting = [
       ...shownForm().querySelectorAll<HTMLElement>('[data-row="steps.0"] .editor-addon__hint'),
     ];
@@ -103,7 +103,7 @@ describe('the gear schedule form', () => {
     );
     type('steps.0.notice.title', 'Znowu');
     expect(gearOf(opened)?.steps[0]?.notice).toEqual({ title: 't1', description: 't2' });
-    expect(input('steps.0.notice.detail').disabled).toBe(false);
+    expect(input('steps.0.notice.description').disabled).toBe(false);
   });
 
   it('hands a new delivery or grant its first field, past the delete buttons of its goods', async () => {

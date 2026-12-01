@@ -50,23 +50,20 @@ describe('canonical writer', () => {
   it('writes the members of a union in the order their own option declares', () => {
     const meta = MetaDocument.parse({
       header: { document: 'meta', format: 1, map: MAP },
-      identity: { id: MAP, revision: 1 },
+      identity: { revision: 1 },
       title: { pol: 'Magiczny las' },
       language: 'pol',
-      kind: 'scenario',
-      ending: { choice: 'ownRules' },
-      origin: { kind: 'original', folder: 'maps/magiczny_las', copyOf: 'kraina_lodu' },
+      origin: { kind: 'original', folder: 'maps/magiczny_las', copyOf: { revision: 2, map: 'kraina_lodu' } },
       listing: { types: ['singlePlayer'] },
       subMaps: [],
       assets: [
         { id: VOICE, type: 'image/png', bytes: 2048, width: 318, height: 230 },
         { id: OTHER_VOICE, type: 'audio/ogg', bytes: 4096 },
       ],
-      intended: [],
     });
     const text = writeMapDocument(MetaDocument, meta);
     expect(text).toContain(
-      '"origin":{"kind":"original","folder":"maps/magiczny_las","copyOf":"kraina_lodu"}',
+      '"origin":{"kind":"original","folder":"maps/magiczny_las","copyOf":{"map":"kraina_lodu","revision":2}}',
     );
     expect(text).toContain(
       `"assets":[{"id":"${VOICE}","type":"image/png","bytes":2048,"width":318,"height":230},` +

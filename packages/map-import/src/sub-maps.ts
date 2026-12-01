@@ -66,7 +66,7 @@ function startedPairs(script: ScriptDocument): CampaignPair[] {
 }
 
 function listingPair(map: ConvertedMap): string | null {
-  const pair = map.documents.meta.listing.campaign;
+  const pair = map.documents.meta.listing.campaignMission;
   return pair === undefined ? null : pairKey(pair);
 }
 

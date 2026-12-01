@@ -5,9 +5,10 @@ import type {
   MapContentNames,
   MetaDocument,
 } from '@open-northland/data/map-format';
+import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
-import type { CatalogueText, EditedDocument, MapModel } from '@open-northland/editor/model';
+import type { CatalogueText, EditedDocument, EditorDocument, MapModel } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { diag } from '../../../diag/index.js';
 import type { ZipExport } from '../map-file/refusal.js';
@@ -45,9 +46,9 @@ export interface MapSaverDeps {
   readonly history?: History;
   /** The title a copy of a map titled `title` takes among the listed maps; null keeps the title. */
   readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title'] | null>;
-  /** The intended marks a save keeps of the map's: a mark whose warning no longer fires is dropped
-   *  (MAP-FORMAT.md "Meta document"). Without it every mark stays. */
-  readonly keptMarks?: (intended: MetaDocument['intended']) => MetaDocument['intended'];
+  /** The intended marks a save keeps of the editor's document: a mark whose warning no longer fires
+   *  is dropped. Without it every mark stays. */
+  readonly keptMarks?: (intended: EditorDocument['intended']) => EditorDocument['intended'];
   /** The main map's terrain as the game's lists show a map without a picture of its own, baked as
    *  the view shows it; null where no view of the main map shows it. Without it no save stores one. */
   readonly preview?: () => Promise<RgbaImage | null>;
@@ -115,23 +116,23 @@ interface AskedSave {
 export function createMapSaver(deps: MapSaverDeps): MapSaver {
   const { model } = deps;
   const listeners = new Set<() => void>();
-  /** The meta document as a save writes it. */
-  const savedMeta = (meta: MetaDocument): MetaDocument =>
-    deps.keptMarks === undefined ? meta : { ...meta, intended: deps.keptMarks(meta.intended) };
-  /** The intended marks of the meta document the store holds, as the last save the store took wrote
-   *  them; null for a map it holds nothing of. */
-  let storedMarks: MetaDocument['intended'] | null = deps.stored ? model.meta.intended : null;
-  /** What changed since the last save the store took, the meta document too whenever the marks a save
-   *  keeps differ from those the store holds, or the store holds none, whether or not it changed. */
+  /** The editor's document as a save writes it. */
+  const savedEditor = (editor: EditorDocument): EditorDocument =>
+    deps.keptMarks === undefined ? editor : { ...editor, intended: deps.keptMarks(editor.intended) };
+  /** The intended marks of the editor's document the store holds, as the last save the store took
+   *  wrote them; null for a map it holds nothing of. */
+  let storedMarks: EditorDocument['intended'] | null = deps.stored ? model.editor.intended : null;
+  /** What changed since the last save the store took, the editor's document too whenever the marks a
+   *  save keeps differ from those the store holds, or the store holds none, whether or not it changed. */
   const changes = (): PostedChange[] => {
     const edited = model.edited(savedGeneration);
-    const marks = savedMeta(model.meta).intended;
+    const marks = savedEditor(model.editor).intended;
     const moved = storedMarks === null || !sameMarks(marks, storedMarks);
-    const meta = moved && !edited.some(({ document }) => document === 'meta');
-    const posted: readonly EditedDocument[] = meta
-      ? [{ subMap: null, document: 'meta', lanes: [], dictionaries: [] }, ...edited]
+    const editor = moved && !edited.some(({ document }) => document === 'editor');
+    const posted: readonly EditedDocument[] = editor
+      ? [...edited, { subMap: null, document: 'editor', lanes: [], dictionaries: [] }]
       : edited;
-    return changesOf(model, posted, savedMeta);
+    return changesOf(model, posted, savedEditor);
   };
   /** The model's change count and the history's state the library holds, and the meta revision
    *  stored with them. */
@@ -325,8 +326,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       return { saved: false, failure };
     }
     if (copy === undefined) {
-      const meta = posted.find((change) => change.document === 'meta');
-      if (meta?.document === 'meta') storedMarks = meta.meta.intended;
+      const editor = posted.find((change) => change.document === 'editor');
+      if (editor?.document === 'editor') storedMarks = editor.editor.intended;
       savedGeneration = at;
       savedState = state;
       wasUnsaved = unsaved();
@@ -393,7 +394,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   connected();
 
   return {
-    mapId: model.meta.identity.id,
+    mapId: model.meta.header.map,
     get status() {
       if (asked > 0) return 'saving';
       if (failure !== null) return 'failed';
@@ -454,10 +455,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
 }
 
 /** Whether two lists hold the same marks in the same order. */
-function sameMarks(a: MetaDocument['intended'], b: MetaDocument['intended']): boolean {
+function sameMarks(a: EditorDocument['intended'], b: EditorDocument['intended']): boolean {
   return (
-    a.length === b.length &&
-    a.every((mark, at) => mark.check === b[at]?.check && mark.subject === b[at]?.subject)
+    a.length === b.length && a.every((mark, at) => b[at] !== undefined && markKey(mark) === markKey(b[at]))
   );
 }
 

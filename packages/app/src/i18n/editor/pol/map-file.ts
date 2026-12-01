@@ -10,6 +10,12 @@ export const mapFile = {
     'Zapisano plik „{file}” z mapą taką, jak jest teraz otwarta. „Moje mapy” mają nadal ostatni zapis.',
   savedCopy: 'Zapisano plik „{file}”. Tej kopii nie ma jeszcze w „Moich mapach”.',
   saveFailed: 'Nie udało się zapisać pliku z mapą.',
+  editorDropped: {
+    newer:
+      'Notatki edytora tej mapy pochodzą z nowszego wydania, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo.',
+    unreadable:
+      'Nie udało się odczytać notatek edytora tej mapy, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo.',
+  },
   missing: {
     mapPicture: 'Nie zapisano pliku: brakuje obrazu mapy.',
     picture: 'Nie zapisano pliku: brakuje obrazu ze strony odprawy „{page}”.',

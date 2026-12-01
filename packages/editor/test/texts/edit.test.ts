@@ -64,7 +64,7 @@ describe('writing a text', () => {
     const { model } = opened();
     const step = (kind: string, text?: string) =>
       setText(model, entryOf(model, kind, text), 'pol', 'Nowy').step.key;
-    expect(['title', 'description', 'modeName'].map((kind) => step(kind))).toEqual([
+    expect(['title', 'description', 'modeTitle'].map((kind) => step(kind))).toEqual([
       'texts.steps.mapName',
       'texts.steps.mapDescription',
       'texts.steps.modeText',
@@ -76,16 +76,19 @@ describe('writing a text', () => {
     ]);
   });
 
-  it('keeps the last language of the title, and an emptied description or mode detail leaves', () => {
+  it('keeps the last language of the title, and an emptied description or mode description leaves', () => {
     const { model, history } = opened();
     commitTextEdit(model, history, setText(model, entryOf(model, 'title'), 'eng', ''));
     const unchanged = setText(model, entryOf(model, 'title'), 'pol', ' ');
     expect(nextOf(unchanged, 'meta')).toBe(model.meta);
     commitTextEdit(model, history, setText(model, entryOf(model, 'description'), 'pol', ''));
-    commitTextEdit(model, history, setText(model, entryOf(model, 'modeDetail'), 'pol', ''));
+    commitTextEdit(model, history, setText(model, entryOf(model, 'modeDescription'), 'pol', ''));
     expect(model.meta.title).toEqual({ pol: 'Fiord' });
     expect('description' in model.meta).toBe(false);
-    expect(model.meta.listing.mode).toEqual({ of: 'dolina', name: { pol: 'Szybka gra', eng: 'Quick game' } });
+    expect(model.meta.listing.mode).toEqual({
+      of: 'dolina',
+      title: { pol: 'Szybka gra', eng: 'Quick game' },
+    });
   });
 });
 
@@ -93,7 +96,7 @@ describe('removing a language', () => {
   it('takes its words from every text and its recordings from every page, and counts them', () => {
     const { model, history, stored } = opened();
     const removal = removeLanguage(model, 'eng', 'English');
-    // Title, mode name, t1, t2, t5, t9, t10 and t12; the converted page; both pages' voices.
+    // Title, mode title, t1, t2, t5, t9, t10 and t12; the converted page; both pages' voices.
     expect([removal.texts, removal.pages, removal.voices]).toEqual([8, 1, 2]);
     expect(removal.edit.step).toEqual({ key: 'texts.steps.removeLanguage', params: { language: 'English' } });
     commitTextEdit(model, history, removal.edit);

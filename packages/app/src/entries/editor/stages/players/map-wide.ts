@@ -127,7 +127,7 @@ export function createMapWide(deps: MapWideDeps): MapWide {
       setHidden(unfilledLink, view.unfilled === 0);
       write(unfilledLink, formatMessage(own.unfilled.link, { count: view.unfilled }));
       if (!onSubMap) {
-        const reading = readEnding(view.meta, view.script);
+        const reading = readEnding(view.editor, view.script);
         const choice =
           reading.choice === 'eliminate' && view.kind === 'scenario'
             ? own.ending.choices.eliminateScenario

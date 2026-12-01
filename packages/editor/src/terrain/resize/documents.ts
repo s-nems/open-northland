@@ -1,13 +1,12 @@
 import { HALF_CELLS_PER_CELL, mapHoldsNode } from '@open-northland/data';
-import type {
-  MetaDocument,
-  Place,
-  RuleId,
-  ScriptDocument,
-  SubMapId,
-  Unit,
-} from '@open-northland/data/map-format';
-import { type CellSize, movedCell, type NodeShift, type ResizeFrame } from '../../model/index.js';
+import type { Place, RuleId, ScriptDocument, SubMapId, Unit } from '@open-northland/data/map-format';
+import {
+  type CellSize,
+  type EditorDocument,
+  movedCell,
+  type NodeShift,
+  type ResizeFrame,
+} from '../../model/index.js';
 import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from '../../players/units.js';
 import { withoutPlaces } from '../../rules/script/delete.js';
 import { scriptIndex } from '../../rules/script/used-by.js';
@@ -233,27 +232,26 @@ function movedSiege(
   };
 }
 
-/** The intended marks of the meta document on the cells of the scope `subMap` at their moved cells; a
- *  mark on a cell the frame cuts off goes, and the count of those. */
+/** The intended marks of the editor's document on the cells of the scope `subMap` at their moved
+ *  cells; a mark on a cell the frame cuts off goes, and the count of those. */
 export function movedMarks(
-  meta: MetaDocument,
+  editor: EditorDocument,
   subMap: SubMapId | null,
   from: CellSize,
   frame: ResizeFrame,
-): { readonly meta: MetaDocument; readonly removed: number } {
-  const prefix = `${subMap ?? ''}/cell`;
+): { readonly editor: EditorDocument; readonly removed: number } {
   let [removed, changed] = [0, false];
-  const intended = meta.intended.flatMap((mark) => {
-    if (!mark.subject.startsWith(prefix)) return [mark];
-    const cell = Number(mark.subject.slice(prefix.length));
-    if (!Number.isInteger(cell) || cell < 0 || cell >= from.width * from.height) return [mark];
-    const at = movedCell(cell, from, frame);
+  const intended = editor.intended.flatMap((mark) => {
+    const { target } = mark;
+    if (target.kind !== 'cell' || (mark.subMap ?? null) !== subMap) return [mark];
+    if (target.cell >= from.width * from.height) return [mark];
+    const at = movedCell(target.cell, from, frame);
     changed = true;
     if (at === null) {
       removed++;
       return [];
     }
-    return [{ ...mark, subject: `${prefix}${at}` }];
+    return [{ ...mark, target: { kind: 'cell' as const, cell: at } }];
   });
-  return { meta: changed ? { ...meta, intended } : meta, removed };
+  return { editor: changed ? { ...editor, intended } : editor, removed };
 }

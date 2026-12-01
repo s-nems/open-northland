@@ -45,7 +45,9 @@ function pictureFile(file: string): string {
 function convertedPages(raw: unknown): (readonly [string, readonly ConvertedBlock[]])[] {
   return BriefingDocument.parse(raw).pages.flatMap((page) =>
     'converted' in page
-      ? Object.entries(page.converted).map(([lang, blocks]) => [`${lang}/${page.id}`, blocks] as const)
+      ? Object.entries(page.converted).flatMap(([lang, blocks]) =>
+          blocks === undefined ? [] : [[`${lang}/${page.id}`, blocks] as const],
+        )
       : [],
   );
 }

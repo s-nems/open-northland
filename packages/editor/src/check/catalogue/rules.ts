@@ -142,6 +142,18 @@ function unusedIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scr
   return findings;
 }
 
+/** The folder the editor wrote the ending's rules into is gone from the main map's script: the choice
+ *  has no rules of its own any more. */
+export const endingFolderGone: Check<MapModel> = {
+  ids: ['rules.endingFolderGone'],
+  run(model) {
+    const { folder } = model.editor.ending;
+    if (folder === undefined || model.main.script.folders.some((each) => each.id === folder)) return [];
+    const message = { key: 'rules.endingFolderGone' };
+    return [finding(model, 'rules.endingFolderGone', MAP_SUBJECT, message, { kind: 'ending' })];
+  },
+};
+
 /**
  * Whether anybody can win: a map with a lobby table plays by its goal
  * table, and the game adds the last one standing where nothing else decides it. A scenario is won by
@@ -154,7 +166,7 @@ export const matchEnding: Check<MapModel> = {
   run(model) {
     const { script } = model.main;
     if (script.lobby !== undefined) return [];
-    const reading = readEnding(model.meta, script);
+    const reading = readEnding(model.editor, script);
     const row = (check: 'rules.noWayToWin' | 'rules.endingWaiting' | 'rules.endingOutdated') =>
       finding(model, check, MAP_SUBJECT, { key: check }, { kind: 'ending' });
     if (reading.waiting) return [row('rules.endingWaiting')];

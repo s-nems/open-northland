@@ -40,11 +40,18 @@ describe('siege notices', () => {
   it('gives a second line a text of its own, and an emptied one leaves the notice its title', () => {
     const where = { at: 'launch', row: 1 } as const;
     const { model } = openWithScript(siegeScript());
-    const added = setSiegeNotice(model.main.script, model.main.strings, where, 'detail', 'pol', 'Z morza');
+    const added = setSiegeNotice(
+      model.main.script,
+      model.main.strings,
+      where,
+      'description',
+      'pol',
+      'Z morza',
+    );
     expect(siegeOf(added.script).attacks.launches[1]?.notice).toEqual({ title: 't1', description: 't2' });
     expect(added.step).toEqual({ key: 'rules.addons.siege.steps.launchNotice', params: { n: 2 } });
     commitScriptAndTextsEdit(model, createHistory(), added);
-    const emptied = setSiegeNotice(model.main.script, model.main.strings, where, 'detail', 'pol', ' ');
+    const emptied = setSiegeNotice(model.main.script, model.main.strings, where, 'description', 'pol', ' ');
     expect(siegeOf(emptied.script).attacks.launches[1]?.notice).toEqual({ title: 't1' });
     expect(emptied.records.size).toBe(0);
   });
@@ -54,7 +61,7 @@ describe('siege notices', () => {
     expect(siegeOf(edit.script).attacks.notice).toBeUndefined();
     expect(edit.records.size).toBe(0);
     expect(() =>
-      setSiegeNotice(edit.script, edit.baseStrings, { at: 'attacks' }, 'detail', 'pol', 'Bez tytułu'),
+      setSiegeNotice(edit.script, edit.baseStrings, { at: 'attacks' }, 'description', 'pol', 'Bez tytułu'),
     ).toThrow();
   });
 });

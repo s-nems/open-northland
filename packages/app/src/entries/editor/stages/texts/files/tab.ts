@@ -1,5 +1,6 @@
-import type { Asset, AssetId, MetaDocument } from '@open-northland/data/map-format';
+import type { Asset, AssetId } from '@open-northland/data/map-format';
 import type { AssetUse } from '@open-northland/editor/assets';
+import type { EditorDocument } from '@open-northland/editor/model';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,
@@ -51,7 +52,7 @@ export interface FileRow {
 }
 
 export interface FilesTabView {
-  readonly kind: MetaDocument['kind'];
+  readonly kind: EditorDocument['kind'];
   readonly budget: {
     readonly bytes: number;
     readonly maxBytes: number;

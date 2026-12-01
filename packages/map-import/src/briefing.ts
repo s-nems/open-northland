@@ -352,7 +352,8 @@ export function narratedLanguages(briefing: BriefingDocument): Language[] {
   for (const page of briefing.pages) {
     if ('layout' in page) continue;
     for (const [lang, blocks] of Object.entries(page.converted))
-      if (blocks.some((block) => block.kind === 'voice' && block.asset !== undefined)) spoken.add(lang);
+      if (blocks?.some((block) => block.kind === 'voice' && block.asset !== undefined) === true)
+        spoken.add(lang);
   }
   return MAP_TEXT_LANGUAGES.filter((lang) => spoken.has(lang));
 }

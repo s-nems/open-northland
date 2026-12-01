@@ -51,7 +51,7 @@ export const addons = {
     notice: {
       named: '{name}（{language}）',
       title: '通知（{language}）',
-      detail: '第二行（{language}）',
+      description: '第二行（{language}）',
       detailWaits: '请先写第一行。',
       emptied: '离开输入框后，空通知会从地图上移除。在你再次输入第一行之前，编辑器会连同第二行一起记住它。',
       detailKept: '没有第一行，第二行不会保存；输入第一行后它会重新出现。',
@@ -333,16 +333,16 @@ export const addons = {
     sectionNotes: { mode: '菜单会把这张地图列在它所属的地图旁，显示模式名称并附一句介绍。' },
     fields: {
       of: '所属地图',
-      name: '模式名称（{language}）',
-      detail: '一句模式介绍（{language}）',
+      title: '模式名称（{language}）',
+      description: '一句模式介绍（{language}）',
     },
     refusals: { nameNeeded: '模式需要名称：请先用另一种语言输入名称，再清空这一个。' },
     steps: {
       on: '本地图的模式：开启',
       off: '本地图的模式：关闭',
       of: '本地图的模式：所属地图',
-      name: '本地图的模式：名称',
-      detail: '本地图的模式：介绍',
+      title: '本地图的模式：名称',
+      description: '本地图的模式：介绍',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

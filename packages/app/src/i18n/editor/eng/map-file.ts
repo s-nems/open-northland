@@ -7,6 +7,13 @@ export const mapFile = {
   savedAsOpen: 'Saved the file "{file}" with the map as it is open now. My maps still holds the last save.',
   savedCopy: 'Saved the file "{file}". This copy is not in My maps yet.',
   saveFailed: 'The file with the map could not be saved.',
+  /** The editor's own document of the map was left out at open, by why. */
+  editorDropped: {
+    newer:
+      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+    unreadable:
+      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+  },
   missing: {
     mapPicture: "The file was not saved: the map's picture is missing.",
     picture: 'The file was not saved: a picture of the briefing page "{page}" is missing.',

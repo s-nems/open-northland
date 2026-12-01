@@ -644,9 +644,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const folders = createFolderActions({
     words,
     script,
-    meta: () => model.meta,
+    editor: () => model.editor,
     commit,
-    commitMeta: (edit) => commitEndingEdit(model, history, edit),
+    commitEditor: (edit) => commitEndingEdit(model, history, edit),
     toast: deps.toast,
     scale: deps.scale,
     folderName,
@@ -828,7 +828,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     const note =
       scope.subMap !== null
         ? words.subMaps.emptyRules
-        : model.meta.kind === 'skirmish'
+        : model.editor.kind === 'skirmish'
           ? list.empty.skirmish
           : list.empty.scenario;
     emptyNote.replaceChildren(noteCard(list.empty.title, note), paragraph(list.empty.later));
@@ -1243,7 +1243,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     showEnding() {
       if (
-        readEnding(model.meta, script()).choice === 'ownRules' &&
+        readEnding(model.editor, script()).choice === 'ownRules' &&
         rules().some((rule) => declaresVerdict(rule))
       ) {
         showFiltered('ending');

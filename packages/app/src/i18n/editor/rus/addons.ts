@@ -53,7 +53,7 @@ export const addons = {
     notice: {
       named: '{name} ({language})',
       title: 'Сообщение ({language})',
-      detail: 'Вторая строка ({language})',
+      description: 'Вторая строка ({language})',
       detailWaits: 'Сначала напишите первую строку.',
       emptied:
         'Пустое сообщение исчезнет с карты, когда вы покинете поле. Редактор запомнит его со второй строкой, пока вы снова не введёте первую.',
@@ -378,16 +378,16 @@ export const addons = {
     },
     fields: {
       of: 'Исходная карта',
-      name: 'Название режима ({language})',
-      detail: 'Одна фраза о режиме ({language})',
+      title: 'Название режима ({language})',
+      description: 'Одна фраза о режиме ({language})',
     },
     refusals: { nameNeeded: 'Режиму нужно название: введите его на другом языке, прежде чем очистить это.' },
     steps: {
       on: 'режим этой карты: включение',
       off: 'режим этой карты: выключение',
       of: 'режим этой карты: карта',
-      name: 'режим этой карты: название',
-      detail: 'режим этой карты: фраза о нём',
+      title: 'режим этой карты: название',
+      description: 'режим этой карты: фраза о нём',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

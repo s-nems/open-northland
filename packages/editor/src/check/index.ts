@@ -27,7 +27,6 @@ export { type CheckId, definitionOf, type EditorCheckId } from './ids.js';
 export {
   buildProblemReport,
   countProblems,
-  type IntendedMark,
   intendedMark,
   intendedMarksToSave,
   markKey,

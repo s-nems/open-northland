@@ -741,7 +741,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   }
 
   function showEmpty(): void {
-    const skirmish = model.meta.kind === 'skirmish';
+    const skirmish = model.editor.kind === 'skirmish';
     const card = noteCard(table.empty.title, skirmish ? table.empty.skirmish : table.empty.scenario);
     const nodes: HTMLElement[] = [card];
     // The chip counts the texts outside the rules too: say where they are.

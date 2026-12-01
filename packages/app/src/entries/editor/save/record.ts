@@ -40,7 +40,7 @@ export function editorRecord(
   savedAt: number,
   checked: SaveCheckInputs,
 ): InstalledMapRecord {
-  const mapId = map.meta.identity.id;
+  const mapId = map.meta.header.map;
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
     source: 'editor',
@@ -58,7 +58,7 @@ export function editorRecord(
     editor: {
       width: map.main.terrain.width,
       height: map.main.terrain.height,
-      copyOf: map.meta.origin.copyOf ?? null,
+      copyOf: map.meta.origin.copyOf?.map ?? null,
       binnedAt: null,
       check: savedCheck({ copy: 'whole', ...save.saved.stored, assets: null }, checked.names, {
         pack: DATA_PACK,

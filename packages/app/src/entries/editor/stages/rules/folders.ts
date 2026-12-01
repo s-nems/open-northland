@@ -1,6 +1,7 @@
-import type { FolderId, MetaDocument, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { FolderId, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { EditorDocument } from '@open-northland/editor/model';
 import {
-  type MetaScriptEdit,
+  type EditorScriptEdit,
   removeFolder,
   type ScriptEdit,
   setFolderLabel,
@@ -14,10 +15,10 @@ import { noteLine } from './listing.js';
 export interface FolderActionsDeps {
   readonly words: EditorMessages;
   readonly script: () => ScriptDocument;
-  readonly meta: () => MetaDocument;
+  readonly editor: () => EditorDocument;
   readonly commit: (edit: ScriptEdit) => void;
-  /** Commit an edit of the script that changes the meta document too, as one undo step. */
-  readonly commitMeta: (edit: MetaScriptEdit) => void;
+  /** Commit an edit of the script that changes the editor's document too, as one undo step. */
+  readonly commitEditor: (edit: EditorScriptEdit) => void;
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
@@ -62,7 +63,7 @@ export function createFolderActions(deps: FolderActionsDeps): FolderActions {
       .flatMap((rule, run) => (wanted.has(rule.id) ? [run + 1] : []));
   };
   const removeNow = (id: FolderId, name: string): void => {
-    deps.commitMeta(removeFolder(deps.meta(), deps.script(), id));
+    deps.commitEditor(removeFolder(deps.editor(), deps.script(), id));
     deps.toast(formatMessage(said.removed, { name }));
     deps.focusList();
   };

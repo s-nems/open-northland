@@ -29,8 +29,8 @@ export const TEXTS_CONTENT: MapContentNames = { ...CONTENT_NAMES, goods: ['wood'
  * group's name; rule `r2`, skipped, lists `t8`; a gear step's notice says `t9`; the editor page `pg1`
  * shows the title `t10` and body `t11` with a Polish and an English recording; the converted page
  * `pg2` holds Polish and English blocks and a voice, recorded in English alone. Nothing names `t12` or the empty `t13`.
- * The meta document holds a title, a description, the sub-map's title and the mode's name and
- * detail. English misses: the description, the sub-map title, the mode's detail, `t4`, `t6`, `t7`,
+ * The meta document holds a title, a description, the sub-map's title and the mode's title and
+ * description. English misses: the description, the sub-map title, the mode's description, `t4`, `t6`, `t7`,
  * `t8` (skipped) and `t11`.
  */
 function scriptDocument(): ScriptDocument {
@@ -146,17 +146,19 @@ function briefingDocument(): BriefingDocument {
 function metaDocument(): MetaDocument {
   return MetaDocument.parse({
     header: header('meta'),
-    identity: { id: MAP_ID, revision: 4, created: SAVED, saved: SAVED },
+    identity: { revision: 4, created: SAVED, saved: SAVED },
     title: { pol: 'Fiord', eng: 'Fjord' },
     description: { pol: 'Osada nad fiordem.' },
     language: 'pol',
-    kind: 'scenario',
-    ending: { choice: 'ownRules' },
     checkedAgainst: { pack: 'c0ffee'.padEnd(64, '0') },
     origin: { kind: 'editor' },
     listing: {
       types: ['userSinglePlayer'],
-      mode: { of: 'dolina', name: { pol: 'Szybka gra', eng: 'Quick game' }, detail: { pol: 'Bez mgły.' } },
+      mode: {
+        of: 'dolina',
+        title: { pol: 'Szybka gra', eng: 'Quick game' },
+        description: { pol: 'Bez mgły.' },
+      },
     },
     subMaps: [{ id: SUB_MAP, title: { pol: 'Jaskinia' } }],
     assets: [
@@ -164,7 +166,6 @@ function metaDocument(): MetaDocument {
       { id: VOICE_PL, type: 'audio/ogg', bytes: 100 },
       { id: VOICE_EN, type: 'audio/ogg', bytes: 100 },
     ],
-    intended: [],
   });
 }
 

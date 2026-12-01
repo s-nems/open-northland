@@ -10,6 +10,12 @@ export const mapFile = {
     "File «{file}» salvato con la mappa com'è aperta ora. In «Le mie mappe» resta l'ultimo salvataggio.",
   savedCopy: 'File «{file}» salvato. Questa copia non è ancora in «Le mie mappe».',
   saveFailed: 'Non è stato possibile salvare il file con la mappa.',
+  editorDropped: {
+    newer:
+      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+    unreadable:
+      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+  },
   missing: {
     mapPicture: "Il file non è stato salvato: manca l'immagine della mappa.",
     picture: "Il file non è stato salvato: manca un'immagine della pagina di briefing «{page}».",

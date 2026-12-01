@@ -1,4 +1,4 @@
-import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { openMapModel } from '@open-northland/editor/model';
 import { changeKind } from '@open-northland/editor/texts';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -28,14 +28,15 @@ function skirmish() {
     },
     victory: [{ kind: 'goods', goods: [{ good: 'wood', amount: 300 }] }, { kind: 'wonByRule' }],
   };
-  const meta: MetaDocument = { ...map.meta, kind: 'skirmish', ending: { choice: 'goods' } };
-  return openMapModel({ ...map, meta, main: { ...map.main, script } });
+  const model = openMapModel({ ...map, main: { ...map.main, script } });
+  model.setEditor({ ...model.editor, kind: 'skirmish', ending: { choice: 'goods' } }, []);
+  return model;
 }
 
 describe('what „Zmienić rodzaj mapy” says', () => {
   it('lists what a scenario takes away and turns over, then what stays with the map’s counts', () => {
     const model = skirmish();
-    const change = changeKind(model.meta, model.main.script, 'scenario', LABEL);
+    const change = changeKind(model.meta, model.editor, model.main.script, 'scenario', LABEL);
     const lines = kindChangeLines(change, model, words);
     expect(lines.changes).toEqual([
       'Mapa znika z listy „Multiplayer” i zostaje na liście „Wolna gra”. Pokój jej nie otworzy.',
@@ -60,8 +61,8 @@ describe('what „Zmienić rodzaj mapy” says', () => {
       tasks: [],
     };
     // No goal row holds the goods ending's numbers any more.
-    const meta = model.meta;
-    const changed = changeKind(meta, { ...script, computer: [plan], victory: [] }, 'scenario', LABEL);
+    const { meta, editor } = model;
+    const changed = changeKind(meta, editor, { ...script, computer: [plan], victory: [] }, 'scenario', LABEL);
     const lines = kindChangeLines(changed, model, words).changes;
     expect(lines).toContainEqual(
       expect.stringMatching(/^Sterowanie „AI mapy” dostaje: gracz 1 \(.*\) \(ma plan komputera\)\.$/),

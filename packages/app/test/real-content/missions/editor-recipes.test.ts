@@ -349,7 +349,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         commitEndingEdit(
           model,
           history,
-          setEnding(model.meta, model.main.script, { choice: 'eliminate' }, 'Pokonanie rywali'),
+          setEnding(model.editor, model.main.script, { choice: 'eliminate' }, 'Pokonanie rywali'),
         );
       });
       const log = createLog();

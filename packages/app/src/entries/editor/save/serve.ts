@@ -158,7 +158,7 @@ async function exported(
       throw new Error(`save: ${suffix} names no asset file`);
     files.set(suffix, file.bytes);
   }
-  return mapZip(session.map.meta.identity.id, files);
+  return mapZip(session.map.meta.header.map, files);
 }
 
 async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): Promise<SaveResponse> {
@@ -231,7 +231,7 @@ function metaRevision({ stored }: SavedMap): number | null {
  *  own write: somebody else wrote the map since. */
 async function readStored(session: Session, expected: number, restore: boolean): Promise<Stored> {
   const { store } = session.save;
-  const mapId = session.map.meta.identity.id;
+  const mapId = session.map.meta.header.map;
   const record = (await store.list()).find((item) => item.mapId === mapId && item.source === 'editor');
   if (record === undefined) throw new SaveRefused({ kind: 'removed' });
   if (inBin(record) && !restore) throw new SaveRefused({ kind: 'binned' });
@@ -295,7 +295,7 @@ async function write(
     if (size === undefined) throw new Error(`The store holds no size of ${suffix}`);
     sizes.set(suffix, size);
   }
-  const mapId = map.meta.identity.id;
+  const mapId = map.meta.header.map;
   const record = editorRecord(map, save, sizes, order.revision, deps.now(), {
     names: session.names,
     release: order.stamp.release,

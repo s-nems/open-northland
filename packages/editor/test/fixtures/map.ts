@@ -15,6 +15,7 @@ import {
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import type { StoredMap } from '../../src/io/index.js';
+import { EDITOR_FORMAT, type EditorDocument } from '../../src/model/index.js';
 
 export const MAP_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 export const SUB_MAP: SubMapId = 's1';
@@ -126,18 +127,27 @@ function briefingDocument(subMap?: string) {
 function metaDocument() {
   return MetaDocument.parse({
     header: header('meta'),
-    identity: { id: MAP_ID, revision: 4, created: SAVED, saved: SAVED },
+    identity: { revision: 4, created: SAVED, saved: SAVED },
     title: { pol: 'Dolina' },
     language: 'pol',
-    kind: 'scenario',
-    ending: { choice: 'ownRules' },
     checkedAgainst: { pack: 'c0ffee'.padEnd(64, '0') },
     origin: { kind: 'editor' },
     listing: { types: ['userSinglePlayer'] },
     subMaps: [{ id: SUB_MAP, title: { pol: 'Jaskinia' } }],
     assets: [],
-    intended: [],
   });
+}
+
+/** The editor's document of the fixture: a scenario that ends by the author's own rules, as the
+ *  editor reads a map without one. */
+export function editorDocument(): EditorDocument {
+  return {
+    editorFormat: EDITOR_FORMAT,
+    map: MAP_ID,
+    kind: 'scenario',
+    ending: { choice: 'ownRules' },
+    intended: [],
+  };
 }
 
 /** The names of a data pack holding everything the fixture names. */

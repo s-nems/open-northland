@@ -1,4 +1,4 @@
-import { type Language, textReadingOrder } from '../../languages.js';
+import { LANGUAGES, type Language, textReadingOrder } from '../../languages.js';
 import type { HypertextBlock, HypertextParagraph } from '../../schema/gui/hypertext.js';
 import {
   type BriefingViewTarget,
@@ -56,14 +56,18 @@ export function briefingVoices(briefing: Pick<BriefingDocument, 'pages'>): Brief
       const numbered = page.layout.flatMap((block) => {
         if (block.kind !== 'voice') return [];
         const clip = ++last;
-        for (const [lang, asset] of Object.entries(block.assets) as [Language, AssetId][])
-          play(lang, clip, asset);
+        for (const lang of LANGUAGES) {
+          const asset = block.assets[lang];
+          if (asset !== undefined) play(lang, clip, asset);
+        }
         return [clip];
       });
       clips.set(clipsKey(page.id, null), numbered);
       continue;
     }
-    for (const [lang, blocks] of Object.entries(page.converted) as [Language, ConvertedBlock[]][]) {
+    for (const lang of LANGUAGES) {
+      const blocks = page.converted[lang];
+      if (blocks === undefined) continue;
       const numbered = blocks.flatMap((block) => {
         if (block.kind !== 'voice') return [];
         if (block.asset === undefined) return [++last];

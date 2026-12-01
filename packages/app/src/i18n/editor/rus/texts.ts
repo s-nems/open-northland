@@ -618,8 +618,8 @@ export const texts = {
     mapDescription: 'Описание карты',
     subMapTitle: 'Название вложенной карты',
     subMapDescription: 'Описание вложенной карты',
-    modeName: 'Название режима',
-    modeDetail: 'Описание режима',
+    modeTitle: 'Название режима',
+    modeDescription: 'Описание режима',
     unused: 'Неиспользуемый текст',
   },
 } as const satisfies EditorMessages['texts'];

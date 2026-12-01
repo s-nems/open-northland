@@ -196,7 +196,7 @@ export async function openMapView(
     ]);
     return;
   }
-  const mapId = opened.model.meta.identity.id;
+  const mapId = opened.model.meta.header.map;
   await boot.begin('graphics');
   if (!webglAvailable()) {
     haltOnMissingGraphics();
@@ -545,7 +545,9 @@ function mountMapView(
           ? { text: wholeConversion, undo: false }
           : session.opened.siegeLeftOut === true
             ? { text: words.rules.addons.siege.leftOut, undo: false }
-            : null),
+            : session.opened.editorDropped !== undefined
+              ? { text: words.mapFile.editorDropped[session.opened.editorDropped], undo: false }
+              : null),
     landing: opening.landing,
     // The address names the open stage, so a reload, a view built anew or the browser's way back opens
     // it again.

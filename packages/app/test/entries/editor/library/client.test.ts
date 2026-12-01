@@ -66,10 +66,11 @@ describe('a copy of a library map', () => {
       mapId: DUPLICATE_ID,
     });
     const copy = await storedMap(storage, DUPLICATE_ID);
-    expect(copy.meta.identity).toMatchObject({ id: DUPLICATE_ID, revision: 1 });
+    expect(copy.meta.identity).toMatchObject({ revision: 1 });
     expect(copy.meta.title).toEqual({ pol: 'Dolina (kopia)' });
-    expect(copy.meta.origin).toEqual({ kind: 'editor', copyOf: COPY_ID });
-    expect(copy.map.main.terrain.header.map).toBe(DUPLICATE_ID);
+    const copyOf = { map: COPY_ID, revision: before.meta.identity.revision };
+    expect(copy.meta.origin).toEqual({ kind: 'editor', copyOf });
+    expect([copy.map.main.terrain.header.map, copy.editor?.map]).toEqual([DUPLICATE_ID, DUPLICATE_ID]);
     const records = await library.list();
     const copied = records.find((record) => record.mapId === DUPLICATE_ID);
     expect(copied).toMatchObject({

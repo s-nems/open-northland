@@ -211,9 +211,11 @@ export {
 } from './script/duplicate.js';
 export {
   commitEndingEdit,
+  commitMetaScriptEdit,
   commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
+  type EditorScriptEdit,
   type MetaScriptEdit,
   type RuleStep,
   type ScriptEdit,

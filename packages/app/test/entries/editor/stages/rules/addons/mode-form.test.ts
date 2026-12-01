@@ -26,7 +26,7 @@ describe('the mode form', () => {
     expect(control<HTMLButtonElement>('mode.of').textContent).toBe(opened.words.mode.pick);
     expect(opened.model.meta.listing.mode).toBeUndefined();
     pick('mode.of', 'Forteca');
-    expect(opened.model.meta.listing.mode).toEqual({ of: 'forteca', name: { pol: 'Dolina' } });
+    expect(opened.model.meta.listing.mode).toEqual({ of: 'forteca', title: { pol: 'Dolina' } });
     expect(opened.history.nextUndo?.name.key).toBe('rules.addons.mode.steps.on');
     const row = document.querySelectorAll('.editor-addons__row')[MODE];
     expect(row?.querySelector('.editor-addons__state')?.textContent).toBe('włączone · tryb mapy „Forteca”');
@@ -34,12 +34,12 @@ describe('the mode form', () => {
     expect(opened.model.meta.listing.mode?.of).toBe('fjord');
   });
 
-  it("refuses to empty the name's last language beside it, and shows the name again", async () => {
+  it("refuses to empty the title's last language beside it, and shows the title again", async () => {
     const opened = await openAddons(rulesScript(), MODE);
     pick('mode.of', 'Fiord');
-    type('mode.name', ' ');
+    type('mode.title', ' ');
     expect(notes()).toEqual([opened.words.mode.refusals.nameNeeded]);
-    expect(input('mode.name').value).toBe('Dolina');
+    expect(input('mode.title').value).toBe('Dolina');
   });
 
   it('offers no map whose id a map of the format cannot name, as an installed map may have', async () => {

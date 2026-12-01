@@ -1,7 +1,12 @@
 import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
 import { groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../../editor/test/fixtures/map.js';
+import {
+  CONTENT_NAMES,
+  MAP_ID,
+  openedFixture,
+  storedFiles,
+} from '../../../../../editor/test/fixtures/map.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../../../editor/test/support/ground.js';
 import type { MapSource } from '../../../../src/content/map-source/index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
@@ -27,7 +32,7 @@ function serveMap(): void {
     const { documents } = storedFiles();
     const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[]; listing: object };
     const listing = library.mission
-      ? { ...meta.listing, campaign: { campaign: 1, mission: 2 } }
+      ? { ...meta.listing, campaignMission: { campaign: 1, mission: 2 } }
       : meta.listing;
     const served: { readonly [Kind in MapDocumentKind]?: string | undefined } = {
       ...documents,
@@ -55,8 +60,9 @@ describe('opening a map for editing', () => {
     const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => COPY);
     if (opened.model === null) throw new Error(opened.why);
     expect([opened.stored, opened.copyOf]).toEqual([false, 'map']);
-    expect(opened.model.meta.identity.id).toBe(COPY_ID);
-    expect(opened.model.meta.origin).toEqual({ kind: 'editor', copyOf: MAP_ID });
+    expect(opened.model.meta.header.map).toBe(COPY_ID);
+    const { revision } = openedFixture().map.meta.identity;
+    expect(opened.model.meta.origin).toEqual({ kind: 'editor', copyOf: { map: MAP_ID, revision } });
     expect(opened.model.main.script.header.map).toBe(COPY_ID);
   });
 
@@ -72,7 +78,7 @@ describe('opening a map for editing', () => {
     const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => null);
     if (opened.model === null) throw new Error(opened.why);
     expect(opened.stored).toBe(true);
-    expect(opened.model.meta.identity.id).toBe(MAP_ID);
+    expect(opened.model.meta.header.map).toBe(MAP_ID);
   });
 
   it('reads a map the editor saved through the reader it is given, and any other map itself', async () => {
@@ -128,9 +134,11 @@ describe('opening a blank map', () => {
       70,
       ['mud 2x2'],
     ]);
-    expect([opened?.model.meta.identity.id, opened?.model.meta.title, opened?.model.meta.kind]).toEqual([
+    const model = opened?.model;
+    expect([model?.meta.header.map, model?.meta.title, model?.editor.map, model?.editor.kind]).toEqual([
       COPY_ID,
       { pol: 'Pusta mapa' },
+      COPY_ID,
       'skirmish',
     ]);
     expect(opened?.copyOf).toBe('new');

@@ -3,6 +3,7 @@ import {
   type AssetId,
   assetOfSuffix,
   documentOfSuffix,
+  EDITOR_DOCUMENT_SUFFIX,
   isMapFileSuffix,
   MAP_DOCUMENT_SUFFIXES,
   MAX_MAP_ASSET_BYTES,
@@ -146,10 +147,10 @@ function mapFileOf(name: string): { readonly mapId: MapId; readonly suffix: MapF
   if (dot < 0) return null;
   const mapId = MapId.safeParse(name.slice(0, dot));
   const suffix = name.slice(dot);
-  // Only this format's documents and assets: a store keeps other files beside them.
+  // Only this format's documents, the editor's and assets: a store keeps other files beside them.
   return mapId.success &&
     isMapFileSuffix(suffix) &&
-    (documentOfSuffix(suffix) !== null || assetOfSuffix(suffix) !== null)
+    (documentOfSuffix(suffix) !== null || suffix === EDITOR_DOCUMENT_SUFFIX || assetOfSuffix(suffix) !== null)
     ? { mapId: mapId.data, suffix }
     : null;
 }

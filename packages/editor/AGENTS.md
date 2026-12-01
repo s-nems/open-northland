@@ -76,8 +76,8 @@ applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/forma
   function of them that names each document it replaces with the one it was made from, and
   `commitDocumentEdit` (`history/`) puts them in place as one undo step, refusing an edit made from
   another document than the one in place. A rule edit is a function of the script, committed by
-  `commitScriptEdit`; an edit of how the match ends also changes the meta document, and
-  `commitEndingEdit` records both as one step, as `commitScriptAndTextsEdit` does for an edit that
+  `commitScriptEdit`; an edit of how the match ends also changes the editor's document, and
+  `commitEndingEdit` records both as one step, `commitMetaScriptEdit` likewise with the meta document, as `commitScriptAndTextsEdit` does for an edit that
   names texts it writes. An edit of the Players stage (seats, relations, starts, room defaults, a
   player's name) is committed by `commitPlayersEdit` (`players/`) as a step of that stage. A record
   of the map's texts is written by `writeRecord` and a new one takes `newTextId`; a text a rule, a
@@ -100,6 +100,8 @@ applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/forma
   edited documents whose canonical text differs from the stored one, each asset once, the files the
   map has afterwards and its row in the game's lists. It returns null when the store already holds
   the map as it stands. The identity a save writes is the stored meta document's, never the model's.
+  The editor's document (`model/editor-document.ts`, MAP-FORMAT.md "Editor document") is saved
+  beside the map's documents; a save of it alone leaves the map's revision as it is.
 - The package neither encodes text nor writes a store: the app turns the documents into bytes and
   writes them through its map store.
 
@@ -191,8 +193,8 @@ applies; the map's documents are [`docs/formats/MAP-FORMAT.md`](../../docs/forma
   (`mapStageRefusals`) over the open documents, each refusal a finding whose id is the refusal's reason
   (`references.emptyField`), told in the game's words, never a rule of the editor's own. The format's
   warnings are rows of the editor's checks named after them (`check/validation.ts`).
-- The editor's own checks have ids `<stage>.<camelCase>` (`check/ids.ts`), stored in a map's intended
-  marks; each finding names its subject and the control that fixes it (`FixPlace`), which a path of the
+- The editor's own checks have ids `<stage>.<camelCase>` (`check/ids.ts`), stored in the intended
+  marks of the editor's document (`model/editor-document.ts`); each finding names its subject and the control that fixes it (`FixPlace`), which a path of the
   validator gives through `locate` (`check/places.ts`). The checks of the main map's ground read its
   lattice (`check/catalogue/ground.ts`) and run where the lattice is held, beside the game's stages.
 

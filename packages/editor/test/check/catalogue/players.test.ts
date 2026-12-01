@@ -66,7 +66,7 @@ describe('the seat checks', () => {
     });
     const scenario = mapOf(script);
     expect(checked(scenario, 'players.noHeadquarters')).toEqual([]);
-    scenario.setMeta({ ...scenario.meta, kind: 'skirmish' }, ['seats']);
+    scenario.setEditor({ ...scenario.editor, kind: 'skirmish' }, ['seats']);
     expect(checked(scenario, 'players.noHeadquarters').map((row) => row.subject)).toEqual(['/seat0']);
   });
 
@@ -192,7 +192,7 @@ describe('the seat checks of a sub-map', () => {
     const model = mapOf(
       playersScript({ seats: [seatRow(0, 'blue', { control: 'human' })], units: [hq('u0', 0)] }),
     );
-    const header = { document: 'script', format: 1, map: model.meta.identity.id, subMap: SUB_MAP } as const;
+    const header = { document: 'script', format: 1, map: model.meta.header.map, subMap: SUB_MAP } as const;
     model.setDocument(SUB_MAP, 'script', playersScript({ header }), ['seats']);
     expect(checked(model, 'players.subMapWithoutPlayers')).toMatchObject([
       { subject: `${SUB_MAP}/map`, to: { kind: 'players' } },

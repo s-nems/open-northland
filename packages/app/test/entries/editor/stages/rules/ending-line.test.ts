@@ -5,7 +5,7 @@ import {
   ScriptDocument as ScriptSchema,
   writeMapDocument,
 } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import { type MapModel, writeEditorDocument } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import {
@@ -43,9 +43,13 @@ function type(key: string, text: string): void {
 }
 /** The canonical text of every document the ending writes. */
 const documents = (model: MapModel) =>
-  [writeMapDocument(ScriptSchema, model.main.script), writeMapDocument(MetaDocument, model.meta)].join('\n');
+  [
+    writeMapDocument(ScriptSchema, model.main.script),
+    writeMapDocument(MetaDocument, model.meta),
+    writeEditorDocument(model.editor),
+  ].join('\n');
 const endingFolder = (model: MapModel) =>
-  model.main.script.folders.find((folder) => folder.id === model.meta.ending.folder);
+  model.main.script.folders.find((folder) => folder.id === model.editor.ending.folder);
 
 beforeEach(stubRulesLayout);
 afterEach(() => {
@@ -149,7 +153,7 @@ describe('the ending line', () => {
     const lonely = ScriptSchema.parse({ ...rulesScript(), seats: rulesScript().seats.slice(0, 1) });
     const { model, history, stage, toasts, opens } = await openRulesStage(lonely, GOODS);
     choose('Pokonanie rywali');
-    expect(model.meta.ending).toEqual({ choice: 'eliminate' });
+    expect(model.editor.ending).toEqual({ choice: 'eliminate' });
     expect(line().querySelector('.editor-rules__ending-state')?.textContent).toBe('czeka na graczy');
     expect(detail()?.textContent).toContain('Najpierw dodaj graczy');
     click(buttonNamed('Otwórz etap Gracze'));
@@ -220,7 +224,7 @@ describe('the ending line', () => {
   it('says on a map with a lobby what the game does, read from its rules as the game reads them', async () => {
     const lobby = { offers: [] };
     const { model } = await openRulesStage(ScriptSchema.parse({ ...rulesScript(), lobby }), GOODS);
-    model.setMeta({ ...model.meta, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
+    model.setEditor({ ...model.editor, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
     const state = () => line().querySelector('.editor-rules__ending-state')?.textContent;
     // Rule r4 declares a win, so the game adds no last-one-standing rule.
     expect(state()).toBe('decydują reguły mapy');
@@ -241,12 +245,12 @@ describe('the ending line', () => {
 
   it('writes a goods ending of a skirmish as a goal table row, with no rule', async () => {
     const { model } = await openRulesStage(rulesScript(), GOODS);
-    model.setMeta({ ...model.meta, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
+    model.setEditor({ ...model.editor, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
     expect(choiceShown()).toBe('Ostatni na mapie');
     choose('Towary');
     type('ending.goods.0', '50');
     expect(model.main.script.victory).toEqual([{ kind: 'goods', goods: [{ good: 'gold', amount: 50 }] }]);
-    expect(model.meta.ending).toEqual({ choice: 'goods' });
+    expect(model.editor.ending).toEqual({ choice: 'goods' });
     // The one good left has no remove button: a row of no goods would end the match at once.
     const removes = () => [
       ...line().querySelectorAll<HTMLElement>('.editor-recipe__amount .editor-addon__remove'),

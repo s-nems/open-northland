@@ -1,4 +1,4 @@
-import { MAP_TYPE, MapScript } from '@open-northland/data';
+import { MAP_TYPE } from '@open-northland/data';
 import { MetaDocument, type StringsDocument } from '@open-northland/data/map-format';
 import { parseIniSections } from '@open-northland/formats/ini';
 import { describe, expect, it } from 'vitest';
@@ -176,7 +176,6 @@ describe('liftMeta', () => {
     mapId: 'wyspa',
     meta: { name: { eng: 'Island', pol: 'Wyspa' } },
     provenance: { kind: 'mod', folder: 'maps/community/Wyspa' },
-    script: undefined,
     strings: strings({ t0: { eng: 'Island', ger: 'Insel' } }),
     picture: undefined,
     assets: [],
@@ -192,56 +191,15 @@ describe('liftMeta', () => {
     const { meta, warnings } = lift();
     expect(meta).toMatchObject({
       header: { document: 'meta', format: 1, map: 'wyspa' },
-      identity: { id: 'wyspa', revision: 1 },
+      identity: { revision: 1 },
       title: { pol: 'Wyspa', eng: 'Island' },
       language: 'eng',
-      kind: 'scenario',
-      ending: { choice: 'ownRules' },
       origin: { kind: 'original', folder: 'maps/community/Wyspa' },
       listing: { types: [] },
       subMaps: [],
       assets: [],
-      intended: [],
     });
     expect(warnings).toEqual([]);
-  });
-
-  it('reads a skirmish and its ending off the lobby table, its first goal row naming the choice', () => {
-    const skirmish = (goals: unknown[] = []) =>
-      lift({ script: MapScript.parse({ multiplayer: {}, multiplayerGoals: goals }) }).meta;
-    expect(skirmish()).toMatchObject({ kind: 'skirmish', ending: { choice: 'eliminate' } });
-    expect(
-      skirmish([
-        { kind: 'inhabitants', count: 50, soldiers: true },
-        { kind: 'goods', goods: [] },
-      ]).ending,
-    ).toEqual({ choice: 'soldiers' });
-    expect(skirmish([{ kind: 'goods', goods: [] }]).ending).toEqual({ choice: 'goods' });
-    expect(skirmish([{ kind: 'wonByMission' }, { kind: 'goods', goods: [] }]).ending).toEqual({
-      choice: 'ownRules',
-    });
-    // A row waiting for a verdict no rule gives leaves the game's last-one-standing rule in force.
-    expect(skirmish([{ kind: 'wonByMission' }]).ending).toEqual({ choice: 'eliminate' });
-  });
-
-  it('reads a skirmish without a goal table whose rules declare a defeat as its own rules', () => {
-    const ruled = (result: string) =>
-      lift({
-        script: MapScript.parse({
-          multiplayer: {},
-          missions: [{ results: [{ key: 'result', values: [result, '0'] }] }],
-        }),
-      }).meta.ending;
-    // The game adds its last-one-standing rule only while no rule declares a player won or lost.
-    expect(ruled('MissionFailed')).toEqual({ choice: 'ownRules' });
-    expect(ruled('MissionWon')).toEqual({ choice: 'ownRules' });
-    expect(ruled('ExploreMap')).toEqual({ choice: 'eliminate' });
-    const handed = MapScript.parse({
-      multiplayer: {},
-      multiplayerGoals: [{ kind: 'wonByMission' }],
-      missions: [{ results: [{ key: 'result', values: ['MissionWon', '0'] }] }],
-    });
-    expect(lift({ script: handed }).meta.ending).toEqual({ choice: 'ownRules' });
   });
 
   it('lists the header`s menu lists, music, campaign, mode and room defaults', () => {
@@ -260,8 +218,8 @@ describe('liftMeta', () => {
       types: ['multiplayer', 'userSinglePlayer'],
       multiplayerOnly: true,
       music: 18,
-      campaign: { campaign: 3, mission: 7 },
-      mode: { of: 'forteca', name: { pol: 'Ragnarok' }, detail: { pol: 'Do konca' } },
+      campaignMission: { campaign: 3, mission: 7 },
+      mode: { of: 'forteca', title: { pol: 'Ragnarok' }, description: { pol: 'Do konca' } },
       roomDefaults: { oreYield: 2 },
     });
   });

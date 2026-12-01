@@ -590,8 +590,8 @@ export const texts = {
     mapDescription: 'Kartenbeschreibung',
     subMapTitle: 'Name der Unterkarte',
     subMapDescription: 'Beschreibung der Unterkarte',
-    modeName: 'Name des Modus',
-    modeDetail: 'Beschreibung des Modus',
+    modeTitle: 'Name des Modus',
+    modeDescription: 'Beschreibung des Modus',
     unused: 'Unbenutzter Text',
   },
 } as const satisfies EditorMessages['texts'];

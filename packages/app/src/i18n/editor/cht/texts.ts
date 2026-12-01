@@ -531,8 +531,8 @@ export const texts = {
     mapDescription: '地圖簡介',
     subMapTitle: '子地圖名稱',
     subMapDescription: '子地圖簡介',
-    modeName: '模式名稱',
-    modeDetail: '模式說明',
+    modeTitle: '模式名稱',
+    modeDescription: '模式說明',
     unused: '未使用的文字',
   },
 } as const satisfies EditorMessages['texts'];

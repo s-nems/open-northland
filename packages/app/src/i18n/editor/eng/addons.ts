@@ -58,7 +58,7 @@ export const addons = {
     notice: {
       named: '{name} ({language})',
       title: 'Notice ({language})',
-      detail: 'Second line ({language})',
+      description: 'Second line ({language})',
       detailWaits: 'Write the first line first.',
       emptied:
         'An empty notice leaves the map when you leave the field. The editor keeps it with its second line until you type the first again.',
@@ -372,16 +372,16 @@ export const addons = {
     },
     fields: {
       of: 'Map it is a mode of',
-      name: 'Name of the mode ({language})',
-      detail: 'One line about the mode ({language})',
+      title: 'Name of the mode ({language})',
+      description: 'One line about the mode ({language})',
     },
     refusals: { nameNeeded: 'A mode needs a name: type it in another language before you empty this one.' },
     steps: {
       on: 'mode of this map: switched on',
       off: 'mode of this map: switched off',
       of: 'mode of this map: the map',
-      name: 'mode of this map: name',
-      detail: 'mode of this map: line about it',
+      title: 'mode of this map: name',
+      description: 'mode of this map: line about it',
     } satisfies Record<ModeStepName, string>,
   },
 };

@@ -62,7 +62,7 @@ function pictureFiles(briefing: BriefingDocument, assets: readonly Asset[]): Set
   };
   for (const page of briefing.pages) {
     if ('layout' in page) page.layout.forEach(add);
-    else for (const blocks of Object.values(page.converted)) blocks.forEach(add);
+    else for (const blocks of Object.values(page.converted)) blocks?.forEach(add);
   }
   return files;
 }

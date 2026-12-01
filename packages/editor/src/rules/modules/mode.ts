@@ -23,12 +23,12 @@ export type ModeRefusal = 'nameNeeded';
 export type ModeEdit = MetaScriptEdit & { readonly refused: ModeRefusal | null };
 
 /** The undo steps of the mode form, each a key under `rules.addons.mode.steps`. */
-export type ModeStepName = 'on' | 'off' | 'of' | 'name' | 'detail';
+export type ModeStepName = 'on' | 'off' | 'of' | 'title' | 'description';
 
-/** The longest name and line a mode holds, as the meta document's title and description. */
-const LONGEST: Readonly<Record<'name' | 'detail', number>> = {
-  name: MAX_TITLE_CHARS,
-  detail: MAX_DESCRIPTION_CHARS,
+/** The longest title and description a mode holds, as the meta document's own. */
+const LONGEST: Readonly<Record<'title' | 'description', number>> = {
+  title: MAX_TITLE_CHARS,
+  description: MAX_DESCRIPTION_CHARS,
 };
 
 function modeStep(step: ModeStepName): CatalogueText {
@@ -59,8 +59,8 @@ function modeOf(meta: MetaDocument): Mode {
 
 /** A mode to switch on, of map `of` (empty while the author has not picked one), named as this map is
  *  titled; by default of the map this one was copied from. */
-export function blankMode(meta: MetaDocument, of: string = meta.origin.copyOf ?? ''): Mode {
-  return { of, name: { ...meta.title } };
+export function blankMode(meta: MetaDocument, of: string = meta.origin.copyOf?.map ?? ''): Mode {
+  return { of, title: { ...meta.title } };
 }
 
 /** Switches the mode on with `mode`, which a form kept or {@link blankMode} made, or off for null; a
@@ -75,7 +75,7 @@ export function switchMode(script: ScriptDocument, meta: MetaDocument, mode: Mod
 
 /** Throws for a map this one cannot be a mode of, which the form never offers: no map id, or itself. */
 function assertModeOf(meta: MetaDocument, of: string): void {
-  if (!MapId.safeParse(of).success || of === meta.identity.id)
+  if (!MapId.safeParse(of).success || of === meta.header.map)
     throw new RangeError(`rules: no map ${of} to be a mode of`);
 }
 
@@ -87,14 +87,14 @@ export function setModeOf(script: ScriptDocument, meta: MetaDocument, of: string
 }
 
 /**
- * The mode's name or its line about it reads `typed` in `language`, its ends trimmed. An emptied line
- * takes out that language and, when it was the last, the line; the name keeps its last language
- * (`nameNeeded`).
+ * The mode's title or its description reads `typed` in `language`, its ends trimmed. An emptied
+ * description takes out that language and, when it was the last, the description; the title keeps its
+ * last language (`nameNeeded`).
  */
 export function setModeText(
   script: ScriptDocument,
   meta: MetaDocument,
-  line: 'name' | 'detail',
+  line: 'title' | 'description',
   language: Language,
   typed: string,
 ): ModeEdit {
@@ -105,15 +105,15 @@ export function setModeText(
   if ((mode[line]?.[language] ?? '') === text) return modeEdit(script, meta, meta, line);
   const words = withWords(mode[line] ?? {}, language, text);
   const written = Object.keys(words).length === 0 ? undefined : words;
-  if (line === 'name') {
+  if (line === 'title') {
     if (written === undefined) return { ...modeEdit(script, meta, meta, line), refused: 'nameNeeded' };
-    return modeEdit(script, meta, withMode(meta, { ...mode, name: written }), line);
+    return modeEdit(script, meta, withMode(meta, { ...mode, title: written }), line);
   }
-  const { detail: _, ...named } = mode;
+  const { description: _, ...titled } = mode;
   return modeEdit(
     script,
     meta,
-    withMode(meta, written === undefined ? named : { ...named, detail: written }),
+    withMode(meta, written === undefined ? titled : { ...titled, description: written }),
     line,
   );
 }

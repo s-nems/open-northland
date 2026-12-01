@@ -390,10 +390,10 @@ export async function presentMapWorld(
     // mode. The mode mark names the rules a siege plays by; another mode tells nothing the goal slip
     // does not.
     musicType: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
-    modeName:
+    modeTitle:
       subMap !== null || script?.modules?.siege === undefined
         ? null
-        : (localizedMapText(meta?.listing.mode?.name, currentLocale()) ?? null),
+        : (localizedMapText(meta?.listing.mode?.title, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
       page: (id) => briefingPage(world.briefing, pageSources, currentLocale(), id),

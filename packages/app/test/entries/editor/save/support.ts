@@ -1,4 +1,5 @@
 import {
+  EDITOR_DOCUMENT_SUFFIX,
   type MapDocuments,
   type MapFileSuffix,
   type MapFiles,
@@ -7,7 +8,12 @@ import {
 } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import { copyAsEditorMap, storedMapOf } from '@open-northland/editor/io';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import {
+  type EditorDocument,
+  type MapModel,
+  openMapModel,
+  readEditorDocument,
+} from '@open-northland/editor/model';
 import { CONTENT_NAMES, openedFixture } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
 import { browserInstalledMapStorage } from '../../../../src/content/map-source/storage.js';
@@ -150,11 +156,17 @@ export function saverOf(
   });
 }
 
-/** What a storage holds of a map: its files, and its documents as the validator reads them. */
+/** What a storage holds of a map: its files, its documents as the validator reads them, and the
+ *  editor's document as the editor reads it, null where it holds none. */
 export async function storedMap(
   storage: InstalledMapStorage,
   mapId: string,
-): Promise<{ map: MapDocuments; meta: MetaDocument; files: ReadonlyMap<MapFileSuffix, Uint8Array> }> {
+): Promise<{
+  map: MapDocuments;
+  meta: MetaDocument;
+  editor: EditorDocument | null;
+  files: ReadonlyMap<MapFileSuffix, Uint8Array>;
+}> {
   const { files } = await storage.readMap(mapId);
   const decoder = new TextDecoder();
   const texts = new Map(
@@ -167,5 +179,8 @@ export async function storedMap(
     CONTENT_NAMES,
   );
   if (read.map === null) throw new Error(`the stored map does not open: ${JSON.stringify(read)}`);
-  return { map: read.map, meta: read.map.meta, files };
+  const editorText = texts.get(EDITOR_DOCUMENT_SUFFIX);
+  const editor = editorText === undefined ? null : readEditorDocument(editorText, mapId);
+  if (editor?.kind === 'dropped') throw new Error(`the stored editor document is ${editor.reason}`);
+  return { map: read.map, meta: read.map.meta, editor: editor?.document ?? null, files };
 }

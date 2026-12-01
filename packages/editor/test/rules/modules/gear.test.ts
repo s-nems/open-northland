@@ -128,7 +128,7 @@ describe('gear schedule', () => {
     commitScriptAndTextsEdit(
       model,
       history,
-      setGearNotice(model.main.script, model.main.strings, 0, 'detail', 'pol', 'Miecze'),
+      setGearNotice(model.main.script, model.main.strings, 0, 'description', 'pol', 'Miecze'),
     );
     const kept = gearOf({ script: model.main.script }).steps[0]?.notice;
     const emptied = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', '');

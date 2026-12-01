@@ -30,7 +30,7 @@ type Records = ReadonlyMap<TextId, RecordChange>;
 export function writtenNotice(
   strings: StringsDocument,
   notice: ModuleNotice | undefined,
-  line: 'title' | 'detail',
+  line: 'title' | 'description',
   language: Language,
   typed: string,
   kept?: ModuleNotice,

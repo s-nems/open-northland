@@ -7,9 +7,16 @@ import {
   type SubMapId,
   validateMap,
 } from '@open-northland/data/map-format';
+import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import { storedMapOf } from '@open-northland/editor/io';
-import { type MapModel, movedTerrain, openMapModel, resizeFrame } from '@open-northland/editor/model';
+import {
+  type EditorDocument,
+  type MapModel,
+  movedTerrain,
+  openMapModel,
+  resizeFrame,
+} from '@open-northland/editor/model';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,6 +56,9 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2
 const RAISED_NODE = 4;
 const RAISED_HEIGHT = 77;
 const UNOPENED = 'The database cannot open';
+/** An intended mark whose warning still fires, and one whose warning a fix took away. */
+const KEPT = { check: 'rules.unusedGroup', target: { kind: 'map' } } as const;
+const STALE = { check: 'rules.unusedGroup', target: { kind: 'id', id: 'g9' } } as const;
 
 function raise(model: MapModel, height: number) {
   const edit = model.editTerrain(null);
@@ -113,7 +123,10 @@ describe('saving the open map into the web library', () => {
       index: { id: COPY_ID, provenance: { kind: 'user' }, name: { pol: 'Dolina' } },
     });
     const first = await storedMap(storage, COPY_ID);
-    expect(first.meta.identity).toEqual({ id: COPY_ID, revision: 1, created: MADE, saved: SAVED });
+    expect([first.meta.identity, first.editor?.map]).toEqual([
+      { revision: 1, created: MADE, saved: SAVED },
+      COPY_ID,
+    ]);
     expect(first.meta.checkedAgainst).toEqual({ pack: PACK });
     expect([...first.files.keys()].sort()).toEqual([...(record?.suffixes ?? [])].sort());
     expect(record?.size).toBe([...first.files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0));
@@ -135,36 +148,32 @@ describe('saving the open map into the web library', () => {
   it('stores only the intended marks the check keeps, and leaves the open map its marks', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();
-    const kept = { check: 'rules.unusedGroup', subject: '/map' };
-    const stale = { check: 'rules.unusedGroup', subject: '/g9' };
-    model.setMeta({ ...model.meta, intended: [kept, stale] }, []);
+    model.setEditor({ ...model.editor, intended: [KEPT, STALE] }, []);
     const saver = saverOf(model, false, () => directLink(open), {
-      keptMarks: (intended) => intended.filter((mark) => mark.subject === kept.subject),
+      keptMarks: (intended) => intended.filter((mark) => markKey(mark) === markKey(KEPT)),
     });
     await saver.save();
-    expect([(await storedMap(storage, COPY_ID)).meta.intended, model.meta.intended]).toEqual([
-      [kept],
-      [kept, stale],
+    expect([(await storedMap(storage, COPY_ID)).editor?.intended, model.editor.intended]).toEqual([
+      [KEPT],
+      [KEPT, STALE],
     ]);
   });
 
-  it('writes a mark a save dropped back once its warning fires again, the meta document untouched', async () => {
+  it("writes a mark a save dropped back once its warning fires again, though no edit touched the editor's document", async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();
-    const kept = { check: 'rules.unusedGroup', subject: '/map' };
-    const stale = { check: 'rules.unusedGroup', subject: '/g9' };
-    model.setMeta({ ...model.meta, intended: [kept, stale] }, []);
-    let firing = [kept];
+    model.setEditor({ ...model.editor, intended: [KEPT, STALE] }, []);
+    let firing: EditorDocument['intended'] = [KEPT];
     const saver = saverOf(model, false, () => directLink(open), {
       keptMarks: (intended) =>
-        intended.filter((mark) => firing.some((each) => each.subject === mark.subject)),
+        intended.filter((mark) => firing.some((each) => markKey(each) === markKey(mark))),
     });
     await saver.save();
     // The fix of the stale mark's warning undone: it fires again, and an edit elsewhere is saved.
-    firing = [kept, stale];
+    firing = [KEPT, STALE];
     raise(model, 77);
     await saver.save();
-    expect((await storedMap(storage, COPY_ID)).meta.intended).toEqual([kept, stale]);
+    expect((await storedMap(storage, COPY_ID)).editor?.intended).toEqual([KEPT, STALE]);
   });
 
   it('stores a terrain a resize put in place whole, at its new size', async () => {
@@ -213,7 +222,7 @@ describe('saving the open map into the web library', () => {
     const copy = saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK });
     expect(await plain).toMatchObject({ saved: true, mapId: COPY_ID });
     expect(await copy).toMatchObject({ saved: true, mapId: OTHER_ID });
-    expect((await storedMap(storage, OTHER_ID)).meta.identity.id).toBe(OTHER_ID);
+    expect((await storedMap(storage, OTHER_ID)).meta.header.map).toBe(OTHER_ID);
   });
 
   /** Copy names against the game's own map, which the copy was made of, and the library's maps. */
@@ -381,7 +390,7 @@ describe('saving the open map into the web library', () => {
     expect(record?.editor).toMatchObject({
       width: model.main.terrain.width,
       height: model.main.terrain.height,
-      copyOf: model.meta.origin.copyOf,
+      copyOf: model.meta.origin.copyOf?.map,
       binnedAt: null,
       check: { refused: [] },
     });
@@ -487,8 +496,8 @@ describe('saving the open map into the web library', () => {
     const copy = await storedMap(storage, OTHER_ID);
     expect(copy.meta).toMatchObject({
       title: { pol: 'Moja' },
-      identity: { id: OTHER_ID, revision: 1 },
-      origin: { kind: 'editor', copyOf: COPY_ID },
+      identity: { revision: 1 },
+      origin: { kind: 'editor', copyOf: { map: COPY_ID, revision: model.meta.identity.revision } },
     });
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
     // The open map is still the one that was refused.
@@ -967,7 +976,7 @@ describe('the open map written to a zip', () => {
     const { storage, refuseOnce, open } = watchedStorage();
     const model = copiedModel();
     const saver = saverOf(model, false, () => directLink(open));
-    expect((await unzipped(await saver.exportZip())).map.meta.identity.id).toBe(COPY_ID);
+    expect((await unzipped(await saver.exportZip())).map.meta.header.map).toBe(COPY_ID);
     expect(await createInstalledMapStore(storage, { budget: null }).list()).toEqual([]);
     await saver.save();
     raise(model, 66);

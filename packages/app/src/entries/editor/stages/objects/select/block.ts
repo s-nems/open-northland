@@ -265,7 +265,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
           ? null
           : {
               count: copiedCount(held.copied),
-              from: held.source.mapId === model.meta.identity.id ? null : held.source.title,
+              from: held.source.mapId === model.meta.header.map ? null : held.source.title,
             },
       pasting: tool.pasting(),
     });

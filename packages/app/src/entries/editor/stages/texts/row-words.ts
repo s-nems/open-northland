@@ -113,11 +113,11 @@ function offeredLength(row: TextRow): number | null {
   switch (row.kind) {
     case 'mapName':
     case 'subMapTitle':
-    case 'modeName':
+    case 'modeTitle':
       return OFFERED_NAME_CHARS;
     case 'mapDescription':
     case 'subMapDescription':
-    case 'modeDetail':
+    case 'modeDescription':
       return OFFERED_DESCRIPTION_CHARS;
     default:
       return null;

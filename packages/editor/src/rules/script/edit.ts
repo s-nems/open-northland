@@ -5,7 +5,13 @@ import {
   type History,
   type RecordChange,
 } from '../../history/index.js';
-import { type CatalogueText, type MapModel, type ModelPart, scopeOfDocument } from '../../model/index.js';
+import {
+  type CatalogueText,
+  type EditorDocument,
+  type MapModel,
+  type ModelPart,
+  scopeOfDocument,
+} from '../../model/index.js';
 import type { TextEdit } from '../../texts/edit.js';
 import { recordsSwap } from '../../texts/records.js';
 
@@ -104,6 +110,12 @@ export type MetaScriptEdit = ScriptEdit & {
   readonly meta: MetaDocument;
 };
 
+/** A script edit that carries the editor's document from `baseEditor` to `editor`. */
+export type EditorScriptEdit = ScriptEdit & {
+  readonly baseEditor: EditorDocument;
+  readonly editor: EditorDocument;
+};
+
 /** A script edit that writes texts too: `records` of the scope's strings document `baseStrings`. */
 export type TextScriptEdit = ScriptEdit & {
   readonly baseStrings: StringsDocument;
@@ -130,12 +142,26 @@ function scriptSwap({ base, script, parts }: ScriptEdit): DocumentSwap {
 
 /** As {@link commitScriptEdit}, with the meta document of `edit` put in place and undone in the same
  *  step; refuses an edit made from another meta document than the one in place. */
-export function commitEndingEdit(model: MapModel, history: History, edit: MetaScriptEdit): void {
+export function commitMetaScriptEdit(model: MapModel, history: History, edit: MetaScriptEdit): void {
   commitDocumentEdit(model, history, {
     stage: 'rules',
     subMap: scopeOfDocument(edit.base),
     step: edit.step,
     swaps: [scriptSwap(edit), { document: 'meta', base: edit.baseMeta, next: edit.meta, parts: META_PARTS }],
+  });
+}
+
+/** As {@link commitScriptEdit}, with the editor's document of `edit` put in place and undone in the
+ *  same step; refuses an edit made from another editor's document than the one in place. */
+export function commitEndingEdit(model: MapModel, history: History, edit: EditorScriptEdit): void {
+  commitDocumentEdit(model, history, {
+    stage: 'rules',
+    subMap: scopeOfDocument(edit.base),
+    step: edit.step,
+    swaps: [
+      scriptSwap(edit),
+      { document: 'editor', base: edit.baseEditor, next: edit.editor, parts: META_PARTS },
+    ],
   });
 }
 

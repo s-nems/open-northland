@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language } from '@open-northland/data';
+import { isLanguage, LANGUAGES, type Language } from '@open-northland/data';
 import type {
   BriefingDocument,
   MetaDocument,
@@ -18,7 +18,7 @@ import type { TextWords } from './records.js';
 import { showsText, type TextUse, textUses } from './uses.js';
 
 /** A text of the meta document that a map holds at most once. */
-export type MetaTextField = 'title' | 'description' | 'modeName' | 'modeDetail';
+export type MetaTextField = 'title' | 'description' | 'modeTitle' | 'modeDescription';
 
 /** A text of the meta document that each sub-map has once. */
 export type SubMapTextField = 'subMapTitle' | 'subMapDescription';
@@ -49,10 +49,10 @@ export function metaWords(meta: MetaDocument, field: MetaTextField): TextWords {
       return meta.title;
     case 'description':
       return meta.description ?? NO_WORDS;
-    case 'modeName':
-      return meta.listing.mode?.name ?? NO_WORDS;
-    case 'modeDetail':
-      return meta.listing.mode?.detail ?? NO_WORDS;
+    case 'modeTitle':
+      return meta.listing.mode?.title ?? NO_WORDS;
+    case 'modeDescription':
+      return meta.listing.mode?.description ?? NO_WORDS;
   }
 }
 
@@ -108,7 +108,7 @@ function count(
   written: Map<Language, number>,
   missing: Map<Language, number>,
 ): void {
-  for (const language of Object.keys(entry.words) as Language[]) {
+  for (const language of Object.keys(entry.words).filter(isLanguage)) {
     written.set(language, (written.get(language) ?? 0) + sign);
   }
   for (const language of LANGUAGES) {
@@ -120,7 +120,7 @@ function count(
 function briefingLanguagesOf(briefing: BriefingDocument): Set<Language> {
   const found = new Set<Language>();
   const add = (record: object) => {
-    for (const language of Object.keys(record) as Language[]) found.add(language);
+    for (const language of Object.keys(record).filter(isLanguage)) found.add(language);
   };
   for (const page of briefing.pages) {
     if ('layout' in page) {
@@ -260,7 +260,7 @@ export function mapTexts(map: MapContent): MapTexts {
         subMapField('subMapTitle', id),
         subMapField('subMapDescription', id),
       ]),
-      ...(meta.listing.mode === undefined ? [] : [field('modeName'), field('modeDetail')]),
+      ...(meta.listing.mode === undefined ? [] : [field('modeTitle'), field('modeDescription')]),
     ];
     metaHeld = { meta, entries };
     return entries;
@@ -292,7 +292,7 @@ export function mapTexts(map: MapContent): MapTexts {
     languages() {
       const found = new Set<Language>();
       for (const { words } of metaEntries(map.meta)) {
-        for (const language of Object.keys(words) as Language[]) found.add(language);
+        for (const language of Object.keys(words).filter(isLanguage)) found.add(language);
       }
       for (const scope of allScopes()) {
         for (const [language, records] of scope.written) if (records > 0) found.add(language);

@@ -104,7 +104,7 @@ export function noticeLine<Value, Refusal extends string>(
   ctx: FormContext<Value, Refusal>,
   key: string,
   read: (value: Value) => Notice | undefined,
-  which: 'title' | 'detail',
+  which: 'title' | 'description',
   note: Note,
   edit: (text: string, kept: ModuleNotice | undefined) => FormEdit<Refusal>,
 ): Control<Value> {
@@ -143,18 +143,18 @@ export function noticeFields<Value, Refusal extends string>(
   key: string,
   name: string,
   read: (value: Value) => Notice | undefined,
-  edit: (which: 'title' | 'detail', text: string, kept: ModuleNotice | undefined) => FormEdit<Refusal>,
+  edit: (which: 'title' | 'description', text: string, kept: ModuleNotice | undefined) => FormEdit<Refusal>,
 ): HTMLElement[] {
   const { notice } = ctx.form;
   const tag = { language: ctx.languageTag };
-  const line = (which: 'title' | 'detail', label: string) => {
+  const line = (which: 'title' | 'description', label: string) => {
     const note = createNote();
     const control = noticeLine(ctx, `${key}.${which}`, read, which, note, (text, kept) =>
       edit(which, text, kept),
     );
     return field(label, control.element, null, note).element;
   };
-  const detail = line('detail', formatMessage(notice.detail, tag));
+  const detail = line('description', formatMessage(notice.description, tag));
   const waiting = element('p', 'editor-note editor-addon__hint');
   write(waiting, notice.detailKept);
   ctx.control<Control<Value>>({

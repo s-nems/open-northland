@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_EDITOR_DOCUMENT_BYTES } from '../../../src/map-format/files.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { briefing, draft, filesOf, MAP, meta, NAMES, refusalsOf, strings, subMap } from './fixture.js';
 
@@ -31,6 +32,17 @@ describe('size stage', () => {
       ok: false,
       stage: 'size',
       refusals: [{ reason: 'size.documentsTooLarge', params: { bytes: 72_000_000, max: 64 * MIB } }],
+    });
+  });
+
+  it("caps the editor's document on its own, apart from the documents the game reads", () => {
+    const files = (bytes: number) => ({ ...filesOf(draft()), editor: 'x'.repeat(bytes) });
+    expect(validateMap(files(MAX_EDITOR_DOCUMENT_BYTES), NAMES).ok).toBe(true);
+    const max = MAX_EDITOR_DOCUMENT_BYTES;
+    expect(validateMap(files(max + 1), NAMES)).toMatchObject({
+      ok: false,
+      stage: 'size',
+      refusals: [{ reason: 'size.editorDocumentTooLarge', params: { bytes: max + 1, max } }],
     });
   });
 });

@@ -606,8 +606,8 @@ export const texts = {
     mapDescription: 'Descrizione della mappa',
     subMapTitle: 'Nome della sottomappa',
     subMapDescription: 'Descrizione della sottomappa',
-    modeName: 'Nome della modalità',
-    modeDetail: 'Descrizione della modalità',
+    modeTitle: 'Nome della modalità',
+    modeDescription: 'Descrizione della modalità',
     unused: 'Testo inutilizzato',
   },
 } as const satisfies EditorMessages['texts'];

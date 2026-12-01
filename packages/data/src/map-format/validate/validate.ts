@@ -85,7 +85,7 @@ export function validateMap(
   const map = parseShapes(read);
   if (map instanceof Findings) return unreadable('shape', map);
 
-  const warnings = warningsOf(map, content, files.copy === 'whole');
+  const warnings = warningsOf(map, content);
   const [refused] = refusingStages(map, files.assets, content);
   return refused === undefined ? { ok: true, map, ...warnings } : { ok: false, map, ...refused, ...warnings };
 }
@@ -108,12 +108,11 @@ export function mapStageRefusals(
  * its refusals, whether or not a stage refuses it.
  */
 export function mapDocumentWarnings(map: MapDocuments, content: MapContentNames): MapWarnings {
-  return warningsOf(map, content, true);
+  return warningsOf(map, content);
 }
 
-/** The warnings of `map`; `holdsSubMaps` is false for a room copy, which holds none. */
-function warningsOf(map: MapDocuments, content: MapContentNames, holdsSubMaps: boolean): MapWarnings {
-  const all = mapWarnings(map, scopesOf(map), contentNameIndex(content), holdsSubMaps);
+function warningsOf(map: MapDocuments, content: MapContentNames): MapWarnings {
+  const all = mapWarnings(map, scopesOf(map), contentNameIndex(content));
   return { warnings: all.listed, omittedWarnings: all.omitted };
 }
 

@@ -7,6 +7,7 @@ import type {
 } from '@open-northland/data/map-format';
 import {
   type CatalogueText,
+  type EditorDocument,
   HEAP_BYTES_PER_TEXT_CHAR,
   type MapModel,
   type ModelPart,
@@ -44,6 +45,12 @@ export type DocumentSwap =
       readonly parts: readonly ModelPart[];
     }
   | {
+      readonly document: 'editor';
+      readonly base: EditorDocument;
+      readonly next: EditorDocument;
+      readonly parts: readonly ModelPart[];
+    }
+  | {
       [Kind in keyof ScopeDocuments]: {
         readonly document: Kind;
         readonly subMap: SubMapId | null;
@@ -65,6 +72,7 @@ export interface DocumentEdit {
 /** How a refusal names each document. */
 const DOCUMENT_NAMES: Readonly<Record<DocumentSwap['document'], string>> = {
   meta: 'meta document',
+  editor: "editor's document",
   script: 'script',
   strings: 'strings document',
   textRecords: 'strings document',
@@ -107,6 +115,7 @@ export function swapChanges(swap: DocumentSwap): boolean {
 
 function documentInPlace(model: MapModel, swap: DocumentSwap): object {
   if (swap.document === 'meta') return model.meta;
+  if (swap.document === 'editor') return model.editor;
   return scopeOf(model, swap.subMap)[swap.document === 'textRecords' ? 'strings' : swap.document];
 }
 
@@ -124,6 +133,9 @@ function putDocument(model: MapModel, swap: DocumentSwap, side: 'base' | 'next')
   switch (swap.document) {
     case 'meta':
       model.setMeta(swap[side], swap.parts);
+      break;
+    case 'editor':
+      model.setEditor(swap[side], swap.parts);
       break;
     case 'script':
       model.setDocument(swap.subMap, 'script', swap[side], swap.parts);

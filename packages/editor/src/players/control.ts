@@ -1,16 +1,16 @@
 import { mapSlotEligibility } from '@open-northland/data';
 import {
   type ComputerSeat,
-  type MetaDocument,
   type ScriptDocument,
   SEAT_PLAYER_TYPES,
   type Seat,
 } from '@open-northland/data/map-format';
+import type { EditorDocument } from '../model/index.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Lobby = NonNullable<ScriptDocument['lobby']>;
 type LobbyControl = Lobby['offers'][number]['allowed'][number];
-export type MapKind = MetaDocument['kind'];
+export type MapKind = EditorDocument['kind'];
 
 /**
  * Who plays a seat, as the Players stage names it: a person (`human`), the

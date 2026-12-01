@@ -32,6 +32,8 @@ const OUT = new URL(`../fixtures/map-format/v${MAP_FORMAT_VERSION}/`, import.met
 const MAP = '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40';
 const SOURCE_MAP = '9a4e7c21-5b3f-4d8a-b6e2-0c7f1d9e3a58';
 const MODE_OF = 'c27d5e90-1f4b-4a63-8d2e-7b9a0e6f4c15';
+/** The revision of the map this one was copied from, when the copy was made. */
+const SOURCE_REVISION = 2;
 const PACK = '5e1d0c4b3a29f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a392817060';
 /** The side of the map's picture, in px. */
 const PICTURE_SIDE = 4;
@@ -634,7 +636,6 @@ const mainBriefing = {
 const meta = {
   header: { document: 'meta', format: MAP_FORMAT_VERSION, map: MAP },
   identity: {
-    id: MAP,
     revision: 3,
     created: { release: '0.8.0', at: '2026-11-01T10:00:00Z' },
     saved: { release: '0.8.1', at: '2026-11-20T18:30:00Z' },
@@ -643,15 +644,13 @@ const meta = {
   description: { pol: 'Dwie osady nad zamarzającą zatoką.', eng: 'Two settlements by a freezing bay.' },
   author: { name: 'Ola' },
   language: 'pol',
-  kind: 'skirmish',
-  ending: { choice: 'timeLimit', folder: 'f2' },
   checkedAgainst: { pack: PACK },
-  origin: { kind: 'editor', copyOf: SOURCE_MAP },
+  origin: { kind: 'editor', copyOf: { map: SOURCE_MAP, revision: SOURCE_REVISION } },
   listing: {
     types: ['userMultiplayer', 'userSinglePlayer'],
     multiplayerOnly: true,
     music: 5,
-    mode: { of: MODE_OF, name: { pol: 'Szybka gra' }, detail: { pol: 'Krótsze czasy ataków.' } },
+    mode: { of: MODE_OF, title: { pol: 'Szybka gra' }, description: { pol: 'Krótsze czasy ataków.' } },
     roomDefaults: { oreYield: 3 },
   },
   picture: PNG,
@@ -660,7 +659,6 @@ const meta = {
     { id: PNG, type: 'image/png', bytes: picture.bytes.length, width: PICTURE_SIDE, height: PICTURE_SIDE },
     { id: OGG, type: 'audio/ogg', bytes: recording.bytes.length },
   ],
-  intended: [{ check: 'rules.repeatWithoutPause', subject: '/r2' }],
 };
 
 const SUB = 's1';

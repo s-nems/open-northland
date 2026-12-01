@@ -117,7 +117,7 @@ function endingLines(change: KindChange, words: EditorMessages): string[] {
     lines.push(formatMessage(own.endingRemoved, { folder: folderName(change.base, removed, words) }));
   if (kept !== null)
     lines.push(formatMessage(own.endingKept, { folder: folderName(change.base, kept, words) }));
-  const written = change.meta.ending.folder;
+  const written = change.editor.ending.folder;
   if (written !== undefined && change.base.folders.every((folder) => folder.id !== written))
     lines.push(formatMessage(own.endingRule, { folder: folderName(change.script, written, words) }));
   const rows = (script: ScriptDocument) =>
@@ -146,7 +146,7 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
   const { words, model } = deps;
   const own = words.texts.map.kindDialog;
   const kindName = words.first.newMap.kinds[deps.kind].name;
-  const change = changeKind(model.meta, model.main.script, deps.kind, (choice) =>
+  const change = changeKind(model.meta, model.editor, model.main.script, deps.kind, (choice) =>
     endingName(words.players.ending.choices, choice, deps.kind),
   );
   const dialog = openEditorDialog({

@@ -1,11 +1,10 @@
 import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/data/map-format';
-import { MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { openedFixture } from '../../../editor/test/fixtures/map.js';
+import { editorDocument, openedFixture } from '../../../editor/test/fixtures/map.js';
 import { playersScript } from '../../../editor/test/fixtures/players.js';
 import type { StartGhost } from '../../src/entries/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../src/entries/editor/shell/armed.js';
@@ -172,9 +171,13 @@ export async function openPlayersStage(
 ): Promise<Opened> {
   const words = await loadEditorMessages('pol');
   const { map } = openedFixture();
-  const meta = MetaDocument.parse({ ...map.meta, kind });
   const terrain = options.terrain ?? map.main.terrain;
-  const model = openMapModel({ ...map, meta, main: { ...map.main, terrain, script: playersScript(fields) } });
+  const editor = { ...editorDocument(), kind };
+  const model = openMapModel({
+    ...map,
+    editor,
+    main: { ...map.main, terrain, script: playersScript(fields) },
+  });
   const history = createHistory();
   const toasts: { text: string; action: string | undefined }[] = [];
   const unfilledOpened = { count: 0 };

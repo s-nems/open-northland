@@ -44,6 +44,8 @@ export interface OpenedMap {
   readonly copyOf: CopyOf;
   /** A copy of a map with a siege, which the copy left out. */
   readonly siegeLeftOut?: true;
+  /** The editor's document the store holds, which this build does not read, by why it was left out. */
+  readonly editorDropped?: 'newer' | 'unreadable';
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store
@@ -66,16 +68,24 @@ export async function openMapForEditing(
   const source = await findMapSource(mapId);
   const loaded = source?.editor === true ? await loadSaved(mapId) : await servedMap(mapId, content);
   if (loaded.map === null) return { model: null, why: 'missing', missing: loaded.missing };
+  const { editor } = loaded;
+  const map = { ...loaded.map, ...(editor?.kind === 'read' ? { editor: editor.document } : {}) };
+  const dropped = editor?.kind === 'dropped' ? { editorDropped: editor.reason } : {};
   if (source?.editor === true) {
-    return { model: openMapModel(loaded.map, loaded.assets), stored: true, copyOf: 'map' };
+    return { model: openMapModel(map, loaded.assets), stored: true, copyOf: 'map', ...dropped };
   }
   const copy = newCopy();
   if (copy === null) return { model: null, why: 'unstamped' };
-  const { meta } = loaded.map;
+  const { meta } = map;
   const copyOf: CopyOf =
-    meta.listing.campaign === undefined ? 'map' : meta.subMaps.length > 0 ? 'missionWithSubMaps' : 'mission';
-  const model = openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets);
-  return { model, stored: false, copyOf, ...(copyLeavesOutSiege(loaded.map) ? { siegeLeftOut: true } : {}) };
+    meta.listing.campaignMission === undefined
+      ? 'map'
+      : meta.subMaps.length > 0
+        ? 'missionWithSubMaps'
+        : 'mission';
+  const model = openMapModel(copyAsEditorMap(map, copy), loaded.assets);
+  const siege = copyLeavesOutSiege(map) ? { siegeLeftOut: true as const } : {};
+  return { model, stored: false, copyOf, ...siege, ...dropped };
 }
 
 /** A new map's kind, size in cells, one material and title, or the ground of a picture in place of

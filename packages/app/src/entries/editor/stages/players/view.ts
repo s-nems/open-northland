@@ -6,7 +6,7 @@ import type {
   Seat,
   StringsDocument,
 } from '@open-northland/data/map-format';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { EditorDocument, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type SeatHoldings,
   type Start,
@@ -23,12 +23,14 @@ import type { NamedKind, PlayerChoices } from './choices.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
-/** The shown scope as the Players stage reads it at one moment, with the map's meta document. */
+/** The shown scope as the Players stage reads it at one moment, with the map's meta document and the
+ *  editor's. */
 export interface PlayersView {
   readonly meta: MetaDocument;
+  readonly editor: EditorDocument;
   readonly script: ScriptDocument;
   readonly strings: StringsDocument;
-  readonly kind: MetaDocument['kind'];
+  readonly kind: EditorDocument['kind'];
   /** The language a player's name is written in. */
   readonly language: Language;
   /** What each seat that owns a unit owns. */
@@ -79,12 +81,13 @@ export function createViewReader(
       folders = script.folders;
       unfilled = folders.reduce((sum, folder) => sum + folder.rules.filter(hasEmptyField).length, 0);
     }
-    const { meta } = model;
+    const { meta, editor } = model;
     return {
       meta,
+      editor,
       script,
       strings,
-      kind: meta.kind,
+      kind: editor.kind,
       language: meta.language,
       holdings,
       starts,

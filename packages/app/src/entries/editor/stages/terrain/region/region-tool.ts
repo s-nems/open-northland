@@ -253,12 +253,12 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   /** The open map, as a region copied on it names it. */
   const source = (): RegionSource => {
     const { meta } = model;
-    return { mapId: meta.identity.id, title: shownMapText(mapNameOf(meta) ?? meta.identity.id) };
+    return { mapId: meta.header.map, title: shownMapText(mapNameOf(meta) ?? meta.header.map) };
   };
   /** What the clipboard holds: its size and layout, the map it came from when that is another one,
    *  whose its units are here then, and what a quarter turn did to it. */
   const copiedText = (held: ClipboardEntry): string => {
-    const otherMap = held.source.mapId !== model.meta.identity.id;
+    const otherMap = held.source.mapId !== model.meta.header.map;
     const size = { columns: held.region.columns, rows: held.region.rows, layout: words.layouts[held.layout] };
     return joinSentences(deps.shell, [
       otherMap

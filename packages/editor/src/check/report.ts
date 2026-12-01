@@ -1,5 +1,5 @@
 import { isRefusalReason, VALIDATION_STAGES } from '@open-northland/data/map-format';
-import type { CatalogueText, StageId } from '../model/index.js';
+import type { CatalogueText, IntendedMark, StageId } from '../model/index.js';
 import type { Finding } from './checker.js';
 import {
   CHECKS,
@@ -9,13 +9,7 @@ import {
   type RefusalDefinition,
   stageOfCheck,
 } from './ids.js';
-import { type ProblemSubject, subjectKey } from './subject.js';
-
-/** A warning the author marked „Tak ma być”, as `meta.intended` stores it. */
-export interface IntendedMark {
-  readonly check: string;
-  readonly subject: string;
-}
+import type { ProblemSubject } from './subject.js';
 
 /** The list's sections, top to bottom. */
 export type ProblemSection = 'blocks' | 'warning' | 'todo' | 'intended';
@@ -109,8 +103,10 @@ export function countProblems(rows: readonly ProblemRow[], stage?: StageId): Pro
   return { blocks, warnings, todo };
 }
 
-export function intendedMark(check: CheckId, subject: ProblemSubject): IntendedMark {
-  return { check, subject: subjectKey(subject) };
+/** The mark of the warning `check` raises about `subject`, as the editor's document keeps it; an
+ *  asset is map-wide, so its mark names no sub-map. */
+export function intendedMark(check: CheckId, { subMap, thing }: ProblemSubject): IntendedMark {
+  return { check, ...(subMap === null || thing.kind === 'asset' ? {} : { subMap }), target: thing };
 }
 
 /** The marks a save keeps: those whose warning still fires, each once. */
@@ -157,8 +153,8 @@ function tableIndex(check: CheckId): number {
 }
 
 /** What tells two marks apart: their check and their subject. */
-export function markKey(mark: IntendedMark): string {
-  return `${mark.check}\n${mark.subject}`;
+export function markKey({ check, subMap, target }: IntendedMark): string {
+  return `${check}\n${subMap ?? ''}\n${JSON.stringify(target)}`;
 }
 
 function foldKey(check: CheckId, stage: StageId, message: CatalogueText): string {

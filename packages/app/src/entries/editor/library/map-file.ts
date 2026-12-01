@@ -1,6 +1,7 @@
 import {
   type AssetId,
   assetOfSuffix,
+  editorDocumentSuffix,
   keptCopyFormat,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
@@ -16,7 +17,7 @@ import {
 import { assetUses } from '@open-northland/editor/assets';
 import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
 import { copyAsEditorMap, copyLeavesOutSiege, saveMap, storedMapOf } from '@open-northland/editor/io';
-import { openMapModel } from '@open-northland/editor/model';
+import { openMapModel, readEditorDocument } from '@open-northland/editor/model';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { mapAssetsProblem } from '../../../content/map-source/asset-check.js';
 import { assetFileSuffix } from '../../../content/map-source/files.js';
@@ -127,9 +128,6 @@ type NewMapOrder = Pick<ImportOrder, 'copy' | 'taken' | 'storeRevision'>;
  *  and the asset files by asset id. */
 interface UntrustedMap {
   readonly mapId: string;
-  /** Whether a store somewhere holds the map under `mapId`, which its copy then names: a zip's map
-   *  does, a conversion's does not. */
-  readonly stored: boolean;
   readonly texts: ReadonlyMap<MapFileSuffix, string>;
   readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
 }
@@ -182,7 +180,7 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   const zip = await readMapZip(new Uint8Array(await order.file.arrayBuffer()));
   if (!zip.ok) return refuse({ kind: 'zip', refusal: zip.refusal });
   const outside = withoutSiege(zip.texts);
-  const stored = await storeNewMap(into, { ...zip, texts: outside.texts, stored: true }, order, now);
+  const stored = await storeNewMap(into, { ...zip, texts: outside.texts }, order, now);
   return { ...stored.imported, siegeLeftOut: outside.leftOut };
 }
 
@@ -209,12 +207,7 @@ export async function importConvertedMap(
       }
     }
   }
-  const stored = await storeNewMap(
-    into,
-    { mapId: order.converted.mapId, stored: false, texts, assets },
-    order,
-    now,
-  );
+  const stored = await storeNewMap(into, { mapId: order.converted.mapId, texts, assets }, order, now);
   return { map: stored.imported, notes: conversionNotes(order.converted.report, stored.read) };
 }
 
@@ -224,8 +217,9 @@ export async function importConvertedMap(
  * in only when its documents read as a map's, as the game's loader reads them, and every picture and
  * recording it lists is among its files and passes the checks an installed map's files pass. A map
  * the game would refuse past that goes in as a draft, its check stored as a save stores it. It keeps
- * its title unless a map of `order.taken` carries it in every language; then it takes a copy name, and
- * it names the map it copies only where a store holds that one. Answers the map stored and its
+ * its title unless a map of `order.taken` carries it in every language; then it takes a copy name. It
+ * names the map it copies and that map's revision, whether or not a store holds it, and keeps the
+ * editor's document the files hold where this build reads it. Answers the map stored and its
  * documents as they were read.
  */
 async function storeNewMap(
@@ -240,7 +234,7 @@ async function storeNewMap(
     return refuse(
       read.ok ? { kind: 'zip', refusal: 'damaged' } : { kind: 'unreadable', stage: checkedStage(read) },
     );
-  if (map.meta.identity.id !== files.mapId) refuse({ kind: 'zip', refusal: 'damaged' });
+  if (map.meta.header.map !== files.mapId) refuse({ kind: 'zip', refusal: 'damaged' });
   const held = new Map<AssetId, MapAssetFile>();
   for (const { id } of map.meta.assets) {
     const file = files.assets.get(id);
@@ -249,10 +243,11 @@ async function storeNewMap(
   if (mapAssetsProblem(map.meta.assets, held) !== null) refuse({ kind: 'assets' });
   const { store, fullOf } = into.save;
   const title = copyTitle(map.meta.title, order.taken);
-  const copy = copyAsEditorMap(map, title === null ? order.copy : { ...order.copy, title });
-  // A map no store holds is no map the copy could lead back to.
+  const editorText = files.texts.get(editorDocumentSuffix(null));
+  const editor = editorText === undefined ? null : readEditorDocument(editorText, files.mapId);
+  const copied = { ...map, ...(editor?.kind === 'read' ? { editor: editor.document } : {}) };
   const model = openMapModel(
-    files.stored ? copy : { ...copy, meta: { ...copy.meta, origin: { kind: 'editor' } } },
+    copyAsEditorMap(copied, title === null ? order.copy : { ...order.copy, title }),
     held,
   );
   const save = saveMap(model, [], null, {

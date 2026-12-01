@@ -1810,7 +1810,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     const { map } = openedFixture();
     const other = openMapModel({
       ...map,
-      meta: { ...map.meta, identity: { ...map.meta.identity, id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' } },
+      meta: { ...map.meta, header: { ...map.meta.header, map: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' } },
       main: {
         ...map.main,
         script: { ...map.main.script, seats: map.main.script.seats.filter((seat) => seat.seat !== 1) },

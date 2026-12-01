@@ -147,7 +147,7 @@ export function siegeNoticeLine(
   ctx: SiegeFormContext,
   key: string,
   where: NoticeAt,
-  which: 'title' | 'detail',
+  which: 'title' | 'description',
   note: Note,
 ): Control<Siege> {
   return noticeLine<Siege, SiegeRefusal>(
@@ -179,7 +179,7 @@ export function siegeNoticeFields(
 function noticeEdit(
   ctx: SiegeFormContext,
   where: NoticeAt,
-  which: 'title' | 'detail',
+  which: 'title' | 'description',
   text: string,
   kept: ModuleNotice | undefined,
 ) {

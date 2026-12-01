@@ -87,7 +87,7 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   turns a terrain into the format's form and its ground lattice once per terrain; it ends once the map
   rests and the next check starts it with the map as it stands. The list, the stage
   tabs, the status bar, „Zagraj”, the foot's draft and the file's draft mark read the same rows; „Tak ma być”
-  is an edit of the meta document's intended marks.
+  is an edit of the intended marks of the editor's document.
 - `entries/editor/library/` is „Moje mapy”. It reads the store's records alone (`inventory`), never a
   map's files, so a list of hundreds of maps opens at once; a map moved into the bin stays stored with
   its record's `binnedAt` and is none the game lists. Every write it makes is against the record it

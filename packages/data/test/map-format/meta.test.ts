@@ -11,21 +11,17 @@ function meta() {
   return {
     header: { document: 'meta', format: 1, map: MAP },
     identity: {
-      id: MAP,
       revision: 3,
       created: { release: '0.9.0', at: '2026-11-01T10:00:00Z' },
       saved: { release: RELEASE, at: '2026-11-25T08:30:00Z' },
     },
     title: TITLE,
     language: 'pol',
-    kind: 'scenario',
-    ending: { choice: 'ownRules' },
     checkedAgainst: { pack: 'ab'.repeat(32) },
     origin: { kind: 'editor' },
     listing: { types: ['singlePlayer'] },
     subMaps: [],
     assets: [],
-    intended: [],
   };
 }
 
@@ -67,25 +63,28 @@ describe('meta document', () => {
       expect(versionEnvelope(none), none).toBeNull();
   });
 
-  it("names the header's map as its identity", () => {
-    const other = meta();
-    const error = MetaDocument.safeParse({
-      ...other,
-      identity: { ...other.identity, id: 'kraina_lodu' },
-    }).error;
-    expect(error?.issues.map((issue) => issue.path.join('.'))).toEqual(['identity.id']);
+  it('holds the map it copies as information, its revision where known, and the editor`s state nowhere', () => {
+    const copy = (copyOf: object) => ({ ...meta(), origin: { kind: 'editor', copyOf } });
+    expect(MetaDocument.safeParse(copy({ map: 'kraina_lodu', revision: 4 })).success).toBe(true);
+    expect(MetaDocument.safeParse(copy({ map: 'kraina_lodu' })).success).toBe(true);
+    expect(MetaDocument.safeParse(copy({ map: 'kraina_lodu', revision: 0 })).success).toBe(false);
+    expect(MetaDocument.safeParse(copy('kraina_lodu' as unknown as object)).success).toBe(false);
+    for (const field of [{ kind: 'scenario' }, { intended: [] }, { identity: { id: MAP, revision: 3 } }])
+      expect(MetaDocument.safeParse({ ...meta(), ...field }).success).toBe(false);
   });
 
   it('keeps the source folder for converted originals only', () => {
     const edited = { ...meta(), origin: { kind: 'editor', folder: 'maps/magiczny_las' } };
     expect(MetaDocument.safeParse(edited).success).toBe(false);
-    expect(MetaDocument.safeParse({ ...edited, origin: { kind: 'editor', copyOf: MAP } }).success).toBe(true);
+    expect(
+      MetaDocument.safeParse({ ...edited, origin: { kind: 'editor', copyOf: { map: MAP } } }).success,
+    ).toBe(true);
   });
 
   it('holds the stamps and the checked pack on a made map, and none of them on a converted original', () => {
     const made = meta();
     const { checkedAgainst, ...unchecked } = made;
-    const unstamped = { id: MAP, revision: made.identity.revision };
+    const unstamped = { revision: made.identity.revision };
     const original = { ...unchecked, identity: unstamped, origin: { kind: 'original', folder: 'maps/x' } };
     const refusedAt = (value: object) =>
       MetaDocument.safeParse(value).error?.issues.map((issue) => issue.path.join('.')) ?? [];

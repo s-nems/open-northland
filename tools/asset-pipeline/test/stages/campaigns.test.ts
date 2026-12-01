@@ -115,7 +115,7 @@ describe('shipCampaigns', () => {
 
     const meta = MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
     expect(meta.title).toEqual({ pol: 'Pierwsza wyprawa', eng: 'First voyage' });
-    expect(meta.listing.campaign).toEqual({ campaign: CAMPAIGN_SLOT, mission: MISSION_SLOT });
+    expect(meta.listing.campaignMission).toEqual({ campaign: CAMPAIGN_SLOT, mission: MISSION_SLOT });
 
     const [campaign] = result.index.campaigns;
     expect(campaign).toMatchObject({

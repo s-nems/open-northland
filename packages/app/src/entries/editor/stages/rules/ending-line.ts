@@ -1,7 +1,7 @@
 import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
-import type { FolderId, MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
+import type { FolderId, ScriptDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { EditorDocument, MapModel } from '@open-northland/editor/model';
 import {
   blankGoal,
   commitEndingEdit,
@@ -53,7 +53,7 @@ type EndingEntry = (typeof ENTRIES)[number];
 const entryNamed = (id: string): EndingEntry | undefined => ENTRIES.find((entry) => entry === id);
 /** The entries each kind of map offers: a skirmish names nobody a time
  *  limit could make the winner. */
-const OFFERED: Readonly<Record<MetaDocument['kind'], readonly EndingEntry[]>> = {
+const OFFERED: Readonly<Record<EditorDocument['kind'], readonly EndingEntry[]>> = {
   skirmish: ['eliminate', 'goods', 'people', 'ownRules'],
   scenario: ['eliminate', 'goods', 'people', 'timeLimit', 'ownRules'],
 };
@@ -74,7 +74,7 @@ interface EndingDraft {
 export function endingName(
   names: EditorMessages['players']['ending']['choices'],
   choice: Ending,
-  kind: MetaDocument['kind'],
+  kind: EditorDocument['kind'],
 ): string {
   if (choice === 'eliminate') return kind === 'scenario' ? names.eliminateScenario : names.eliminate;
   return names[choice];
@@ -142,7 +142,7 @@ export interface EndingLineDeps {
 /** The line over the Reguły tabs that says how the match ends and changes it. */
 export interface EndingLine {
   readonly element: HTMLElement;
-  /** Read the map again, where its meta document or its script changed. */
+  /** Read the map again, where the editor's document or its script changed. */
   update(): void;
   /** Reguły opened: write the rule a choice waited for, or wrote for other players, now that the map
    *  has the players it names, and say so. */
@@ -152,7 +152,7 @@ export interface EndingLine {
 /**
  * „Jak kończy się gra” over the Reguły tabs: the select of the choices the
  * map's kind offers, a state word, and „Szczegóły” with the numbers of the choice and what it writes.
- * A choice is written by `setEnding` as one undo step with the meta document; rules or goal table rows
+ * A choice is written by `setEnding` as one undo step with the editor's document; rules or goal table rows
  * of the ending the author changed stay or go only by the author's word in a dialog, and a folder that
  * goes says so in a toast with „Cofnij”.
  */
@@ -177,8 +177,9 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     outcome: 'won',
   };
   let detailOpen = false;
-  /** The meta document an automatic write of the ending was made from, which an undo of it puts back. */
-  let autoWrote: MetaDocument | null = null;
+  /** The editor's document an automatic write of the ending was made from, which an undo of it puts
+   *  back. */
+  let autoWrote: EditorDocument | null = null;
 
   const root = element('div', 'editor-rules__ending');
   root.setAttribute('role', 'group');
@@ -234,7 +235,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   const writeNow = button('on-button');
   write(writeNow, own.detail.write);
   writeNow.addEventListener('click', () => {
-    const reading = readEnding(model.meta, model.main.script);
+    const reading = readEnding(model.editor, model.main.script);
     apply(reading.setting ?? settingOf(entryOf(reading.choice), draft));
     writeNow.focus();
   });
@@ -249,7 +250,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     <Value>(put: (value: Value) => void) =>
     (value: Value) => {
       put(value);
-      choose(settingOf(entryOf(readEnding(model.meta, model.main.script).choice), draft));
+      choose(settingOf(entryOf(readEnding(model.editor, model.main.script).choice), draft));
     };
   const amount = numberControl<EndingReading>({
     key: 'ending.amount',
@@ -267,7 +268,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   const goods = amountRows(
     {
       words,
-      changed: () => choose(settingOf(entryOf(readEnding(model.meta, model.main.script).choice), draft)),
+      changed: () => choose(settingOf(entryOf(readEnding(model.editor, model.main.script).choice), draft)),
     },
     {
       key: 'ending.goods',
@@ -335,18 +336,18 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   fieldNote.clearsOnLeaving(fields);
 
   function offered(): DropdownChoice<string>[] {
-    return OFFERED[model.meta.kind].map((entry) => ({
+    return OFFERED[model.editor.kind].map((entry) => ({
       id: entry,
       label: entryName(entry),
       ...(entry === 'goods' && deps.goods.length === 0 ? { disabled: true } : {}),
     }));
   }
   function entryName(entry: EndingEntry): string {
-    return endingName(names, entry === 'people' ? 'inhabitants' : entry, model.meta.kind);
+    return endingName(names, entry === 'people' ? 'inhabitants' : entry, model.editor.kind);
   }
   /** The name a choice gives its folder: the select's, the count of people told apart. */
   function choiceName(choice: Ending): string {
-    return endingName(names, choice, model.meta.kind);
+    return endingName(names, choice, model.editor.kind);
   }
   const seat = (number: number): string => deps.names.seatText(number);
   const peopleText = (choice: 'inhabitants' | 'soldiers', count: number): string =>
@@ -361,12 +362,12 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   // ---------- writing a choice ----------
   /** Write `setting`, asking first where the author changed what the editor wrote. */
   function choose(setting: EndingSetting): void {
-    const reading = readEnding(model.meta, model.main.script);
+    const reading = readEnding(model.editor, model.main.script);
     if (reading.written !== 'edited') {
       apply(setting);
       return;
     }
-    const folder = folderLabel(model.meta.ending.folder);
+    const folder = folderLabel(model.editor.ending.folder);
     const dialog = openEditorDialog({
       title: folder === null ? own.ask.rowsTitle : formatMessage(own.ask.title, { folder }),
       width: DELETE_DIALOG_WIDTH,
@@ -389,12 +390,12 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
 
   /** Write `setting` as one step, the author's word on changed ending rules or rows in `edited`. */
   function apply(setting: EndingSetting, edited?: EditedEnding): void {
-    const { meta } = model;
+    const { editor } = model;
     const { script } = model.main;
-    const gone = meta.ending.folder;
+    const gone = editor.ending.folder;
     const emptied = gone === undefined ? 0 : emptiedLines(script, gone);
     const goneName = folderLabel(gone);
-    const edit = setEnding(meta, script, setting, choiceName(setting.choice), edited);
+    const edit = setEnding(editor, script, setting, choiceName(setting.choice), edited);
     if (edit.refused !== null) {
       choiceNote.say(words.shell.noFreeId);
       draw(true);
@@ -426,11 +427,11 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   // ---------- drawing ----------
   let readFrom: readonly unknown[] = [];
   function draw(force: boolean): void {
-    const { meta } = model;
+    const { editor } = model;
     const { script } = model.main;
-    if (!force && readFrom[0] === meta && readFrom[1] === script && readFrom[2] === detailOpen) return;
-    readFrom = [meta, script, detailOpen];
-    const reading = readEnding(meta, script);
+    if (!force && readFrom[0] === editor && readFrom[1] === script && readFrom[2] === detailOpen) return;
+    readFrom = [editor, script, detailOpen];
+    const reading = readEnding(editor, script);
     heldIn(draft, reading.setting);
     select.show(reading, true);
     const byRules = reading.choice === 'ownRules';
@@ -464,7 +465,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
    *  author took back, which the detail offers again. */
   function unwritten(reading: EndingReading): boolean {
     return (
-      model.meta.kind === 'scenario' &&
+      model.editor.kind === 'scenario' &&
       reading.choice !== 'ownRules' &&
       !reading.waiting &&
       reading.written === 'none'
@@ -476,7 +477,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     if (reading.waiting) return own.waiting;
     if (unwritten(reading)) return own.unwritten;
     const { script } = model.main;
-    if (model.meta.kind !== 'skirmish' || script.lobby === undefined) return '';
+    if (model.editor.kind !== 'skirmish' || script.lobby === undefined) return '';
     const lastStanding = endsByLastStanding(script);
     if (reading.choice === 'eliminate' && !lastStanding) return own.byRules;
     if (reading.choice === 'ownRules' && lastStanding) return own.byLastStanding;
@@ -484,9 +485,9 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   }
 
   function drawDetail(reading: EndingReading, noWin: boolean): void {
-    const { meta } = model;
+    const { editor } = model;
     const { script } = model.main;
-    const skirmish = meta.kind === 'skirmish';
+    const skirmish = editor.kind === 'skirmish';
     const seats = endingSeats(script);
     const human = seats === null ? '' : seat(seats.human);
     const entry = entryOf(reading.choice);
@@ -547,7 +548,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       if (visible[name]) each.control.show(reading, true);
     }
     const said: string[] = [];
-    const folder = folderLabel(meta.ending.folder);
+    const folder = folderLabel(editor.ending.folder);
     if (reading.written === 'edited')
       said.push(folder === null ? own.detail.editedRows : formatMessage(own.detail.edited, { folder }));
     else if (folder !== null && !skirmish) said.push(formatMessage(own.detail.written, { folder }));
@@ -581,25 +582,26 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     element: root,
     update: () => draw(false),
     opened() {
-      const reading = readEnding(model.meta, model.main.script);
+      const reading = readEnding(model.editor, model.main.script);
       const { choice } = reading;
-      const writesRule = model.meta.kind === 'scenario' && choice !== 'ownRules';
+      const writesRule = model.editor.kind === 'scenario' && choice !== 'ownRules';
       if (!writesRule || reading.waiting) return;
       if (reading.written !== 'none' && reading.written !== 'outdated') return;
       // The author took the last automatic write back: the line offers it, nothing writes it again.
-      if (autoWrote === model.meta) return;
-      const before = model.meta;
+      if (autoWrote === model.editor) return;
+      const before = model.editor;
       const edit = setEnding(
-        model.meta,
+        model.editor,
         model.main.script,
         reading.setting ?? settingOf(entryOf(choice), draft),
         choiceName(choice),
       );
-      if (edit.refused !== null || (edit.script === model.main.script && edit.meta === model.meta)) return;
+      if (edit.refused !== null || (edit.script === model.main.script && edit.editor === model.editor))
+        return;
       commitEndingEdit(model, deps.history, edit);
       autoWrote = before;
       draw(false);
-      const folder = folderLabel(model.meta.ending.folder) ?? '';
+      const folder = folderLabel(model.editor.ending.folder) ?? '';
       deps.toast(reading.written === 'none' ? formatMessage(own.pending, { folder }) : own.pendingAgain, {
         label: words.shell.undo,
         run: deps.undo,

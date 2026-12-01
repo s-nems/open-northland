@@ -529,8 +529,8 @@ export const texts = {
     mapDescription: '地图简介',
     subMapTitle: '子地图名称',
     subMapDescription: '子地图简介',
-    modeName: '模式名称',
-    modeDetail: '模式说明',
+    modeTitle: '模式名称',
+    modeDescription: '模式说明',
     unused: '未使用的文本',
   },
 } as const satisfies EditorMessages['texts'];

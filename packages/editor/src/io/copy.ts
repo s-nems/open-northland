@@ -7,6 +7,7 @@ import type {
   StringsDocument,
   SubMapId,
 } from '@open-northland/data/map-format';
+import { defaultEditorDocument, type EditorDocument } from '../model/index.js';
 import type { SaveStamp } from './save-documents.js';
 
 /** What a copy is made with: its new id, the release and instant that make it, and the data pack
@@ -22,7 +23,7 @@ export interface CopyStamp {
 }
 
 /** The menu lists an editor map of each kind shows in (MAP-FORMAT.md "Meta document"). */
-export const LISTINGS_OF_KIND: Readonly<Record<MetaDocument['kind'], readonly ListingType[]>> = {
+export const LISTINGS_OF_KIND: Readonly<Record<EditorDocument['kind'], readonly ListingType[]>> = {
   skirmish: ['userMultiplayer', 'userSinglePlayer'],
   scenario: ['userSinglePlayer'],
 };
@@ -35,9 +36,11 @@ interface CopiedScope {
   readonly briefing: BriefingDocument;
 }
 
-/** A map's documents, as the format decodes them or as the editor's model holds them. */
+/** A map's documents, as the format decodes them or as the editor's model holds them, with the
+ *  editor's document where the map holds one. */
 interface CopiedMap<Scope extends CopiedScope> {
   readonly meta: MetaDocument;
+  readonly editor?: EditorDocument | undefined;
   readonly main: Scope;
   readonly subMaps: ReadonlyMap<SubMapId, Scope>;
 }
@@ -50,15 +53,16 @@ export function copyLeavesOutSiege(map: CopiedMap<CopiedScope>): boolean {
 
 /**
  * `map` as a new editor map under `stamp.id`, the map it was copied from left as it is: every
- * document names the new id, and the meta document starts an identity at revision 1 that says which
- * map it copies. A converted original joins the lists its kind names and leaves its campaign, so
+ * document names the new id, the editor's document too, and the meta document starts an identity at
+ * revision 1 that says which map, at which revision, it copies. A converted original joins the lists
+ * its kind names and leaves its campaign, so
  * the copy shows among the author's maps and never as a mission. The copy shares the map's lanes and
  * leaves out a siege ({@link copyLeavesOutSiege}).
  */
 export function copyAsEditorMap<Scope extends CopiedScope>(
   map: CopiedMap<Scope>,
   stamp: CopyStamp,
-): CopiedMap<Scope> {
+): CopiedMap<Scope> & { readonly editor: EditorDocument } {
   const under = <Document extends { readonly header: Header }>(document: Document): Document => ({
     ...document,
     header: { ...document.header, map: stamp.id },
@@ -75,19 +79,21 @@ export function copyAsEditorMap<Scope extends CopiedScope>(
     briefing: under(copied.briefing),
   });
   const { meta } = map;
-  const { campaign: _campaign, ...listing } = meta.listing;
+  const { campaignMission: _campaign, ...listing } = meta.listing;
+  const editor = map.editor ?? defaultEditorDocument(meta.header.map, map.main.script);
   return {
     meta: {
       ...under(meta),
       ...(stamp.title === undefined ? {} : { title: stamp.title }),
-      identity: { id: stamp.id, revision: 1, created: stamp.made, saved: stamp.made },
+      identity: { revision: 1, created: stamp.made, saved: stamp.made },
       checkedAgainst: { pack: stamp.pack },
-      origin: { kind: 'editor', copyOf: meta.identity.id },
+      origin: { kind: 'editor', copyOf: { map: meta.header.map, revision: meta.identity.revision } },
       listing:
         meta.origin.kind === 'original'
-          ? { ...listing, types: [...LISTINGS_OF_KIND[meta.kind]] }
+          ? { ...listing, types: [...LISTINGS_OF_KIND[editor.kind]] }
           : meta.listing,
     },
+    editor: { ...editor, map: stamp.id },
     main: scope(map.main),
     subMaps: new Map([...map.subMaps].map(([id, subMap]) => [id, scope(subMap)])),
   };

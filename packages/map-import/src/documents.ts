@@ -1,4 +1,4 @@
-import { briefingVoiceKey, type MapMeta, type MapProvenance, type MapScript } from '@open-northland/data';
+import { briefingVoiceKey, type MapMeta, type MapProvenance } from '@open-northland/data';
 import {
   Asset,
   type AssetId,
@@ -35,7 +35,6 @@ export interface MapDocumentSources {
   /** The header's menu fields. */
   readonly meta: MapMeta;
   readonly provenance: MapProvenance;
-  readonly script: MapScript | undefined;
   readonly tables: MapStringTables;
   /** The text ids the script document names. */
   readonly namedTexts: Iterable<TextId>;
@@ -103,7 +102,6 @@ export function liftMapDocuments(
       mapId: source.mapId,
       meta: source.meta,
       provenance: source.provenance,
-      script: source.script,
       strings,
       picture: menuPicture,
       assets: listed,

@@ -243,6 +243,7 @@ describe('map string corrections', () => {
     const strings: Record<string, Record<string, string>> = {};
     for (const [id, text] of Object.entries(texts)) {
       for (const [lang, value] of Object.entries(text)) {
+        if (value === undefined) continue;
         const table = strings[lang] ?? {};
         table[id.slice(1)] = value;
         strings[lang] = table;

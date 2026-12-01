@@ -142,8 +142,8 @@ export function createPlay(deps: PlayDeps): Play {
   /** The person's seat of a scenario where the editor meets the game: its name first, then the
    *  editor's number and the lobby's; null for a skirmish or a scenario without one. */
   const humanSeat = (): string | null => {
-    const { meta, main } = deps.model;
-    if (meta.kind !== 'scenario') return null;
+    const { editor, main } = deps.model;
+    if (editor.kind !== 'scenario') return null;
     const entry = main.script.seats.find((seat) => seatControl(main.script, seat) === 'human');
     if (entry === undefined) return null;
     const { seat } = entry;

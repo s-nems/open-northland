@@ -1,4 +1,5 @@
 import {
+  editorDocumentSuffix,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
   type MapFileSuffix,
@@ -14,8 +15,8 @@ import type { ContentFetch } from '../url.js';
 
 /** A map's files as its store serves them, before any of them is trusted. */
 export interface ReadMapFiles {
-  /** The documents of the map and of every sub-map its meta document lists; the asset files are
-   *  left out, as a load checks none. */
+  /** The documents of the map and of every sub-map its meta document lists, and the editor's
+   *  document where the store holds one; the asset files are left out, as a load checks none. */
   readonly files: Extract<MapFiles, { readonly copy: 'whole' }>;
   /** The files of those documents the store lacks, by name. */
   readonly absent: readonly string[];
@@ -29,11 +30,11 @@ export interface ReadMapFiles {
  */
 export async function readMapFiles(mapId: string, fetchFile: ContentFetch): Promise<ReadMapFiles> {
   const absent: string[] = [];
-  const text = async (suffix: MapFileSuffix): Promise<string | undefined> => {
+  const text = async (suffix: MapFileSuffix, required = true): Promise<string | undefined> => {
     if (!isMapId(mapId)) return undefined;
     const response = await fetchFile(mapFilePath(mapId, suffix));
     if (response.ok) return response.text();
-    absent.push(`${mapId}${suffix}`);
+    if (required) absent.push(`${mapId}${suffix}`);
     return undefined;
   };
   const documents = Object.fromEntries(
@@ -59,7 +60,12 @@ export async function readMapFiles(mapId: string, fetchFile: ContentFetch): Prom
       ),
     ),
   );
-  return { files: { copy: 'whole', documents, subMaps, assets: null }, absent: absent.sort() };
+  // A map without the editor's document is whole: the editor makes one of its documents.
+  const editor = await text(editorDocumentSuffix(null), false);
+  return {
+    files: { copy: 'whole', documents, subMaps, assets: null, ...(editor === undefined ? {} : { editor }) },
+    absent: absent.sort(),
+  };
 }
 
 /** The sub-maps the meta document `text` of map `mapId` lists; none for one that does not read as

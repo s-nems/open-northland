@@ -21,8 +21,8 @@ export type TextKind =
   | 'mapDescription'
   | 'subMapTitle'
   | 'subMapDescription'
-  | 'modeName'
-  | 'modeDetail'
+  | 'modeTitle'
+  | 'modeDescription'
   | 'unused';
 
 /** The rule actions that show a text, by what the text is: the info lines are the script's
@@ -43,7 +43,7 @@ const LINE_KINDS: Readonly<Partial<Record<ConditionKind | ActionKind, TextKind>>
 const LINE_KINDS_HOLDING_BREAKS: ReadonlySet<TextKind> = new Set([
   'mapDescription',
   'subMapDescription',
-  'modeDetail',
+  'modeDescription',
   'pageText',
 ]);
 
@@ -146,7 +146,7 @@ function useKind(use: TextUse): TextKind {
     case 'groupName':
       return 'characterName';
     case 'module':
-      return use.path.at(-1) === 'detail' ? 'noticeDetail' : 'noticeTitle';
+      return use.path.at(-1) === 'description' ? 'noticeDetail' : 'noticeTitle';
     case 'page':
       return use.block === 'title' ? 'pageTitle' : use.block === 'speaker' ? 'characterName' : 'pageText';
   }
@@ -178,8 +178,8 @@ const META_KINDS = {
   description: 'mapDescription',
   subMapTitle: 'subMapTitle',
   subMapDescription: 'subMapDescription',
-  modeName: 'modeName',
-  modeDetail: 'modeDetail',
+  modeTitle: 'modeTitle',
+  modeDescription: 'modeDescription',
 } as const satisfies Readonly<Record<Exclude<TextPlace['kind'], 'record'>, TextKind>>;
 
 /** The uses that make a text one of the rules and players: a rule's, a seat's name, a group's name,
@@ -218,7 +218,7 @@ export function createRowMaker(map: MapContent): (entry: MapTextEntry) => TextRo
       const where: RowWhere =
         'subMap' in place
           ? { kind: 'subMap', subMap: place.subMap }
-          : place.kind === 'modeName' || place.kind === 'modeDetail'
+          : place.kind === 'modeTitle' || place.kind === 'modeDescription'
             ? { kind: 'mode' }
             : { kind: 'map' };
       const base = { key, entry, subMap: null, others: 0, skipped: false, unnamed: false, ofRules: false };

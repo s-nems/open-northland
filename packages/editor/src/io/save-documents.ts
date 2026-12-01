@@ -11,7 +11,13 @@ import {
   TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
-import { type DocumentRef, decodedTerrainOf, type MapContent, scopeOf } from '../model/index.js';
+import {
+  type DocumentRef,
+  decodedTerrainOf,
+  type MapContent,
+  scopeOf,
+  writeEditorDocument,
+} from '../model/index.js';
 
 type Identity = MetaDocument['identity'];
 
@@ -20,6 +26,8 @@ type Identity = MetaDocument['identity'];
 export interface StoredMap {
   readonly documents: DocumentTexts<MapDocumentKind>;
   readonly subMaps: ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>>;
+  /** The editor's document of the map, where the store holds one. */
+  readonly editor?: string | undefined;
   /** Set while the store holds the documents in an older map format and serves them lifted: a save
    *  over them writes every document, so the stored map is never in two formats. */
   readonly lifted?: true;
@@ -40,9 +48,10 @@ export interface DocumentsSave {
 
 /**
  * What saving `map` over `stored` writes. The `edited` documents are the candidates; of them, each
- * whose canonical text differs from the stored one is written, and then the meta document with the
- * next revision and `stamp` as its saved time. A save whose candidates all equal the stored documents
- * writes nothing and keeps the revision, so an edit undone before the save costs no write. Only the
+ * whose canonical text differs from the stored one is written, and then, where a document of the map
+ * was, the meta document with the next revision and `stamp` as its saved time: the editor's document
+ * alone changes no revision. A save whose candidates all equal the stored documents writes nothing
+ * and keeps the revision, so an edit undone before the save costs no write. Only the
  * candidates are written out, a terrain through a pass over its lanes; over a `lifted` map a save
  * that writes anything writes every document. The identity is the stored meta document's: the
  * model's lends every other field.
@@ -55,21 +64,35 @@ export function saveDocuments(
 ): DocumentsSave {
   const writes: DocumentWrite[] = [];
   let metaEdited = false;
+  let editor: DocumentWrite | null = null;
   for (const ref of edited) {
     if (ref.document === 'meta') {
       metaEdited = true;
       continue;
     }
+    if (ref.document === 'editor') {
+      const text = writeEditorDocument(map.editor);
+      if (text !== stored.editor) editor = { subMap: null, document: 'editor', text };
+      continue;
+    }
     const text = scopeDocumentText(map, ref);
     if (text !== storedText(stored, ref)) writes.push({ ...ref, text });
   }
-  if (writes.length === 0 && !metaEdited) return { writes, stored };
-  const identity = storedIdentity(stored);
-  if (writes.length === 0 && metaText(map, identity) === stored.documents.meta) return { writes, stored };
+  const withEditor = (list: DocumentWrite[]): DocumentWrite[] => (editor === null ? list : [...list, editor]);
+  const unchanged =
+    writes.length === 0 && (!metaEdited || metaText(map, storedIdentity(stored)) === stored.documents.meta);
+  if (unchanged) {
+    const only = withEditor([]);
+    return only.length === 0
+      ? { writes: only, stored }
+      : { writes: only, stored: storedAfter(stored, only, map) };
+  }
   if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp);
+  const identity = storedIdentity(stored);
   const next = { ...identity, revision: identity.revision + 1, saved: stamp };
   writes.push({ subMap: null, document: 'meta', text: metaText(map, next) });
-  return { writes, stored: storedAfter(stored, writes, map) };
+  const all = withEditor(writes);
+  return { writes: all, stored: storedAfter(stored, all, map) };
 }
 
 /**
@@ -87,7 +110,7 @@ export function rewrittenDocuments(map: MapContent, stored: StoredMap, stamp: Sa
   return everyDocument(map, { ...identity, revision: identity.revision + 1, saved: stamp });
 }
 
-/** Every document of `map` written out, the meta document under `identity`. */
+/** Every document of `map` written out, the meta document under `identity`, and the editor's. */
 function everyDocument(map: MapContent, identity: Identity): DocumentsSave {
   const writes: DocumentWrite[] = [];
   for (const { subMap } of [map.main, ...map.subMaps.values()]) {
@@ -96,6 +119,7 @@ function everyDocument(map: MapContent, identity: Identity): DocumentsSave {
     }
   }
   writes.push({ subMap: null, document: 'meta', text: metaText(map, identity) });
+  writes.push({ subMap: null, document: 'editor', text: writeEditorDocument(map.editor) });
   return { writes, stored: storedAfter({ documents: {}, subMaps: new Map() }, writes, map) };
 }
 
@@ -134,9 +158,11 @@ function storedAfter(stored: StoredMap, writes: readonly DocumentWrite[], map: M
   const documents: { [Kind in MapDocumentKind]?: string | undefined } = { ...stored.documents };
   const held: ReadonlySet<string> = new Set(map.subMaps.keys());
   const subMaps = new Map([...stored.subMaps].filter(([id]) => held.has(id)));
-  for (const { subMap, document, text } of writes) {
-    if (subMap === null) documents[document] = text;
-    else subMaps.set(subMap, { ...subMaps.get(subMap), [document]: text });
+  let { editor } = stored;
+  for (const write of writes) {
+    if (write.document === 'editor') editor = write.text;
+    else if (write.subMap === null) documents[write.document] = write.text;
+    else subMaps.set(write.subMap, { ...subMaps.get(write.subMap), [write.document]: write.text });
   }
-  return { documents, subMaps };
+  return { documents, subMaps, ...(editor === undefined ? {} : { editor }) };
 }

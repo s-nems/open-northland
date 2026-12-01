@@ -1,3 +1,4 @@
+import { isLanguage } from '../../languages.js';
 import { mapHoldsNode } from '../../map-modules/fit.js';
 import { MAX_PAGE_PARAGRAPHS, pageParagraphs } from '../lower/page.js';
 import { moduleNodes, moduleSeats } from '../module-fit.js';
@@ -18,6 +19,8 @@ export function fitRefusals(scopes: readonly ValidatedScope[]): Findings<MapRefu
       for (const block of page.layout) {
         if (block.kind !== 'body') continue;
         for (const [language, text] of Object.entries(strings.texts[block.text] ?? {})) {
+          // A language this release does not know is passed over.
+          if (text === undefined || !isLanguage(language)) continue;
           const paragraphs = pageParagraphs(text).length;
           if (paragraphs <= MAX_PAGE_PARAGRAPHS) continue;
           const at: FindingDocument = { document: 'strings', subMap };

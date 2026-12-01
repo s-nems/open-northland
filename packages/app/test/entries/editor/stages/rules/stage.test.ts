@@ -402,7 +402,7 @@ describe('the Rules stage', () => {
     );
     const card = () => document.querySelector('.editor-rules__empty')?.textContent ?? '';
     expect(card()).toContain(words.rules.list.empty.scenario);
-    model.setMeta({ ...model.meta, kind: 'skirmish' }, ['texts']);
+    model.setEditor({ ...model.editor, kind: 'skirmish' }, ['texts']);
     expect(card()).toContain(words.rules.list.empty.skirmish);
     click(buttonNamed('Nowy folder'));
     // The new folder's name takes the keyboard, ready to be typed over.
@@ -455,7 +455,7 @@ describe('the Rules stage', () => {
 
   it('says on a sub-map without rules what a sub-map starts with, whatever the kind of the map', async () => {
     const { model, words } = await open(rulesScript(), NO_CHOICES, SUB_MAP);
-    model.setMeta({ ...model.meta, kind: 'skirmish' }, ['texts']);
+    model.setEditor({ ...model.editor, kind: 'skirmish' }, ['texts']);
     const card = document.querySelector('.editor-rules__empty')?.textContent ?? '';
     expect(card).toContain(words.subMaps.emptyRules);
     expect(card).not.toContain(words.rules.list.empty.skirmish);
@@ -470,14 +470,14 @@ describe('the Rules stage', () => {
       { id: 'f2', rules: [] },
     ] as const;
     model.setDocument(SUB_MAP, 'script', ScriptSchema.parse({ ...sub.script, folders }), ['rules']);
-    model.setMeta({ ...model.meta, ending: { choice: 'ownRules', folder: 'f2' } }, ['rules']);
+    model.setEditor({ ...model.editor, ending: { choice: 'ownRules', folder: 'f2' } }, ['rules']);
     const main = model.main.script;
     const remove = document.querySelectorAll<HTMLElement>(
       '.editor-rules__line--folder [aria-label^="Usuń folder"]',
     )[1];
     click(remove as Element);
     expect(model.subMaps.get(SUB_MAP)?.script.folders.map((folder) => folder.id)).toEqual(['f1']);
-    expect([model.main.script, model.meta.ending.folder]).toEqual([main, 'f2']);
+    expect([model.main.script, model.editor.ending.folder]).toEqual([main, 'f2']);
   });
 
   it('renames a folder in its heading, removes one into its neighbour and says what moving rules renumbers', async () => {

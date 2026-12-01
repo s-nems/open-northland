@@ -58,7 +58,7 @@ export const addons = {
     notice: {
       named: '{name} ({language})',
       title: 'Messaggio ({language})',
-      detail: 'Seconda riga ({language})',
+      description: 'Seconda riga ({language})',
       detailWaits: 'Scrivi prima la prima riga.',
       emptied:
         "Un messaggio vuoto sparisce dalla mappa quando lasci il campo. L'editor lo ricorda con la seconda riga finché non riscrivi la prima.",
@@ -387,8 +387,8 @@ export const addons = {
     },
     fields: {
       of: 'Mappa di cui è la modalità',
-      name: 'Nome della modalità ({language})',
-      detail: 'Una frase sulla modalità ({language})',
+      title: 'Nome della modalità ({language})',
+      description: 'Una frase sulla modalità ({language})',
     },
     refusals: {
       nameNeeded: "Una modalità richiede un nome: scrivilo in un'altra lingua prima di svuotare questo.",
@@ -397,8 +397,8 @@ export const addons = {
       on: 'modalità di questa mappa: attivazione',
       off: 'modalità di questa mappa: disattivazione',
       of: 'modalità di questa mappa: la mappa',
-      name: 'modalità di questa mappa: nome',
-      detail: 'modalità di questa mappa: frase su di essa',
+      title: 'modalità di questa mappa: nome',
+      description: 'modalità di questa mappa: frase su di essa',
     },
   },
 } as const satisfies EditorMessages['rules']['addons'];

@@ -1,28 +1,33 @@
 import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { openMapModel } from '../../src/model/index.js';
+import { type EditorDocument, openMapModel } from '../../src/model/index.js';
 import { seatControl } from '../../src/players/control.js';
 import { stanceOf } from '../../src/players/relations.js';
 import { readEnding, setEnding } from '../../src/rules/script/ending.js';
 import { changeKind, commitKindChange } from '../../src/texts/kind.js';
-import { openedFixture } from '../fixtures/map.js';
+import { editorDocument, openedFixture } from '../fixtures/map.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 import { canonicalMeta, canonicalScript } from '../support/canonical-script.js';
 
 const LABEL = (choice: string): string => `Koniec: ${choice}`;
 const ROOM = ['human', 'computer', 'none'] as const;
-const scenario = (fields: Partial<MetaDocument> = {}): MetaDocument => ({
-  ...openedFixture().map.meta,
-  ...fields,
+/** The meta document and the editor's of a map. */
+interface Documents {
+  readonly meta: MetaDocument;
+  readonly editor: EditorDocument;
+}
+const scenario = (fields: Partial<EditorDocument> = {}): Documents => ({
+  meta: openedFixture().map.meta,
+  editor: { ...editorDocument(), ...fields },
 });
-const skirmish = (fields: Partial<MetaDocument> = {}): MetaDocument =>
-  scenario({
-    kind: 'skirmish',
-    ending: { choice: 'eliminate' },
+const skirmish = (fields: Partial<EditorDocument> = {}): Documents => ({
+  meta: {
+    ...openedFixture().map.meta,
     listing: { types: ['userMultiplayer', 'userSinglePlayer'], multiplayerOnly: true },
-    ...fields,
-  });
+  },
+  editor: { ...editorDocument(), kind: 'skirmish', ending: { choice: 'eliminate' }, ...fields },
+});
 const controls = (script: ScriptDocument) => script.seats.map((entry) => seatControl(script, entry));
 
 /** A skirmish of five seats: two the room chooses (0 and 1, a team), the computer (2), the map's plan
@@ -74,9 +79,9 @@ function scenarioScript(): ScriptDocument {
 
 describe('changing the kind of a map', () => {
   it('turns a skirmish into a scenario: one person, no lobby, the goal row become the rule', () => {
-    const meta = skirmish({ ending: { choice: 'goods' } });
-    const change = changeKind(meta, skirmishScript(), 'scenario', LABEL);
-    expect(change.meta.kind).toBe('scenario');
+    const docs = skirmish({ ending: { choice: 'goods' } });
+    const change = changeKind(docs.meta, docs.editor, skirmishScript(), 'scenario', LABEL);
+    expect(change.editor.kind).toBe('scenario');
     expect(change.meta.listing).toEqual({ types: ['userSinglePlayer'] });
     expect(controls(change.script)).toEqual(['human', 'computer', 'computer', 'mapAi', 'closed']);
     expect(change.controls).toEqual([
@@ -87,8 +92,8 @@ describe('changing the kind of a map', () => {
     expect(change.script.victory).toEqual([]);
     expect([change.victoryRows, change.fixedColors]).toEqual([1, true]);
     // The goods row became the rule of the same choice, in a folder of its own.
-    expect(change.meta.ending).toEqual({ choice: 'goods', folder: 'f2' });
-    expect(readEnding(change.meta, change.script)).toMatchObject({
+    expect(change.editor.ending).toEqual({ choice: 'goods', folder: 'f2' });
+    expect(readEnding(change.editor, change.script)).toMatchObject({
       setting: { choice: 'goods', goods: [{ good: 'wood', amount: 300 }] },
       written: 'current',
     });
@@ -106,12 +111,12 @@ describe('changing the kind of a map', () => {
   it('turns a scenario into a skirmish: the room chooses, teams decide the stances, the rule a row', () => {
     const base = scenarioScript();
     const goods = setEnding(
-      scenario(),
+      scenario().editor,
       base,
       { choice: 'goods', goods: [{ good: 'wood', amount: 200 }] },
       LABEL('goods'),
     );
-    const change = changeKind(goods.meta, goods.script, 'skirmish', LABEL);
+    const change = changeKind(scenario().meta, goods.editor, goods.script, 'skirmish', LABEL);
     expect(change.meta.listing.types).toEqual(['userMultiplayer', 'userSinglePlayer']);
     expect(controls(change.script)).toEqual(['room', 'computer', 'computer']);
     expect(change.script.lobby?.offers).toEqual([{ seat: 0, allowed: ROOM }]);
@@ -136,13 +141,14 @@ describe('changing the kind of a map', () => {
   });
 
   it('ends a skirmish made of a time limit by the last one standing, and keeps edited ending rules', () => {
+    const { meta } = scenario();
     const deadline = setEnding(
-      scenario(),
+      scenario().editor,
       scenarioScript(),
       { choice: 'timeLimit', seconds: 600, outcome: 'won' },
       LABEL('timeLimit'),
     );
-    const untouched = changeKind(deadline.meta, deadline.script, 'skirmish', LABEL);
+    const untouched = changeKind(meta, deadline.editor, deadline.script, 'skirmish', LABEL);
     expect(untouched.ending).toMatchObject({ from: 'timeLimit', to: 'eliminate', removed: 'f2', kept: null });
     const [first, ending] = deadline.script.folders;
     const rule = ending?.rules[0];
@@ -152,53 +158,57 @@ describe('changing the kind of a map', () => {
       ...deadline.script,
       folders: [first, { ...ending, rules: [{ ...off, label: 'Mój koniec' }] }],
     };
-    const kept = changeKind(deadline.meta, edited, 'skirmish', LABEL);
+    const kept = changeKind(meta, deadline.editor, edited, 'skirmish', LABEL);
     expect(kept.ending).toMatchObject({ to: 'eliminate', removed: null, kept: 'f2' });
     expect(kept.script.folders.map((folder) => folder.id)).toEqual(['f1', 'f2']);
-    expect(kept.meta.ending).toEqual({ choice: 'eliminate' });
+    expect(kept.editor.ending).toEqual({ choice: 'eliminate' });
   });
 
   it('says when the old ending held no numbers any more, so the new one is the eliminate ending', () => {
     // A scenario's goods ending waiting for players writes no rule that holds its numbers.
     const waiting = scenario({ ending: { choice: 'goods' } });
-    const lost = changeKind(waiting, playersScript(), 'skirmish', LABEL);
+    const lost = changeKind(waiting.meta, waiting.editor, playersScript(), 'skirmish', LABEL);
     expect(lost.ending).toMatchObject({ from: 'goods', to: 'eliminate', numbersLost: true });
     const deadline = setEnding(
-      scenario(),
+      scenario().editor,
       scenarioScript(),
       { choice: 'timeLimit', seconds: 600, outcome: 'won' },
       LABEL('timeLimit'),
     );
-    expect(changeKind(deadline.meta, deadline.script, 'skirmish', LABEL).ending.numbersLost).toBe(false);
+    const { meta } = scenario();
+    expect(changeKind(meta, deadline.editor, deadline.script, 'skirmish', LABEL).ending.numbersLost).toBe(
+      false,
+    );
   });
 
   it('writes nothing for the kind the map has, and refuses where the ending finds no id left', () => {
-    const meta = skirmish();
+    const { meta, editor } = skirmish();
     const same = skirmishScript();
-    const none = changeKind(meta, same, 'skirmish', LABEL);
-    expect(none.meta).toBe(meta);
-    expect(none.script).toBe(same);
+    const none = changeKind(meta, editor, same, 'skirmish', LABEL);
+    expect([none.meta, none.editor, none.script]).toEqual([meta, editor, same]);
+    expect(none.editor).toBe(editor);
     // „Pokonanie rywali” writes a rule into a new folder, and every folder id is taken.
     const full = { ...skirmishScript(), folders: [{ id: 'f999999999' as const, rules: [] }] };
-    const refused = changeKind(meta, full, 'scenario', LABEL);
+    const refused = changeKind(meta, editor, full, 'scenario', LABEL);
     expect(refused.refused).toBe('noFreeId');
-    expect([refused.meta, refused.script]).toEqual([meta, full]);
+    expect([refused.meta, refused.editor, refused.script]).toEqual([meta, editor, full]);
   });
 
   it('is one undo step of Teksty i pliki that gives back the very documents', () => {
     const { map } = openedFixture();
     const model = openMapModel(map);
     const history = createHistory();
-    const [meta, script] = [model.meta, model.main.script];
-    commitKindChange(model, history, changeKind(meta, script, 'skirmish', LABEL));
-    expect(model.meta.kind).toBe('skirmish');
+    const { meta, editor } = model;
+    const script = model.main.script;
+    commitKindChange(model, history, changeKind(meta, editor, script, 'skirmish', LABEL));
+    expect(model.editor.kind).toBe('skirmish');
     expect(history.nextUndo?.name.key).toBe('texts.steps.toSkirmish');
     expect(history.nextUndo?.stage).toBe('texts');
     history.undo();
-    expect(model.meta).toBe(meta);
-    expect(model.main.script).toBe(script);
+    expect([model.meta, model.editor, model.main.script]).toEqual([meta, editor, script]);
+    expect(model.editor).toBe(editor);
     expect(canonicalMeta(model.meta)).toStrictEqual(canonicalMeta(map.meta));
     history.redo();
-    expect(model.meta.kind).toBe('skirmish');
+    expect(model.editor.kind).toBe('skirmish');
   });
 });

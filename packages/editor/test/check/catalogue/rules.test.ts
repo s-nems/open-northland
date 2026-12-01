@@ -31,7 +31,7 @@ const trapRows = (rules: readonly Record<string, unknown>[], fields: Record<stri
 describe('the rule traps', () => {
   it("names a trap and an unused place of a sub-map's script under the sub-map", () => {
     const model = mapOf(scriptWith([]));
-    const header = { document: 'script', format: 1, map: model.meta.identity.id, subMap: SUB_MAP } as const;
+    const header = { document: 'script', format: 1, map: model.meta.header.map, subMap: SUB_MAP } as const;
     const place = { id: 'p1', kind: 'point', hx: 3, hy: 3 } as const;
     model.setDocument(
       SUB_MAP,
@@ -200,7 +200,52 @@ describe('the way to win', () => {
 
   it('says a choice waits for players while the map has too few', () => {
     const model = mapOf(scriptWith([]));
-    model.setMeta({ ...model.meta, ending: { choice: 'eliminate' } }, ['rules']);
+    model.setEditor({ ...model.editor, ending: { choice: 'eliminate' } }, ['rules']);
     expect(checked(model).map((row) => row.check)).toContain('rules.endingWaiting');
+  });
+
+  it('says the folder the ending was written into is gone, and leads to the ending', () => {
+    const model = mapOf(rulesScript());
+    const [folder] = model.main.script.folders;
+    if (folder === undefined) throw new Error('the fixture holds a folder');
+    model.setEditor({ ...model.editor, ending: { choice: 'ownRules', folder: folder.id } }, ['rules']);
+    expect(checked(model, 'rules.endingFolderGone')).toEqual([]);
+    model.setEditor({ ...model.editor, ending: { choice: 'ownRules', folder: 'f99' } }, ['rules']);
+    expect(checked(model, 'rules.endingFolderGone')).toEqual([
+      {
+        check: 'rules.endingFolderGone',
+        subject: '/map',
+        message: 'rules.endingFolderGone',
+        params: {},
+        to: { kind: 'ending' },
+      },
+    ]);
+  });
+});
+
+describe('the marks of the editor`s document', () => {
+  it('finds a mark about something the map no longer has, one finding a mark', () => {
+    const model = mapOf(rulesScript());
+    const held = (target: object, subMap?: string) => ({
+      check: 'rules.unusedPlace',
+      ...(subMap ? { subMap } : {}),
+      target,
+    });
+    const intended = [
+      held({ kind: 'map' }),
+      held({ kind: 'seat', seat: 3 }),
+      held({ kind: 'id', id: 'r1' }),
+      held({ kind: 'id', id: 'r999' }),
+      held({ kind: 'cell', cell: 1_000_000 }),
+      held({ kind: 'asset', asset: '0123456789abcdef' }),
+      held({ kind: 'map' }, 's9'),
+    ] as typeof model.editor.intended;
+    model.setEditor({ ...model.editor, intended }, ['rules']);
+    expect(checked(model, 'check.staleMark').map((row) => row.message)).toEqual([
+      'check.staleMark',
+      'check.staleMark',
+      'check.staleMark',
+      'check.staleMark',
+    ]);
   });
 });

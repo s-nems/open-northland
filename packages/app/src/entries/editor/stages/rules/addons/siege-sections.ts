@@ -136,7 +136,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
       (row, value) => ({ table: 'launches', row, column, value }),
       { ships: column === 'ships' },
     );
-  const notice = (which: 'title' | 'detail'): Column => ({
+  const notice = (which: 'title' | 'description'): Column => ({
     label: formatMessage(ctx.form.notice[which], { language: ctx.languageTag }),
     key: which,
     cell: (key, row, note) => siegeNoticeLine(ctx, key, { at: 'launch', row }, which, note),
@@ -164,7 +164,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
         launch('landPeople'),
         launch('ships'),
         notice('title'),
-        notice('detail'),
+        notice('description'),
       ],
     }),
     grid(numberField(ctx, 'repeatEvery')),

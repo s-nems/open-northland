@@ -16,6 +16,7 @@ import {
 import type { Change } from '../history/index.js';
 import { type AssetFiles, createAssetFiles } from './asset-files.js';
 import type { CellShift, ModelChange, TerrainChange } from './changes.js';
+import { defaultEditorDocument, type EditorDocument } from './editor-document.js';
 import { HEAP_BYTES_PER_TEXT_CHAR, textChars } from './heap.js';
 import type { ModelPart } from './parts.js';
 import {
@@ -32,10 +33,11 @@ import { createTerrainEdit, type EditStep, type TerrainEdit, terrainBytes } from
 // A global of Node 11 on and of every browser, which this package's ES2022 lib leaves undeclared.
 declare function queueMicrotask(callback: () => void): void;
 
-/** One document of a map: the map-wide meta document, or one of the four of the main map (`subMap`
- *  null) or of a sub-map. */
+/** One document of a map: the map-wide meta document, the editor's own document, or one of the four
+ *  of the main map (`subMap` null) or of a sub-map. */
 export type DocumentRef =
   | { readonly subMap: null; readonly document: 'meta' }
+  | { readonly subMap: null; readonly document: 'editor' }
   | { readonly subMap: SubMapId | null; readonly document: SubMapDocumentKind };
 
 /** A document changed after some generation, with the terrain lanes and dictionaries that changed;
@@ -62,6 +64,8 @@ export interface MapScopeModel extends ScopeDocuments {
 export interface MapContent {
   /** Its identity stays the one the map opened with: a save takes the store's (`saveDocuments`). */
   readonly meta: MetaDocument;
+  /** What the editor keeps of the map beside its documents, which the game never reads. */
+  readonly editor: EditorDocument;
   readonly main: MapScopeModel;
   /** In `meta.subMaps` order; a model's follows its sub-maps as they are added and taken off. */
   readonly subMaps: ReadonlyMap<SubMapId, MapScopeModel>;
@@ -114,6 +118,7 @@ export interface MapModel extends MapContent {
     parts: readonly ModelPart[],
   ): void;
   setMeta(meta: MetaDocument, parts: readonly ModelPart[]): void;
+  setEditor(editor: EditorDocument, parts: readonly ModelPart[]): void;
   /**
    * Puts the sub-map of `documents` in place, listed by `meta`, which lists the sub-maps in place and
    * it, and returns that change as the undo step `step`, already in effect. Every document of the
@@ -160,13 +165,15 @@ interface ScopeState {
   readonly view: MapScopeModel;
 }
 
-/** The model of a map whose documents passed the format's shape stage, with the bytes of its assets.
- *  It takes their terrain lanes as its own. */
+/** The model of a map whose documents passed the format's shape stage, with the bytes of its assets
+ *  and the editor's document, the default one of its documents where it holds none. It takes their
+ *  terrain lanes as its own. */
 export function openMapModel(
-  map: MapDocuments,
+  map: MapDocuments & { readonly editor?: EditorDocument | undefined },
   assetFiles: ReadonlyMap<AssetId, MapAssetFile> = new Map(),
 ): MapModel {
   let meta = map.meta;
+  let editor = map.editor ?? defaultEditorDocument(map.meta.header.map, map.main.script);
   const main = scopeState(null, map.main);
   const subMaps = new Map([...map.subMaps].map(([id, scope]) => [id, scopeState(id, scope)]));
   /** The views of `subMaps`, which the model gives out and keeps in step with it. */
@@ -205,6 +212,9 @@ export function openMapModel(
     get meta() {
       return meta;
     },
+    get editor() {
+      return editor;
+    },
     main: main.view,
     subMaps: views,
     assetFiles: createAssetFiles(assetFiles),
@@ -213,8 +223,9 @@ export function openMapModel(
     },
     edited(since) {
       const edited: EditedDocument[] = [];
-      if (changedAfter(since, null, 'meta')) {
-        edited.push({ subMap: null, document: 'meta', lanes: [], dictionaries: [] });
+      for (const document of ['meta', 'editor'] as const) {
+        if (changedAfter(since, null, document))
+          edited.push({ subMap: null, document, lanes: [], dictionaries: [] });
       }
       for (const { subMap, lanesChangedAt, dictionariesChangedAt } of [main, ...subMaps.values()]) {
         for (const document of SCOPE_DOCUMENTS) {
@@ -311,6 +322,13 @@ export function openMapModel(
       meta = next;
       stamp(null, 'meta');
       tell({ kind: 'document', subMap: null, document: 'meta', parts });
+    },
+    setEditor(next, parts) {
+      if (next.map !== editor.map)
+        throw new Error(`map model: the editor document of map ${next.map} is put`);
+      editor = next;
+      stamp(null, 'editor');
+      tell({ kind: 'document', subMap: null, document: 'editor', parts });
     },
     addSubMap(next, documents, step) {
       const id = documents.terrain.header.subMap;

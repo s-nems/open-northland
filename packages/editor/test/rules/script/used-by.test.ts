@@ -2,6 +2,7 @@ import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northl
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
+import { type EditorDocument, writeEditorDocument } from '../../../src/model/index.js';
 import type { CatalogueEntry } from '../../../src/rules/catalogue.js';
 import {
   blankDeathDrops,
@@ -42,8 +43,10 @@ import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.
 import { duplicateFolder, duplicateRules } from '../../../src/rules/script/duplicate.js';
 import {
   commitEndingEdit,
+  commitMetaScriptEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
+  type MetaScriptEdit,
   type ScriptEdit,
   type TextScriptEdit,
 } from '../../../src/rules/script/edit.js';
@@ -193,7 +196,7 @@ function randomSiegeEdit(
         script,
         strings,
         where,
-        titled && draw(2) === 0 ? 'detail' : 'title',
+        titled && draw(2) === 0 ? 'description' : 'title',
         'pol',
         pick(['', 'Atak', 'Fala']) ?? '',
       );
@@ -222,6 +225,9 @@ const UPGRADES = [
 /** The maps a walk's mode may be a mode of. */
 const MODE_MAPS = ['fjord', 'forteca'];
 
+/** An edit of the script alone, or with the meta document, the editor's or the texts. */
+type MapEdit = ScriptEdit | EndingEdit | MetaScriptEdit | TextScriptEdit;
+
 /** One edit of the add-ons other than the siege chosen by `draw`, as their forms make them; undefined
  *  where the script has none to edit. */
 function randomModuleEdit(
@@ -229,7 +235,7 @@ function randomModuleEdit(
   script: ScriptDocument,
   strings: StringsDocument,
   draw: (bound: number) => number,
-): ScriptEdit | EndingEdit | TextScriptEdit | undefined {
+): MapEdit | undefined {
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
   const { gearSchedule, deathDrops } = script.modules;
   const seat = pick(script.seats)?.seat ?? 0;
@@ -275,7 +281,7 @@ function randomModuleEdit(
           return setModeText(
             script,
             meta,
-            draw(2) === 0 ? 'name' : 'detail',
+            draw(2) === 0 ? 'title' : 'description',
             pick(['pol', 'eng'] as const) ?? 'pol',
             pick(['', 'Ragnarök']) ?? '',
           );
@@ -287,11 +293,11 @@ function randomModuleEdit(
 /** One edit of the map chosen by `draw`, as the stage would make it; undefined for an edit the script
  *  has nothing to make it on. */
 function randomEdit(
-  meta: MetaDocument,
+  { meta, editor }: { readonly meta: MetaDocument; readonly editor: EditorDocument },
   script: ScriptDocument,
   strings: StringsDocument,
   draw: (bound: number) => number,
-): ScriptEdit | EndingEdit | TextScriptEdit | undefined {
+): MapEdit | undefined {
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
   const rules = script.folders.flatMap((folder) => folder.rules);
   const rule = pick(rules);
@@ -415,7 +421,7 @@ function randomEdit(
       const ending = pick(ENDINGS);
       return ending === undefined
         ? undefined
-        : setEnding(meta, script, ending, 'Koniec', pick(['keep', 'remove'] as const));
+        : setEnding(editor, script, ending, 'Koniec', pick(['keep', 'remove'] as const));
     }
   }
 }
@@ -432,12 +438,12 @@ const LARGE_FOLDER = 100;
 type EditChoice = typeof randomEdit;
 
 /** Mostly siege edits, every fourth one of the rules, so a walk works the siege's tables and texts. */
-const siegeFirst: EditChoice = (meta, script, strings, draw) =>
-  draw(4) === 0 ? randomEdit(meta, script, strings, draw) : randomSiegeEdit(script, strings, draw);
+const siegeFirst: EditChoice = (map, script, strings, draw) =>
+  draw(4) === 0 ? randomEdit(map, script, strings, draw) : randomSiegeEdit(script, strings, draw);
 
 /** Mostly edits of the other add-ons, every fourth one of the rules. */
-const modulesFirst: EditChoice = (meta, script, strings, draw) =>
-  draw(4) === 0 ? randomEdit(meta, script, strings, draw) : randomModuleEdit(meta, script, strings, draw);
+const modulesFirst: EditChoice = (map, script, strings, draw) =>
+  draw(4) === 0 ? randomEdit(map, script, strings, draw) : randomModuleEdit(map.meta, script, strings, draw);
 
 function walk(
   script: ScriptDocument,
@@ -455,8 +461,9 @@ function walk(
     if (choice === 0) history.undo();
     else if (choice === 1) history.redo();
     else {
-      const edit = choose(model.meta, model.main.script, model.main.strings, draw);
-      if (edit !== undefined && 'baseMeta' in edit) commitEndingEdit(model, history, edit);
+      const edit = choose(model, model.main.script, model.main.strings, draw);
+      if (edit !== undefined && 'baseMeta' in edit) commitMetaScriptEdit(model, history, edit);
+      else if (edit !== undefined && 'baseEditor' in edit) commitEndingEdit(model, history, edit);
       else if (edit !== undefined && 'baseStrings' in edit) commitScriptAndTextsEdit(model, history, edit);
       else if (edit !== undefined) commitScriptEdit(model, history, edit);
     }
@@ -468,7 +475,9 @@ function walk(
     }
   }
   while (history.undo() !== null);
-  expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+  // The store holds the editor's document the map opened with.
+  const held = { ...stored, editor: writeEditorDocument(model.editor) };
+  expect(saveDocuments(model, model.edited(0), held, SAVED).writes).toEqual([]);
 }
 
 describe('script index', () => {

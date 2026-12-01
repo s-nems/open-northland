@@ -10,6 +10,12 @@ export const mapFile = {
     'Datei „{file}“ mit der Karte gespeichert, wie sie jetzt geöffnet ist. In „Meine Karten“ bleibt der letzte Speicherstand.',
   savedCopy: 'Datei „{file}“ gespeichert. Diese Kopie ist noch nicht in „Meine Karten“.',
   saveFailed: 'Die Datei mit der Karte ließ sich nicht speichern.',
+  editorDropped: {
+    newer:
+      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+    unreadable:
+      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+  },
   missing: {
     mapPicture: 'Die Datei wurde nicht gespeichert: Das Bild der Karte fehlt.',
     picture: 'Die Datei wurde nicht gespeichert: Ein Bild der Einleitungsseite „{page}“ fehlt.',

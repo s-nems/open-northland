@@ -1,7 +1,6 @@
 import { mapHoldsNode } from '../../map-modules/fit.js';
 import { computerSeats } from '../computer.js';
 import type { MapDocuments } from '../files.js';
-import { AssetId, SEAT_MAX } from '../ids.js';
 import { holdsTime, type LineValue, SEAT_VALUES, storedIn } from '../lines.js';
 import type { ScriptDocument } from '../script.js';
 import type { ContentNameIndex } from './content.js';
@@ -20,19 +19,15 @@ import type { ScopeIds, ValidatedScope } from './scope.js';
 const META: FindingDocument = { document: 'meta', subMap: null };
 /** The field value in which the game reads script player 20 as no seat. */
 const UNREAD_WILD: LineValue = 'seat';
-const WHOLE_MAP_SUBJECT = 'map';
-const SEAT_SUBJECT = /^seat(0|[1-9][0-9]*)$/;
-const CELL_SUBJECT = /^cell(0|[1-9][0-9]*)$/;
 
 /**
  * What the map loads with and its author may want to look at. Warnings never stop a load, and they
- * are found whether or not a later stage refuses the map. A room copy does not hold its sub-maps.
+ * are found whether or not a later stage refuses the map.
  */
 export function mapWarnings(
   map: MapDocuments,
   scopes: readonly ValidatedScope[],
   index: ContentNameIndex,
-  holdsSubMaps: boolean,
 ): Findings<MapWarning> {
   const warnings = new Findings<MapWarning>();
   const { meta } = map;
@@ -46,8 +41,8 @@ export function mapWarnings(
   };
   text(['title'], meta.title);
   text(['description'], meta.description);
-  text(['listing', 'mode', 'name'], meta.listing.mode?.name);
-  text(['listing', 'mode', 'detail'], meta.listing.mode?.detail);
+  text(['listing', 'mode', 'title'], meta.listing.mode?.title);
+  text(['listing', 'mode', 'description'], meta.listing.mode?.description);
   for (const [at, subMap] of meta.subMaps.entries()) {
     text(['subMaps', at, 'title'], subMap.title);
     text(['subMaps', at, 'description'], subMap.description);
@@ -59,21 +54,6 @@ export function mapWarnings(
       warnings.push(warning('meta.unreferencedAsset', META, ['assets', at], { asset: asset.id }));
     }
   }
-  const { folder } = meta.ending;
-  if (folder !== undefined && scopes[0]?.ids.folders.has(folder) !== true) {
-    warnings.push(warning('meta.danglingEndingFolder', META, ['ending', 'folder'], { id: folder }));
-  }
-  const assets = new Set(meta.assets.map((asset) => asset.id));
-  const scopeByName = new Map(scopes.map((scope) => [scope.subMap ?? '', scope]));
-  // A room copy holds no sub-map, so it cannot tell whether a mark on a listed one is stale.
-  const unheld = new Set<string>(holdsSubMaps ? [] : meta.subMaps.map((subMap) => subMap.id));
-  for (const [at, mark] of meta.intended.entries()) {
-    const scopeName = mark.subject.slice(0, Math.max(0, mark.subject.indexOf('/')));
-    if (!unheld.has(scopeName) && !subjectExists(mark.subject, scopeByName, assets)) {
-      warnings.push(warning('meta.staleIntendedMark', META, ['intended', at], mark));
-    }
-  }
-
   for (const scope of scopes) {
     const { subMap, documents, ids } = scope;
     const { terrain, script, strings } = documents;
@@ -175,33 +155,4 @@ function scriptWarnings(
     seat(['computer', row, 'seat'], computer.seat);
     for (const { path, value } of computerSeats(computer)) seat(['computer', row, ...path], value);
   }
-}
-
-/**
- * Whether an intended mark's subject, `<scope>/<id>`, names something the map has: the map itself, a
- * seat, a cell of the scope's terrain, an id its documents declare, or, in the empty scope only, a
- * listed asset.
- */
-function subjectExists(
-  subject: string,
-  scopes: ReadonlyMap<string, ValidatedScope>,
-  assets: ReadonlySet<string>,
-): boolean {
-  const slash = subject.indexOf('/');
-  if (slash < 0) return false;
-  const scopeName = subject.slice(0, slash);
-  const thing = subject.slice(slash + 1);
-  const scope = scopes.get(scopeName);
-  if (scope === undefined) return false;
-  if (thing === WHOLE_MAP_SUBJECT) return true;
-  const seat = SEAT_SUBJECT.exec(thing)?.[1];
-  if (seat !== undefined) return Number(seat) <= SEAT_MAX;
-  const cell = CELL_SUBJECT.exec(thing)?.[1];
-  const { terrain } = scope.documents;
-  if (cell !== undefined) return Number(cell) < terrain.width * terrain.height;
-  if (AssetId.safeParse(thing).success) return scopeName === '' && assets.has(thing);
-  const { places, groups, units, rules, folders, tributes, signals, texts, pages } = scope.ids;
-  return [places, groups, units, rules, folders, tributes, signals, texts, pages].some((ids) =>
-    ids.has(thing),
-  );
 }

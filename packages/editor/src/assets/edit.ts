@@ -264,7 +264,7 @@ function pageWith(page: Page, from: AssetId, to: Asset | null): Page {
   let changed = false;
   const converted = Object.fromEntries(
     Object.entries(page.converted).map(([language, blocks]) => {
-      const kept = blocks.flatMap((block): ConvertedBlock[] => {
+      const kept = (blocks ?? []).flatMap((block): ConvertedBlock[] => {
         if ((block.kind !== 'picture' && block.kind !== 'voice') || block.asset !== from) return [block];
         changed = true;
         if (block.kind === 'voice')

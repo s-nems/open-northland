@@ -7,22 +7,21 @@ import {
   type FolderId,
   GOAL_FIELDS,
   MAX_LIST_ENTRIES,
-  type MetaDocument,
   RESULT_FIELDS,
   type Rule,
   type RuleId,
   type ScriptDocument,
   type Seat,
 } from '@open-northland/data/map-format';
-import { freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
+import { type EditorDocument, freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
-import { type MetaScriptEdit, ruleStep } from './edit.js';
+import { type EditorScriptEdit, ruleStep } from './edit.js';
 import { sameLine } from './references.js';
 import { inserted, ruleIds, storedLabel } from './rules.js';
 import { endingRows, endsMatch, rowsSetting, withRows, withVictory } from './victory-rows.js';
 
-/** A choice of „Jak kończy się gra” (MAP-FORMAT.md "Meta document"). */
-export type Ending = MetaDocument['ending']['choice'];
+/** A choice of „Jak kończy się gra”, which the editor's document keeps. */
+export type Ending = EditorDocument['ending']['choice'];
 
 /** A good a goods ending counts, and how many of it; `amount` counts from 1. */
 export interface EndingGood {
@@ -57,8 +56,8 @@ export interface EndingReading {
   readonly waiting: boolean;
 }
 
-/** A change of the ending: the main map's script and the meta document. */
-export type EndingEdit = MetaScriptEdit & {
+/** A change of the ending: the main map's script and the editor's document. */
+export type EndingEdit = EditorScriptEdit & {
   /** What the edit took out with the last choice, for the toast with „Cofnij”: the folder of its
    *  rules, and how many victory table rows that count goods or people it wrote no row for. */
   readonly removed: { readonly folder: FolderId | null; readonly rows: number };
@@ -216,14 +215,14 @@ function sameRule(written: Rule, rule: Rule): boolean {
 }
 
 /**
- * What stands in `script` of what the editor wrote for the meta document's choice, judged by its own
+ * What stands in `script` of what the editor wrote for its document's choice, judged by its own
  * shape whatever the map's kind: the ending's folder, with the setting its rule was written for, or null
  * where its rule is not the rule the editor writes for the seats the map has now (the author's edit),
  * and the victory table rows that count goods or people, with the setting they hold or null where they
  * hold another. A map without the players a choice names judges the rule by the seats it names.
  */
-function writtenOf(meta: MetaDocument, script: ScriptDocument) {
-  const { choice, folder: id } = meta.ending;
+function writtenOf(editor: EditorDocument, script: ScriptDocument) {
+  const { choice, folder: id } = editor.ending;
   const folder = id === undefined ? undefined : script.folders.find((one) => one.id === id);
   const [rule, ...others] = folder?.rules ?? [];
   const read = rule === undefined || others.length > 0 ? null : writtenFor(rule, choice);
@@ -246,11 +245,11 @@ function editedIn({ folder, rows }: ReturnType<typeof writtenOf>): boolean {
 }
 
 /** How the main map's ending stands: the choice, its numbers, and what the editor wrote for it. */
-export function readEnding(meta: MetaDocument, script: ScriptDocument): EndingReading {
-  const { choice } = meta.ending;
-  const written = writtenOf(meta, script);
+export function readEnding(editor: EditorDocument, script: ScriptDocument): EndingReading {
+  const { choice } = editor.ending;
+  const written = writtenOf(editor, script);
   const players = endingSeats(script);
-  const skirmish = meta.kind === 'skirmish';
+  const skirmish = editor.kind === 'skirmish';
   const waiting = !skirmish && waits(choice, players);
   if (editedIn(written)) return { choice, setting: null, written: 'edited', waiting };
   const { folder, rows } = written;
@@ -306,20 +305,20 @@ function checkedSetting(setting: EndingSetting): void {
  * {@link readEnding} reads `edited`. The lines of other rules that name a rule that goes are emptied.
  */
 export function setEnding(
-  meta: MetaDocument,
+  editor: EditorDocument,
   script: ScriptDocument,
   setting: EndingSetting,
   label: string,
   edited?: EditedEnding,
 ): EndingEdit {
   checkedSetting(setting);
-  const written = writtenOf(meta, script);
+  const written = writtenOf(editor, script);
   if (editedIn(written) && edited === undefined) {
     throw new Error('rules: the author changed the ending rules or rows; say whether they stay');
   }
   const { folder: own, rows } = written;
   const folder = own?.folder;
-  const skirmish = meta.kind === 'skirmish';
+  const skirmish = editor.kind === 'skirmish';
   const players = endingSeats(script);
   const waiting = !skirmish && waits(setting.choice, players);
   const untouched = own !== undefined && own.read !== null;
@@ -328,7 +327,7 @@ export function setEnding(
   let id: FolderId | undefined;
   let removed: FolderId | null = null;
   if (!skirmish && writesRule(setting) && !waiting && players !== null) {
-    const same = setting.choice === meta.ending.choice;
+    const same = setting.choice === editor.ending.choice;
     const old = own?.rule;
     if (untouched && folder !== undefined && old !== undefined) {
       // A rewrite keeps the ids other rules name, and the names while the choice stays.
@@ -350,7 +349,7 @@ export function setEnding(
       const ruleId = freeId('r', ruleIds(script));
       if (fresh === null || ruleId === null) {
         const removed = { folder: null, rows: 0 };
-        return { ...unchanged(meta, script), removed, waiting, refused: 'noFreeId' };
+        return { ...unchanged(editor, script), removed, waiting, refused: 'noFreeId' };
       }
       id = fresh;
       const rule = endingRule(ruleId, setting, players);
@@ -379,12 +378,12 @@ export function setEnding(
     }
   }
   const ending = id === undefined ? { choice: setting.choice } : { choice: setting.choice, folder: id };
-  const sameEnding = meta.ending.choice === ending.choice && meta.ending.folder === ending.folder;
+  const sameEnding = editor.ending.choice === ending.choice && editor.ending.folder === ending.folder;
   return {
     base: script,
     script: next,
-    baseMeta: meta,
-    meta: sameEnding ? meta : { ...meta, ending },
+    baseEditor: editor,
+    editor: sameEnding ? editor : { ...editor, ending },
     step: ruleStep('ending'),
     parts,
     removed: { folder: removed, rows: removedRows },
@@ -394,8 +393,8 @@ export function setEnding(
 }
 
 /** The ending edit that leaves both documents as they are. */
-function unchanged(meta: MetaDocument, script: ScriptDocument): MetaScriptEdit {
-  return { base: script, script, baseMeta: meta, meta, step: ruleStep('ending'), parts: [] };
+function unchanged(editor: EditorDocument, script: ScriptDocument): EditorScriptEdit {
+  return { base: script, script, baseEditor: editor, editor, step: ruleStep('ending'), parts: [] };
 }
 
 /** `item` named `label`, or unnamed for undefined. */

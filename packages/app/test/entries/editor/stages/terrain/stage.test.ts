@@ -1292,7 +1292,7 @@ describe('the Terrain stage', () => {
     const after = linePieces(quarterTurnedRegion(lines));
     expect(linePieces(lines)).toEqual({ roads: 1, walls: 1 });
     expect(after.roads).toBeGreaterThan(1);
-    clipboard.held = copiedEntry(lines, { mapId: model.meta.identity.id, title: 'Ta mapa' });
+    clipboard.held = copiedEntry(lines, { mapId: model.meta.header.map, title: 'Ta mapa' });
     key('O', { shiftKey: true });
     const note = [...view.element.querySelectorAll('.editor-region .editor-note')]
       .map((line) => line.textContent ?? '')

@@ -56,6 +56,8 @@ vi.mock('../../../src/content/map-source/index.js', async (original) => ({
  *  sub-maps, and a mission with one sub-map. */
 const SAMPLE_MAPS = ['magiczny_las', 'wonder-campaign_03_03', 'saga-campaign_04_05'];
 const SAMPLE_TIMEOUT_MS = 600_000;
+/** The revision an import gives every shipped map, which a copy names as the one it was made from. */
+const IMPORTED_REVISION = 1;
 const COPY = {
   id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
   made: { release: 'dev', at: '2026-11-25T16:00:00Z' },
@@ -177,7 +179,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       // The three edits are in what the game loaded, written by the second save.
       expect(terrain.elevation[edited.cell]).toBe(RAISED_TO);
       expect(strings?.texts[edited.text]?.pol).toBe(NEW_TEXT);
-      expect(meta?.origin).toEqual({ kind: 'editor', copyOf: mapId });
+      expect(meta?.origin).toEqual({ kind: 'editor', copyOf: { map: mapId, revision: IMPORTED_REVISION } });
       expect(meta?.identity.revision).toBe(2);
       const storedScript = ScriptDocument.parse(
         await (await fetchFile(mapFilePath(COPY.id, MAP_DOCUMENT_SUFFIXES.script))).json(),

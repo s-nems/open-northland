@@ -1,10 +1,24 @@
 import { z } from 'zod';
-import { LANGUAGES, type Language } from '../languages.js';
+import { isLanguage, LANGUAGES, type Language } from '../languages.js';
 import { cappedRecord } from './bounded.js';
 
-/** A record keyed by language. Read in any key order; parsed with its keys in `LANGUAGES` order. */
+/** A language code a record is keyed by: three lower-case letters. */
+const LANGUAGE_CODE = /^[a-z]{3}$/;
+/** The most languages one record holds, those of `LANGUAGES` and others together. */
+export const MAX_RECORD_LANGUAGES = 16;
+
+/** A record keyed by language: the languages of `LANGUAGES` it holds, and any other code a later
+ *  release added, which every reader of this one passes over and the editor keeps as it is. */
+export type LanguageRecord<Value> = Partial<Record<Language, Value>> & {
+  [code: string]: Value | undefined;
+};
+
+/** A record keyed by language code, at most {@link MAX_RECORD_LANGUAGES} of them. Read in any key
+ *  order; parsed with the codes of `LANGUAGES` first, in its order, then the others by code. */
 export function languageRecord<Value extends z.ZodType>(value: Value) {
-  return z.partialRecord(z.enum(LANGUAGES), value).transform(inLanguageOrder);
+  return cappedRecord(z.string().regex(LANGUAGE_CODE), value, MAX_RECORD_LANGUAGES).transform(
+    (record): LanguageRecord<z.output<Value>> => inLanguageOrder(record),
+  );
 }
 
 /** Whether a record holds at least one entry. */
@@ -60,11 +74,16 @@ export function writeMapDocument<Schema extends z.ZodType>(
   return JSON.stringify(schema.parse(document));
 }
 
-function inLanguageOrder<Value>(record: Partial<Record<Language, Value>>): Partial<Record<Language, Value>> {
-  const ordered: Partial<Record<Language, Value>> = {};
+function inLanguageOrder<Value>(record: Readonly<Record<string, Value>>): LanguageRecord<Value> {
+  const ordered: Record<string, Value> = {};
   for (const language of LANGUAGES) {
     const value = record[language];
     if (value !== undefined) ordered[language] = value;
+  }
+  const others = Object.keys(record).filter((code) => !isLanguage(code));
+  for (const code of others.sort()) {
+    const value = record[code];
+    if (value !== undefined) ordered[code] = value;
   }
   return ordered;
 }

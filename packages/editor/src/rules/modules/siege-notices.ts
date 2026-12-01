@@ -56,7 +56,7 @@ export function setSiegeNotice(
   script: ScriptDocument,
   strings: StringsDocument,
   where: NoticeAt,
-  line: 'title' | 'detail',
+  line: 'title' | 'description',
   language: Language,
   typed: string,
   kept?: ModuleNotice,

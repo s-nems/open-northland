@@ -82,16 +82,16 @@ export interface TextEdit {
 }
 
 /** The fields the format requires once present, which keep their last language. */
-const REQUIRED_FIELDS: ReadonlySet<TextPlace['kind']> = new Set(['title', 'subMapTitle', 'modeName']);
+const REQUIRED_FIELDS: ReadonlySet<TextPlace['kind']> = new Set(['title', 'subMapTitle', 'modeTitle']);
 /** The longest text each place holds in one language, the format's own bounds; a record of the
  *  strings document has none of its own. */
 const PLACE_CHARS: Readonly<Record<TextPlace['kind'], number | null>> = {
   title: MAX_TITLE_CHARS,
   subMapTitle: MAX_TITLE_CHARS,
-  modeName: MAX_TITLE_CHARS,
+  modeTitle: MAX_TITLE_CHARS,
   description: MAX_DESCRIPTION_CHARS,
   subMapDescription: MAX_DESCRIPTION_CHARS,
-  modeDetail: MAX_DESCRIPTION_CHARS,
+  modeDescription: MAX_DESCRIPTION_CHARS,
   record: null,
 };
 
@@ -107,13 +107,17 @@ function withMetaWords(meta: MetaDocument, field: MetaTextField, words: TextWord
       const { description: _, ...rest } = meta;
       return empty ? rest : { ...meta, description: words };
     }
-    case 'modeName':
-    case 'modeDetail': {
+    case 'modeTitle':
+    case 'modeDescription': {
       const mode = meta.listing.mode;
       if (mode === undefined) throw new Error('texts: the map is no mode of another map');
-      const { detail: _, ...withoutDetail } = mode;
+      const { description: _, ...withoutDescription } = mode;
       const next =
-        field === 'modeName' ? { ...mode, name: words } : empty ? withoutDetail : { ...mode, detail: words };
+        field === 'modeTitle'
+          ? { ...mode, title: words }
+          : empty
+            ? withoutDescription
+            : { ...mode, description: words };
       return { ...meta, listing: { ...meta.listing, mode: next } };
     }
   }
@@ -130,8 +134,8 @@ function requiredStep(entry: MapTextEntry): TextStep {
       return 'subMapTitle';
     case 'subMapDescription':
       return 'subMapDescription';
-    case 'modeName':
-    case 'modeDetail':
+    case 'modeTitle':
+    case 'modeDescription':
       return 'modeText';
     case 'record': {
       const first = entry.uses[0]?.kind;
@@ -231,7 +235,7 @@ export function removeLanguage(map: MapContent, language: Language, name: string
     return next === words ? meta : withMetaWords(meta, field, next);
   };
   const base = map.meta;
-  let meta = (['title', 'description', 'modeName', 'modeDetail'] as const).reduce(strip, base);
+  let meta = (['title', 'description', 'modeTitle', 'modeDescription'] as const).reduce(strip, base);
   const subMaps = meta.subMaps.map((subMap) => {
     const title = without(subMap.title, true);
     const description = subMap.description === undefined ? undefined : without(subMap.description, false);

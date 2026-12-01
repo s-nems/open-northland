@@ -18,7 +18,13 @@ import {
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import { decodedTerrainOf, type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
+import {
+  decodedTerrainOf,
+  type MapModel,
+  NO_OBJECT,
+  openMapModel,
+  writeEditorDocument,
+} from '@open-northland/editor/model';
 import {
   joinedStart,
   type LandscapeKind,
@@ -322,7 +328,7 @@ function placedStarts(
 
 /** `model`'s script with a new player whose usual kit stands where its start may on `world`. */
 function placedStart(model: MapModel, content: ContentSet, world: EditorWorld): ScriptDocument {
-  const script = addSeats(model.main.script, model.meta.kind, 1);
+  const script = addSeats(model.main.script, model.editor.kind, 1);
   const seat = freeSeats(model.main.script)[0];
   if (seat === undefined) throw new Error('the map has room for a start');
   return placedStarts(script, [{ seat, kit: 'usual' }], content, world);
@@ -627,20 +633,21 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   );
 
   it.each(SAMPLE_MAPS)(
-    '%s: turns into the other kind of map as one step whose undo gives back the meta and script documents byte for byte',
+    '%s: turns into the other kind of map as one step whose undo gives back the meta, editor and script documents byte for byte',
     async (mapId) => {
       const { model } = await openSample(mapId);
       const texts = () => ({
         meta: writeMapDocument(MetaDocument, model.meta),
+        editor: writeEditorDocument(model.editor),
         script: writeMapDocument(ScriptDocument, model.main.script),
       });
       const original = texts();
       const history = createHistory();
-      const other = model.meta.kind === 'skirmish' ? 'scenario' : 'skirmish';
-      const change = changeKind(model.meta, model.main.script, other, KIND_ENDING_LABEL);
+      const other = model.editor.kind === 'skirmish' ? 'scenario' : 'skirmish';
+      const change = changeKind(model.meta, model.editor, model.main.script, other, KIND_ENDING_LABEL);
       expect(change.refused).toBeNull();
       commitKindChange(model, history, change);
-      expect([model.meta.kind, texts().meta === original.meta]).toEqual([other, false]);
+      expect([model.editor.kind, texts().meta === original.meta]).toEqual([other, false]);
       history.undo();
       expect([texts(), history.nextUndo]).toEqual([original, null]);
     },
@@ -829,7 +836,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       expect(free).toHaveLength(KIT_IDS.length);
       expect(choices.tribes.length).toBeGreaterThan(1);
       for (const { slug: tribe } of choices.tribes) {
-        let script = addSeats(model.main.script, model.meta.kind, KIT_IDS.length);
+        let script = addSeats(model.main.script, model.editor.kind, KIT_IDS.length);
         for (const seat of free) script = setTribe(script, seat, tribe);
         script = placedStarts(
           script,

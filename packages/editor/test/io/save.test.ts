@@ -16,7 +16,7 @@ const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } a
 const REMOVE = { name: { key: 'rules.steps.deleteSubMap', params: {} }, stage: 'rules' } as const;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const DEPS = { stamp: STAMP, assetFile: () => undefined, content: LOWERING };
-const MAIN = ['.json', '.script.json', '.meta.json', '.strings.json', '.briefing.json'];
+const MAIN = ['.json', '.script.json', '.meta.json', '.strings.json', '.briefing.json', '.editor.json'];
 const SUB = ['.json', '.script.json', '.strings.json', '.briefing.json'].map(
   (suffix) => `.sub-${SUB_MAP}${suffix}`,
 );
@@ -75,6 +75,18 @@ describe('saving a map', () => {
     expect(revision(save.documents.get('.meta.json'))).toBe(revision(first.documents.get('.meta.json')) + 1);
     const read = validateMap(filesOf(new Map([...first.documents, ...save.documents])), CONTENT_NAMES);
     expect(read.map?.subMaps.get(SUB_MAP)?.terrain.elevation[4]).toBe(30);
+  });
+
+  it("writes the editor's document alone, at the meta document's revision, for a change of it alone", () => {
+    const { model, first } = storedFixture();
+    const since = model.generation;
+    model.setEditor({ ...model.editor, ending: { choice: 'eliminate' } }, ['rules']);
+    const save = saved(saveMap(model, model.edited(since), first.saved, DEPS));
+    expect([...save.documents.keys()]).toEqual(['.editor.json']);
+    expect(JSON.parse(save.documents.get('.editor.json') ?? '')).toMatchObject({
+      ending: { choice: 'eliminate' },
+    });
+    expect(save.saved.stored.documents.meta).toBe(first.saved.stored.documents.meta);
   });
 
   it('reads the rules fingerprint again for a terrain or script edit, and keeps it for any other', () => {

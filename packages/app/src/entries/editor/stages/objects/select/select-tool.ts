@@ -601,7 +601,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       const { meta } = model;
       deps.clipboard.held = {
         copied,
-        source: { mapId: meta.identity.id, title: shownMapText(mapNameOf(meta) ?? meta.identity.id) },
+        source: { mapId: meta.header.map, title: shownMapText(mapNameOf(meta) ?? meta.header.map) },
       };
       deps.changed();
       draw();

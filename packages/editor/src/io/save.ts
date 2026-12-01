@@ -5,6 +5,7 @@ import {
   assetOfSuffix,
   assetSuffix,
   documentOfSuffix,
+  editorDocumentSuffix,
   isMapFileSuffix,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
@@ -156,12 +157,16 @@ export function storedMapOf(texts: ReadonlyMap<MapFileSuffix, string>): StoredMa
     if (place.subMap === null) documents[place.document] = text;
     else subMaps.set(place.subMap, { ...subMaps.get(place.subMap), [place.document]: text });
   }
-  return { documents, subMaps };
+  const editor = texts.get(editorDocumentSuffix(null));
+  return { documents, subMaps, ...(editor === undefined ? {} : { editor }) };
 }
 
 /** The suffix one document of a map is stored under. */
-function documentSuffix({ subMap, document }: DocumentRef): MapFileSuffix {
-  return subMap === null ? MAP_DOCUMENT_SUFFIXES[document] : subMapDocumentSuffix(subMap, document);
+function documentSuffix(ref: DocumentRef): MapFileSuffix {
+  if (ref.document === 'editor') return editorDocumentSuffix(null);
+  return ref.subMap === null
+    ? MAP_DOCUMENT_SUFFIXES[ref.document]
+    : subMapDocumentSuffix(ref.subMap, ref.document);
 }
 
 /** The texts of a stored map's documents by the suffix each is stored under, the main map's first:
@@ -178,6 +183,7 @@ export function storedTexts(stored: StoredMap): Map<MapFileSuffix, string> {
       if (text !== undefined) texts.set(subMapDocumentSuffix(SubMapId.parse(subMap), kind), text);
     }
   }
+  if (stored.editor !== undefined) texts.set(editorDocumentSuffix(null), stored.editor);
   return texts;
 }
 

@@ -99,6 +99,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
       for (const page of servedTextDocuments(id).briefing.pages) {
         if (!('converted' in page)) continue;
         for (const blocks of Object.values(page.converted)) {
+          if (blocks === undefined) continue;
           paragraphs += blocks.length;
           expect(wordless(blocks), `${id} ${page.id}`).toBe(0);
         }
@@ -153,7 +154,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
         const mirrored = {
           ...page,
           converted: Object.fromEntries(
-            Object.entries(page.converted).map(([language, blocks]) => [language, [...blocks].reverse()]),
+            Object.entries(page.converted).map(([language, blocks]) => [
+              language,
+              [...(blocks ?? [])].reverse(),
+            ]),
           ),
         };
         const languages = Object.keys(page.converted) as Language[];
@@ -227,13 +231,13 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
           'converted' in each &&
           (wanted === null
             ? Object.values(each.converted).some((blocks) =>
-                blocks.some((block) => block.kind === 'paragraph'),
+                (blocks ?? []).some((block) => block.kind === 'paragraph'),
               )
             : each.id === wanted),
       );
       if (page === undefined || !('converted' in page)) throw new Error(`${map} has no such converted page`);
       const voicedLanguages = Object.values(page.converted).filter((blocks) =>
-        blocks.some((block) => block.kind === 'voice' && block.asset !== undefined),
+        (blocks ?? []).some((block) => block.kind === 'voice' && block.asset !== undefined),
       );
       expect(voicedLanguages.length).toBeGreaterThanOrEqual(voiced);
       /** The page's blocks in `language` as `blocks`, as the mission book reads them. */

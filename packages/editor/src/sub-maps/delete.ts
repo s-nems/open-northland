@@ -52,14 +52,12 @@ export function subMapRemoval(map: MapContent, id: SubMapId): SubMapRemoval {
   return removal(map, id).losses;
 }
 
-/** What separates the scope from the id in an intended mark's subject (MAP-FORMAT.md "Meta document"). */
-const SCOPE_SEPARATOR = '/';
-
 /**
  * Deletes sub-map `id` with its documents as one undo step of the Rules stage, named after its title in
  * the map's required language. Every rule field of the main map and the other sub-maps that starts it
  * is emptied, which the game refuses until the author fills it, every entry of the meta document
- * listing it goes, two of a hostile document's alike, and so do its intended marks. The undo puts the
+ * listing it goes, two of a hostile document's alike, and so do its intended marks in the editor's
+ * document. The undo puts the
  * very sub-map, those fields and marks back. Throws for a sub-map the map does not hold.
  */
 export function deleteSubMap(model: MapModel, history: History, id: SubMapId): void {
@@ -70,12 +68,11 @@ export function deleteSubMap(model: MapModel, history: History, id: SubMapId): v
   const title = entry.title[meta.language] ?? Object.values(entry.title)[0] ?? id;
   const name = ruleStep('deleteSubMap', { title });
   // Its „Tak ma być” marks go with it, so a sub-map added later under its id starts without them.
-  const scope = `${id}${SCOPE_SEPARATOR}`;
-  const listed = {
-    ...meta,
-    subMaps: meta.subMaps.filter((listedEntry) => listedEntry.id !== id),
-    intended: meta.intended.filter((mark) => !mark.subject.startsWith(scope)),
-  };
+  const { editor } = model;
+  const intended = editor.intended.filter((mark) => mark.subMap !== id);
+  if (intended.length < editor.intended.length)
+    swaps.push({ document: 'editor', base: editor, next: { ...editor, intended }, parts: ['rules'] });
+  const listed = { ...meta, subMaps: meta.subMaps.filter((listedEntry) => listedEntry.id !== id) };
   history.begin(name);
   try {
     commitDocumentEdit(model, history, { stage: 'rules', subMap: null, step: name, swaps });

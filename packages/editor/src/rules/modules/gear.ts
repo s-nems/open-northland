@@ -455,7 +455,7 @@ export function setGearNotice(
   script: ScriptDocument,
   strings: StringsDocument,
   step: number,
-  line: 'title' | 'detail',
+  line: 'title' | 'description',
   language: Language,
   typed: string,
   kept?: ModuleNotice,

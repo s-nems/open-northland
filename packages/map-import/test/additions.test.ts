@@ -31,7 +31,13 @@ const MODULES = {
   gearSchedule: {
     version: 1,
     seats: [AI_SEAT],
-    steps: [{ atSeconds: 60, notice: { title: NAME_STRING }, grants: [{ goods: ['wood'] }] }],
+    steps: [
+      {
+        atSeconds: 60,
+        notice: { title: NAME_STRING, detail: DESCRIPTION_STRING },
+        grants: [{ goods: ['wood'] }],
+      },
+    ],
   },
 };
 /** A defender the file adds: a named swordsman of the computer's, beyond orders and glowing as a hero. */
@@ -81,18 +87,15 @@ async function refusal(promise: Promise<unknown>): Promise<MapImportError> {
 describe('a map folder with opennorthland.json', () => {
   it('puts the modules into the script and the mode, game, author and room defaults into meta and the index', async () => {
     const map = await convert(additions());
-    const mode = {
-      of: mapIdFromFolderName(BASE_FOLDER),
-      name: { pol: NAME },
-      detail: { pol: 'Opis' },
-    };
+    const of = mapIdFromFolderName(BASE_FOLDER);
+    const mode = { of, title: { pol: NAME }, description: { pol: 'Opis' } };
 
     expect(loweredScript(map).modules).toEqual(MapModules.parse(MODULES));
     const { meta } = map.documents;
     expect(meta.listing).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
     expect([meta.origin, meta.author]).toMatchObject([{ kind: 'original', game: GAME }, { name: AUTHOR }]);
     expect(map.index).toMatchObject({
-      mode,
+      mode: { of, name: mode.title, detail: mode.description },
       game: GAME,
       author: AUTHOR,
       roomDefaults: { oreYield: ORE_YIELD },
@@ -102,7 +105,7 @@ describe('a map folder with opennorthland.json', () => {
   it("keeps a mode without a base map as the name of the map's own rules", async () => {
     const map = await convert(additions({ mode: { name: NAME_STRING } }));
 
-    expect(map.documents.meta.listing.mode).toEqual({ name: { pol: NAME } });
+    expect(map.documents.meta.listing.mode).toEqual({ title: { pol: NAME } });
     expect(map.index.mode).toEqual({ name: { pol: NAME } });
   });
 

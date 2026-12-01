@@ -5,8 +5,9 @@ import type { HeadquartersTest } from '../../players/starts.js';
 import type { Check } from '../checker.js';
 import { scopeIndexes } from './finding.js';
 import { ignoredLinks } from './links.js';
+import { staleMarks } from './marks.js';
 import { firstSteps, foreignBuildings, planTraps, seatChecks } from './players.js';
-import { matchEnding, ruleTraps, unusedThings } from './rules.js';
+import { endingFolderGone, matchEnding, ruleTraps, unusedThings } from './rules.js';
 import { description, missingTranslations } from './texts.js';
 
 /** What the editor's own checks read of the content. */
@@ -30,10 +31,12 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
     foreignBuildings(content.houseTribe, content.isMonster),
     planTraps,
     matchEnding,
+    endingFolderGone,
     ruleTraps(indexOf),
     unusedThings(indexOf),
     ignoredLinks(content.links),
     description,
     missingTranslations(model),
+    staleMarks,
   ];
 }

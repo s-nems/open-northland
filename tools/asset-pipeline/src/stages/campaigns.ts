@@ -112,7 +112,7 @@ async function convertCampaignMap(
     ...(overlays === undefined ? {} : { overlays }),
     onWarning: (message) => console.warn(`[pipeline] ${message}`),
   });
-  const named = converted.documents.meta.listing.campaign?.campaign;
+  const named = converted.documents.meta.listing.campaignMission?.campaign;
   if (named !== campaign.campaignId)
     throw new Error(`${folder}: map.cif names campaign ${named}, not ${campaign.campaignId}`);
   return converted;
@@ -158,7 +158,7 @@ async function publishSubtitles(
 
 /** The mission slot a campaign map's listing places it in. */
 function missionOf(map: ConvertedMap): number | undefined {
-  return map.documents.meta.listing.campaign?.mission;
+  return map.documents.meta.listing.campaignMission?.mission;
 }
 
 /** A stage's title is its map's name in the campaign's languages. */

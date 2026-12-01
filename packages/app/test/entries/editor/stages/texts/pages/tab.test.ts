@@ -3,6 +3,7 @@
 import type { MapDocuments, Page, PageId, Rule } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { editorDocument } from '../../../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../../../editor/test/fixtures/texts.js';
 import {
   buttonNamed,
@@ -312,7 +313,7 @@ describe('the Odprawy tab', () => {
     click(tabNamed('Odprawy'));
     expect(empty()).toContain('Odprawa to strona z tytułem, tekstem, obrazem i głosem lektora');
     document.body.replaceChildren();
-    await openTextsStage({ ...bare, meta: { ...bare.meta, kind: 'skirmish' } });
+    await openTextsStage({ ...bare, editor: { ...editorDocument(), kind: 'skirmish' } });
     click(tabNamed('Odprawy'));
     expect(empty()).toContain('Potyczka nie potrzebuje odprawy');
   });

@@ -3,7 +3,7 @@ import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northl
 import type { History } from '@open-northland/editor/history';
 import type { IdRefusal, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
-  commitEndingEdit,
+  commitMetaScriptEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
   type MetaScriptEdit,
@@ -345,7 +345,7 @@ export function createAddonForm<Value, Refusal extends string>(
           return true;
         }
       } else if (edit.refused === null) {
-        if ('baseMeta' in edit) commitEndingEdit(model, history, edit);
+        if ('baseMeta' in edit) commitMetaScriptEdit(model, history, edit);
         else commitScriptEdit(model, history, edit);
         return true;
       }

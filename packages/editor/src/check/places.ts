@@ -123,8 +123,6 @@ function metaPlace(map: MapContent, path: FindingPlace['path']): Located | null 
             to: { kind: 'file', asset: asset.id },
           };
     }
-    case 'ending':
-      return { subject: whole, stage: 'rules', to: { kind: 'ending' } };
     case 'listing':
       return { subject: whole, stage: 'rules', to: { kind: 'addon', addon: 'mode' } };
     default:

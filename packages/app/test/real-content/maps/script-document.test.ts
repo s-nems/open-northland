@@ -8,6 +8,7 @@ import {
   type StringsDocument,
   signalSlots,
 } from '@open-northland/data/map-format';
+import { defaultEditorDocument } from '@open-northland/editor/model';
 import {
   heldSlots,
   isPlanCondition,
@@ -340,8 +341,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it("read each map's ending as its documents set it", () => {
     const readings: Tally = {};
     for (const { meta, script } of maps) {
-      const { choice, written } = readEnding(meta, script);
-      bump(readings, `${meta.kind} ${choice} ${written}`);
+      const editor = defaultEditorDocument(meta.header.map, script);
+      const { choice, written } = readEnding(editor, script);
+      bump(readings, `${editor.kind} ${choice} ${written}`);
     }
     expect(readings).toEqual(ENDING_READINGS);
   });

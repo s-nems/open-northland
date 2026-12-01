@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { gameStageFindings } from '../../src/check/validation.js';
 import { createHistory } from '../../src/history/index.js';
-import { decodedTerrainOf, openMapModel, scopeOf } from '../../src/model/index.js';
+import { decodedTerrainOf, type EditorDocument, openMapModel, scopeOf } from '../../src/model/index.js';
 import { addSubMap, deleteSubMap, subMapRemoval } from '../../src/sub-maps/index.js';
 import { CONTENT_NAMES, SUB_MAP, storedFiles } from '../fixtures/map.js';
 import { GROUND, mapWithRules, RULES, startRule } from './support.js';
@@ -76,19 +76,20 @@ describe('deleting a sub-map', () => {
 
   it('takes its intended marks with it, so a sub-map added under its id starts without them', () => {
     const { model, history } = startedTwice();
-    const marks = [
-      { check: 'rules.unusedPlace', subject: `${ADDED}/p1` },
-      { check: 'rules.unusedPlace', subject: '/p1' },
+    const target = { kind: 'id', id: 'p1' } as const;
+    const marks: EditorDocument['intended'] = [
+      { check: 'rules.unusedPlace', subMap: ADDED, target },
+      { check: 'rules.unusedPlace', target },
     ];
-    model.setMeta({ ...model.meta, intended: marks }, ['rules']);
+    model.setEditor({ ...model.editor, intended: marks }, ['rules']);
     deleteSubMap(model, history, ADDED);
-    expect(model.meta.intended).toEqual([marks[1]]);
+    expect(model.editor.intended).toEqual([marks[1]]);
     history.undo();
-    expect(model.meta.intended).toEqual(marks);
+    expect(model.editor.intended).toEqual(marks);
     history.redo();
     const size = { width: 60, height: 60 };
     const again = addSubMap(model, history, { size, ground: GROUND, title: 'Grota' }, RULES);
-    expect([again, model.meta.intended]).toEqual([{ subMap: ADDED }, [marks[1]]]);
+    expect([again, model.editor.intended]).toEqual([{ subMap: ADDED }, [marks[1]]]);
   });
 
   it('takes every entry of a sub-map a hostile meta document lists twice, so the game plays the map', () => {

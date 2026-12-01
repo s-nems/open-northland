@@ -611,8 +611,8 @@ export const texts = {
     mapDescription: 'Opis mapy',
     subMapTitle: 'Nazwa mapy podrzędnej',
     subMapDescription: 'Opis mapy podrzędnej',
-    modeName: 'Nazwa trybu',
-    modeDetail: 'Opis trybu',
+    modeTitle: 'Nazwa trybu',
+    modeDescription: 'Opis trybu',
     unused: 'Nieużywany tekst',
   },
 } as const satisfies EditorMessages['texts'];

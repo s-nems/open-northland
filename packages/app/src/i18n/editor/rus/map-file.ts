@@ -10,6 +10,12 @@ export const mapFile = {
     'Файл «{file}» сохранён с картой в том виде, в каком она открыта сейчас. В «Моих картах» осталось последнее сохранение.',
   savedCopy: 'Файл «{file}» сохранён. Этой копии ещё нет в «Моих картах».',
   saveFailed: 'Не удалось сохранить файл с картой.',
+  editorDropped: {
+    newer:
+      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+    unreadable:
+      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+  },
   missing: {
     mapPicture: 'Файл не сохранён: нет изображения карты.',
     picture: 'Файл не сохранён: нет изображения со страницы брифинга «{page}».',

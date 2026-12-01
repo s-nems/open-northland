@@ -88,6 +88,9 @@ export function startEdit(step: CatalogueText, base: ScriptDocument, next: Scrip
  *  document of a scope names; refuses an edit made from other documents than those in place. An edit
  *  that changed nothing records no step. */
 export function commitPlayersEdit(model: MapModel, history: History, edit: PlayersEdit): void {
-  const subMap = edit.swaps.flatMap((swap) => (swap.document === 'meta' ? [] : [swap.subMap]))[0] ?? null;
+  const subMap =
+    edit.swaps.flatMap((swap) =>
+      swap.document === 'meta' || swap.document === 'editor' ? [] : [swap.subMap],
+    )[0] ?? null;
   commitDocumentEdit(model, history, { stage: 'players', subMap, step: edit.step, swaps: edit.swaps });
 }

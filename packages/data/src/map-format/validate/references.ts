@@ -204,6 +204,7 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
             });
           } else if (block.kind === 'voice') {
             for (const [language, id] of Object.entries(block.assets)) {
+              if (id === undefined) continue;
               references.push({
                 at,
                 path: [...path, 'layout', blockAt, 'assets', language],

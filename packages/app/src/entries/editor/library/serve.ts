@@ -140,7 +140,8 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
   if (record.revision !== order.revision) throw new CopyRefused({ kind: 'changed' });
   const loaded = await loadMapDocuments(order.mapId, session.names, store.fetchFor(record));
   if (loaded.map === null) throw new CopyRefused({ kind: 'unreadable' });
-  const model = openMapModel(copyAsEditorMap(loaded.map, order.copy), loaded.assets);
+  const editor = loaded.editor?.kind === 'read' ? { editor: loaded.editor.document } : {};
+  const model = openMapModel(copyAsEditorMap({ ...loaded.map, ...editor }, order.copy), loaded.assets);
   const preview = await previewOf(record, loaded.map.meta.assets, store.fetchFor(record));
   const save = saveMap(model, [], null, {
     stamp: order.copy.made,

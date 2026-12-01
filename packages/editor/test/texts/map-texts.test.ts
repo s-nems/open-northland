@@ -26,8 +26,8 @@ describe('the map texts', () => {
       'description',
       `subMapTitle ${SUB_MAP}`,
       `subMapDescription ${SUB_MAP}`,
-      'modeName',
-      'modeDetail',
+      'modeTitle',
+      'modeDescription',
       ...['t2', 't3', 't4', 't6', 't7', 't5', 't1', 't8', 't9', 't10', 't11', 't12', 't13'].map(
         (id) => `/${id}`,
       ),
@@ -63,7 +63,7 @@ describe('a missing translation', () => {
     ).toEqual([
       'description',
       `subMapTitle ${SUB_MAP}`,
-      'modeDetail',
+      'modeDescription',
       '/t4',
       '/t6',
       '/t7',

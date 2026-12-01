@@ -7,17 +7,23 @@ import {
   type MapDocuments,
   validateMap,
 } from '@open-northland/data/map-format';
+import { type ReadEditorDocument, readEditorDocument } from '@open-northland/editor/model';
 import { readMapFiles } from '../../../content/map/documents.js';
 import { assetFileSuffix, mapFilePath } from '../../../content/map-source/files.js';
 import { readBodyCapped } from '../../../content/net.js';
 import type { ContentFetch } from '../../../content/url.js';
 import { diag } from '../../../diag/index.js';
 
-/** A map's documents as its store serves them with the files of the assets it lists by id, or null
- *  with the files of its documents the store lacks, by name; none when the map is not there at all or
- *  its documents are there but are not a map's. */
+/** A map's documents as its store serves them with the files of the assets it lists by id and the
+ *  editor's document as the editor reads it, null where the store holds none; or null with the files of
+ *  its documents the store lacks, by name; none when the map is not there at all or its documents are
+ *  there but are not a map's. */
 export type MapLoad =
-  | { readonly map: MapDocuments; readonly assets: ReadonlyMap<AssetId, MapAssetFile> }
+  | {
+      readonly map: MapDocuments;
+      readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
+      readonly editor: ReadEditorDocument | null;
+    }
   | { readonly map: null; readonly missing: readonly string[] };
 
 /**
@@ -44,7 +50,8 @@ export async function loadMapDocuments(
       return file === null ? null : ([asset.id, file] as const);
     }),
   );
-  return { map: read.map, assets: new Map(assets.filter((entry) => entry !== null)) };
+  const editor = files.editor === undefined ? null : readEditorDocument(files.editor, mapId);
+  return { map: read.map, assets: new Map(assets.filter((entry) => entry !== null)), editor };
 }
 
 /**

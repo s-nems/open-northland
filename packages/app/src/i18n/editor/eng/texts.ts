@@ -586,8 +586,8 @@ export const texts = {
     mapDescription: 'Map description',
     subMapTitle: 'Sub-map name',
     subMapDescription: 'Sub-map description',
-    modeName: 'Mode name',
-    modeDetail: 'Mode description',
+    modeTitle: 'Mode name',
+    modeDescription: 'Mode description',
     unused: 'Unused text',
   },
 };

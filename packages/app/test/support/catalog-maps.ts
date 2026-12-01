@@ -29,16 +29,13 @@ export const MENU_PICTURE = '0123456789abcdef';
 export function metaDocument(mapId: string, fields: Partial<MetaDocument> = {}): MetaDocument {
   return {
     header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
-    identity: { id: mapId, revision: 1 },
+    identity: { revision: 1 },
     title: { pol: mapId },
     language: 'pol',
-    kind: 'scenario',
-    ending: { choice: 'ownRules' },
     origin: { kind: 'original' },
     listing: { types: [] },
     subMaps: [],
     assets: [],
-    intended: [],
     ...fields,
   };
 }

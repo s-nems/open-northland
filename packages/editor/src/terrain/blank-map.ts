@@ -15,7 +15,7 @@ import {
 } from '@open-northland/data/map-format';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
 import type { CopyStamp } from '../io/index.js';
-import { type CellSize, sideRefusal } from '../model/index.js';
+import { type CellSize, EDITOR_FORMAT, type EditorDocument, sideRefusal } from '../model/index.js';
 import { EMPTY_LOBBY, type MapKind } from '../players/control.js';
 import type { GroundRules } from './ground-rules.js';
 import { ruledTransitions } from './transition-bake.js';
@@ -28,8 +28,8 @@ export interface BlankMapMaker {
   readonly kind: MapKind;
 }
 
-/** The ending each kind of new map starts with (MAP-FORMAT.md "Meta document"). */
-const KIND_ENDING: Readonly<Record<MapKind, MetaDocument['ending']['choice']>> = {
+/** The ending each kind of new map starts with. */
+const KIND_ENDING: Readonly<Record<MapKind, EditorDocument['ending']['choice']>> = {
   skirmish: 'eliminate',
   scenario: 'ownRules',
 };
@@ -72,31 +72,39 @@ export function blankMap(
   ground: string,
   rules: GroundRules,
   maker: BlankMapMaker,
-): MapDocuments {
+): MapDocuments & { readonly editor: EditorDocument } {
   return plannedMap(uniformPlan(size, ground), rules, maker);
 }
 
 /** A new map of the ground `plan` lays, with the defaults of {@link blankMap}; its main map is a
  *  {@link plannedScope}. Throws as that does. */
-export function plannedMap(plan: GroundPlan, rules: GroundRules, maker: BlankMapMaker): MapDocuments {
+export function plannedMap(
+  plan: GroundPlan,
+  rules: GroundRules,
+  maker: BlankMapMaker,
+): MapDocuments & { readonly editor: EditorDocument } {
   const { id } = maker.stamp;
   const header = (document: MapDocumentKind): Header => ({ document, format: MAP_FORMAT_VERSION, map: id });
   const main = plannedScope({ map: id }, plan, rules);
   return {
     meta: MetaDocument.parse({
       header: header('meta'),
-      identity: { id, revision: 1, created: maker.stamp.made, saved: maker.stamp.made },
+      identity: { revision: 1, created: maker.stamp.made, saved: maker.stamp.made },
       title: maker.stamp.title,
       language: maker.language,
-      kind: maker.kind,
-      ending: { choice: KIND_ENDING[maker.kind] },
       checkedAgainst: { pack: maker.stamp.pack },
       origin: { kind: 'editor' },
       listing: { types: [...LISTINGS_OF_KIND[maker.kind]] },
       subMaps: [],
       assets: [],
-      intended: [],
     }),
+    editor: {
+      editorFormat: EDITOR_FORMAT,
+      map: id,
+      kind: maker.kind,
+      ending: { choice: KIND_ENDING[maker.kind] },
+      intended: [],
+    },
     main:
       maker.kind === 'skirmish'
         ? { ...main, script: ScriptDocument.parse({ ...main.script, lobby: EMPTY_LOBBY }) }

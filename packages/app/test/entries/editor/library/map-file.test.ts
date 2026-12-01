@@ -1,11 +1,12 @@
 import {
   type AssetId,
   assetIdOf,
+  EDITOR_DOCUMENT_SUFFIX,
   MAP_DOCUMENT_SUFFIXES,
   type MapFileSuffix,
   MetaDocument,
 } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import { EDITOR_FORMAT, type MapModel } from '@open-northland/editor/model';
 import { encodePng } from '@open-northland/formats/png';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
@@ -138,7 +139,6 @@ describe('a library map written to a zip and read into another library', () => {
     expect([...copy.files.keys()].some((suffix) => suffix.startsWith(`.sub-${SUB_MAP}`))).toBe(true);
     expect([...copy.files.keys()].filter((suffix) => suffix.startsWith('.asset-'))).toHaveLength(2);
     expect((await storedMap(into.storage, IMPORT_COPY_ID)).meta.identity).toMatchObject({
-      id: IMPORT_COPY_ID,
       revision: 1,
       saved: COPY.made,
     });
@@ -437,17 +437,21 @@ describe('a converted original stored in the library', () => {
     const meta = MetaDocument.parse(
       JSON.parse(new TextDecoder().decode(stored.files.get(MAP_DOCUMENT_SUFFIXES.meta))),
     );
-    // No store holds the converted original, so the copy names none.
-    expect(meta.origin).toEqual({ kind: 'editor' });
+    // The copy names the converted original it was made of, though no store holds that one.
+    expect(meta.origin).toEqual({ kind: 'editor', copyOf: { map: first.mapId, revision: 1 } });
     const records = await watched.open().store.list();
     expect(records.map((record) => [record.mapId, record.source])).toEqual([[FIRST.id, 'editor']]);
-    // Beside who the map is, the copy holds what the conversion wrote but the stamps a copy takes.
-    const { [MAP_DOCUMENT_SUFFIXES.meta]: storedMeta, ...storedRest } = Object.fromEntries(
-      contents(stored.files),
-    );
+    // Beside who the map is, the copy holds what the conversion wrote but the stamps a copy takes, and
+    // the editor's document its first save writes.
+    const {
+      [MAP_DOCUMENT_SUFFIXES.meta]: storedMeta,
+      [EDITOR_DOCUMENT_SUFFIX]: storedEditor,
+      ...storedRest
+    } = Object.fromEntries(contents(stored.files));
     const { [MAP_DOCUMENT_SUFFIXES.meta]: sentMeta, ...sentRest } = Object.fromEntries(contents(sent));
     expect(storedRest).toEqual(sentRest);
     expect(storedMeta).toMatchObject({ title: (sentMeta as MetaDocument).title });
+    expect(storedEditor).toMatchObject({ editorFormat: EDITOR_FORMAT, intended: [] });
 
     const again = await client.importConverted(await converted(folder()), SECOND, [meta.title]);
     expect(again).toMatchObject({ imported: true, map: { mapId: SECOND.id, renamed: true } });

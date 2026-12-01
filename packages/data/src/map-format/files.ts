@@ -12,6 +12,17 @@ import { MAP_FORMAT_VERSION } from './version.js';
  *  each document. More than a relay transfers: a map too large to send still plays locally. */
 export const MAX_MAP_DOCUMENT_BYTES = 64 * 1024 * 1024;
 
+/** The suffix of the editor's own document of a map after the map id, and of a sub-map's after its
+ *  `.sub-<id>` stem. The game never reads it: no fingerprint, room or check but its size covers it. */
+export const EDITOR_DOCUMENT_SUFFIX = '.editor.json';
+/** The most bytes the editor's document of a map holds, as UTF-8. */
+export const MAX_EDITOR_DOCUMENT_BYTES = 1024 * 1024;
+
+/** The suffix the editor's document of the main map (`subMap` null) or of a sub-map is stored under. */
+export function editorDocumentSuffix(subMap: SubMapId | null): MapFileSuffix {
+  return subMap === null ? EDITOR_DOCUMENT_SUFFIX : `.sub-${subMap}${EDITOR_DOCUMENT_SUFFIX}`;
+}
+
 /** The documents a sub-map has of its own; the meta document is map-wide. */
 export type SubMapDocumentKind = Exclude<MapDocumentKind, 'meta'>;
 export const SUB_MAP_DOCUMENTS: readonly SubMapDocumentKind[] = MAP_DOCUMENTS.filter(
@@ -34,6 +45,9 @@ export interface MapAssetFile {
 
 interface CopyFiles {
   readonly documents: DocumentTexts<MapDocumentKind>;
+  /** The text of the editor's document of the main map, where the copy holds one; the game checks its
+   *  size alone. */
+  readonly editor?: string | undefined;
   /** The asset files by asset id. Null when this read does not check them: they are checked when a
    *  map is installed and when a room delivers them, and a room copy too large to send has none. */
   readonly assets: ReadonlyMap<string, MapAssetFile> | null;

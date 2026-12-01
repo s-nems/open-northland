@@ -1,6 +1,6 @@
 import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
-import { MAX_AUTHOR_CHARS, type MetaDocument, type SubMapId } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import { MAX_AUTHOR_CHARS, type SubMapId } from '@open-northland/data/map-format';
+import type { EditorDocument, MapModel } from '@open-northland/editor/model';
 import { metaWords, type TextWords } from '@open-northland/editor/texts';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import {
@@ -41,7 +41,7 @@ export interface MapMusic {
 }
 
 export interface MapTabView {
-  readonly kind: MetaDocument['kind'];
+  readonly kind: EditorDocument['kind'];
   readonly required: Language;
   readonly beside: Language | null;
   readonly name: TextWords;
@@ -64,11 +64,11 @@ export interface MapTabView {
 }
 
 /** The kinds of map in the order „Rodzaj mapy” offers them. */
-const KINDS: readonly MetaDocument['kind'][] = ['skirmish', 'scenario'];
+const KINDS: readonly EditorDocument['kind'][] = ['skirmish', 'scenario'];
 
 export interface MapTabEvents {
   /** The author chose the other kind, which asks before it changes anything. */
-  kind(kind: MetaDocument['kind']): void;
+  kind(kind: EditorDocument['kind']): void;
   text(field: MapTabText, language: Language, value: string): void;
   author(value: string): void;
   music(subMap: SubMapId | null, piece: number | null): void;
@@ -362,7 +362,7 @@ export function mapTabView(model: MapModel, context: RowContext, picture: string
   const { width, height } = model.main.terrain;
   const players = model.main.script.seats.filter((seat) => seat.control !== 'none').length;
   const line = [
-    map.kinds[meta.kind],
+    map.kinds[model.editor.kind],
     formatMessage(map.size, { width, height }),
     formatMessage(pluralForm(players, map.players, localeTag), { count: players }),
     ...(meta.author === undefined ? [] : [formatMessage(map.by, { name: meta.author.name })]),
@@ -376,7 +376,7 @@ export function mapTabView(model: MapModel, context: RowContext, picture: string
       ? { text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }
       : null;
   return {
-    kind: meta.kind,
+    kind: model.editor.kind,
     required,
     beside,
     name: title,

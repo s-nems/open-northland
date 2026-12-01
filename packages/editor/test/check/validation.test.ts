@@ -93,7 +93,7 @@ describe('game stage findings', () => {
   it("keeps a sub-map's rule finding on its scope, leading to its rule there by its number there", () => {
     const { model } = openWithScript(rulesScript());
     const script = playersScript({
-      header: { document: 'script', format: 1, map: model.meta.identity.id, subMap: SUB_MAP },
+      header: { document: 'script', format: 1, map: model.meta.header.map, subMap: SUB_MAP },
       folders: [
         {
           id: 'f1',

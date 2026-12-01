@@ -115,17 +115,14 @@ const STAMP = { release: '0.9.0', at: '2026-01-02T03:04:05Z' };
 export function meta(fields: Fields = {}) {
   return {
     header: header('meta'),
-    identity: { id: MAP, revision: 1, created: STAMP, saved: STAMP },
+    identity: { revision: 1, created: STAMP, saved: STAMP },
     title: { pol: 'Dolina' },
     language: 'pol',
-    kind: 'scenario',
-    ending: { choice: 'ownRules' },
     checkedAgainst: { pack: PACK },
     origin: { kind: 'editor' },
     listing: { types: ['userSinglePlayer'] },
     subMaps: [],
     assets: [],
-    intended: [],
     ...fields,
   };
 }
@@ -134,7 +131,7 @@ export function meta(fields: Fields = {}) {
 export function originalMeta(folder?: string) {
   const { checkedAgainst: _checked, ...made } = meta();
   const origin = folder === undefined ? { kind: 'original' } : { kind: 'original', folder };
-  return { ...made, identity: { id: MAP, revision: 1 }, origin };
+  return { ...made, identity: { revision: 1 }, origin };
 }
 
 export const strings = (texts: Fields = {}, subMap?: string) => ({

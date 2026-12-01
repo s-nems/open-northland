@@ -35,18 +35,16 @@ describe('blank map', () => {
 
   it('writes the defaults of its kind: a skirmish its lobby table, the last one standing, both lists', () => {
     const skirmish = blankMap({ width: 60, height: 60 }, 'mud 2x2', RULES, { ...maker, kind: 'skirmish' });
-    expect(skirmish.meta).toMatchObject({
+    expect(skirmish.meta.listing).toEqual({ types: ['userMultiplayer', 'userSinglePlayer'] });
+    expect(skirmish.editor).toMatchObject({
       kind: 'skirmish',
       ending: { choice: 'eliminate' },
-      listing: { types: ['userMultiplayer', 'userSinglePlayer'] },
+      intended: [],
     });
     expect(skirmish.main.script.lobby).toEqual({ offers: [] });
     const scenario = blankMap({ width: 60, height: 60 }, 'mud 2x2', RULES, maker);
-    expect(scenario.meta).toMatchObject({
-      kind: 'scenario',
-      ending: { choice: 'ownRules' },
-      listing: { types: ['userSinglePlayer'] },
-    });
+    expect(scenario.meta.listing).toEqual({ types: ['userSinglePlayer'] });
+    expect(scenario.editor).toMatchObject({ kind: 'scenario', ending: { choice: 'ownRules' } });
     expect('lobby' in scenario.main.script).toBe(false);
     expect(scenario.main.script.folders).toEqual([{ id: 'f1', rules: [] }]);
   });

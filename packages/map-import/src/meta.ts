@@ -1,11 +1,8 @@
 import {
-  addsLastStanding,
-  decodeOriginalResult,
   LANGUAGES,
   MAP_TEXT_LANGUAGES,
   type MapMeta,
   type MapProvenance,
-  type MapScript,
   type MapText,
   type MapTextLanguage,
   MUSIC_TYPE_LIMIT,
@@ -205,7 +202,6 @@ export interface MetaSource {
   readonly mapId: string;
   readonly meta: MapMeta;
   readonly provenance: MapProvenance;
-  readonly script: MapScript | undefined;
   readonly strings: StringsDocument;
   /** The menu picture. */
   readonly picture: AssetId | undefined;
@@ -218,22 +214,19 @@ export interface MetaSource {
  * are left out with a warning.
  */
 export function liftMeta(source: MetaSource, warn: (message: string) => void): MetaDocument {
-  const { mapId, meta, script, strings } = source;
+  const { mapId, meta, strings } = source;
   const language = textLanguages(strings)[0] ?? LANGUAGES[0];
   const title = boundedText(meta.name, MAX_TITLE_CHARS, 'name', warn) ?? { [language]: mapId };
   const description = boundedText(meta.description, MAX_DESCRIPTION_CHARS, 'description', warn);
-  const kind = script?.multiplayer === undefined ? 'scenario' : 'skirmish';
   return {
     header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
     // A converter knows neither when nor with which release the original was made, nor checks its
     // names against a pack, so the meta holds no stamps and no pack.
-    identity: { id: mapId, revision: 1 },
+    identity: { revision: 1 },
     title,
     ...(description === undefined ? {} : { description }),
     ...(meta.author === undefined ? {} : { author: { name: meta.author } }),
     language,
-    kind,
-    ending: { choice: kind === 'skirmish' ? skirmishEnding(script) : 'ownRules' },
     origin: {
       kind: 'original',
       folder: source.provenance.folder,
@@ -243,30 +236,7 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
     ...(source.picture === undefined ? {} : { picture: source.picture }),
     subMaps: [],
     assets: [...source.assets],
-    intended: [],
   };
-}
-
-/** The results that decide a player's match. */
-const WON = 'MissionWon';
-const FAILED = 'MissionFailed';
-
-/**
- * How a skirmish ends, read off its goal table and its rules as the game plays them: a first goods or
- * inhabitants row names its choice. The game lets the last seats standing win only where no rule
- * declares a player won or lost and no row counts goods or people, also beside a row that waits for
- * a verdict no rule gives: that is the game's own last-one-standing rule, any other the author's own.
- */
-function skirmishEnding(script: MapScript | undefined): MetaDocument['ending']['choice'] {
-  const goals = script?.multiplayerGoals ?? [];
-  const [first] = goals;
-  if (first?.kind === 'goods') return 'goods';
-  if (first?.kind === 'inhabitants') return first.soldiers ? 'soldiers' : 'inhabitants';
-  const names = (verdict: string): boolean =>
-    script?.missions.some((mission) =>
-      mission.results.some((line) => decodeOriginalResult(line).opcode === verdict),
-    ) === true;
-  return addsLastStanding(goals, { won: names(WON), failed: names(FAILED) }) ? 'eliminate' : 'ownRules';
 }
 
 function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocument['listing'] {
@@ -280,7 +250,7 @@ function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocume
     types: (meta.mapTypes ?? []).flatMap((code) => LISTING_TYPE_OF_CODE.get(code) ?? []),
     ...(meta.multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(music === undefined || !musicFits ? {} : { music }),
-    ...(place === undefined ? {} : { campaign: place }),
+    ...(place === undefined ? {} : { campaignMission: place }),
     ...(lifted === undefined ? {} : { mode: lifted }),
     ...(meta.roomDefaults === undefined ? {} : { roomDefaults: meta.roomDefaults }),
   };
@@ -290,7 +260,7 @@ function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocume
 function campaignPlace(
   campaign: NonNullable<MapMeta['campaign']>,
   warn: (message: string) => void,
-): MetaDocument['listing']['campaign'] {
+): MetaDocument['listing']['campaignMission'] {
   const place = CampaignPair.safeParse({ campaign: campaign.campaignId, mission: campaign.missionId });
   if (place.success) return place.data;
   warn(
@@ -303,16 +273,16 @@ function liftMode(
   mode: NonNullable<MapMeta['mode']>,
   warn: (message: string) => void,
 ): MetaDocument['listing']['mode'] {
-  const name = boundedText(mode.name, MAX_TITLE_CHARS, 'mode name', warn);
-  const detail = boundedText(mode.detail, MAX_DESCRIPTION_CHARS, 'mode detail', warn);
-  if ((mode.of !== undefined && !MapId.safeParse(mode.of).success) || name === undefined) {
+  const title = boundedText(mode.name, MAX_TITLE_CHARS, 'mode name', warn);
+  const description = boundedText(mode.detail, MAX_DESCRIPTION_CHARS, 'mode detail', warn);
+  if ((mode.of !== undefined && !MapId.safeParse(mode.of).success) || title === undefined) {
     warn(`mode of ${mode.of ?? 'the map itself'} names no map or has no name; the map lists as no mode`);
     return undefined;
   }
   return {
     ...(mode.of === undefined ? {} : { of: mode.of }),
-    name,
-    ...(detail === undefined ? {} : { detail }),
+    title,
+    ...(description === undefined ? {} : { description }),
   };
 }
 

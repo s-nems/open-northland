@@ -9,6 +9,12 @@ export const mapFile = {
   savedAsOpen: '已保存文件“{file}”，内容是当前打开的地图。“我的地图”中仍是上次的保存。',
   savedCopy: '已保存文件“{file}”。这个副本还不在“我的地图”中。',
   saveFailed: '无法保存地图文件。',
+  editorDropped: {
+    newer:
+      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+    unreadable:
+      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+  },
   missing: {
     mapPicture: '未保存文件：缺少地图的图片。',
     picture: '未保存文件：缺少简报页“{page}”的图片。',

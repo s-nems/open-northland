@@ -2,6 +2,7 @@ import { type MetaDocument, SUB_MAP_DOCUMENTS, type SubMapId } from '@open-north
 import type {
   DocumentRef,
   EditedDocument,
+  EditorDocument,
   EditorTerrain,
   MapContent,
   MapModel,
@@ -16,6 +17,7 @@ import type {
  *  its fish; or a sub-map whole, every document of it changed, as one put in place since is. */
 export type PostedChange =
   | { readonly subMap: null; readonly document: 'meta'; readonly meta: MetaDocument }
+  | { readonly subMap: null; readonly document: 'editor'; readonly editor: EditorDocument }
   | { readonly subMap: SubMapId; readonly document: 'scope'; readonly scope: MapScopeModel }
   | {
       readonly [Kind in keyof ScopeDocuments]: {
@@ -47,19 +49,20 @@ const plainScope = ({ subMap, terrain, script, strings, briefing }: MapScopeMode
 export function postedMap(model: MapModel): MapContent {
   return {
     meta: model.meta,
+    editor: model.editor,
     main: plainScope(model.main),
     subMaps: new Map([...model.subMaps].map(([id, subMap]) => [id, plainScope(subMap)])),
   };
 }
 
-/** What the `edited` documents of `model` hold now, as a post carries it, the meta document as
- *  `metaOf` makes it. The lanes are the model's own, so the post clones them and never transfers them.
+/** What the `edited` documents of `model` hold now, as a post carries it, the editor's document as
+ *  `editorOf` makes it. The lanes are the model's own, so the post clones them and never transfers them.
  *  A sub-map whose every document, lane and dictionary changed goes whole, since the worker's copy
  *  lacks one put in place since. */
 export function changesOf(
   model: MapModel,
   edited: readonly EditedDocument[],
-  metaOf: (meta: MetaDocument) => MetaDocument = (meta) => meta,
+  editorOf: (editor: EditorDocument) => EditorDocument = (editor) => editor,
 ): PostedChange[] {
   const whole = new Set(
     [...model.subMaps.values()]
@@ -77,7 +80,7 @@ export function changesOf(
   const changes: PostedChange[] = [];
   for (const ref of edited) {
     const { subMap } = ref;
-    if (subMap === null || !whole.has(subMap)) changes.push(changeOf(model, ref, metaOf));
+    if (subMap === null || !whole.has(subMap)) changes.push(changeOf(model, ref, editorOf));
     else if (ref.document === 'terrain') {
       changes.push({ subMap, document: 'scope', scope: plainScope(scopeIn(model, subMap)) });
     }
@@ -92,6 +95,8 @@ export function editedRefs(changes: readonly PostedChange[]): DocumentRef[] {
     switch (change.document) {
       case 'meta':
         return [{ subMap: null, document: 'meta' }];
+      case 'editor':
+        return [{ subMap: null, document: 'editor' }];
       case 'scope':
         return SUB_MAP_DOCUMENTS.map((document) => ({ subMap: change.subMap, document }));
       default:
@@ -109,9 +114,10 @@ function scopeIn(model: MapModel, subMap: MapScopeModel['subMap']): MapScopeMode
 function changeOf(
   model: MapModel,
   ref: EditedDocument,
-  metaOf: (meta: MetaDocument) => MetaDocument,
+  editorOf: (editor: EditorDocument) => EditorDocument,
 ): PostedChange {
-  if (ref.document === 'meta') return { subMap: null, document: 'meta', meta: metaOf(model.meta) };
+  if (ref.document === 'meta') return { subMap: null, document: 'meta', meta: model.meta };
+  if (ref.document === 'editor') return { subMap: null, document: 'editor', editor: editorOf(model.editor) };
   const { subMap } = ref;
   const scope = scopeIn(model, subMap);
   switch (ref.document) {
@@ -140,6 +146,7 @@ function changeOf(
  *  document: one it no longer lists leaves, and a sub-map posted whole joins where it lists it. */
 export function changed(map: MapContent, change: PostedChange): MapContent {
   if (change.document === 'meta') return { ...map, meta: change.meta, subMaps: listed(map, change.meta) };
+  if (change.document === 'editor') return { ...map, editor: change.editor };
   if (change.document === 'scope') {
     const subMaps = new Map(map.subMaps).set(change.subMap, change.scope);
     return { ...map, subMaps: listed({ ...map, subMaps }, map.meta) };

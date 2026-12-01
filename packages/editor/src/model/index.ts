@@ -2,6 +2,16 @@ export type { NodeBox } from '@open-northland/data';
 export type { AssetFiles } from './asset-files.js';
 export { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 export { type CellShift, type ModelChange, touchesScope } from './changes.js';
+export {
+  defaultEditorDocument,
+  EDITOR_FORMAT,
+  EditorDocument,
+  ENDING_CHOICES,
+  type IntendedMark,
+  type ReadEditorDocument,
+  readEditorDocument,
+  writeEditorDocument,
+} from './editor-document.js';
 export { HEAP_BYTES_PER_TEXT_CHAR, textChars } from './heap.js';
 export { freeId, freeIds, freeLabel, type IdRefusal } from './ids.js';
 export {
