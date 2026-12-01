@@ -107,6 +107,8 @@ export const help = {
     rules: 'Das Spiel prüft aktive Regeln alle {seconds} s, von oben nach unten.',
     once: 'Eine Regel löst einmal aus. Erneut, wenn etwas sie einschaltet: „{repeat}“ oder eine andere Regel.',
     clock: 'Die Uhr einer Regel zählt ab ihrem Einschalten, nicht ab Spielbeginn.',
+    promise:
+      'A map promises what happens and when: who plays, what each starts with, which rules, computer plans and mechanics run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
     clipboard: 'Die Zwischenablage bleibt, wenn du eine andere Karte öffnest.',
     mac: 'Auf dem Mac Cmd statt Ctrl drücken.',
   },

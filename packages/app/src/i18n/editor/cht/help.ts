@@ -99,6 +99,8 @@ export const help = {
     rules: '遊戲每 {seconds} 秒檢查一次已啟用的規則，從上到下。',
     once: '規則只觸發一次。被重新啟用後才會再次觸發：「{repeat}」或其他規則。',
     clock: '規則的計時從它被啟用時開始，而不是從遊戲開始。',
+    promise:
+      'A map promises what happens and when: who plays, what each starts with, which rules, computer plans and mechanics run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
     clipboard: '開啟另一張地圖後剪貼簿仍然保留。',
     mac: '在 Mac 上用 Cmd 代替 Ctrl。',
   },

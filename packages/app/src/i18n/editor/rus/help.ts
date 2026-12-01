@@ -103,6 +103,8 @@ export const help = {
     rules: 'Игра проверяет включённые правила каждые {seconds} с, сверху вниз.',
     once: 'Правило срабатывает один раз. Снова - когда его что-то включит: «{repeat}» или другое правило.',
     clock: 'Часы правила идут с его включения, а не с начала игры.',
+    promise:
+      'A map promises what happens and when: who plays, what each starts with, which rules, computer plans and mechanics run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
     clipboard: 'Буфер обмена остаётся после открытия другой карты.',
     mac: 'На Mac нажимайте Cmd вместо Ctrl.',
   },

@@ -103,6 +103,8 @@ export const help = {
     rules: 'Gra sprawdza włączone reguły co {seconds} s, od góry listy.',
     once: 'Reguła działa raz. Znowu zadziała, gdy coś ją włączy: „{repeat}” albo inna reguła.',
     clock: 'Zegar reguły liczy od jej włączenia, nie od startu gry.',
+    promise:
+      'Mapa obiecuje, co się dzieje i kiedy: kto gra, co ma na starcie, które reguły, plany komputera i mechaniki działają. Nie obiecuje, jak silne jest cokolwiek: siła jednostek i budynków oraz to, jak dobrze gra komputer, zmieniają się między wersjami gry, więc nie dostrajaj mapy do jednego żołnierza.',
     clipboard: 'Schowek zostaje po otwarciu innej mapy.',
     mac: 'Na Macu zamiast Ctrl naciśnij Cmd.',
   },

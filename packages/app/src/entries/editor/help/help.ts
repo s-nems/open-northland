@@ -69,6 +69,7 @@ const NOTES = [
   'rules',
   'once',
   'clock',
+  'promise',
   'clipboard',
   'mac',
 ] as const;
