@@ -1334,6 +1334,8 @@ export const objects = {
   picked: 'Preso dalla mappa: {kind}.',
   nothingToPick: "Qui non c'è nessun oggetto da prendere.",
   notOffered: '«{kind}» non è nel catalogo, quindi non si può posare.',
+  drawnAs:
+    '“{kind}” is not in the catalogue: the game draws it with the picture of “{good}”, so it cannot be placed.',
   steps: {
     species: 'specie: {kind}',
     scatter: 'spargimento: {preset} ({count})',

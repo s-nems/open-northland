@@ -1312,6 +1312,8 @@ export const objects = {
   picked: 'Взято с карты: {kind}.',
   nothingToPick: 'Здесь нет объекта, который можно взять.',
   notOffered: 'Вида «{kind}» нет в каталоге, поэтому его нельзя поставить.',
+  drawnAs:
+    '“{kind}” is not in the catalogue: the game draws it with the picture of “{good}”, so it cannot be placed.',
   steps: {
     species: 'вид: {kind}',
     scatter: 'рассыпание: {preset} ({count})',

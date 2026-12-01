@@ -72,6 +72,12 @@ const PALISADE = landscapeKinds({
   ],
   landscapeGfx: [{ editName: 'palisade 01', logicType: PALISADE_TYPE, maxValency: 1, frames: [0] }],
 }).get('palisade 01');
+/** The fixture's stone, which a catalogue may hold as a pile the game draws as another good. */
+const FISH_PILE = landscapeKinds({
+  goods: [],
+  landscape: [{ typeId: PALISADE_TYPE + 1, id: 'fish', maxValency: 5, allowedOnEverything: true }],
+  landscapeGfx: [{ editName: 'stone 01', logicType: PALISADE_TYPE + 1, maxValency: 5, frames: [0] }],
+}).get('stone 01');
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
 /** The pointer, „Postaw” and „Gumka” among the stage's tool tiles. */
@@ -177,6 +183,7 @@ async function openedStage(
           size: null,
           bodyCells: 0,
           alike: null,
+          drawnAs: null,
           wall: null,
           search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
         },
@@ -191,6 +198,7 @@ async function openedStage(
           size: null,
           bodyCells: 0,
           alike: null,
+          drawnAs: null,
           wall: null,
           search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
         },
@@ -205,6 +213,7 @@ async function openedStage(
           size: null,
           bodyCells: 0,
           alike: null,
+          drawnAs: null,
           wall: 'built',
           search: { name: ['palisada'], graphic: ['palisade', '01'], category: [] },
         },
@@ -1109,6 +1118,7 @@ describe('the Objects stage', () => {
       size: null,
       bodyCells: 0,
       alike: null,
+      drawnAs: null,
       wall: null,
       search: { name: ['buk', 'padający'], graphic: ['beech', 'falling'], category: [] },
     };
@@ -1257,6 +1267,41 @@ describe('the Objects stage', () => {
       }),
     );
     expect([seen.pick !== pick, seen.mouse.at(-1)]).toEqual([false, 'rozsiewa: Buk 1']);
+    stage.dispose();
+  });
+
+  it('offers no kind the game draws as another good, and says so when Alt + click takes one off the map', async () => {
+    if (FISH_PILE === undefined) throw new Error('no fish pile kind');
+    const fish: CatalogueEntry = {
+      thing: 'landscape',
+      kind: FISH_PILE,
+      label: 'Ryba',
+      gameName: 'Ryba',
+      level: { kind: 'pile' },
+      group: null,
+      rarelyPlaced: false,
+      size: null,
+      bodyCells: 0,
+      alike: 'Złoto',
+      drawnAs: 'Złoto',
+      wall: null,
+      search: { name: ['ryba'], graphic: ['stone', '01'], category: [] },
+    };
+    const { stage, seen } = await openedStage(undefined, undefined, undefined, null, CHOICES, [fish]);
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+    const { pick } = seen;
+    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    if (search === null || pick === null) throw new Error('no search or nothing armed');
+    search.value = 'ryba';
+    search.dispatchEvent(new Event('input'));
+    const labels = [
+      ...stage.element.querySelectorAll('.editor-objects__picker:not([hidden]) .editor-objects__label'),
+    ].map((node) => node.textContent);
+    expect(labels).not.toContain('Ryba');
+    pick.picked(STONE_AT, 0, { alt: true, clientX: 0, clientY: 0 });
+    expect(seen.toasts.at(-1)).toBe(
+      'Rodzaju „Ryba” nie ma w katalogu: gra rysuje go obrazkiem towaru „Złoto”, więc nie da się go postawić.',
+    );
     stage.dispose();
   });
 

@@ -77,8 +77,12 @@ export interface LandscapeEntry {
   /** The cells its body takes, which orders the rocks. */
   readonly bodyCells: number;
   /** The label of the kind whose very picture the game draws for it, where that kind is another thing:
-   *  the pack draws fish, sausage and wild bees as the gold bars. Null for a picture of its own. */
+   *  the pack draws gold ore as the gold pile. Null for a picture of its own. */
   readonly alike: string | null;
+  /** The game's name of the good whose pile the game draws it as, where it holds none of that good: the
+   *  pack draws fish, sausage and wild bees as the gold pile. „Postaw” does not offer it; a placed one
+   *  is named, selected and kept as any other. Null otherwise. */
+  readonly drawnAs: string | null;
   /** What search matches: the label, the game's name and the family's everyday words, the graphic's name,
    *  the category's words, each as folded words. */
   readonly search: SearchWords;
@@ -155,6 +159,10 @@ export function categoryOf(entry: CatalogueEntry): ObjectCategory {
 export function rarelyPlaced(entry: CatalogueEntry): boolean {
   return entry.thing === 'landscape' && entry.rarelyPlaced;
 }
+
+/** Whether „Postaw” offers `entry`: not a kind the game draws as another good's pile. */
+export const offered = (entry: CatalogueEntry): boolean =>
+  entry.thing !== 'landscape' || entry.drawnAs === null;
 
 /** The landscape graphic and level `entry`'s pictures draw; null for a kind without one. */
 export function pictureOf(entry: CatalogueEntry): { readonly name: string; readonly level: number } | null {
@@ -291,6 +299,16 @@ export function objectCatalogue(
     ]),
   );
   const goodType = new Map(content.goods.map((good) => [good.id, good.typeId]));
+  const goodName = (id: string | undefined): string[] => {
+    const type = goodType.get(id ?? '');
+    return type === undefined ? [] : [goodLabel(content, type)];
+  };
+  // The goods each graphic stands for as a gathering stage: a deposit, an ore, a felled trunk.
+  const stageGoods = new Map<number, string[]>();
+  for (const pipeline of content.gatheringPipeline)
+    for (const stage of [pipeline.harvest, pipeline.pickup, pipeline.store])
+      for (const index of stage?.gfxIndices ?? [])
+        stageGoods.set(index, [...(stageGoods.get(index) ?? []), pipeline.goodId]);
   const logicKinds = new Map(content.landscape.map((row) => [row.typeId, row.id]));
   const displacementSets = displacementSetsOf(content.landscapeGfx);
   const chestHighest = highestChestContents();
@@ -425,9 +443,16 @@ export function objectCatalogue(
       graphic: textWords(kind.name),
       category: textWords(`${category.label} ${category.words} ${group}`),
     };
-    return { thing: 'landscape', ...entry, label, search, alike: null };
+    return { thing: 'landscape', ...entry, label, search, alike: null, drawnAs: null };
   });
-  const alikeEntries = withAlikes(entries, pictureKeys(ir));
+  const goods = new Map(
+    [...kinds.keys()].map((name): [string, KindGoods] => {
+      const pile = piles.get(name);
+      const stages = stageGoods.get(graphicOf.get(name)?.index ?? -1) ?? [];
+      return [name, { pile: goodName(pile)[0] ?? null, names: new Set([pile, ...stages].flatMap(goodName)) }];
+    }),
+  );
+  const alikeEntries = withAlikes(entries, pictureKeys(ir), goods);
   const compare = compareLabels(locale);
   const order = (entry: LandscapeEntry): number => OBJECT_CATEGORIES.indexOf(entry.kind.category);
   return alikeEntries.sort(
@@ -450,9 +475,21 @@ function pictureKeys(ir: ContentIr): ReadonlyMap<string, string> {
   return keys;
 }
 
+/** The game's names of the goods a kind stands for: the good it piles, if any, and that good with the
+ *  goods of the gathering stages that draw its graphic. */
+interface KindGoods {
+  readonly pile: string | null;
+  readonly names: ReadonlySet<string>;
+}
+
 /** `entries` with the kind each draws the picture of, where the first kind of a picture is another thing
- *  the game names otherwise. */
-function withAlikes(entries: readonly LandscapeEntry[], keys: ReadonlyMap<string, string>): LandscapeEntry[] {
+ *  the game names otherwise, and the good whose pile that first kind is, where the entry holds none of it.
+ *  The first record of a picture owns it: the pack's later records copy it as a stand-in. */
+function withAlikes(
+  entries: readonly LandscapeEntry[],
+  keys: ReadonlyMap<string, string>,
+  goods: ReadonlyMap<string, KindGoods>,
+): LandscapeEntry[] {
   const owners = new Map<string, LandscapeEntry>();
   return entries.map((entry) => {
     const key = keys.get(entry.kind.name);
@@ -463,7 +500,9 @@ function withAlikes(entries: readonly LandscapeEntry[], keys: ReadonlyMap<string
       return entry;
     }
     const other = owner.gameName !== null && entry.gameName !== owner.gameName;
-    return other ? { ...entry, alike: owner.label } : entry;
+    const pile = goods.get(owner.kind.name)?.pile ?? null;
+    const drawnAs = pile !== null && goods.get(entry.kind.name)?.names.has(pile) !== true ? pile : null;
+    return other || drawnAs !== null ? { ...entry, alike: other ? owner.label : null, drawnAs } : entry;
   });
 }
 

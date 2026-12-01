@@ -1304,6 +1304,8 @@ export const objects = {
   picked: 'Pobrano z mapy: {kind}.',
   nothingToPick: 'Tu nie stoi żaden obiekt do pobrania.',
   notOffered: 'Rodzaju „{kind}” nie ma w katalogu, więc nie da się go postawić.',
+  drawnAs:
+    'Rodzaju „{kind}” nie ma w katalogu: gra rysuje go obrazkiem towaru „{good}”, więc nie da się go postawić.',
   steps: {
     species: 'gatunek: {kind}',
     scatter: 'rozsianie: {preset} ({count})',

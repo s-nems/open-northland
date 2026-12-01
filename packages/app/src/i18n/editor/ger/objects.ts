@@ -1334,6 +1334,8 @@ export const objects = {
   picked: 'Von der Karte übernommen: {kind}.',
   nothingToPick: 'Hier steht kein Objekt zum Übernehmen.',
   notOffered: '„{kind}“ ist nicht im Katalog und lässt sich nicht setzen.',
+  drawnAs:
+    '“{kind}” is not in the catalogue: the game draws it with the picture of “{good}”, so it cannot be placed.',
   steps: {
     species: 'Tierart: {kind}',
     scatter: 'Streuen: {preset} ({count})',

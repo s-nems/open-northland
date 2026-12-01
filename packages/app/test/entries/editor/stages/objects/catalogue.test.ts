@@ -10,6 +10,7 @@ import {
   defaultLevel,
   type LandscapeEntry,
   objectCatalogue,
+  offered,
   ofNation,
   ownedEntries,
   searchCatalogue,
@@ -26,6 +27,7 @@ const TREE_FALLING = 5;
 const ROCK = 15;
 const GOLD_MINE = 21;
 const BREAD_PILE = 42;
+const BREAD_CRUMBS = 43;
 const WALL = 82;
 const GATE = 83;
 const CHEST = 85;
@@ -108,6 +110,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     logic(ROCK, 'rock', { maxValency: 6 }),
     logic(GOLD_MINE, 'gold_mine', { maxValency: 6 }),
     logic(BREAD_PILE, 'bread'),
+    logic(BREAD_CRUMBS, 'bread_crumbs'),
     logic(WALL, 'wall', {
       maxValency: 100,
       allowedOnWater: true,
@@ -147,6 +150,8 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     graphic(22, 'gate 01', GATE, 2, 100, { walkBlockAreas: FALLING_GATE }),
     // No picture and no body: the game shows nothing, whatever the family.
     graphic(23, 'wall', VOID, 0, 1),
+    // Bread's pick-up stage, which the pack draws with the bread pile's picture too.
+    graphic(24, 'bread crumbs 01', BREAD_CRUMBS, 5, 5, GOODS_PICTURE),
   ];
   const gatheringPipeline = [
     {
@@ -160,6 +165,12 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
       goodId: 'stone',
       bioLandscape: false,
       harvest: { landscapeType: ROCK, gfxIndices: [2, 8] },
+    },
+    {
+      goodType: bread.typeId,
+      goodId: 'bread',
+      bioLandscape: false,
+      pickup: { landscapeType: BREAD_CRUMBS, gfxIndices: [24] },
     },
   ];
   const goods = [
@@ -268,6 +279,17 @@ describe('the objects catalogue', () => {
       named.get('goods bread')?.label,
       null,
     ]);
+  });
+
+  it('keeps from placing a kind drawn as the pile of a good it does not hold, not one of that good', () => {
+    const named = catalogue();
+    const bread = goodName({ id: 'bread' });
+    // The stone pile draws as bread; bread's pick-up stage and the stone heap of its own picture do not.
+    const kinds = ['stone pile 01', 'bread crumbs 01', 'stone heap 01', 'goods bread'].map((name) =>
+      named.get(name),
+    );
+    expect(kinds.map((entry) => entry?.drawnAs)).toEqual([bread, null, null, null]);
+    expect(kinds.map((entry) => entry !== undefined && offered(entry))).toEqual([false, true, true, true]);
   });
 
   it('gives each kind the level field its object level means, a chest the contents the game names', () => {

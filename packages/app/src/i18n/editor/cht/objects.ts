@@ -1268,6 +1268,8 @@ export const objects = {
   picked: '已從地圖取用：{kind}。',
   nothingToPick: '這裡沒有可取用的物件。',
   notOffered: '「{kind}」不在目錄中，所以無法放置。',
+  drawnAs:
+    '“{kind}” is not in the catalogue: the game draws it with the picture of “{good}”, so it cannot be placed.',
   steps: {
     species: '物種：{kind}',
     scatter: '散布：{preset}（{count}）',

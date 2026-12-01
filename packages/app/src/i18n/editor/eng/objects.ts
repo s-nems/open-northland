@@ -1303,6 +1303,8 @@ export const objects = {
   picked: 'Taken from the map: {kind}.',
   nothingToPick: 'No object stands here to take.',
   notOffered: '“{kind}” is not in the catalogue, so it cannot be placed.',
+  drawnAs:
+    '“{kind}” is not in the catalogue: the game draws it with the picture of “{good}”, so it cannot be placed.',
   steps: {
     species: 'species: {kind}',
     scatter: 'scattering: {preset} ({count})',

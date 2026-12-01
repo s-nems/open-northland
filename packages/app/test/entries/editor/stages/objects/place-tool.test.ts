@@ -136,6 +136,7 @@ async function toolOver(
     size: null,
     bodyCells: 0,
     alike: null,
+    drawnAs: null,
     wall: null,
     search: { name: [], graphic: [], category: [] },
   };
@@ -260,6 +261,7 @@ function landscapeEntry(kind: typeof ROCK, label: string): CatalogueEntry {
     size: null,
     bodyCells: 0,
     alike: null,
+    drawnAs: null,
     wall: null,
     search: SEARCH,
   };
@@ -722,6 +724,7 @@ function palisade(): { readonly entry: CatalogueEntry; readonly level: number; r
     size: null,
     bodyCells: 1,
     alike: null,
+    drawnAs: null,
     wall: 'built',
     search: SEARCH,
   };

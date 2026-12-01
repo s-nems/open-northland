@@ -16,7 +16,7 @@ import { compareLabels, formatMessage } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
 import type { ShowPlace } from '../../../shell/show-on-map.js';
-import type { HerdEntry, LandscapeEntry, ShoalEntry } from '../catalogue.js';
+import { type HerdEntry, type LandscapeEntry, offered, type ShoalEntry } from '../catalogue.js';
 import type { ChestRewardName } from '../chest-choices.js';
 import {
   createInspectorFrame,
@@ -181,8 +181,11 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     held: { name: string; level: number; owner: number | null },
   ): HTMLElement | null => {
     const family = familyOf(held.name);
+    // A kind „Postaw” does not offer stays for the object that holds it, never as another's choice.
     const alike = deps.landscape
-      .filter((entry) => familyOf(entry.kind.name) === family)
+      .filter(
+        (entry) => familyOf(entry.kind.name) === family && (offered(entry) || entry.kind.name === held.name),
+      )
       .sort((a, b) => compareLabels()(a.label, b.label));
     if (alike.length <= 1 || !alike.some((entry) => entry.kind.name === held.name)) return null;
     const pick = dropdownControl<string>({

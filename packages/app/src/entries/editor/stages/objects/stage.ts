@@ -46,6 +46,7 @@ import {
   type LandscapeEntry,
   levelRange,
   NATION_CATEGORIES,
+  offered,
   ofNation,
   rarelyPlaced,
   type ShoalEntry,
@@ -237,9 +238,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
   );
   const amounts = depositAmounts(scope.terrain, catalogue);
+  // What „Postaw” places and Alt + click takes up; the whole catalogue names and selects what a map holds.
+  const placeable = catalogue.filter(offered);
   const root = element('div', 'editor-stage__body editor-objects');
   const first =
-    catalogue.find((entry) => categoryOf(entry) === 'plants' && !rarelyPlaced(entry)) ?? catalogue[0];
+    placeable.find((entry) => categoryOf(entry) === 'plants' && !rarelyPlaced(entry)) ?? placeable[0];
   if (first === undefined)
     return {
       element: root,
@@ -258,7 +261,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       dispose: () => {},
     };
   const presets = presetEntries(words, content.speciesLabel);
-  const choices: readonly PlaceChoice[] = [...presets, ...catalogue];
+  const choices: readonly PlaceChoice[] = [...presets, ...placeable];
   const herdEntries = new Map(
     catalogue.flatMap((entry): [string, HerdEntry][] =>
       entry.thing === 'herd' ? [[entry.species, entry]] : [],
@@ -571,7 +574,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
    *  every node the pointer crosses. */
   let familyRead: { readonly of: CatalogueEntry; readonly kinds: readonly CatalogueEntry[] } | null = null;
   const familyOf = (entry: CatalogueEntry): readonly CatalogueEntry[] => {
-    if (familyRead?.of !== entry) familyRead = { of: entry, kinds: familyVariants(catalogue, entry) };
+    if (familyRead?.of !== entry) familyRead = { of: entry, kinds: familyVariants(placeable, entry) };
     return familyRead.kinds;
   };
   /** The kinds single placing steps through on node `at`: a preset's that grow there, else the family of
@@ -740,6 +743,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     keys: variantKeys,
     took(taken) {
       const entry = takenEntry(taken);
+      if (entry?.thing === 'landscape' && entry.drawnAs !== null) {
+        deps.toast(formatMessage(words.drawnAs, { kind: entry.label, good: entry.drawnAs }));
+        return;
+      }
       if (entry === undefined) {
         const kind =
           taken.thing === 'landscape'
