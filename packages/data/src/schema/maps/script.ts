@@ -448,7 +448,8 @@ export interface ScriptVerdicts {
 /**
  * Whether a multiplayer match adds the last-one-standing goal to its goal table: no rule declares a
  * player won or lost and no row counts goods or people, so the seats left standing win once every
- * rival is out. Approximation: the original lets such a match go on with nobody able to win.
+ * rival is out. The map format promises this default (MAP-FORMAT.md "How a match ends"); changing it
+ * is a format change. Original behavior: such a match goes on with nobody able to win.
  */
 export function addsLastStanding(
   goals: readonly { readonly kind: MapMultiplayerGoal['kind'] }[],

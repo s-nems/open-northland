@@ -178,7 +178,8 @@ corpus uses no other verb.
 
 ## Execution model
 
-All of this section is a reading unless marked otherwise.
+All of this section is a reading unless marked otherwise. What a map may rely on is the format's
+[rule semantics](MAP-FORMAT.md#rule-semantics).
 
 - Timing (byte-level): the game-time counter is set to 1 before the script loads and raised at the
   start of every tick; at the end of that tick the missions are evaluated when the counter is a
@@ -1282,6 +1283,9 @@ behavior (a reading, the same in the owned 2001 copy; not timed against the runn
   on the next check, a wild chicken left in place of each removed human that stood on land, and its
   animals turned wild; a winner keeps playing.
 - The goods and inhabitants rows also show their progress (`have/need`) in the on-screen info lines.
+
+Here: the map format adds two defaults to the table, a rule's verdict that decides without its row and
+the last seat or team standing ([how a match ends](MAP-FORMAT.md#how-a-match-ends)).
 
 ## Open questions
 

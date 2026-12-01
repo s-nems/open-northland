@@ -172,7 +172,8 @@ starting autonomous expansion or campaigns. `AiControl` is machine-player identi
 either controller may run. The computer master permission gates every autonomous module, including
 new ones; module permissions cannot override it. Map task soldiers have one active assignment.
 Planner commands name their decision source so disabling a controller and diagnosing an order do
-not depend on guessing its origin from command kind.
+not depend on guessing its origin from command kind. Of `systems/map-ai`, maps rely only on what
+`docs/formats/MAP-FORMAT.md` "What a plan promises" states; the rest is free to change.
 
 A computer seat reads other players' in-game state only through its own sight and its saved memory
 (`computer-player/knowledge/`); the static map, the seats' starts and the map scripts are known to it.

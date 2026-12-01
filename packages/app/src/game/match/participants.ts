@@ -69,11 +69,11 @@ export function hasEliminationGoal(rules: MatchRulesView, player: number): boole
 
 /**
  * The goal table a multiplayer map's match plays by: the authored `[misc_multiplayer_goals]` rows,
- * then the rows this build adds where the table leaves the script's verdicts unread. Original
- * behavior: a `MissionWon` or `MissionFailed` no row waits for decides nothing in a multiplayer game,
- * and no row lets the last seats standing win. Approximation: a verdict the script names still decides
- * without its row, and where the script names neither and no row counts goods or people, the seats
- * left standing win once every rival is out, so no corpus map is left a match nobody can win.
+ * then the rows the map format promises where the table leaves the script's verdicts unread
+ * (MAP-FORMAT.md "How a match ends"): a verdict the script names decides without its row, and where
+ * the script names neither and no row counts goods or people, the seats left standing win once every
+ * rival is out. Original behavior: a verdict no row waits for decides nothing, and no row lets the last
+ * seats standing win.
  */
 export function multiplayerMatchGoals(
   authored: readonly MapMultiplayerGoal[],

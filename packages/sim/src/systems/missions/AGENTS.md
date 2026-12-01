@@ -21,6 +21,8 @@ format and the execution semantics live in [`docs/formats/MISSIONS.md`](../../..
   whenever the clock is a multiple of `MISSION_EVALUATION_TICKS`. Timers compare clock values, never
   raw ticks. A pass visits missions in index order. Order is the contract: a mission a result
   activates is visited later in the same pass.
+- What a map relies on is the format's "Rule semantics" (`docs/formats/MAP-FORMAT.md`): changing a
+  clause there is a format change with a migration step, never a change of this module alone.
 - Goal flags are rewritten by every check and never latched. Activation records the clock only on the
   inactive-to-active transition.
 - Randomness comes from `ctx.rng` alone, drawn only where the original draws, so a run and its replay

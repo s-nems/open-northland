@@ -23,6 +23,23 @@ articles' "hex", so a range typed from a script needs no conversion; every `rang
 are seconds of game time, or **ticks** (12 per second) where stated. A length in **characters** counts
 UTF-16 code units, as a JavaScript string's `length` does.
 
+## What a map promises
+
+A map promises what happens and when, not how strong anything is nor how well the computer plays.
+
+- Promised in every later release: what the map states and the defaults this document gives for what
+  it leaves out. That is who plays each seat and how the lobby may fill it, tribes, colours, names,
+  relations and teams, the start units, stock, papers and bans, the rules as "Rule semantics" runs
+  them, the plans as "What a plan promises" reads them, how the match ends ("How a match ends"), and
+  the times, counts, chances and seats of its modules.
+- Free to change in any release: every number of the content (hit points, damage, costs, production
+  and walking times, yields), how well the computer plays, the game's own rules where the map sets
+  nothing (what fallen people drop without `deathDrops`, the lobby's choices, what a room setting
+  multiplies), and how soon the game notices something within the times this document states.
+
+A map tuned to one soldier, or to how fast the computer answers, may play differently after an
+update; that is no broken promise. The editor's help tells authors the same.
+
 ## Files of a map
 
 | Served path `/maps/<mapId><suffix>` | Document |
@@ -458,6 +475,21 @@ type MatchGoal =
   | { readonly kind: 'lostByMission' };
 ```
 
+### How a match ends
+
+- A map with a `lobby` table plays by its goal table: each seat is decided by the first row that
+  holds for it and stays decided, and a seat that dies out loses. A `MissionWon` or `MissionFailed`
+  of a rule decides the seat it names, whether or not the table has a `wonByMission` or
+  `lostByMission` row.
+- When nothing else can end such a match, because no rule the game plays (one not `skip`) has a
+  `MissionWon` or `MissionFailed` action and no row counts goods or inhabitants, the last seat or
+  team standing wins: once one of two or more seats is out, the seats still standing win when every
+  pair of them is friends both ways. A `neverDies` seat is no rival. This default is the format's,
+  so no map stores it; the editor's „Ostatni na mapie” writes nothing.
+- A map without a `lobby` table ends by its rules and by seats dying out, and does not read `goals`;
+  the validator warns of rows there (`script.goalsWithoutLobby`).
+- When the game counts a seat as dead is free to change.
+
 ### Places, groups, units
 
 ```ts
@@ -715,6 +747,93 @@ Three lines as the original writes them, as stored, and lowered:
 { "op": "raw", "tokens": ["SetLandspace", "40", "60", "tree", "1"] }
 ```
 
+### Rule semantics
+
+How the game runs the rules is part of the format: a map may rely on every clause below in every
+later release. Changing a clause is a format change, made by a step that writes the old behaviour
+into every older map so it plays as it did ("Migration"). What the clauses leave open is free to
+change, including every detail [MISSIONS.md](MISSIONS.md) marks as an approximation; each kind keeps
+the meaning MISSIONS.md's goal and result tables give it, what it tests or changes, for whom and where.
+
+1. **Clock and passes.** The rule clock reads 1 on the map's first live tick and counts ticks of
+   game time, 12 a second; a save keeps it. The rules are judged in a pass on that first tick and
+   whenever the clock is a multiple of 36, every 3 seconds; nothing else starts a pass.
+2. **Times.** `TimeGone n` holds once the clock reaches the rule's activation plus `12 × n`, so its
+   rule fires on the first pass at or after that: a rule on from the start fires on clock 36 for 2
+   seconds and on clock 72 for 3.
+3. **Order.** A pass visits the rules in run order, one folder after the other, reads each rule's
+   switch when it reaches it and runs a rule's actions before it visits the next. A rule switched on
+   by an earlier rule is judged in the same pass, one switched on by a later rule in the next.
+4. **Firing.** A rule that holds is switched off, then its actions run in list order, then `repeat`
+   switches it on again as its last step, which is a new activation. A rule without `repeat` fires
+   once, unless something switches it on again.
+5. **Conditions.** Every condition of a visited rule is judged on every visit, in list order, even
+   when the verdict is already decided, and none keeps an earlier verdict. Judging may act:
+   `BuildHumans`, `BuildHouses` and `BuildVehicles` put what they count into their group, and
+   `RandomTimeGone` and `CheckMission` act as clauses 8 and 9 say.
+6. **`require`.** `all` holds when every condition holds, `any` when at least one does, `half` when
+   at least half do, rounded up, and `none` when none does. Without conditions `all`, `half` and
+   `none` hold at once and `any` never holds.
+7. **Activation.** A rule's activation is the clock at which it was last switched from off to on: 1
+   for a rule on from the start, 0 for one never switched on. Switching on a rule that is on changes
+   nothing, so it does not restart its times.
+8. **`RandomTimeGone n`.** It draws a whole number of seconds from `h` to `2h − 1`, `h` being half
+   of `n` rounded down, from the match's seeded generator, and holds once that time has passed since
+   activation; with `n` under 2 it holds at once. The draw is kept until its time has passed, then
+   drawn anew at the next judging. Which time a seed draws is free to change.
+9. **Reading other rules.** `CheckMission` judges the named rule's conditions anew on every probe,
+   whatever its switch and with every effect of judging, and holds when that rule's `require` does;
+   it never fires that rule. `IsMissionDone` applies the named rule's `require` to its conditions as last
+   judged, so it stays true after that rule fired until it is judged again, and a rule never judged
+   counts every condition as not held. `IfMissionIsActive` reads the named rule's switch.
+10. **Unknown answers.** A condition the game cannot judge (a kind this release does not run, one that
+    needs map data the map lacks, a `CheckMission` that leads back to a rule being judged) is neither
+    true nor false. A rule fires only when its known conditions decide its `require` whatever the
+    unknown ones say, so one known true condition fires an `any` rule and an unknown one holds back an
+    `all` or `none` rule; `IsMissionDone` keeps the answer unknown.
+11. **What ends a pass.** `PlayCutscene` ends the pass once the rest of its rule's actions have run;
+    the later rules wait for the next pass. `DisableAll` switches every rule off, its own included, and
+    the rest of its rule's actions still run. `StartSubMission` and `EndSubMission` take effect once
+    the pass is over: an end wins over any start, and of several starts the last wins.
+12. **Groups and seats when a line runs.** An action on the members of a group with none alive does
+    nothing, and `HumansDied`, `VehiclesDied`, `HousesDied` and `AnimalsDied` hold while their group has no
+    living member, a group nobody was ever put in included. `'untagged'` in a line that tests or acts
+    on a group is every person, vehicle, building or animal of that kind no group holds, of every seat
+    whatever seat the line names; in a line that puts what it places or counts into a group it is no
+    group. A line that places for, or hands over to, a seat nobody plays does nothing.
+13. **The first of a group.** Where a line means one member (`SetHumanName`, `SelectHuman`, the
+    vehicle `AttachHumanToVehicle` fills, a group's `name`, a briefing view of a person) or takes at
+    most a number of them (clause 14), it takes the members in the order they came into the world:
+    placed units first, in `units` order, then those rules placed, in the order they placed them. So
+    reordering `units` changes who that is.
+14. **Caps.** One line moves at most 20 people (`MoveHuman`, `MoveUnitsInArea`) and 20 vehicles
+    (`MoveUnitsInArea`), removes at most 50 vehicles (`RemoveVehiclesWithMissionId`), places at most
+    500 people (`SetHuman`, `SetHumanX`), damages at most 100 buildings (`RemoveHPsOfHousesInArea`,
+    `RemoveHPsOfHousesInAreaX`), changes the level of at most 10 (`SetHouseExtensionLevel`) and hands
+    over at most 50 animals (`ChangeAnimalPlayerIdInArea`, whose `amount` 0 means 50). A tribute
+    demands at most 5 different goods; a line adding a sixth does nothing.
+15. **Counting conditions.** A condition with an `amount` holds when its count reaches `amount`. At
+    `amount` 0, `BuildHumans`, `BuildHouses`, `BuildVehicles`, `Population`, `NumberOfSoldiers`,
+    `HumansWithHome`, `HumanAttachedToWorkHouse`, `CheckNumberOfWildAnimals`, `NumberOfAnimals` and
+    `NumberOfAnimalsInArea` still need one match, `GoodsInHouses` and `GoodsInVehicles` one member of
+    their group and `GoodsGlobal` one building of the seat that can hold the good; the other eleven
+    (`NumberOfGoodsInArea`, `NumberOfGoodsInHousesInArea`, `NumberOfGoodsInVehiclesInArea`,
+    `NumberOfHousesInArea`, `NumberOfVehiclesInArea`, `NumberOfSoldiersNearPos`,
+    `NumberOfCivilainsNearPos`, `NumberOfHumansDied`, `SoldiersDied`, `NumberOfHumansKilled`,
+    `NumberOfGoodsTraded`) hold at once.
+16. **Info line texts.** In the text of `InfoShowString` and of the `InfoCount*` actions the first
+    `%d` prints the live count and the second the line's `second`; `InfoShowString` prints 0 for both.
+    Nothing else in the text is read: a further `%d` and every other character print as written.
+17. **Kinds this release does not run.** The condition `IsLandscapePlayer10ConstructionSignOnPoint`
+    and the action `CloseMap` are valid and kept, but this release does not run them: the condition is
+    unknown (clause 10) and the action does nothing. A later release may run them, so a rule holding
+    one may then fire or act where it did not. The kinds no converted original uses (the conditions
+    `FindHouses`, `FindHumansByVehicles`, `FindVehiclesByVehicles`, `FindHousesByHumans`,
+    `FindHousesByVehicles`, `NumberOfGoodsInHousesInArea`, `NumberOfVehiclesInArea`,
+    `IsAnyLandscapeOnPoint`, the actions `InfoCountHumenInArea`, `InfoCountSoldiersInArea`,
+    `RemoveHPsOfHousesInAreaX`, `ChangeMissionIdOfPlayersVehiclesOnContinent`, `EquipHumans`) run and
+    are promised like every other kind.
+
 ### Computer seats
 
 ```ts
@@ -775,6 +894,45 @@ that number (`SetExternalFlag` writes slot `n` directly). Times are ticks, as th
 them; 3 of the corpus's 97 values are not whole seconds. A signal names a slot for both sides: a
 rule's `SetExternalFlag` names the signal, and every seat's `onExternal` condition at that slot
 receives it.
+
+### What a plan promises
+
+A plan says what a computer seat watches for and what it wants done; how the seat does it is the
+game's. A map may rely on what each condition tests, read as game time:
+
+| Condition | Holds |
+| --- | --- |
+| `true` | always |
+| `onTime` | from its time on, counted from the start of the map |
+| `onTimer` | after its delay, then for its active time and not for its rest, in turn |
+| `onConditions` | when the named slots meet its mode: all, any, `not` the one slot, `either` exactly one of two, `never` never |
+| `onConditionChangeDelayed` | its delay after its source slot last turned on (`onActivation`) or off, never before a change |
+| `onDiplomacyChange` | while `from` holds `stance` towards `to` |
+| `onCreatureInRange` | while a person of `player` (of any seat but this one for `'any'`) stands in the area, an enemy and a soldier when asked |
+| `onHouseInRange` | while a building of `player` (likewise) stands in the area, of the type asked, finished and an enemy's when asked |
+| `onPlayerSeen` | once `seer` has met `seen` |
+| `onPlayerDead` | once `player` has nobody left |
+| `onNumberOfSoldiers` | while `player` fields at least that many soldiers |
+| `onExternal` | while its signal is raised, which it starts as `raised` |
+
+- A sticky condition stays held once it held; `true`, `onTime` and `onPlayerDead` always are,
+  `onExternal` and `onTimer` never.
+- While its condition holds, `defend` keeps soldiers of the seat in its area, within its bounds;
+  `attack` gathers soldiers within its bounds at its rally point and attacks its area;
+  `createCreatures` places its people of that tribe and job at its point, in its group, once when told
+  so and otherwise repeatedly while the condition holds, how often being the game's;
+  `changeDiplomacy` sets the seat's stance towards the player once; `selfDestroyPlayer` takes the
+  seat's people off the map once. When several soldier tasks hold, a larger `priority` takes a larger
+  share of the soldiers.
+- On a seat reserved for the map's computer ("Seats and the lobby"), `allDisabled` runs neither the
+  plan nor the game's computer player and `computerDisabled` runs the plan alone.
+- A condition is noticed within 5 seconds of game time, a condition on an area within a minute, and
+  `onPlayerDead` not before the map's first minute is over.
+
+Free to change: which soldiers a task takes and how shares are rounded, how soldiers walk, gather and
+fight, how often within those times the plan is judged, the seat's own rebuilding, town and family
+work, the guard of its centre when no soldier task holds, and everything the game's computer player
+does beside the plan.
 
 ### Modules
 
