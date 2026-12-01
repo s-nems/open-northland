@@ -1527,6 +1527,11 @@ format. The game never reads it: no fingerprint covers it, a room never sends it
 a map. A map without it is whole; the editor then makes one from the map's documents. A sub-map's name,
 `<mapId>.sub-<id>.editor.json`, is reserved; this release writes none.
 
+It travels with the map wherever the editor moves it: a store keeps it with the map's files, a zip
+written from a card or from the open map holds it, and an import of a zip, a duplicate and a copy of
+another map keep it, its `map` written as the new id. It stays out of every path the game takes: a
+room's copy, the fingerprints and the map catalogue, which holds converted originals only.
+
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `editorFormat` | `1` | its own version (`EDITOR_FORMAT`, `packages/editor/src/model/editor-document.ts`) |
@@ -1541,8 +1546,8 @@ the main map and for an asset), and its `target`: `{ kind: 'map' }`, `{ kind: 's
 `{ kind: 'cell', cell }` (a terrain cell's index), `{ kind: 'id', id }` (a rule, folder, place, group,
 unit, tribute, signal, text or page, 1..64 characters) or `{ kind: 'asset', asset }`.
 
-- One of a newer `editorFormat`, of another map, past its 1 MiB cap or that does not read is dropped at
-  open with a notice; the first save writes a new one.
+- One of a newer `editorFormat`, past its 1 MiB cap or that does not read is dropped at open with a
+  notice; the first save writes a new one. One that names another map is read as this map's.
 - A map the editor did not make has none. The editor reads its kind off the script (a map with a
   `lobby` table is a skirmish) and its ending: a skirmish's first goods or people row of its victory
   table, else the last-one-standing rule where it applies, else its own rules; a scenario's own rules.

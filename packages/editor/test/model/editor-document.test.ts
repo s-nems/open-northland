@@ -62,16 +62,23 @@ describe('the editor document', () => {
     expect(readEditorDocument(writeEditorDocument(document), MAP_ID)).toEqual({ kind: 'read', document });
   });
 
-  it('drops a newer version as newer, and a damaged one, another map`s or an oversize one as unreadable', () => {
+  it('drops a newer version as newer, and a damaged or an oversize one as unreadable', () => {
     const text = writeEditorDocument(editorDocument());
     const newer = JSON.stringify({ editorFormat: EDITOR_FORMAT + 1, seasons: ['winter'] });
     expect(readEditorDocument(newer, MAP_ID)).toEqual({ kind: 'dropped', reason: 'newer' });
     const unreadable = { kind: 'dropped', reason: 'unreadable' };
     for (const damaged of [text.slice(1), '[]', JSON.stringify({ ...editorDocument(), kind: 'campaign' })])
       expect(readEditorDocument(damaged, MAP_ID), damaged).toEqual(unreadable);
-    expect(readEditorDocument(text, OTHER_MAP)).toEqual(unreadable);
     const padded = text.padEnd(MAX_EDITOR_DOCUMENT_BYTES + 1, ' ');
     expect(readEditorDocument(padded, MAP_ID)).toEqual(unreadable);
+  });
+
+  it("reads another map's document as the map's own, which a map under a new id keeps", () => {
+    const text = writeEditorDocument(editorDocument());
+    expect(readEditorDocument(text, OTHER_MAP)).toEqual({
+      kind: 'read',
+      document: { ...editorDocument(), map: OTHER_MAP },
+    });
   });
 
   it('makes a map without a lobby a scenario ending on its own rules', () => {

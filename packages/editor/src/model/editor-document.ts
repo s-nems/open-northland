@@ -95,7 +95,8 @@ export type ReadEditorDocument =
   | { readonly kind: 'dropped'; readonly reason: 'newer' | 'unreadable' };
 
 /** `text`, map `map`'s stored editor document, read by this build: a newer version, a document over
- *  the cap and one that does not read as this version's are dropped. */
+ *  the cap and one that does not read as this version's are dropped. One that names another map is
+ *  read as `map`'s, since a map that comes in under a new id keeps its editor's state. */
 export function readEditorDocument(text: string, map: string): ReadEditorDocument {
   const unreadable = { kind: 'dropped', reason: 'unreadable' } as const;
   if (utf8Bytes(text) > MAX_EDITOR_DOCUMENT_BYTES) return unreadable;
@@ -109,7 +110,7 @@ export function readEditorDocument(text: string, map: string): ReadEditorDocumen
   if (envelope.success && envelope.data.editorFormat > EDITOR_FORMAT)
     return { kind: 'dropped', reason: 'newer' };
   const parsed = EditorDocument.safeParse(raw);
-  return parsed.success && parsed.data.map === map ? { kind: 'read', document: parsed.data } : unreadable;
+  return parsed.success ? { kind: 'read', document: { ...parsed.data, map } } : unreadable;
 }
 
 /** The editor document as it is stored: canonical JSON, keys in declared order. */

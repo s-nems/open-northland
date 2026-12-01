@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/data/map-format';
 import { unzipSync } from 'fflate';
 import type { Page } from 'playwright';
 
@@ -372,8 +373,8 @@ async function runs(page: Page): Promise<void> {
 }
 
 /** A map's zip by the suffix of each file, the documents without what names the map they belong to:
- *  its header's map, and its meta document's identity, title and origin, which a map read in takes of
- *  its own. */
+ *  its header's map or the editor document's `map`, and its meta document's identity, title and
+ *  origin, which a map read in takes of its own. */
 function mapFiles(zip: Uint8Array, mapId: string): Record<string, string> {
   const decoder = new TextDecoder();
   const out: Record<string, string> = {};
@@ -389,7 +390,12 @@ function mapFiles(zip: Uint8Array, mapId: string): Record<string, string> {
       origin: _origin,
       ...rest
     } = JSON.parse(decoder.decode(bytes));
-    out[suffix] = JSON.stringify({ ...rest, header: { ...rest.header, map: '' } });
+    // The editor's document names its map outside a header, and a map read in keeps it under its id.
+    out[suffix] = JSON.stringify(
+      suffix === EDITOR_DOCUMENT_SUFFIX
+        ? { ...rest, map: '' }
+        : { ...rest, header: { ...rest.header, map: '' } },
+    );
   }
   return out;
 }

@@ -145,6 +145,21 @@ describe('a library map written to a zip and read into another library', () => {
     expect((await store.list())[0]).toMatchObject({ source: 'editor', editor: { check: { refused: [] } } });
   });
 
+  it("keeps the file's editor document under the new map's id, also one that names another map", async () => {
+    const mark = { check: 'rules.unusedGroup', target: { kind: 'map' } } as const;
+    const zip = await edited(await exported((await library()).client), (files) => {
+      const editor = JSON.parse(new TextDecoder().decode(files.get(EDITOR_DOCUMENT_SUFFIX)));
+      const moved = { ...editor, map: 'kraina_lodu', intended: [mark] };
+      files.set(EDITOR_DOCUMENT_SUFFIX, new TextEncoder().encode(JSON.stringify(moved)));
+    });
+    const into = emptyLibrary();
+    expect(await into.client.importZip(new Blob([zip]), COPY, [])).toMatchObject({ imported: true });
+    expect((await storedMap(into.storage, IMPORT_COPY_ID)).editor).toMatchObject({
+      map: IMPORT_COPY_ID,
+      intended: [mark],
+    });
+  });
+
   it('takes a copy name when a listed map carries its title, and a second read makes a second map', async () => {
     const from = await library();
     const zip = await exported(from.client);
