@@ -981,8 +981,7 @@ type AiTask =
   `homeExpansion` off). They lower to `AI_UnitLimit` with the default written out and to
   `AI_MaxUnitLimit` 0 for no cap.
 - Times are seconds of game time, 0..360000 (a hundred hours); lowering writes ticks, 12 a second
-  (`MAP_AI_TICKS_PER_SECOND`). A range condition is judged every tenth turn of the seat's handler, so
-  it may hold a few seconds late.
+  (`MAP_AI_TICKS_PER_SECOND`); how soon the game notices a condition is "What a plan promises"'s.
 - `weight` is a task's share beside the other tasks, 1..2147483647: of the free soldiers for a defence
   or an attack, of nothing but whether it runs for the others. An `inactive` task never runs, as a
   weight of 0 is in the game, which it lowers to; its `weight` stays for when it runs again. A soldiers'
@@ -1037,8 +1036,8 @@ game's. A map may rely on what each condition tests, read as game time:
   `createCreatures` places its people of that tribe and job at its point, in its group, once when told
   so and otherwise repeatedly while the condition holds, how often being the game's;
   `changeDiplomacy` sets the seat's stance towards the player once; `selfDestroyPlayer` takes the
-  seat's people off the map once. When several soldier tasks hold, a larger `priority` takes a larger
-  share of the soldiers.
+  seat's people off the map once. When several soldier tasks hold, a larger `weight` takes a larger
+  share of the soldiers. An `inactive` task never runs.
 - On a seat reserved for the map's computer ("Seats and the lobby"), `allDisabled` runs neither the
   plan nor the game's computer player and `computerDisabled` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, a condition on an area within a minute, and
