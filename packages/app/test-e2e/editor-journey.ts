@@ -90,7 +90,7 @@ const shown = () => {
   const search = new URLSearchParams(window.location.search);
   return {
     mapId: saver.mapId,
-    copyOf: model.meta.origin.copyOf ?? null,
+    copyOf: model.meta.origin.copyOf?.map ?? null,
     title: model.meta.title[model.meta.language] ?? null,
     stored: saver.stored,
     unsaved: saver.unsaved,
