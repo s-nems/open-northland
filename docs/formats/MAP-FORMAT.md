@@ -201,9 +201,9 @@ encoded again.
 ### Defaults
 
 What an absent optional field means is the format's, never a constant of the game's that may change
-with a release. `packages/data/src/map-format/defaults.ts` names every optional field of the script and
-meta documents (`SCRIPT_DEFAULTS`, `META_DEFAULTS`) with one of three meanings, and this file states it
-beside the field:
+with a release. `packages/data/src/map-format/defaults.ts` names every optional field of the script,
+meta and briefing documents (`SCRIPT_DEFAULTS`, `META_DEFAULTS`, `BRIEFING_DEFAULTS`) with one of
+three meanings, and this file states it beside the field:
 
 - **a value** (`civilians.target` 80, a gear grant's `chancePct` 100): absence stands for it, and a reader also
   accepts it written out. Lowering writes the value, so the game never decides what the absence means.
@@ -215,7 +215,7 @@ beside the field:
   release.
 
 A default is part of the format version: changing one is a format change, whose step writes the old
-value into every map that left the field out. A test fails when an optional field of the two documents
+value into every map that left the field out. A test fails when an optional field of the three documents
 has no entry, and lowering a script with its value defaults left out must equal lowering it with them
 written out (`packages/data/test/map-format/defaults.test.ts`).
 
@@ -1430,8 +1430,8 @@ interface BriefingDocument {
 type Page = { readonly id: PageId; readonly label: string } & (   // label 1..256 characters, unique in the document; the editor offers 64
   | { readonly layout: readonly PageBlock[] }      // made in the editor: one layout, translated texts
   | { readonly converted: Partial<Record<Language, readonly ConvertedBlock[]>> });   // converted: its blocks in each language
-type TextAlign = 'justify' | 'center' | 'right';
-type TextColor = 'dark' | 'red' | 'white' | 'dimmed';
+type TextAlign = 'justify' | 'center' | 'right';   // absent: flush left
+type TextColor = 'dark' | 'red' | 'white' | 'dimmed';   // absent: the style's own colour
 type PageBlock =
   | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: TextAlign; readonly color?: TextColor }
   | { readonly kind: 'signature'; readonly text: TextId }   // the author's signature
@@ -1456,7 +1456,8 @@ type ConvertedBlock =
 ```
 
 A converted page holds its blocks in each language it is written in, a language's own words in its
-`paragraph`s and its own recording in its `voice`s. A `voice` without an `asset` is a line the original
+`paragraph`s and its own recording in its `voice`s. A block without `align` is set flush left, a row
+of views too, and one without `color` in its style's own colour; both are "none" ("Defaults"). A `voice` without an `asset` is a line the original
 page speaks from a recording the map lacks: it plays nothing, and like any voice it still stops a
 move of the view the book read before it on the same spread. A `lookAtGroup` names a group of kind
 `people`, `vehicles` or `buildings` and a `person` or `portrait` view one of kind `people`, which the

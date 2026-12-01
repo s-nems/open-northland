@@ -163,3 +163,15 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'subMaps.description': 'none',
   'subMaps.music': 'standard',
 };
+
+/** The briefing document's optional fields. An absent `align` sets a line flush left and an absent
+ *  `color` in its style's own colour, as the book draws a block that names neither. */
+export const BRIEFING_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
+  'header.subMap': 'none',
+  'pages.layout[kind=title|body].align': 'none',
+  'pages.layout[kind=title|body].color': 'none',
+  'pages.converted.*[kind=paragraph].align': 'none',
+  'pages.converted.*[kind=paragraph].color': 'none',
+  'pages.converted.*[kind=voice].asset': 'none',
+  'pages.converted.*[kind=views].align': 'none',
+};

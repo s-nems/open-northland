@@ -169,10 +169,10 @@ const ConvertedPage = z.strictObject({ ...pageName, converted: languageRecord(z.
 const Page = z.union([LayoutPage, ConvertedPage]);
 export type Page = z.infer<typeof Page>;
 
-export const BriefingDocument = boundedLists(
-  z.strictObject({
-    header: documentHeader('briefing'),
-    pages: z.array(Page),
-  }),
-);
+/** The briefing document's shape before `boundedLists` bounds its lists. */
+export const BriefingShape = z.strictObject({
+  header: documentHeader('briefing'),
+  pages: z.array(Page),
+});
+export const BriefingDocument = boundedLists(BriefingShape);
 export type BriefingDocument = z.infer<typeof BriefingDocument>;

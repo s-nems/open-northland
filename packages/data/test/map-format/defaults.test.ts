@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type FormatDefault, META_DEFAULTS, SCRIPT_DEFAULTS } from '../../src/map-format/defaults.js';
+import { BriefingShape } from '../../src/map-format/briefing.js';
+import {
+  BRIEFING_DEFAULTS,
+  type FormatDefault,
+  META_DEFAULTS,
+  SCRIPT_DEFAULTS,
+} from '../../src/map-format/defaults.js';
 import type { LoweringRows } from '../../src/map-format/lower/names.js';
 import { lowerScript } from '../../src/map-format/lower/script.js';
 import { MetaShape } from '../../src/map-format/meta.js';
@@ -64,6 +70,7 @@ describe('format defaults', () => {
   it.each([
     ['script', ScriptShape, SCRIPT_DEFAULTS],
     ['meta', MetaShape, META_DEFAULTS],
+    ['briefing', BriefingShape, BRIEFING_DEFAULTS],
   ] as const)('name what every optional field of the %s document stands for', (_, schema, defaults) => {
     const fields = fieldsOf(schema);
     expect([...fields.keys()].sort()).toEqual(Object.keys(defaults).sort());
