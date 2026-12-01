@@ -124,7 +124,14 @@ describe('a library map written to a zip and read into another library', () => {
     const [record] = await store.list();
     expect(imported).toEqual({
       imported: true,
-      map: { mapId: IMPORT_COPY_ID, title, renamed: false, refused: null, players: record?.index.players },
+      map: {
+        mapId: IMPORT_COPY_ID,
+        title,
+        renamed: false,
+        refused: null,
+        players: record?.index.players,
+        siegeLeftOut: false,
+      },
     });
     const copy = await into.storage.readMap(IMPORT_COPY_ID);
     expect(contents(copy.files)).toEqual(contents(source.files));
@@ -209,6 +216,37 @@ describe('a library map written to a zip and read into another library', () => {
       kind: 'missing',
       file: { type: 'image/png', use: { kind: 'mapPicture' } },
     });
+  });
+
+  it('leaves out a siege the file holds, whatever origin it claims, and says so', async () => {
+    const siege = {
+      stronghold: { seat: 0, building: 'keep', x: 2, y: 2, range: 3 },
+      tribe: 'viking',
+      jobMix: [{ job: 'soldier', weight: 1 }],
+      attacks: {
+        launches: [{ landMen: 4, ships: 0, atSeconds: 600 }],
+        repeat: { everySeconds: 900, waves: [{ landMen: 5, ships: 0 }] },
+        endDeadPct: 60,
+        endAfterSeconds: 600,
+        targets: [{ seat: 1, raider: 2, x: 4, y: 4 }],
+      },
+      guard: {
+        base: 10,
+        perSeatStep: 2,
+        stepSeconds: 300,
+        perSeatMax: 20,
+        refill: { everySeconds: 60, baseMen: 2, stepMen: 1, stepSeconds: 300, maxMen: 6 },
+      },
+    };
+    const zip = await edited(await exported((await library()).client), (files) => {
+      const script = JSON.parse(new TextDecoder().decode(files.get(MAP_DOCUMENT_SUFFIXES.script)));
+      const besieged = { ...script, modules: { ...script.modules, siege } };
+      files.set(MAP_DOCUMENT_SUFFIXES.script, new TextEncoder().encode(JSON.stringify(besieged)));
+    });
+    const into = emptyLibrary();
+    const outcome = await into.client.importZip(new Blob([zip]), COPY, []);
+    expect(outcome).toMatchObject({ imported: true, map: { siegeLeftOut: true, refused: null } });
+    expect((await storedMap(into.storage, IMPORT_COPY_ID)).map.main.script.modules.siege).toBeUndefined();
   });
 
   it('comes in as a draft with the reason the game gives, its check stored', async () => {

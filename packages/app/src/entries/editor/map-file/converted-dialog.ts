@@ -52,6 +52,8 @@ function changeText(change: ConversionChange, words: EditorMessages): string {
       return formatMessage(own.recordings, { count: change.count, size: mibText(change.bytes) });
     case 'roads':
       return own.roads;
+    case 'siegeLeftOut':
+      return words.rules.addons.siege.leftOut;
     case 'neverHolds':
     case 'roundedTimes':
       return formatMessage(own[change.kind], { count: change.count });

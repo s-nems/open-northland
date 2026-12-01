@@ -78,7 +78,7 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
 
 /** A siege is today's reconstruction of the original's, free to change with the game: only a converted
  *  original, converted again at each content build, holds one. */
-function originalOnlyRefusals(
+export function originalOnlyRefusals(
   refusals: Findings<MapRefusal>,
   script: ScriptDocument,
   subMap: SubMapId | null,

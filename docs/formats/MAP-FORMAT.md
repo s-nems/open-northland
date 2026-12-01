@@ -986,7 +986,9 @@ type AiTask =
   or an attack, of nothing but whether it runs for the others. An `inactive` task never runs, as a
   weight of 0 is in the game, which it lowers to; its `weight` stays for when it runs again. A soldiers'
   task takes at least `min` soldiers or none, and at most `max`, 1..2147483647, absent for no cap,
-  which lowers to the game's 0.
+  which lowers to the game's 0. A `defend` task with a `min` above 0 and no `max` gets no soldier:
+  the game shares the free soldiers only to a defence with a cap or without a least. The editor warns
+  of such a task (`players.defendWithoutCap`).
 - `onConditions.mode` lowers to today's codes: `all` 1, `any` 2, `not` 3, `either` 4, `never` 0 (any
   code the game never holds imports as `never`). `not` takes exactly one slot, `either` exactly two, the
   others 1..10; the game reads only the first slot of `not` and the first two of `either`, so the
@@ -1007,7 +1009,8 @@ A condition's slot is its identity within the seat, unique 0..99, because the ga
 that number. An `onExternal` condition stores no slot: it names the signal it waits for, holds that
 signal's slot, and lowers there, so a rule's `SetExternalFlag` naming the signal raises it. A signal it
 names must exist ("References"), and its slot counts among the seat's slots ("Identity"). Deleting a
-signal in the editor deletes the conditions that wait for it.
+signal in the editor deletes the conditions that wait for it, leaving what waited for them unfilled,
+and is refused while a delay counts from one of them, as deleting such a condition is.
 
 ### What a plan promises
 
@@ -1031,7 +1034,8 @@ game's. A map may rely on what each condition tests, read as game time:
 
 - A sticky condition stays held once it held; `true`, `onTime` and `onPlayerDead` always are,
   `onExternal` and `onTimer` never.
-- While its condition holds, `defend` keeps soldiers of the seat in its area, within its bounds;
+- While its condition holds, `defend` keeps soldiers of the seat in its area, within its bounds, and
+  none while it has a `min` above 0 and no `max` ("Computer seats");
   `attack` gathers soldiers within its bounds at its rally point and attacks its area;
   `createCreatures` places its people of that tribe and job at its point, in its group, once when told
   so and otherwise repeatedly while the condition holds, how often being the game's;
@@ -1054,7 +1058,9 @@ does beside the plan.
 schemas are the format's own (`Modules`, `packages/data/src/map-format/modules.ts`): a change to the
 game's module rows (`MapModules`, `packages/data/src/map-modules/schema.ts`) changes no map document.
 Today they hold the same fields, without a per-module `version`, every notice's `title` and `detail` a
-`TextId`, and lowering copies them field by field. Coordinates stay inline nodes; a module's presence
+`TextId`, and lowering copies them field by field. Both read their bounds from the format's
+`module-limits.ts`, so every module a map holds lowers to rows the game takes, which a test lowers at
+the largest and least values to check. Coordinates stay inline nodes; a module's presence
 switches it on, and an absent one leaves the game's standard rules. A module field with a default
 (`MODULE_DEFAULTS` and the empty lists in `defaults.ts`) is written out by parsing, so every writer
 stores it. The `objects` edits and the `people` of an original folder's `opennorthland.json` are
@@ -1062,8 +1068,10 @@ applied at import, to the terrain and as person units, and neither exists in the
 
 `siege` is the game's reconstruction of the original's siege and stays free to change with it: only a
 converted original, converted again at each content build, holds one. A map of any other origin that
-holds one is refused at "Shape" (`shape.originalOnly`), and the editor's copy of a converted original
-leaves the siege out and says so.
+holds one is refused at "Shape" (`shape.originalOnly`). Only this build's own conversion makes a map an
+original, whatever a file says of itself: the editor's copy of a map leaves the siege out and says
+so, a map file read into the editor does the same, and a room refuses a peer's documents that hold
+one (`outsideCopyRefusal`), since every member plays the maps this build ships from its own copy.
 
 ## Meta document
 

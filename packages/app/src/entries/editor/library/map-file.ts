@@ -10,11 +10,12 @@ import {
   type MapFileSuffix,
   type MetaDocument,
   placedTextDocument,
+  subMapDocumentOfSuffix,
   validateMap,
 } from '@open-northland/data/map-format';
 import { assetUses } from '@open-northland/editor/assets';
 import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
-import { copyAsEditorMap, saveMap, storedMapOf } from '@open-northland/editor/io';
+import { copyAsEditorMap, copyLeavesOutSiege, saveMap, storedMapOf } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { mapAssetsProblem } from '../../../content/map-source/asset-check.js';
@@ -133,6 +134,41 @@ interface UntrustedMap {
   readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
 }
 
+/** Whether `suffix` names a script document, the main map's or a sub-map's. */
+const isScript = (suffix: MapFileSuffix): boolean =>
+  suffix === MAP_DOCUMENT_SUFFIXES.script || subMapDocumentOfSuffix(suffix)?.document === 'script';
+
+/**
+ * `texts` with each script document's siege left out, and whether one held one. A file from outside
+ * is never this build's own conversion of an original, which alone holds a siege, whatever its meta
+ * document says. A text that is no JSON object stays as it is, for the reader to refuse.
+ */
+function withoutSiege(texts: ReadonlyMap<MapFileSuffix, string>): {
+  readonly texts: ReadonlyMap<MapFileSuffix, string>;
+  readonly leftOut: boolean;
+} {
+  let leftOut = false;
+  const kept = new Map(texts);
+  for (const [suffix, text] of texts) {
+    if (!isScript(suffix)) continue;
+    let script: unknown;
+    try {
+      script = JSON.parse(text);
+    } catch {
+      continue;
+    }
+    const modules: unknown = isRecord(script) ? script.modules : undefined;
+    if (!isRecord(script) || !isRecord(modules) || modules.siege === undefined) continue;
+    const { siege: _, ...rest } = modules;
+    kept.set(suffix, JSON.stringify({ ...script, modules: rest }));
+    leftOut = true;
+  }
+  return { texts: kept, leftOut };
+}
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const refuse = (failure: ImportFailure): never => {
   throw new ImportRefused(failure);
 };
@@ -145,7 +181,9 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   if (order.file.size > MAX_MAP_ZIP_BYTES) refuse({ kind: 'zip', refusal: 'tooLarge' });
   const zip = await readMapZip(new Uint8Array(await order.file.arrayBuffer()));
   if (!zip.ok) return refuse({ kind: 'zip', refusal: zip.refusal });
-  return (await storeNewMap(into, { ...zip, stored: true }, order, now)).imported;
+  const outside = withoutSiege(zip.texts);
+  const stored = await storeNewMap(into, { ...zip, texts: outside.texts, stored: true }, order, now);
+  return { ...stored.imported, siegeLeftOut: outside.leftOut };
 }
 
 type ConvertedOrder = Extract<LibraryRequest, { kind: 'importConverted' }>;
@@ -244,6 +282,7 @@ async function storeNewMap(
       renamed: title !== null,
       refused: record.editor?.check.refused[0] ?? null,
       players: record.index.players ?? [],
+      siegeLeftOut: copyLeavesOutSiege(map),
     },
     read: map,
   };

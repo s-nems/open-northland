@@ -6,6 +6,7 @@ import type {
   ScriptLiftReport,
   UnparsedReason,
 } from '@open-northland/map-import';
+import { copyLeavesOutSiege } from '../io/copy.js';
 import type { MapModel } from '../model/index.js';
 import type { CatalogueText } from '../model/message.js';
 import type { Check, Finding } from './checker.js';
@@ -28,11 +29,11 @@ export type ConversionLoss =
   | 'noTexts';
 
 /** What the conversion changed: recordings now Ogg Opus, painted roads now roads of the match, rules
- *  whose condition never holds stored as rules that never do, and computer times between two seconds
- *  stored as the nearer second. */
+ *  whose condition never holds stored as rules that never do, computer times between two seconds
+ *  stored as the nearer second, and a siege the copy left out. */
 export type ConversionChange =
   | { readonly kind: 'recordings'; readonly count: number; readonly bytes: number }
-  | { readonly kind: 'roads' }
+  | { readonly kind: 'roads' | 'siegeLeftOut' }
   | { readonly kind: ToldChange; readonly count: number };
 /** The changes of the script's lift an author hears of, by count. */
 type ToldChange = 'neverHolds' | 'roundedTimes';
@@ -155,6 +156,7 @@ export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): Co
       bytes: recordings.reduce((sum, asset) => sum + asset.bytes, 0),
     });
   if (terrain.roads.nodes.length > 0) changed.push({ kind: 'roads' });
+  if (copyLeavesOutSiege(map)) changed.push({ kind: 'siegeLeftOut' });
   const told = new Map<ToldChange, number>();
   for (const [kind, count] of Object.entries(report.changed) as [ChangeKind, number | undefined][]) {
     const as = CHANGED[kind];

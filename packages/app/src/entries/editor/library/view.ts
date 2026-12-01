@@ -274,12 +274,13 @@ export function createLibrary(deps: LibraryDeps): Library {
     const name = nameOf(localizedMapText(map.title, language) ?? null);
     const said = formatMessage(map.renamed ? fileWords.loadedRenamed : fileWords.loaded, { name });
     toast(
-      map.refused === null
-        ? said
-        : joinSentences(deps.words.shell, [
-            said,
-            formatMessage(fileWords.draft, { reason: refusalText(map.refused) }),
-          ]),
+      joinSentences(deps.words.shell, [
+        said,
+        ...(map.siegeLeftOut ? [deps.words.rules.addons.siege.leftOut] : []),
+        ...(map.refused === null
+          ? []
+          : [formatMessage(fileWords.draft, { reason: refusalText(map.refused) })]),
+      ]),
     );
     await refresh();
     focusCard(map.mapId);

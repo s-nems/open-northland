@@ -1,6 +1,7 @@
 import type { MapContentNames } from '../content-names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
 import { FORMAT_STEPS, type FormatStep } from '../migrate/steps.js';
+import type { ScriptDocument } from '../script.js';
 import { assetRefusals } from './assets.js';
 import { contentNameIndex, contentNameRefusals, ownFieldContentRefusals } from './content.js';
 import { Findings, type MapRefusal, type MapWarning, type ValidationStage } from './findings.js';
@@ -10,7 +11,7 @@ import { playableRefusals } from './playable.js';
 import { liftedDocuments, newerMapRefusals, parsedTexts, readDocuments, sizeRefusals } from './read.js';
 import { referenceRefusals } from './references.js';
 import { scopesOf } from './scope.js';
-import { parseShapes } from './shape.js';
+import { originalOnlyRefusals, parseShapes } from './shape.js';
 import { mapWarnings } from './warnings.js';
 
 /** What one stage refuses a map for: its first reasons, and at least how many more it has. The
@@ -37,6 +38,17 @@ export type MapValidation =
   | ({ readonly ok: false; readonly map: MapDocuments | null } & StageRefusals & MapWarnings);
 
 type AssetFiles = ReadonlyMap<string, MapAssetFile> | null;
+
+/**
+ * Why a script that came from outside this build's own conversion is refused at the shape stage: it
+ * holds what only a converted original holds, a siege, whatever its meta document says it is. Null for
+ * one that holds none. A room refuses a peer's copy by it.
+ */
+export function outsideCopyRefusal(script: ScriptDocument): StageRefusals | null {
+  const refusals = new Findings<MapRefusal>();
+  originalOnlyRefusals(refusals, script, null);
+  return refusals.empty ? null : { stage: 'shape', refusals: refusals.listed, omitted: refusals.omitted };
+}
 
 /** The stages a converted original skips: it keeps the seats it shipped with. It is converted again at
  *  each content build, which leaves out a line naming content the pack lacks, so of the content stage it runs
