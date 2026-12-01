@@ -164,6 +164,17 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'subMaps.music': 'standard',
 };
 
+/** The terrain document's optional fields. An absent `tints` lane tints no cell. */
+export const TERRAIN_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
+  'header.subMap': 'none',
+  tints: 'none',
+};
+
+/** The texts document's optional fields. */
+export const TEXTS_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
+  'header.subMap': 'none',
+};
+
 /** The briefing document's optional fields. An absent `align` sets a line flush left and an absent
  *  `color` in its style's own colour, as the book draws a block that names neither. */
 export const BRIEFING_DEFAULTS: Readonly<Record<string, FormatDefault>> = {

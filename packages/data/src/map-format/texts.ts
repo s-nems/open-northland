@@ -15,13 +15,13 @@ export function mapText(maxChars: number) {
 }
 
 /** The map's texts, one record per text id. A record may hold no language: a text a converted
- *  script names and its string tables lack, or one nobody has written yet, which only warns. */
-export const TextsDocument = boundedLists(
-  z.strictObject({
-    header: documentHeader('texts'),
-    texts: numberedRecord(TextId, translations(z.string()), MAX_LONG_LIST_ENTRIES),
-  }),
-);
+ *  script names and its string tables lack, or one nobody has written yet, which only warns.
+ *  {@link TextsDocument} bounds its lists. */
+export const TextsShape = z.strictObject({
+  header: documentHeader('texts'),
+  texts: numberedRecord(TextId, translations(z.string()), MAX_LONG_LIST_ENTRIES),
+});
+export const TextsDocument = boundedLists(TextsShape);
 export type TextsDocument = z.infer<typeof TextsDocument>;
 
 /** The languages any text of `document` is written in, in registry order. */

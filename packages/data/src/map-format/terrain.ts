@@ -52,54 +52,54 @@ const side = z.number().int().min(1).max(MAX_MAP_SIDE);
  * `width x height` grid; node sets index the `2W x 2H` half-cell lattice row-major. Ground and
  * transitions are baked: the game draws what they hold, whatever rule wrote them. Every set is
  * present, an empty one as an empty lane; `tints` is the one lane a document may leave out.
+ * {@link TerrainDocument} bounds its lists.
  */
-export const TerrainDocument = boundedLists(
-  z.strictObject({
-    header: documentHeader('terrain'),
-    width: side,
-    height: side,
-    /** Editor-only: the ground material at each cell's vertex, the corner `elevation` lifts, by
-     *  `GfxPattern` edit group name. */
-    materials: z.strictObject({ names: Names, cells: StoredLane }),
-    /** The pattern of each cell's top (a) and bottom (b) triangle, by `GfxPattern.editName`. */
-    ground: z.strictObject({ names: Names, a: StoredLane, b: StoredLane }),
-    /** Two overlay layers per triangle, the first over the second, by `GfxPatternTransition.editName`. */
-    transitions: z.strictObject({
-      names: names(MAX_TRANSITION_RECORDS),
-      layers: z.tuple([TransitionLayer, TransitionLayer]),
-    }),
-    elevation: StoredLane,
-    /** The `vertexcolors` palette index of each cell, 0 untinted; written only when a cell is tinted. */
-    tints: StoredLane.optional(),
-    /** Cells whose slope shade differs from the shading rule: imported deviations and hand picks. */
-    shade: z.strictObject({ cells: StoredSet, values: StoredLane }),
-    /** Nodes whose walking roughness differs from the roughness rule. */
-    roughness: z.strictObject({ nodes: StoredSet, values: StoredLane }),
-    /** The nodes the painted road covers. */
-    roads: z.strictObject({ nodes: StoredSet }),
-    /** Trees, stones, deposits, crops, decor, shore waves, walls and gates: one per node, typed by
-     *  `[GfxLandscape]` EditName; only walls and gates carry an owner. */
-    objects: z.strictObject({
-      names: Names,
-      nodes: StoredSet,
-      types: StoredLane,
-      /** 1..255, read by the object's landscape class: a growth stage, a deposit's fill, a chest's
-       *  contents type, a pile's unit count, a wall's condition. */
-      levels: StoredLane,
-      owners: z.strictObject({ nodes: StoredSet, seats: StoredLane }),
-    }),
-    /** Fish swarms at nodes; each belongs to the water of the computed continent at its node. */
-    fish: z
-      .array(
-        z.strictObject({
-          hx: z.number().int(),
-          hy: z.number().int(),
-          count: z.number().int().min(1).max(MAX_FISH_PER_SWARM),
-        }),
-      )
-      .max(MAX_FISH_SWARMS),
-    /** Editor-only: the cells whose transition overlays the author picked by hand. */
-    picks: z.strictObject({ transitions: StoredSet }),
+export const TerrainShape = z.strictObject({
+  header: documentHeader('terrain'),
+  width: side,
+  height: side,
+  /** Editor-only: the ground material at each cell's vertex, the corner `elevation` lifts, by
+   *  `GfxPattern` edit group name. */
+  materials: z.strictObject({ names: Names, cells: StoredLane }),
+  /** The pattern of each cell's top (a) and bottom (b) triangle, by `GfxPattern.editName`. */
+  ground: z.strictObject({ names: Names, a: StoredLane, b: StoredLane }),
+  /** Two overlay layers per triangle, the first over the second, by `GfxPatternTransition.editName`. */
+  transitions: z.strictObject({
+    names: names(MAX_TRANSITION_RECORDS),
+    layers: z.tuple([TransitionLayer, TransitionLayer]),
   }),
-);
+  elevation: StoredLane,
+  /** The `vertexcolors` palette index of each cell, 0 untinted; written only when a cell is tinted. */
+  tints: StoredLane.optional(),
+  /** Cells whose slope shade differs from the shading rule: imported deviations and hand picks. */
+  shade: z.strictObject({ cells: StoredSet, values: StoredLane }),
+  /** Nodes whose walking roughness differs from the roughness rule. */
+  roughness: z.strictObject({ nodes: StoredSet, values: StoredLane }),
+  /** The nodes the painted road covers. */
+  roads: z.strictObject({ nodes: StoredSet }),
+  /** Trees, stones, deposits, crops, decor, shore waves, walls and gates: one per node, typed by
+   *  `[GfxLandscape]` EditName; only walls and gates carry an owner. */
+  objects: z.strictObject({
+    names: Names,
+    nodes: StoredSet,
+    types: StoredLane,
+    /** 1..255, read by the object's landscape class: a growth stage, a deposit's fill, a chest's
+     *  contents type, a pile's unit count, a wall's condition. */
+    levels: StoredLane,
+    owners: z.strictObject({ nodes: StoredSet, seats: StoredLane }),
+  }),
+  /** Fish swarms at nodes; each belongs to the water of the computed continent at its node. */
+  fish: z
+    .array(
+      z.strictObject({
+        hx: z.number().int(),
+        hy: z.number().int(),
+        count: z.number().int().min(1).max(MAX_FISH_PER_SWARM),
+      }),
+    )
+    .max(MAX_FISH_SWARMS),
+  /** Editor-only: the cells whose transition overlays the author picked by hand. */
+  picks: z.strictObject({ transitions: StoredSet }),
+});
+export const TerrainDocument = boundedLists(TerrainShape);
 export type TerrainDocument = z.infer<typeof TerrainDocument>;

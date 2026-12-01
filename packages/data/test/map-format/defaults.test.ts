@@ -5,11 +5,15 @@ import {
   type FormatDefault,
   META_DEFAULTS,
   SCRIPT_DEFAULTS,
+  TERRAIN_DEFAULTS,
+  TEXTS_DEFAULTS,
 } from '../../src/map-format/defaults.js';
 import type { LoweringRows } from '../../src/map-format/lower/names.js';
 import { lowerScript } from '../../src/map-format/lower/script.js';
 import { MetaShape } from '../../src/map-format/meta.js';
 import { ScriptDocument, ScriptShape } from '../../src/map-format/script.js';
+import { TerrainShape } from '../../src/map-format/terrain.js';
+import { TextsShape } from '../../src/map-format/texts.js';
 import { optionalFields } from '../support/optional-fields.js';
 import { script } from './validate/fixture.js';
 
@@ -68,8 +72,10 @@ const fieldsOf = (schema: unknown) => new Map(optionalFields(schema).map((field)
 
 describe('format defaults', () => {
   it.each([
+    ['terrain', TerrainShape, TERRAIN_DEFAULTS],
     ['script', ScriptShape, SCRIPT_DEFAULTS],
     ['meta', MetaShape, META_DEFAULTS],
+    ['texts', TextsShape, TEXTS_DEFAULTS],
     ['briefing', BriefingShape, BRIEFING_DEFAULTS],
   ] as const)('name what every optional field of the %s document stands for', (_, schema, defaults) => {
     const fields = fieldsOf(schema);
