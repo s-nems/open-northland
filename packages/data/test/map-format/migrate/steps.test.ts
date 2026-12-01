@@ -44,9 +44,8 @@ describe('the migration chain', () => {
     expect(readsMapFormat(REHEARSAL_FORMAT, STEPS)).toBe(true);
   });
 
-  it('refuses an older format no step lifts, and one whose step throws or gives no map', () => {
+  it('refuses an older format whose step throws, gives no map or leaves a document in the older format', () => {
     const unliftable = [{ reason: 'version.unliftable', params: { format: REHEARSAL_FORMAT } }];
-    expect(reasonsOf(older(draft()), [])).toEqual(unliftable);
     const throwing: FormatStep = {
       from: REHEARSAL_FORMAT,
       lift: () => {
@@ -56,6 +55,60 @@ describe('the migration chain', () => {
     expect(reasonsOf(older(draft()), [throwing])).toEqual(unliftable);
     const lost = { from: REHEARSAL_FORMAT, lift: () => null } as unknown as FormatStep;
     expect(reasonsOf(older(draft()), [lost])).toEqual(unliftable);
+    const forgetful: FormatStep = { from: REHEARSAL_FORMAT, lift: (map) => map };
+    expect(reasonsOf(older(draft()), [forgetful])).toEqual(unliftable);
+    const half: FormatStep = {
+      from: REHEARSAL_FORMAT,
+      lift: (map) => ({
+        ...REHEARSAL_STEP.lift(map),
+        main: { ...REHEARSAL_STEP.lift(map).main, script: map.main.script },
+      }),
+    };
+    expect(reasonsOf(older(draft()), [half])).toEqual(unliftable);
+  });
+
+  it('reads a format below the first one as damaged files, not as an older version', () => {
+    const read = validateMap(filesOf(older(draft())), NAMES, []);
+    expect(read).toMatchObject({ ok: false, stage: 'parse' });
+    expect(reasonsOf(older(draft()), []).map(({ reason }) => reason)).toContain('parse.unreadableHeader');
+    expect(liftedStoredMap(new Map([['.meta.json', JSON.stringify(older(draft()).meta)]]), [])).toBeNull();
+  });
+
+  it('hands a map in this format to no step, so documents a store lifted are not lifted again', () => {
+    let runs = 0;
+    const counting: FormatStep = {
+      from: REHEARSAL_FORMAT,
+      lift: (map) => {
+        runs++;
+        return REHEARSAL_STEP.lift(map);
+      },
+    };
+    const { documents } = filesOf(older(draft()));
+    const suffixes = {
+      terrain: '.json',
+      script: '.script.json',
+      meta: '.meta.json',
+      strings: '.strings.json',
+    };
+    const stored = new Map<MapFileSuffix, string>(
+      Object.entries(suffixes).map(([kind, suffix]) => [
+        suffix as MapFileSuffix,
+        documents[kind as keyof typeof suffixes] ?? '',
+      ]),
+    );
+    const served = liftedStoredMap(stored, [counting]);
+    expect(runs).toBe(1);
+    const texts = Object.fromEntries(
+      [...(served?.texts ?? [])].map(([suffix, text]) => [
+        suffix === '.json' ? 'terrain' : suffix.slice(1, -'.json'.length),
+        text,
+      ]),
+    );
+    expect(
+      validateMap({ copy: 'whole', documents: texts, subMaps: new Map(), assets: null }, NAMES, [counting])
+        .ok,
+    ).toBe(true);
+    expect(runs).toBe(1);
   });
 
   it('refuses documents written in different formats by that, not by their shape', () => {
@@ -108,7 +161,6 @@ describe('the documents a store serves of an older map', () => {
 
   it('are the stored ones for a map in this format, a newer one, and one nothing lifts', () => {
     expect(liftedStoredMap(stored(draft()), STEPS)).toBeNull();
-    expect(liftedStoredMap(stored(older(draft())), [])).toBeNull();
     const newer = { ...meta(), header: { ...meta().header, format: MAP_FORMAT_VERSION + 1 } };
     expect(liftedStoredMap(stored(draft({ meta: newer })), STEPS)).toBeNull();
     const mixed = { ...older(draft()), strings: strings() } as Draft;

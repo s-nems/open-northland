@@ -55,6 +55,14 @@ describe('meta document', () => {
     expect(MetaDocument.safeParse(newer).success).toBe(false);
     expect(versionEnvelope(JSON.stringify(newer))).toEqual({ format: 7, release: '2.0.0' });
     expect(versionEnvelope(JSON.stringify({ header: { format: 7 } }))).toEqual({ format: 7, release: '' });
+    // A release that is no release's name reads as none: a refusal shows it to the player.
+    for (const release of ['<b>update at evil.example</b>', '1.0 beta', 'x'.repeat(33), '', 7])
+      expect(
+        versionEnvelope(JSON.stringify({ header: { format: 7 }, identity: { saved: { release } } })),
+      ).toEqual({
+        format: 7,
+        release: '',
+      });
     for (const none of ['{"header":', '[]', '{"header":{"format":"7"}}', '{"header":{"format":1.5}}'])
       expect(versionEnvelope(none), none).toBeNull();
   });

@@ -8,9 +8,17 @@ export const MAP_FORMAT_VERSION = 1;
  *  `identity.saved.release`, a string. Nothing else of a map is read before its version. */
 export interface VersionEnvelope {
   readonly format: number;
-  /** Empty when the meta document names none, as a converted original's does not. */
+  /** Empty when the meta document names none, as a converted original's does not, or names one that
+   *  is no release's name (`RELEASE_PATTERN`). */
   readonly release: string;
 }
+
+/** The first format version; a document that names a lower one names none. */
+export const FIRST_MAP_FORMAT = 1;
+
+/** The game's version string as a map names it: what a release's name may hold, and nothing a
+ *  hostile file could fill a message with. */
+export const RELEASE_PATTERN = /^[0-9A-Za-z.+-]{1,32}$/;
 
 /** The format `document`, a document as JSON, says it is written in; null when it says none. */
 export function documentFormat(document: unknown): number | null {
@@ -25,7 +33,7 @@ export function versionEnvelopeOf(meta: unknown): VersionEnvelope | null {
   if (format === null || !isRecord(meta)) return null;
   const saved = isRecord(meta.identity) ? meta.identity.saved : undefined;
   const release = isRecord(saved) ? saved.release : undefined;
-  return { format, release: typeof release === 'string' ? release : '' };
+  return { format, release: typeof release === 'string' && RELEASE_PATTERN.test(release) ? release : '' };
 }
 
 /** The envelope of a meta document's text, null for a text that is no JSON or holds no format. */

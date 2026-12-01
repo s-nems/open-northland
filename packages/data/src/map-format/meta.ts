@@ -8,6 +8,7 @@ import { documentHeader } from './header.js';
 import { AssetId, CampaignPair, FolderId, MapId, SubMapId } from './ids.js';
 import { mapText } from './strings.js';
 import { MAX_NAME_CHARS } from './values.js';
+import { RELEASE_PATTERN } from './version.js';
 
 /** The longest title and description the format holds, in characters. */
 export const MAX_TITLE_CHARS = 256;
@@ -18,7 +19,7 @@ const IntendedText = z.string().max(MAX_NAME_CHARS);
 export const MAX_SUB_MAPS = 256;
 
 /** The game's version string. */
-export const Release = z.string().regex(/^[0-9A-Za-z.+-]{1,32}$/);
+export const Release = z.string().regex(RELEASE_PATTERN);
 /** A UTC instant to the second, `YYYY-MM-DDTHH:MM:SSZ`. */
 const Instant = z.iso.datetime({ precision: 0 });
 const Stamp = z.strictObject({ release: Release, at: Instant });

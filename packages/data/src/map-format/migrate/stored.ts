@@ -17,11 +17,6 @@ export interface LiftedTexts {
   readonly texts: ReadonlyMap<MapFileSuffix, string>;
 }
 
-/** The format a stored map's meta document names, by its version envelope; null when it names none. */
-export function storedMapFormat(metaText: string | undefined): number | null {
-  return metaText === undefined ? null : (versionEnvelope(metaText)?.format ?? null);
-}
-
 /**
  * The documents a store serves of a map it holds in an older format: `texts`, its stored documents
  * by suffix, lifted by `steps`. Null for a map to serve as stored: one in the current format, and one
@@ -32,7 +27,9 @@ export function liftedStoredMap(
   texts: ReadonlyMap<MapFileSuffix, string>,
   steps: readonly FormatStep[] = FORMAT_STEPS,
 ): LiftedTexts | null {
-  const format = storedMapFormat(texts.get(MAP_DOCUMENT_SUFFIXES.meta));
+  // The meta document's envelope tells a map to serve as stored before any other document is parsed.
+  const meta = texts.get(MAP_DOCUMENT_SUFFIXES.meta);
+  const format = meta === undefined ? null : (versionEnvelope(meta)?.format ?? null);
   if (format === null || format >= MAP_FORMAT_VERSION) return null;
   const main: Record<string, unknown> = {};
   const subMaps = new Map<string, Record<string, unknown>>();

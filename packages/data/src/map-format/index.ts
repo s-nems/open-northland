@@ -120,7 +120,7 @@ export {
   type StepMap,
   type StepScope,
 } from './migrate/steps.js';
-export { type LiftedTexts, liftedStoredMap, storedMapFormat } from './migrate/stored.js';
+export { type LiftedTexts, liftedStoredMap } from './migrate/stored.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
 export {
   type PictureSides,

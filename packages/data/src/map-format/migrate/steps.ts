@@ -1,4 +1,4 @@
-import { documentFormat, MAP_FORMAT_VERSION } from '../version.js';
+import { documentFormat, FIRST_MAP_FORMAT, MAP_FORMAT_VERSION } from '../version.js';
 
 /** The documents of the main map or of one sub-map as JSON, by document name. The names are the
  *  format's own at the version the documents are in, so a step may add, drop or rename one. */
@@ -55,12 +55,8 @@ function isStepMap(map: unknown): map is StepMap {
   return isScope(main) && subMaps instanceof Map && [...subMaps.values()].every(isScope);
 }
 
-/**
- * `map` in the current format: an older one lifted by `steps`, one after another. The format is the
- * one its documents name; a document that names none is passed over, for the parse stage to refuse.
- * Never throws: a step that does leaves the map unliftable.
- */
-export function liftedMap(map: StepMap, steps: readonly FormatStep[] = FORMAT_STEPS): LiftedMap {
+/** The formats the documents of `map` name, each once, ascending. */
+function namedFormats(map: StepMap): number[] {
   const found = new Set<number>();
   for (const scope of [map.main, ...map.subMaps.values()]) {
     for (const document of Object.values(scope)) {
@@ -68,7 +64,23 @@ export function liftedMap(map: StepMap, steps: readonly FormatStep[] = FORMAT_ST
       if (format !== null) found.add(format);
     }
   }
-  const formats = [...found].sort((a, b) => a - b);
+  return [...found].sort((a, b) => a - b);
+}
+
+/**
+ * `map` in the current format: an older one lifted by `steps`, one after another. The format is the
+ * one its documents name; a document that names none is passed over, for the parse stage to refuse.
+ * Each step must leave every document that names a format in the next one, or the map is
+ * unliftable: a step that forgot a header would otherwise be run again by the next reader. A map in
+ * the current format is never handed to a step, so a second reader of lifted documents lifts nothing.
+ * Never throws: a step that does leaves the map unliftable.
+ */
+export function liftedMap(map: StepMap, steps: readonly FormatStep[] = FORMAT_STEPS): LiftedMap {
+  // A format below the first one that no step starts at is none: such a document is damaged, not
+  // older, and the parse stage says so.
+  const formats = namedFormats(map).filter(
+    (format) => format >= FIRST_MAP_FORMAT || steps.some((step) => step.from === format),
+  );
   const [format] = formats;
   const newest = formats.at(-1);
   if (format === undefined || newest === undefined) return { kind: 'current' };
@@ -78,8 +90,15 @@ export function liftedMap(map: StepMap, steps: readonly FormatStep[] = FORMAT_ST
   const chain = stepsFrom(format, steps);
   if (chain === null) return { kind: 'unliftable', format };
   try {
-    const lifted: unknown = chain.reduce((at, step) => step.lift(at), map);
-    return isStepMap(lifted) ? { kind: 'lifted', from: format, map: lifted } : { kind: 'unliftable', format };
+    let lifted = map;
+    for (const step of chain) {
+      const written: unknown = step.lift(lifted);
+      if (!isStepMap(written)) return { kind: 'unliftable', format };
+      const [next, other] = namedFormats(written);
+      if (next !== step.from + 1 || other !== undefined) return { kind: 'unliftable', format };
+      lifted = written;
+    }
+    return { kind: 'lifted', from: format, map: lifted };
   } catch {
     return { kind: 'unliftable', format };
   }
