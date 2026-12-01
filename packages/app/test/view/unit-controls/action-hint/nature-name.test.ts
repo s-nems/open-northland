@@ -11,6 +11,8 @@ const IRON = CONTENT.goods.find((good) => good.id === 'iron')?.typeId ?? -1;
 const IRON_DEPOSIT_ROW = 104;
 const DEER = 10;
 const RABBIT = 11;
+const WOLF = 12;
+const WARRIOR = 13;
 const ORE = 20;
 const CHEST = 30;
 const FOOD_CHEST = 20;
@@ -52,6 +54,16 @@ describe('the nature name', () => {
       ref: ORE,
     });
     expect(natureTargetOf({ ...hit, building: 1 }, null)).toBeNull();
+  });
+
+  it('names an animal a seat owns, but not one behind a person', () => {
+    const wolf = { kind: 'creature', ref: WOLF } as const;
+    const hostile = { ...NOTHING, creature: WOLF, enemy: WOLF, enemySettler: WOLF };
+    const attack = { tone: 'action', action: 'attack', job: null, target: null } as const;
+    expect(natureTargetOf(hostile, null)).toEqual(wolf);
+    expect(natureTargetOf(hostile, attack)).toEqual(wolf);
+    expect(natureTargetOf({ ...NOTHING, creature: WOLF, ownSettler: WOLF }, null)).toEqual(wolf);
+    expect(natureTargetOf({ ...hostile, enemy: WARRIOR, enemySettler: WARRIOR }, null)).toBeNull();
   });
 
   it("names a deposit by the game's landscape string", () => {

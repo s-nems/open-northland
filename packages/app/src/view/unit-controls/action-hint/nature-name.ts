@@ -34,19 +34,13 @@ export interface NatureNameContext {
 
 /**
  * The nature thing the label names: the one the main order aims at, else the frontmost animal, goods
- * heap, chest or resource under the cursor. Nothing over a settler, vehicle, building or site, whose
- * card names it.
+ * heap, chest or resource under the cursor. Nothing over a person, vehicle, building or site, whose
+ * card names it; an animal a seat owns opens no card, so it is named.
  */
 export function natureTargetOf(hit: PointHits, hint: PlanHint | null): HintTarget | null {
   if (hint?.tone === 'action' && hint.target !== null) return hint.target;
-  if (
-    hit.ownSettler !== null ||
-    hit.ownVehicle !== null ||
-    hit.building !== null ||
-    hit.site !== null ||
-    hit.enemy !== null
-  )
-    return null;
+  const cards = [hit.ownSettler, hit.ownVehicle, hit.building, hit.site, hit.enemy];
+  if (cards.some((ref) => ref !== null && ref !== hit.creature)) return null;
   if (hit.creature !== null) return { kind: 'creature', ref: hit.creature };
   if (hit.pile !== null) return { kind: 'pile', ref: hit.pile.ref };
   if (hit.chest !== null) return { kind: 'chest', ref: hit.chest };
