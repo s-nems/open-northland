@@ -97,7 +97,7 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
     ring: 16,
     stock: [
       { good: 'food_simple', amount: 35 },
-      { good: 'sword_shord', amount: 15 },
+      { good: 'sword_short', amount: 15 },
       { good: 'armor_chain', amount: 15 },
       { good: 'water', amount: 10 },
       { good: 'honey', amount: 10 },

@@ -188,7 +188,7 @@ export const EQUIP_GOODS: readonly EquipGoodSpec[] = [
   },
   {
     typeId: GOOD_SWORD_SHORT,
-    id: 'sword_shord',
+    id: 'sword_short',
     category: 'weapon',
     wears: false,
   },

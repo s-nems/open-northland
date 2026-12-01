@@ -30,7 +30,11 @@ const CHOICES: ContentChoices = {
     { section: 'civilians', jobs: [job('farmer', 'Rolnik'), job('smith', 'Kowal'), job('woman', 'Kobieta')] },
     {
       section: 'others',
-      jobs: [job('child_male', 'Chłopiec'), job('hero_sword_bjarni', 'Bjarni'), job('vehicle_cart', 'Wóz')],
+      jobs: [
+        job('child_male', 'Chłopiec'),
+        job('hero_sword_bjarni', 'Bjarni'),
+        job('vehicle_handcart', 'Wóz'),
+      ],
     },
   ],
   equipSlot: (good) => SLOTS[good],

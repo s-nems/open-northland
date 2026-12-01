@@ -389,7 +389,7 @@ describe('a stroke of „Rozsiej”', () => {
       hx: VILLAGE.x0 + (at % VILLAGE.side),
       hy: VILLAGE.y0 + Math.floor(at / VILLAGE.side),
       seat: 'wild' as const,
-      species: 'deers',
+      species: 'deer',
     }));
     model.setDocument(
       null,

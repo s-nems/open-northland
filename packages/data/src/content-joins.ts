@@ -1,4 +1,5 @@
 import { LEGACY_HOUSE_NAMES } from './catalog/legacy-house-names.js';
+import { LEGACY_SPELLINGS } from './catalog/legacy-spellings.js';
 import { LEGACY_JOBS, LEGACY_UNITS } from './catalog/legacy-unit-names.js';
 import { CONTENT_NAME_ALIASES, type ContentNameSpace } from './map-format/content-aliases.js';
 
@@ -76,10 +77,10 @@ function houseKey(editName: string, level: number): string {
   return `${editName.replace(/[A-Z]/g, (c) => c.toLowerCase())}${HOUSE_KEY_SEPARATOR}${level}`;
 }
 
-/** Each old spelling of `space` the joins resolve as the record its spelling now names: a published
- *  name the pack renamed ({@link CONTENT_NAME_ALIASES}). */
+/** Each old spelling of `space` the joins resolve as the record its spelling now names: an original's
+ *  ({@link LEGACY_SPELLINGS}) and a published name the pack renamed ({@link CONTENT_NAME_ALIASES}). */
 function renamings(space: ContentNameSpace): [old: string, now: string][] {
-  return Object.entries(CONTENT_NAME_ALIASES[space] ?? {});
+  return [LEGACY_SPELLINGS, CONTENT_NAME_ALIASES].flatMap((table) => Object.entries(table[space] ?? {}));
 }
 
 /** Adds each old spelling of `space` under `key` as the record its spelling now keys, wherever no

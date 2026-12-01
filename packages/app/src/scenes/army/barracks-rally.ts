@@ -33,7 +33,7 @@ const RECRUIT_ROW_Y = 9;
 /** No soldier stands farther from the flag than the second ring of the formation, in hex nodes. */
 const FORMATION_REACH_NODES = 2 * MILITARY_ROW_SPACING;
 
-const SWORD_SHORT = 'sword_shord'; // the content's own spelling
+const SWORD_SHORT = 'sword_short';
 
 /** The drills (~400 ticks each, shared seats), the armed recruits' outing and the walks to the flag. */
 const RUN_TICKS = 2400;

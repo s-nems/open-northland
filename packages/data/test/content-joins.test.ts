@@ -72,3 +72,50 @@ describe('contentJoins legacy units', () => {
     expect(joins.jobId(SOLDIER_SABER_SHORT)).toBe(SOLDIER_SABER_SHORT);
   });
 });
+
+const SWORD_SHORT = 41;
+const CART_CREW = 50;
+const SHIP_CREW = 52;
+const DEER = 12;
+const MANSION = 27;
+/** A good of its own a pack might still spell as the original does. */
+const OLD_SPELLING_GOOD = 99;
+
+/** A pack spelling the records the original's maps spell otherwise as the pack does. */
+const RENAMED_PACK: AuthoredJoinRows = {
+  goods: [{ typeId: SWORD_SHORT, id: 'sword_short', name: 'sword_short' }],
+  jobs: [
+    { typeId: CART_CREW, id: 'vehicle_handcart', name: 'vehicle_handcart' },
+    { typeId: SHIP_CREW, id: 'vehicle_ship_small', name: 'vehicle_ship_small' },
+  ],
+  tribes: [
+    { typeId: BYZANTINE, id: 'byzantine' },
+    { typeId: DRAGON, id: 'dragon' },
+    { typeId: DEER, id: 'deer', name: 'deer' },
+  ],
+  animals: [{ tribeType: DEER, hitpointsAdult: 1 }],
+  buildingBobs: [{ editName: 'byzantine mansion', level: 0, typeId: MANSION, tribeId: BYZANTINE }],
+};
+
+describe('contentJoins legacy spellings', () => {
+  it("joins the original's spelling of a renamed record as the record, in any case", () => {
+    const joins = contentJoins(RENAMED_PACK);
+    expect(joins.good('SWORD_SHORD')).toBe(SWORD_SHORT);
+    expect(joins.job('vehicle_cart')).toBe(CART_CREW);
+    expect(joins.job('vehicle_ship')).toBe(SHIP_CREW);
+    expect(joins.tribe('deers')).toBe(DEER);
+    expect(joins.species('Deers')).toBe(DEER);
+    expect(joins.buildingBob('Byzantine Manson', 0)).toEqual(joins.buildingBob('byzantine mansion', 0));
+    expect(joins.buildingType('byzantine manson')).toBe(MANSION);
+  });
+
+  it('keeps an old spelling the pack still defines as its own record', () => {
+    const joins = contentJoins({
+      goods: [
+        ...(RENAMED_PACK.goods ?? []),
+        { typeId: OLD_SPELLING_GOOD, id: 'sword_shord', name: 'sword_shord' },
+      ],
+    });
+    expect(joins.good('sword_shord')).toBe(OLD_SPELLING_GOOD);
+  });
+});

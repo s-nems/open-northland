@@ -30,8 +30,8 @@ function opened(): MapModel {
 }
 
 /** A deer on each of `nodes`. */
-const deers = (nodes: readonly { hx: number; hy: number }[]) =>
-  nodes.map((node) => ({ ...node, species: 'deers' }));
+const deerAt = (nodes: readonly { hx: number; hy: number }[]) =>
+  nodes.map((node) => ({ ...node, species: 'deer' }));
 
 describe('placing a herd', () => {
   it('places a herd of N as N wild animal units with new ids, one undo step', () => {
@@ -43,7 +43,7 @@ describe('placing a herd', () => {
     const nodes = herdNodes(terrain, unitNodes(terrain, before.units), at, 6, everywhere);
     expect(nodes).toHaveLength(6);
     expect(nodes[0]).toEqual(at);
-    expect(placeAnimals(model, history, null, deers(nodes), STEP)).toBeNull();
+    expect(placeAnimals(model, history, null, deerAt(nodes), STEP)).toBeNull();
 
     const animals = model.main.script.units.filter((unit) => unit.kind === 'animal');
     expect(animals).toEqual(
@@ -52,7 +52,7 @@ describe('placing a herd', () => {
         kind: 'animal',
         ...node,
         seat: 'wild',
-        species: 'deers',
+        species: 'deer',
       })),
     );
     expect(history.undo()?.name).toEqual(STEP.name);
@@ -62,7 +62,7 @@ describe('placing a herd', () => {
 
   it('places a herd that belongs to a player from the start', () => {
     const model = opened();
-    const owned = deers([{ hx: 20, hy: 20 }]).map((animal) => ({ ...animal, seat: 1 }));
+    const owned = deerAt([{ hx: 20, hy: 20 }]).map((animal) => ({ ...animal, seat: 1 }));
     expect(placeAnimals(model, createHistory(), null, owned, STEP)).toBeNull();
     expect(model.main.script.units.find((unit) => unit.kind === 'animal')?.seat).toBe(1);
   });
@@ -107,7 +107,7 @@ describe('placing a herd', () => {
       { hx: 14, hy: 10 },
     ];
     const held = model.main.script;
-    expect(placeAnimals(model, history, null, deers(nodes), STEP)).toBe('noFreeId');
+    expect(placeAnimals(model, history, null, deerAt(nodes), STEP)).toBe('noFreeId');
     expect(model.main.script).toBe(held);
     expect(placeAnimals(model, history, null, [], STEP)).toBe('noRoom');
     expect(history.nextUndo).toBeNull();

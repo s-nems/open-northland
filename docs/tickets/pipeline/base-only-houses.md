@@ -6,7 +6,7 @@
 The pipeline layers the base `Data/engine2d/inis/houses/houses.cif` under the mod's
 `rules/buildings/houses.ini` by `EditName` (`tools/asset-pipeline/src/stages/base-houses.ts`). The 15
 names only the shipped base table declares (`frank patricianhouse 01/02/03`, `byzantine home01/02/03`,
-`saracen mosqe`, `saracen palace`, `saracen residence 01/03`, `saracen tent 02/03/04`,
+`saracen mosque`, `saracen palace`, `saracen residence 01/03`, `saracen tent 02/03/04`,
 `Egypt MainHouse`, `Egypt Residence 04`) now place on the original campaign maps, which need them, and
 on mod maps: 69 of 70 previously skipped `sethouse` rows on 10 maps, most in `tutorial_007`,
 `tutorial_006` and `tutorial_005`. `byzantine bakery` exists in neither table and stays skipped.

@@ -835,7 +835,7 @@ export const ECONOMY: ArticleGroup = {
           table: {
             head: ['Waffe', 'Gewicht'],
             rows: [
-              ['[[good:sword_shord|Kurzschwert]], [[good:bow_short|Kurzbogen]]', '{{weight.shortSword}}'],
+              ['[[good:sword_short|Kurzschwert]], [[good:bow_short|Kurzbogen]]', '{{weight.shortSword}}'],
               ['[[good:spear_wooden|Holzspeer]], [[good:bow_long|Langbogen]]', '{{weight.woodenSpear}}'],
               ['[[good:spear_iron|Eisenspeer]], [[good:sword_long|Langschwert]]', '{{weight.ironSpear}}'],
             ],

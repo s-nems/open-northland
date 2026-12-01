@@ -26,7 +26,7 @@ export const ANIMAL_PALETTE_BY_TRIBE: ReadonlyMap<number, string> = new Map([
   [9, 'deer01'], // boars
   [10, 'cattle01'], // cattle
   [11, 'deer01'], // stags
-  [12, 'deer01'], // deers
+  [12, 'deer01'], // deer
   [13, 'house01'], // dogs
   [14, 'deer01'], // goats
   [16, 'house01'], // hares (the baby record also lists deer01 under a duplicated key; adult is house01)

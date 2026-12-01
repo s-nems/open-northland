@@ -377,7 +377,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'herds',
     category: 'animals',
     parts: [
-      { weight: LEADS, species: 'deers', herd: DEER_HERD },
+      { weight: LEADS, species: 'deer', herd: DEER_HERD },
       { weight: SELDOM, species: 'stags', herd: DEER_HERD },
       { weight: FILLS, species: 'boars', herd: DEER_HERD },
       { weight: FILLS, species: 'hares', herd: HARE_HERD },

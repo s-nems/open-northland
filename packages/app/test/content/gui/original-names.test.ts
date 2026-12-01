@@ -47,7 +47,7 @@ function jobRow(slug: string): NameContent['jobs'][number] {
   return row;
 }
 
-/** Two vehicle jobs that share one slug, as content does for its carts and ships. */
+/** Two vehicle jobs that share one slug. */
 const CART_JOB = 50;
 const OXCART_JOB = 51;
 const SHARED_SLUG = 'vehicle_cart';

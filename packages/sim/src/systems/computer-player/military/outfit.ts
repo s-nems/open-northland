@@ -143,11 +143,11 @@ const BARRACKS_AMULET_GOOD_IDS: readonly string[] = SOLDIER_OUTFIT_GOOD_IDS.filt
 );
 
 /** The low-tier gear the barracks leaves off its priority (owner ruling): the wooden spear, the short bow,
- *  the short sword (its content id is spelled `sword_shord`) and leather armour. */
+ *  the short sword and leather armour. */
 const BARRACKS_UNMARKED_GOOD_IDS: readonly string[] = [
   'spear_wooden',
   'bow_short',
-  'sword_shord',
+  'sword_short',
   'armor_leather',
 ];
 

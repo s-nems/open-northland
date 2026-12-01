@@ -62,6 +62,32 @@ The pack's combat rules differ from the original data in these ways:
 - The sabre and axe soldier trades (jobs 36 to 39) and the axe hero (46) are absent. A map naming
   them gets the short or long sword soldier and Bjarni (`packages/data/src/catalog/legacy-unit-names.ts`).
 
+## Map-facing names
+
+A map names the pack's records by their names: the slugs of tribes, jobs, goods, vehicles, house
+types and experience tracks, the `randompalette.ini` recipes, and the edit names of houses, landscape
+objects, ground patterns and transitions ([MAP-FORMAT.md](formats/MAP-FORMAT.md#content-names)). From
+release 0.9.0 these names are public API, so a pack release keeps them:
+
+- A name is added, never renamed or removed. A rename, by the pack or by a correction, adds its old
+  name in the same commit to `CONTENT_NAME_ALIASES` (`packages/data/src/map-format/content-aliases.ts`),
+  which validation, lowering and the importer's joins read; no map format version changes for it.
+- Within its kind a name joins one record under the folding the content joins use. A pack whose
+  names lose that, or change at all, fails the real-content tier
+  (`packages/app/test/real-content/catalog/map-content-names.test.ts`), which pins each kind's count
+  and digest; an intended addition or rename moves the pin in the same commit.
+
+These names differ from the original data, through the corrections that name the files; an original
+map's spelling still converts, through `LEGACY_SPELLINGS` (`packages/data/src/catalog/legacy-spellings.ts`):
+
+- The good `sword_shord` is `sword_short`, the tribe `deers` is `deer`, the houses `byzantine manson`
+  and `saracen mosqe` are `byzantine mansion` and `saracen mosque`.
+- The crew jobs of the vehicles, which the original names `vehicle_cart` three times and
+  `vehicle_ship` twice, are named after their vehicle: `vehicle_handcart`, `vehicle_oxcart`,
+  `vehicle_ship_small`, `vehicle_ship_big`, `vehicle_catapult` and `vehicle_cart_no_ox`. An old name
+  joins the first job that bore it.
+- The palette recipe `nword` is `dark skin`.
+
 The initial materials derive from CNMod 1.3.2. That is provenance, not the pack identity or an
 assumption made by the conversion stages. The pack builder translates upstream paths before
 publication; the engine reads only the pack layout.

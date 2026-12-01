@@ -55,7 +55,7 @@ export const GOOD_LANES: readonly Lane[] = [
   { id: 'stone', roots: [t('stone', t('pillar'), t('ornament'))] },
   {
     id: 'iron',
-    roots: [t('iron', t('tool_iron'), t('sword_shord'), t('sword_long'), t('armor_chain'), t('armor_plate'))],
+    roots: [t('iron', t('tool_iron'), t('sword_short'), t('sword_long'), t('armor_chain'), t('armor_plate'))],
   },
   {
     id: 'goldAmulets',

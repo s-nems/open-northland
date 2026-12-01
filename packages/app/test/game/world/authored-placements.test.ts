@@ -183,7 +183,7 @@ describe('resolveAuthoredPlacements', () => {
         { typeId: 10, id: 'cattle', name: 'cattle' },
         { typeId: 16, id: 'hares', name: 'hares' },
         { typeId: 18, id: 'evil_hares', name: 'evil hares' },
-        { typeId: 12, id: 'deers', name: 'deers' }, // tribe row without an animals row
+        { typeId: 12, id: 'deer', name: 'deer' }, // tribe row without an animals row
         { typeId: 35, id: 'butterflys', name: 'butterflys' }, // decorative swarm (hitpoints 0)
       ],
       animals: [
@@ -200,7 +200,7 @@ describe('resolveAuthoredPlacements', () => {
         { species: 'hares', player: WILD_ANIMAL_PLAYER, hx: 1, hy: 1, behaviour: 9 }, // its flags word rides along
         { species: 'evil hares', player: WILD_ANIMAL_PLAYER, hx: 2, hy: 1 }, // joins via the display NAME (id is evil_hares)
         { species: 'cattle ', player: WILD_ANIMAL_PLAYER, hx: 3, hy: 1, behaviour: 0 }, // the trailing-space variant maps really author
-        { species: 'deers', player: WILD_ANIMAL_PLAYER, hx: 4, hy: 1 }, // no animals row → the sim would drop it: skip + count
+        { species: 'deer', player: WILD_ANIMAL_PLAYER, hx: 4, hy: 1 }, // no animals row → the sim would drop it: skip + count
         { species: 'gryphons', player: WILD_ANIMAL_PLAYER, hx: 5, hy: 1 }, // unknown species → skip + count
         { species: 'hares', player: WILD_ANIMAL_PLAYER, hx: 99, hy: 1 }, // out of bounds → skip + count
         { species: 'butterflys', player: WILD_ANIMAL_PLAYER, hx: 6, hy: 1 }, // hitpoints-0 swarm → drawn, not simulated: no count
@@ -403,7 +403,7 @@ describe('resolveAuthoredPlacements', () => {
       rows,
       authoredMap(),
     );
-    expect(skipped).toBe(1); // `byzantine manson`, the armory's house, is absent from these rows
+    expect(skipped).toBe(1); // `byzantine mansion`, the armory's house, is absent from these rows
     expect(placements.map((p) => (p.kind === 'building' ? [p.typeId, p.x] : p.kind))).toEqual([
       [1, 0],
       [40, 3],

@@ -144,7 +144,7 @@ export const itContent = {
     bow_long: 'Arco lungo',
     spear_wooden: 'Lancia di legno',
     spear_iron: 'Lancia di ferro',
-    sword_shord: 'Spada corta',
+    sword_short: 'Spada corta',
     sword_long: 'Spada lunga',
     mead: 'Idromele',
     potion_food_small: 'Pozione nutriente piccola',

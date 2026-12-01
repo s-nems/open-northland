@@ -24,7 +24,7 @@ function fixtureIr(): ContentIr {
   return {
     goods: [
       { typeId: 30, id: 'shoes', landscapeType: SHOES_LOGIC_TYPE },
-      { typeId: 41, id: 'sword_shord', landscapeType: SWORD_LOGIC_TYPE },
+      { typeId: 41, id: 'sword_short', landscapeType: SWORD_LOGIC_TYPE },
       { typeId: 64, id: 'chest', landscapeType: VOID_LOGIC_TYPE },
       { typeId: 99, id: 'unobtainium', landscapeType: 99 },
     ],
@@ -59,7 +59,7 @@ describe('groundGoodByObjectName', () => {
   it('names the good each goods object lays down and leaves void-type decor alone', () => {
     expect([...groundGoodByObjectName(fixtureIr())]).toEqual([
       ['shoes pile 01', 'shoes'],
-      ['sword_short pile 01', 'sword_shord'],
+      ['sword_short pile 01', 'sword_short'],
       ['unobtainium pile 01', 'unobtainium'],
     ]);
   });
@@ -69,7 +69,7 @@ describe('mapGroundGoodsSpawns', () => {
   it('reads every goods placement with its unit count, in placement order', () => {
     expect(mapGroundGoodsSpawns(OBJECTS, fixtureIr())).toEqual([
       { goodId: 'shoes', hx: 10, hy: 6, amount: 3, placement: 2 },
-      { goodId: 'sword_shord', hx: 20, hy: 8, amount: 1, placement: 3 },
+      { goodId: 'sword_short', hx: 20, hy: 8, amount: 1, placement: 3 },
       { goodId: 'unobtainium', hx: 22, hy: 8, amount: 2, placement: 4 },
     ]);
   });

@@ -81,7 +81,7 @@ const ALT_CLICK = { ...CLICK, alt: true };
 const SEARCH = { name: [], graphic: [], category: [] };
 const DEER: CatalogueEntry = {
   thing: 'herd',
-  species: 'deers',
+  species: 'deer',
   label: 'Jeleń',
   livestock: false,
   search: SEARCH,
@@ -558,7 +558,7 @@ describe('the place tool', () => {
     pick.picked(FREE_NODE, 0, ALT_CLICK);
     expect(seen.took).toEqual([
       { thing: 'shoal', count: 4 },
-      { thing: 'herd', species: 'deers', owner: null },
+      { thing: 'herd', species: 'deer', owner: null },
     ]);
   });
 
@@ -568,7 +568,7 @@ describe('the place tool', () => {
     const deer = model.main.script.units.filter((unit) => unit.kind === 'animal');
     expect(deer.map((unit) => unit.seat)).toEqual([1, 1]);
     pick.picked(FREE_NODE, 0, ALT_CLICK);
-    expect(seen.took).toEqual([{ thing: 'herd', species: 'deers', owner: 1 }]);
+    expect(seen.took).toEqual([{ thing: 'herd', species: 'deer', owner: 1 }]);
   });
 
   it('says at the pointer and after placing how many of a herd fit where fewer do', async () => {

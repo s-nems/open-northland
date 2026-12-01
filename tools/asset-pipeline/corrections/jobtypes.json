@@ -1,0 +1,32 @@
+{
+  "reason": "Pięć zawodów załóg pojazdów ma w danych tylko dwie nazwy: „vehicle_cart” trzy razy (typy 50, 51 i 55) i „vehicle_ship” dwa razy (52 i 53). Mapa nazywa zawód nazwą, więc nazwa musi wskazywać jeden zawód. Każdy dostaje nazwę od swojego pojazdu (zawód = typ pojazdu + 49): vehicle_handcart, vehicle_oxcart, vehicle_ship_small, vehicle_ship_big, vehicle_cart_no_ox; vehicle_catapult (54) już ją ma. Mapy oryginału z dawną nazwą czyta importer jako pierwszy z tych zawodów, jak dotąd.",
+  "file": "Data/logic/jobtypes.ini",
+  "sha256": "f73dcd4aad51016f41c741425e485e882cbabb723b7f922ebe2933a708933f8b",
+  "lines": [
+    {
+      "line": 548,
+      "from": "name \"vehicle_cart\"",
+      "to": "name \"vehicle_handcart\""
+    },
+    {
+      "line": 554,
+      "from": "name \"vehicle_cart\"",
+      "to": "name \"vehicle_oxcart\""
+    },
+    {
+      "line": 560,
+      "from": "name \"vehicle_ship\"",
+      "to": "name \"vehicle_ship_small\""
+    },
+    {
+      "line": 567,
+      "from": "name \"vehicle_ship\"",
+      "to": "name \"vehicle_ship_big\""
+    },
+    {
+      "line": 581,
+      "from": "name \"vehicle_cart\"",
+      "to": "name \"vehicle_cart_no_ox\""
+    }
+  ]
+}

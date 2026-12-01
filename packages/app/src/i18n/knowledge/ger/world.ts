@@ -601,7 +601,7 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 '[[job:smith|Schmied]]',
-                '[[good:spear_iron|Eisenspeer]], [[good:sword_shord|Kurzschwert]]',
+                '[[good:spear_iron|Eisenspeer]], [[good:sword_short|Kurzschwert]]',
                 '[[good:sword_long|Langschwert]], [[good:armor_chain|Kettenhemd]], [[good:armor_plate|Plattenrüstung]]',
               ],
               [

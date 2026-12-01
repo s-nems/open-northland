@@ -40,7 +40,7 @@ function paradeSoldier(
   sim.world.add(e, Equipment, {
     boots: null,
     tool: null,
-    weapon: { goodType: goodBySlug(sim, 'sword_shord'), degreeOfUse: fx.fromInt(0) },
+    weapon: { goodType: goodBySlug(sim, 'sword_short'), degreeOfUse: fx.fromInt(0) },
     armor: armorSlug === null ? null : { goodType: goodBySlug(sim, armorSlug), degreeOfUse: fx.fromInt(0) },
     misc: new Array(MISC_EQUIP_SLOTS).fill(null),
   });

@@ -159,7 +159,7 @@ const HOME_GOODS: Readonly<Record<Exclude<Industry, 'temple'>, readonly string[]
   brewing: ['mead'],
   husbandry: ['shoes', 'armor_leather'],
   armoury: ['bow_short', 'spear_wooden'],
-  smithy: ['sword_shord', 'sword_long', 'spear_iron'],
+  smithy: ['sword_short', 'sword_long', 'spear_iron'],
   druid: ['potion_heal_big'],
   amulets: ['amulet_strength', 'amulet_defense', 'amulet_crithit'],
   carpentry: ['tool_iron'],
@@ -244,7 +244,7 @@ function fed(industry: Exclude<Industry, 'temple'>, site: SiteFacts, seat: SeatR
   return (
     SITE_FITS.smithy(site) ||
     SITE_FITS.husbandry(site) ||
-    made('sword_shord') ||
+    made('sword_short') ||
     made('armor_leather') ||
     made('bow_long')
   );

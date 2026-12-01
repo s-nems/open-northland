@@ -221,7 +221,7 @@ async function openedStage(
         { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
         {
           thing: 'herd',
-          species: 'deers',
+          species: 'deer',
           label: 'Jeleń',
           livestock: false,
           search: { name: ['jeleń'], graphic: [], category: [] },
@@ -994,7 +994,7 @@ describe('the Objects stage', () => {
         hx,
         hy,
         seat: 'wild' as const,
-        species: 'deers',
+        species: 'deer',
       }));
     const { script } = model.main;
     model.setDocument(null, 'script', { ...script, units: herd(1, 0, 0) }, ['units']);

@@ -335,8 +335,8 @@ const READY_SPEAR: StockTarget = { ...ARMY_SPEAR, readyStock: IRON_ARMS_READY_UN
 /** Owner ruling: short swords only as the strength amulet's input and, until the long sword is earned, to
  *  arm the swordsmen and earn it. */
 const SHORT_SWORD_WANTS: readonly StockWant[] = [
-  { goods: ['sword_shord'], target: ARMY_SWORD, until: 'sword_long' },
-  { goods: ['sword_shord'], target: INPUT_BUFFER },
+  { goods: ['sword_short'], target: ARMY_SWORD, until: 'sword_long' },
+  { goods: ['sword_short'], target: INPUT_BUFFER },
 ];
 
 /** Owner ruling: the smiths focus on long swords and iron spears. */
@@ -349,7 +349,7 @@ const WEAPON_WANTS: readonly StockWant[] = [
 /** Past every want a smith forges short swords while the long sword is still to earn, and from then on the
  *  army's arms for stock (the surplus wants, `./craft-stock.ts`). */
 const SMITH_OVERFLOW: readonly CraftSeat[] = [
-  { until: 'sword_long', works: ['sword_shord'], otherwise: REST_SEAT },
+  { until: 'sword_long', works: ['sword_short'], otherwise: REST_SEAT },
 ];
 
 /** On a seat rich in iron the smith past every want keeps forging long swords until he has earned chain
@@ -359,7 +359,7 @@ const SMITH_OVERFLOW: readonly CraftSeat[] = [
 const IRON_ARMS_SMITH_OVERFLOW: readonly CraftSeat[] = [
   {
     until: 'sword_long',
-    works: ['sword_shord'],
+    works: ['sword_short'],
     otherwise: { until: 'armor_chain', works: ['sword_long'], otherwise: REST_SEAT },
   },
 ];
@@ -428,7 +428,7 @@ const LEATHER_SEWERY: StockCraftPlan = {
   overflow: [],
 };
 
-const STRENGTH_AMULET_LINE = { good: 'amulet_strength', input: 'sword_shord' } as const;
+const STRENGTH_AMULET_LINE = { good: 'amulet_strength', input: 'sword_short' } as const;
 const DEFENCE_AMULET_LINE = { good: 'amulet_defense', input: 'armor_leather' } as const;
 const PRECISION_AMULET_LINE = { good: 'amulet_crithit', input: 'bow_long' } as const;
 const AMULET_LINES = [STRENGTH_AMULET_LINE, DEFENCE_AMULET_LINE, PRECISION_AMULET_LINE] as const;
@@ -618,7 +618,7 @@ export const CRAFT_PLANS_BY_JOINERY_ROLE: JoineryRolePlans = joineryRolePlans(
  */
 export const EASY_CRAFT_PLANS: Readonly<Record<string, CraftPlan>> = {
   work_coin_mint: { seats: [['coin']] },
-  work_smithy_01: { seats: [['sword_shord'], ['armor_chain'], ['sword_long'], ['spear_iron']] },
+  work_smithy_01: { seats: [['sword_short'], ['armor_chain'], ['sword_long'], ['spear_iron']] },
   work_armory_01: {
     seats: [
       {

@@ -50,7 +50,7 @@ const FAR_PILES = [
   { x: 19, y: 6 },
 ] as const;
 const PILE_UNITS = 2;
-const GEAR = ['sword_shord', 'armor_chain'] as const;
+const GEAR = ['sword_short', 'armor_chain'] as const;
 /** The tower larder's `logicstock 16 25` ceiling, so the bowman never comes down for a meal. */
 const TOWER_RATIONS = 25;
 const FOOD_GOOD = 'food_simple';

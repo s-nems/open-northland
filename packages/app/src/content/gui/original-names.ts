@@ -35,8 +35,8 @@ const GROUP_ROLE_JOBS: ReadonlyMap<keyof Messages['hud']['groupPanel']['role'], 
 type Table = Readonly<Record<string, string>>;
 
 /** Each row's name from `table` under the key the catalog uses for it. A row the table lacks is left out,
- *  and so is a key more than one row shares (content repeats some job slugs), which keeps its authored
- *  text rather than whichever row came last. */
+ *  and so is a key more than one row shares, which keeps its authored text rather than whichever row
+ *  came last. */
 function named<T, K extends string | number>(
   rows: readonly T[],
   table: Table | undefined,

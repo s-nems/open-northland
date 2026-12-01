@@ -578,7 +578,7 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 '[[job:smith|Kowal]]',
-                '[[good:spear_iron|Żelazna Włócznia]], [[good:sword_shord|Krótki Miecz]]',
+                '[[good:spear_iron|Żelazna Włócznia]], [[good:sword_short|Krótki Miecz]]',
                 '[[good:sword_long|Długi Miecz]], [[good:armor_chain|Kolczuga]], [[good:armor_plate|Zbroja Płytowa]]',
               ],
               [

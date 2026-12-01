@@ -32,7 +32,7 @@ function scopeWithHerd(ruled = false) {
       hx: 4,
       hy: 1,
       seat: 'wild',
-      species: 'deers',
+      species: 'deer',
       ...(group ? { group } : {}),
     }) as const;
   model.setDocument(

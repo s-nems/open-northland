@@ -99,8 +99,7 @@ export const EXTENDED_GOODS: readonly CatalogGood[] = [
   { typeId: 138, id: 'bow_long', name: 'Long Bow', storable: true },
   { typeId: 139, id: 'spear_wooden', name: 'Wooden Spear', storable: true },
   { typeId: 140, id: 'spear_iron', name: 'Iron Spear', storable: true },
-  // `sword_shord` keeps the source's misspelling so the icon key still matches.
-  { typeId: 141, id: 'sword_shord', name: 'Short Sword', storable: true },
+  { typeId: 141, id: 'sword_short', name: 'Short Sword', storable: true },
   { typeId: 142, id: 'sword_long', name: 'Long Sword', storable: true },
   { typeId: 143, id: 'mead', name: 'Mead', storable: true },
   {
@@ -220,7 +219,7 @@ export const PRODUCE_ATOMIC_BY_GOOD_ID: Readonly<Record<string, number>> = {
   bow_long: 66,
   spear_wooden: 65,
   spear_iron: 68,
-  sword_shord: 69,
+  sword_short: 69,
   sword_long: 70,
   potion_food_small: 72,
   potion_food_big: 73,

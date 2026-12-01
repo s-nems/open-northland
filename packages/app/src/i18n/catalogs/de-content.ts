@@ -143,7 +143,7 @@ export const deContent = {
     bow_long: 'Langbogen',
     spear_wooden: 'Holzspeer',
     spear_iron: 'Eisenspeer',
-    sword_shord: 'Kurzschwert',
+    sword_short: 'Kurzschwert',
     sword_long: 'Langschwert',
     mead: 'Met',
     potion_food_small: 'Kleiner Nahrungstrank',

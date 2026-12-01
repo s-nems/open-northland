@@ -1,5 +1,6 @@
-import { MapScript, type TerrainEntities } from '@open-northland/data';
+import { LEGACY_SPELLINGS, MapScript, type TerrainEntities } from '@open-northland/data';
 import {
+  currentScript,
   type Group,
   type GroupId,
   MAP_FORMAT_VERSION,
@@ -55,8 +56,9 @@ export interface LiftedScript {
  * content's slugs, joined as the world build joins them, so `names` decides what resolves. What the
  * typed form cannot hold is left out, as lost where the game reads it and as dropped where the game
  * skips it too, or, for a rule's line, is resolved as `ResolvedLine` says, each counted by reason in
- * `report`. A map without a script lifts to an empty one. The groups `pageGroups` names that no line
- * or row does are listed after the others. Throws `ScriptRefused` (`script:` prefix) for
+ * `report`. A name no join reads, a palette or a module's slug, is written as the pack spells it now
+ * (`LEGACY_SPELLINGS`). A map without a script lifts to an empty one. The groups `pageGroups` names
+ * that no line or row does are listed after the others. Throws `ScriptRefused` (`script:` prefix) for
  * a script no document holds: something the game reads is past a list's cap.
  */
 export function liftScript(
@@ -106,5 +108,10 @@ export function liftScript(
   }
   const { buildings = [], humans = [], animals = [], vehicles = [], guides = [] } = entities ?? {};
   const sourceUnits = buildings.length + humans.length + animals.length + vehicles.length + guides.length;
-  return { document: parsed.data, texts: named, report: tally.report(sourceUnits), pageGroups: pages };
+  return {
+    document: currentScript(parsed.data, LEGACY_SPELLINGS),
+    texts: named,
+    report: tally.report(sourceUnits),
+    pageGroups: pages,
+  };
 }

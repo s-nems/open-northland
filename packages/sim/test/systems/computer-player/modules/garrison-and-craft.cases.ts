@@ -541,7 +541,7 @@ function mintContent(): ContentSet {
     goods: [
       ...recast.goods,
       { typeId: LEATHER_ARMOUR, id: 'armor_leather', weight: 1 },
-      { typeId: SWORD_SHORT, id: 'sword_shord', weight: 1 },
+      { typeId: SWORD_SHORT, id: 'sword_short', weight: 1 },
       { typeId: BOW_LONG, id: 'bow_long', weight: 1 },
     ],
   });
@@ -2260,7 +2260,7 @@ describe('workforce module - the barracks and craft selections', () => {
       { typeId: ARMOUR_CHAIN, id: 'armor_chain' },
       { typeId: SWORD_LONG, id: 'sword_long' },
       { typeId: SPEAR_IRON, id: 'spear_iron' },
-      { typeId: SWORD_SHORT, id: 'sword_shord' },
+      { typeId: SWORD_SHORT, id: 'sword_short' },
     ]);
     const smiths = crewedWorkshops(recast, 1, 2);
     smiths.hire(0, 2);
@@ -2290,7 +2290,7 @@ describe('workforce module - the barracks and craft selections', () => {
     const recast = joineryRecastAs('work_smithy_00', [
       { typeId: SWORD_LONG, id: 'sword_long' },
       { typeId: SPEAR_IRON, id: 'spear_iron' },
-      { typeId: SWORD_SHORT, id: 'sword_shord' },
+      { typeId: SWORD_SHORT, id: 'sword_short' },
     ]);
     const withChain = parseContentSet({
       ...recast,
@@ -2307,7 +2307,7 @@ describe('workforce module - the barracks and craft selections', () => {
   it('forges short swords for the swordsmen only until the long sword is earned', () => {
     const recast = joineryRecastAs('work_smithy_00', [
       { typeId: SWORD_LONG, id: 'sword_long' },
-      { typeId: SWORD_SHORT, id: 'sword_shord' },
+      { typeId: SWORD_SHORT, id: 'sword_short' },
     ]);
     const smiths = crewedWorkshops(withUnearned(recast, [SWORD_LONG]), 1, 1);
     smiths.hire(0, 1);

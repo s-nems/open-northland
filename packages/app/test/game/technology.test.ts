@@ -34,7 +34,7 @@ const extracted = {
       { typeId: TRADER_SEA, id: 'trader_sea' },
       { typeId: BABY_MALE, id: 'baby_male' },
       { typeId: HERO_SPEAR, id: 'hero_spear_siegfried' },
-      { typeId: VEHICLE_CART, id: 'vehicle_cart' },
+      { typeId: VEHICLE_CART, id: 'vehicle_handcart' },
     ].map((row) => ({ ...anyJob, ...row, name: row.id })),
   ],
   goods: [...content.goods, { ...anyGood, typeId: FISH, id: 'fish', name: 'fish' }],

@@ -28,7 +28,7 @@ const goodLabel = (typeId: number): string | undefined =>
 const SWORD_GOOD = 901;
 const GOODS: readonly GoodEntry[] = [
   { good: NAMED_GOOD, id: 'test_good' },
-  { good: SWORD_GOOD, id: 'sword_shord' },
+  { good: SWORD_GOOD, id: 'sword_short' },
 ];
 const CHAIN_CLASS = 3;
 const ARMORS: readonly ArmorEntry[] = [{ armorClass: CHAIN_CLASS, good: 935, id: 'armor_chain' }];

@@ -826,7 +826,7 @@ export const ECONOMY: ArticleGroup = {
           table: {
             head: ['Оружие', 'Вес'],
             rows: [
-              ['[[good:sword_shord|Короткий Меч]], [[good:bow_short|Короткий Лук]]', '{{weight.shortSword}}'],
+              ['[[good:sword_short|Короткий Меч]], [[good:bow_short|Короткий Лук]]', '{{weight.shortSword}}'],
               [
                 '[[good:spear_wooden|Деревянное Копье]], [[good:bow_long|Длинный Лук]]',
                 '{{weight.woodenSpear}}',

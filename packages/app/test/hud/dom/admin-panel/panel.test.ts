@@ -23,7 +23,7 @@ const SPEC: AdminPanelSpec = {
   hitpoints: 5000,
   weapons: [
     { value: 31, label: 'Bare hands' },
-    { value: 34, label: 'Shortsword', goodId: 'sword_shord' },
+    { value: 34, label: 'Shortsword', goodId: 'sword_short' },
   ],
   weapon: 34,
   armors: [
@@ -162,12 +162,12 @@ describe('admin panel', () => {
     const { q, shownTiles, painted, plane } = mount();
     expect(shownTiles()).toEqual(['Man', 'Woman']);
     // The equipment options are few, so they paint at once; the tiles wait for their group.
-    expect(painted).toEqual(['sword_shord', 'armor_chain']);
+    expect(painted).toEqual(['sword_short', 'armor_chain']);
 
     const goodsChip = plane.querySelectorAll<HTMLButtonElement>('.on-admin__chip')[2];
     goodsChip?.click();
     expect(shownTiles()).toEqual(['Long Sword', 'Bread']);
-    expect(painted).toEqual(['sword_shord', 'armor_chain', 'sword_long', 'bread']);
+    expect(painted).toEqual(['sword_short', 'armor_chain', 'sword_long', 'bread']);
     expect(q<HTMLElement>('.on-admin__note').textContent).toBe('One per click.');
 
     const search = q<HTMLInputElement>('.on-admin__search input');

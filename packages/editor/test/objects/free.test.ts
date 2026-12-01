@@ -23,7 +23,7 @@ describe('the nodes free for a landscape object', () => {
       'script',
       {
         ...model.main.script,
-        units: [{ id: 'u100', kind: 'animal', hx, hy, seat: 'wild', species: 'deers' }],
+        units: [{ id: 'u100', kind: 'animal', hx, hy, seat: 'wild', species: 'deer' }],
       },
       ['units'],
     );

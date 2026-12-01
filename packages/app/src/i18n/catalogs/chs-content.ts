@@ -144,7 +144,7 @@ export const chsContent = {
     bow_long: '长弓',
     spear_wooden: '木矛',
     spear_iron: '铁矛',
-    sword_shord: '短剑',
+    sword_short: '短剑',
     sword_long: '长剑',
     mead: '蜂蜜酒',
     potion_food_small: '小型营养药水',

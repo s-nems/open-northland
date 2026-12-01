@@ -27,7 +27,7 @@ const MIN_CASUALTIES = 4;
 
 function build(sim: Simulation): void {
   const gear = {
-    weapon: { goodType: goodBySlug(sim, 'sword_shord') },
+    weapon: { goodType: goodBySlug(sim, 'sword_short') },
     armor: { goodType: goodBySlug(sim, 'armor_chain') },
     boots: { goodType: goodBySlug(sim, 'shoes'), degreeOfUsePct: SHOES_USED_PCT },
     misc: [{ goodType: goodBySlug(sim, 'mead') }],
@@ -66,7 +66,7 @@ export const deathLootScene: SceneDefinition = {
       predicate: (sim) => {
         const fallen = casualties(sim);
         return (
-          yardGood(sim, goodBySlug(sim, 'sword_shord')) === fallen &&
+          yardGood(sim, goodBySlug(sim, 'sword_short')) === fallen &&
           yardGood(sim, goodBySlug(sim, 'armor_chain')) === fallen &&
           yardGood(sim, goodBySlug(sim, 'mead')) === fallen
         );

@@ -20,7 +20,7 @@ import {
   armourFetchOrders,
   barracksPriorityOrders,
 } from '../../../../src/systems/computer-player/military/outfit.js';
-import { armorGoodsByProtection } from '../../../../src/systems/readviews/index.js';
+import { armorGoodsByProtection, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap } from '../../../fixtures/terrain.js';
@@ -181,15 +181,29 @@ const AMULET_SPEED = 55;
 /** A weapon good arming only another tribe's soldier. */
 const FOREIGN_AXE = 70;
 const OTHER_TRIBE = 2;
+/** The long sword, the one weapon of the fixture's tribe a barracks marks. */
+const SWORD_LONG = 42;
+const LONG_SWORDSMAN = 35;
+const LONG_SWORD_WEAPON = 10;
 const SHELF = 60;
 /** The fixture's food, shelved by the barracks but never its priority. */
 const FOOD = 3;
 
-/** The armed fixture with gear goods, a foreign weapon, and a barracks shelving all but the short bow
- *  and the food amulet. */
+/** The armed fixture with gear goods, a long sword, a foreign weapon, and a barracks shelving all but
+ *  the short bow and the food amulet. */
 function barracksContent(): ContentSet {
   const base = armedContent();
-  const shelved = [AI_SWORD, SPEAR, ARMOR_33, MEAD, POTION_HEAL_BIG, AMULET_SPEED, FOREIGN_AXE, FOOD];
+  const shelved = [
+    AI_SWORD,
+    SWORD_LONG,
+    SPEAR,
+    ARMOR_33,
+    MEAD,
+    POTION_HEAL_BIG,
+    AMULET_SPEED,
+    FOREIGN_AXE,
+    FOOD,
+  ];
   return parseContentSet({
     ...base,
     goods: [
@@ -200,10 +214,22 @@ function barracksContent(): ContentSet {
       { typeId: AMULET_FOOD, id: 'amulet_food', equip: { category: 'misc' } },
       { typeId: AMULET_SPEED, id: 'amulet_speed', equip: { category: 'misc' } },
       { typeId: FOREIGN_AXE, id: 'axe' },
+      { typeId: SWORD_LONG, id: 'sword_long', weight: 1 },
     ],
+    jobs: [...base.jobs, { typeId: LONG_SWORDSMAN, id: 'soldier_sword_long' }],
     armor: [{ typeId: 1, id: 'armor_wool', mainType: 1, goodType: ARMOR_33, materialType: 1 }],
     weapons: [
       ...base.weapons,
+      {
+        typeId: LONG_SWORD_WEAPON,
+        id: 'viking_sword_long',
+        tribeType: VIKING,
+        jobType: LONG_SWORDSMAN,
+        mainType: WEAPON_MAIN_TYPE.SWORD,
+        goodType: SWORD_LONG,
+        minRange: 1,
+        maxRange: 1,
+      },
       {
         typeId: 9,
         id: 'foreign_axe',
@@ -255,8 +281,8 @@ function apply(sim: Simulation, commands: readonly PlayerCommand[]): void {
   sim.step();
 }
 
-/** The wooden spear is low-tier gear the barracks leaves unmarked. */
-const BARRACKS_GEAR = [AI_SWORD, ARMOR_33, POTION_HEAL_BIG, MEAD, AMULET_SPEED];
+/** The wooden spear and the short sword are low-tier gear the barracks leaves unmarked. */
+const BARRACKS_GEAR = [SWORD_LONG, ARMOR_33, POTION_HEAL_BIG, MEAD, AMULET_SPEED];
 
 describe('barracksPriorityOrders - the barracks fetches the army gear', () => {
   it('marks every gear good the barracks shelves once, in the ranking weapons, armour, potions, mead, amulets', () => {
@@ -271,6 +297,7 @@ describe('barracksPriorityOrders - the barracks fetches the army gear', () => {
     expect(goods.slice(-4)).toEqual([ARMOR_33, POTION_HEAL_BIG, MEAD, AMULET_SPEED]);
     expect(goods).not.toContain(BOW); // the seat's weapon the barracks has no shelf for
     expect(goods).not.toContain(SPEAR); // low-tier gear stays off the priority
+    expect(goods).not.toContain(AI_SWORD);
     expect(goods).not.toContain(FOREIGN_AXE);
     expect(goods).not.toContain(FOOD);
 

@@ -613,7 +613,7 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 '[[job:smith|Fabbro]]',
-                '[[good:spear_iron|Lancia di ferro]], [[good:sword_shord|Spada corta]]',
+                '[[good:spear_iron|Lancia di ferro]], [[good:sword_short|Spada corta]]',
                 '[[good:sword_long|Spada lunga]], [[good:armor_chain|Cotta di maglia]], [[good:armor_plate|Armatura di piastre]]',
               ],
               [

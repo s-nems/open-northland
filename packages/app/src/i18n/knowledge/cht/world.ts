@@ -541,7 +541,7 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 '[[job:smith|鐵匠]]',
-                '[[good:spear_iron|鐵矛]]、[[good:sword_shord|短劍]]',
+                '[[good:spear_iron|鐵矛]]、[[good:sword_short|短劍]]',
                 '[[good:sword_long|長劍]]、[[good:armor_chain|鎖甲]]、[[good:armor_plate|板甲]]',
               ],
               ['[[job:sewer|裁縫]]', '[[good:armor_wool|布甲]]、[[good:armor_leather|皮甲]]', '-'],

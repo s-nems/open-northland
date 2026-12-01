@@ -143,7 +143,7 @@ export const ruContent = {
     bow_long: 'Длинный лук',
     spear_wooden: 'Деревянное копьё',
     spear_iron: 'Железное копьё',
-    sword_shord: 'Короткий меч',
+    sword_short: 'Короткий меч',
     sword_long: 'Длинный меч',
     mead: 'Медовуха',
     potion_food_small: 'Малое питательное зелье',

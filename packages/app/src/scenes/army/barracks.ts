@@ -32,7 +32,7 @@ const BYSTANDER_X = 8;
  *  walk back shows; a half-cell node, as `dropGood` takes. */
 const ARMORY = { hx: 6, hy: 18 } as const;
 
-const SWORD_SHORT = 'sword_shord'; // the content's own spelling
+const SWORD_SHORT = 'sword_short';
 const SWORD_LONG = 'sword_long';
 const ARMOR_CHAIN = 'armor_chain';
 

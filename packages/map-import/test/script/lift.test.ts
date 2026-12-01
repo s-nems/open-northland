@@ -1,4 +1,4 @@
-import type { TerrainEntities } from '@open-northland/data';
+import { MapScript, type TerrainEntities } from '@open-northland/data';
 import {
   decodeTerrain,
   MAX_LIST_ENTRIES,
@@ -121,6 +121,34 @@ describe('liftScript in a conversion', () => {
     expect(skipped).toEqual([
       { folder: 'Zla', message: expect.stringContaining('script: the map makes no valid script document') },
     ]);
+  });
+});
+
+describe('liftScript names', () => {
+  it("writes a palette and a module's slug the pack renamed as the pack spells them now", () => {
+    const { script } = scriptOf(
+      '[misc_humannames]\nsetname 30 100\n[misc_humangraphics]\nsetpalette 30 "nword"\n',
+    );
+    const gearSchedule = {
+      version: 1,
+      seats: [1],
+      steps: [
+        {
+          atSeconds: 60,
+          grants: [{ goods: ['sword_shord'] }],
+          weaponUpgrades: [{ from: 'sword_shord', to: 'sword_long' }],
+        },
+      ],
+    };
+    const { document } = liftScript(
+      { id: 'wyspa', script: MapScript.parse({ ...script, modules: { gearSchedule } }), lattice: LATTICE },
+      TABLES.script,
+    );
+    expect(document.groups[0]).toMatchObject({ palettes: ['dark skin'] });
+    expect(document.modules.gearSchedule?.steps[0]).toMatchObject({
+      grants: [{ goods: ['sword_short'] }],
+      weaponUpgrades: [{ from: 'sword_short', to: 'sword_long' }],
+    });
   });
 });
 

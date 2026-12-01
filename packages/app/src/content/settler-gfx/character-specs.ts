@@ -587,15 +587,15 @@ export const HERO_JOBS: readonly number[] = [
 /**
  * Equipped weapon good id-slug → warrior spec: the weapon in a settler's `Equipment.weapon` slot decides
  * the look regardless of its jobType, and a settler with no weapon good falls through to
- * {@link ADULT_CHARACTER_BY_JOB}. Keyed by slug (`goodtypes.ini` names, the `sword_shord` typo verbatim)
- * because the numeric good ids differ per content set.
+ * {@link ADULT_CHARACTER_BY_JOB}. Keyed by slug because the numeric good ids differ
+ * per content set.
  */
 export const WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG: Readonly<Record<string, CharacterSpecId>> = {
   bow_short: 'warrior-shortbow',
   bow_long: 'warrior-longbow',
   spear_wooden: 'warrior-spear',
   spear_iron: 'warrior-spear-iron',
-  sword_shord: 'warrior-sword',
+  sword_short: 'warrior-sword',
   sword_long: 'warrior-broadsword', // the two-hander
 };
 

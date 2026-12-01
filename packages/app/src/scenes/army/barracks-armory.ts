@@ -22,7 +22,7 @@ const RECRUITS = 2;
 /** The second long sword lies by the headquarters, away from the barracks, so the one walk out shows. */
 const ARMORY = { hx: 6, hy: 18 } as const;
 
-const SWORD_SHORT = 'sword_shord'; // the content's own spelling
+const SWORD_SHORT = 'sword_short';
 const SWORD_LONG = 'sword_long';
 const ARMOR_CHAIN = 'armor_chain';
 

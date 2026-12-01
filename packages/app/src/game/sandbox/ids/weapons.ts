@@ -26,18 +26,17 @@ export const WEAPON_CATAPULT = 21;
 /**
  * Soldier/hero `jobType` → the good id-slug carried in its `Equipment.weapon` slot. Slugs, not numeric
  * ids: the sandbox catalog carries the weapon goods at 137-142 while real content keeps the
- * `goodtypes.ini` 37-42. `sword_shord` is that file's slug verbatim, typo included. Heroes carry the
- * good whose drawn body they borrow, a named approximation.
+ * `goodtypes.ini` 37-42. Heroes carry the good whose drawn body they borrow, a named approximation.
  */
 export const WEAPON_GOOD_SLUG_BY_JOB: Readonly<Record<number, string>> = {
   [JOB_SOLDIER_SPEAR_WOODEN]: 'spear_wooden',
   [JOB_SOLDIER_SPEAR]: 'spear_iron',
-  [JOB_SOLDIER_SWORD]: 'sword_shord',
+  [JOB_SOLDIER_SWORD]: 'sword_short',
   [JOB_SOLDIER_BROADSWORD]: 'sword_long',
   [JOB_ARCHER]: 'bow_short',
   [JOB_ARCHER_LONG]: 'bow_long',
   [JOB_HERO_SPEAR]: 'spear_iron',
-  [JOB_HERO_SWORD]: 'sword_shord',
+  [JOB_HERO_SWORD]: 'sword_short',
   [JOB_HERO_SABER]: 'sword_long',
   [JOB_HEROINE_BOW]: 'bow_long',
 };

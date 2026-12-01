@@ -39,7 +39,7 @@ export const MILITARY: ArticleGroup = {
           list: [
             'Doświadczenie atakującego nie wzmacnia strzał, kamieni ani ciosów w pojazdy i palisady. Doświadczenie celu zmniejsza każdy cios i strzał w człowieka.',
             'Kierunek ciosu liczy się przy ludziach i potworach, Amulet Obrony tylko przy ludziach. Przy strzale kierunek liczy się od miejsca, z którego strzelano.',
-            'Żołnierz z [[good:sword_shord|Krótkim Mieczem]] u Wikingów, Franków, Bizantyjczyków i Egipcjan nosi tarczę: zatrzymuje nią {{combat.shieldPct}}% strzał z przodu i z boków, także z budynków, ale żadnej od tyłu i żadnego kamienia z Katapulty. Zatrzymana strzała nie zadaje obrażeń i nie daje nikomu doświadczenia. Krótki Miecz Saracenów nie ma tarczy.',
+            'Żołnierz z [[good:sword_short|Krótkim Mieczem]] u Wikingów, Franków, Bizantyjczyków i Egipcjan nosi tarczę: zatrzymuje nią {{combat.shieldPct}}% strzał z przodu i z boków, także z budynków, ale żadnej od tyłu i żadnego kamienia z Katapulty. Zatrzymana strzała nie zadaje obrażeń i nie daje nikomu doświadczenia. Krótki Miecz Saracenów nie ma tarczy.',
             'Katapulta nie może mieć Amuletu Siły.',
             'Palisada dostaje obrażenia z kolumny Budynek: [[article:walls|Palisady i bramy]].',
             'Dziecka nie da się zranić.',
@@ -49,7 +49,7 @@ export const MILITARY: ArticleGroup = {
           h: 'Różnice plemion',
         },
         {
-          p: 'Tabela liczy broń plemienia, którego herb wybierzesz u góry okna. Broń żołnierza zadaje te same obrażenia i sięga tak samo daleko w każdym plemieniu poza [[good:sword_shord|Krótkim Mieczem]]: u Saracenów bije mocniej, ale nie ma tarczy. Bohaterowie mają własne wartości.',
+          p: 'Tabela liczy broń plemienia, którego herb wybierzesz u góry okna. Broń żołnierza zadaje te same obrażenia i sięga tak samo daleko w każdym plemieniu poza [[good:sword_short|Krótkim Mieczem]]: u Saracenów bije mocniej, ale nie ma tarczy. Bohaterowie mają własne wartości.',
         },
         {
           h: 'Zwierzęta i potwory',
@@ -606,7 +606,7 @@ export const MILITARY: ArticleGroup = {
                 '{{wall.longSword.segmentSeconds}}',
               ],
               [
-                '[[good:sword_shord|Krótki Miecz]]',
+                '[[good:sword_short|Krótki Miecz]]',
                 '{{wall.shortSword.blow}}',
                 '{{wall.shortSword.strongBlow}}',
                 '{{wall.shortSword.segmentHits}}',
@@ -786,12 +786,12 @@ export const MILITARY: ArticleGroup = {
               ],
               ['[[good:bow_long|Długi Łuk]]', '{{vs.catapult.longBow}}', '{{vs.catapult.longBowHits}}'],
               [
-                '[[good:sword_shord|Krótki Miecz]]',
+                '[[good:sword_short|Krótki Miecz]]',
                 '{{vs.catapult.shortSword}}',
                 '{{vs.catapult.shortSwordHits}}',
               ],
               [
-                '[[good:sword_shord|Krótki Miecz]] Saracenów',
+                '[[good:sword_short|Krótki Miecz]] Saracenów',
                 '{{vs.catapult.saracenShortSword}}',
                 '{{vs.catapult.saracenShortSwordHits}}',
               ],

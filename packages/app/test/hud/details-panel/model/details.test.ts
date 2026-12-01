@@ -1255,7 +1255,7 @@ describe('selection details panel model', () => {
     const solModel = buildUnitPanelModel(snapshot, new Set([soldier.id]), ctx);
     if (solModel.kind !== 'settler') throw new Error('expected a settler model');
     expect(solModel.equipmentRows.map((r) => r.group)).toEqual(['weapon', 'armor', 'boots', 'misc']);
-    expect(rowOf(solModel, 'weapon')?.slots[0]?.goodId).toBe('sword_shord');
+    expect(rowOf(solModel, 'weapon')?.slots[0]?.goodId).toBe('sword_short');
     expect(rowOf(solModel, 'armor')?.slots[0]?.goodId).toBe('armor_chain');
 
     // A stray worn tool on a fighter (a scene/spawn fixture - normal play never produces one) still

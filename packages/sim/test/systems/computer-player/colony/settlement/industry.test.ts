@@ -89,7 +89,7 @@ describe('a colony industry', () => {
 
   it('mints amulets only where a sword, a leather armour or a long bow can be had', () => {
     const noInputs = (good: string): Worth =>
-      good === 'sword_shord' || good === 'armor_leather' || good === 'bow_long' ? 'lacking' : 'wanted';
+      good === 'sword_short' || good === 'armor_leather' || good === 'bow_long' ? 'lacking' : 'wanted';
     expect(industries(chooseIndustries({ ...BARE, gold: true }, seatRead({ worth: noInputs })))).toEqual([]);
     const homeBows = (good: string): Worth => (good === 'bow_long' ? 'wanted' : 'lacking');
     expect(industries(chooseIndustries({ ...BARE, gold: true }, seatRead({ worth: homeBows })))).toEqual([

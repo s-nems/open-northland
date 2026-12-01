@@ -23,7 +23,7 @@ import {
 } from '@open-northland/formats/player-palette';
 import { cutRamp, extractRandomPalettes } from '@open-northland/formats/random-palette';
 import { resolveSourceFile, type SourceRoots } from '../../roots.js';
-import { readShippedSourceFile } from '../source-files.js';
+import { readCorrectedSourceFile, readShippedSourceFile } from '../source-files.js';
 import type { JobChangeRecipes } from './job-graphics.js';
 
 const RANDOMPALETTE_INI = 'Data/engine2d/inis/humans/randompalette.ini';
@@ -301,7 +301,9 @@ export async function loadHumanPalettes(
 ): Promise<HumanPalettes> {
   if ((await resolveSourceFile(roots, RANDOMPALETTE_INI)) === undefined) return emptyHumanPalettes;
   return buildHumanPalettes({
-    recipes: extractRandomPalettes(iniBytesToSections(await readShippedSourceFile(roots, RANDOMPALETTE_INI))),
+    recipes: extractRandomPalettes(
+      iniBytesToSections(await readCorrectedSourceFile(roots, RANDOMPALETTE_INI)),
+    ),
     paletteSections: iniBytesToSections(await readShippedSourceFile(roots, PALETTES_INI)),
     jobGraphics,
     jobChanges,

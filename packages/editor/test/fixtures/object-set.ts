@@ -78,7 +78,7 @@ export const CARRIER: Unit = {
 };
 /** Where the copy of everything lands whole, its shoal on the water. */
 export const FITS = { hx: 16, hy: 20 };
-export const DEER: Unit = { id: 'u8', kind: 'animal', hx: 10, hy: 6, seat: 'wild', species: 'deers' };
+export const DEER: Unit = { id: 'u8', kind: 'animal', hx: 10, hy: 6, seat: 'wild', species: 'deer' };
 
 /** A meadow with water in its east: a tree and a wall of seat 1, a shoal, a house, a cart, a carrier of
  *  group g1 who lives in the house and crews the cart, and a deer. */

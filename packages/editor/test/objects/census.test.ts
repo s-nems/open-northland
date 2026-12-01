@@ -42,7 +42,7 @@ function opened(): MapModel {
   edit.finish(STEP);
   const { script } = model.main;
   const deer = (id: `u${number}`, hx: number, hy: number) =>
-    ({ id, kind: 'animal', hx, hy, seat: 'wild', species: 'deers' }) as const;
+    ({ id, kind: 'animal', hx, hy, seat: 'wild', species: 'deer' }) as const;
   model.setDocument(
     null,
     'script',
@@ -83,7 +83,7 @@ describe('the census of the map', () => {
       { kind: { thing: 'landscape', name: 'tree' }, count: 2 },
       { kind: { thing: 'landscape', name: 'lost decor' }, count: 1 },
       { kind: { thing: 'shoal' }, count: 1 },
-      { kind: { thing: 'herd', species: 'deers' }, count: 3 },
+      { kind: { thing: 'herd', species: 'deer' }, count: 3 },
       { kind: { thing: 'owned', kind: 'person:carrier' }, count: 1 },
     ]);
   });

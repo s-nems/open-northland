@@ -6,7 +6,7 @@
  * leaves these houses out, so the mapping is a deliberate departure that keeps such maps playable.
  */
 export const LEGACY_HOUSE_NAMES: ReadonlyMap<string, string> = new Map([
-  ['byzantine armory', 'byzantine manson'],
+  ['byzantine armory', 'byzantine mansion'],
   ['byzantine bakery', 'byzantine market'],
   ['byzantine brewery', 'byzantine work02'],
   ['byzantine farm', 'byzantine harbour02'],

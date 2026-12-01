@@ -143,7 +143,7 @@ export const plContent = {
     bow_long: 'Długi łuk',
     spear_wooden: 'Drewniana włócznia',
     spear_iron: 'Żelazna włócznia',
-    sword_shord: 'Krótki miecz',
+    sword_short: 'Krótki miecz',
     sword_long: 'Długi miecz',
     mead: 'Miód pitny',
     potion_food_small: 'Mała odżywcza mikstura',

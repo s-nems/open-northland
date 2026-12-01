@@ -286,9 +286,10 @@ Within a space each name joins one record under the folding the content joins us
 never renamed or removed. A rename adds the old name to `CONTENT_NAME_ALIASES`
 (`packages/data/src/map-format/content-aliases.ts`): validation checks a map's names as the pack
 spells them now, lowering writes them so, and the importer's joins resolve the old name too, so a
-rename needs no format version. The names the pack retired or plays as another record
-(`LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`, `LEGACY_UNITS`) serve the importer only ("Import of original
-maps").
+rename needs no format version. The real-content tier pins each space's count and digest. The
+original's spellings the pack fixed before 0.9.0 (`LEGACY_SPELLINGS`) and the names it retired or
+plays as another record (`LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`, `LEGACY_UNITS`) serve the importer
+only ("Import of original maps").
 
 ## Terrain document
 
@@ -1834,9 +1835,10 @@ form everywhere; no reader finishes a conversion another one started.
 - **Names**: the importer writes canonical slugs through the same joins the world build uses, numeric
   names included (867 corpus lines such as `EnableHouse 0 "viking" 41`). Those joins (`contentJoins`,
   `packages/data/src/content-joins.ts`) live in `packages/data`, which `packages/map-import` can
-  import. It applies
-  `LEGACY_HOUSE_NAMES`, `LEGACY_JOBS` and `LEGACY_UNITS` (the Byzantine wooden spearman placed and
-  spawned as the dragon) once, so the world build no longer rewrites authored units.
+  import. It applies `LEGACY_SPELLINGS` (the original's spellings of records the pack renamed, such
+  as the good `sword_shord`, also for a people group's palette), `LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`
+  and `LEGACY_UNITS` (the Byzantine wooden spearman placed and spawned as the dragon) once, so the
+  world build no longer rewrites authored units.
 - **Lossy cases**, all without a change in play: token-count mismatches (308 lines) import typed with
   missing tokens as 0 and surplus tokens dropped, as the decoder reads them; `ExploreArea` with any
   zero (403 lines) becomes `'wholeMap'`; a `combined` condition's `require` or reference the game never
@@ -1885,7 +1887,7 @@ form everywhere; no reader finishes a conversion another one started.
   | Reason | Row |
   | --- | --- |
   | `seatPastSeats` | a roster, lobby, paper or ban row of a seat above 15, and the whole `[AIData]` program of such a seat |
-  | `nameWithoutRecord` | a seat's tribe, a victory good, a paper's house type, job or good, a trade's good, or a computer row's tribe, trade or house type that no slug stands for (two type ids that share one slug, as the trades 50 to 53 do, among them) |
+  | `nameWithoutRecord` | a seat's tribe, a victory good, a paper's house type, job or good, a trade's good, or a computer row's tribe, trade or house type that no slug stands for |
   | `nameUnfaithful` | a `forbid*` row of a job, house type or good the content has under a slug another record takes, so no name leads back to it; the game still banned it |
   | `valueOutOfRange` | a number outside its stored field: a victory count of none, a trade of no amount, a weather density past 10000, a paper of a kind that names nothing with a parameter, a `setname` or `setpalette` row no group holds, a computer condition, task, limit or post with such a value |
   | `groupOfOtherKind` | a trade on the number of an animals group |

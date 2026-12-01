@@ -144,7 +144,7 @@ export const enContent = {
     bow_long: 'Longbow',
     spear_wooden: 'Wooden Spear',
     spear_iron: 'Iron Spear',
-    sword_shord: 'Shortsword',
+    sword_short: 'Shortsword',
     sword_long: 'Longsword',
     mead: 'Mead',
     potion_food_small: 'Small Nourishing Potion',

@@ -32,7 +32,7 @@ const STAMINA_POTION_USE_PCT = 100;
 /** Kept well clear of the HQ: real content's extracted footprint is larger than the sandbox
  *  approximation, and a pile buried under a building is unreachable to the fetch. */
 const YARD_PILES: readonly { slug: string; x: number; y: number; amount: number }[] = [
-  { slug: 'sword_shord', x: 4, y: 8, amount: 1 },
+  { slug: 'sword_short', x: 4, y: 8, amount: 1 },
   { slug: 'bow_long', x: 5, y: 8, amount: 1 },
   { slug: 'shoes', x: 4, y: 9, amount: 2 },
   { slug: 'tool_wooden', x: 5, y: 9, amount: 1 },
@@ -70,7 +70,7 @@ function build(sim: Simulation): void {
   spawnSandboxSettler(sim, JOB_SOLDIER_SWORD, 12, 8, HUMAN_PLAYER, {
     weaponTypeId: WEAPON_SWORD,
     equipment: {
-      weapon: { goodType: goodBySlug(sim, 'sword_shord') },
+      weapon: { goodType: goodBySlug(sim, 'sword_short') },
       armor: { goodType: goodBySlug(sim, 'armor_chain') },
       boots: { goodType: goodBySlug(sim, 'shoes'), degreeOfUsePct: BOOTS_USE_PCT },
       misc: [
@@ -112,7 +112,7 @@ export const equipmentScene: SceneDefinition = {
       predicate: (sim) =>
         equipmentOf(sim).some(
           (eq) =>
-            eq.weapon?.goodType === goodBySlug(sim, 'sword_shord') &&
+            eq.weapon?.goodType === goodBySlug(sim, 'sword_short') &&
             eq.armor?.goodType === goodBySlug(sim, 'armor_chain'),
         ),
     },

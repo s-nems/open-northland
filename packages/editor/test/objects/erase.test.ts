@@ -42,7 +42,7 @@ function opened(): MapModel {
   edit.addFish({ hx: 10, hy: 11, count: 3 });
   edit.finish(STEP);
   const { script } = model.main;
-  const deer = { id: 'u9', kind: 'animal', hx: 10, hy: 11, seat: 'wild', species: 'deers' } as const;
+  const deer = { id: 'u9', kind: 'animal', hx: 10, hy: 11, seat: 'wild', species: 'deer' } as const;
   const person = {
     id: 'u10',
     kind: 'person',

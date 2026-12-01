@@ -117,7 +117,7 @@ export const PROFESSIONS: readonly ProfessionDef[] = [
   },
   {
     key: 'smith',
-    goods: ['spear_iron', 'sword_shord', 'armor_chain', 'armor_plate', 'sword_long'],
+    goods: ['spear_iron', 'sword_short', 'armor_chain', 'armor_plate', 'sword_long'],
     jobType: JOB_SMITH,
     category: 'production',
     icon: 'sword_long',
@@ -234,7 +234,7 @@ export const PROFESSIONS: readonly ProfessionDef[] = [
     key: 'soldier',
     jobType: JOB_SOLDIER,
     category: 'military',
-    icon: 'sword_shord',
+    icon: 'sword_short',
     source: 'jobtypes.ini 31 "soldier_unarmed"',
   },
 ];

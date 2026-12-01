@@ -81,7 +81,7 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
   it('every weapon-good slug the spawn/render tables key on exists in the real goods', async () => {
     // `weaponEquipmentFor` makes an unresolvable slug a silent unarmed spawn and the render's
     // equipped-weapon body join skips unknown slugs, so a pipeline slug rename (say, fixing the
-    // `sword_shord` typo) would quietly bring back the empty-Weapon-socket bug - this fails it loudly.
+    // `sword_short` typo) would quietly bring back the empty-Weapon-socket bug - this fails it loudly.
     const { real } = await loadContentUnderTest();
     const ids = new Set(real.goods.map((g) => g.id));
     const slugs = new Set([
