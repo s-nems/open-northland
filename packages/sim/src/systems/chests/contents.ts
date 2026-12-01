@@ -26,12 +26,15 @@ export type ChestReward =
   | { readonly kind: 'settlers'; readonly job: string; readonly count: number }
   | { readonly kind: 'animals'; readonly tribe: string; readonly count: number }
   /** A vehicle of the named type, spawned at the chest for the opener. */
-  | { readonly kind: 'vehicle'; readonly vehicle: string };
+  | { readonly kind: 'vehicle'; readonly vehicle: string }
+  /** Nothing of its own: the map's rule answers the opening. */
+  | { readonly kind: 'nothing' };
 
 const SINGLE = { wooden: 1, magical: 3 } as const;
 const POTIONS = { wooden: 12, magical: 18 } as const;
 const WEAR = { wooden: 6, magical: 9 } as const;
 const SPAWNED_SETTLERS = 3;
+const EMPTY: ChestReward = { kind: 'nothing' };
 
 // Original behavior: single items start their heap south-east of the chest, bulk rows south-west.
 function goods(good: string, count: Readonly<Record<ChestKind, number>>): ChestReward {
@@ -51,10 +54,10 @@ function settlers(job: string): ChestReward {
 }
 
 /**
- * The chest-type table, keyed by the type a map authors on a chest placement. Source basis: the
- * original's chest behavior, whose row keys and reward kinds the readable `chesttypes` string table
- * corroborates; the exact ids and counts are the original's and unconfirmed by observation.
- * Ids are written as their catalog slugs.
+ * The chest-type table, keyed by the type a map authors on a chest placement, which a map indexes by
+ * number: a row is added, never renumbered or removed. Source basis: the original's chest behavior,
+ * whose row keys and reward kinds the readable `chesttypes` string table corroborates; the exact ids and
+ * counts are the original's and unconfirmed by observation. Ids are written as their catalog slugs.
  */
 export const CHEST_CONTENTS: ReadonlyMap<number, ChestReward> = new Map<number, ChestReward>([
   [1, goods('potion_food_small', SINGLE)],
@@ -69,6 +72,9 @@ export const CHEST_CONTENTS: ReadonlyMap<number, ChestReward> = new Map<number, 
   [10, goods('amulet_defense', SINGLE)],
   [11, goods('amulet_crithit', SINGLE)],
   [12, goods('amulet_speed', SINGLE)],
+  // Original behavior: the open-chest dispatch hands out nothing for 13 or 100; maps author both on
+  // chests their rules pay for.
+  [13, EMPTY],
   [20, bulk('food_simple', { wooden: 30, magical: 48 })],
   [21, bulk('potion_food_big', POTIONS)],
   [22, bulk('potion_stamina_big', POTIONS)],
@@ -111,6 +117,7 @@ export const CHEST_CONTENTS: ReadonlyMap<number, ChestReward> = new Map<number, 
   [94, settlers('soldier_sword_long')],
   [95, settlers('soldier_bow_long')],
   [96, { kind: 'animals', tribe: 'lions', count: 3 }],
+  [100, EMPTY],
 ]);
 
 /** A chest reward with its slugs resolved to the running content's type ids. */
@@ -186,5 +193,7 @@ export function resolveChestReward(
       const vehicleType = index.vehicleTypeBySlug.get(reward.vehicle);
       return vehicleType === undefined ? NOTHING : { kind: 'vehicle', vehicleType };
     }
+    case 'nothing':
+      return NOTHING;
   }
 }

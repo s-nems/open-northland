@@ -39,9 +39,6 @@ const MAP_PARSE_TIMEOUT_MS = 180_000;
 
 const WOODEN_CHEST_LOGIC_TYPE = 85;
 const MAGICAL_CHEST_LOGIC_TYPE = 86;
-const UNASSIGNED_MOD_CHEST_TYPE = 13;
-/** The chest type the original campaigns author on chests whose reward their script pays. */
-const SCRIPTED_CAMPAIGN_CHEST_TYPE = 100;
 /** Building every graph of the corpus takes tens of seconds; sized as a hang guard. */
 const CORPUS_GRAPH_TIMEOUT_MS = 600_000;
 
@@ -151,7 +148,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
     'the chest join finds both chest records, and every map authors a known type on every chest',
     () => {
       // The sim opens a chest empty when its authored type is not in the contents table, so a gap there
-      // turns a treasure into nothing with no symptom.
+      // turns a treasure into nothing with no symptom. The table's empty rows hold the types maps author
+      // on chests their scripts pay for: mod maps author 13, original campaign maps 100
+      // (wonder-campaign_03_02 adds stone and coin once `ChestNearPos` sees the chest opened).
       const ir = rawIrUnderTest() as ContentIr;
       const chestRecords = (ir.landscapeGfx ?? []).filter(
         (g) => g.logicType === WOODEN_CHEST_LOGIC_TYPE || g.logicType === MAGICAL_CHEST_LOGIC_TYPE,
@@ -166,15 +165,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
         }
       }
       expect(chests).toBeGreaterThan(0);
-      // The original's open-chest dispatch hands out types 1 to 96 only; any other type opens empty.
-      // Ten mod-map chests author type 13, a row the original lacks as well. Fifteen chests on five
-      // original campaign maps author 100, which no `chesttypes` table names: their script pays the
-      // reward (wonder-campaign_03_02 adds stone and coin once `ChestNearPos` sees the chest opened).
-      // Any other unknown type is a table gap.
       expect(
         [...unknown].sort((a, b) => a - b),
         'chest types the table does not know',
-      ).toEqual([UNASSIGNED_MOD_CHEST_TYPE, SCRIPTED_CAMPAIGN_CHEST_TYPE]);
+      ).toEqual([]);
     },
     MAP_PARSE_TIMEOUT_MS,
   );

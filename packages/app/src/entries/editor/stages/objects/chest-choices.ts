@@ -19,14 +19,15 @@ export interface ChestChoice {
 }
 
 /**
- * The choices for a chest holding contents type `held`, out of the types from 1 to `highest`: each reward
- * once under its words, grouped by its kind, and first one empty chest for every type that hands out
- * nothing, whose rule pays. A choice that stands for `held` writes `held` itself, so a chest loaded from a
- * map keeps its number, whichever of the alike types it holds; another writes its first type.
+ * The choices for a chest holding contents type `held`, out of `types`, the types the game's chest table
+ * has a row for, ascending: each reward once under its words, grouped by its kind, and first one empty
+ * chest for the types that hand out nothing, whose rule pays. A choice that stands for `held` writes
+ * `held` itself, so a chest loaded from a map keeps its number, whichever of the alike types it holds,
+ * a type the table lacks included; another writes its first type.
  */
 export function chestChoices(
   words: EditorMessages['objects']['options'],
-  highest: number,
+  types: readonly number[],
   held: number,
   reward: (contents: number) => ChestRewardName | null,
 ): ChestChoice[] {
@@ -34,7 +35,7 @@ export function chestChoices(
     CHEST_REWARD_KINDS.map((kind) => [kind, new Map()]),
   );
   let empty: number | null = reward(held) === null ? held : null;
-  for (let contents = 1; contents <= highest; contents += 1) {
+  for (const contents of types) {
     const named = reward(contents);
     if (named === null) {
       empty ??= contents;

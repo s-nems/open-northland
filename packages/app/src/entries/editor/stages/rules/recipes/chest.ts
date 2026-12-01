@@ -68,7 +68,8 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
   const full = (hx: number, hy: number): boolean => {
     const node = nodeOf(hx, hy);
     const level = node === null ? undefined : terrain().lanes.objectLevel[node];
-    return level !== undefined && systems.CHEST_CONTENTS.has(level);
+    const row = level === undefined ? undefined : systems.CHEST_CONTENTS.get(level);
+    return row !== undefined && row.kind !== 'nothing';
   };
   /** The chest nearest `at` within {@link CHEST_FIND_REACH} hexes; null where none stands. */
   const nearestChest = (at: Node): Node | null => {

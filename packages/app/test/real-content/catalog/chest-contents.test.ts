@@ -22,7 +22,8 @@ describe.runIf(hasRealIr())('chest contents against real content', () => {
     const { merge } = await loadContentUnderTest();
     const content = merge.content;
     for (const [type, reward] of CHEST_CONTENTS) {
-      if (reward.kind === 'vehicle') continue; // the catapult chest is a named gap
+      // The catapult chest is a named gap; an empty chest's rule pays.
+      if (reward.kind === 'vehicle' || reward.kind === 'nothing') continue;
       for (const kind of ['wooden', 'magical'] as const) {
         expect(resolveChestReward(content, kind, type).kind, `chest type ${type} (${kind})`).not.toBe(
           'nothing',

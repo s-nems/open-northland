@@ -251,10 +251,9 @@ export interface CatalogueWords {
   readonly names: FamilyWords;
 }
 
-/** The highest chest contents type the game's chest table names (MAP-FORMAT.md "Terrain document"). */
-function highestChestContents(): number {
-  return Math.max(...systems.CHEST_CONTENTS.keys());
-}
+/** The chest contents types the game's chest table has a row for, ascending (MAP-FORMAT.md "Terrain
+ *  document"): the ones a chest is offered. */
+export const CHEST_TYPES: readonly number[] = [...systems.CHEST_CONTENTS.keys()].sort((a, b) => a - b);
 
 /** The axis of a gate whose closed body takes `areas`, read from its top cell to its bottom cell. */
 export function gateAxis(areas: Parameters<typeof fullStateBlockAreaCells>[0]): GateAxis {
@@ -311,7 +310,7 @@ export function objectCatalogue(
         stageGoods.set(index, [...(stageGoods.get(index) ?? []), pipeline.goodId]);
   const logicKinds = new Map(content.landscape.map((row) => [row.typeId, row.id]));
   const displacementSets = displacementSetsOf(content.landscapeGfx);
-  const chestHighest = highestChestContents();
+  const chestHighest = Math.max(...CHEST_TYPES);
   const hud = messages().hud;
   // The game builds a player's palisade of the wall row's first graphic.
   const builtPost = content.landscapeGfx.find(

@@ -27,7 +27,13 @@ import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { seatInk } from '../../shell/seat-ink.js';
 import { depositUnits } from './amounts.js';
-import { type CatalogueEntry, type LandscapeEntry, type LevelField, objectSearchWords } from './catalogue.js';
+import {
+  type CatalogueEntry,
+  CHEST_TYPES,
+  type LandscapeEntry,
+  type LevelField,
+  objectSearchWords,
+} from './catalogue.js';
 import { type ChestRewardName, chestChoices } from './chest-choices.js';
 
 /** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, whether
@@ -381,7 +387,7 @@ function levelChoices(
   const highest = entry.kind.highest;
   const { options } = words;
   if (field.kind === 'chest')
-    return chestChoices(options, highest, held, (contents) => chestReward(field.chest, contents)).map(
+    return chestChoices(options, CHEST_TYPES, held, (contents) => chestReward(field.chest, contents)).map(
       (choice) => ({ level: choice.contents, label: choice.label, group: choice.group }),
     );
   const choiceOf = (level: number): LevelChoice => {

@@ -7,8 +7,8 @@ import {
 } from '../../../../../src/entries/editor/stages/objects/chest-choices.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 
-const HIGHEST = Math.max(...systems.CHEST_CONTENTS.keys());
-const KINDS: Readonly<Record<systems.ChestReward['kind'], ChestRewardKind>> = {
+const TYPES = [...systems.CHEST_CONTENTS.keys()].sort((a, b) => a - b);
+const KINDS: Readonly<Record<Exclude<systems.ChestReward['kind'], 'nothing'>, ChestRewardKind>> = {
   goods: 'goods',
   paper: 'papers',
   workshop: 'papers',
@@ -19,18 +19,19 @@ const KINDS: Readonly<Record<systems.ChestReward['kind'], ChestRewardKind>> = {
 /** Each row of the game's table named by what it hands out, so alike rows share their words. */
 function reward(contents: number): ChestRewardName | null {
   const row = systems.CHEST_CONTENTS.get(contents);
-  if (row === undefined) return null;
+  if (row === undefined || row.kind === 'nothing') return null;
   const { kind, ...rest } = row;
   return { kind: KINDS[kind], label: `${kind} ${Object.values(rest).join(' ')}` };
 }
-/** Contents types the table gives nothing for, and the two alike place-any papers. */
+/** Contents types that give nothing: the first of the table's empty rows, and two it has no row for. */
 const NOTHING = { inside: 13, outside: 0, later: 40 } as const;
+/** The two alike place-any papers. */
 const ANY_PAPER = { first: 50, second: 51 } as const;
 
 describe('the chest contents list', () => {
   it('names every reward once by its words, grouped by kind, and one empty chest for the rest', async () => {
     const { options } = (await loadEditorMessages('pol')).objects;
-    const choices = chestChoices(options, HIGHEST, 1, reward);
+    const choices = chestChoices(options, TYPES, 1, reward);
     const empty = choices.filter((choice) => choice.group === null);
     expect(empty).toEqual([{ label: options.chestEmpty, group: null, contents: NOTHING.inside }]);
     expect(choices.some((choice) => /\d+\s*·|^\d+$/.test(choice.label))).toBe(false);
@@ -52,10 +53,10 @@ describe('the chest contents list', () => {
   it('keeps the exact number a chest loaded from a map holds', async () => {
     const { options } = (await loadEditorMessages('pol')).objects;
     for (const held of [NOTHING.outside, NOTHING.later]) {
-      const empty = chestChoices(options, HIGHEST, held, reward).filter((choice) => choice.group === null);
+      const empty = chestChoices(options, TYPES, held, reward).filter((choice) => choice.group === null);
       expect(empty).toEqual([{ label: options.chestEmpty, group: null, contents: held }]);
     }
-    const alike = chestChoices(options, HIGHEST, ANY_PAPER.second, reward);
+    const alike = chestChoices(options, TYPES, ANY_PAPER.second, reward);
     expect(alike.some((choice) => choice.contents === ANY_PAPER.second)).toBe(true);
     expect(alike.some((choice) => choice.contents === ANY_PAPER.first)).toBe(false);
   });
