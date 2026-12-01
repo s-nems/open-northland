@@ -14,6 +14,8 @@ export const plRefusedMap = {
     tooManySubMaps: 'Mapa ma więcej map podrzędnych, niż gra wczytuje ({max}).',
     newer: 'Zrobiona w wersji {release}. Zaktualizuj grę, żeby na niej zagrać.',
     newerUnnamed: 'Zrobiona w nowszej wersji gry. Zaktualizuj grę, żeby na niej zagrać.',
+    mixedFormats: 'Pliki mapy pochodzą z różnych wersji gry.',
+    unliftable: 'Mapa pochodzi ze starszej wersji gry i nie dało się jej przenieść do tej.',
     emptyField: 'W regułach mapy zostało niewypełnione pole.',
     dangling: 'Mapa wskazuje coś, czego już w niej nie ma.',
     subMapStartsItself: 'Mapa podrzędna uruchamia samą siebie.',

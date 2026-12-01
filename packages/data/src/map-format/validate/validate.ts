@@ -1,13 +1,13 @@
 import type { MapContentNames } from '../content-names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
-import { migratedMap } from '../migrate/steps.js';
+import { FORMAT_STEPS, type FormatStep } from '../migrate/steps.js';
 import { assetRefusals } from './assets.js';
 import { contentNameIndex, contentNameRefusals, ownFieldContentRefusals } from './content.js';
 import { Findings, type MapRefusal, type MapWarning, type ValidationStage } from './findings.js';
 import { fitRefusals } from './fit.js';
 import { identityRefusals } from './identity.js';
 import { playableRefusals } from './playable.js';
-import { readDocuments, sizeRefusals, versionRefusals } from './read.js';
+import { liftedDocuments, newerMapRefusals, parsedTexts, readDocuments, sizeRefusals } from './read.js';
 import { referenceRefusals } from './references.js';
 import { scopesOf } from './scope.js';
 import { parseShapes } from './shape.js';
@@ -46,9 +46,14 @@ const NO_WARNINGS: MapWarnings = { warnings: [], omittedWarnings: 0 };
 
 /**
  * Checks a map's files in the stages of the format, stopping at the first that refuses, against the
- * names of the running data pack. Never throws on any input, and lists a bounded number of findings.
+ * names of the running data pack; a map of an older format is lifted by `steps` first. Never throws
+ * on any input, and lists a bounded number of findings.
  */
-export function validateMap(files: MapFiles, content: MapContentNames): MapValidation {
+export function validateMap(
+  files: MapFiles,
+  content: MapContentNames,
+  steps: readonly FormatStep[] = FORMAT_STEPS,
+): MapValidation {
   const unreadable = (stage: ValidationStage, refusals: Findings<MapRefusal>): MapValidation => ({
     ok: false,
     stage,
@@ -57,13 +62,15 @@ export function validateMap(files: MapFiles, content: MapContentNames): MapValid
     map: null,
     ...NO_WARNINGS,
   });
+  const newer = newerMapRefusals(files);
+  if (!newer.empty) return unreadable('version', newer);
   const oversize = sizeRefusals(files);
   if (!oversize.empty) return unreadable('size', oversize);
-  const read = readDocuments(files);
+  const lifted = liftedDocuments(parsedTexts(files), steps);
+  if (lifted instanceof Findings) return unreadable('version', lifted);
+  const read = readDocuments(lifted, files.copy);
   if (read instanceof Findings) return unreadable('parse', read);
-  const newer = versionRefusals(read);
-  if (!newer.empty) return unreadable('version', newer);
-  const map = parseShapes(migratedMap(read));
+  const map = parseShapes(read);
   if (map instanceof Findings) return unreadable('shape', map);
 
   const warnings = warningsOf(map, content, files.copy === 'whole');

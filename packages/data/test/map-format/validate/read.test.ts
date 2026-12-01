@@ -73,23 +73,43 @@ describe('parse and header stage', () => {
 });
 
 describe('version stage', () => {
-  it('names the release that saved a map of a newer format, whatever else its meta document holds', () => {
-    const newer = (document: { header: object }) => ({
-      ...document,
-      header: { ...document.header, format: 3 },
-    });
-    const saved = { release: '2.4.0', at: '2031-01-01T00:00:00Z' };
-    const fromTheFuture = {
-      header: { document: 'meta', format: 3, map: MAP },
-      identity: { id: MAP, saved, lineage: ['a', 'b'] },
-      title: { pol: 'Dolina', epo: 'Valo' },
-      subMaps: 'none',
-    };
-    const result = validateMap(filesOf(draft({ meta: fromTheFuture, strings: newer(strings()) })), NAMES);
-    expect(result).toMatchObject({
-      ok: false,
-      stage: 'version',
-      refusals: [{ reason: 'version.newer', params: { format: 3, release: '2.4.0' } }],
-    });
+  const saved = { release: '2.4.0', at: '2031-01-01T00:00:00Z' };
+  /** A meta document as a later format might write it: more header fields, another id form, other
+   *  fields and shapes; only the version envelope is as every format keeps it. */
+  const fromTheFuture = {
+    header: { document: 'meta', format: 3, map: 'Dolina Wschodnia', container: 2 },
+    identity: { id: MAP, saved, lineage: ['a', 'b'] },
+    title: { pol: 'Dolina', epo: 'Valo' },
+    subMaps: 'none',
+  };
+  const newerBy = (files: Parameters<typeof validateMap>[0]) => {
+    const read = validateMap(files, NAMES);
+    return read.ok ? null : read.refusals.map(({ reason, params }) => ({ reason, params }));
+  };
+  const NEWER = [{ reason: 'version.newer', params: { format: 3, release: '2.4.0' } }];
+
+  it('names the release that saved a map of a newer format, whatever else its files hold', () => {
+    const { briefing: _briefing, ...withoutBriefing } = draft({ meta: fromTheFuture });
+    expect(newerBy(filesOf(withoutBriefing as Parameters<typeof filesOf>[0]))).toEqual(NEWER);
+    expect(newerBy(filesOf(draft({ meta: fromTheFuture, strings: '{"header":', script: 12 })))).toEqual(
+      NEWER,
+    );
+    const large = new Uint8Array(3 * MIB);
+    const assets = { '00000000000000aa': { type: 'image/png', bytes: large } } as const;
+    expect(newerBy(filesOf(draft({ meta: fromTheFuture, assets })))).toEqual(NEWER);
+    expect(
+      newerBy({ copy: 'room', documents: { meta: JSON.stringify(fromTheFuture) }, assets: null }),
+    ).toEqual(NEWER);
+  });
+
+  it('tells a newer map by any document, and one that names no release without one', () => {
+    const newer = { ...strings(), header: { ...strings().header, format: 2 } };
+    expect(newerBy(filesOf(draft({ strings: newer })))).toEqual([
+      { reason: 'version.newer', params: { format: 2, release: '0.9.0' } },
+    ]);
+    const unnamed = { header: { format: 4 } };
+    expect(newerBy(filesOf(draft({ meta: unnamed })))).toEqual([
+      { reason: 'version.newer', params: { format: 4, release: '' } },
+    ]);
   });
 });

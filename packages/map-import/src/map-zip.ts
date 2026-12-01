@@ -3,6 +3,7 @@ import {
   type AssetId,
   assetOfSuffix,
   isMapFileSuffix,
+  keptCopyFormat,
   MAP_DOCUMENT_SUFFIXES,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
@@ -145,7 +146,10 @@ function mapFileOf(name: string): { readonly mapId: MapId; readonly suffix: MapF
   if (dot < 0) return null;
   const mapId = MapId.safeParse(name.slice(0, dot));
   const suffix = name.slice(dot);
-  return mapId.success && isMapFileSuffix(suffix) ? { mapId: mapId.data, suffix } : null;
+  // A store's kept copy is no file of the map.
+  return mapId.success && isMapFileSuffix(suffix) && keptCopyFormat(suffix) === null
+    ? { mapId: mapId.data, suffix }
+    : null;
 }
 
 /**

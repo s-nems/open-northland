@@ -14,6 +14,8 @@ export const chtRefusedMap = {
     tooManySubMaps: '地圖的子地圖多於遊戲能載入的數量（{max}）。',
     newer: '用 {release} 版本製作。請更新遊戲後再玩。',
     newerUnnamed: '用較新版本的遊戲製作。請更新遊戲後再玩。',
+    mixedFormats: '地圖檔案來自不同版本的遊戲。',
+    unliftable: '地圖用較舊版本的遊戲製作，無法轉換到目前版本。',
     emptyField: '地圖規則中還有未填寫的欄位。',
     dangling: '地圖指向了其中已不存在的內容。',
     subMapStartsItself: '某張子地圖會啟動它自己。',

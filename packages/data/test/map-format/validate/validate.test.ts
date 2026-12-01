@@ -31,8 +31,8 @@ const newerStrings = { ...strings(), header: { ...strings().header, format: 2 } 
 /** One way to fail each stage, in stage order, with the reason it gives. No two touch one field. */
 const BREAKS: readonly (readonly [ValidationStage, string, Partial<Draft>, object])[] = [
   ['size', 'size.assetTooLarge', { assets: { '00000000000000aa': oversizedPicture } }, {}],
-  ['parse', 'parse.invalidJson', { briefing: '{"header":' }, {}],
   ['version', 'version.newer', { strings: newerStrings }, {}],
+  ['parse', 'parse.invalidJson', { briefing: '{"header":' }, {}],
   ['shape', 'shape.invalid', { terrain: terrain({ width: 0 }) }, {}],
   ['identity', 'identity.repeatedId', {}, { places: [POINT, POINT] }],
   [

@@ -6,6 +6,7 @@ import { MAX_SUB_MAPS, type MetaDocument } from './meta.js';
 import type { ScriptDocument } from './script.js';
 import type { StringsDocument } from './strings.js';
 import type { DecodedTerrain } from './terrain-lanes.js';
+import { MAP_FORMAT_VERSION } from './version.js';
 
 /** The most bytes the documents of a map and its sub-maps hold together, as UTF-8; it also bounds
  *  each document. More than a relay transfers: a map too large to send still plays locally. */
@@ -17,8 +18,10 @@ export const SUB_MAP_DOCUMENTS: readonly SubMapDocumentKind[] = MAP_DOCUMENTS.fi
   (kind): kind is SubMapDocumentKind => kind !== 'meta',
 );
 
-/** The most files one map is stored as: its documents, each sub-map's and its assets. */
-export const MAX_MAP_FILES = MAP_DOCUMENTS.length + MAX_SUB_MAPS * SUB_MAP_DOCUMENTS.length + MAX_MAP_ASSETS;
+/** The most files one map is stored as: its documents, each sub-map's, its assets, and a kept copy
+ *  of each older format. */
+export const MAX_MAP_FILES =
+  MAP_DOCUMENTS.length + MAX_SUB_MAPS * SUB_MAP_DOCUMENTS.length + MAX_MAP_ASSETS + (MAP_FORMAT_VERSION - 1);
 
 /** The JSON text of each document of one map or sub-map; a document its store lacks is absent. */
 export type DocumentTexts<Kind extends MapDocumentKind> = { readonly [K in Kind]?: string | undefined };
@@ -113,9 +116,27 @@ export function subMapDocumentOfSuffix(
   return id.success && document !== undefined ? { subMap: id.data, document } : null;
 }
 
-/** What follows the map id in the name of one file of a map: a document of the map or of one of
- *  its sub-maps, or an asset. */
-export type MapFileSuffix = MapDocumentSuffix | `.sub-${string}` | `.asset-${string}`;
+/** The suffix of the copy a store keeps of a map's documents as they stood in the older format
+ *  `format`, a zip of them, made by the first save that lifts them. It is a store's file, no file of
+ *  the map format: an export leaves it out and a zip's reader passes it over. */
+export function keptCopySuffix(format: number): `.format-${number}-copy.zip` {
+  return `.format-${format}-copy.zip`;
+}
+const KEPT_COPY_SUFFIX = /^\.format-(0|[1-9][0-9]*)-copy\.zip$/;
+
+/** The format whose documents the kept copy `suffix` names holds, or null for any other suffix. */
+export function keptCopyFormat(suffix: string): number | null {
+  const [, format] = KEPT_COPY_SUFFIX.exec(suffix) ?? [];
+  return format === undefined ? null : Number(format);
+}
+
+/** What follows the map id in the name of one file a store holds of a map: a document of the map or
+ *  of one of its sub-maps, an asset, or a kept copy. */
+export type MapFileSuffix =
+  | MapDocumentSuffix
+  | `.sub-${string}`
+  | `.asset-${string}`
+  | ReturnType<typeof keptCopySuffix>;
 const DOCUMENT_SUFFIX_LIST: readonly string[] = Object.values(MAP_DOCUMENT_SUFFIXES);
 
 /** Whether `value` names one of the files a map is stored and served as. */
@@ -124,6 +145,16 @@ export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
     typeof value === 'string' &&
     (DOCUMENT_SUFFIX_LIST.includes(value) ||
       subMapDocumentOfSuffix(value) !== null ||
-      assetOfSuffix(value) !== null)
+      assetOfSuffix(value) !== null ||
+      keptCopyFormat(value) !== null)
   );
+}
+
+/** The document of the main map (`subMap` null) or of a sub-map that `suffix` is stored under, or
+ *  null for any other suffix. */
+export function documentOfSuffix(
+  suffix: string,
+): { readonly subMap: SubMapId | null; readonly document: MapDocumentKind } | null {
+  const document = MAP_DOCUMENTS.find((kind) => MAP_DOCUMENT_SUFFIXES[kind] === suffix);
+  return document === undefined ? subMapDocumentOfSuffix(suffix) : { subMap: null, document };
 }

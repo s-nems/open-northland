@@ -2,3 +2,41 @@
  *  changes without a migration step until release 0.9.0 ships it; from then on, a release that
  *  changes the format raises this and adds the step from the version before (`migrate/steps.ts`). */
 export const MAP_FORMAT_VERSION = 1;
+
+/** What every format version keeps of a map, so any release tells a newer map and names the release
+ *  that saved it: the meta file is JSON, holds `header.format`, an integer, and may hold
+ *  `identity.saved.release`, a string. Nothing else of a map is read before its version. */
+export interface VersionEnvelope {
+  readonly format: number;
+  /** Empty when the meta document names none, as a converted original's does not. */
+  readonly release: string;
+}
+
+/** The format `document`, a document as JSON, says it is written in; null when it says none. */
+export function documentFormat(document: unknown): number | null {
+  const header = isRecord(document) ? document.header : undefined;
+  const format = isRecord(header) ? header.format : undefined;
+  return typeof format === 'number' && Number.isSafeInteger(format) ? format : null;
+}
+
+/** The envelope of a meta document as JSON, null for one without a format. */
+export function versionEnvelopeOf(meta: unknown): VersionEnvelope | null {
+  const format = documentFormat(meta);
+  if (format === null || !isRecord(meta)) return null;
+  const saved = isRecord(meta.identity) ? meta.identity.saved : undefined;
+  const release = isRecord(saved) ? saved.release : undefined;
+  return { format, release: typeof release === 'string' ? release : '' };
+}
+
+/** The envelope of a meta document's text, null for a text that is no JSON or holds no format. */
+export function versionEnvelope(metaText: string): VersionEnvelope | null {
+  try {
+    return versionEnvelopeOf(JSON.parse(metaText));
+  } catch {
+    return null;
+  }
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

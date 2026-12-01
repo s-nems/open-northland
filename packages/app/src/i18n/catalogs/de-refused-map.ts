@@ -15,6 +15,8 @@ export const deRefusedMap = {
     tooManySubMaps: 'Die Karte hat mehr Unterkarten, als das Spiel lädt ({max}).',
     newer: 'Erstellt mit Version {release}. Aktualisiere das Spiel, um sie zu spielen.',
     newerUnnamed: 'Erstellt mit einer neueren Spielversion. Aktualisiere das Spiel, um sie zu spielen.',
+    mixedFormats: 'Die Kartendateien stammen aus verschiedenen Spielversionen.',
+    unliftable: 'Die Karte stammt aus einer älteren Spielversion und ließ sich nicht in diese übertragen.',
     emptyField: 'In den Regeln der Karte ist ein Feld nicht ausgefüllt.',
     dangling: 'Die Karte verweist auf etwas, das es in ihr nicht mehr gibt.',
     subMapStartsItself: 'Eine Unterkarte startet sich selbst.',

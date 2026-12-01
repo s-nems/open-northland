@@ -3,8 +3,8 @@ import { LANGUAGES } from '../languages.js';
 import { MapRoomDefaults, OriginalGame } from '../map-modules/additions.js';
 import { MAP_TYPE, MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
-import { boundedLists, cappedRecord, MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
-import { documentHeader, Header } from './header.js';
+import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
+import { documentHeader } from './header.js';
 import { AssetId, CampaignPair, FolderId, MapId, SubMapId } from './ids.js';
 import { mapText } from './strings.js';
 import { MAX_NAME_CHARS } from './values.js';
@@ -149,19 +149,6 @@ export const MetaDocument = boundedLists(
     }),
 );
 export type MetaDocument = z.infer<typeof MetaDocument>;
-
-/** The meta fields every format version keeps in this shape, read from a meta document of any
- *  version, so a game names the release a newer map needs. Other fields are ignored, and `title` is
- *  read as any record of strings, since a newer version may add a language. */
-export const FrozenMeta = boundedLists(
-  z.object({
-    header: MetaHeader.extend({ format: Header.shape.format }),
-    /** A converted original has no saved stamp, so it names no release. */
-    identity: z.object({ id: MapId, saved: z.object({ release: Release }).optional() }),
-    title: cappedRecord(z.string(), z.string(), MAX_LIST_ENTRIES),
-  }),
-);
-export type FrozenMeta = z.infer<typeof FrozenMeta>;
 
 /** Whether a map shows in a list of maps a network plays. */
 export function listedForMultiplayer(types: readonly ListingType[]): boolean {

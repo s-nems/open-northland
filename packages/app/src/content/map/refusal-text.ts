@@ -123,6 +123,10 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
         ? reasons.newerUnnamed
         : formatMessage(reasons.newer, { release });
     }
+    case 'version.mixed':
+      return reasons.mixedFormats;
+    case 'version.unliftable':
+      return reasons.unliftable;
     case 'references.emptyField':
       return reasons.emptyField;
     case 'references.dangling':

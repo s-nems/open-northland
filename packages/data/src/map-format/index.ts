@@ -100,7 +100,6 @@ export {
 export { lowerTerrain } from './lower/terrain.js';
 export * from './materials.js';
 export {
-  FrozenMeta,
   LISTING_TYPE_CODES,
   LISTING_TYPES,
   type ListingType,
@@ -112,7 +111,16 @@ export {
   MetaDocument,
   Release,
 } from './meta.js';
-export { readsMapFormat } from './migrate/steps.js';
+export {
+  FORMAT_STEPS,
+  type FormatStep,
+  type LiftedMap,
+  liftedMap,
+  readsMapFormat,
+  type StepMap,
+  type StepScope,
+} from './migrate/steps.js';
+export { type LiftedTexts, liftedStoredMap, storedMapFormat } from './migrate/stored.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
 export {
   type PictureSides,

@@ -65,18 +65,34 @@ Until release 0.9.0 ships, version 1 changes like any persisted format. From the
 changes the map documents does this once, before it ships:
 
 - Raises `MAP_FORMAT_VERSION` by one; until the release ships, the new version changes without a step.
-- Adds one step from the previous released version, `src/map-format/migrate/v<N>.ts`: a pure
-  function (`FormatStep`) from the whole map's version `N - 1` documents, as JSON, to version `N`,
-  headers included. It carries its own rename tables and never reads `ir.json`; a changed
-  computed-lane rule writes the exceptions that keep old values. It is listed in `FORMAT_STEPS`
-  (`migrate/steps.ts`).
+- Adds one step from the previous released version, `src/map-format/migrate/v<N>.ts`: a function
+  (`FormatStep`) from the whole map's version `N - 1` documents, as JSON by document name, to version
+  `N`, headers included, listed in `FORMAT_STEPS` (`migrate/steps.ts`).
 - Keeps the fixture of every released version: `v<N - 1>/` is frozen and `v<N>/` is written beside
-  it. A test lifts every older fixture and compares it with the current one.
+  it. A test lifts every older fixture and compares it with the current one, and lifts mutated copies
+  of it (a key dropped, a type changed, a list emptied) without a throw.
 
-`validateMap` runs the steps between its version and shape stages, so every reader of a stored map
-lifts it. A format below 1 is refused at the parse stage, its header unread; a newer one at the
-version stage; an older one no chain of steps lifts at the shape stage. `placedDocument` reads a
-single document of the current version only.
+A step keeps to this contract, since it runs on documents nothing has checked but their format:
+
+- Total over any JSON: it rewrites what has the shape it expects and leaves the rest as it is, for the
+  shape stage to name. A step that throws refuses the map (`version.unliftable`), which stays stored
+  and exportable.
+- Pure and linear in its input. It carries its own rename tables and reads neither `ir.json` nor the
+  data pack, nor an asset's bytes; a changed computed-lane rule writes the exceptions that keep old
+  values.
+- Whole-map or room copy: a room copy holds no sub-map, so a step never needs one to lift the main map.
+- It may add, drop or rename a document. A document the new version adds reads as empty when the
+  older map has nothing to fill it with; a dropped document's suffix keeps its meaning, so a store
+  still hands an older map's file to the step.
+
+Reading is in one order everywhere. The version envelope (`version.ts`: the meta file is JSON with
+`header.format`, an integer, and optionally `identity.saved.release`) is all that every version
+keeps, and it is read first: a newer map is `version.newer` whatever else it holds. `validateMap`
+then lifts an older map before its parse stage reads a header or asks for a document, and refuses
+documents of different formats (`version.mixed`). A store lifts the same way where it serves a stored
+map (`liftedStoredMap`), so no reader of stored files meets an older format; `placedDocument` and the
+document schemas read the current version only. `validateMap`, `liftedMap` and `liftedStoredMap`
+take the step list, which `test/support/rehearsal-format.ts` stands a format 0 in for.
 
 ## Verification
 

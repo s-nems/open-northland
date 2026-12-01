@@ -14,6 +14,9 @@ export const itRefusedMap = {
     tooManySubMaps: 'La mappa ha più sottomappe di quante il gioco ne carichi ({max}).',
     newer: 'Creata con la versione {release}. Aggiorna il gioco per giocarci.',
     newerUnnamed: 'Creata con una versione più recente del gioco. Aggiorna il gioco per giocarci.',
+    mixedFormats: 'I file della mappa provengono da versioni diverse del gioco.',
+    unliftable:
+      'La mappa viene da una versione precedente del gioco e non è stato possibile portarla a questa.',
     emptyField: 'Nelle regole della mappa è rimasto un campo da compilare.',
     dangling: 'La mappa rimanda a qualcosa che non contiene più.',
     subMapStartsItself: 'Una sottomappa avvia se stessa.',

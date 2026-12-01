@@ -1,39 +1,117 @@
 import { describe, expect, it } from 'vitest';
-import { migratedMap, readsMapFormat } from '../../../src/map-format/migrate/steps.js';
-import { readDocuments } from '../../../src/map-format/validate/read.js';
+import type { MapFileSuffix } from '../../../src/map-format/files.js';
+import { type FormatStep, liftedMap, readsMapFormat } from '../../../src/map-format/migrate/steps.js';
+import { liftedStoredMap } from '../../../src/map-format/migrate/stored.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { MAP_FORMAT_VERSION } from '../../../src/map-format/version.js';
-import { draft, filesOf, meta, NAMES, strings, subMap } from '../validate/fixture.js';
+import { inRehearsalFormat, REHEARSAL_FORMAT, REHEARSAL_STEP } from '../../support/rehearsal-format.js';
+import { type Draft, draft, filesOf, MAP, meta, NAMES, strings, subMap } from '../validate/fixture.js';
 
-/** `document` as written in format `format`. */
-const inFormat = <Doc extends { readonly header: object }>(document: Doc, format: number): Doc => ({
-  ...document,
-  header: { ...document.header, format },
-});
+const STEPS = [REHEARSAL_STEP];
+const WITH_SUB_MAP = { meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }) };
+
+/** `map` as the rehearsal format holds it. */
+function older(map: Draft): Draft {
+  const { subMaps, assets, ...main } = map;
+  const subs = Object.entries(subMaps).map(([id, scope]) => [id, inRehearsalFormat(scope)]);
+  return { ...inRehearsalFormat(main), subMaps: Object.fromEntries(subs), assets } as Draft;
+}
+
+const reasonsOf = (map: Draft, steps: readonly FormatStep[] = STEPS) => {
+  const read = validateMap(filesOf(map), NAMES, steps);
+  return read.ok ? [] : read.refusals.map(({ reason, params }) => ({ reason, params }));
+};
 
 describe('the migration chain', () => {
-  it('passes a map of the current version through as it was read', () => {
-    const map = draft({ meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }) });
-    const read = readDocuments(filesOf({ ...map, subMaps: { s1: subMap('s1') } }));
-    if (!('main' in read)) throw new Error('the draft does not read');
-    expect(migratedMap(read)).toBe(read);
-    expect(validateMap(filesOf(draft()), NAMES).ok).toBe(true);
-    expect(readsMapFormat(MAP_FORMAT_VERSION)).toBe(true);
+  it('reads a map of an older format as the map it is in this one, sub-maps and a dropped document included', () => {
+    const map = draft({ ...WITH_SUB_MAP, subMaps: { s1: subMap('s1') } });
+    const stored = older(map);
+    expect(stored.briefing).toBeUndefined();
+    expect(validateMap(filesOf(stored), NAMES, STEPS)).toEqual(validateMap(filesOf(map), NAMES));
+    expect(validateMap(filesOf(map), NAMES).ok).toBe(true);
   });
 
-  it('refuses a version no release wrote, older or newer', () => {
-    const older = validateMap(filesOf(draft({ strings: inFormat(strings(), 0) })), NAMES);
-    expect(older).toMatchObject({
-      ok: false,
-      stage: 'parse',
-      refusals: [{ reason: 'parse.unreadableHeader' }],
-    });
-    const newer = validateMap(
-      filesOf(draft({ strings: inFormat(strings(), MAP_FORMAT_VERSION + 1) })),
-      NAMES,
-    );
-    expect(newer).toMatchObject({ ok: false, stage: 'version' });
-    expect(readsMapFormat(0)).toBe(false);
+  it('lifts a room copy, which holds no sub-map', () => {
+    const { documents } = filesOf(older(draft(WITH_SUB_MAP)));
+    expect(validateMap({ copy: 'room', documents, assets: null }, NAMES, STEPS).ok).toBe(true);
+  });
+
+  it('leaves a map of the current format as it was read', () => {
+    expect(liftedMap({ main: { ...draft() }, subMaps: new Map() }, STEPS)).toEqual({ kind: 'current' });
+    expect(readsMapFormat(MAP_FORMAT_VERSION)).toBe(true);
     expect(readsMapFormat(MAP_FORMAT_VERSION + 1)).toBe(false);
+    expect(readsMapFormat(REHEARSAL_FORMAT)).toBe(false);
+    expect(readsMapFormat(REHEARSAL_FORMAT, STEPS)).toBe(true);
+  });
+
+  it('refuses an older format no step lifts, and one whose step throws or gives no map', () => {
+    const unliftable = [{ reason: 'version.unliftable', params: { format: REHEARSAL_FORMAT } }];
+    expect(reasonsOf(older(draft()), [])).toEqual(unliftable);
+    const throwing: FormatStep = {
+      from: REHEARSAL_FORMAT,
+      lift: () => {
+        throw new TypeError('folders.map is not a function');
+      },
+    };
+    expect(reasonsOf(older(draft()), [throwing])).toEqual(unliftable);
+    const lost = { from: REHEARSAL_FORMAT, lift: () => null } as unknown as FormatStep;
+    expect(reasonsOf(older(draft()), [lost])).toEqual(unliftable);
+  });
+
+  it('refuses documents written in different formats by that, not by their shape', () => {
+    const mixed = { ...draft(), strings: older(draft()).strings } as Draft;
+    expect(reasonsOf(mixed)).toEqual([
+      { reason: 'version.mixed', params: { oldest: REHEARSAL_FORMAT, newest: MAP_FORMAT_VERSION } },
+    ]);
+  });
+
+  it('lifts whatever JSON an older map holds without throwing, and leaves the shape stage to name it', () => {
+    const hostile: readonly unknown[] = [null, 7, 'text', [], { header: 3 }, { header: { format: 0 } }];
+    for (const document of hostile) {
+      for (const kind of ['meta', 'strings', 'script', 'terrain'] as const) {
+        const read = validateMap(filesOf({ ...older(draft()), [kind]: document } as Draft), NAMES, STEPS);
+        expect(read.ok, `${kind} as ${JSON.stringify(document)}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe('the documents a store serves of an older map', () => {
+  const stored = (map: Draft): Map<MapFileSuffix, string> => {
+    const { documents } = filesOf(map);
+    const suffixes = {
+      terrain: '.json',
+      script: '.script.json',
+      meta: '.meta.json',
+      strings: '.strings.json',
+    };
+    return new Map(
+      Object.entries(suffixes).flatMap(([kind, suffix]) => {
+        const text = documents[kind as keyof typeof suffixes];
+        return text === undefined ? [] : [[suffix as MapFileSuffix, text] as const];
+      }),
+    );
+  };
+
+  it('are every document of the lifted map, one the older format lacked among them', () => {
+    const lifted = liftedStoredMap(stored(older(draft())), STEPS);
+    expect(lifted?.from).toBe(REHEARSAL_FORMAT);
+    expect([...(lifted?.texts.keys() ?? [])].sort()).toEqual(
+      ['.briefing.json', '.json', '.meta.json', '.script.json', '.strings.json'].sort(),
+    );
+    const briefing: unknown = JSON.parse(lifted?.texts.get('.briefing.json') ?? 'null');
+    expect(briefing).toEqual({
+      header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: MAP },
+      pages: [],
+    });
+  });
+
+  it('are the stored ones for a map in this format, a newer one, and one nothing lifts', () => {
+    expect(liftedStoredMap(stored(draft()), STEPS)).toBeNull();
+    expect(liftedStoredMap(stored(older(draft())), [])).toBeNull();
+    const newer = { ...meta(), header: { ...meta().header, format: MAP_FORMAT_VERSION + 1 } };
+    expect(liftedStoredMap(stored(draft({ meta: newer })), STEPS)).toBeNull();
+    const mixed = { ...older(draft()), strings: strings() } as Draft;
+    expect(liftedStoredMap(stored(mixed), STEPS)).toBeNull();
   });
 });

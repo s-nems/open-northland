@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FrozenMeta, MetaDocument } from '../../src/map-format/meta.js';
+import { MetaDocument } from '../../src/map-format/meta.js';
+import { versionEnvelope } from '../../src/map-format/version.js';
 
 const MAP = 'magiczny_las';
 const MIB = 1024 * 1024;
@@ -45,20 +46,17 @@ describe('meta document', () => {
     );
   });
 
-  it('reads its frozen fields from a newer version, its title in any language and of any length', () => {
+  it('gives its version envelope whatever else a newer version holds', () => {
     const newer = {
-      header: { document: 'meta', format: 7, map: MAP },
-      identity: { id: MAP, generation: 'b', saved: { release: '2.0.0', at: 1_800_000_000 } },
-      title: { eng: 'Magic forest', pol: 'Magiczny las', fin: `Taikametsä ${'.'.repeat(300)}` },
+      header: { format: 7, container: 'b' },
+      identity: { generation: 'b', saved: { release: '2.0.0', at: 1_800_000_000 } },
       seasons: ['winter'],
     };
     expect(MetaDocument.safeParse(newer).success).toBe(false);
-    expect(FrozenMeta.parse(newer)).toEqual({
-      header: { document: 'meta', format: 7, map: MAP },
-      identity: { id: MAP, saved: { release: '2.0.0' } },
-      title: newer.title,
-    });
-    expect(FrozenMeta.parse({ ...newer, identity: { id: MAP } }).identity).toEqual({ id: MAP });
+    expect(versionEnvelope(JSON.stringify(newer))).toEqual({ format: 7, release: '2.0.0' });
+    expect(versionEnvelope(JSON.stringify({ header: { format: 7 } }))).toEqual({ format: 7, release: '' });
+    for (const none of ['{"header":', '[]', '{"header":{"format":"7"}}', '{"header":{"format":1.5}}'])
+      expect(versionEnvelope(none), none).toBeNull();
   });
 
   it("names the header's map as its identity", () => {

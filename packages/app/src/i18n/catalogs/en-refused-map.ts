@@ -17,6 +17,8 @@ export const enRefusedMap = {
     tooManySubMaps: 'The map has more sub-maps than the game loads ({max}).',
     newer: 'Made with version {release}. Update the game to play it.',
     newerUnnamed: 'Made with a newer version of the game. Update the game to play it.',
+    mixedFormats: 'The map’s files come from different versions of the game.',
+    unliftable: 'The map was made with an older version of the game and could not be brought up to this one.',
     emptyField: 'A rule of the map has a field left to fill in.',
     dangling: 'The map points to something it no longer holds.',
     subMapStartsItself: 'A sub-map of the map starts itself.',

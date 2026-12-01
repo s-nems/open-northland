@@ -3,8 +3,8 @@ import type { MapDocumentKind } from '../header.js';
 /** The loader's checks in the order it runs them; a stage that refuses stops the later ones. */
 export const VALIDATION_STAGES = [
   'size',
-  'parse',
   'version',
+  'parse',
   'shape',
   'identity',
   'references',
@@ -57,6 +57,12 @@ type Mismatch = {
 export interface RefusalParams {
   'size.assetTooLarge': OfAsset & { readonly bytes: number; readonly max: number };
   'size.documentsTooLarge': { readonly bytes: number; readonly max: number };
+  /** `release` is the game release that saved the map, empty when the meta document does not say. */
+  'version.newer': { readonly format: number; readonly release: string };
+  /** The documents are written in different formats, from `oldest` to `newest`. */
+  'version.mixed': { readonly oldest: number; readonly newest: number };
+  /** The documents are in the older format `format`, which no step lifts or whose step failed. */
+  'version.unliftable': { readonly format: number };
   'parse.missingDocument': None;
   'parse.invalidJson': Detail;
   'parse.unreadableHeader': Detail;
@@ -67,8 +73,6 @@ export interface RefusalParams {
   'parse.unlistedSubMap': None;
   /** More sub-maps listed, or more sub-maps' files held, than a map may join. */
   'parse.tooManySubMaps': { readonly length: number; readonly max: number };
-  /** `release` is the game release that saved the map, empty when the meta document does not say. */
-  'version.newer': { readonly format: number; readonly release: string };
   'shape.invalid': Detail;
   'shape.lane': Detail;
   /** A list or record with more entries than the format lets it hold; none of them was read. */
@@ -133,6 +137,9 @@ export type RefusalReason = Prefixed<keyof RefusalParams, ValidationStage>;
 const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'size.assetTooLarge': true,
   'size.documentsTooLarge': true,
+  'version.newer': true,
+  'version.mixed': true,
+  'version.unliftable': true,
   'parse.missingDocument': true,
   'parse.invalidJson': true,
   'parse.unreadableHeader': true,
@@ -141,7 +148,6 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'parse.wrongSubMap': true,
   'parse.unlistedSubMap': true,
   'parse.tooManySubMaps': true,
-  'version.newer': true,
   'shape.invalid': true,
   'shape.lane': true,
   'shape.listTooLong': true,

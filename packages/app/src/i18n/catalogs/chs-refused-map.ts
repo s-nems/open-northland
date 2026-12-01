@@ -14,6 +14,8 @@ export const chsRefusedMap = {
     tooManySubMaps: '地图的子地图多于游戏能载入的数量（{max}）。',
     newer: '用 {release} 版本制作。请更新游戏后再玩。',
     newerUnnamed: '用较新版本的游戏制作。请更新游戏后再玩。',
+    mixedFormats: '地图文件来自不同版本的游戏。',
+    unliftable: '地图用较旧版本的游戏制作，无法转换到当前版本。',
     emptyField: '地图规则中还有未填写的字段。',
     dangling: '地图指向了其中已不存在的内容。',
     subMapStartsItself: '某张子地图会启动它自己。',
