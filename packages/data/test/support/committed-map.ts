@@ -13,7 +13,7 @@ import type { MapDocumentKind } from '../../src/map-format/header.js';
 import { MAP_FORMAT_VERSION } from '../../src/map-format/version.js';
 
 /** The committed map of the current format version: one small made map with every document, a
- *  sub-map, every rule shape, raw lines and assets, stored as a store keeps it. */
+ *  sub-map, every rule shape and assets, stored as a store keeps it. */
 const FIXTURE = new URL(`../fixtures/map-format/v${MAP_FORMAT_VERSION}/`, import.meta.url);
 
 /** The data pack the committed map names, every name of it invented. */

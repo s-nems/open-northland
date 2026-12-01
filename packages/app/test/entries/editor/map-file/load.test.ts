@@ -40,7 +40,12 @@ const MAP: ImportedMap = {
   refused: null,
   players: [],
 };
-const NOTES = { lost: [{ kind: 'skippedUnits' as const, count: 2 }], keptAsText: 5, changed: [] };
+const NOTES = {
+  lost: [{ kind: 'skippedUnits' as const, count: 2 }],
+  keptAsText: 5,
+  resolved: [],
+  changed: [],
+};
 /** Where a map.dat cut short ends: inside its chunks, so it does not decode. */
 const CUT_MAP_DAT_BYTES = 40;
 const game = () => messages().mapCatalogue.localImport;

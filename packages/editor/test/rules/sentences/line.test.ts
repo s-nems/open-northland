@@ -81,7 +81,7 @@ describe('line sentences', () => {
       area: 'a1',
       otherPlayer: 2,
     } as const;
-    expect(result({ ...handover, limit: 12 })).toContain('limit=12 ');
+    expect(result({ ...handover, limit: 12 })).toContain('limit=up to 12 ');
     expect(result({ ...handover, limit: 'all' })).toContain('limit=all ');
   });
 

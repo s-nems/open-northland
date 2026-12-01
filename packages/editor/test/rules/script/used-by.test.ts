@@ -518,11 +518,11 @@ describe('script index', () => {
     ]);
   });
 
-  it('counts no named form, unfilled field or raw line as a use', () => {
+  it('counts no named form or unfilled field as a use', () => {
     const index = scriptIndex(scope(rulesScript()));
     expect(index.usesOf('untagged')).toEqual([]);
     expect(index.usesOf('wholeMap')).toEqual([]);
-    expect(index.usesOf('NumberOfHumansNearPos')).toEqual([]);
+    expect(index.usesOf('none')).toEqual([]);
     expect(index.usesOf('sq1')).toEqual([
       {
         where: 'line',

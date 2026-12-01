@@ -146,6 +146,7 @@ export function testVocabulary(): RuleVocabulary {
       minutes: '{minutes} min',
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',
+      limit: 'up to {count}',
       all: 'all',
       rule: '#{number}',
       numbered: 'no. {number}',

@@ -925,10 +925,9 @@ export const rules = {
       RemoveFXSmokeLandscapeInArea: 'убери дым из области {area}',
       ChangeAnimalPlayerIdInArea: {
         seats:
-          'игрок {otherPlayer} забирает себе животных игрока {player} из области {area}: не более {limit} × {species}',
-        fromWild:
-          'игрок {otherPlayer} приручает диких животных в области {area}: не более {limit} × {species}',
-        toWild: 'животные игрока {player} в области {area} дичают: не более {limit} × {species}',
+          'игрок {otherPlayer} забирает себе животных игрока {player} из области {area}: {limit} {species}',
+        fromWild: 'игрок {otherPlayer} приручает диких животных в области {area}: {limit} {species}',
+        toWild: 'животные игрока {player} в области {area} дичают: {limit} {species}',
       },
       RemoveHPsOfHousesInArea: forms(
         'отними {hitpoints} очко здоровья у зданий игрока {player} в области {area}',
@@ -1049,7 +1048,8 @@ export const rules = {
       minutes: '{minutes} мин',
       seconds: '{seconds} с',
       minutesSeconds: '{minutes} мин {seconds} с',
-      all: 'all',
+      limit: 'не более {count} ×',
+      all: 'all of the species',
       rule: '#{number}',
       numbered: '№ {number}',
       density: '{percent} %',

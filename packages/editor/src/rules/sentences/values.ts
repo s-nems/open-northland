@@ -231,6 +231,8 @@ export function slotText(
         return style.animalMask
           ? maskText(value, ANIMAL_FLAG, context.vocabulary.animalTraits, context)
           : traitsText(value, context);
+      case 'limit':
+        return fill(context.vocabulary.values.limit, { count: value });
       case 'density':
         // A density counts hundredths of the full one, so it reads as its percent.
         return fill(context.vocabulary.values.density, { percent: value });

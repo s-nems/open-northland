@@ -19,7 +19,9 @@ const NOTHING: ScriptLiftReport = {
 const EVERY_LOSS: ScriptLiftReport = {
   sourceUnits: 9,
   untypedLines: { unknownOpcode: 2, playerNotASeat: 1 },
-  resolvedLines: [],
+  resolvedLines: [
+    { rule: 4, list: 'actions', tokens: ['Disable All'], reason: 'unknownOpcode', became: 'dropped' },
+  ],
   unparsed: { nameWithoutRecord: 3, undecodedLine: 40, pairOfOneSeat: 1 },
   dropped: { unitOffMap: 2, buildingOnTakenNode: 1, linkToNothing: 4, unreadTokensCut: 1, repeatedRow: 7 },
   changed: { ruleNeverHolds: 2, tokenCount: 5 },
@@ -47,6 +49,8 @@ describe('the notes of a converted map', () => {
     const notes = conversionNotes(EVERY_LOSS, map);
     // Kept rows are no loss: the game reads them as before.
     expect(notes.keptAsText).toBe(3);
+    // Each line the report names goes on to the dialog that lists them.
+    expect(notes.resolved).toEqual(EVERY_LOSS.resolvedLines);
     expect(notes.lost).toEqual([
       { kind: 'resolvedLines', count: 3 },
       { kind: 'unreadRows', count: 1 },
@@ -115,6 +119,7 @@ describe('the notes of a converted map', () => {
     expect(notes).toEqual({
       lost: [],
       keptAsText: 0,
+      resolved: [],
       changed: [{ kind: 'recordings', count: 2, bytes: 3500 }, { kind: 'roads' }],
     });
     expect(rowsOf(notes)).toEqual([]);
@@ -122,7 +127,12 @@ describe('the notes of a converted map', () => {
 
   it('are read once, since no edit changes what the conversion lost', () => {
     const model = openMapModel(openedFixture().map);
-    const check = conversionCheck({ lost: [{ kind: 'skippedUnits', count: 2 }], keptAsText: 0, changed: [] });
+    const check = conversionCheck({
+      lost: [{ kind: 'skippedUnits', count: 2 }],
+      keptAsText: 0,
+      resolved: [],
+      changed: [],
+    });
     let runs = 0;
     const checker = createProblemChecker<MapModel>([
       {

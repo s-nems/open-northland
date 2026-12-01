@@ -77,6 +77,12 @@ export const mapFile = {
     terrainOnly: '只載入了地形。要載入整張地圖，請選擇它的資料夾，而不是單一 map.dat 檔案。',
     draft: '這個副本是草稿。在你修正以下問題之前，遊戲不會載入它：{reason}',
     lost: '未轉入',
+    resolved: 'Rule lines left out or replaced',
+    resolvedLine: {
+      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
+      True: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
+      False: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+    },
     kept: '保留為文字',
     keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: '轉換時變更',

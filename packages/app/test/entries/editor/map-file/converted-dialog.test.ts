@@ -50,7 +50,7 @@ function opened(note: Partial<ConvertedNote>, deps: Partial<ConvertedDialogDeps>
     scale: 1,
     note: {
       map: MAP,
-      notes: { lost: [], keptAsText: 0, changed: [{ kind: 'roads' }] },
+      notes: { lost: [], keptAsText: 0, resolved: [], changed: [{ kind: 'roads' }] },
       lone: false,
       ...note,
     },
@@ -80,7 +80,7 @@ describe('„Mapa wczytana”', () => {
 
   it('lists what did not carry over apart from the lines kept as text, and says where those are', () => {
     const dialog = opened({
-      notes: { lost: [{ kind: 'skippedUnits', count: 3 }], keptAsText: 2, changed: [] },
+      notes: { lost: [{ kind: 'skippedUnits', count: 3 }], keptAsText: 2, resolved: [], changed: [] },
     });
     const sections = [...dialog.querySelectorAll('.editor-mapfile__heading')].map((heading) => {
       let text = '';
@@ -98,6 +98,40 @@ describe('„Mapa wczytana”', () => {
     expect(lost).not.toContain('jako tekst');
     expect(kept).toContain(': 2.');
     expect(kept).toContain('„Sprawdzenie” je wymienia');
+  });
+
+  it('names each rule line the conversion left out or replaced, by its rule and the words the original wrote', () => {
+    const dialog = opened({
+      notes: {
+        lost: [{ kind: 'resolvedLines', count: 3 }],
+        keptAsText: 0,
+        resolved: [
+          { rule: 4, list: 'actions', tokens: ['Disable All'], reason: 'unknownOpcode', became: 'dropped' },
+          {
+            rule: 0,
+            list: 'conditions',
+            tokens: ['NumberOfHumansNearPos', '100', '65'],
+            reason: 'unknownOpcode',
+            became: 'True',
+          },
+          {
+            rule: 7,
+            list: 'conditions',
+            tokens: ['Population', '1001', '0'],
+            reason: 'playerNotASeat',
+            became: 'False',
+          },
+        ],
+        changed: [],
+      },
+    });
+    const lines = [...dialog.querySelectorAll('.editor-mapfile__lines li')].map((line) => line.textContent);
+    expect(lines).toEqual([
+      expect.stringContaining(': 3.'),
+      'Reguła 5, skutek Disable All: pominięty, bo gra nie może go wykonać.',
+      'Reguła 1, warunek NumberOfHumansNearPos 100 65: zapisany jako „od razu”, bo gra zawsze uznaje go za spełniony.',
+      'Reguła 8, warunek Population 1001 0: zapisany jako „nigdy”, bo gra nigdy nie uznaje go za spełniony.',
+    ]);
   });
 
   it('labels the way to a draft’s fix for what it opens, and offers it for a draft alone', () => {

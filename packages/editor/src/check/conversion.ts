@@ -1,5 +1,11 @@
 import type { MapDocuments } from '@open-northland/data/map-format';
-import type { ChangeKind, DropReason, ScriptLiftReport, UnparsedReason } from '@open-northland/map-import';
+import type {
+  ChangeKind,
+  DropReason,
+  ResolvedLine,
+  ScriptLiftReport,
+  UnparsedReason,
+} from '@open-northland/map-import';
 import type { MapModel } from '../model/index.js';
 import type { CatalogueText } from '../model/message.js';
 import type { Check, Finding } from './checker.js';
@@ -7,9 +13,9 @@ import type { EditorCheckId } from './ids.js';
 
 /**
  * What a copy lacks of the original-format map it was converted from: lines of its rules no line of
- * the editor holds, an action left out as the game does nothing for it and a condition stored as one
- * always or never met, rows of its rules the game never reads and so left out, units and their details the game skips, texts and briefing pages its rules name and the
- * folder lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
+ * the editor holds, an action the game cannot act on left out and a condition stored as one always or
+ * never met, rows of its rules the game never reads and so left out, units and their details the game
+ * skips, texts and briefing pages its rules name and the folder lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
  */
 export type ConversionLoss =
   | 'resolvedLines'
@@ -34,6 +40,9 @@ export interface ConversionNotes {
   /** Script rows the editor does not type, kept as the original wrote them: the game reads them as
    * before. 0 for none. */
   readonly keptAsText: number;
+  /** The rule lines no line of the editor holds, each with what the conversion made of it; the first
+   *  of them where the report names fewer than it counted. */
+  readonly resolved: readonly ResolvedLine[];
   readonly changed: readonly ConversionChange[];
 }
 
@@ -152,6 +161,7 @@ export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): Co
       return count === undefined ? [] : [{ kind, count }];
     }),
     keptAsText: counted.get('keptAsText') ?? 0,
+    resolved: report.resolvedLines,
     changed,
   };
 }

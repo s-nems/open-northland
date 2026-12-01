@@ -79,6 +79,12 @@ export const mapFile = {
       'Only the terrain was loaded. To load the whole map, pick its folder, not the map.dat file alone.',
     draft: 'The copy is a draft. The game will not load it until you fix this: {reason}',
     lost: 'Not carried over',
+    resolved: 'Rule lines left out or replaced',
+    resolvedLine: {
+      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
+      True: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
+      False: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+    },
     kept: 'Kept as text',
     keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Changed in conversion',

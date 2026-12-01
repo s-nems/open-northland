@@ -52,13 +52,13 @@ import {
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
- * shipped corpus: 227 maps, 7,940 rules, 49,079 lines. The terrain corpus test holds what needs a
+ * shipped corpus: 227 maps, 7,940 rules, 49,107 lines. The terrain corpus test holds what needs a
  * map's decoded terrain: the format's stages and the save in the editor.
  */
 
 /** The goal and result lines the corpus's sources hold, and the actions of them the import leaves out. */
 const SOURCE_LINES = 49_160;
-const DROPPED_ACTIONS = 81;
+const DROPPED_ACTIONS = 53;
 
 /** Reading and lowering every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -141,20 +141,19 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it('type every line, a repeat and a line the import left out apart', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
-    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 81 source actions
-    // the game does nothing for are left out.
+    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 53 source actions
+    // the game cannot act on are left out.
     expect(lines.length + repeats).toBe(SOURCE_LINES - DROPPED_ACTIONS);
   });
 
   it.runIf(hasScriptLiftReports())(
-    'resolve only the source lines of five reasons, each as the import names it',
+    'resolve only the source lines of four reasons, each as the import names it',
     () => {
       const reports = scriptLiftReports();
       expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
       expect(total(reports, 'untypedLines')).toEqual({
         unknownOpcode: 34,
         playerNotASeat: 34,
-        stanceUnreadable: 28,
         ruleOutOfScript: 2,
         // multiplayer_204_special_cap_the_flag adds 0 goods of `none`.
         nameUnresolved: 1,
@@ -203,6 +202,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       // and 553 people on the maps before the original games' own, 41 on those.
       legacyUnit: 684,
       surplusConditionSlots: 1,
+      // No group on a line that gives one (1,903), a marker taken away (7).
+      namedForm: 1910,
+      // Population (23), BuildHouses and NumberOfSoldiers asked for none.
+      neededOne: 25,
+      // One weather density of 500.
+      clampedValue: 1,
     });
   });
 
@@ -341,7 +346,7 @@ const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_673 };
 /** How the corpus's 573 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
 const REPEAT_PACES: Tally = { interval: 119, pause: 4, unpaced: 450 };
 /** The corpus's action rows of two lines, by shortcut. */
-const SHORTCUT_PAIRS: Tally = { bothWays: 187, unlockHouse: 6, unlockJob: 6 };
+const SHORTCUT_PAIRS: Tally = { bothWays: 194, unlockHouse: 6, unlockJob: 6 };
 /** What `readEnding` reads for the corpus, by map kind, choice and what is written for it: every
  *  scenario ends by its own rules, and a skirmish by elimination unless its rules declare a player won
  *  or lost (35 maps, among them `czarnoksieznik_z_szeolu`), where the game adds no last-one-standing

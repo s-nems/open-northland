@@ -898,10 +898,9 @@ export const rules = {
       RemoveFXSmokeLandscapeInArea: 'entferne den Rauch aus dem Gebiet {area}',
       ChangeAnimalPlayerIdInArea: {
         seats:
-          'Spieler {otherPlayer} übernimmt die Tiere von Spieler {player} im Gebiet {area}: höchstens {limit} × {species}',
-        fromWild:
-          'Spieler {otherPlayer} zähmt die wilden Tiere im Gebiet {area}: höchstens {limit} × {species}',
-        toWild: 'die Tiere von Spieler {player} im Gebiet {area} werden wild: höchstens {limit} × {species}',
+          'Spieler {otherPlayer} übernimmt die Tiere von Spieler {player} im Gebiet {area}: {limit} {species}',
+        fromWild: 'Spieler {otherPlayer} zähmt die wilden Tiere im Gebiet {area}: {limit} {species}',
+        toWild: 'die Tiere von Spieler {player} im Gebiet {area} werden wild: {limit} {species}',
       },
       RemoveHPsOfHousesInArea: counted(
         'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {hitpoints} Lebenspunkt ab',
@@ -1019,7 +1018,8 @@ export const rules = {
       minutes: '{minutes} Min.',
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} Min. {seconds} s',
-      all: 'all',
+      limit: 'höchstens {count} ×',
+      all: 'all of the species',
       rule: '#{number}',
       numbered: 'Nr. {number}',
       density: '{percent} %',

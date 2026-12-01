@@ -211,10 +211,25 @@ describe('a line no typed line holds', () => {
     ['ruleOutOfScript', 'result "ActivateMission" 14', ['ActivateMission', '14'], 'dropped'],
     [
       'stanceUnreadable',
-      'result "SetDiplomacy" 0 1 #DIPLOMACY_STATE_FRIEND',
-      ['SetDiplomacy', '0', '1', '#DIPLOMACY_STATE_FRIEND'],
+      'result "SetDiplomacy" 0 1 "allied"',
+      ['SetDiplomacy', '0', '1', 'allied'],
       'dropped',
     ],
+    [
+      'stanceUnreadable',
+      'goal "DiplomacyState" 0 1 "allied"',
+      ['DiplomacyState', '0', '1', 'allied'],
+      'False',
+    ],
+    // A count that compares once after counting holds at once when asked for none, whoever it counts for.
+    ['playerNotASeat', 'goal "NumberOfHumansDied" 99 0', ['NumberOfHumansDied', '99', '0'], 'True'],
+    [
+      'playerNotASeat',
+      'goal "NumberOfGoodsInArea" 99 "stone" -2 4 4 3',
+      ['NumberOfGoodsInArea', '99', 'stone', '-2', '4', '4', '3'],
+      'True',
+    ],
+    ['playerNotASeat', 'goal "NumberOfHumansDied" 99 1', ['NumberOfHumansDied', '99', '1'], 'False'],
     [
       'valueOutOfRange',
       'goal "TimeGone" 99999999999999999999',

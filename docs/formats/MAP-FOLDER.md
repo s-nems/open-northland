@@ -58,6 +58,8 @@ computer programs. The `[MissionData]` sections become the rules `r0`, `r1` and 
 `f1`, and each `goal` or `result` line a typed line of its opcode. Some rows change form without a
 change in play:
 
+- a `#NAME` macro in a `goal` or `result` line is read as its `#define` value, as the original's
+  reader replaces it before the line is read (`#DIPLOMACY_STATE_FRIEND` is 1);
 - a line with fewer or more tokens than its opcode reads takes 0 for each missing token and loses the
   surplus, as the mission decoder reads it;
 - an `ExploreArea` with a zero in its point or range is stored as revealing the whole map
@@ -83,13 +85,18 @@ became of it (`ResolvedLine` in `packages/map-import/src/script/report.ts`). It 
 group, signal or tribute.
 
 - An action is left out. Original behavior: the game does nothing for a result whose name it does not
-  know, and nothing for one of the values below.
+  know. This game also acts on none of the values below (a player that is no seat, a rule past the
+  script, a name of no record, a stance it cannot read, a number outside its field); what the original
+  does with those is unconfirmed.
 - A condition stays, because a rule that needs `any`, `half` or `none` of its conditions counts them.
-  It becomes `True` where the game does not know its name, which the game holds as met, and where it
-  waits for nothing of a group to be left (`HumansDied`, `VehiclesDied`, `HousesDied`, `AnimalsDied`)
-  and no line can name the group. Any other known condition becomes `False`: it counts or finds
-  something, and finds nothing with such a value. That last case is an approximation for a value the
-  game might still read; the shipped maps have none.
+  It becomes `True` where the game always meets it: a name it does not know, a wait for nothing of a
+  group to be left (`HumansDied`, `VehiclesDied`, `HousesDied`, `AnimalsDied`) whose group no line can
+  name, and a count that compares once after counting and is asked for none or fewer (the eleven of
+  [MAP-FORMAT.md "Rule semantics"](MAP-FORMAT.md#rule-semantics) clause 15). Any other known
+  condition becomes `False`: it counts or finds something, and finds nothing with such a value. Two
+  cases of that are approximations, with none in the shipped maps: `GoodsInHouses` and
+  `GoodsInVehicles` asked for none of a good without a record hold once their group has a member, and
+  `BuildHouses` stamping the number of an animals group holds once enough houses stand.
 
 The reasons are `UntypedReason`:
 
@@ -99,7 +106,7 @@ The reasons are `UntypedReason`:
 | `nameUnresolved` | names content that joins to no record |
 | `playerNotASeat` | has a player token that is neither a seat 0..15 nor 20 |
 | `ruleOutOfScript` | names a rule past the script's last |
-| `stanceUnreadable` | has a stance that is neither a state name nor a code 1..3; a `#DIPLOMACY_STATE_*` macro is not expanded |
+| `stanceUnreadable` | has a stance that is neither a state name, a code 1..3 nor a `#DIPLOMACY_STATE_*` macro |
 | `valueOutOfRange` | has a value outside its stored field's range |
 | `groupOfOtherKind` | names an animals group's number in a slot that reads buildings |
 

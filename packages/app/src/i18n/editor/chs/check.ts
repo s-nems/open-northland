@@ -284,7 +284,7 @@ export const check = {
     keptAsText:
       'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
     resolvedLines:
-      'Rule lines the editor has no form for: an action the game does nothing with was left out, and a condition was saved as "at once" where the game does not know it or "never" where it can never hold: {count}.',
+      'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
     unreadRows: '因游戏从不读取而略去的规则行：{count}。',
     skippedUnits:
       '与游戏一样略去的建筑、人物和动物（游戏数据中没有其名称，或位于地图之外或已被占用的位置）：{count}。',

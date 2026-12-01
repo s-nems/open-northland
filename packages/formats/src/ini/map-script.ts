@@ -62,6 +62,9 @@ const MACRO_CODES: Readonly<Record<string, number>> = {
   ...GOOD_TYPE_CODES,
 };
 
+/** The mark a macro's name follows. */
+const MACRO_MARK = '#';
+
 const code = (token: string | undefined): number | undefined => codeOf(token, MACRO_CODES);
 
 const int = safeInt;
@@ -70,14 +73,28 @@ function asLine(p: RuleProp): MapScriptLine {
   return { key: p.key, values: [...p.values] };
 }
 
-/** A goal or result line. Original behavior: the parameter reader takes a bare `"` for a string, which
- *  no number parameter accepts, and does not move past it, so that number parameter and every one after
- *  it read 0. Approximation: a name or text parameter after it would read the unclosed rest of the line
- *  instead; every corpus line has only numbers there. */
+/** A `#NAME` macro's `#define` value as the token a line then reads; any other token as it stands. */
+function expanded(value: string): string {
+  if (!value.startsWith(MACRO_MARK)) return value;
+  const defined = code(value);
+  return defined === undefined ? value : String(defined);
+}
+
+/**
+ * A goal or result line. Original behavior: the reader replaces every unquoted `#NAME` token by its
+ * `#define` value before the line is read, and the parameter reader takes a bare `"` for a string,
+ * which no number parameter accepts, and does not move past it, so that number parameter and every one
+ * after it read 0. Approximation: a parsed line no longer tells a quoted token from a bare one, so a
+ * quoted `#NAME` after the opcode is replaced too (none in the corpus), and a name or text parameter
+ * after a bare `"` would read the unclosed rest of the line instead; every corpus line has only
+ * numbers there.
+ */
 function missionLine(p: RuleProp): MapScriptLine {
-  const cut = p.values.indexOf(BARE_QUOTE);
-  if (cut < 0) return asLine(p);
-  return { key: p.key, values: p.values.map((value, i) => (i < cut ? value : '0')) };
+  const [name, ...args] = p.values;
+  const values = name === undefined ? [] : [name, ...args.map(expanded)];
+  const cut = values.indexOf(BARE_QUOTE);
+  if (cut < 0) return { key: p.key, values };
+  return { key: p.key, values: values.map((value, i) => (i < cut ? value : '0')) };
 }
 
 /**

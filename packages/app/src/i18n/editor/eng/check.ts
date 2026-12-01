@@ -299,7 +299,7 @@ export const check = {
     keptAsText:
       'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
     resolvedLines:
-      'Rule lines the editor has no form for: an action the game does nothing with was left out, and a condition was saved as "at once" where the game does not know it or "never" where it can never hold: {count}.',
+      'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
     unreadRows: 'Rule lines left out because the game never reads them: {count}.',
     skippedUnits:
       'Buildings, people and animals left out as the game leaves them out, because the game data lacks their name or they stand off the map or on a taken spot: {count}.',

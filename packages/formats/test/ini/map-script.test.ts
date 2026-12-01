@@ -505,6 +505,23 @@ setsandrectangle a 0 10 10 100
   });
 });
 
+describe('extractMapScript [MissionData] macros', () => {
+  it('reads a #define name in a goal or result line as its value, and leaves an unknown one', () => {
+    const text = `
+[MissionData]
+goal "DiplomacyState" 0 8 #DIPLOMACY_STATE_ENEMY
+result "SetDiplomacy" 10 0 #diplomacy_state_friend
+result "SetDiplomacy" 10 0 #NO_SUCH_NAME
+`;
+    const [mission] = extractMapScript(parseIniSections(text), SRC)?.missions ?? [];
+    expect(mission?.goals).toEqual([{ key: 'goal', values: ['DiplomacyState', '0', '8', '3'] }]);
+    expect(mission?.results).toEqual([
+      { key: 'result', values: ['SetDiplomacy', '10', '0', '1'] },
+      { key: 'result', values: ['SetDiplomacy', '10', '0', '#NO_SUCH_NAME'] },
+    ]);
+  });
+});
+
 describe('extractMapScript [MissionData] doubled closing quote', () => {
   it('reads every parameter from the bare quote on as 0', () => {
     const text = `

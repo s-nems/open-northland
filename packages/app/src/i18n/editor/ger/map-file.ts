@@ -87,6 +87,12 @@ export const mapFile = {
       'Nur das Gelände wurde geladen. Um die ganze Karte zu laden, wähle ihren Ordner und nicht die Datei map.dat allein.',
     draft: 'Die Kopie ist ein Entwurf. Das Spiel lädt sie nicht, bis du das behebst: {reason}',
     lost: 'Nicht übernommen',
+    resolved: 'Rule lines left out or replaced',
+    resolvedLine: {
+      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
+      True: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
+      False: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+    },
     kept: 'Als Text behalten',
     keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Bei der Umwandlung geändert',

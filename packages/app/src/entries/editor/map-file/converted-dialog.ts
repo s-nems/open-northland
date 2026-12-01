@@ -41,6 +41,9 @@ export function wholeConversionText(
   return formatMessage(words.mapFile.converted.whole, { name: nameOf(note, language) });
 }
 
+/** The number the editor shows the first rule of a script by. */
+const FIRST_RULE_NUMBER = 1;
+
 /** One sentence of what the conversion changed. */
 function changeText(change: ConversionChange, words: EditorMessages): string {
   const own = words.mapFile.converted;
@@ -58,6 +61,7 @@ function changeText(change: ConversionChange, words: EditorMessages): string {
  * „Mapa wczytana” over the editor once a map converted from the original format first opens: that it
  * is a copy in the new format in „Moje mapy”, for a lone `map.dat` that the terrain alone came in, for a
  * draft the game's first reason with the way to its fix, then „Nie przeniesiono”, the conversion's losses,
+ * each rule line it left out or replaced with the words the original wrote,
  * „Zachowano jako tekst”, the lines it kept as the original wrote them and where they are, and „Zmieniono
  * przy konwersji”, each one plain sentence with its count.
  */
@@ -100,13 +104,19 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     );
   parts.push(paragraph(own.intro));
   if (note.lone) parts.push(paragraph(own.terrainOnly));
-  const { lost, keptAsText } = note.notes;
+  const { lost, keptAsText, resolved } = note.notes;
   const text = (kind: ConversionRowKind, count: number): string =>
     editorText(words, conversionText(kind, count), deps.tag);
   parts.push(
     ...section(
       own.lost,
       lost.map(({ kind, count }) => text(kind, count)),
+    ),
+    ...section(
+      own.resolved,
+      resolved.map(({ rule, tokens, became }) =>
+        formatMessage(own.resolvedLine[became], { rule: rule + FIRST_RULE_NUMBER, line: tokens.join(' ') }),
+      ),
     ),
     ...section(
       own.kept,

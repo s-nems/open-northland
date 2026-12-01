@@ -47,6 +47,7 @@ const EXPECTED: Expected = {
     minutes: ['minutes'],
     seconds: ['seconds'],
     minutesSeconds: ['minutes', 'seconds'],
+    limit: ['count'],
     all: [],
     rule: ['number'],
     campaignMap: ['campaign', 'mission'],

@@ -82,6 +82,12 @@ export const mapFile = {
       'Загружена только местность. Чтобы загрузить всю карту, выберите её папку, а не один файл map.dat.',
     draft: 'Копия является черновиком. Игра не загрузит её, пока вы не исправите это: {reason}',
     lost: 'Не перенесено',
+    resolved: 'Rule lines left out or replaced',
+    resolvedLine: {
+      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
+      True: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
+      False: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+    },
     kept: 'Сохранено как текст',
     keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Изменено при конвертации',

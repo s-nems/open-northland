@@ -81,6 +81,12 @@ export const mapFile = {
     terrainOnly: 'Wczytano sam teren. Żeby wczytać całą mapę, wybierz jej folder, a nie sam plik map.dat.',
     draft: 'Kopia jest wersją roboczą. Gra jej nie wczyta, dopóki tego nie poprawisz: {reason}',
     lost: 'Nie przeniesiono',
+    resolved: 'Linie reguł pominięte albo zastąpione',
+    resolvedLine: {
+      dropped: 'Reguła {rule}, skutek {line}: pominięty, bo gra nie może go wykonać.',
+      True: 'Reguła {rule}, warunek {line}: zapisany jako „od razu”, bo gra zawsze uznaje go za spełniony.',
+      False: 'Reguła {rule}, warunek {line}: zapisany jako „nigdy”, bo gra nigdy nie uznaje go za spełniony.',
+    },
     kept: 'Zachowano jako tekst',
     keptWhere: 'Edytor przechowuje te wiersze bez zmian, choć ich nie pokazuje. „{check}” je wymienia.',
     changed: 'Zmieniono przy konwersji',

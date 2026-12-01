@@ -57,24 +57,53 @@ type Decoded = Readonly<Record<string, unknown>>;
 /** What one line names and changes while it is lifted, which counts only once the line is typed. */
 interface LineDraft {
   readonly key: LineKey;
-  /** The opcode the line names, once the original's table knew it. */
-  opcode: string | null;
+  /** The line as the original's table reads it, once that table knew its name. */
+  decoded: Decoded | null;
   readonly texts: TextId[];
   readonly changes: ChangeKind[];
 }
 
-/**
- * The conditions that hold once nothing of their group is left: one whose group no typed line can name
- * holds, since nothing carries such a number. Every other known condition counts or finds something,
- * and with a value no typed line holds it finds nothing (approximation for a value the game might
- * still read; none in the shipped maps).
- */
+/** The conditions that hold once nothing of their group is left: one whose group no typed line can
+ *  name holds, since nothing carries such a number. */
 const HOLD_FOR_NOTHING: ReadonlySet<string> = new Set([
   'HumansDied',
   'VehiclesDied',
   'HousesDied',
   'AnimalsDied',
 ]);
+/** The counting conditions that compare once after counting, so each holds at once when asked for
+ *  none or fewer, whatever its other values. */
+const HOLD_FOR_NO_AMOUNT: ReadonlySet<string> = new Set([
+  'NumberOfGoodsInArea',
+  'NumberOfGoodsInHousesInArea',
+  'NumberOfGoodsInVehiclesInArea',
+  'NumberOfHousesInArea',
+  'NumberOfVehiclesInArea',
+  'NumberOfSoldiersNearPos',
+  'NumberOfCivilainsNearPos',
+  'NumberOfHumansDied',
+  'SoldiersDied',
+  'NumberOfHumansKilled',
+  'NumberOfGoodsTraded',
+]);
+const AMOUNT_PARAM = 'amount';
+
+/**
+ * Whether the game always meets a condition no typed line holds: one whose name it does not know
+ * (`decoded` null), one that waits for nothing of an unnameable group to be left, and a count that
+ * holds for no amount. Any other known condition counts or finds something and, with a player that
+ * is no seat, a name of no record, a rule past the script or a group no unit carries, finds nothing.
+ * Approximation, none in the shipped maps: `GoodsInHouses` and `GoodsInVehicles` asked for none of a
+ * good without a record hold once their group has a member, and `BuildHouses` stamping the number of
+ * an animals group holds once enough houses stand; both are stored as never met.
+ */
+function alwaysMet(decoded: Decoded | null): boolean {
+  if (decoded === null) return true;
+  const opcode = String(decoded.opcode);
+  if (HOLD_FOR_NOTHING.has(opcode)) return true;
+  const amount = decoded[AMOUNT_PARAM];
+  return HOLD_FOR_NO_AMOUNT.has(opcode) && typeof amount === 'number' && amount <= 0;
+}
 
 /** The kind the document names each of the original's opcodes by. */
 function kindsByOpcode(opcodes: Readonly<Record<string, string>>): ReadonlyMap<string, string> {
@@ -320,7 +349,7 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   const decoded: Decoded = goal ? decodeOriginalGoal(line, warn) : decodeOriginalResult(line, warn);
   if (mismatches.some((warning) => warning.reason === 'unknownOpcode')) throw new Unstorable('unknownOpcode');
   const opcode = String(decoded.opcode);
-  draft.opcode = opcode;
+  draft.decoded = decoded;
   const op = (goal ? GOAL_KINDS : RESULT_KINDS).get(opcode) ?? opcode;
   const fields: Readonly<Record<string, readonly LineField[]>> = goal ? GOAL_FIELDS : RESULT_FIELDS;
   const stored: Record<string, unknown> = { op };
@@ -335,8 +364,8 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
 /**
  * One `goal` or `result` line of rule `rule` as the document stores it: typed over its kind's field
  * table. A line no typed line holds is resolved and named in the report ({@link ResolvedLine}): an
- * action is left out, null here, and a condition becomes `True`, for a name the original does not
- * know and for one of {@link HOLD_FOR_NOTHING}, or `False`. Such a line registers no
+ * action is left out, null here, and a condition becomes `True` where the game always meets it
+ * ({@link alwaysMet}), else `False`. Such a line registers no
  * place, group, signal or tribute.
  */
 export function liftLine(context: LineContext, key: 'goal', line: MapScriptLine, rule: number): GoalLine;
@@ -352,7 +381,7 @@ export function liftLine(
   line: MapScriptLine,
   rule: number,
 ): GoalLine | ResultLine | null {
-  const draft: LineDraft = { key, opcode: null, texts: [], changes: [] };
+  const draft: LineDraft = { key, decoded: null, texts: [], changes: [] };
   try {
     const typed = context.registry.attempt(() => typedLine(context, draft, line));
     for (const id of draft.texts) context.texts(id);
@@ -367,8 +396,7 @@ export function liftLine(
       resolved('actions', 'dropped');
       return null;
     }
-    const holds = draft.opcode === null || HOLD_FOR_NOTHING.has(draft.opcode);
-    const became = holds ? 'True' : 'False';
+    const became = alwaysMet(draft.decoded) ? 'True' : 'False';
     resolved('conditions', became);
     return { op: became };
   }

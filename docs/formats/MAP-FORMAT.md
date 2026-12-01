@@ -1580,28 +1580,23 @@ form everywhere; no reader finishes a conversion another one started.
 - **Not read, as today**: `[misc_startpositions]` (124 `startposition` lines on 82 maps) is kept
   verbatim in `unparsed` and nothing reads it; a seat's start is the derived one ("Places, groups,
   units"). So are the lines of a script section that make no row: 4 `setpalette` lines under
-  `[misc_humannames]`, which reads names only, 8 stray lines and 2 lobby continuation lines. A `#` macro inside a `goal` or
-  `result` line is not expanded, so the 28 `SetDiplomacy` lines of one map that write
-  `#DIPLOMACY_STATE_FRIEND` or `#DIPLOMACY_STATE_ENEMY` name no stance and are left out, as they did
-  nothing before; how the original reads them is unconfirmed.
+  `[misc_humannames]`, which reads names only, 8 stray lines and 2 lobby continuation lines. A `#NAME` macro inside a `goal` or
+  `result` line is read as its `#define` value (original behavior: the reader replaces it before the
+  line is read), so the 28 `SetDiplomacy` lines of one map that write `#DIPLOMACY_STATE_FRIEND` or
+  `#DIPLOMACY_STATE_ENEMY` are ordinary typed lines.
 - **A source line no typed line holds** is resolved at conversion, since a script holds typed lines
-  only. Original behavior: the game does nothing for a result whose name it does not know and holds a
-  goal whose name it does not know as met. So an action with an unknown name is left out, and so is
-  one whose values make the game do nothing: a player that is no seat, a rule past the script, a
-  content name that joins no record, a stance it cannot read, a number outside its field. A
-  condition stays, because `any`, `half` and `none` count conditions: `True` for an unknown name and
-  for a "nothing of the group is left" condition whose group no line can name, `False` for any
-  other known condition, which finds nothing with such a value (approximation for a value the game
-  might still read; none in the corpus). Numbers the game reads alike are stored as the last value it
-  tells apart, with no loss: a weather density past 100 as 100, a counting condition asked for fewer
-  than the game needs as that count, a negative time or count of a condition as 0. Every resolved
-  line is named in the conversion's report with its rule, its tokens and what became of it
-  (`ResolvedLine`, `packages/map-import/src/script/report.ts`). The corpus has 99 on 14 maps: 81
-  actions left out (21 of unknown names such as `MissionMissionFailed`, 28 `SetDiplomacy` macros, 29
-  for players 16, 17, 100 and above, 2 `ActivateMission` past the script, 1 adding 0 of a good
-  `none`), 13 conditions
-  of unknown names stored as `True`, and 5 `Population` conditions of players 1001 and 2147483647
-  stored as `False`.
+  only ([MAP-FOLDER.md](MAP-FOLDER.md) "A resolved line" has the rule). An action whose name the game
+  does not know, or with a value it cannot act on, is left out. A condition stays, because `any`,
+  `half` and `none` count conditions: `True` where the game always meets it, `False` where it never
+  does. Numbers the game reads alike are stored as the last value it tells apart, with no loss: a
+  weather density past 100 as 100, a counting condition asked for fewer than the game needs as that
+  count, a negative time or count of a condition as 0. Every resolved line is named in the
+  conversion's report with its rule, its tokens and what became of it (`ResolvedLine`,
+  `packages/map-import/src/script/report.ts`), and the editor lists them when it opens the converted
+  map. The corpus has 71 on 13 maps: 53 actions left out (21 of unknown names such as
+  `MissionMissionFailed`, 29 for players 16, 17, 100 and above, 2 `ActivateMission` past the script,
+  1 adding 0 of a good `none`), 13 conditions of unknown names stored as `True`, and 5 `Population`
+  conditions of players 1001 and 2147483647 stored as `False`.
 - **Lossy cases that change something**: the continent labelling (408 fish swarms on 18 maps that
   no fisher reaches in the original become fishable); the painted roads of 45 maps become roads of
   the match; recordings become Opus at 32 kbit/s; joined sub-maps leave the menu and the campaigns

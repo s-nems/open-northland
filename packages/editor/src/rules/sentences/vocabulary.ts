@@ -103,7 +103,9 @@ export interface RuleVocabulary {
     readonly minutes: string;
     readonly seconds: string;
     readonly minutesSeconds: string;
-    /** A limit that takes every one there is. */
+    /** A limit of `{count}`, as it stands before what it limits. */
+    readonly limit: string;
+    /** A limit that takes every one there is, in the place of {@link limit}. */
     readonly all: string;
     /** A rule without a name, by its run number. */
     readonly rule: string;

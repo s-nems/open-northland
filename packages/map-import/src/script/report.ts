@@ -72,11 +72,12 @@ export const RESOLVED_LINE_TOKENS = 16;
 export const RESOLVED_LINES_NAMED = 256;
 
 /**
- * A source line no typed line holds, and what the conversion wrote for it. An action is left out: the
- * game does nothing for one whose name it does not know, and nothing for one of these values. A
- * condition stays, since a rule counts its conditions: `True` for a name the game does not know,
- * which it holds as met, and for a known one that waits for nothing to be left; `False` for any other
- * known one, which finds nothing with these values.
+ * A source line no typed line holds, and what the conversion wrote for it. An action is left out: one
+ * whose name the game does not know, or with a value it cannot act on (a player that is no seat, a
+ * name of no record, a rule past the script, a number outside its field). A condition stays, since a
+ * rule counts its conditions: `True` where the game always meets it (a name it does not know, a wait
+ * for nothing of a group to be left, a count asked for none), `False` for any other, which finds
+ * nothing with these values.
  */
 export interface ResolvedLine {
   /** The rule's place in the script, from 0. */

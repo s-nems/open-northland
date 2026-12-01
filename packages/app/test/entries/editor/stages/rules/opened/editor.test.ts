@@ -3,7 +3,6 @@
 import { addLine } from '@open-northland/editor/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
-import { TABLES } from '../../../../../../../map-import/test/support/maps.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../../support/keyboard-focus.js';
 import {
   buttonNamed,
@@ -73,10 +72,6 @@ function dragLine(from: string, over: string): void {
   if (target === null) throw new Error(`no line ${over}`);
   dragGrip(from, target, target.getBoundingClientRect().top + (LINE_PX * 3) / 4);
 }
-
-vi.mock('../../../../../../src/entries/editor/stages/rules/slots/raw-names.js', () => ({
-  rawLineNames: () => Promise.resolve(TABLES.script),
-}));
 
 beforeEach(stubRulesLayout);
 afterEach(() => {
