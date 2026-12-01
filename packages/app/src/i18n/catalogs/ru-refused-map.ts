@@ -50,8 +50,8 @@ export const ruRefusedMap = {
         many: 'Карта использует объекты ландшафта, которых нет в этой версии игры: {names}.',
       },
       ground: {
-        one: 'The map uses a kind of ground this version of the game does not have: {names}.',
-        many: 'The map uses kinds of ground this version of the game does not have: {names}.',
+        one: 'Карта использует вид почвы, которого нет в этой версии игры: {names}.',
+        many: 'Карта использует виды почвы, которых нет в этой версии игры: {names}.',
       },
       experienceTrack: {
         one: 'Карта использует вид опыта, которого нет в этой версии игры: {names}.',

@@ -45,7 +45,7 @@ export const addons = {
       tip: 'Редактор пока вписал сюда значение: поставьте точку туда, где она должна быть.',
     },
     ranges: { to: '{label} (до {max})', from: '{label} (от {min})', between: '{label} ({min} до {max})' },
-    units: { men: 'чел.', percent: '%', hexes: 'гексов', nodes: 'nodes' },
+    units: { men: 'чел.', percent: '%', hexes: 'гексов', nodes: 'узлов' },
     bounds: 'От {min} до {max}',
     timeTip: 'Время игры как мм:сс, ч:мм:сс или в секундах, от {min} до {max}',
     pointTip: 'Позиция на карте в гексах: x от 0 до {x}, y от 0 до {y}',
@@ -72,9 +72,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+      'Осада перерабатывается. Карты из редактора пока не могут её содержать: она есть только у карт из игры, и там она работает как прежде. Копия такой карты создаётся без осады.',
     leftOut:
-      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
+      'В копии нет осады этой карты: карты из редактора пока не могут её содержать. Карта в игре сохраняет её.',
     needsSeats:
       'Для осады нужны хотя бы три игрока: игрок крепости, цель атаки и нападающий, который её атакует. Добавьте их на этапе «Игроки».',
     timelineLabel: 'Атаки за первый час: {times}',

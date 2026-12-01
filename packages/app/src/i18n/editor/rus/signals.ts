@@ -90,10 +90,10 @@ export const signals = {
       'Используется в {count} строках правил.',
       'Используется в {count} строках правил.',
     ),
-    waits: 'The computer conditions that wait for this signal go with it: {conditions}.',
-    emptied: 'What waited for them will need filling in: {rows}.',
+    waits: 'Условия компьютеров, которые ждут этот сигнал, исчезнут вместе с ним: {conditions}.',
+    emptied: 'То, что их ждало, придётся заполнить заново: {rows}.',
     counted:
-      'This signal cannot be deleted: other conditions count time from the conditions that wait for it: {rows}. Change those first.',
+      'Этот сигнал нельзя удалить: от условий, которые его ждут, отсчитывают время другие условия: {rows}. Сначала измените их.',
     seatRow: '{seat}, {row}',
     confirmTribute: 'Удалить дань',
     confirmSignal: 'Удалить сигнал',

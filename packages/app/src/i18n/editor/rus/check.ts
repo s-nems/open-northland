@@ -125,7 +125,7 @@ export const check = {
       closedNamedByRules:
         'Игрок {seat} ({seatName}) закрыт, но его используют правила ({rules}). Эти правила не найдут его людей и зданий.',
       defendWithoutCap:
-        'In the plan of player {seat} ({seatName}), task {task} defends an area with at least {min} soldiers and no upper limit, and the game gives such a defence nobody. Set its most soldiers, or its fewest to 0.',
+        'В плане игрока {seat} ({seatName}) задача {task} защищает область силами не менее {min} солдат без верхнего предела, а на такую защиту игра не даёт никого. Задайте ей максимум солдат или поставьте минимум 0.',
       offerAtNoComputer:
         'У игрока {seat} ({seatName}) есть торговые предложения, но игра торгует только в зданиях игроков, которыми управляет компьютер: эти предложения не работают.',
       foreignBuildings:
@@ -171,7 +171,7 @@ export const check = {
       endingOutdated:
         'Правила конца игры написаны для другого вида карты или других игроков, чем у этой карты сейчас: выберите конец игры заново.',
       victoryWithoutLobby:
-        'This map is no skirmish yet has goal table rows: the game reads them only in a skirmish, so here the rules alone decide how the match ends.',
+        'Эта карта не схватка, но в ней есть строки таблицы целей: игра читает их только в схватке, поэтому здесь конец игры определяют одни правила.',
       neverSwitchedOn: {
         one: '{count} правило выключено в начале, и никакое другое правило его не включает: оно никогда не сработает.',
         few: '{count} правила выключены в начале, и никакое другое правило их не включает: они никогда не сработают.',
@@ -282,11 +282,11 @@ export const check = {
     noScript: 'У карты нет скрипта: нет игроков, зданий, людей и правил.',
     noTexts: 'У карты нет текстов: нет описания, текстов правил и страниц брифинга.',
     lostRows:
-      'Rows of the original that the map format cannot hold, left out; the map may play differently because of it: {count}.',
+      'Строки оригинала, которые не помещаются в формат карты, пропущены; из-за этого карта может играться иначе: {count}.',
     resolvedLines:
-      'Rule lines the conversion left out or replaced: an action the game cannot act on was left out, and a condition the game always judges the same way was saved as "at once" or "never": {count}.',
+      'Строки правил, пропущенные или заменённые при конвертации: действие, которое игра не может выполнить, пропущено, а условие, которое игра всегда оценивает одинаково, сохранено как «сразу» или «никогда»: {count}.',
     unreadSeatRows:
-      'Rows about the seats left out because the game does nothing with them (a name or flag of a seat the map lacks, a relation to a player that is no seat, a ban of something the game does not have, a repeated computer condition): {count}.',
+      'Пропущенные строки об игроках, с которыми игра ничего не делает (имя или флаг игрока, которого нет на карте, отношение с тем, кто не является игроком, запрет того, чего нет в игре, повторённое условие компьютера): {count}.',
     skippedUnits:
       'Пропущенные здания, люди и животные, которые пропускает и игра: их названия нет в данных игры, или они стоят за пределами карты или на занятом месте: {count}.',
     droppedDetails:

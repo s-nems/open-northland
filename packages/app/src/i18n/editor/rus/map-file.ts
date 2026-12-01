@@ -12,9 +12,9 @@ export const mapFile = {
   saveFailed: 'Не удалось сохранить файл с картой.',
   editorDropped: {
     newer:
-      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      'Заметки редактора для этой карты взяты из более новой версии, поэтому они пропущены: отметки «Так задумано» и конец игры прочитаны с карты заново. Сохранение карты заменит их текущими заметками редактора.',
     unreadable:
-      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      'Заметки редактора для этой карты не удалось прочитать, поэтому они пропущены: отметки «Так задумано» и конец игры прочитаны с карты заново. Сохранение карты заменит их текущими заметками редактора.',
   },
   missing: {
     mapPicture: 'Файл не сохранён: нет изображения карты.',
@@ -46,7 +46,7 @@ export const mapFile = {
     sameName: 'В файле две записи с одинаковым именем.',
     severalMaps: 'В файле две карты или больше. Загрузите каждую из отдельного файла.',
     assets: 'В нём не хватает изображения или записи карты, или одно из них повреждено.',
-    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
+    language: 'Его тексты написаны на языке, которого не знает эта версия редактора: {language}.',
     full: 'Не хватает места для этой карты ({needs} МиБ).',
     failed: 'Не удалось загрузить карту.',
     noDataPack: 'Эта версия игры не знает своего пакета данных, поэтому не загрузит карту из файла.',
@@ -88,18 +88,21 @@ export const mapFile = {
       'Загружена только местность. Чтобы загрузить всю карту, выберите её папку, а не один файл map.dat.',
     draft: 'Копия является черновиком. Игра не загрузит её, пока вы не исправите это: {reason}',
     lost: 'Не перенесено',
-    resolved: 'Rule lines left out or replaced',
+    resolved: 'Пропущенные или заменённые строки правил',
     resolvedLine: {
-      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
-      always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
-      never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+      dropped: 'Правило {rule}, действие {line}: пропущено, так как игра не может его выполнить.',
+      always:
+        'Правило {rule}, условие {line}: сохранено как «сразу», так как игра всегда считает его выполненным.',
+      never:
+        'Правило {rule}, условие {line}: сохранено как «никогда», так как игра никогда не считает его выполненным.',
     },
     changed: 'Изменено при конвертации',
     recordings: 'Записи диктора сохранены в формате Ogg Opus: {count}, всего {size} МиБ.',
     roads: 'Нарисованные дороги теперь стали дорогами, по которым ходят поселенцы.',
     neverHolds:
       'Правила, условие которых в игре никогда не выполняется, сохранены как правила, которые никогда не срабатывают: {count}.',
-    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
+    roundedTimes:
+      'Время в планах компьютера, не попадавшее на целую секунду, округлено до ближайшей секунды: {count}.',
     ok: 'OK',
     whole: 'Карта «{name}» загружена как копия в новом формате. Перенесено всё.',
   },

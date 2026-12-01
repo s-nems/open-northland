@@ -42,7 +42,7 @@ export const planVocabulary = {
     finishedOnly: ' (без стройплощадок)',
     raised: ' (подан в начале)',
     once: ', один раз',
-    inactive: ' (off: the game does not run it)',
+    inactive: ' (выключена: игра её не выполняет)',
   },
   require: {
     all: 'выполнены все',
@@ -66,7 +66,7 @@ export const planVocabulary = {
     anyPlayer: 'другой игрок',
     anyHouse: 'любое здание',
     noSignal: 'нет сигнала',
-    noCap: 'any number of',
+    noCap: 'любого числа',
     ordersNone: 'без режима',
     ordersFlee: 'Бегство',
   },
@@ -138,7 +138,7 @@ export const planWords = {
     unusedTip: 'Его не использует ни одна строка плана.',
     usedBy: 'Используется: {user}. Перейти туда.',
     seldom: 'Игра проверяет это условие раз в {seconds} с. Край области в зону не входит.',
-    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
+    noSignal: 'На карте нет сигнала, которого ждёт это условие. Выберите сигнал.',
     kinds: {
       soldierCount: 'Солдаты игрока',
       someoneInArea: 'Кто-то в области',
@@ -203,7 +203,7 @@ export const planWords = {
     orders: 'режим',
     count: 'число',
     min: 'минимум солдат',
-    max: 'most soldiers (0: no limit)',
+    max: 'максимум солдат (0: без предела)',
     weight: 'вес',
     seconds: 'время',
     delaySeconds: 'время',
@@ -213,7 +213,7 @@ export const planWords = {
   name: {
     clear: 'Без имени',
     note: 'По этому имени задачи выбирают условие. Без него условие называется собственным номером: перемещение и удаление других условий его не меняет, а выбор сигнала может его изменить и сообщает об этом.',
-    taskNote: 'Your own note for this task. The game does not read it, and two tasks may share one.',
+    taskNote: 'Ваша заметка к этой задаче. Игра её не читает, и у двух задач она может совпадать.',
   },
   choices: {
     always: 'выполняется всю игру',
@@ -222,7 +222,7 @@ export const planWords = {
     combinedAdd: 'Добавить ещё одно условие',
     groupNone: 'Без группы',
     addSignal: 'Новый сигнал',
-    nameAdd: 'Give this task a name',
+    nameAdd: 'Дать задаче имя',
   },
   renumbered: { line: 'Выбор сигнала изменил номера условий: {changes}.', each: '{from} теперь {to}' },
   taskName: 'задача {number}',
@@ -244,6 +244,6 @@ export const planWords = {
       label: 'повторять',
       tip: 'Повторять: подкрепление приходит снова при каждой смене любого условия плана, пока это условие выполнено. Выключено: приходит один раз.',
     },
-    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
+    inactive: { label: 'выключена', tip: 'Выключена: игра не выполняет эту задачу. План сохраняет её вес.' },
   },
 } as const satisfies EditorMessages['players']['plan'];
