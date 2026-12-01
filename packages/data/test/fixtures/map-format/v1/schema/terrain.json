@@ -1,0 +1,503 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "const": "terrain"
+        },
+        "format": {
+          "type": "number",
+          "const": 1
+        },
+        "map": {
+          "$ref": "#/$defs/MapId"
+        },
+        "subMap": {
+          "$ref": "#/$defs/SubMapId"
+        }
+      },
+      "required": ["document", "format", "map"],
+      "additionalProperties": false
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    },
+    "materials": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "maxItems": 65536,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "x-checks": ["a check of its own"]
+        },
+        "cells": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["names", "cells"],
+      "additionalProperties": false
+    },
+    "ground": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "maxItems": 65536,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "x-checks": ["a check of its own"]
+        },
+        "a": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
+        },
+        "b": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["names", "a", "b"],
+      "additionalProperties": false
+    },
+    "transitions": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "maxItems": 10922,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "x-checks": ["a check of its own"]
+        },
+        "layers": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "object",
+                  "properties": {
+                    "encoding": {
+                      "type": "string",
+                      "enum": ["u8", "u16", "u32"]
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["encoding", "data"],
+                  "additionalProperties": false
+                },
+                "b": {
+                  "type": "object",
+                  "properties": {
+                    "encoding": {
+                      "type": "string",
+                      "enum": ["u8", "u16", "u32"]
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["encoding", "data"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["a", "b"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "object",
+                  "properties": {
+                    "encoding": {
+                      "type": "string",
+                      "enum": ["u8", "u16", "u32"]
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["encoding", "data"],
+                  "additionalProperties": false
+                },
+                "b": {
+                  "type": "object",
+                  "properties": {
+                    "encoding": {
+                      "type": "string",
+                      "enum": ["u8", "u16", "u32"]
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["encoding", "data"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["a", "b"],
+              "additionalProperties": false
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": ["names", "layers"],
+      "additionalProperties": false
+    },
+    "elevation": {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "type": "string",
+          "enum": ["u8", "u16", "u32"]
+        },
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": ["encoding", "data"],
+      "additionalProperties": false
+    },
+    "tints": {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "type": "string",
+          "enum": ["u8", "u16", "u32"]
+        },
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": ["encoding", "data"],
+      "additionalProperties": false
+    },
+    "shade": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "coding": {
+              "type": "string",
+              "const": "gaps"
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "coding", "data"],
+          "additionalProperties": false
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["cells", "values"],
+      "additionalProperties": false
+    },
+    "roughness": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "coding": {
+              "type": "string",
+              "const": "gaps"
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "coding", "data"],
+          "additionalProperties": false
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["nodes", "values"],
+      "additionalProperties": false
+    },
+    "roads": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "coding": {
+              "type": "string",
+              "const": "gaps"
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "coding", "data"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["nodes"],
+      "additionalProperties": false
+    },
+    "objects": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "maxItems": 65536,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "x-checks": ["a check of its own"]
+        },
+        "nodes": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "coding": {
+              "type": "string",
+              "const": "gaps"
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "coding", "data"],
+          "additionalProperties": false
+        },
+        "types": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
+        },
+        "levels": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "data"],
+          "additionalProperties": false
+        },
+        "owners": {
+          "type": "object",
+          "properties": {
+            "nodes": {
+              "type": "object",
+              "properties": {
+                "encoding": {
+                  "type": "string",
+                  "enum": ["u8", "u16", "u32"]
+                },
+                "coding": {
+                  "type": "string",
+                  "const": "gaps"
+                },
+                "data": {
+                  "type": "string"
+                }
+              },
+              "required": ["encoding", "coding", "data"],
+              "additionalProperties": false
+            },
+            "seats": {
+              "type": "object",
+              "properties": {
+                "encoding": {
+                  "type": "string",
+                  "enum": ["u8", "u16", "u32"]
+                },
+                "data": {
+                  "type": "string"
+                }
+              },
+              "required": ["encoding", "data"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["nodes", "seats"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["names", "nodes", "types", "levels", "owners"],
+      "additionalProperties": false
+    },
+    "fish": {
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "hx": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "hy": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "required": ["hx", "hy", "count"],
+        "additionalProperties": false
+      }
+    },
+    "picks": {
+      "type": "object",
+      "properties": {
+        "transitions": {
+          "type": "object",
+          "properties": {
+            "encoding": {
+              "type": "string",
+              "enum": ["u8", "u16", "u32"]
+            },
+            "coding": {
+              "type": "string",
+              "const": "gaps"
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": ["encoding", "coding", "data"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["transitions"],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "header", "width", "height", "materials", "ground", "transitions", "elevation", "shade",
+    "roughness", "roads", "objects", "fish", "picks"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "MapId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,128}$"
+    },
+    "SubMapId": {
+      "type": "string",
+      "pattern": "^s-?\\d+(?:\\.\\d+)?$"
+    }
+  }
+}

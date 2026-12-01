@@ -1,0 +1,11 @@
+{
+"header":{"document":"meta","format":1,"map":"e5b07d3a-6f21-4c9e-8a4d-2f7b1c0e9d63"},
+"identity":{"revision":2,"created":{"release":"0.9.0","at":"2026-12-01T09:00:00Z"},"saved":{"release":"0.9.0","at":"2026-12-01T09:30:00Z"}},
+"title":{"pol":"Szkic"},
+"language":"pol",
+"checkedAgainst":{"pack":"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"},
+"origin":{"kind":"editor","copyOf":{"map":"b81f4c6e-2a9d-4e37-9c05-7d3e1a6b8f24"}},
+"listing":{"types":["userSinglePlayer"],"roomDefaults":{}},
+"subMaps":[{"id":"s1","title":{"pol":"Piwnica"}}],
+"assets":[]
+}

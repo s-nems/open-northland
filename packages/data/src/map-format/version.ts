@@ -16,6 +16,11 @@ export interface VersionEnvelope {
 /** The first format version; a document that names a lower one names none. */
 export const FIRST_MAP_FORMAT = 1;
 
+/** The highest format a published release has written, below {@link FIRST_MAP_FORMAT} while none has.
+ *  A released format is frozen: its contract and corpus never change, and a later format lifts it by a
+ *  step (MAP-FORMAT.md "Changing the format"). A release that ships a new format sets it here. */
+export const RELEASED_MAP_FORMAT: number = FIRST_MAP_FORMAT - 1;
+
 /** The game's version string as a map names it: what a release's name may hold, and nothing a
  *  hostile file could fill a message with. */
 export const RELEASE_PATTERN = /^[0-9A-Za-z.+-]{1,32}$/;

@@ -68,7 +68,8 @@ export const BUILDING_TRAITS = {
 } as const satisfies MaskTable;
 export type BuildingTrait = MaskName<typeof BUILDING_TRAITS>;
 
-const UNNAMED_BIT = /^bit(0|[1-9][0-9]?)$/;
+/** How a bit its table names nothing is written: `bit` and its position. */
+export const UNNAMED_BIT = /^bit(0|[1-9][0-9]?)$/;
 const UNNAMED_PREFIX = 'bit';
 
 /** The position of the highest bit of a 32-bit mask. */
@@ -118,12 +119,19 @@ export function namesMask(table: MaskTable, names: readonly string[]): number {
 const writtenName = <Table extends MaskTable>(table: Table, name: string): MaskName<Table> =>
   nameOfBit(table, bitOfName(table, name) ?? Number.NaN);
 
+const MASK_NAME_TABLES = new WeakMap<z.ZodType, MaskTable>();
+
+/** The table a mask name of `schema` names a bit of, for whoever describes the format's schemas; undefined
+ *  for a schema that reads no mask name. */
+export function maskTableOf(schema: unknown): MaskTable | undefined {
+  return schema instanceof z.ZodType ? MASK_NAME_TABLES.get(schema) : undefined;
+}
+
 /** One name of a bit of `table`'s mask, parsed to the name it is written by. */
 export function maskName<Table extends MaskTable>(table: Table) {
-  return z
-    .string()
-    .refine((name) => bitOfName(table, name) !== undefined, 'names no bit of the mask')
-    .transform((name) => writtenName(table, name));
+  const bit = z.string().refine((name) => bitOfName(table, name) !== undefined, 'names no bit of the mask');
+  MASK_NAME_TABLES.set(bit, table);
+  return bit.transform((name) => writtenName(table, name));
 }
 
 /** The bits a mask of `table` sets, as a set of their names: read in any order, each bit once,

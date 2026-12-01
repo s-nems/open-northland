@@ -1,0 +1,483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "const": "briefing"
+        },
+        "format": {
+          "type": "number",
+          "const": 1
+        },
+        "map": {
+          "$ref": "#/$defs/MapId"
+        },
+        "subMap": {
+          "$ref": "#/$defs/SubMapId"
+        }
+      },
+      "required": ["document", "format", "map"],
+      "additionalProperties": false
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/PageId"
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
+              },
+              "layout": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["title", "body"]
+                        },
+                        "text": {
+                          "$ref": "#/$defs/TextId"
+                        },
+                        "align": {
+                          "type": "string",
+                          "enum": ["justify", "center", "right"]
+                        },
+                        "color": {
+                          "type": "string",
+                          "enum": ["dark", "red", "white", "dimmed"]
+                        }
+                      },
+                      "required": ["kind", "text"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "signature"
+                        },
+                        "text": {
+                          "$ref": "#/$defs/TextId"
+                        }
+                      },
+                      "required": ["kind", "text"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "speech"
+                        },
+                        "speaker": {
+                          "$ref": "#/$defs/TextId"
+                        },
+                        "text": {
+                          "$ref": "#/$defs/TextId"
+                        }
+                      },
+                      "required": ["kind", "speaker", "text"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "picture"
+                        },
+                        "asset": {
+                          "$ref": "#/$defs/AssetId"
+                        }
+                      },
+                      "required": ["kind", "asset"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "voice"
+                        },
+                        "assets": {
+                          "type": "object",
+                          "propertyNames": {
+                            "$ref": "#/$defs/LanguageCode"
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/$defs/AssetId"
+                          },
+                          "maxProperties": 16,
+                          "x-checks": ["holds no language"]
+                        }
+                      },
+                      "required": ["kind", "assets"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "blank"
+                        },
+                        "lines": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        }
+                      },
+                      "required": ["kind", "lines"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "view"
+                        },
+                        "shows": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "node"
+                                },
+                                "hx": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "hy": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["kind", "hx", "hy"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "person"
+                                },
+                                "group": {
+                                  "$ref": "#/$defs/GroupId"
+                                }
+                              },
+                              "required": ["kind", "group"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "portrait"
+                                },
+                                "group": {
+                                  "$ref": "#/$defs/GroupId"
+                                }
+                              },
+                              "required": ["kind", "group"],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["kind", "shows"],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "maxItems": 4096
+              }
+            },
+            "required": ["id", "label", "layout"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/PageId"
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
+              },
+              "converted": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/$defs/LanguageCode"
+                },
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "paragraph"
+                          },
+                          "style": {
+                            "type": "string",
+                            "enum": ["title", "body"]
+                          },
+                          "words": {
+                            "type": "string"
+                          },
+                          "align": {
+                            "type": "string",
+                            "enum": ["justify", "center", "right"]
+                          },
+                          "color": {
+                            "type": "string",
+                            "enum": ["dark", "red", "white", "dimmed"]
+                          }
+                        },
+                        "required": ["kind", "style", "words"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "blank"
+                          },
+                          "lines": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["kind", "lines"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "picture"
+                          },
+                          "asset": {
+                            "$ref": "#/$defs/AssetId"
+                          }
+                        },
+                        "required": ["kind", "asset"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "voice"
+                          },
+                          "asset": {
+                            "$ref": "#/$defs/AssetId"
+                          }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "lookAt"
+                          },
+                          "hx": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "hy": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["kind", "hx", "hy"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "lookAtGroup"
+                          },
+                          "group": {
+                            "$ref": "#/$defs/GroupId"
+                          }
+                        },
+                        "required": ["kind", "group"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "views"
+                          },
+                          "views": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "node"
+                                        },
+                                        "hx": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "hy": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["kind", "hx", "hy"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "person"
+                                        },
+                                        "group": {
+                                          "$ref": "#/$defs/GroupId"
+                                        }
+                                      },
+                                      "required": ["kind", "group"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "portrait"
+                                        },
+                                        "group": {
+                                          "$ref": "#/$defs/GroupId"
+                                        }
+                                      },
+                                      "required": ["kind", "group"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "empty"
+                                    }
+                                  },
+                                  "required": ["kind"],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "maxItems": 4096
+                          },
+                          "align": {
+                            "type": "string",
+                            "enum": ["justify", "center", "right"]
+                          }
+                        },
+                        "required": ["kind", "views"],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "maxItems": 4096
+                },
+                "maxProperties": 16
+              }
+            },
+            "required": ["id", "label", "converted"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 4096
+    }
+  },
+  "required": ["header", "pages"],
+  "additionalProperties": false,
+  "$defs": {
+    "MapId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,128}$"
+    },
+    "SubMapId": {
+      "type": "string",
+      "pattern": "^s-?\\d+(?:\\.\\d+)?$"
+    },
+    "PageId": {
+      "type": "string",
+      "pattern": "^pg-?\\d+(?:\\.\\d+)?$"
+    },
+    "Label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "TextId": {
+      "type": "string",
+      "pattern": "^t-?\\d+(?:\\.\\d+)?$"
+    },
+    "AssetId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "LanguageCode": {
+      "type": "string",
+      "pattern": "^[a-z]{3}$"
+    },
+    "GroupId": {
+      "type": "string",
+      "pattern": "^g-?\\d+(?:\\.\\d+)?$"
+    }
+  }
+}

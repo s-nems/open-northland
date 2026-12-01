@@ -1,0 +1,1091 @@
+{
+  "format": 1,
+  "files": {
+    "documents": {
+      "terrain": ".terrain.json",
+      "script": ".script.json",
+      "meta": ".meta.json",
+      "texts": ".texts.json",
+      "briefing": ".briefing.json"
+    },
+    "subMapDocument": ".sub-<subMapId><document suffix>",
+    "editorDocument": ".editor.json",
+    "assets": {
+      "image/png": ".png",
+      "image/webp": ".webp",
+      "audio/ogg": ".ogg"
+    },
+    "patterns": {
+      "document": "^(?:\\.sub-[a-z0-9-]{1,32})?(?:\\.[a-z][a-z0-9-]{0,31})?\\.json$",
+      "asset": "^\\.asset-[0-9a-f]{16}\\.[a-z0-9]{1,8}$",
+      "keptCopy": "^\\.format-(0|[1-9][0-9]*)-copy\\.zip$"
+    }
+  },
+  "limits": {
+    "documentBytes": 67108864,
+    "editorDocumentBytes": 1048576,
+    "assets": 512,
+    "assetBytes": 25165824,
+    "pictureSide": 1024,
+    "recordingSeconds": 393.216,
+    "recordingBitrate": 32000,
+    "recordingChannels": 1,
+    "subMaps": 256,
+    "files": 1541,
+    "storedFiles": 8192,
+    "listEntries": 4096,
+    "longListEntries": 65536,
+    "recordLanguages": 16,
+    "labelChars": 256,
+    "pageParagraphs": 4096,
+    "dictionaryNames": 65536,
+    "transitionRecords": 10922,
+    "transitionVariants": 6,
+    "terrainLanes": {
+      "elevation": {
+        "max": 255
+      },
+      "tints": {
+        "max": 255
+      },
+      "shade": {
+        "max": 255
+      },
+      "roughness": {
+        "max": 15
+      },
+      "objectLevel": {
+        "min": 1,
+        "max": 255
+      },
+      "ownerSeat": {
+        "max": 15
+      }
+    },
+    "siege": {
+      "spawnMen": 500,
+      "guardMen": 2000,
+      "crew": 50,
+      "minTowerPosts": 1,
+      "mapPoint": 4096,
+      "seconds": 360000,
+      "interval": 1,
+      "pulseSeconds": 10,
+      "repeatSeconds": 60,
+      "percent": 100,
+      "minEndPct": 1,
+      "launchMen": 1000,
+      "revealNodes": 50,
+      "launches": 200,
+      "list": 50,
+      "minEntries": 1,
+      "seats": 16,
+      "jobWeight": 100,
+      "minJobWeight": 1,
+      "slug": 256,
+      "ships": 5
+    },
+    "gearSchedule": {
+      "seats": 16,
+      "minEntries": 1,
+      "steps": 50,
+      "list": 50,
+      "seconds": 360000,
+      "percent": 100,
+      "minChancePct": 1,
+      "slug": 256
+    },
+    "deathDrops": {
+      "seats": 16,
+      "minEntries": 1
+    }
+  },
+  "validationStages": [
+    "size", "version", "parse", "shape", "identity", "references", "contentNames", "fit", "assets",
+    "playable"
+  ],
+  "refusals": [
+    "size.assetTooLarge", "size.documentsTooLarge", "version.newer", "version.mixed",
+    "version.unliftable", "parse.missingDocument", "parse.invalidJson", "parse.unreadableHeader",
+    "parse.wrongDocument", "parse.wrongMap", "parse.wrongSubMap", "parse.unlistedSubMap",
+    "parse.tooManySubMaps", "shape.invalid", "shape.lane", "shape.listTooLong", "shape.uncheckedRest",
+    "shape.editorOnly", "shape.originalOnly", "identity.repeatedId", "identity.repeatedSeat",
+    "identity.repeatedValue", "identity.repeatedSlot", "identity.repeatedGroupNumber",
+    "identity.repeatedRelation", "identity.repeatedRelationFlag", "identity.repeatedPageLabel",
+    "identity.repeatedAsset", "identity.repeatedGood", "references.emptyField", "references.dangling",
+    "references.wrongKind", "references.subMapStartsItself", "references.subMapCycle",
+    "contentNames.missing", "contentNames.missingHouseLevel", "contentNames.unfitEquipment",
+    "contentNames.unfitBody", "contentNames.notEquipment", "fit.offMap", "fit.unlistedModuleSeat",
+    "fit.pageTextTooLong", "assets.missing", "assets.wrongLength", "assets.wrongHash",
+    "assets.wrongType", "assets.wrongSize", "playable.noPersonSeat", "playable.personSeatWithoutUnit"
+  ],
+  "defaults": {
+    "terrain": {
+      "header.subMap": "none",
+      "tints": "none"
+    },
+    "script": {
+      "header.subMap": "none",
+      "seats.name": "none",
+      "seats.shortName": "none",
+      "seats.neverDies": "none",
+      "lobby": "none",
+      "lobby.hidden": "none",
+      "lobby.fixedColors": "none",
+      "victory[kind=inhabitants].soldiers": "none",
+      "places[kind=point].label": "none",
+      "places[kind=area].label": "none",
+      "places[kind=square].label": "none",
+      "groups[kind=people].label": "none",
+      "groups[kind=vehicles].label": "none",
+      "groups[kind=buildings].label": "none",
+      "groups[kind=animals].label": "none",
+      "groups[kind=people].name": "none",
+      "groups[kind=people].palettes": "none",
+      "groups[kind=buildings].trades": "none",
+      "signals.label": "none",
+      "tributes.label": "none",
+      "folders.label": "none",
+      "folders.rules.label": "none",
+      "folders.rules.active": "none",
+      "folders.rules.visible": "none",
+      "folders.rules.objective": "none",
+      "folders.rules.repeat": "none",
+      "folders.rules.skip": "none",
+      "computer.disabled": "none",
+      "computer.planOnly": "none",
+      "computer.switchedOff": "none",
+      "computer.civilians": {
+        "value": {
+          "target": 80
+        }
+      },
+      "computer.civilians.target": {
+        "value": 80
+      },
+      "computer.civilians.cap": "none",
+      "computer.idleArea": "standard",
+      "computer.conditions[kind=always].label": "none",
+      "computer.conditions[kind=timeSinceStart].label": "none",
+      "computer.conditions[kind=combined].label": "none",
+      "computer.conditions[kind=delayedChange].label": "none",
+      "computer.conditions[kind=stanceIs].label": "none",
+      "computer.conditions[kind=someoneInArea].label": "none",
+      "computer.conditions[kind=buildingInArea].label": "none",
+      "computer.conditions[kind=seatMet].label": "none",
+      "computer.conditions[kind=seatDefeated].label": "none",
+      "computer.conditions[kind=soldierCount].label": "none",
+      "computer.conditions[kind=timerCycle].label": "none",
+      "computer.conditions[kind=signalRaised].label": "none",
+      "computer.conditions[kind=combined].sticky": "none",
+      "computer.conditions[kind=delayedChange].sticky": "none",
+      "computer.conditions[kind=stanceIs].sticky": "none",
+      "computer.conditions[kind=someoneInArea].sticky": "none",
+      "computer.conditions[kind=buildingInArea].sticky": "none",
+      "computer.conditions[kind=seatMet].sticky": "none",
+      "computer.conditions[kind=soldierCount].sticky": "none",
+      "computer.conditions[kind=delayedChange].onDeactivation": "none",
+      "computer.conditions[kind=someoneInArea].enemiesOnly": "none",
+      "computer.conditions[kind=buildingInArea].enemiesOnly": "none",
+      "computer.conditions[kind=someoneInArea].soldiersOnly": "none",
+      "computer.conditions[kind=buildingInArea].finishedOnly": "none",
+      "computer.conditions[kind=signalRaised].raised": "none",
+      "computer.tasks[kind=defend].label": "none",
+      "computer.tasks[kind=attack].label": "none",
+      "computer.tasks[kind=spawnPeople].label": "none",
+      "computer.tasks[kind=setStance].label": "none",
+      "computer.tasks[kind=disband].label": "none",
+      "computer.tasks[kind=defend].inactive": "none",
+      "computer.tasks[kind=attack].inactive": "none",
+      "computer.tasks[kind=spawnPeople].inactive": "none",
+      "computer.tasks[kind=setStance].inactive": "none",
+      "computer.tasks[kind=defend].soldiers.max": "none",
+      "computer.tasks[kind=attack].soldiers.max": "none",
+      "computer.tasks[kind=spawnPeople].group": "none",
+      "computer.tasks[kind=spawnPeople].once": "none",
+      "modules.siege": "standard",
+      "modules.siege.attacks.launches.notice": "none",
+      "modules.siege.attacks.launches.notice.description": "none",
+      "modules.siege.attacks.targets.landings": "none",
+      "modules.siege.attacks.notice": "none",
+      "modules.siege.attacks.notice.description": "none",
+      "modules.siege.landings": "none",
+      "modules.siege.landings.notice": "none",
+      "modules.siege.landings.notice.description": "none",
+      "modules.siege.landings.revealNodes": {
+        "value": 0
+      },
+      "modules.siege.catapults": "none",
+      "modules.siege.builders": "none",
+      "modules.siege.porters": "none",
+      "modules.siege.towerGarrison": "none",
+      "modules.gearSchedule": "standard",
+      "modules.gearSchedule.steps.notice": "none",
+      "modules.gearSchedule.steps.notice.description": "none",
+      "modules.gearSchedule.steps.grants": "none",
+      "modules.gearSchedule.steps.grants.chancePct": {
+        "value": 100
+      },
+      "modules.gearSchedule.steps.grants.extraChancePct": {
+        "value": 0
+      },
+      "modules.gearSchedule.steps.weaponUpgrades": "none",
+      "modules.deathDrops": "standard",
+      "units[kind=building].label": "none",
+      "units[kind=person].label": "none",
+      "units[kind=animal].label": "none",
+      "units[kind=vehicle].label": "none",
+      "units[kind=signpost].label": "none",
+      "units[kind=building].group": "none",
+      "units[kind=person].group": "none",
+      "units[kind=animal].group": "none",
+      "units[kind=vehicle].group": "none",
+      "units[kind=building].stock": "none",
+      "units[kind=vehicle].stock": "none",
+      "units[kind=building].conditionPct": "none",
+      "units[kind=person].behavior": "none",
+      "units[kind=animal].behavior": "none",
+      "units[kind=person].gathers": "none",
+      "units[kind=person].home": "none",
+      "units[kind=person].work": "none",
+      "units[kind=person].crews": "none",
+      "units[kind=person].crews.inside": "none",
+      "units[kind=person].experience": "none",
+      "units[kind=person].equipment": "none",
+      "units[kind=person].equipment.armor": "none",
+      "units[kind=person].equipment.boots": "none",
+      "units[kind=person].equipment.tool": "none",
+      "units[kind=person].equipment.misc": "none",
+      "units[kind=person].hitpoints": "standard",
+      "units[kind=person].scalePct": "none"
+    },
+    "meta": {
+      "identity.created": "none",
+      "identity.saved": "none",
+      "description": "none",
+      "author": "none",
+      "checkedAgainst": "none",
+      "origin[kind=original].folder": "none",
+      "origin[kind=original].game": "none",
+      "origin[kind=original].copyOf": "none",
+      "origin[kind=original].copyOf.revision": "none",
+      "origin[kind=editor|generator].copyOf": "none",
+      "origin[kind=editor|generator].copyOf.revision": "none",
+      "listing.multiplayerOnly": "none",
+      "listing.music": "standard",
+      "listing.campaignMission": "none",
+      "listing.mode": "none",
+      "listing.mode.of": "none",
+      "listing.mode.description": "none",
+      "listing.roomDefaults": "standard",
+      "listing.roomDefaults.oreYield": "standard",
+      "picture": "none",
+      "subMaps.description": "none",
+      "subMaps.music": "standard"
+    },
+    "texts": {
+      "header.subMap": "none"
+    },
+    "briefing": {
+      "header.subMap": "none",
+      "pages.layout[kind=title|body].align": "none",
+      "pages.layout[kind=title|body].color": "none",
+      "pages.converted.*[kind=paragraph].align": "none",
+      "pages.converted.*[kind=paragraph].color": "none",
+      "pages.converted.*[kind=voice].asset": "none",
+      "pages.converted.*[kind=views].align": "none"
+    }
+  },
+  "lines": {
+    "conditions": {
+      "always": {},
+      "vehicleCount": {
+        "seat": "seat",
+        "vehicleType": "vehicleType",
+        "count": "atLeastOne",
+        "vehicles": "newVehicles"
+      },
+      "personCount": {
+        "seat": "seat",
+        "job": "job",
+        "count": "atLeastOne",
+        "people": "newPeopleOrKeep"
+      },
+      "buildingCount": {
+        "seat": "seat",
+        "houseType": "houseType",
+        "count": "atLeastOne",
+        "buildings": "newBuildings"
+      },
+      "goodsAmountInVehicleGroup": {
+        "vehicles": "vehicles",
+        "good": "good",
+        "amount": "count"
+      },
+      "goodsAmountInBuildingGroup": {
+        "buildings": "buildings",
+        "good": "good",
+        "amount": "count"
+      },
+      "goodsAmount": {
+        "seat": "seat",
+        "good": "good",
+        "amount": "count"
+      },
+      "pointRevealed": {
+        "seat": "seat",
+        "point": "point"
+      },
+      "peopleRevealed": {
+        "seat": "seat",
+        "people": "people"
+      },
+      "vehiclesRevealed": {
+        "seat": "seat",
+        "vehicles": "vehicles"
+      },
+      "buildingsRevealed": {
+        "seat": "seat",
+        "buildings": "buildings"
+      },
+      "peopleInArea": {
+        "people": "people",
+        "area": "area"
+      },
+      "vehiclesInArea": {
+        "vehicles": "vehicles",
+        "area": "area"
+      },
+      "peopleNearPeople": {
+        "people": "people",
+        "otherPeople": "people",
+        "range": "range"
+      },
+      "vehiclesNearPeople": {
+        "vehicles": "vehicles",
+        "people": "people",
+        "range": "range"
+      },
+      "vehiclesNearVehicles": {
+        "vehicles": "vehicles",
+        "otherVehicles": "vehicles",
+        "range": "range"
+      },
+      "peopleNearBuildings": {
+        "people": "people",
+        "buildings": "buildings",
+        "range": "range"
+      },
+      "vehiclesNearBuildings": {
+        "vehicles": "vehicles",
+        "buildings": "buildings",
+        "range": "range"
+      },
+      "peopleGone": {
+        "people": "people"
+      },
+      "vehiclesGone": {
+        "vehicles": "vehicles"
+      },
+      "buildingsGone": {
+        "buildings": "buildings"
+      },
+      "seatDefeated": {
+        "seat": "seat"
+      },
+      "seatInArea": {
+        "seat": "seat",
+        "area": "area"
+      },
+      "buildingOnLand": {
+        "seat": "seat",
+        "point": "point",
+        "houseType": "houseType"
+      },
+      "stanceIs": {
+        "from": "seat",
+        "to": "seat",
+        "stance": "stance"
+      },
+      "housedCount": {
+        "seat": "seat",
+        "count": "atLeastOne"
+      },
+      "soldierCount": {
+        "seat": "seat",
+        "count": "atLeastOne"
+      },
+      "signpostInArea": {
+        "seat": "seat",
+        "area": "area"
+      },
+      "timePassed": {
+        "seconds": "seconds"
+      },
+      "ruleHolds": {
+        "rule": "rule"
+      },
+      "tributePaid": {
+        "tribute": "tribute"
+      },
+      "inhabitantCount": {
+        "seat": "seat",
+        "count": "atLeastOne"
+      },
+      "seatMet": {
+        "seer": "seat",
+        "seen": "seat"
+      },
+      "peopleAboard": {
+        "people": "people",
+        "vehicles": "vehicles"
+      },
+      "seatNearPeople": {
+        "people": "people",
+        "seat": "seat",
+        "range": "range"
+      },
+      "soldierDeathCount": {
+        "seat": "seat",
+        "count": "count"
+      },
+      "animalsGone": {
+        "animals": "animals"
+      },
+      "seatAttacked": {
+        "victim": "seat",
+        "attacker": "seat"
+      },
+      "jobDiscovered": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "job": "job"
+      },
+      "goodProducible": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "good": "good"
+      },
+      "deathCount": {
+        "seat": "seat",
+        "count": "count"
+      },
+      "animalsRevealed": {
+        "seat": "seat",
+        "animals": "animals"
+      },
+      "tradedGoodsAmount": {
+        "seat": "seat",
+        "partner": "seat",
+        "amount": "count"
+      },
+      "workerCount": {
+        "seat": "seat",
+        "job": "job",
+        "count": "atLeastOne"
+      },
+      "wildAnimalCount": {
+        "species": "tribe",
+        "count": "atLeastOne"
+      },
+      "randomTimePassed": {
+        "seconds": "seconds"
+      },
+      "ruleActive": {
+        "rule": "rule"
+      },
+      "animalCount": {
+        "seat": "wildSeat",
+        "species": "tribe",
+        "count": "atLeastOne"
+      },
+      "killCount": {
+        "seat": "seat",
+        "count": "count"
+      },
+      "peopleOnLand": {
+        "people": "people",
+        "point": "point"
+      },
+      "ruleLastHeld": {
+        "rule": "rule"
+      },
+      "soldierCountInArea": {
+        "seat": "seat",
+        "area": "area",
+        "count": "count"
+      },
+      "civilianCountInArea": {
+        "seat": "seat",
+        "area": "area",
+        "count": "count"
+      },
+      "chestInArea": {
+        "area": "area"
+      },
+      "goodsAmountInArea": {
+        "seat": "seat",
+        "good": "good",
+        "amount": "count",
+        "area": "area"
+      },
+      "buildingCountInArea": {
+        "seat": "seat",
+        "houseType": "houseType",
+        "count": "count",
+        "area": "area"
+      },
+      "goodsAmountInBuildingsInArea": {
+        "seat": "seat",
+        "good": "good",
+        "amount": "count",
+        "area": "area"
+      },
+      "vehicleCountInArea": {
+        "seat": "seat",
+        "vehicleType": "vehicleType",
+        "count": "count",
+        "area": "area"
+      },
+      "animalCountInArea": {
+        "seat": "wildSeat",
+        "species": "tribe",
+        "count": "atLeastOne",
+        "area": "area"
+      },
+      "peopleHaveJob": {
+        "people": "people",
+        "job": "job"
+      },
+      "goodsAmountInVehiclesInArea": {
+        "seat": "seat",
+        "vehicleType": "vehicleType",
+        "good": "good",
+        "amount": "count",
+        "area": "area"
+      },
+      "objectAtPoint": {
+        "point": "point"
+      },
+      "constructionSignAtPoint": {
+        "point": "point"
+      },
+      "never": {}
+    },
+    "actions": {
+      "nothing": {},
+      "spawnPerson": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "job": "job",
+        "point": "point",
+        "people": "newPeople",
+        "behavior": "personTraits"
+      },
+      "spawnVehicle": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "vehicleType": "vehicleType",
+        "point": "point",
+        "vehicles": "newVehicles",
+        "withCaptain": "flag"
+      },
+      "spawnBuilding": {
+        "seat": "seat",
+        "house": "house",
+        "level": "count",
+        "built": "flag",
+        "point": "point",
+        "buildings": "newBuildings"
+      },
+      "placeObject": {
+        "point": "point",
+        "object": "landscape",
+        "size": "landscapeSize",
+        "force": "flag"
+      },
+      "removePeople": {
+        "people": "people"
+      },
+      "removeVehicles": {
+        "vehicles": "vehicles"
+      },
+      "removeBuildings": {
+        "buildings": "buildings"
+      },
+      "removeObject": {
+        "point": "point"
+      },
+      "showPage": {
+        "page": "page",
+        "current": "flag"
+      },
+      "switchOnRule": {
+        "rule": "rule"
+      },
+      "switchOffRule": {
+        "rule": "rule"
+      },
+      "winMatch": {
+        "seat": "seat"
+      },
+      "loseMatch": {
+        "seat": "seat"
+      },
+      "unlockMap": {
+        "map": "separateMap"
+      },
+      "revealArea": {
+        "seat": "seat",
+        "area": "areaOrWholeMap"
+      },
+      "endMap": {},
+      "setSignal": {
+        "seat": "seat",
+        "signal": "signal",
+        "raised": "flag"
+      },
+      "setStance": {
+        "from": "seat",
+        "to": "seat",
+        "stance": "stance"
+      },
+      "setRuleVisible": {
+        "rule": "rule",
+        "visible": "flag"
+      },
+      "transferPeople": {
+        "people": "people",
+        "seat": "seat"
+      },
+      "transferEverything": {
+        "from": "seat",
+        "to": "seat"
+      },
+      "sendPeople": {
+        "people": "people",
+        "point": "point"
+      },
+      "sendVehicles": {
+        "vehicles": "vehicles",
+        "point": "point"
+      },
+      "dockVehicles": {
+        "vehicles": "vehicles",
+        "point": "point"
+      },
+      "playSound": {
+        "sound": "count",
+        "point": "point"
+      },
+      "openTribute": {
+        "tribute": "tribute",
+        "from": "seat",
+        "to": "seat",
+        "text": "text"
+      },
+      "addTributeGoods": {
+        "tribute": "tribute",
+        "good": "good",
+        "amount": "count"
+      },
+      "allowJob": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "job": "job"
+      },
+      "allowHouseType": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "houseType": "houseType"
+      },
+      "addGoodsToBuildings": {
+        "buildings": "buildings",
+        "good": "good",
+        "amount": "count"
+      },
+      "travelToMap": {
+        "map": "map"
+      },
+      "returnToMainMap": {},
+      "transferVehicles": {
+        "vehicles": "vehicles",
+        "seat": "seat"
+      },
+      "transferBuildings": {
+        "buildings": "buildings",
+        "seat": "seat"
+      },
+      "setPeopleMarked": {
+        "people": "people",
+        "marked": "flag"
+      },
+      "discoverJob": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "job": "job"
+      },
+      "discoverHouseType": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "houseType": "houseType"
+      },
+      "switchOffAllRules": {},
+      "addGoodsToVehicles": {
+        "vehicles": "vehicles",
+        "good": "good",
+        "amount": "count"
+      },
+      "addGoodsToStock": {
+        "seat": "seat",
+        "good": "good",
+        "amount": "count"
+      },
+      "allowGood": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "good": "good"
+      },
+      "discoverGood": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "good": "good"
+      },
+      "transferEverythingInArea": {
+        "from": "seat",
+        "to": "seat",
+        "area": "area"
+      },
+      "setStanceLocked": {
+        "a": "seat",
+        "b": "seat",
+        "locked": "flag"
+      },
+      "removeWavesInArea": {
+        "area": "area"
+      },
+      "setGateOpen": {
+        "seat": "seat",
+        "point": "point",
+        "open": "flag"
+      },
+      "endMapWithFilm": {
+        "film": "count"
+      },
+      "setSeatPeopleBehavior": {
+        "seat": "seat",
+        "behavior": "personTraits",
+        "active": "flag"
+      },
+      "setPeopleBehavior": {
+        "people": "people",
+        "behavior": "personTraits",
+        "active": "flag"
+      },
+      "dropChestAnywhere": {
+        "chestContents": "chestContents"
+      },
+      "removePeopleInArea": {
+        "area": "area"
+      },
+      "stopPeople": {
+        "seat": "seat"
+      },
+      "spawnAnimal": {
+        "seat": "wildSeat",
+        "species": "tribe",
+        "age": "job",
+        "point": "point",
+        "animals": "newAnimals",
+        "behavior": "animalTraits"
+      },
+      "removeAnimals": {
+        "animals": "animals"
+      },
+      "groupPeopleInArea": {
+        "seat": "seat",
+        "area": "area",
+        "people": "newPeople"
+      },
+      "healPeopleInArea": {
+        "area": "area"
+      },
+      "withdrawTribute": {
+        "tribute": "tribute"
+      },
+      "setScreenMarker": {
+        "marker": "marker",
+        "point": "pointOrClear"
+      },
+      "namePerson": {
+        "people": "people",
+        "text": "text"
+      },
+      "setWeather": {
+        "square": "square",
+        "weather": "weather",
+        "density": "density"
+      },
+      "startEarthquake": {
+        "seconds": "seconds"
+      },
+      "selectPerson": {
+        "people": "people",
+        "followOnly": "flag"
+      },
+      "addGoodsInArea": {
+        "good": "good",
+        "amount": "count",
+        "area": "area",
+        "housesFirst": "flag",
+        "seat": "seat"
+      },
+      "removeGoodsInArea": {
+        "good": "good",
+        "amount": "count",
+        "area": "area",
+        "housesFirst": "flag",
+        "seat": "seat"
+      },
+      "groupPeopleOfSeat": {
+        "seat": "seat",
+        "people": "newPeople"
+      },
+      "tintArea": {
+        "area": "area",
+        "tint": "count"
+      },
+      "removeObjectsInArea": {
+        "area": "area"
+      },
+      "teleportSeatFromArea": {
+        "seat": "seat",
+        "area": "area",
+        "destination": "point"
+      },
+      "setBuildingLevel": {
+        "buildings": "buildings",
+        "level": "count"
+      },
+      "clearInfoLine": {
+        "seat": "everySeat",
+        "infoLine": "infoLine"
+      },
+      "showInfoText": {
+        "seat": "everySeat",
+        "infoLine": "infoLine",
+        "text": "text"
+      },
+      "showInfoGoodsAmountInArea": {
+        "seat": "everySeat",
+        "infoLine": "infoLine",
+        "text": "text",
+        "good": "good",
+        "area": "area",
+        "secondNumber": "integer"
+      },
+      "showInfoBuildingCountInArea": {
+        "seat": "everySeat",
+        "infoLine": "infoLine",
+        "text": "text",
+        "houseType": "houseType",
+        "area": "area",
+        "secondNumber": "integer"
+      },
+      "showInfoPersonCountInArea": {
+        "seat": "everySeat",
+        "infoLine": "infoLine",
+        "text": "text",
+        "area": "area",
+        "secondNumber": "integer"
+      },
+      "showInfoSoldierCountInArea": {
+        "seat": "everySeat",
+        "infoLine": "infoLine",
+        "text": "text",
+        "area": "area",
+        "secondNumber": "integer"
+      },
+      "showInfoAnimalCountInArea": {
+        "seat": "everySeat",
+        "infoLine": "infoLine",
+        "text": "text",
+        "species": "tribe",
+        "area": "area",
+        "secondNumber": "integer"
+      },
+      "removeSmokeInArea": {
+        "area": "area"
+      },
+      "transferAnimalsInArea": {
+        "from": "wildSeat",
+        "species": "tribe",
+        "area": "area",
+        "limit": "limit",
+        "to": "wildSeat"
+      },
+      "damageBuildingsInArea": {
+        "seat": "seat",
+        "area": "area",
+        "hitpoints": "count"
+      },
+      "removeBlockersInArea": {
+        "area": "area"
+      },
+      "removeFogAndWaterfallsInArea": {
+        "area": "area"
+      },
+      "removeFireAndSmokeInArea": {
+        "area": "area"
+      },
+      "moveCamera": {
+        "point": "point"
+      },
+      "spawnPeople": {
+        "seat": "seat",
+        "tribe": "tribe",
+        "job": "job",
+        "point": "point",
+        "people": "newPeople",
+        "behavior": "personTraits",
+        "count": "count"
+      },
+      "damageBuildingsInAreaExcept": {
+        "seat": "seat",
+        "area": "area",
+        "hitpoints": "count",
+        "buildings": "buildings"
+      },
+      "setBuildingOverlay": {
+        "buildings": "buildings",
+        "overlay": "count",
+        "shown": "flag"
+      },
+      "embarkPeople": {
+        "people": "people",
+        "vehicles": "vehicles"
+      },
+      "disembarkPeople": {
+        "people": "people"
+      },
+      "setBuildBanInArea": {
+        "area": "area",
+        "forbidden": "flag"
+      },
+      "teleportPeople": {
+        "people": "people",
+        "point": "point"
+      },
+      "setBuildingBehavior": {
+        "buildings": "buildings",
+        "trait": "buildingTrait",
+        "active": "flag"
+      },
+      "groupVehiclesInArea": {
+        "seat": "seat",
+        "vehicles": "newVehicles",
+        "area": "area"
+      },
+      "removeVehiclesCapped": {
+        "vehicles": "vehicles",
+        "withCrew": "flag"
+      },
+      "setStorySign": {
+        "point": "point",
+        "placed": "flag"
+      },
+      "tintLandInArea": {
+        "area": "area",
+        "tint": "count"
+      },
+      "groupVehiclesOnLand": {
+        "seat": "seat",
+        "point": "point",
+        "vehicles": "newVehicles"
+      },
+      "regroupVehicles": {
+        "vehicles": "vehicles",
+        "toVehicles": "newVehicles"
+      },
+      "dropChest": {
+        "chestContents": "chestContents",
+        "point": "point"
+      },
+      "setAreaMarkers": {
+        "area": "area",
+        "placed": "flag",
+        "step": "count"
+      },
+      "setAreaMagicCircle": {
+        "area": "area",
+        "placed": "flag",
+        "step": "count"
+      },
+      "equipPeople": {
+        "people": "people",
+        "good": "good"
+      }
+    },
+    "namedForms": ["untagged", "none", "keep", "wholeMap", "clear"]
+  },
+  "masks": {
+    "personTraits": {
+      "needsFrozen": 0,
+      "idle": 1,
+      "passive": 2,
+      "invulnerable": 3,
+      "noMessages": 4,
+      "uncontrollable": 5,
+      "jobLocked": 6,
+      "imported": 7,
+      "walksAnywhere": 8,
+      "walksSlowly": 9,
+      "noJobExperience": 11,
+      "shoesLast": 12,
+      "hiddenFromAnimals": 13,
+      "ghost": 14,
+      "quietBlow": 15,
+      "spawnsDefending": 16,
+      "walksFast": 17,
+      "ageless": 18,
+      "glows": 19
+    },
+    "animalTraits": {
+      "fixedPlace": 0,
+      "neverBreeds": 1,
+      "staysClose": 2,
+      "takesNoDamage": 3
+    },
+    "chestContents": {
+      "soldiers": 0,
+      "tower": 1,
+      "catapult": 2,
+      "goods": 3,
+      "buildingsAndPapers": 4,
+      "empty": 5,
+      "potions": 6,
+      "amulets": 7,
+      "wolves": 8,
+      "armor": 9,
+      "lions": 10
+    },
+    "buildingTraits": {
+      "indestructible": 0
+    },
+    "unnamedBit": "^bit(0|[1-9][0-9]?)$"
+  },
+  "contentNameSpaces": {
+    "tribe": "tribes",
+    "species": "tribes",
+    "job": "jobs",
+    "good": "goods",
+    "vehicle": "vehicles",
+    "houseType": "buildings",
+    "house": "houses",
+    "landscape": "landscape",
+    "pattern": "patterns",
+    "experienceTrack": "experienceTracks",
+    "palette": "palettes"
+  },
+  "languageOrder": ["pol", "eng", "ger", "rus", "ita", "chs", "cht"]
+}

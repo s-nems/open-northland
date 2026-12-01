@@ -138,11 +138,18 @@ const reviewedBinaryAssets = new Set([
   'packages/desktop/resources/icon.ico',
   'packages/desktop/resources/icon.png',
   'packages/desktop/resources/portable-splash.bmp',
-  // The map format fixture's picture and recording: a 4 x 4 gradient and a tenth of a second of a
-  // 440 Hz tone, made for the fixture by the project's own PNG and Ogg Opus encoders.
-  'packages/data/test/fixtures/map-format/v1/3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-852289ab919cd6d4.png',
-  'packages/data/test/fixtures/map-format/v1/3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-9f6a6127fd36cf91.ogg',
 ]);
+
+// The map format corpus's assets, the same in the corpus of every format version: a 4 x 4 gradient
+// and a tenth of a second of a 440 Hz tone made by the project's own PNG and Ogg Opus encoders, and a
+// 2 x 2 colour grid made by libwebp's lossless encoder.
+const reviewedCorpusAssets = new Set([
+  '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-852289ab919cd6d4.png',
+  '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-9f6a6127fd36cf91.ogg',
+  '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37.asset-fc25a5eaae747296.webp',
+]);
+const CORPUS_FILE = /^packages\/data\/test\/fixtures\/map-format\/v[1-9][0-9]*\/([^/]+)$/;
+const isCorpusAsset = (file) => reviewedCorpusAssets.has(CORPUS_FILE.exec(file)?.[1]);
 
 // Shared cursor UI, generated without original-game input; only these reviewed deliveries are allowed.
 const cursorStates = [
@@ -218,7 +225,12 @@ for (const file of tracked) {
   if (isForbiddenGameFile(file)) {
     errors.push(`${file}: original or decoded game-file type is not allowed`);
   }
-  if (isReviewRequiredFile(file) && !reviewedBinaryAssets.has(file) && !isCheckoutArt(file)) {
+  if (
+    isReviewRequiredFile(file) &&
+    !reviewedBinaryAssets.has(file) &&
+    !isCorpusAsset(file) &&
+    !isCheckoutArt(file)
+  ) {
     errors.push(`${file}: binary asset is not in the reviewed allowlist`);
   }
   if (blobSize.get(file) > MAX_PLAIN_BLOB_BYTES) {

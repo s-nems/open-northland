@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "editorFormat": {
+      "type": "number",
+      "const": 1
+    },
+    "map": {
+      "$ref": "#/$defs/MapId"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["skirmish", "scenario"]
+    },
+    "ending": {
+      "type": "object",
+      "properties": {
+        "choice": {
+          "type": "string",
+          "enum": ["eliminate", "goods", "inhabitants", "soldiers", "timeLimit", "ownRules"]
+        },
+        "folder": {
+          "$ref": "#/$defs/FolderId"
+        }
+      },
+      "required": ["choice"],
+      "additionalProperties": false
+    },
+    "intended": {
+      "maxItems": 4096,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "subMap": {
+            "$ref": "#/$defs/SubMapId"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "map"
+                  }
+                },
+                "required": ["kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "seat"
+                  },
+                  "seat": {
+                    "$ref": "#/$defs/Seat"
+                  }
+                },
+                "required": ["kind", "seat"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "cell"
+                  },
+                  "cell": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["kind", "cell"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "id"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": ["kind", "id"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "asset"
+                  },
+                  "asset": {
+                    "$ref": "#/$defs/AssetId"
+                  }
+                },
+                "required": ["kind", "asset"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": ["check", "target"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["editorFormat", "map", "kind", "ending", "intended"],
+  "additionalProperties": false,
+  "$defs": {
+    "MapId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,128}$"
+    },
+    "FolderId": {
+      "type": "string",
+      "pattern": "^f-?\\d+(?:\\.\\d+)?$"
+    },
+    "SubMapId": {
+      "type": "string",
+      "pattern": "^s-?\\d+(?:\\.\\d+)?$"
+    },
+    "Seat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
+    },
+    "AssetId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    }
+  }
+}

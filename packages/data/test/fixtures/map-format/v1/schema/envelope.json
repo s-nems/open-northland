@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["format"]
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "saved": {
+          "type": "object",
+          "properties": {
+            "release": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z.+-]{1,32}$"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": ["header"]
+}

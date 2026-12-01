@@ -159,6 +159,13 @@ const STORED_NAME = '[a-z][a-z0-9-]{0,31}';
 const STORED_DOCUMENT = new RegExp(`^(?:\\.sub-[a-z0-9-]{1,32})?(?:\\.${STORED_NAME})?\\.json$`);
 const STORED_ASSET = new RegExp(`^\\.asset-[0-9a-f]{${ASSET_ID_HEX_DIGITS}}\\.[a-z0-9]{1,8}$`);
 
+/** The syntax of what follows the map id in a stored file's name, by the kind of file it names. */
+export const MAP_FILE_PATTERNS = {
+  document: STORED_DOCUMENT,
+  asset: STORED_ASSET,
+  keptCopy: KEPT_COPY_SUFFIX,
+} as const satisfies Readonly<Record<string, RegExp>>;
+
 /** The most files a store keeps of one map of any format version: several times what this version
  *  holds at its caps (`MAX_MAP_FILES`). */
 export const MAX_STORED_MAP_FILES = 8192;

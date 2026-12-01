@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "const": "meta"
+        },
+        "format": {
+          "type": "number",
+          "const": 1
+        },
+        "map": {
+          "$ref": "#/$defs/MapId"
+        }
+      },
+      "required": ["document", "format", "map"],
+      "additionalProperties": false
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "created": {
+          "type": "object",
+          "properties": {
+            "release": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z.+-]{1,32}$"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z))$"
+            }
+          },
+          "required": ["release", "at"],
+          "additionalProperties": false
+        },
+        "saved": {
+          "type": "object",
+          "properties": {
+            "release": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z.+-]{1,32}$"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:Z))$"
+            }
+          },
+          "required": ["release", "at"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["revision"],
+      "additionalProperties": false
+    },
+    "title": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/LanguageCode"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "maxProperties": 16,
+      "x-checks": ["holds no language"]
+    },
+    "description": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/LanguageCode"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096
+      },
+      "maxProperties": 16,
+      "x-checks": ["holds no language"]
+    },
+    "author": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "language": {
+      "$ref": "#/$defs/LanguageCode"
+    },
+    "checkedAgainst": {
+      "type": "object",
+      "properties": {
+        "pack": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": ["pack"],
+      "additionalProperties": false
+    },
+    "origin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "original"
+            },
+            "folder": {
+              "type": "string"
+            },
+            "game": {
+              "type": "string",
+              "enum": ["asgard", "northland", "wonder"]
+            },
+            "copyOf": {
+              "type": "object",
+              "properties": {
+                "map": {
+                  "$ref": "#/$defs/MapId"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["map"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["editor", "generator"]
+            },
+            "copyOf": {
+              "type": "object",
+              "properties": {
+                "map": {
+                  "$ref": "#/$defs/MapId"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["map"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "listing": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "campaign", "singlePlayer", "demo", "multiplayer", "userSinglePlayer",
+              "userMultiplayer"
+            ]
+          },
+          "maxItems": 4096
+        },
+        "multiplayerOnly": {
+          "type": "boolean",
+          "const": true
+        },
+        "music": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 38
+        },
+        "campaignMission": {
+          "$ref": "#/$defs/CampaignPair"
+        },
+        "mode": {
+          "type": "object",
+          "properties": {
+            "of": {
+              "$ref": "#/$defs/MapId"
+            },
+            "title": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/LanguageCode"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "maxProperties": 16,
+              "x-checks": ["holds no language"]
+            },
+            "description": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/LanguageCode"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              "maxProperties": 16,
+              "x-checks": ["holds no language"]
+            }
+          },
+          "required": ["title"],
+          "additionalProperties": false
+        },
+        "roomDefaults": {
+          "type": "object",
+          "properties": {
+            "oreYield": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["types"],
+      "additionalProperties": false
+    },
+    "picture": {
+      "$ref": "#/$defs/AssetId"
+    },
+    "subMaps": {
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/SubMapId"
+          },
+          "title": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/LanguageCode"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "maxProperties": 16,
+            "x-checks": ["holds no language"]
+          },
+          "description": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/LanguageCode"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "maxProperties": 16,
+            "x-checks": ["holds no language"]
+          },
+          "music": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 38
+          }
+        },
+        "required": ["id", "title"],
+        "additionalProperties": false
+      }
+    },
+    "assets": {
+      "maxItems": 512,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "type": {
+                "type": "string",
+                "const": "image/png"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2097152
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              }
+            },
+            "required": ["id", "type", "bytes", "width", "height"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "type": {
+                "type": "string",
+                "const": "image/webp"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2097152
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              }
+            },
+            "required": ["id", "type", "bytes", "width", "height"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "type": {
+                "type": "string",
+                "const": "audio/ogg"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1572864
+              }
+            },
+            "required": ["id", "type", "bytes"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "x-checks": ["assets hold more than 25165824 bytes together"]
+    }
+  },
+  "required": ["header", "identity", "title", "language", "origin", "listing", "subMaps", "assets"],
+  "additionalProperties": false,
+  "x-checks": ["a check of its own"],
+  "$defs": {
+    "MapId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,128}$"
+    },
+    "LanguageCode": {
+      "type": "string",
+      "pattern": "^[a-z]{3}$"
+    },
+    "CampaignPair": {
+      "type": "object",
+      "properties": {
+        "campaign": {
+          "$ref": "#/$defs/Int32",
+          "x-checks": ["reserved for sub-maps"]
+        },
+        "mission": {
+          "$ref": "#/$defs/Int32"
+        }
+      },
+      "required": ["campaign", "mission"],
+      "additionalProperties": false
+    },
+    "Int32": {
+      "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647
+    },
+    "AssetId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "SubMapId": {
+      "type": "string",
+      "pattern": "^s-?\\d+(?:\\.\\d+)?$"
+    }
+  }
+}

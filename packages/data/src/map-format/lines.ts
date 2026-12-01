@@ -55,8 +55,9 @@ const GroupRef = z.union([GroupId, z.literal('untagged')]);
 /** The group a line gives what it makes or marks, or `none`: it gives no group and takes any away. */
 const NewGroup = z.union([GroupId, z.literal('none')]);
 
-/** What a typed line's field holds, by the name its field table gives it. */
-const LINE_VALUES = {
+/** What a typed line's field holds, by the name its field table gives it; every field is also null
+ *  while unfilled. */
+export const LINE_VALUES = {
   /** A seat; `wild` stands for script player 20, which the game reads there as no seat. */
   seat: seatOr('wild'),
   /** A seat; `wild` is script player 20, the owner of wild animals. */

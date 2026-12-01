@@ -190,6 +190,9 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'playable.personSeatWithoutUnit': true,
 };
 
+/** Every reason the game refuses a map for. */
+export const REFUSAL_REASON_IDS = Object.keys(REFUSAL_REASONS) as readonly RefusalReason[];
+
 export function isRefusalReason(value: unknown): value is RefusalReason {
   return typeof value === 'string' && Object.hasOwn(REFUSAL_REASONS, value);
 }

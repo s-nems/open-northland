@@ -106,7 +106,7 @@ function rewritten(schema: z.ZodType, seen: Seen): z.ZodType {
   }
   if (type === 'array') {
     const element = part(def.element);
-    const max = statedMax(def) ?? MAX_LIST_ENTRIES;
+    const max = arrayCap(def);
     const entries = (list: readonly unknown[], context: Context) =>
       checkedEntries(list.length, max, context, (at) => [at, checked(element.safeParse(list[at]))]);
     return z
@@ -120,7 +120,7 @@ function rewritten(schema: z.ZodType, seen: Seen): z.ZodType {
     const keyKind = key.def.type;
     if (!RECORD_KEYS.has(keyKind)) throw new Error(`a map document record cannot be keyed by a ${keyKind}`);
     const enumKeys = enumValues(key);
-    const max = RECORD_CAPS.get(schema) ?? enumKeys?.size;
+    const max = listCapOf(schema);
     if (max === undefined) {
       throw new Error('a map document record states no length: build it with cappedRecord, its checks after');
     }
@@ -147,6 +147,16 @@ function rewritten(schema: z.ZodType, seen: Seen): z.ZodType {
       .pipe(withParts(schema, { valueType: z.any() }));
   }
   throw new Error(`a map document schema cannot hold a ${type}: its size has no bound`);
+}
+
+/** The most entries {@link boundedLists} lets the list or record `schema` hold: an array its own
+ *  `.max()` or `.length()`, else {@link MAX_LIST_ENTRIES}; a record its {@link cappedRecord} length, or
+ *  its enum's keys. Undefined for any other schema and for a record that states no length. */
+export function listCapOf(schema: z.core.$ZodType): number | undefined {
+  const def = asClassic(schema).def as Def;
+  if (def.type === 'array') return arrayCap(def);
+  if (def.type !== 'record') return undefined;
+  return RECORD_CAPS.get(asClassic(schema)) ?? enumValues(asClassic(def.keyType as z.core.$ZodType))?.size;
 }
 
 type Context = z.core.$RefinementCtx;
@@ -240,6 +250,8 @@ function samePart(before: unknown, after: unknown): boolean {
 function isContainer(value: unknown): value is object {
   return typeof value === 'object' && value !== null;
 }
+
+const arrayCap = (def: Def): number => statedMax(def) ?? MAX_LIST_ENTRIES;
 
 /** The length a list's own `.max()` or `.length()` states. */
 function statedMax(def: Def): number | undefined {

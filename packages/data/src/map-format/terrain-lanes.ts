@@ -73,10 +73,17 @@ export function transitionRef(value: number): { readonly record: number; readonl
   return { record: Math.floor(variant / TRANSITION_VARIANTS), pair: variant % TRANSITION_VARIANTS };
 }
 
-const ELEVATION_MAX = 255;
-/** An object's level, as its landscape class reads it (MAP-FORMAT.md "Terrain document"); no class
- *  takes 0. */
-const OBJECT_LEVEL = { min: 1, max: 255 } as const satisfies LaneBound;
+/** The values each lane of a fixed bound holds; a lane of indexes is bound by its dictionary instead. */
+export const TERRAIN_LANE_BOUNDS = {
+  elevation: { max: 255 },
+  tints: { max: VERTEX_PALETTE_ENTRIES - 1 },
+  shade: { max: SHADE_MAX },
+  roughness: { max: ROUGHNESS_MAX },
+  /** An object's level, as its landscape class reads it (MAP-FORMAT.md "Terrain document"); no class
+   *  takes 0. */
+  objectLevel: { min: 1, max: 255 },
+  ownerSeat: { max: SEAT_MAX },
+} as const satisfies Readonly<Record<string, LaneBound>>;
 
 /** One overlay layer decoded: the transition value of each cell's top (a) and bottom (b) triangle. */
 export interface TransitionLayer {
@@ -173,23 +180,29 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
     transitions: { names: transitions.names, layers: [layer(over, 0), layer(under, 1)] },
     elevation: cellLane(
       document.elevation,
-      { max: ELEVATION_MAX },
+      TERRAIN_LANE_BOUNDS.elevation,
       TERRAIN_LANE_MEMORY.elevation,
       'elevation',
     ),
     ...(tints !== undefined && {
-      tints: cellLane(tints, { max: VERTEX_PALETTE_ENTRIES - 1 }, TERRAIN_LANE_MEMORY.tints, 'tints'),
+      tints: cellLane(tints, TERRAIN_LANE_BOUNDS.tints, TERRAIN_LANE_MEMORY.tints, 'tints'),
     }),
     shade: {
       cells: shadeCells,
-      values: column(shade.values, shadeCells, { max: SHADE_MAX }, TERRAIN_LANE_MEMORY.shade, 'shade.values'),
+      values: column(
+        shade.values,
+        shadeCells,
+        TERRAIN_LANE_BOUNDS.shade,
+        TERRAIN_LANE_MEMORY.shade,
+        'shade.values',
+      ),
     },
     roughness: {
       nodes: roughNodes,
       values: column(
         roughness.values,
         roughNodes,
-        { max: ROUGHNESS_MAX },
+        TERRAIN_LANE_BOUNDS.roughness,
         TERRAIN_LANE_MEMORY.roughness,
         'roughness.values',
       ),
@@ -208,7 +221,7 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
       levels: column(
         objects.levels,
         objectNodes,
-        OBJECT_LEVEL,
+        TERRAIN_LANE_BOUNDS.objectLevel,
         TERRAIN_LANE_MEMORY.objectLevel,
         'objects.levels',
       ),
@@ -308,7 +321,7 @@ function owners(
     seats: column(
       stored.seats,
       nodes,
-      { max: SEAT_MAX },
+      TERRAIN_LANE_BOUNDS.ownerSeat,
       TERRAIN_LANE_MEMORY.ownerSeat,
       'objects.owners.seats',
     ),
