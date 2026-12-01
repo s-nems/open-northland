@@ -99,7 +99,7 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
   const other = mission.other.map(({ key, values }) => ({ key, values: cutTokens(values, tally) }));
   const unparsed = keptLines(header, other, tally, `the kept lines of rule ${index}`);
   const last = actions.at(-1);
-  const repeat = last?.op === 'ActivateMission' && last.rule === id;
+  const repeat = last?.kind === 'switchOnRule' && last.rule === id;
   if (repeat) {
     actions.pop();
     tally.changed('repeat');

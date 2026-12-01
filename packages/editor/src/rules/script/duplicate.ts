@@ -54,8 +54,8 @@ function copiesOf(
     ...rule,
     id,
     ...(rule.label === undefined ? {} : { label: labelOf(rule.label) }),
-    conditions: rule.conditions.map((line) => replaceReferents(line, GOAL_FIELDS[line.op], rewire)),
-    actions: rule.actions.map((line) => replaceReferents(line, RESULT_FIELDS[line.op], rewire)),
+    conditions: rule.conditions.map((line) => replaceReferents(line, GOAL_FIELDS[line.kind], rewire)),
+    actions: rule.actions.map((line) => replaceReferents(line, RESULT_FIELDS[line.kind], rewire)),
   }));
 }
 
@@ -125,7 +125,7 @@ export function duplicateFolder(
   return { ...ruleEdit(script, { ...script, folders }, step), folder, refused: null };
 }
 
-/** Why a line has no copy: in a repeating rule a `TimeGone` paces it as its interval or its pause, and
+/** Why a line has no copy: in a repeating rule a `timePassed` paces it as its interval or its pause, and
  *  a second one would change which of them paces it; the author changes the time instead. */
 export type LineCopyRefusal = 'oneInterval';
 
@@ -135,7 +135,7 @@ const COPIED = { conditions: 'duplicateCondition', actions: 'duplicateAction' } 
 /** Why line `index` of `list` in `rule` has no copy, or null where it may have one. */
 export function lineCopyRefused(rule: Rule, list: LineList, index: number): LineCopyRefusal | null {
   if (list === 'actions') return null;
-  return rule.repeat === true && rule.conditions[index]?.op === 'TimeGone' ? 'oneInterval' : null;
+  return rule.repeat === true && rule.conditions[index]?.kind === 'timePassed' ? 'oneInterval' : null;
 }
 
 /** A copied line, where its copy starts, the group a copy of people joined, or why the script stayed

@@ -23,8 +23,8 @@ import {
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';
 
-/** Editor design values: rain or snow starts at a fifth of the full density, and a change for a time
- *  lasts five minutes to start with. */
+/** Editor design values: rain or snow starts at a fifth of the full density, counted in hundredths of
+ *  it as the form asks for it, and a change for a time lasts five minutes to start with. */
 const DEFAULT_DENSITY = 20;
 const DEFAULT_SECONDS = 300;
 /** A density of none clears the weather, so rain or snow takes at least one. */
@@ -53,8 +53,10 @@ interface Draft {
 export function createWeatherForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;
   const said = own.weather;
-  const time = slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds');
-  const thickest = slotPick({ list: 'actions', line: blankResult('SetWeather') }, 'density');
+  const time = slotPick({ list: 'conditions', line: blankGoal('timePassed') }, 'seconds');
+  const thickest = slotPick({ list: 'actions', line: blankResult('setWeather') }, 'density');
+  // The form counts a density in the steps a line stores it by.
+  const step = thickest.kind === 'density' ? thickest.step : 1;
   const blank = (): Draft => ({
     sky: 'snow',
     density: DEFAULT_DENSITY,
@@ -84,7 +86,7 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
       draft.density = value;
     },
     min: LEAST_DENSITY,
-    max: thickest.kind === 'number' ? thickest.max : LEAST_DENSITY,
+    max: thickest.kind === 'density' ? thickest.max / step : LEAST_DENSITY,
   });
   const where = choiceField(
     ctx,
@@ -159,7 +161,7 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
   const tintedElsewhere = (): boolean =>
     ctx.scope.script.folders.some((folder) =>
       folder.rules.some((rule) =>
-        rule.actions.some((line) => line.op === 'SetVertexColor' || line.op === 'SetVertexColorOnLand'),
+        rule.actions.some((line) => line.kind === 'tintArea' || line.kind === 'tintLandInArea'),
       ),
     );
   const weather = element('div', 'editor-addon__grid');
@@ -174,7 +176,7 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
   const skyOf = (): Sky | null => {
     if (draft.sky === KEEP) return null;
     if (draft.sky === 'clear') return { kind: 'clear' };
-    return { kind: draft.sky, density: draft.density };
+    return { kind: draft.sky, density: draft.density * step };
   };
   return {
     players: false,

@@ -31,7 +31,7 @@ describe('„Legowisko zwierząt”', () => {
       visible: false,
       require: 'none',
       conditions: [
-        { op: 'NumberOfAnimalsInArea', player: 'wild', species: 'wolves', amount: MOST, area: area?.id },
+        { kind: 'animalCountInArea', seat: 'wild', species: 'wolves', count: MOST, area: area?.id },
       ],
       actions: [],
     });
@@ -43,13 +43,13 @@ describe('„Legowisko zwierząt”', () => {
       require: 'all',
       repeat: true,
       conditions: [
-        { op: 'CheckMission', rule: full?.id },
-        { op: 'TimeGone', seconds: SECONDS },
+        { kind: 'ruleHolds', rule: full?.id },
+        { kind: 'timePassed', seconds: SECONDS },
       ],
       actions: [
         {
-          op: 'SetAnimal',
-          player: 'wild',
+          kind: 'spawnAnimal',
+          seat: 'wild',
           species: 'wolves',
           age: 'adult_animal',
           point: 'p1',

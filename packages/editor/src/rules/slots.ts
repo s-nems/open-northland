@@ -5,12 +5,14 @@ import {
   INT32_MAX,
   LANDSCAPE_SIZE_MAX,
   type LineField,
+  type LineWeather,
   RESULT_FIELDS,
   type ResultLine,
   Stance,
   storedIn,
   UINT32_MAX,
   WEATHER_DENSITY_MAX,
+  WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';
 import { NO_TINT } from '../terrain/tint-stroke.js';
 import { SEAT_TRIBE } from './catalogue.js';
@@ -27,12 +29,23 @@ export const RANGE_MAX = 2047;
 const TINT = { min: NO_TINT, max: VERTEX_PALETTE_ENTRIES - 1 } as const;
 /** The bits of a mask a field names one of. */
 const MASK_BITS = 32;
-/** The job an animal of `SetAnimal` takes for its age. */
-const AGE_FIELD = { op: 'SetAnimal', field: 'age' } as const;
-/** The good `EquipHumans` gives, which a slot of a person's equipment takes. */
-const EQUIP_FIELD = { op: 'EquipHumans', field: 'good' } as const;
+/** The job an animal of `spawnAnimal` takes for its age. */
+const AGE_FIELD = { kind: 'spawnAnimal', field: 'age' } as const;
+/** The good `equipPeople` gives, which a slot of a person's equipment takes. */
+const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
 /** The least a count that must be at least one, and a limit, hold. */
 const FIRST_COUNT = 1;
+
+/** The values a sentence reads in its words instead of showing a slot, each one of two a flip switches
+ *  between: a flag, and the kind of weather. */
+export const readInWords = (field: LineField): boolean => field.value === 'flag' || field.value === 'weather';
+
+/** What a field read in words holds once flipped from `stored`; an unfilled one reads as its first
+ *  value does, a flag on and a weather rain. */
+export function flippedValue(field: LineField, stored: unknown): boolean | LineWeather {
+  if (field.value === 'weather') return stored === 'snow' ? 'rain' : 'snow';
+  return stored === false;
+}
 
 /** A line of either table and the list it stands in. */
 export type SlotLine =
@@ -53,7 +66,7 @@ interface NumberPick extends Bounds {
  * with the named form of script player 20 it may hold; a civilization beside a seat or an animal
  * species; a content record, or a good a slot of a person's equipment takes; a `[GfxHouse]` record
  * with its level; a landscape graphic; a number, a size, a distance in hexes, a time, a tint or a sound id within its bounds; a limit, which
- * also takes `all`; a place of a kind, or the named form its field takes in a place's stead; a group of
+ * also takes `all`; a weather density, stored in steps of `step` and typed as their count; a place of a kind, or the named form its field takes in a place's stead; a group of
  * a kind, with the named form that stands for no group (`none` where the line gives a group,
  * `untagged` where it picks by one); another thing of the map by id; an attitude of `stances`;
  * behaviour or chest traits; an info line of `lines`; a sub-map or a separate map's two numbers.
@@ -64,6 +77,7 @@ export type SlotPick =
   | { readonly kind: 'content'; readonly content: 'job' | 'vehicleType' | 'good' | 'equipment' | 'houseType' }
   | NumberPick
   | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'sound' | 'limit' })
+  | (Bounds & { readonly kind: 'density'; readonly step: number })
   | { readonly kind: 'place'; readonly place: PlaceKind; readonly named: 'wholeMap' | 'clear' | null }
   | {
       readonly kind: 'group';
@@ -78,9 +92,9 @@ export type SlotPick =
   | (Bounds & { readonly kind: 'map'; readonly separate: boolean });
 
 const fieldsOf = ({ list, line }: SlotLine): readonly LineField[] =>
-  list === 'conditions' ? GOAL_FIELDS[line.op] : RESULT_FIELDS[line.op];
+  list === 'conditions' ? GOAL_FIELDS[line.kind] : RESULT_FIELDS[line.kind];
 const rowOf = ({ list, line }: SlotLine): RowView =>
-  list === 'conditions' ? goalRow(line.op) : resultRow(line.op);
+  list === 'conditions' ? goalRow(line.kind) : resultRow(line.kind);
 
 const number = (min: number, max: number, fromOne = false): NumberPick => ({
   kind: 'number',
@@ -93,7 +107,7 @@ const number = (min: number, max: number, fromOne = false): NumberPick => ({
 const upTo = <Kind extends 'time' | 'sound'>(kind: Kind) => ({ kind, min: 0, max: INT32_MAX });
 
 /** The masks that name chest kinds; every other mask names behaviour. */
-const CHESTS_FIELD = 'chestKinds';
+const CHESTS_FIELD = 'chestContents';
 
 /** What a count field takes: a sound or a tint by its row of the game's table, else a number, which a
  *  condition waits for from one. */
@@ -104,6 +118,7 @@ function countPick(name: string, slot: SlotLine, row: RowView): SlotPick {
     case 'tint':
       return { kind: 'tint', ...TINT };
     case 'amount':
+    case 'count':
       // A condition asked for none holds at once, which no author means.
       return number(slot.list === 'conditions' ? FIRST_COUNT : 0, INT32_MAX);
     default:
@@ -135,7 +150,7 @@ export function slotValue(slot: SlotLine, name: string): unknown {
 export function slotPick(slot: SlotLine, name: string): SlotPick {
   if (name === COUNT_FIELD && isPeopleLine(slot.line)) return number(PEOPLE_COUNT.min, PEOPLE_COUNT.max);
   const field = fieldsOf(slot).find((each) => each.name === name);
-  if (field === undefined) throw new Error(`rules: ${slot.line.op} has no field ${name}`);
+  if (field === undefined) throw new Error(`rules: ${slot.line.kind} has no field ${name}`);
   const row = rowOf(slot);
   switch (field.value) {
     case 'seat':
@@ -147,11 +162,11 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'tribe':
       return { kind: row.optional?.[name] === SEAT_TRIBE ? 'tribe' : 'species' };
     case 'job':
-      return slot.line.op === AGE_FIELD.op && name === AGE_FIELD.field
+      return slot.line.kind === AGE_FIELD.kind && name === AGE_FIELD.field
         ? { kind: 'age' }
         : { kind: 'content', content: 'job' };
     case 'good':
-      return slot.line.op === EQUIP_FIELD.op && name === EQUIP_FIELD.field
+      return slot.line.kind === EQUIP_FIELD.kind && name === EQUIP_FIELD.field
         ? { kind: 'content', content: 'equipment' }
         : { kind: 'content', content: 'good' };
     case 'vehicleType':
@@ -213,11 +228,12 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'limit':
       return { kind: 'limit', min: FIRST_COUNT, max: INT32_MAX };
     case 'density':
-      return number(0, WEATHER_DENSITY_MAX);
+      return { kind: 'density', min: 0, max: WEATHER_DENSITY_MAX, step: WEATHER_DENSITY_STEP };
     case 'landscapeSize':
       return { kind: 'size', min: 0, max: LANDSCAPE_SIZE_MAX };
     case 'flag':
-      throw new Error(`rules: ${slot.line.op} reads its flag ${name} in its words`);
+    case 'weather':
+      throw new Error(`rules: ${slot.line.kind} reads its ${field.value} ${name} in its words`);
   }
 }
 
@@ -225,7 +241,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
 export type SeatTribes = Pick<SentenceNames, 'seatTribe'>;
 
 /** The field the seat stands in whose own tribe a tribe field beside it takes. */
-const SEAT_FIELD = 'player';
+const SEAT_FIELD = 'seat';
 
 /** The field of a tribe that stands beside the seat. */
 const TRIBE_FIELD = 'tribe';
@@ -264,6 +280,14 @@ export function filledSlot<Slot extends SlotLine>(
   return { ...slot, line } as Slot;
 }
 
+/** `slot` with field `name`, one its words read, flipped. Throws for any other field. */
+export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
+  const field = fieldsOf(slot).find((each) => each.name === name);
+  if (field === undefined || !readInWords(field))
+    throw new Error(`rules: ${slot.line.kind} reads no ${name} in its words`);
+  return filledSlot(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) }, names);
+}
+
 /**
  * `slot` with optional part `name` left out again: holding its neutral value (MAP-FORMAT.md "Typed
  * lines"), a tribe beside a seat that seat's own tribe, or null while the seat is unfilled. Throws for
@@ -271,7 +295,7 @@ export function filledSlot<Slot extends SlotLine>(
  */
 export function restingSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
   const neutral = rowOf(slot).optional?.[name];
-  if (neutral === undefined) throw new Error(`rules: ${slot.line.op} has no optional ${name}`);
+  if (neutral === undefined) throw new Error(`rules: ${slot.line.kind} has no optional ${name}`);
   if (neutral !== SEAT_TRIBE) return filledSlot(slot, { [name]: neutral }, names);
   const seat = storedIn(slot.line, SEAT_FIELD);
   const tribe = typeof seat === 'number' ? (names.seatTribe(seat) ?? null) : null;

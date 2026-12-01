@@ -34,8 +34,8 @@ describe('game stage findings', () => {
       message: { key: 'check.problems.blocks.emptyField', params: { field } },
     });
     expect(rowsOf(model, 'references.emptyField')).toEqual([
-      fill('r2', 2, 1, 'otherPlayer'),
-      fill('r2', 2, 2, 'player'),
+      fill('r2', 2, 1, 'to'),
+      fill('r2', 2, 2, 'seat'),
       fill('r5', 5, 3, 'point'),
     ]);
   });
@@ -62,7 +62,7 @@ describe('game stage findings', () => {
   });
 
   /** A line that names script player 20 where the game reads no seat, which the validator warns of. */
-  const unread = { op: 'MissionWon', player: 'wild' } as const;
+  const unread = { kind: 'winMatch', seat: 'wild' } as const;
 
   it('names a warning after the editor check that lists it, leading to its rule line', () => {
     const { model } = openWithScript(

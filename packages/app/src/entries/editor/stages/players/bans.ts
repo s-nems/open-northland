@@ -33,12 +33,12 @@ const LIFTS: ReadonlyMap<GoalOp | ResultOp, { readonly kind: BanKind; readonly f
   ResultOp,
   { readonly kind: BanKind; readonly field: string }
 >([
-  ['AllowJob', { kind: 'job', field: 'job' }],
-  ['AllowHouse', { kind: 'houseType', field: 'houseType' }],
-  ['AllowGood', { kind: 'good', field: 'good' }],
+  ['allowJob', { kind: 'job', field: 'job' }],
+  ['allowHouseType', { kind: 'houseType', field: 'houseType' }],
+  ['allowGood', { kind: 'good', field: 'good' }],
 ]);
 /** The field of a lifting action that names the player. */
-const PLAYER_FIELD = 'player';
+const SEAT_FIELD = 'seat';
 
 /** One lift of a map ban a rule the game plays makes for a seat: of one thing, for one tribe. */
 export interface Lift {
@@ -51,8 +51,7 @@ export interface Lift {
 /** The lifts of `seat`'s map bans that the rules of `index` make, in rule order. */
 export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
   return index.usesOf(seat).flatMap((use): Lift[] => {
-    if (use.where !== 'line' || use.list !== 'actions' || use.skipped || use.field !== PLAYER_FIELD)
-      return [];
+    if (use.where !== 'line' || use.list !== 'actions' || use.skipped || use.field !== SEAT_FIELD) return [];
     const lift = LIFTS.get(use.op);
     const line = index.rule(use.rule)?.rule.actions[use.index];
     if (lift === undefined || line === undefined) return [];

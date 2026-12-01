@@ -21,8 +21,8 @@ export interface DefeatNames {
 
 /**
  * „Porażka po śmierci postaci”: one rule, on at start: once nobody of the character's group lives, the
- * page shows, the seat loses and every rule switches off, the corpus's pairing of `HumansDied` with
- * `MissionFailed` and `DisableAll`.
+ * page shows, the seat loses and every rule switches off, the corpus's pairing of `peopleGone` with
+ * `loseMatch` and `switchOffAllRules`.
  */
 export function defeatOnDeath(
   map: MapContent,
@@ -33,11 +33,11 @@ export function defeatOnDeath(
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const group = writer.group(values.hero, 'people');
     const page = pageLines(writer, values.page, names.page);
-    const lost: ResultLine[] = [{ op: 'MissionFailed', player: values.loser }, { op: 'DisableAll' }];
+    const lost: ResultLine[] = [{ kind: 'loseMatch', seat: values.loser }, { kind: 'switchOffAllRules' }];
     return oneRule(
       writer,
       names,
-      group === null ? null : [{ op: 'HumansDied', people: group }],
+      group === null ? null : [{ kind: 'peopleGone', people: group }],
       page === null ? null : [...page, ...lost],
       NO_OUTCOME,
     );

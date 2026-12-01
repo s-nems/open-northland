@@ -35,7 +35,7 @@ export interface RuleVocabulary {
   readonly results: { readonly [Op in ResultOp]: TemplateOf<(typeof RESULT_ROWS)[Op]> };
   /** Read from the fields of the shortcut's first line. */
   readonly shortcuts: { readonly [S in Shortcut]: string };
-  /** `TimeGone` by its role in a rule; its own template reads the time since the rule was switched on. */
+  /** `timePassed` by its role in a rule; its own template reads the time since the rule was switched on. */
   readonly time: {
     /** In a rule on at start that nothing switches on again. */
     readonly afterStart: string;

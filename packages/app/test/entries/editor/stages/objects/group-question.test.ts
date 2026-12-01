@@ -52,7 +52,7 @@ function scopeWithHerd(ruled = false) {
                   active: true,
                   visible: false,
                   require: 'all',
-                  conditions: [{ op: 'AnimalsDied', animals: 'g1' }],
+                  conditions: [{ kind: 'animalsGone', animals: 'g1' }],
                   actions: [],
                   unparsed: [],
                 },

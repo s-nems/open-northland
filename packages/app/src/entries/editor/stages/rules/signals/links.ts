@@ -19,12 +19,12 @@ export type SignalRole = 'sends' | 'withdraws';
 export const SIGNAL_ROLES: readonly SignalRole[] = ['sends', 'withdraws'];
 
 const TRIBUTE_OPS: Readonly<Record<string, TributeRole>> = {
-  CreateTribute: 'opens',
-  AddTributeGoods: 'goods',
-  PayTribute: 'paid',
-  ClearTribute: 'withdraws',
+  openTribute: 'opens',
+  addTributeGoods: 'goods',
+  tributePaid: 'paid',
+  withdrawTribute: 'withdraws',
 };
-const SEND_OP = 'SetExternalFlag';
+const SEND_OP = 'setSignal';
 
 /** Lists line `use` under `role` of `lines`. */
 function listUnder<Role>(lines: Map<Role, ThingLine[]>, role: Role, use: LineUse): void {
@@ -65,7 +65,7 @@ export function tributeAsks(
   const asked = new Map<string, number>();
   for (const line of tributeLines(index, id).get('goods') ?? []) {
     const action = index.rule(line.rule)?.rule.actions[line.index];
-    if (action?.op !== 'AddTributeGoods' || action.good === null || action.amount === null) continue;
+    if (action?.kind !== 'addTributeGoods' || action.good === null || action.amount === null) continue;
     if (asked.has(action.good)) continue;
     asked.set(action.good, action.amount);
   }
@@ -108,9 +108,9 @@ export function signalLines(index: ScriptIndex, id: SignalId): SignalLines {
     const line = index.rule(use.rule)?.rule.actions[use.index];
     if (line === undefined) continue;
     // An unfilled field reads as sending, as the sentence reads it.
-    const role: SignalRole = line.op === SEND_OP && line.raised === false ? 'withdraws' : 'sends';
+    const role: SignalRole = line.kind === SEND_OP && line.raised === false ? 'withdraws' : 'sends';
     listUnder(lines, role, use);
-    const seat = storedIn(line, 'player');
+    const seat = storedIn(line, 'seat');
     if (role === 'sends' && typeof seat === 'number' && !use.skipped) sentTo.add(seat);
   }
   return { lines, sentTo };

@@ -36,11 +36,11 @@ const rule = {
   visible: true,
   goalText: 't0',
   require: 'all',
-  conditions: [{ area: 'a2', people: 'g3', op: 'FindPosByHumans' }],
+  conditions: [{ area: 'a2', people: 'g3', kind: 'peopleInArea' }],
   actions: [
     {
-      op: 'SetHumanX',
-      player: 3,
+      kind: 'spawnPeople',
+      seat: 3,
       tribe: 'viking',
       job: 'soldier',
       point: 'p1',
@@ -48,7 +48,7 @@ const rule = {
       behaviour: 0,
       count: 8,
     },
-    { op: 'SetWallGate', player: 3, point: 'p1', open: false },
+    { kind: 'setGateOpen', seat: 3, point: 'p1', open: false },
   ],
   repeat: true,
 };
@@ -140,7 +140,7 @@ describe('script document', () => {
   it('writes equal scripts as equal bytes, its keys in declared order and other lists as authored', () => {
     const text = writeMapDocument(ScriptDocument, ScriptDocument.parse(script));
     expect(writeMapDocument(ScriptDocument, ScriptDocument.parse(reversed(script)))).toBe(text);
-    expect(text).toContain('"conditions":[{"op":"FindPosByHumans","people":"g3","area":"a2"}]');
+    expect(text).toContain('"conditions":[{"kind":"peopleInArea","people":"g3","area":"a2"}]');
     expect(text).toContain(
       '"places":[{"id":"a2","kind":"area","hx":120,"hy":88,"range":10,"label":"Plaża"},',
     );

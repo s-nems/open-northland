@@ -39,7 +39,7 @@ export interface JoinedSubMaps {
 }
 
 type CampaignPair = { readonly campaign: number; readonly mission: number };
-type SubMissionStart = Extract<ResultLine, { readonly op: 'StartSubMission' }>;
+type SubMissionStart = Extract<ResultLine, { readonly kind: 'travelToMap' }>;
 
 /** The listing type of a map only its campaign pair reaches: no menu lists it. */
 const CAMPAIGN_LISTING = 'campaign';
@@ -51,7 +51,7 @@ const pairKey = ({ campaign, mission }: CampaignPair): string => `${campaign}/${
 function subMissionStarts(script: ScriptDocument): SubMissionStart[] {
   return script.folders.flatMap((folder) =>
     folder.rules.flatMap((rule) =>
-      rule.actions.filter((line): line is SubMissionStart => line.op === 'StartSubMission'),
+      rule.actions.filter((line): line is SubMissionStart => line.kind === 'travelToMap'),
     ),
   );
 }
@@ -231,7 +231,7 @@ function withSubMapStarts(script: ScriptDocument, ids: ReadonlyMap<string, SubMa
       rules: folder.rules.map((rule) => ({
         ...rule,
         actions: rule.actions.map((line) => {
-          if (line.op !== 'StartSubMission' || typeof line.map !== 'object' || line.map === null) return line;
+          if (line.kind !== 'travelToMap' || typeof line.map !== 'object' || line.map === null) return line;
           const id = ids.get(pairKey(line.map));
           return id === undefined ? line : { ...line, map: id };
         }),

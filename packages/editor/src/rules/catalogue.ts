@@ -4,6 +4,8 @@ import {
   MISSION_REMOVED_VEHICLES,
   MISSION_TELEPORT_HUMANS,
   MISSION_TELEPORT_VEHICLES,
+  OWN_GOAL_NAMES,
+  OWN_RESULT_NAMES,
 } from '@open-northland/data';
 import {
   GOAL_OPCODES,
@@ -30,11 +32,11 @@ export const RULE_CATEGORIES = [
 ] as const;
 export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 
-export type GoalOp = GoalLine['op'];
-export type ResultOp = ResultLine['op'];
-type GoalOf<Op extends GoalOp> = Extract<GoalLine, { readonly op: Op }>;
-type ResultOf<Op extends ResultOp> = Extract<ResultLine, { readonly op: Op }>;
-type FieldOf<Line> = Exclude<keyof Line, 'op'> & string;
+export type GoalOp = GoalLine['kind'];
+export type ResultOp = ResultLine['kind'];
+type GoalOf<Op extends GoalOp> = Extract<GoalLine, { readonly kind: Op }>;
+type ResultOf<Op extends ResultOp> = Extract<ResultLine, { readonly kind: Op }>;
+type FieldOf<Line> = Exclude<keyof Line, 'kind'> & string;
 
 /** An optional part beside a seat hides while it names that seat's own tribe. */
 export const SEAT_TRIBE: unique symbol = Symbol('seat tribe');
@@ -97,7 +99,7 @@ function bySeat<const Field extends string, const Form extends string>(field: Fi
 }
 
 const count = (value: number): Figure => ({ kind: 'count', count: value });
-/** `SetHuman` gives one person; its count reads as `SetHumanX`'s. */
+/** `spawnPerson` gives one person; its count reads as `spawnPeople`'s. */
 export const ONE_PERSON = 1;
 
 /** The tribe beside a seat, a group a line gives what it makes or counts, and a behaviour mask hide at
@@ -105,12 +107,12 @@ export const ONE_PERSON = 1;
 const NO_GROUP = 'none';
 const NO_BEHAVIOUR = 0;
 const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behaviour: NO_BEHAVIOUR } as const;
-/** Every corpus `SetAnimal` line spawns adults. */
+/** Every corpus `spawnAnimal` line spawns adults. */
 const ADULT_ANIMAL = 'adult_animal';
-/** `SetLandscape` size 1 is the corpus's usual one; size 0 clears the point instead. */
+/** `placeObject` size 1 is the corpus's usual one; size 0 clears the point instead. */
 const SINGLE_SIZE = 1;
 const CLEARING_SIZE = 0;
-/** `SetWeather` density 0 clears the weather. */
+/** `setWeather` density 0 clears the weather. */
 const NO_DENSITY = 0;
 /** A marker ring places every marker at step 1. */
 const EVERY_MARKER = 1;
@@ -122,10 +124,10 @@ const UNLOCK = ['unlock', 'enable', 'allow', 'technology'];
 const INFO = ['info', 'message'];
 
 export const GOAL_ROWS = {
-  True: { category: 'flow', aliases: ['always'] },
-  False: { category: 'flow', aliases: ['never'] },
-  TimeGone: { category: 'flow', aliases: ['time', 'timer', 'wait', 'delay'] },
-  RandomTimeGone: {
+  always: { category: 'flow', aliases: ['always'] },
+  never: { category: 'flow', aliases: ['never'] },
+  timePassed: { category: 'flow', aliases: ['time', 'timer', 'wait', 'delay'] },
+  randomTimePassed: {
     category: 'flow',
     aliases: ['random', 'time', 'timer'],
     figures: {
@@ -137,101 +139,101 @@ export const GOAL_ROWS = {
       }),
     },
   },
-  IfMissionIsActive: { category: 'flow', aliases: ['mission', 'active'] },
-  IsMissionDone: { category: 'flow', aliases: ['mission', 'done'] },
-  CheckMission: { category: 'flow', aliases: ['mission', 'check'] },
+  ruleActive: { category: 'flow', aliases: ['mission', 'active'] },
+  ruleFired: { category: 'flow', aliases: ['mission', 'done'] },
+  ruleHolds: { category: 'flow', aliases: ['mission', 'check'] },
 
-  PlayerDied: { category: 'players', aliases: ['dead', 'defeated', 'eliminated'] },
-  DiplomacyState: { category: 'players', aliases: ['diplomacy', 'alliance', 'enemy'] },
-  PlayerSeen: { category: 'players', aliases: ['met', 'seen', 'contact'] },
-  PlayerAttackedByPlayer: { category: 'players', aliases: ['attack', 'hurt'] },
+  seatDefeated: { category: 'players', aliases: ['dead', 'defeated', 'eliminated'] },
+  stanceIs: { category: 'players', aliases: ['diplomacy', 'alliance', 'enemy'] },
+  seatMet: { category: 'players', aliases: ['met', 'seen', 'contact'] },
+  seatAttacked: { category: 'players', aliases: ['attack', 'hurt'] },
 
-  Population: { category: 'people', counted: 'amount', aliases: ['population', 'settlers'] },
-  NumberOfSoldiers: { category: 'people', counted: 'amount', aliases: ['army', 'warriors'] },
-  BuildHumans: {
+  inhabitantCount: { category: 'people', counted: 'count', aliases: ['population', 'settlers'] },
+  soldierCount: { category: 'people', counted: 'count', aliases: ['army', 'warriors'] },
+  personCount: {
     category: 'people',
-    counted: 'amount',
+    counted: 'count',
     optional: { people: 'keep' },
     aliases: ['job', 'count', 'tag'],
   },
-  HumansWithHome: { category: 'people', counted: 'amount', aliases: ['home', 'house'] },
-  HumanAttachedToWorkHouse: {
+  housedCount: { category: 'people', counted: 'count', aliases: ['home', 'house'] },
+  workerCount: {
     category: 'people',
-    counted: 'amount',
+    counted: 'count',
     aliases: ['job', 'workplace', 'worker'],
   },
-  CheckHumanJob: { category: 'people', aliases: ['job', 'profession'] },
-  HumansDied: { category: 'people', aliases: ['died', 'dead', 'kill', 'die'] },
-  SoldiersDied: { category: 'people', counted: 'amount', aliases: ['died', 'losses', 'killed'] },
-  NumberOfHumansDied: { category: 'people', counted: 'amount', aliases: ['died', 'losses', 'killed'] },
-  NumberOfHumansKilled: { category: 'people', counted: 'amount', aliases: ['kill', 'killed'] },
-  AnimalsDied: { category: 'people', aliases: ['animal', 'died', 'hunted'] },
-  NumberOfAnimals: {
+  peopleHaveJob: { category: 'people', aliases: ['job', 'profession'] },
+  peopleGone: { category: 'people', aliases: ['died', 'dead', 'kill', 'die'] },
+  soldierDeathCount: { category: 'people', counted: 'count', aliases: ['died', 'losses', 'killed'] },
+  deathCount: { category: 'people', counted: 'count', aliases: ['died', 'losses', 'killed'] },
+  killCount: { category: 'people', counted: 'count', aliases: ['kill', 'killed'] },
+  animalsGone: { category: 'people', aliases: ['animal', 'died', 'hunted'] },
+  animalCount: {
     category: 'people',
-    counted: 'amount',
-    readings: bySeat('player', 'wild'),
+    counted: 'count',
+    readings: bySeat('seat', 'wild'),
     aliases: ['animal', 'herd'],
   },
-  CheckNumberOfWildAnimals: { category: 'people', counted: 'amount', aliases: ['animal', 'wild', 'herd'] },
+  wildAnimalCount: { category: 'people', counted: 'count', aliases: ['animal', 'wild', 'herd'] },
 
-  FindPosByPlayersMapMoveable: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
-  FindPosByHumans: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
-  FindHumansByHumans: { category: 'places', counted: 'range', aliases: ['near', 'meet', 'distance'] },
-  FindHumansByPlayersMM: { category: 'places', counted: 'range', aliases: ['near', 'distance'] },
-  FindHousesByHumans: { category: 'places', counted: 'range', aliases: ['near', 'distance', 'house'] },
-  NumberOfSoldiersNearPos: { category: 'places', counted: 'amount', aliases: ['army', 'warriors'] },
-  NumberOfCivilainsNearPos: { category: 'places', counted: 'amount', aliases: ['civilians', 'settlers'] },
-  NumberOfAnimalsInArea: {
+  seatInArea: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
+  peopleInArea: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
+  peopleNearPeople: { category: 'places', counted: 'range', aliases: ['near', 'meet', 'distance'] },
+  seatNearPeople: { category: 'places', counted: 'range', aliases: ['near', 'distance'] },
+  peopleNearBuildings: { category: 'places', counted: 'range', aliases: ['near', 'distance', 'house'] },
+  soldierCountInArea: { category: 'places', counted: 'count', aliases: ['army', 'warriors'] },
+  civilianCountInArea: { category: 'places', counted: 'count', aliases: ['civilians', 'settlers'] },
+  animalCountInArea: {
     category: 'places',
-    counted: 'amount',
-    readings: bySeat('player', 'wild'),
+    counted: 'count',
+    readings: bySeat('seat', 'wild'),
     aliases: ['animal', 'herd'],
   },
-  FindPos: { category: 'places', aliases: ['explore', 'fog', 'seen', 'reveal'] },
-  FindHumans: { category: 'places', aliases: ['explore', 'fog', 'seen'] },
-  FindAnimals: { category: 'places', aliases: ['explore', 'fog', 'seen', 'animal'] },
-  DetectGuide: { category: 'places', aliases: ['guide', 'signpost'] },
-  HumanIsOnContinent: { category: 'places', aliases: ['continent', 'island', 'land'] },
+  pointRevealed: { category: 'places', aliases: ['explore', 'fog', 'seen', 'reveal'] },
+  peopleRevealed: { category: 'places', aliases: ['explore', 'fog', 'seen'] },
+  animalsRevealed: { category: 'places', aliases: ['explore', 'fog', 'seen', 'animal'] },
+  signpostInArea: { category: 'places', aliases: ['guide', 'signpost'] },
+  peopleOnLand: { category: 'places', aliases: ['continent', 'island', 'land'] },
 
-  FindPosByVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'reach'] },
-  FindVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'explore', 'fog'] },
-  VehiclesDied: { category: 'vehicles', aliases: ['vehicle', 'ship', 'destroyed'] },
-  BuildVehicles: {
+  vehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'ship', 'reach'] },
+  vehiclesRevealed: { category: 'vehicles', aliases: ['vehicle', 'ship', 'explore', 'fog'] },
+  vehiclesGone: { category: 'vehicles', aliases: ['vehicle', 'ship', 'destroyed'] },
+  vehicleCount: {
     category: 'vehicles',
-    counted: 'amount',
+    counted: 'count',
     optional: { vehicles: NO_GROUP },
     aliases: ['vehicle', 'ship', 'count', 'tag'],
   },
-  NumberOfVehiclesInArea: { category: 'vehicles', counted: 'amount', aliases: ['vehicle', 'ship'] },
-  GoodsInVehicles: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
-  NumberOfGoodsInVehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
-  IsHumanInVehicle: { category: 'vehicles', aliases: ['vehicle', 'aboard', 'ship'] },
-  FindHumansByVehicles: { category: 'vehicles', counted: 'range', aliases: ['vehicle', 'near', 'distance'] },
-  FindVehiclesByVehicles: {
+  vehicleCountInArea: { category: 'vehicles', counted: 'count', aliases: ['vehicle', 'ship'] },
+  goodsAmountInVehicleGroup: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
+  goodsAmountInVehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
+  peopleAboard: { category: 'vehicles', aliases: ['vehicle', 'aboard', 'ship'] },
+  vehiclesNearPeople: { category: 'vehicles', counted: 'range', aliases: ['vehicle', 'near', 'distance'] },
+  vehiclesNearVehicles: {
     category: 'vehicles',
     counted: 'range',
     aliases: ['vehicle', 'near', 'distance'],
   },
-  FindHousesByVehicles: { category: 'vehicles', counted: 'range', aliases: ['vehicle', 'near', 'house'] },
+  vehiclesNearBuildings: { category: 'vehicles', counted: 'range', aliases: ['vehicle', 'near', 'house'] },
 
-  BuildHouses: { category: 'buildings', optional: { buildings: NO_GROUP }, aliases: ['house', 'build'] },
-  NumberOfHousesInArea: { category: 'buildings', aliases: ['house', 'build'] },
-  HousesDied: { category: 'buildings', aliases: ['house', 'destroyed'] },
-  FindHouses: { category: 'buildings', aliases: ['house', 'explore', 'fog'] },
-  BuildHouseOnContinent: { category: 'buildings', aliases: ['house', 'continent', 'island'] },
+  buildingCount: { category: 'buildings', optional: { buildings: NO_GROUP }, aliases: ['house', 'build'] },
+  buildingCountInArea: { category: 'buildings', aliases: ['house', 'build'] },
+  buildingsGone: { category: 'buildings', aliases: ['house', 'destroyed'] },
+  buildingsRevealed: { category: 'buildings', aliases: ['house', 'explore', 'fog'] },
+  buildingOnLand: { category: 'buildings', aliases: ['house', 'continent', 'island'] },
 
-  PayTribute: { category: 'goods', aliases: ['tribute', 'pay', 'trade'] },
-  NumberOfGoodsInArea: { category: 'goods', aliases: ['goods', 'deliver', 'bring'] },
-  NumberOfGoodsInHousesInArea: { category: 'goods', aliases: ['goods', 'stock'] },
-  GoodsGlobal: { category: 'goods', aliases: ['goods', 'stock'] },
-  GoodsInHouses: { category: 'goods', aliases: ['goods', 'stock', 'house'] },
-  NumberOfGoodsTraded: { category: 'goods', counted: 'amount', aliases: ['trade', 'merchant'] },
-  GoodProduceable: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['produce', 'technology'] },
-  JobEnabled: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['job', 'technology'] },
-  ChestNearPos: { category: 'goods', aliases: ['chest', 'treasure'] },
+  tributePaid: { category: 'goods', aliases: ['tribute', 'pay', 'trade'] },
+  goodsAmountInArea: { category: 'goods', aliases: ['goods', 'deliver', 'bring'] },
+  goodsAmountInBuildingsInArea: { category: 'goods', aliases: ['goods', 'stock'] },
+  goodsAmount: { category: 'goods', aliases: ['goods', 'stock'] },
+  goodsAmountInBuildingGroup: { category: 'goods', aliases: ['goods', 'stock', 'house'] },
+  tradedGoodsAmount: { category: 'goods', counted: 'amount', aliases: ['trade', 'merchant'] },
+  goodProducible: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['produce', 'technology'] },
+  jobDiscovered: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['job', 'technology'] },
+  chestInArea: { category: 'goods', aliases: ['chest', 'treasure'] },
 
-  IsAnyLandscapeOnPoint: { category: 'map', aliases: ['landscape', 'object'] },
-  IsLandscapePlayer10ConstructionSignOnPoint: {
+  objectAtPoint: { category: 'map', aliases: ['landscape', 'object'] },
+  constructionSignAtPoint: {
     category: 'map',
     aliases: ['landscape', 'construction'],
     picker: 'notRun',
@@ -239,79 +241,79 @@ export const GOAL_ROWS = {
 } as const satisfies { readonly [Op in GoalOp]: Row<GoalOf<Op>> };
 
 export const RESULT_ROWS = {
-  ActivateMission: { category: 'flow', aliases: ['mission', 'activate', 'start'] },
-  DeactivateMission: { category: 'flow', aliases: ['mission', 'deactivate', 'stop'] },
-  DisableAll: { category: 'flow', aliases: ['mission', 'stop', 'end'] },
-  None: { category: 'flow', aliases: ['nothing', 'empty'] },
+  switchOnRule: { category: 'flow', aliases: ['mission', 'activate', 'start'] },
+  switchOffRule: { category: 'flow', aliases: ['mission', 'deactivate', 'stop'] },
+  switchOffAllRules: { category: 'flow', aliases: ['mission', 'stop', 'end'] },
+  nothing: { category: 'flow', aliases: ['nothing', 'empty'] },
 
-  MissionWon: { category: 'ending', aliases: ['win', 'victory'] },
-  MissionFailed: { category: 'ending', aliases: ['lose', 'defeat', 'fail'] },
-  Exit: { category: 'ending', aliases: ['exit', 'quit', 'end'] },
-  StartSubMission: {
+  winMatch: { category: 'ending', aliases: ['win', 'victory'] },
+  loseMatch: { category: 'ending', aliases: ['lose', 'defeat', 'fail'] },
+  endMap: { category: 'ending', aliases: ['exit', 'quit', 'end'] },
+  travelToMap: {
     category: 'ending',
-    readings: reads(['subMap', 'separate'], (line: ResultOf<'StartSubMission'>) =>
+    readings: reads(['subMap', 'separate'], (line: ResultOf<'travelToMap'>) =>
       typeof line.map === 'object' && line.map !== null ? 'separate' : 'subMap',
     ),
     aliases: ['submission', 'sub-mission'],
   },
-  EndSubMission: { category: 'ending', aliases: ['submission', 'sub-mission', 'return'] },
-  AllowMap: { category: 'ending', aliases: ['campaign', 'unlock'] },
-  CloseMap: { category: 'ending', aliases: ['campaign', 'lock'], picker: 'notRun' },
-  PlayVideoAndQuit: { category: 'ending', aliases: ['video', 'film', 'movie'] },
+  returnToMainMap: { category: 'ending', aliases: ['submission', 'sub-mission', 'return'] },
+  unlockMap: { category: 'ending', aliases: ['campaign', 'unlock'] },
+  lockMap: { category: 'ending', aliases: ['campaign', 'lock'], picker: 'notRun' },
+  endMapWithFilm: { category: 'ending', aliases: ['video', 'film', 'movie'] },
 
-  SetDiplomacy: { category: 'players', aliases: ['diplomacy', 'alliance', 'war', 'peace'] },
-  SetDiplomacyNotChangeableFlag: { category: 'players', readings: byFlag('locked'), aliases: ['diplomacy'] },
-  ChangePlayerPlayerId: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
-  ChangePlayerIdInArea: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
-  SetExternalFlag: { category: 'players', readings: byFlag('raised'), aliases: ['external', 'flag', 'ai'] },
-  StopHumanByPlayerId: { category: 'players', aliases: ['stop', 'halt'] },
+  setStance: { category: 'players', aliases: ['diplomacy', 'alliance', 'war', 'peace'] },
+  setStanceLocked: { category: 'players', readings: byFlag('locked'), aliases: ['diplomacy'] },
+  transferEverything: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
+  transferEverythingInArea: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
+  setSignal: { category: 'players', readings: byFlag('raised'), aliases: ['external', 'flag', 'ai'] },
+  stopPeople: { category: 'players', aliases: ['stop', 'halt'] },
 
-  SetHumanX: { category: 'people', optional: SPAWN_PARTS, aliases: [...SPAWN, 'soldiers', 'army'] },
-  SetHuman: {
+  spawnPeople: { category: 'people', optional: SPAWN_PARTS, aliases: [...SPAWN, 'soldiers', 'army'] },
+  spawnPerson: {
     category: 'people',
     optional: SPAWN_PARTS,
     figures: { count: () => ({ kind: 'implied', count: ONE_PERSON }) },
     aliases: SPAWN,
     picker: 'twin',
   },
-  SetAnimal: {
+  spawnAnimal: {
     category: 'people',
-    optional: { player: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behaviour: NO_BEHAVIOUR },
+    optional: { seat: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behaviour: NO_BEHAVIOUR },
     animalMasks: ['behaviour'],
     aliases: [...SPAWN, 'animal', 'herd'],
   },
-  RemoveHumans: { category: 'people', aliases: ['remove', 'delete'] },
-  RemoveAnimals: { category: 'people', aliases: ['remove', 'animal'] },
-  RemoveHumansNearPos: { category: 'people', aliases: ['remove', 'clear'] },
-  ChangeHumanPlayerId: { category: 'people', aliases: ['owner', 'join'] },
-  ChangeAnimalPlayerIdInArea: {
+  removePeople: { category: 'people', aliases: ['remove', 'delete'] },
+  removeAnimals: { category: 'people', aliases: ['remove', 'animal'] },
+  removePeopleInArea: { category: 'people', aliases: ['remove', 'clear'] },
+  transferPeople: { category: 'people', aliases: ['owner', 'join'] },
+  transferAnimalsInArea: {
     category: 'people',
-    readings: reads(['seats', 'fromWild', 'toWild'], (line: ResultOf<'ChangeAnimalPlayerIdInArea'>) =>
-      line.player === 'wild' ? 'fromWild' : line.otherPlayer === 'wild' ? 'toWild' : 'seats',
+    readings: reads(['seats', 'fromWild', 'toWild'], (line: ResultOf<'transferAnimalsInArea'>) =>
+      line.from === 'wild' ? 'fromWild' : line.to === 'wild' ? 'toWild' : 'seats',
     ),
     aliases: ['animal', 'owner', 'tame'],
   },
-  ChangeMissionIdOfHumanInRange: { category: 'people', aliases: ['tag', 'group'] },
-  ChangeHumanObjectIdInArea: { category: 'people', aliases: ['tag', 'group'], picker: 'twin' },
-  ChangeMissionIdOfPlayer: { category: 'people', aliases: ['tag', 'group'] },
-  SetHumanBehaviourFlag: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
-  SetPlayerBehaviourFlag: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
-  SetImportHumanFlag: { category: 'people', readings: byFlag('on'), aliases: ['marker', 'import'] },
-  HealHumansInArea: { category: 'people', aliases: ['heal', 'health'] },
-  EquipHumans: {
+  groupPeopleInArea: { category: 'people', aliases: ['tag', 'group'] },
+  groupPeopleInArea2: { category: 'people', aliases: ['tag', 'group'], picker: 'twin' },
+  groupPeopleOfSeat: { category: 'people', aliases: ['tag', 'group'] },
+  setPeopleBehavior: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
+  setSeatPeopleBehavior: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
+  setPeopleMarked: { category: 'people', readings: byFlag('on'), aliases: ['marker', 'import'] },
+  healPeopleInArea: { category: 'people', aliases: ['heal', 'health'] },
+  equipPeople: {
     category: 'people',
     aliases: ['equip', 'gear', 'arm', 'weapon', 'armour', 'armor', 'potion', 'amulet', 'mead'],
   },
-  SetHumanName: { category: 'people', aliases: ['name', 'hero'] },
+  namePerson: { category: 'people', aliases: ['name', 'hero'] },
 
-  SendHuman: { category: 'places', aliases: ['send', 'walk', 'march', 'attack'] },
-  MoveHuman: {
+  sendPeople: { category: 'places', aliases: ['send', 'walk', 'march', 'attack'] },
+  teleportPeople: {
     category: 'places',
     figures: { most: () => count(MISSION_TELEPORT_HUMANS) },
     counted: 'most',
     aliases: ['teleport', 'move'],
   },
-  MoveUnitsInArea: {
+  teleportSeatFromArea: {
     category: 'places',
     figures: {
       mostPeople: () => count(MISSION_TELEPORT_HUMANS),
@@ -319,74 +321,74 @@ export const RESULT_ROWS = {
     },
     aliases: ['teleport', 'move'],
   },
-  ExploreArea: {
+  revealArea: {
     category: 'places',
-    readings: reads(['area', 'wholeMap'], (line: ResultOf<'ExploreArea'>) =>
+    readings: reads(['area', 'wholeMap'], (line: ResultOf<'revealArea'>) =>
       line.area === 'wholeMap' ? 'wholeMap' : 'area',
     ),
     aliases: ['explore', 'reveal', 'fog'],
   },
 
-  SetVehicle: {
+  spawnVehicle: {
     category: 'vehicles',
     readings: byFlag('withCaptain'),
     optional: { tribe: SEAT_TRIBE, vehicles: NO_GROUP },
     aliases: [...SPAWN, 'vehicle', 'ship'],
   },
-  SendVehicle: { category: 'vehicles', aliases: ['vehicle', 'ship', 'send'] },
-  DockVehicle: { category: 'vehicles', aliases: ['vehicle', 'ship', 'dock', 'landing'] },
-  AttachHumanToVehicle: { category: 'vehicles', aliases: ['vehicle', 'ship', 'board', 'embark'] },
-  DetachHumanFromVehicle: { category: 'vehicles', aliases: ['vehicle', 'ship', 'disembark', 'landing'] },
-  ChangeVehiclesPlayerId: { category: 'vehicles', aliases: ['vehicle', 'owner'] },
-  RemoveVehicles: { category: 'vehicles', aliases: ['vehicle', 'remove'] },
-  RemoveVehiclesWithMissionId: {
+  sendVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'send'] },
+  dockVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'dock', 'landing'] },
+  embarkPeople: { category: 'vehicles', aliases: ['vehicle', 'ship', 'board', 'embark'] },
+  disembarkPeople: { category: 'vehicles', aliases: ['vehicle', 'ship', 'disembark', 'landing'] },
+  transferVehicles: { category: 'vehicles', aliases: ['vehicle', 'owner'] },
+  removeVehicles: { category: 'vehicles', aliases: ['vehicle', 'remove'] },
+  removeVehiclesCapped: {
     category: 'vehicles',
     readings: byFlag('withCrew'),
     figures: { most: () => count(MISSION_REMOVED_VEHICLES) },
     counted: 'most',
     aliases: ['vehicle', 'remove'],
   },
-  ChangeMissionIdOfVehicles: {
+  regroupVehicles: {
     category: 'vehicles',
-    readings: reads(['group', 'leave'], (line: ResultOf<'ChangeMissionIdOfVehicles'>) =>
+    readings: reads(['group', 'leave'], (line: ResultOf<'regroupVehicles'>) =>
       line.toVehicles === NO_GROUP ? 'leave' : 'group',
     ),
     aliases: ['vehicle', 'tag', 'group'],
   },
-  ChangeMissionIdOfVehiclesInRange: { category: 'vehicles', aliases: ['vehicle', 'tag', 'group'] },
-  ChangeMissionIdOfPlayersVehiclesOnContinent: {
+  groupVehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'tag', 'group'] },
+  groupVehiclesOnLand: {
     category: 'vehicles',
     aliases: ['vehicle', 'tag', 'continent'],
   },
 
-  SetHouse: {
+  spawnBuilding: {
     category: 'buildings',
     readings: byFlag('built'),
     optional: { buildings: NO_GROUP },
     aliases: [...SPAWN, 'house', 'build'],
   },
-  RemoveHouses: { category: 'buildings', aliases: ['house', 'remove', 'destroy'] },
-  ChangeHousesPlayerId: { category: 'buildings', aliases: ['house', 'owner'] },
-  RemoveHPsOfHousesInArea: {
+  removeBuildings: { category: 'buildings', aliases: ['house', 'remove', 'destroy'] },
+  transferBuildings: { category: 'buildings', aliases: ['house', 'owner'] },
+  damageBuildingsInArea: {
     category: 'buildings',
     counted: 'hitpoints',
     aliases: ['house', 'damage', 'hp'],
   },
-  RemoveHPsOfHousesInAreaX: {
+  damageBuildingsInAreaExcept: {
     category: 'buildings',
     counted: 'hitpoints',
     aliases: ['house', 'damage', 'hp'],
   },
-  SetHouseExtensionLevel: {
+  setBuildingLevel: {
     category: 'buildings',
     fromOne: ['level'],
     aliases: ['house', 'upgrade', 'level'],
   },
-  SetHouseBehaviourFlag: {
+  setBuildingBehavior: {
     category: 'buildings',
     readings: reads(
       ['shielded', 'exposed', 'otherOn', 'otherOff'],
-      (line: ResultOf<'SetHouseBehaviourFlag'>) => {
+      (line: ResultOf<'setBuildingBehavior'>) => {
         const known = line.bit !== null && 1 << line.bit === HOUSE_BEHAVIOUR.INDESTRUCTIBLE;
         if (line.on === false) return known ? 'exposed' : 'otherOff';
         return known ? 'shielded' : 'otherOn';
@@ -394,133 +396,137 @@ export const RESULT_ROWS = {
     ),
     aliases: ['house', 'indestructible', 'flag'],
   },
-  SetHouseOverlayState: { category: 'buildings', readings: byFlag('on'), aliases: ['house', 'overlay'] },
-  SetHouseBuildForbiddenArea: {
+  setBuildingOverlay: { category: 'buildings', readings: byFlag('on'), aliases: ['house', 'overlay'] },
+  setBuildBanInArea: {
     category: 'buildings',
     readings: byFlag('forbidden'),
     aliases: ['build', 'forbid'],
   },
-  SetWallGate: { category: 'buildings', readings: byFlag('open'), aliases: ['gate', 'wall'] },
+  setGateOpen: { category: 'buildings', readings: byFlag('open'), aliases: ['gate', 'wall'] },
 
-  CreateTribute: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
-  AddTributeGoods: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
-  ClearTribute: { category: 'goods', aliases: ['tribute', 'trade'] },
-  AddGoodsToHouses: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
-  AddGoodsToAnyStock: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
-  AddGoodsToVehicle: { category: 'goods', aliases: ['goods', 'cargo', 'vehicle'] },
-  AddGoodsToMapArea: {
+  openTribute: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
+  addTributeGoods: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
+  withdrawTribute: { category: 'goods', aliases: ['tribute', 'trade'] },
+  addGoodsToBuildings: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
+  addGoodsToStock: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
+  addGoodsToVehicles: { category: 'goods', aliases: ['goods', 'cargo', 'vehicle'] },
+  addGoodsInArea: {
     category: 'goods',
     readings: byFlag('housesFirst'),
     aliases: ['goods', 'drop', 'give'],
   },
-  RemoveGoodsFromMapArea: {
+  removeGoodsInArea: {
     category: 'goods',
     readings: byFlag('housesFirst'),
     aliases: ['goods', 'take'],
   },
-  EnableHouse: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'house'] },
-  AllowHouse: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'house', 'ban'] },
-  EnableJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job'] },
-  AllowJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job', 'ban'] },
-  EnableGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good'] },
-  AllowGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good', 'ban'] },
-  SetRandomChestOnPosition: { category: 'goods', aliases: ['chest', 'treasure', 'reward'] },
-  SetRandomChestOnRandomPos: { category: 'goods', aliases: ['chest', 'treasure', 'reward'] },
+  discoverHouseType: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'house'] },
+  allowHouseType: {
+    category: 'goods',
+    optional: { tribe: SEAT_TRIBE },
+    aliases: [...UNLOCK, 'house', 'ban'],
+  },
+  discoverJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job'] },
+  allowJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job', 'ban'] },
+  discoverGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good'] },
+  allowGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good', 'ban'] },
+  dropChest: { category: 'goods', aliases: ['chest', 'treasure', 'reward'] },
+  dropChestAnywhere: { category: 'goods', aliases: ['chest', 'treasure', 'reward'] },
 
-  SetLandscape: {
+  placeObject: {
     category: 'map',
-    readings: reads(['place', 'force', 'clear'], (line: ResultOf<'SetLandscape'>) =>
+    readings: reads(['place', 'force', 'clear'], (line: ResultOf<'placeObject'>) =>
       line.size === CLEARING_SIZE ? 'clear' : line.force === true ? 'force' : 'place',
     ),
     optional: { size: SINGLE_SIZE },
-    aliases: ['landscape', 'object', 'plate'],
+    aliases: ['object', 'object', 'plate'],
   },
-  RemoveLandscape: { category: 'map', aliases: ['landscape', 'object', 'remove', 'path'] },
-  RemoveLandscapesInArea: { category: 'map', aliases: ['landscape', 'object', 'remove', 'clear'] },
-  RemoveBlockerLandscapeInArea: { category: 'map', aliases: ['blocker', 'block', 'path'] },
-  RemoveFXWaveLandscapeInArea: { category: 'map', aliases: ['effect', 'fx', 'wave'] },
-  RemoveFXSmokeLandscapeInArea: { category: 'map', aliases: ['effect', 'fx', 'smoke'] },
-  RemoveFX1LandscapeInArea: { category: 'map', aliases: ['effect', 'fx', 'fog', 'waterfall'] },
-  RemoveFX2LandscapeInArea: { category: 'map', aliases: ['effect', 'fx', 'fire', 'smoke'] },
-  SetVertexColor: { category: 'map', aliases: ['vertex', 'color', 'colour', 'tint'] },
-  SetVertexColorOnLand: { category: 'map', aliases: ['vertex', 'color', 'colour', 'tint'] },
-  SetWeather: {
+  removeObject: { category: 'map', aliases: ['landscape', 'object', 'remove', 'path'] },
+  removeObjectsInArea: { category: 'map', aliases: ['landscape', 'object', 'remove', 'clear'] },
+  removeBlockersInArea: { category: 'map', aliases: ['blocker', 'block', 'path'] },
+  removeWavesInArea: { category: 'map', aliases: ['effect', 'fx', 'wave'] },
+  removeSmokeInArea: { category: 'map', aliases: ['effect', 'fx', 'smoke'] },
+  removeFogAndWaterfallsInArea: { category: 'map', aliases: ['effect', 'fx', 'fog', 'waterfall'] },
+  removeFireAndSmokeInArea: { category: 'map', aliases: ['effect', 'fx', 'fire', 'smoke'] },
+  tintArea: { category: 'map', aliases: ['vertex', 'color', 'colour', 'tint'] },
+  tintLandInArea: { category: 'map', aliases: ['vertex', 'color', 'colour', 'tint'] },
+  setWeather: {
     category: 'map',
-    readings: reads(['rain', 'snow', 'clear'], (line: ResultOf<'SetWeather'>) => {
+    readings: reads(['rain', 'snow', 'clear'], (line: ResultOf<'setWeather'>) => {
       if (line.density === NO_DENSITY) return 'clear';
-      return line.snow === true ? 'snow' : 'rain';
+      return line.weather === 'snow' ? 'snow' : 'rain';
     }),
     aliases: ['weather', 'rain', 'snow'],
   },
 
-  PlayCutscene: { category: 'messages', readings: byFlag('replay'), aliases: ['cutscene', 'briefing'] },
-  SetVisible: {
+  showPage: { category: 'messages', readings: byFlag('current'), aliases: ['cutscene', 'briefing'] },
+  setRuleVisible: {
     category: 'messages',
     readings: byFlag('visible'),
     aliases: ['visible', 'goal', 'objective'],
   },
-  PlaySound: { category: 'messages', aliases: ['sound', 'audio'] },
-  SetCameraPosition: { category: 'messages', aliases: ['camera', 'view'] },
-  SelectHuman: {
+  playSound: { category: 'messages', aliases: ['sound', 'audio'] },
+  moveCamera: { category: 'messages', aliases: ['camera', 'view'] },
+  selectPerson: {
     category: 'messages',
     readings: byFlag('followOnly'),
     aliases: ['camera', 'select', 'follow'],
   },
-  StartEarthQuake: { category: 'messages', aliases: ['earthquake', 'quake', 'shake'] },
-  SetGuiMarker: {
+  startEarthquake: { category: 'messages', aliases: ['earthquake', 'quake', 'shake'] },
+  setScreenMarker: {
     category: 'messages',
-    readings: reads(['place', 'clear'], (line: ResultOf<'SetGuiMarker'>) =>
+    readings: reads(['place', 'clear'], (line: ResultOf<'setScreenMarker'>) =>
       line.point === 'clear' ? 'clear' : 'place',
     ),
     aliases: ['marker', 'gui'],
   },
-  SetMapAreaMarkerMagic: {
+  setAreaMagicCircle: {
     category: 'messages',
     readings: byFlag('place'),
     optional: { step: EVERY_MARKER },
     aliases: ['marker', 'magic', 'circle'],
   },
-  SetMapAreaMarker: {
+  setAreaMarkers: {
     category: 'messages',
     readings: byFlag('place'),
     optional: { step: EVERY_MARKER },
     aliases: ['marker', 'circle'],
   },
-  SetImportLandscapeMarker: {
+  setStorySign: {
     category: 'messages',
     readings: byFlag('place'),
     aliases: ['marker', 'import'],
   },
-  InfoShowString: { category: 'messages', readings: bySeat('player', 'every'), aliases: INFO },
-  InfoClear: { category: 'messages', readings: bySeat('player', 'every'), aliases: INFO },
-  InfoCountGoodsInArea: {
+  showInfoText: { category: 'messages', readings: bySeat('seat', 'every'), aliases: INFO },
+  clearInfoLine: { category: 'messages', readings: bySeat('seat', 'every'), aliases: INFO },
+  showInfoGoodsAmountInArea: {
     category: 'messages',
-    readings: bySeat('player', 'every'),
-    optional: { second: NO_SECOND },
+    readings: bySeat('seat', 'every'),
+    optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'goods'],
   },
-  InfoCountHousesInArea: {
+  showInfoBuildingCountInArea: {
     category: 'messages',
-    readings: bySeat('player', 'every'),
-    optional: { second: NO_SECOND },
+    readings: bySeat('seat', 'every'),
+    optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'house'],
   },
-  InfoCountHumenInArea: {
+  showInfoPersonCountInArea: {
     category: 'messages',
-    readings: bySeat('player', 'every'),
-    optional: { second: NO_SECOND },
+    readings: bySeat('seat', 'every'),
+    optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter'],
   },
-  InfoCountSoldiersInArea: {
+  showInfoSoldierCountInArea: {
     category: 'messages',
-    readings: bySeat('player', 'every'),
-    optional: { second: NO_SECOND },
+    readings: bySeat('seat', 'every'),
+    optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'army'],
   },
-  InfoCountAnimalsInArea: {
+  showInfoAnimalCountInArea: {
     category: 'messages',
-    readings: bySeat('player', 'every'),
-    optional: { second: NO_SECOND },
+    readings: bySeat('seat', 'every'),
+    optional: { secondNumber: NO_SECOND },
     aliases: [...INFO, 'counter', 'animal'],
   },
 } as const satisfies { readonly [Op in ResultOp]: Row<ResultOf<Op>> };
@@ -530,10 +536,10 @@ export const RESULT_ROWS = {
  *  shortcut `onByDefault` is what a picker entry of its first line writes. */
 export const SHORTCUT_ROWS = {
   /** A toward B, then B toward A, on by default. */
-  bothWays: { first: 'SetDiplomacy', second: 'SetDiplomacy', onByDefault: true },
-  unlockHouse: { first: 'AllowHouse', second: 'EnableHouse', onByDefault: false },
-  unlockJob: { first: 'AllowJob', second: 'EnableJob', onByDefault: false },
-  unlockGood: { first: 'AllowGood', second: 'EnableGood', onByDefault: false },
+  bothWays: { first: 'setStance', second: 'setStance', onByDefault: true },
+  unlockHouse: { first: 'allowHouseType', second: 'discoverHouseType', onByDefault: false },
+  unlockJob: { first: 'allowJob', second: 'discoverJob', onByDefault: false },
+  unlockGood: { first: 'allowGood', second: 'discoverGood', onByDefault: false },
 } as const satisfies Readonly<
   Record<string, { readonly first: ResultOp; readonly second: ResultOp; readonly onByDefault: boolean }>
 >;
@@ -551,82 +557,113 @@ const result = (op: ResultOp): CatalogueEntry => ({ table: 'results', op });
 /** „Najczęstsze”, in corpus order. */
 export const COMMON_GOALS: readonly CatalogueEntry[] = (
   [
-    'TimeGone',
-    'FindPosByPlayersMapMoveable',
-    'PayTribute',
-    'FindPosByHumans',
-    'HumansDied',
-    'IsMissionDone',
-    'True',
-    'PlayerDied',
-    'IfMissionIsActive',
-    'BuildHouses',
-    'GoodProduceable',
-    'PlayerSeen',
-    'NumberOfHumansDied',
-    'NumberOfGoodsInArea',
-    'DiplomacyState',
-    'Population',
+    'timePassed',
+    'seatInArea',
+    'tributePaid',
+    'peopleInArea',
+    'peopleGone',
+    'ruleFired',
+    'always',
+    'seatDefeated',
+    'ruleActive',
+    'buildingCount',
+    'goodProducible',
+    'seatMet',
+    'deathCount',
+    'goodsAmountInArea',
+    'stanceIs',
+    'inhabitantCount',
   ] as const
 ).map(goal);
 
-/** As {@link COMMON_GOALS}; `SetHumanX` stands for `SetHuman` (one person is „1 ×”, the line the entry
- *  writes), and the unlock shortcut for `EnableHouse`. */
+/** As {@link COMMON_GOALS}; `spawnPeople` stands for `spawnPerson` (one person is „1 ×”, the line the entry
+ *  writes), and the unlock shortcut for `discoverHouseType`. */
 export const COMMON_RESULTS: readonly CatalogueEntry[] = (
   [
-    'ActivateMission',
-    'SetHumanX',
-    'DeactivateMission',
-    'PlayCutscene',
-    'ExploreArea',
-    'AddTributeGoods',
-    'CreateTribute',
-    'ClearTribute',
-    'SetDiplomacy',
-    'SetAnimal',
-    'SendHuman',
-    'SetVisible',
-    'PlaySound',
-    'AddGoodsToHouses',
-    'RemoveLandscape',
-    'ChangeHumanPlayerId',
-    'SetWeather',
-    'SetCameraPosition',
-    'MissionWon',
-    'MissionFailed',
-    'EnableHouse',
-    'AddGoodsToAnyStock',
+    'switchOnRule',
+    'spawnPeople',
+    'switchOffRule',
+    'showPage',
+    'revealArea',
+    'addTributeGoods',
+    'openTribute',
+    'withdrawTribute',
+    'setStance',
+    'spawnAnimal',
+    'sendPeople',
+    'setRuleVisible',
+    'playSound',
+    'addGoodsToBuildings',
+    'removeObject',
+    'transferPeople',
+    'setWeather',
+    'moveCamera',
+    'winMatch',
+    'loseMatch',
+    'discoverHouseType',
+    'addGoodsToStock',
   ] as const
-).map((op) => (op === 'EnableHouse' ? { table: 'shortcuts', op: 'unlockHouse' } : result(op)));
+).map((op) => (op === 'discoverHouseType' ? { table: 'shortcuts', op: 'unlockHouse' } : result(op)));
 
-/** What the picker shows beside an entry: its category, the names of the kinds it writes, each
- *  followed by the name the original's script spells it by where that is another, and the script
- *  words search finds it by. */
+/** The entry that stands in the picker for each kind left out as its twin. */
+const TWIN_ENTRIES: Readonly<Partial<Record<ResultOp, ResultOp>>> = {
+  spawnPerson: 'spawnPeople',
+  groupPeopleInArea2: 'groupPeopleInArea',
+};
+
+/** What the picker shows beside an entry: its category, the kinds it writes or stands for, the names
+ *  the original's script spells those by, which search finds it by too, and its script words. */
 export interface EntryFacts {
   readonly category: RuleCategory;
   readonly table: 'goals' | 'results';
-  readonly names: readonly string[];
+  readonly kinds: readonly string[];
+  readonly originals: readonly string[];
   readonly aliases: readonly string[];
+}
+
+/** The goals and results of our own, which no original script spells. */
+const OWN_NAMES: ReadonlySet<string> = new Set([...OWN_GOAL_NAMES, ...OWN_RESULT_NAMES]);
+const spelledByTheOriginal = (name: string): boolean => !OWN_NAMES.has(name);
+
+/** `kinds` with the kinds each stands for as their twin. */
+function withTwins(kinds: readonly ResultOp[]): readonly ResultOp[] {
+  const twins = (Object.keys(TWIN_ENTRIES) as ResultOp[]).filter((twin) => {
+    const entry = TWIN_ENTRIES[twin];
+    return entry !== undefined && kinds.includes(entry);
+  });
+  return [...new Set([...kinds, ...twins])];
 }
 
 type RowFacts = { readonly category: RuleCategory; readonly aliases?: readonly string[] };
 
 export function entryFacts(entry: CatalogueEntry): EntryFacts {
   switch (entry.table) {
-    case 'goals':
+    case 'goals': {
+      const row: RowFacts = GOAL_ROWS[entry.op];
+      const originals = [GOAL_OPCODES[entry.op]].filter(spelledByTheOriginal);
+      return {
+        category: row.category,
+        table: 'goals',
+        kinds: [entry.op],
+        originals,
+        aliases: row.aliases ?? [],
+      };
+    }
     case 'results': {
-      const row: RowFacts = entry.table === 'goals' ? GOAL_ROWS[entry.op] : RESULT_ROWS[entry.op];
-      const opcode = entry.table === 'goals' ? GOAL_OPCODES[entry.op] : RESULT_OPCODES[entry.op];
-      const names = [...new Set([entry.op, opcode])];
-      return { category: row.category, table: entry.table, names, aliases: row.aliases ?? [] };
+      const row: RowFacts = RESULT_ROWS[entry.op];
+      const kinds = withTwins([entry.op]);
+      const originals = kinds.map((kind) => RESULT_OPCODES[kind]).filter(spelledByTheOriginal);
+      return { category: row.category, table: 'results', kinds, originals, aliases: row.aliases ?? [] };
     }
     case 'shortcuts': {
       const { first, second } = SHORTCUT_ROWS[entry.op];
       const rows: readonly RowFacts[] = [RESULT_ROWS[first], RESULT_ROWS[second]];
+      const kinds = [...new Set([first, second])];
       return {
         category: RESULT_ROWS[first].category,
         table: 'results',
-        names: [...new Set([first, RESULT_OPCODES[first], second, RESULT_OPCODES[second]])],
+        kinds,
+        originals: kinds.map((kind) => RESULT_OPCODES[kind]),
         aliases: rows.flatMap((row) => row.aliases ?? []),
       };
     }

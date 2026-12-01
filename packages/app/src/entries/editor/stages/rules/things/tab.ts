@@ -453,10 +453,10 @@ function ruleNames(of: ScriptDocument, rule: RuleId, id: string): boolean {
   const found = of.folders.flatMap((folder) => folder.rules).find((each) => each.id === rule);
   if (found === undefined) return false;
   const conditions = found.conditions.some((line) =>
-    GOAL_FIELDS[line.op].some((field) => storedIn(line, field) === id),
+    GOAL_FIELDS[line.kind].some((field) => storedIn(line, field) === id),
   );
   return (
     conditions ||
-    found.actions.some((line) => RESULT_FIELDS[line.op].some((field) => storedIn(line, field) === id))
+    found.actions.some((line) => RESULT_FIELDS[line.kind].some((field) => storedIn(line, field) === id))
   );
 }

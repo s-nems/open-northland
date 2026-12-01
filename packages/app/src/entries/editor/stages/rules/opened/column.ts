@@ -287,13 +287,13 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   };
 
   /** The picker of a new line of `list` in rule `id`, its search holding `query`. A rule that repeats on
-   *  an interval takes no second one: its `TimeGone` entry leads to that interval. */
+   *  an interval takes no second one: its `timePassed` entry leads to that interval. */
   function openRulePicker(id: RuleId, list: LineList, query: string): void {
     const rule = index.rule(id)?.rule;
     if (rule === undefined) return;
     const { interval } = repeatTimes(rule);
     const line = interval === undefined ? undefined : rule.conditions[interval];
-    const seconds = line?.op === 'TimeGone' ? line.seconds : null;
+    const seconds = line?.kind === 'timePassed' ? line.seconds : null;
     const refused = list === 'conditions' && takesNoSecondTime(rule);
     picker = openPicker({
       words,

@@ -175,13 +175,13 @@ describe('liftScript on hostile scripts', () => {
       ),
     );
     const [rule] = map.scriptDocument.folders[0]?.rules ?? [];
-    expect(rule?.conditions.map((line) => line.op)).toEqual([
-      'True',
-      'True',
-      'False',
-      'False',
-      'False',
-      'False',
+    expect(rule?.conditions.map((line) => line.kind)).toEqual([
+      'always',
+      'always',
+      'never',
+      'never',
+      'never',
+      'never',
     ]);
     expect(rule?.actions).toEqual([]);
     expect(map.scriptDocument.places).toEqual([]);
@@ -201,12 +201,12 @@ describe('liftScript on hostile scripts', () => {
       [
         false,
         [
-          { op: 'CheckMission', rule: 'r0' },
-          { op: 'CheckMission', rule: 'r1' },
+          { kind: 'ruleHolds', rule: 'r0' },
+          { kind: 'ruleHolds', rule: 'r1' },
         ],
-        [{ op: 'ActivateMission', rule: 'r1' }],
+        [{ kind: 'switchOnRule', rule: 'r1' }],
       ],
-      [true, [{ op: 'IfMissionIsActive', rule: 'r0' }], [{ op: 'ActivateMission', rule: 'r0' }]],
+      [true, [{ kind: 'ruleActive', rule: 'r0' }], [{ kind: 'switchOnRule', rule: 'r0' }]],
     ]);
     expect(map.scriptDocument.computer[0]?.conditions).toHaveLength(3);
     expect(refusals).toEqual([]);
@@ -272,7 +272,7 @@ describe('liftScript on hostile scripts', () => {
       key: 'diplomacy',
       values: ['0', '0', '1'],
     });
-    expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([{ op: 'True' }]);
+    expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([{ kind: 'always' }]);
     expect(lifted.report.resolvedLines.map((line) => line.tokens.length)).toEqual([RESOLVED_LINE_TOKENS]);
     expect(lifted.report.dropped).toEqual({ unreadLinePastCap: 4 });
     expect(liftWarnings(lifted.report)).toEqual([
@@ -322,8 +322,8 @@ describe('liftWarnings', () => {
     );
     expect(liftWarnings(report)).toEqual([
       'script lines no typed line holds: unknownOpcode 1, playerNotASeat 1',
-      'rule 0, conditions: ["NoSuchGoal"] (unknownOpcode) stored as True',
-      'rule 0, conditions: ["PlayerDied","99"] (playerNotASeat) stored as False',
+      'rule 0, conditions: ["NoSuchGoal"] (unknownOpcode) stored as always',
+      'rule 0, conditions: ["PlayerDied","99"] (playerNotASeat) stored as never',
       'script rows kept unparsed: nameWithoutRecord 1',
       'script rows left out: unitNameUnresolved 1',
     ]);

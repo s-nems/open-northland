@@ -24,8 +24,8 @@ export interface SubMapTripNames {
 /**
  * „Wejście do mapy podrzędnej”: a rule of the shown map, on at start, starts the sub-map once someone
  * reaches the entrance, and a rule of the sub-map, on at its start, returns to the map that started it
- * once someone of the seat reaches the exit, the corpus's 77 rules of `StartSubMission`, each with its
- * `EndSubMission` in the sub-map. Each rule goes into a new folder of its own map, both in one step. The
+ * once someone of the seat reaches the exit, the corpus's 77 rules of `travelToMap`, each with its
+ * `returnToMainMap` in the sub-map. Each rule goes into a new folder of its own map, both in one step. The
  * entrance rule fires once: the map it returns to stands as it was left, the people still at the
  * entrance.
  */
@@ -42,7 +42,7 @@ export function subMapTrip(
     const [id] = writer.ruleIds(1) ?? [];
     if (conditions === null || target === null || id === undefined) return [];
     return [
-      { id, label: names.enter, active: true, conditions, actions: [{ op: 'StartSubMission', map: target }] },
+      { id, label: names.enter, active: true, conditions, actions: [{ kind: 'travelToMap', map: target }] },
     ];
   });
   if (here.refused !== null) return here;
@@ -55,8 +55,8 @@ export function subMapTrip(
         id,
         label: names.leave,
         active: true,
-        conditions: [{ op: 'FindPosByPlayersMapMoveable', player: values.player, area: exit }],
-        actions: [{ op: 'EndSubMission' }],
+        conditions: [{ kind: 'seatInArea', seat: values.player, area: exit }],
+        actions: [{ kind: 'returnToMainMap' }],
       },
     ];
   });

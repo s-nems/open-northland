@@ -68,7 +68,7 @@ const hasOptional = (entry: CatalogueEntry, context: SentenceContext): boolean =
  * („Najczęstsze”, the categories, „Wszystkie”), the entries in the middle, each its sentence with gaps
  * alone, and on the right what the chosen one is with one filled example. The arrows move the choice,
  * Enter or a double click adds it; typing reaches the search wherever the focus rests. Where a rule
- * repeats on an interval, `TimeGone` leads to that interval instead of adding a second one.
+ * repeats on an interval, `timePassed` leads to that interval instead of adding a second one.
  */
 export function openPicker(deps: PickerDeps): Picker {
   const { words, table, context } = deps;
@@ -176,7 +176,7 @@ export function openPicker(deps: PickerDeps): Picker {
   const shown = (): readonly CatalogueEntry[] =>
     onShelf(shelves.find((each) => each.shelf === shelf)?.entries ?? [], found());
   const intervalTaken = (entry: CatalogueEntry | undefined): boolean =>
-    deps.interval !== null && entry?.table === 'goals' && entry.op === 'TimeGone';
+    deps.interval !== null && entry?.table === 'goals' && entry.op === 'timePassed';
 
   function shelfName(name: Shelf): string {
     if (name === 'common') return picker.common;
@@ -278,7 +278,9 @@ export function openPicker(deps: PickerDeps): Picker {
     term(picker.category, context.vocabulary.categories[facts.category]);
     term(
       picker.scriptName,
-      facts.names.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`).join(words.shell.listJoiner),
+      [...facts.kinds, ...facts.originals.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`)].join(
+        words.shell.listJoiner,
+      ),
       true,
     );
     parts.push(list);

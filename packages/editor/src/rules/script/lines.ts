@@ -63,7 +63,7 @@ function blankFields(op: string, fields: readonly LineField[], { optional }: Neu
     const neutral = optional?.[name];
     return [name, neutral === undefined || neutral === SEAT_TRIBE ? null : neutral] as const;
   });
-  return { op, ...Object.fromEntries(values) };
+  return { kind: op, ...Object.fromEntries(values) };
 }
 
 // Every field of the opcode is present, so the record is that opcode's line.
@@ -95,7 +95,7 @@ function lineAt<Line>(lines: readonly Line[], index: number): Line {
 
 /**
  * Why an edit left the script as it was, for the note that tells the author. `oneInterval`: a repeating
- * rule paces on one interval and this one has it, so a second `TimeGone` would
+ * rule paces on one interval and this one has it, so a second `timePassed` would
  * turn it into a plain condition; the author changes the interval instead.
  */
 export type LineRefusal = 'oneInterval';
@@ -105,15 +105,15 @@ export type AddedLine = PacedEdit & { readonly refused: LineRefusal | null };
 
 /**
  * `added` as the last condition or action of rule `id`. Where the editor minds the pause, in a
- * repeating rule whose every condition must hold, the pause stays last: a new `TimeGone` takes the
+ * repeating rule whose every condition must hold, the pause stays last: a new `timePassed` takes the
  * front as the interval and removes the pause, a rule with an interval refuses it, and a new
- * `RandomTimeGone` removes the pause too.
+ * `randomTimePassed` removes the pause too.
  */
 export function addLine(script: ScriptDocument, id: RuleId, added: ListedLine): AddedLine {
   checked(added);
   const rule = ruleOf(script, id);
   const step = ADDED[added.list];
-  const second = added.list === 'conditions' && added.line.op === 'TimeGone' && takesNoSecondTime(rule);
+  const second = added.list === 'conditions' && added.line.kind === 'timePassed' && takesNoSecondTime(rule);
   if (second) return { ...ruleEdit(script, script, ruleStep(step)), pause: null, refused: 'oneInterval' };
   return { ...pacedEdit(script, id, step, withAdded(rule, added)), refused: null };
 }
@@ -132,7 +132,7 @@ export function withAdded(rule: Rule, added: ListedLine): Paced {
     return { rule: { ...rule, conditions: inserted(conditions, at, line, MAX_LIST_ENTRIES) }, pause: null };
   }
   const kept = pause === undefined ? conditions : removedAt(conditions, pause);
-  const at = line.op === 'TimeGone' ? 0 : kept.length;
+  const at = line.kind === 'timePassed' ? 0 : kept.length;
   const timed = { ...rule, conditions: inserted(kept, at, line, MAX_LIST_ENTRIES) };
   return { rule: timed, pause: pause === undefined ? null : 'removed' };
 }
@@ -140,7 +140,7 @@ export function withAdded(rule: Rule, added: ListedLine): Paced {
 /** Whether a line of `from` may be replaced by one of `to`: of its own opcode, or a line that gives
  *  people by the other one, as its count switches it. */
 function replaceable(from: GoalLine | ResultLine, to: GoalLine | ResultLine): boolean {
-  return from.op === to.op || (isPeopleLine(from) && isPeopleLine(to));
+  return from.kind === to.kind || (isPeopleLine(from) && isPeopleLine(to));
 }
 
 /**
@@ -155,7 +155,7 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
     const lines: readonly (GoalLine | ResultLine)[] = rule[replaced.list];
     const current = lineAt(lines, index);
     if (!replaceable(current, replaced.line)) {
-      throw new Error(`rules: a ${current.op} line cannot become a ${replaced.line.op} line`);
+      throw new Error(`rules: a ${current.kind} line cannot become a ${replaced.line.kind} line`);
     }
     if (replaced.list === 'conditions') {
       return {

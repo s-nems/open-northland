@@ -38,8 +38,8 @@ export interface RuleText {
 /** The names a search finds a line by: its kind, and the name the original's script spells it by. */
 const scriptName = (line: GoalLine | ResultLine): string => {
   const opcodes: Readonly<Record<string, string | undefined>> = { ...GOAL_OPCODES, ...RESULT_OPCODES };
-  const opcode = opcodes[line.op] ?? line.op;
-  return opcode === line.op ? line.op : `${line.op} ${opcode}`;
+  const opcode = opcodes[line.kind] ?? line.kind;
+  return opcode === line.kind ? line.kind : `${line.kind} ${opcode}`;
 };
 
 /**

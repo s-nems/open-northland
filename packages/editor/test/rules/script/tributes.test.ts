@@ -31,9 +31,9 @@ describe('a tribute opening rule', () => {
       require: 'all',
       conditions: [],
       actions: [
-        { op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 2, text: 't2' },
-        { op: 'AddTributeGoods', tribute: 'tr1', good: 'wood', amount: 50 },
-        { op: 'AddTributeGoods', tribute: 'tr1', good: 'gold', amount: 5 },
+        { kind: 'openTribute', tribute: 'tr1', from: 0, to: 2, text: 't2' },
+        { kind: 'addTributeGoods', tribute: 'tr1', good: 'wood', amount: 50 },
+        { kind: 'addTributeGoods', tribute: 'tr1', good: 'gold', amount: 5 },
       ],
     });
     expect(edit.records.get('t2')).toEqual({ before: undefined, after: { pol: 'Okup za jeńców' } });
@@ -54,7 +54,7 @@ describe('a tribute opening rule', () => {
     );
     const rule = edit.script.folders[0]?.rules[3];
     expect(rule?.label).toBeUndefined();
-    expect(rule?.actions[0]).toMatchObject({ op: 'CreateTribute', text: null });
+    expect(rule?.actions[0]).toMatchObject({ kind: 'openTribute', text: null });
     expect(edit.records.size).toBe(0);
   });
 

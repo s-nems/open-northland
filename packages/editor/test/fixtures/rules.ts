@@ -59,11 +59,11 @@ export function rulesScript(): ScriptDocument {
             active: true,
             visible: false,
             require: 'all',
-            conditions: [{ op: 'True' }],
+            conditions: [{ kind: 'always' }],
             actions: [
-              { op: 'PlayCutscene', page: 'pg1', replay: false },
-              { op: 'ExploreArea', player: 0, area: 'wholeMap' },
-              { op: 'ActivateMission', rule: 'r2' },
+              { kind: 'showPage', page: 'pg1', current: false },
+              { kind: 'revealArea', seat: 0, area: 'wholeMap' },
+              { kind: 'switchOnRule', rule: 'r2' },
             ],
           },
           {
@@ -71,11 +71,11 @@ export function rulesScript(): ScriptDocument {
             active: false,
             visible: false,
             require: 'all',
-            conditions: [{ op: 'FindPosByHumans', people: 'g1', area: 'a1' }],
+            conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }],
             actions: [
-              { op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 1, text: 't1' },
-              { op: 'SetExternalFlag', player: 1, signal: 'sg1', raised: true },
-              { op: 'ActivateMission', rule: 'r3' },
+              { kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: 't1' },
+              { kind: 'setSignal', seat: 1, signal: 'sg1', raised: true },
+              { kind: 'switchOnRule', rule: 'r3' },
             ],
           },
           {
@@ -84,12 +84,12 @@ export function rulesScript(): ScriptDocument {
             visible: false,
             require: 'all',
             conditions: [
-              { op: 'PlayerDied', player: 2 },
-              { op: 'TimeGone', seconds: 60 },
+              { kind: 'seatDefeated', seat: 2 },
+              { kind: 'timePassed', seconds: 60 },
             ],
             actions: [
-              { op: 'SendHuman', people: 'g1', point: 'p1' },
-              { op: 'DeactivateMission', rule: 'r2' },
+              { kind: 'sendPeople', people: 'g1', point: 'p1' },
+              { kind: 'switchOffRule', rule: 'r2' },
             ],
             repeat: true,
           },
@@ -105,19 +105,19 @@ export function rulesScript(): ScriptDocument {
             visible: true,
             goalText: 't1',
             require: 'all',
-            conditions: [{ op: 'IsMissionDone', rule: 'r3' }],
-            actions: [{ op: 'MissionWon', player: 0 }],
+            conditions: [{ kind: 'ruleFired', rule: 'r3' }],
+            actions: [{ kind: 'winMatch', seat: 0 }],
           },
           {
             id: 'r5',
             active: true,
             visible: false,
             require: 'any',
-            conditions: [{ op: 'TimeGone', seconds: 600 }, { op: 'True' }],
+            conditions: [{ kind: 'timePassed', seconds: 600 }, { kind: 'always' }],
             actions: [
-              { op: 'SetWeather', square: 'sq1', snow: true, density: 50 },
-              { op: 'ActivateMission', rule: 'r5' },
-              { op: 'SendHuman', people: 'untagged', point: null },
+              { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 },
+              { kind: 'switchOnRule', rule: 'r5' },
+              { kind: 'sendPeople', people: 'untagged', point: null },
             ],
           },
         ],
@@ -180,26 +180,26 @@ export function largeScript(): ScriptDocument {
   const condition = (n: number): Rule['conditions'][number] => {
     switch (n % 4) {
       case 0:
-        return { op: 'TimeGone', seconds: SECONDS };
+        return { kind: 'timePassed', seconds: SECONDS };
       case 1:
-        return { op: 'IsMissionDone', rule: rule(n - 1) };
+        return { kind: 'ruleFired', rule: rule(n - 1) };
       case 2:
-        return { op: 'FindPosByHumans', people: group(n), area: area(n) };
+        return { kind: 'peopleInArea', people: group(n), area: area(n) };
       default:
-        return { op: 'PayTribute', tribute: tribute(n) };
+        return { kind: 'tributePaid', tribute: tribute(n) };
     }
   };
   const action = (n: number, at: number): Rule['actions'][number] => {
     const k = n + at;
     switch (at % 8) {
       case 0:
-        return { op: 'ActivateMission', rule: rule(n + 1) };
+        return { kind: 'switchOnRule', rule: rule(n + 1) };
       case 1:
-        return { op: 'DeactivateMission', rule: rule(n + 2) };
+        return { kind: 'switchOffRule', rule: rule(n + 2) };
       case 2:
         return {
-          op: 'SetHumanX',
-          player: k % SEATS,
+          kind: 'spawnPeople',
+          seat: k % SEATS,
           tribe: 'viking',
           job: 'carrier',
           point: place(k),
@@ -208,15 +208,15 @@ export function largeScript(): ScriptDocument {
           count: 4,
         };
       case 3:
-        return { op: 'SendHuman', people: group(k), point: place(k + 1) };
+        return { kind: 'sendPeople', people: group(k), point: place(k + 1) };
       case 4:
-        return { op: 'CreateTribute', tribute: tribute(k), player: 0, otherPlayer: 1, text: 't1' };
+        return { kind: 'openTribute', tribute: tribute(k), from: 0, to: 1, text: 't1' };
       case 5:
-        return { op: 'AddTributeGoods', tribute: tribute(k), good: 'wood', amount: 20 };
+        return { kind: 'addTributeGoods', tribute: tribute(k), good: 'wood', amount: 20 };
       case 6:
-        return { op: 'MoveUnitsInArea', player: k % SEATS, area: area(k), destination: place(k + 2) };
+        return { kind: 'teleportSeatFromArea', seat: k % SEATS, area: area(k), destination: place(k + 2) };
       default:
-        return { op: 'ClearTribute', tribute: tribute(k) };
+        return { kind: 'withdrawTribute', tribute: tribute(k) };
     }
   };
   const actionsPer = Math.floor(actions / rules);

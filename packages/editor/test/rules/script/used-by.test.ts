@@ -203,10 +203,10 @@ function randomSiegeEdit(
 /** Picker entries the walk adds: a time, a condition, an action, one that writes a shortcut both ways
  *  and a shortcut's own entry. */
 const ENTRIES: readonly CatalogueEntry[] = [
-  { table: 'goals', op: 'TimeGone' },
-  { table: 'goals', op: 'PlayerDied' },
-  { table: 'results', op: 'SendHuman' },
-  { table: 'results', op: 'SetDiplomacy' },
+  { table: 'goals', op: 'timePassed' },
+  { table: 'goals', op: 'seatDefeated' },
+  { table: 'results', op: 'sendPeople' },
+  { table: 'results', op: 'setStance' },
   { table: 'shortcuts', op: 'unlockHouse' },
 ];
 
@@ -299,17 +299,17 @@ function randomEdit(
   if (rule === undefined || folder === undefined) return undefined;
   const other = pick(rules)?.id ?? rule.id;
   const lines: readonly ListedLine[] = [
-    { list: 'conditions', line: { op: 'TimeGone', seconds: 30 } },
-    { list: 'conditions', line: { op: 'RandomTimeGone', seconds: 90 } },
-    { list: 'conditions', line: { op: 'IsMissionDone', rule: other } },
-    { list: 'conditions', line: { op: 'FindPosByHumans', people: 'g1', area: 'a1' } },
-    { list: 'actions', line: { op: 'ActivateMission', rule: other } },
-    { list: 'actions', line: { op: 'SendHuman', people: 'g1', point: 'p1' } },
-    { list: 'actions', line: { op: 'SetDiplomacy', player: 0, otherPlayer: 2, stance: 'enemy' } },
+    { list: 'conditions', line: { kind: 'timePassed', seconds: 30 } },
+    { list: 'conditions', line: { kind: 'randomTimePassed', seconds: 90 } },
+    { list: 'conditions', line: { kind: 'ruleFired', rule: other } },
+    { list: 'conditions', line: { kind: 'peopleInArea', people: 'g1', area: 'a1' } },
+    { list: 'actions', line: { kind: 'switchOnRule', rule: other } },
+    { list: 'actions', line: { kind: 'sendPeople', people: 'g1', point: 'p1' } },
+    { list: 'actions', line: { kind: 'setStance', from: 0, to: 2, stance: 'enemy' } },
   ];
   const list = draw(2) === 0 ? 'conditions' : 'actions';
   const things = [...script.places, ...script.groups, ...script.tributes, ...script.signals];
-  const switchOn = rule.actions.findIndex((line) => line.op === 'ActivateMission');
+  const switchOn = rule.actions.findIndex((line) => line.kind === 'switchOnRule');
   const rows = actionRows(rule.actions, ownGroups(script));
   const row = pick(rows);
   const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
@@ -347,7 +347,7 @@ function randomEdit(
         ? undefined
         : setLine(script, rule.id, switchOn, {
             list: 'actions',
-            line: { op: 'ActivateMission', rule: other },
+            line: { kind: 'switchOnRule', rule: other },
           });
     case 8: {
       if (row === undefined) return undefined;
@@ -392,9 +392,9 @@ function randomEdit(
       return shiftTimes(script, selection, pick([-120, 60, 600]) ?? 0);
     case 20:
       return addShortcut(script, rule.id, 'bothWays', {
-        op: 'SetDiplomacy',
-        player: 1,
-        otherPlayer: 2,
+        kind: 'setStance',
+        from: 1,
+        to: 2,
         stance: 'friend',
       });
     case 21:
@@ -481,7 +481,7 @@ describe('script index', () => {
         skipped: false,
         list: 'conditions',
         index: 0,
-        op: 'FindPosByHumans',
+        op: 'peopleInArea',
         field: 'people',
       },
       {
@@ -490,7 +490,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 0,
-        op: 'SendHuman',
+        op: 'sendPeople',
         field: 'people',
       },
       { where: 'computer', seat: 1, path: ['tasks', 1, 'group'] },
@@ -502,7 +502,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 0,
-        op: 'CreateTribute',
+        op: 'openTribute',
         field: 'text',
       },
       { where: 'goalText', rule: 'r4', skipped: false },
@@ -512,9 +512,9 @@ describe('script index', () => {
       { where: 'computer', seat: 1, path: ['tasks', 0, 'area'] },
     ]);
     expect(index.usesOf(0).map((use) => use.where === 'line' && use.op)).toEqual([
-      'ExploreArea',
-      'CreateTribute',
-      'MissionWon',
+      'revealArea',
+      'openTribute',
+      'winMatch',
     ]);
   });
 
@@ -530,7 +530,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 0,
-        op: 'SetWeather',
+        op: 'setWeather',
         field: 'square',
       },
     ]);
@@ -562,7 +562,7 @@ describe('script index', () => {
         skipped: true,
         list: 'actions',
         index: 2,
-        op: 'ActivateMission',
+        op: 'switchOnRule',
         field: 'rule',
       },
       {
@@ -571,7 +571,7 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 1,
-        op: 'DeactivateMission',
+        op: 'switchOffRule',
         field: 'rule',
       },
     ]);

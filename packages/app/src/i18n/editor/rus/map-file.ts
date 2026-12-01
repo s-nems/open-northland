@@ -85,8 +85,8 @@ export const mapFile = {
     resolved: 'Rule lines left out or replaced',
     resolvedLine: {
       dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
-      True: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
-      False: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+      always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
+      never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
     },
     kept: 'Сохранено как текст',
     keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',

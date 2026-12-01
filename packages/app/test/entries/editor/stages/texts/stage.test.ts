@@ -87,7 +87,7 @@ describe('the Texts stage', () => {
       ...folder,
       rules: folder.rules.map((rule) => ({
         ...rule,
-        actions: rule.actions.filter((line) => line.op !== 'SetHumanName'),
+        actions: rule.actions.filter((line) => line.kind !== 'namePerson'),
       })),
     }));
     const { openedThings } = await openTextsStage({
@@ -124,8 +124,8 @@ describe('the Texts stage', () => {
               active: true,
               visible: false,
               require: 'all',
-              conditions: [{ op: 'True' }],
-              actions: [{ op: 'InfoShowString', player: 'every', line: 0, text: 't9' }],
+              conditions: [{ kind: 'always' }],
+              actions: [{ kind: 'showInfoText', seat: 'every', infoLine: 0, text: 't9' }],
             },
           ],
         },

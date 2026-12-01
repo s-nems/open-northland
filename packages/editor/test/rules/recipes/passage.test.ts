@@ -32,11 +32,11 @@ describe('„Otwórz przejście”', () => {
     expect(made.map((place) => place.label)).toEqual(['Przejście', 'Przejście (2)']);
     expect(script.folders.at(-1)?.rules[0]).toMatchObject({
       active: true,
-      conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
+      conditions: [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
       actions: [
-        { op: 'RemoveLandscape', point: made[0]?.id },
-        { op: 'RemoveLandscape', point: made[1]?.id },
-        { op: 'PlaySound', sound: 12, point: 'p1' },
+        { kind: 'removeObject', point: made[0]?.id },
+        { kind: 'removeObject', point: made[1]?.id },
+        { kind: 'playSound', sound: 12, point: 'p1' },
       ],
     });
   });
@@ -51,10 +51,10 @@ describe('„Otwórz przejście”', () => {
     } as const;
     const [rule] = swapped(model, openPath(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
     expect([rule?.conditions, rule?.actions]).toEqual([
-      [{ op: 'TimeGone', seconds: 120 }],
+      [{ kind: 'timePassed', seconds: 120 }],
       [
-        { op: 'RemoveLandscapesInArea', area: 'a2' },
-        { op: 'PlayCutscene', page: 'pg1', replay: false },
+        { kind: 'removeObjectsInArea', area: 'a2' },
+        { kind: 'showPage', page: 'pg1', current: false },
       ],
     ]);
     const many = Array.from({ length: MAX_PASSAGE_OBJECTS + 1 }, () => ({ held: 'p1' }) as const);
@@ -83,10 +83,10 @@ describe('„Otwórz przejście”', () => {
     );
     const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
     expect([rule?.conditions, rule?.actions]).toEqual([
-      [{ op: 'HumansDied', people: 'g1' }],
+      [{ kind: 'peopleGone', people: 'g1' }],
       [
-        { op: 'RemoveLandscape', point: 'p1' },
-        { op: 'SetLandscape', point: 'p1', landscape: 'door_open', size: 1, force: true },
+        { kind: 'removeObject', point: 'p1' },
+        { kind: 'placeObject', point: 'p1', object: 'door_open', size: 1, force: true },
       ],
     ]);
   });

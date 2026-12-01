@@ -102,7 +102,7 @@ describe('hostile input', () => {
     const count = MAX_LISTED_FINDINGS + extra;
     const units = Array.from({ length: count }, (_, at) => ({ ...PERSON, id: `u${at}`, hx: 99 }));
     // Script player 20 where the game reads no seat: a warning a line.
-    const unread = { op: 'MissionWon', player: 'wild' };
+    const unread = { kind: 'winMatch', seat: 'wild' };
     const rules = [rule('r1', [], new Array(count).fill(unread))];
     const result = validate(draft({ script: scriptWithRules(rules, { units }) }));
     expect(result).toMatchObject({ ok: false, stage: 'fit', omitted: extra, omittedWarnings: extra });

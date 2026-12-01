@@ -17,11 +17,11 @@ describe('„Wygrana po celu”', () => {
     const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       active: true,
-      conditions: [{ op: 'IsMissionDone', rule: 'r2' }],
+      conditions: [{ kind: 'ruleFired', rule: 'r2' }],
       actions: [
-        { op: 'PlayCutscene', page: 'pg1', replay: false },
-        { op: 'MissionWon', player: 0 },
-        { op: 'DisableAll' },
+        { kind: 'showPage', page: 'pg1', current: false },
+        { kind: 'winMatch', seat: 0 },
+        { kind: 'switchOffAllRules' },
       ],
     });
   });
@@ -32,9 +32,9 @@ describe('„Wygrana po celu”', () => {
     const [rule] =
       swapped(model, victory(model, null, { winner: 0, trigger, page: null }, NAMES)).script.folders.at(-1)
         ?.rules ?? [];
-    expect([rule?.conditions, rule?.actions.map((line) => line.op)]).toEqual([
-      [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
-      ['MissionWon', 'DisableAll'],
+    expect([rule?.conditions, rule?.actions.map((line) => line.kind)]).toEqual([
+      [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
+      ['winMatch', 'switchOffAllRules'],
     ]);
   });
 });

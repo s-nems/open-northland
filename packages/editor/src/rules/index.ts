@@ -384,7 +384,10 @@ export {
 export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
 export {
   filledSlot,
+  flippedSlot,
+  flippedValue,
   RANGE_MAX,
+  readInWords,
   restingSlot,
   type SlotLine,
   type SlotPick,

@@ -126,26 +126,28 @@ function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingS
     conditions,
     actions,
   });
-  const wins: ResultLine[] = [{ op: 'MissionWon', player: human }];
+  const wins: ResultLine[] = [{ kind: 'winMatch', seat: human }];
   switch (setting.choice) {
     case 'eliminate':
       return rule(
-        rivals.map((player) => ({ op: 'PlayerDied', player })),
+        rivals.map((player) => ({ kind: 'seatDefeated', seat: player })),
         wins,
       );
     case 'goods':
       return rule(
-        setting.goods.map(({ good, amount }) => ({ op: 'GoodsGlobal', player: human, good, amount })),
+        setting.goods.map(({ good, amount }) => ({ kind: 'goodsAmount', seat: human, good, amount })),
         wins,
       );
     case 'inhabitants':
-      return rule([{ op: 'Population', player: human, amount: setting.amount }], wins);
+      return rule([{ kind: 'inhabitantCount', seat: human, count: setting.amount }], wins);
     case 'soldiers':
-      return rule([{ op: 'NumberOfSoldiers', player: human, amount: setting.amount }], wins);
+      return rule([{ kind: 'soldierCount', seat: human, count: setting.amount }], wins);
     case 'timeLimit':
       return rule(
-        [{ op: 'TimeGone', seconds: setting.seconds }],
-        setting.outcome === 'won' ? wins : [{ op: 'MissionFailed', player: human }, { op: 'DisableAll' }],
+        [{ kind: 'timePassed', seconds: setting.seconds }],
+        setting.outcome === 'won'
+          ? wins
+          : [{ kind: 'loseMatch', seat: human }, { kind: 'switchOffAllRules' }],
       );
   }
 }
@@ -155,12 +157,12 @@ function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingS
 function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players: EndingSeats } | null {
   const [first] = rule.conditions;
   const [action] = rule.actions;
-  const human = action?.op === 'MissionWon' || action?.op === 'MissionFailed' ? action.player : null;
+  const human = action?.kind === 'winMatch' || action?.kind === 'loseMatch' ? action.seat : null;
   if (typeof human !== 'number') return null;
   const alone = (setting: RuleSetting) => ({ setting, players: { human, rivals: [], allies: [] } });
   switch (choice) {
     case 'eliminate': {
-      const rivals = rule.conditions.map((line) => (line.op === 'PlayerDied' ? line.player : null));
+      const rivals = rule.conditions.map((line) => (line.kind === 'seatDefeated' ? line.seat : null));
       const seats = rivals.filter((seat) => typeof seat === 'number');
       return seats.length === rivals.length
         ? { setting: { choice }, players: { human, rivals: seats, allies: [] } }
@@ -168,7 +170,7 @@ function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players
     }
     case 'goods': {
       const goods = rule.conditions.flatMap((line) =>
-        line.op === 'GoodsGlobal' && line.good !== null && line.amount !== null
+        line.kind === 'goodsAmount' && line.good !== null && line.amount !== null
           ? [{ good: line.good, amount: line.amount }]
           : [],
       );
@@ -178,14 +180,14 @@ function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players
       return read ? alone({ choice, goods }) : null;
     }
     case 'inhabitants':
-      if (first?.op !== 'Population' || first.amount === null) return null;
-      return alone({ choice, amount: first.amount });
+      if (first?.kind !== 'inhabitantCount' || first.count === null) return null;
+      return alone({ choice, amount: first.count });
     case 'soldiers':
-      if (first?.op !== 'NumberOfSoldiers' || first.amount === null) return null;
-      return alone({ choice, amount: first.amount });
+      if (first?.kind !== 'soldierCount' || first.count === null) return null;
+      return alone({ choice, amount: first.count });
     case 'timeLimit':
-      if (first?.op !== 'TimeGone' || first.seconds === null) return null;
-      return alone({ choice, seconds: first.seconds, outcome: action?.op === 'MissionWon' ? 'won' : 'lost' });
+      if (first?.kind !== 'timePassed' || first.seconds === null) return null;
+      return alone({ choice, seconds: first.seconds, outcome: action?.kind === 'winMatch' ? 'won' : 'lost' });
     case 'ownRules':
       return null;
   }
@@ -205,12 +207,12 @@ function sameRule(written: Rule, rule: Rule): boolean {
     written.conditions.length === conditions.length &&
     written.conditions.every((line, at) => {
       const other = conditions[at];
-      return other !== undefined && sameLine(line, other, GOAL_FIELDS[line.op]);
+      return other !== undefined && sameLine(line, other, GOAL_FIELDS[line.kind]);
     }) &&
     written.actions.length === actions.length &&
     written.actions.every((line, at) => {
       const other = actions[at];
-      return other !== undefined && sameLine(line, other, RESULT_FIELDS[line.op]);
+      return other !== undefined && sameLine(line, other, RESULT_FIELDS[line.kind]);
     })
   );
 }

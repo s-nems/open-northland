@@ -48,8 +48,8 @@ function spawning() {
   const [r1, ...rest] = start.rules;
   if (r1 === undefined) throw new Error('no rule');
   const spawn = {
-    op: 'SetHumanX',
-    player: 0,
+    kind: 'spawnPeople',
+    seat: 0,
     tribe: 'viking',
     job: 'carrier',
     point: 'p1',
@@ -87,7 +87,7 @@ describe('a slot of the opened rule', () => {
     expect(entries()).toEqual(['Plaża10, 12']);
     click(entry('Plaża'));
     expect(menu()).toBeNull();
-    expect(rulesOf(model)[4]?.actions[2]).toEqual({ op: 'SendHuman', people: 'untagged', point: 'p1' });
+    expect(rulesOf(model)[4]?.actions[2]).toEqual({ kind: 'sendPeople', people: 'untagged', point: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
     expect(document.activeElement).toBe(control('actions:2:slot:point'));
     // A filled slot is named by what it is, not only by what it holds.
@@ -132,7 +132,7 @@ describe('a slot of the opened rule', () => {
   });
 
   it('puts the keyboard on the entry a slot holds, not on the typed way beside its list', async () => {
-    await openRulesStage(withActions({ op: 'StartSubMission', map: 's1' }));
+    await openRulesStage(withActions({ kind: 'travelToMap', map: 's1' }));
     click(ruleRow(1));
     const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find((node) =>
       node.dataset.focus?.endsWith(':slot:map'),
@@ -161,14 +161,14 @@ describe('a slot of the opened rule', () => {
   it('lists the roster by number and name, and the tribe left out follows the seat picked', async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(1));
-    click(control('actions:3:slot:player'));
+    click(control('actions:3:slot:seat'));
     expect(entries()).toEqual([
       'gracz 0 (niebieski)viking · człowiek',
       'gracz 1 (czerwony)viking · komputer',
       'gracz 2 (żółty)frank · komputer',
     ]);
     click(entry('gracz 2 (żółty)'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ player: 2, tribe: 'frank' });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 2, tribe: 'frank' });
   });
 
   it('makes a new group named in a dialog and sets it, both in one undo step', async () => {
@@ -181,7 +181,7 @@ describe('a slot of the opened rule', () => {
     expect(field?.value).toBe('Grupa 2');
     typeInto(field, 'Zwiad');
     expect(model.main.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Zwiad' });
-    expect(rulesOf(model)[2]?.actions[0]).toEqual({ op: 'SendHuman', people: 'g3', point: 'p1' });
+    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendPeople', people: 'g3', point: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
     history.undo();
     expect(model.main.script.groups.map((group) => group.id)).toEqual(['g1', 'g2']);
@@ -197,7 +197,7 @@ describe('a slot of the opened rule', () => {
     const made = model.main.briefing.pages.at(-1);
     expect(model.main.briefing.pages).toHaveLength(pages + 1);
     expect(made?.label).toBe(`Strona ${pages + 1}`);
-    expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ op: 'PlayCutscene', page: made?.id });
+    expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ kind: 'showPage', page: made?.id });
     expect(opens).toEqual([`texts:${made?.id}`]);
     expect(history.nextUndo?.name.key).toBe('texts.steps.newPage');
     history.undo();
@@ -243,7 +243,7 @@ describe('a slot of the opened rule', () => {
 
   it('makes no page and writes no slot text once the map has no text id left, saying so', async () => {
     const { model, toasts, opens } = await openRulesStage(
-      withActions({ op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 1, text: null }),
+      withActions({ kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: null }),
     );
     const strings = model.main.strings;
     model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
@@ -266,7 +266,7 @@ describe('a slot of the opened rule', () => {
     click(ruleRow(3));
     click(control('conditions:1:slot:seconds'));
     typeInto(menu()?.querySelector('input'), '1:30');
-    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 90 });
+    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 90 });
     click(ruleRow(1));
     click(control('actions:3:slot:count'));
     const amount = menu()?.querySelector('input');
@@ -327,49 +327,47 @@ describe('a slot of the opened rule', () => {
     const { model, toasts } = await openRulesStage();
     click(ruleRow(1));
     // The chip names the words the flip adds; a press says how the line reads now.
-    expect(control('actions:0:flip:replay').textContent).toBe('księga misji będzie się na niej otwierać');
-    click(control('actions:0:flip:replay'));
-    expect(rulesOf(model)[0]?.actions[0]).toEqual({ op: 'PlayCutscene', page: 'pg1', replay: true });
+    expect(control('actions:0:flip:current').textContent).toBe('księga misji będzie się na niej otwierać');
+    click(control('actions:0:flip:current'));
+    expect(rulesOf(model)[0]?.actions[0]).toEqual({ kind: 'showPage', page: 'pg1', current: true });
     expect(toasts.at(-1)).toContain('Linia brzmi teraz: pokaż odprawę');
-    expect(control('actions:0:flip:replay').textContent).toBe(
+    expect(control('actions:0:flip:current').textContent).toBe(
       'bez: księga misji będzie się na niej otwierać',
     );
     click(control('actions:1:chip:area'));
     expect(entries()).toEqual(['Wioska20, 22 (zasięg 5 hexów)', '30, 32 (zasięg 8 hexów)', 'całą mapę']);
     click(entry('Wioska'));
-    expect(rulesOf(model)[0]?.actions[1]).toEqual({ op: 'ExploreArea', player: 0, area: 'a1' });
+    expect(rulesOf(model)[0]?.actions[1]).toEqual({ kind: 'revealArea', seat: 0, area: 'a1' });
   });
 
   it('keeps a chest mask with bits no kind names, every kind on included', async () => {
     const every = 2 ** 32 - 1;
-    const { model } = await openRulesStage(
-      withActions({ op: 'SetRandomChestOnRandomPos', chestKinds: every }),
-    );
+    const { model } = await openRulesStage(withActions({ kind: 'dropChestAnywhere', chestContents: every }));
     click(ruleRow(1));
-    click(control('actions:3:slot:chestKinds'));
+    click(control('actions:3:slot:chestContents'));
     click(buttonNamed('Gotowe'));
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'SetRandomChestOnRandomPos', chestKinds: every });
-    click(control('actions:3:slot:chestKinds'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'dropChestAnywhere', chestContents: every });
+    click(control('actions:3:slot:chestContents'));
     click(menu()?.querySelector<HTMLInputElement>('input[type="checkbox"]') as HTMLInputElement);
     click(buttonNamed('Gotowe'));
     expect(rulesOf(model)[0]?.actions[3]).toEqual({
-      op: 'SetRandomChestOnRandomPos',
-      chestKinds: every - 1,
+      kind: 'dropChestAnywhere',
+      chestContents: every - 1,
     });
   });
 
   it("refuses a separate map's pair while either number is not one", async () => {
-    const { model } = await openRulesStage(withActions({ op: 'AllowMap', map: null }));
+    const { model } = await openRulesStage(withActions({ kind: 'unlockMap', map: null }));
     click(ruleRow(1));
     click(control('actions:3:slot:map'));
     const [campaign, mission] = [...(menu()?.querySelectorAll<HTMLInputElement>('input') ?? [])];
     if (campaign === undefined || mission === undefined) throw new Error('no pair');
     campaign.value = 'abc';
     typeInto(mission, '3');
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'AllowMap', map: null });
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'unlockMap', map: null });
     expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Wpisz liczbę całkowitą.');
     typeInto(campaign, '2');
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'AllowMap', map: { campaign: 2, mission: 3 } });
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'unlockMap', map: { campaign: 2, mission: 3 } });
   });
 
   it('takes a value typed when the author leaves the popover, and stays open on one it refuses', async () => {
@@ -384,7 +382,7 @@ describe('a slot of the opened rule', () => {
     field.value = '2:00';
     field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
     expect(menu()).toBeNull();
-    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 120 });
+    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 120 });
   });
 
   it('plays a sound of its list from the entry’s button, and stops it as the popover goes or the stage is left', async () => {
@@ -394,7 +392,7 @@ describe('a slot of the opened rule', () => {
       { id: 58, name: 'Quiet', clips: [] },
     ];
     const { stage, words, model } = await openRulesStage(
-      withActions({ op: 'PlaySound', sound: 56, point: 'p1' }),
+      withActions({ kind: 'playSound', sound: 56, point: 'p1' }),
       {
         ...NO_CHOICES,
         sounds,

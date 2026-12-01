@@ -44,17 +44,13 @@ export function drawnScript(script: ScriptDocument): ScriptDocument {
 
 /** The actions that light the scene of the world they lower into: a whole-map tint write and a weather,
  *  which darkens a scripted tint. */
-const LIGHT_ACTIONS: ReadonlySet<ResultLine['op']> = new Set([
-  'SetVertexColor',
-  'SetVertexColorOnLand',
-  'SetWeather',
-]);
+const LIGHT_ACTIONS: ReadonlySet<ResultLine['kind']> = new Set(['tintArea', 'tintLandInArea', 'setWeather']);
 
 /** The actions of the rules the world of `script` lowers that light its scene, in run order. */
 function lightActions(script: ScriptDocument): readonly ResultLine[] {
   return drawnScript(script).folders.flatMap((folder) =>
     folder.rules.flatMap((rule) =>
-      rule.skip === true ? [] : rule.actions.filter((line) => LIGHT_ACTIONS.has(line.op)),
+      rule.skip === true ? [] : rule.actions.filter((line) => LIGHT_ACTIONS.has(line.kind)),
     ),
   );
 }

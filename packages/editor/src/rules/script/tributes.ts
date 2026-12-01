@@ -32,8 +32,8 @@ export interface TributeOpening {
 
 /**
  * The script with a new rule at `place` named `label`, on at the start and without a condition, that
- * opens tribute `opening.tribute` and asks for its goods: one `CreateTribute`, then
- * one `AddTributeGoods` per good, so the tribute is never open with nothing asked, which the game counts
+ * opens tribute `opening.tribute` and asks for its goods: one `openTribute`, then
+ * one `addTributeGoods` per good, so the tribute is never open with nothing asked, which the game counts
  * as paid. The description is a new text of `strings` in `language`; a blank one leaves the line's text
  * unfilled. Refused, the documents as they were, once the rule or text ids ran out. Throws for more
  * goods than a tribute asks for, a good twice, and a tribute the script lacks.
@@ -71,15 +71,15 @@ export function addTributeOpening(
   }
   let next = setRule(added.script, added.rule, { setting: 'label', value: label }).script;
   const open = {
-    op: 'CreateTribute',
+    kind: 'openTribute',
     tribute,
-    player: opening.payer,
-    otherPlayer: opening.receiver,
+    from: opening.payer,
+    to: opening.receiver,
     text: written.id ?? null,
   } as const;
   next = addLine(next, added.rule, { list: 'actions', line: open }).script;
   for (const { good, amount } of goods) {
-    const asked = { op: 'AddTributeGoods', tribute, good, amount } as const;
+    const asked = { kind: 'addTributeGoods', tribute, good, amount } as const;
     next = addLine(next, added.rule, { list: 'actions', line: asked }).script;
   }
   return {

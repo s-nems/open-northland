@@ -43,8 +43,8 @@ export interface PassageNames {
 
 /**
  * „Otwórz przejście”: one rule, on at start, that removes the objects or puts the replacement in their
- * place once the trigger holds, the corpus's pairing of an area reached with `RemoveLandscape` and
- * `SetLandscape`, then plays the sound and shows the page.
+ * place once the trigger holds, the corpus's pairing of an area reached with `removeObject` and
+ * `placeObject`, then plays the sound and shows the page.
  */
 export function openPath(
   map: MapContent,
@@ -63,18 +63,18 @@ export function openPath(
     const removed: ResultLine[] = [];
     if (objects.kind === 'area') {
       const area = writer.place(objects.area);
-      if (area !== null) removed.push({ op: 'RemoveLandscapesInArea', area });
+      if (area !== null) removed.push({ kind: 'removeObjectsInArea', area });
     } else {
       const { replacement } = objects;
       for (const each of objects.points) {
         const point = writer.place(each);
         if (point === null) continue;
-        removed.push({ op: 'RemoveLandscape', point });
+        removed.push({ kind: 'removeObject', point });
         if (replacement !== null)
           removed.push({
-            op: 'SetLandscape',
+            kind: 'placeObject',
             point,
-            landscape: replacement,
+            object: replacement,
             size: REPLACEMENT_SIZE,
             force: REPLACEMENT_FORCED,
           });
@@ -85,7 +85,7 @@ export function openPath(
     const played: ResultLine[] =
       sound === null || heard === undefined || heard === null
         ? []
-        : [{ op: 'PlaySound', sound: sound.sound, point: heard }];
+        : [{ kind: 'playSound', sound: sound.sound, point: heard }];
     const actions = heard === null ? null : [...removed, ...played];
     return oneRule(writer, names, conditions, actions, { ...NO_OUTCOME, page: values.page });
   });

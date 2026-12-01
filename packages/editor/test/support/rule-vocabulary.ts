@@ -181,7 +181,11 @@ export function testVocabulary(): RuleVocabulary {
       'subMap',
     ]),
     plan: PLAN_WORDS,
-    search: { kindWords: 'condition action', goals: { TimeGone: 'minutes' }, results: { MoveHuman: 'beam' } },
+    search: {
+      kindWords: 'condition action',
+      goals: { timePassed: 'minutes' },
+      results: { teleportPeople: 'beam' },
+    },
   };
   // The tables built every opcode, reading and plural form the rows ask for.
   return words as unknown as RuleVocabulary;

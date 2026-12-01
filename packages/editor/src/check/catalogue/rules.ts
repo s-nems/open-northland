@@ -17,10 +17,10 @@ import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 /** The value a group field holds for everyone never given a group, of every player. */
 const UNTAGGED = 'untagged';
 /** The condition that holds while nobody of a group is alive, a group nothing filled included. */
-const NOBODY_ALIVE = 'HumansDied';
+const NOBODY_ALIVE = 'peopleGone';
 /** The fields through which a line puts the people it makes, counts or renumbers into a group. */
 const PEOPLE_GIVEN: ReadonlySet<LineValue> = new Set(['newPeople', 'newPeopleOrKeep']);
-const WINS = 'MissionWon';
+const WINS = 'winMatch';
 
 const rulesOf = (script: ScriptDocument): readonly Rule[] => script.folders.flatMap((folder) => folder.rules);
 const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
@@ -74,7 +74,7 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
         );
       // Only a field that picks by a group takes it: a line that gives a group names none as `none`.
       if (fields.some((field) => storedIn(line, field) === UNTAGGED)) atLine('rules.untaggedGroup');
-      if (line.op === NOBODY_ALIVE && typeof line.people === 'string' && !filled.has(line.people))
+      if (line.kind === NOBODY_ALIVE && typeof line.people === 'string' && !filled.has(line.people))
         atLine('rules.emptyGroupDied');
     });
   }
@@ -164,7 +164,7 @@ export const matchEnding: Check<MapModel> = {
     // A win on a sub-map the map travels to wins the map.
     const played = [model.main, ...model.subMaps.values()].flatMap(({ script: own }) => rulesOf(own));
     const wins = played.some(
-      (rule) => rule.skip !== true && rule.actions.some((action) => action.op === WINS),
+      (rule) => rule.skip !== true && rule.actions.some((action) => action.kind === WINS),
     );
     return rulesOf(script).length > 0 && !wins ? [row('rules.noWayToWin')] : [];
   },

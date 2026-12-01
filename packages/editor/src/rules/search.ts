@@ -71,18 +71,19 @@ export function catalogueSearch(contexts: readonly SentenceContext[]): Catalogue
       const facts = entryFacts(entry);
       const everyday = contexts.flatMap((context) => {
         const words: Readonly<Record<string, string | undefined>> = context.vocabulary.search[facts.table];
-        return facts.names.map((op) => words[op] ?? '');
+        return facts.kinds.map((kind) => words[kind] ?? '');
       });
       const body = contexts.flatMap((context) => [
         sentenceText(everyPart(entrySentence(entry, context)), ' '),
         context.vocabulary.categories[facts.category],
       ]);
+      const names = [...facts.kinds, ...facts.originals];
       const keywords = folded([...facts.aliases, ...everyday].join(' '));
       return {
         entry,
-        names: facts.names.map(folded),
+        names: names.map(folded),
         keywords: keywords.split(' ').filter((word) => word !== ''),
-        text: folded([...facts.names, keywords, ...body].join(' ')),
+        text: folded([...names, keywords, ...body].join(' ')),
       };
     });
   const kindWords = contexts.flatMap((context) => folded(context.vocabulary.search.kindWords).split(' '));

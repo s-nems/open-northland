@@ -101,7 +101,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   const men = { min: LEAST_MEN, max: MISSION_SPAWN_HUMANS };
   const crowded = (): boolean =>
     draft.troops.reduce((sum, troop) => sum + troop.amount, 0) > MISSION_SPAWN_HUMANS;
-  const longest = largest(slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds'));
+  const longest = largest(slotPick({ list: 'conditions', line: blankGoal('timePassed') }, 'seconds'));
 
   const question = element('div', 'editor-recipe__question');
   const answer = (lead: string, text: string) => {

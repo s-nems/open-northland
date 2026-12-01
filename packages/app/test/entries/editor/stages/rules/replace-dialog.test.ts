@@ -60,7 +60,7 @@ describe('a bulk replacement', () => {
     expect(labels(0)).toEqual(['gracz 2 (żółty)']);
     pick(1, 'gracz 1 (czerwony)');
     click(primary() as HTMLButtonElement);
-    expect(rulesOf(model)[2]?.conditions[0]).toEqual({ op: 'PlayerDied', player: 1 });
+    expect(rulesOf(model)[2]?.conditions[0]).toEqual({ kind: 'seatDefeated', seat: 1 });
     click(ruleRow(1));
     click(ruleRow(1), { ctrlKey: true });
     click(ruleRow(4), { ctrlKey: true });

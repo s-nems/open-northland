@@ -77,6 +77,7 @@ export {
   LINE_TARGETS,
   type LineField,
   type LineValue,
+  type LineWeather,
   NAMED_FORMS,
   RESULT_FIELDS,
   RESULT_OPCODES,
@@ -84,6 +85,7 @@ export {
   SEAT_VALUES,
   storedIn,
   WEATHER_DENSITY_MAX,
+  WEATHER_DENSITY_STEP,
 } from './lines.js';
 export type { LoweringRows } from './lower/names.js';
 export {

@@ -24,12 +24,12 @@ describe('„Zmiana stosunku”', () => {
     const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       active: true,
-      conditions: [{ op: 'PlayerSeen', player: 0, otherPlayer: 2 }],
+      conditions: [{ kind: 'seatMet', seer: 0, seen: 2 }],
       actions: [
-        { op: 'SetDiplomacy', player: 0, otherPlayer: 2, stance: 'friend' },
-        { op: 'SetDiplomacy', player: 2, otherPlayer: 0, stance: 'friend' },
-        { op: 'SetDiplomacyNotChangeableFlag', player: 0, otherPlayer: 2, locked: true },
-        { op: 'PlayCutscene', page: 'pg1', replay: false },
+        { kind: 'setStance', from: 0, to: 2, stance: 'friend' },
+        { kind: 'setStance', from: 2, to: 0, stance: 'friend' },
+        { kind: 'setStanceLocked', a: 0, b: 2, locked: true },
+        { kind: 'showPage', page: 'pg1', current: false },
       ],
     });
   });
@@ -46,9 +46,9 @@ describe('„Zmiana stosunku”', () => {
     } as const;
     const [rule] =
       swapped(model, attitudeChange(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
-    expect([rule?.conditions, rule?.actions.map((line) => line.op)]).toEqual([
-      [{ op: 'TimeGone', seconds: 600 }],
-      ['SetDiplomacy', 'SetDiplomacy'],
+    expect([rule?.conditions, rule?.actions.map((line) => line.kind)]).toEqual([
+      [{ kind: 'timePassed', seconds: 600 }],
+      ['setStance', 'setStance'],
     ]);
     expect(() => attitudeChange(model, null, { ...values, other: 1 }, NAMES)).toThrow(RangeError);
   });

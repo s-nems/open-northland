@@ -26,9 +26,9 @@ const AREA = { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 };
 
 describe('map warnings', () => {
   it('warns of a repeating rule without a time condition', () => {
-    const waits = { op: 'TimeGone', seconds: 60 };
-    const sometimes = { op: 'RandomTimeGone', seconds: 60 };
-    const sees = { op: 'PlayerDied', player: 0 };
+    const waits = { kind: 'timePassed', seconds: 60 };
+    const sometimes = { kind: 'randomTimePassed', seconds: 60 };
+    const sees = { kind: 'seatDefeated', seat: 0 };
     const rules = [
       rule('r1', [sees], [], { repeat: true }),
       rule('r2', [sees, waits], [], { repeat: true }),
@@ -49,7 +49,11 @@ describe('map warnings', () => {
 
   it('warns once of each seat the roster does not list, wherever the script names it', () => {
     const rules = [
-      rule('r1', [{ op: 'PlayerDied', player: 4 }], [{ op: 'InfoClear', player: 'every', line: 0 }]),
+      rule(
+        'r1',
+        [{ kind: 'seatDefeated', seat: 4 }],
+        [{ kind: 'clearInfoLine', seat: 'every', infoLine: 0 }],
+      ),
     ];
     const fields = {
       folders: [{ id: 'f1', rules }],
@@ -62,7 +66,7 @@ describe('map warnings', () => {
     expect(warned(fields)).toEqual([
       'script.unlistedSeat @ script relations.0.to',
       'script.unlistedSeat @ script units.1.seat',
-      'script.unlistedSeat @ script folders.0.rules.0.conditions.0.player',
+      'script.unlistedSeat @ script folders.0.rules.0.conditions.0.seat',
       'script.unlistedSeat @ script computer.0.seat',
       'script.unlistedSeat @ script computer.0.conditions.0.player',
     ]);
@@ -70,11 +74,11 @@ describe('map warnings', () => {
 
   it('warns of script player 20 where the game reads no seat, and not where it owns wild animals', () => {
     const conditions = [
-      { op: 'PlayerDied', player: 'wild' },
-      { op: 'NumberOfAnimals', player: 'wild', species: 'bears', amount: 3 },
+      { kind: 'seatDefeated', seat: 'wild' },
+      { kind: 'animalCount', seat: 'wild', species: 'bears', count: 3 },
     ];
     expect(warningsOf(draft({ script: scriptWithRules([rule('r1', conditions, [])]) }))).toEqual([
-      'script.wildSeatUnread @ script folders.0.rules.0.conditions.0.player',
+      'script.wildSeatUnread @ script folders.0.rules.0.conditions.0.seat',
     ]);
   });
 
@@ -173,12 +177,12 @@ describe('map warnings', () => {
   });
 
   it('still warns when a later stage refuses the map', () => {
-    const unread = { op: 'MissionWon', player: 'wild' };
+    const unread = { kind: 'winMatch', seat: 'wild' };
     const unplayable = scriptWithRules([rule('r1', [], [unread])], {
       seats: [{ ...SEAT, type: 'computer' }],
     });
     expect(warningsOf(draft({ script: unplayable }))).toEqual([
-      'script.wildSeatUnread @ script folders.0.rules.0.actions.0.player',
+      'script.wildSeatUnread @ script folders.0.rules.0.actions.0.seat',
     ]);
   });
 });

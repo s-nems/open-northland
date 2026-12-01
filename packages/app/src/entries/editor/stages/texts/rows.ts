@@ -28,14 +28,14 @@ export type TextKind =
 /** The rule actions that show a text, by what the text is: the info lines are the script's
  *  on-screen lines; any other opcode's text is a rule's text. */
 const LINE_KINDS: Readonly<Partial<Record<GoalOp | ResultOp, TextKind>>> = {
-  InfoShowString: 'infoLine',
-  InfoCountGoodsInArea: 'infoLine',
-  InfoCountHousesInArea: 'infoLine',
-  InfoCountHumenInArea: 'infoLine',
-  InfoCountSoldiersInArea: 'infoLine',
-  InfoCountAnimalsInArea: 'infoLine',
-  CreateTribute: 'tribute',
-  SetHumanName: 'characterName',
+  showInfoText: 'infoLine',
+  showInfoGoodsAmountInArea: 'infoLine',
+  showInfoBuildingCountInArea: 'infoLine',
+  showInfoPersonCountInArea: 'infoLine',
+  showInfoSoldierCountInArea: 'infoLine',
+  showInfoAnimalCountInArea: 'infoLine',
+  openTribute: 'tribute',
+  namePerson: 'characterName',
 };
 
 /** The texts the game shows in lines, so a line break belongs to them: descriptions and a briefing's

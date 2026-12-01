@@ -16,6 +16,7 @@ import {
   RESULT_OPCODES,
   type ResultLine,
   storedIn,
+  WEATHER_DENSITY_STEP,
 } from '../lines.js';
 import type { Group, Place } from '../script.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
@@ -156,6 +157,12 @@ function lowerField(
     case 'limit':
       params[first] = value === 'all' ? NO_LIMIT : value;
       return;
+    case 'weather':
+      params[first] = value === 'snow';
+      return;
+    case 'density':
+      params[first] = Number(value) / WEATHER_DENSITY_STEP;
+      return;
     case 'house':
     case 'landscape':
     case 'stance':
@@ -166,7 +173,6 @@ function lowerField(
     case 'integer':
     case 'count':
     case 'atLeastOne':
-    case 'density':
     case 'landscapeSize':
     case 'marker':
     case 'bit':
@@ -196,12 +202,12 @@ export function lowerFields(
 // The field tables drive the shapes, so each built line is asserted into the union they describe.
 /** One condition as the goal the game runs. */
 export function lowerGoal(scope: LineScope, line: GoalLine, where: string): MissionGoal {
-  const params = lowerFields(scope, GOAL_FIELDS[line.op], line, where);
-  return { opcode: GOAL_OPCODES[line.op], ...params } as MissionGoal;
+  const params = lowerFields(scope, GOAL_FIELDS[line.kind], line, where);
+  return { opcode: GOAL_OPCODES[line.kind], ...params } as MissionGoal;
 }
 
 /** One action as the result the game runs. */
 export function lowerResult(scope: LineScope, line: ResultLine, where: string): MissionResult {
-  const params = lowerFields(scope, RESULT_FIELDS[line.op], line, where);
-  return { opcode: RESULT_OPCODES[line.op], ...params } as MissionResult;
+  const params = lowerFields(scope, RESULT_FIELDS[line.kind], line, where);
+  return { opcode: RESULT_OPCODES[line.kind], ...params } as MissionResult;
 }

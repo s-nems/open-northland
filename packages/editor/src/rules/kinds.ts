@@ -16,10 +16,10 @@ export interface RuleKinds {
 
 /** The kinds of `rule`. */
 export function ruleKinds(rule: Rule): RuleKinds {
-  const waited = rule.conditions.map((line) => GOAL_ROWS[line.op].category);
+  const waited = rule.conditions.map((line) => GOAL_ROWS[line.kind].category);
   const trigger =
     rule.conditions.length === 0 ? WAITING : (waited.find((group) => group !== WAITING) ?? waited[0] ?? null);
-  const done = rule.actions.map((line) => RESULT_ROWS[line.op].category);
+  const done = rule.actions.map((line) => RESULT_ROWS[line.kind].category);
   const groups = [...new Set(done)];
   const results = [
     ...groups.filter((group) => group !== WAITING),

@@ -32,14 +32,14 @@ describe('„Wejście do mapy podrzędnej”', () => {
     expect(model.main.script.folders.at(-1)?.rules[0]).toMatchObject({
       label: 'Wejście',
       active: true,
-      conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
-      actions: [{ op: 'StartSubMission', map: SUB_MAP }],
+      conditions: [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
+      actions: [{ kind: 'travelToMap', map: SUB_MAP }],
     });
     expect(model.subMaps.get(SUB_MAP)?.script.folders.at(-1)?.rules[0]).toMatchObject({
       label: 'Powrót',
       active: true,
-      conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
-      actions: [{ op: 'EndSubMission' }],
+      conditions: [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
+      actions: [{ kind: 'returnToMainMap' }],
     });
     // Both maps' rules are one step.
     history.undo();

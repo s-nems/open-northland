@@ -114,13 +114,13 @@ describe('the opened rule', () => {
     const { model, toasts, words } = await openRulesStage();
     click(ruleRow(1));
     click(buttonNamed(words.rules.opened.repeat));
-    expect(rulesOf(model)[0]?.conditions).toEqual([{ op: 'True' }, { op: 'TimeGone', seconds: 60 }]);
+    expect(rulesOf(model)[0]?.conditions).toEqual([{ kind: 'always' }, { kind: 'timePassed', seconds: 60 }]);
     expect(lines('conditions').at(-1)?.hasAttribute('data-pause')).toBe(true);
     expect(toasts.at(-1)).toBe(
       'Reguła się powtarza, więc edytor dopisał ostatni warunek: „nie częściej niż co 1 min”.',
     );
     click(buttonNamed(words.rules.opened.once));
-    expect(rulesOf(model)[0]?.conditions).toEqual([{ op: 'True' }]);
+    expect(rulesOf(model)[0]?.conditions).toEqual([{ kind: 'always' }]);
     expect(toasts.at(-1)).toBe('Edytor usunął linię „nie częściej niż co 1 min”, którą sam dopisał.');
   });
 
@@ -128,7 +128,7 @@ describe('the opened rule', () => {
     const { model, toasts } = await openRulesStage();
     click(ruleRow(3));
     click(control('conditions:1:remove') as Element);
-    expect(rulesOf(model)[2]?.conditions).toEqual([{ op: 'PlayerDied', player: 2 }]);
+    expect(rulesOf(model)[2]?.conditions).toEqual([{ kind: 'seatDefeated', seat: 2 }]);
     expect(toasts.at(-1)).toBe(
       'Usunięto „nie częściej niż co 1 min”: bez odstępu reguła zadziała przy każdym sprawdzeniu, co 3 s, dopóki warunki są spełnione.',
     );
@@ -136,7 +136,7 @@ describe('the opened rule', () => {
     click(warning);
     expect(document.activeElement).toBe(control('pause'));
     click(control('pause') as Element);
-    expect(rulesOf(model)[2]?.conditions.at(-1)).toEqual({ op: 'TimeGone', seconds: 60 });
+    expect(rulesOf(model)[2]?.conditions.at(-1)).toEqual({ kind: 'timePassed', seconds: 60 });
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe(
       'conditions:1:line',
     );
@@ -149,7 +149,7 @@ describe('the opened rule', () => {
     click(ruleRow(3));
     history.undo();
     stage.travelled();
-    expect(rulesOf(model)[0]?.actions.map((line) => line.op)[1]).toBe('ExploreArea');
+    expect(rulesOf(model)[0]?.actions.map((line) => line.kind)[1]).toBe('revealArea');
     expect(ruleRow(1).getAttribute('aria-selected') ?? ruleRow(1).getAttribute('aria-current')).toBe('true');
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:1:line');
   });
@@ -158,10 +158,10 @@ describe('the opened rule', () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(1));
     moveUp('actions:2');
-    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual([
-      'PlayCutscene',
-      'ActivateMission',
-      'ExploreArea',
+    expect(rulesOf(model)[0]?.actions.map((line) => line.kind)).toEqual([
+      'showPage',
+      'switchOnRule',
+      'revealArea',
     ]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveAction');
     expect(document.activeElement).toBe(control('actions:1:remove'));
@@ -171,10 +171,10 @@ describe('the opened rule', () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(1));
     dragLine('actions:0', 'actions:2');
-    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual([
-      'ExploreArea',
-      'ActivateMission',
-      'PlayCutscene',
+    expect(rulesOf(model)[0]?.actions.map((line) => line.kind)).toEqual([
+      'revealArea',
+      'switchOnRule',
+      'showPage',
     ]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveAction');
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:2:line');
@@ -187,9 +187,9 @@ describe('the opened rule', () => {
       document.querySelector('[data-line="conditions:1:line"] .editor-rule__grip[draggable="true"]'),
     ).toBe(null);
     dragLine('conditions:0', 'conditions:1');
-    expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual(['PlayerDied', 'TimeGone']);
+    expect(rulesOf(model)[2]?.conditions.map((line) => line.kind)).toEqual(['seatDefeated', 'timePassed']);
     key(control('conditions:0:remove') as Element, { key: 'ArrowDown', altKey: true });
-    expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual(['PlayerDied', 'TimeGone']);
+    expect(rulesOf(model)[2]?.conditions.map((line) => line.kind)).toEqual(['seatDefeated', 'timePassed']);
     expect(toasts.at(-1)).toBe(words.rules.opened.timeStays);
     expect(history.nextUndo).toBe(null);
   });
@@ -198,8 +198,8 @@ describe('the opened rule', () => {
     const { model, history, toasts, stage } = await openRulesStage();
     click(ruleRow(1));
     dragGrip('actions:1', ruleRow(4), 0);
-    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual(['PlayCutscene', 'ActivateMission']);
-    expect(rulesOf(model)[3]?.actions.map((line) => line.op)).toEqual(['MissionWon', 'ExploreArea']);
+    expect(rulesOf(model)[0]?.actions.map((line) => line.kind)).toEqual(['showPage', 'switchOnRule']);
+    expect(rulesOf(model)[3]?.actions.map((line) => line.kind)).toEqual(['winMatch', 'revealArea']);
     expect(history.nextUndo?.name.key).toBe('rules.steps.actionToRule');
     expect(toasts.at(-1)).toBe('Przeniesiono skutek do reguły #4.');
     expect(lines('actions')).toHaveLength(2);
@@ -214,17 +214,17 @@ describe('the opened rule', () => {
     expect(rulesOf(model)[0]?.actions).toHaveLength(3);
     click(ruleRow(2));
     dragGrip('conditions:0', ruleRow(3), 0);
-    expect(rulesOf(model)[2]?.conditions.map((line) => line.op)).toEqual([
-      'PlayerDied',
-      'FindPosByHumans',
-      'TimeGone',
+    expect(rulesOf(model)[2]?.conditions.map((line) => line.kind)).toEqual([
+      'seatDefeated',
+      'peopleInArea',
+      'timePassed',
     ]);
   });
 
   it('refuses to move the time that paces a repeating rule to another rule, saying why on the row', async () => {
     const base = rulesScript();
     // Rule #3 repeats every 30 s while player 2 is out of the game: its interval is its first line.
-    const paced = { op: 'TimeGone', seconds: 30 } as const;
+    const paced = { kind: 'timePassed', seconds: 30 } as const;
     const script = {
       ...base,
       folders: base.folders.map((folder) => ({
@@ -238,7 +238,7 @@ describe('the opened rule', () => {
     click(ruleRow(3));
     const types = dragGrip('conditions:0', ruleRow(1), 0);
     expect(rulesOf(model)[2]?.conditions[0]).toEqual(paced);
-    expect(rulesOf(model)[0]?.conditions).toEqual([{ op: 'True' }]);
+    expect(rulesOf(model)[0]?.conditions).toEqual([{ kind: 'always' }]);
     // Over the row before the release: the row refuses and the note says why.
     const grip = document.querySelector(
       '[data-line="conditions:0:line"] .editor-rule__grip[draggable="true"]',
@@ -271,11 +271,11 @@ describe('the opened rule', () => {
   });
 
   it('drops a condition dragged by its grip where it is let go, as one step', async () => {
-    const script = addLine(rulesScript(), 'r4', { list: 'conditions', line: { op: 'True' } }).script;
+    const script = addLine(rulesScript(), 'r4', { list: 'conditions', line: { kind: 'always' } }).script;
     const { model, history } = await openRulesStage(script);
     click(ruleRow(4));
     dragLine('conditions:0', 'conditions:1');
-    expect(rulesOf(model)[3]?.conditions.map((line) => line.op)).toEqual(['True', 'IsMissionDone']);
+    expect(rulesOf(model)[3]?.conditions.map((line) => line.kind)).toEqual(['always', 'ruleFired']);
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveCondition');
   });
 
@@ -283,11 +283,11 @@ describe('the opened rule', () => {
     const { model, history, toasts } = await openRulesStage();
     click(ruleRow(1));
     click(control('actions:1:duplicate') as Element);
-    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual([
-      'PlayCutscene',
-      'ExploreArea',
-      'ExploreArea',
-      'ActivateMission',
+    expect(rulesOf(model)[0]?.actions.map((line) => line.kind)).toEqual([
+      'showPage',
+      'revealArea',
+      'revealArea',
+      'switchOnRule',
     ]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.duplicateAction');
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:2:line');
@@ -313,7 +313,7 @@ describe('the opened rule', () => {
     expect(pressOnFocus('ArrowUp')).toBe(true);
     expect(pressOnFocus('ArrowLeft')).toBe(true);
     // The first line holds one control more, the button beside its page slot, so the column lands earlier.
-    expect(document.activeElement).toBe(control('actions:0:flip:replay'));
+    expect(document.activeElement).toBe(control('actions:0:flip:current'));
   });
 
   it('names the empty slots it needs filled, each a link to its slot', async () => {
@@ -444,7 +444,7 @@ describe('the opened rule', () => {
     const { model, toasts } = await openRulesStage();
     click(ruleRow(3));
     click(control('conditions:0:remove') as Element);
-    expect(rulesOf(model)[2]?.conditions).toEqual([{ op: 'TimeGone', seconds: 60 }]);
+    expect(rulesOf(model)[2]?.conditions).toEqual([{ kind: 'timePassed', seconds: 60 }]);
     click(control('conditions:0:remove') as Element);
     expect(rulesOf(model)[2]?.conditions).toEqual([]);
     expect(toasts.at(-1)).toContain('Usunięto „co 1 min”');
@@ -521,7 +521,7 @@ describe('the opened rule', () => {
     click(ruleRow(1));
     control('actions:1:remove')?.focus();
     key(document.activeElement as Element, { key: 'Delete' });
-    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual(['PlayCutscene', 'ActivateMission']);
+    expect(rulesOf(model)[0]?.actions.map((line) => line.kind)).toEqual(['showPage', 'switchOnRule']);
   });
 
   it('writes the objective text in place with the rule as one step, and leads to its row in the texts', async () => {
@@ -639,7 +639,7 @@ describe('the opened rule', () => {
 
   it('says which rule shows a text the objectives do not show yet, in place of its switch', async () => {
     const base = rulesScript();
-    const shows = { op: 'SetVisible', rule: 'r4', visible: true } as const;
+    const shows = { kind: 'setRuleVisible', rule: 'r4', visible: true } as const;
     const script = {
       ...base,
       folders: base.folders.map((folder) => ({

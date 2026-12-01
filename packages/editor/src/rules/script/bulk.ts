@@ -143,10 +143,10 @@ export function replaceInRules(
   };
   const next = withRules(script, ids, (rule) => {
     const conditions = rewritten(rule.conditions, (line) =>
-      swapped({ list: 'conditions', line }, GOAL_FIELDS[line.op]),
+      swapped({ list: 'conditions', line }, GOAL_FIELDS[line.kind]),
     );
     const actions = rewritten(rule.actions, (line) =>
-      swapped({ list: 'actions', line }, RESULT_FIELDS[line.op]),
+      swapped({ list: 'actions', line }, RESULT_FIELDS[line.kind]),
     );
     return conditions === rule.conditions && actions === rule.actions
       ? rule
@@ -165,11 +165,11 @@ export type ShiftedTimes = ScriptEdit & {
 
 type Condition = Rule['conditions'][number];
 /** A time condition that holds a time. */
-type TimedCondition = Extract<Condition, { readonly op: 'TimeGone' | 'RandomTimeGone' }> & {
+type TimedCondition = Extract<Condition, { readonly kind: 'timePassed' | 'randomTimePassed' }> & {
   readonly seconds: number;
 };
 const isTimed = (line: Condition): line is TimedCondition =>
-  (line.op === 'TimeGone' || line.op === 'RandomTimeGone') && line.seconds !== null;
+  (line.kind === 'timePassed' || line.kind === 'randomTimePassed') && line.seconds !== null;
 
 /** The indexes of the conditions of `rule` a shift moves: every time condition that holds a time, but
  *  the pause of a repeating rule, which paces the rule and marks no moment of the match. */

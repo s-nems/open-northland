@@ -16,10 +16,10 @@ export function forEachRuleLine(script: ScriptDocument, visit: (line: RuleLine) 
     for (const [ruleAt, rule] of folder.rules.entries()) {
       const path = ['folders', folderAt, 'rules', ruleAt];
       for (const [at, line] of rule.conditions.entries()) {
-        visit({ path: [...path, 'conditions', at], line, fields: GOAL_FIELDS[line.op] });
+        visit({ path: [...path, 'conditions', at], line, fields: GOAL_FIELDS[line.kind] });
       }
       for (const [at, line] of rule.actions.entries()) {
-        visit({ path: [...path, 'actions', at], line, fields: RESULT_FIELDS[line.op] });
+        visit({ path: [...path, 'actions', at], line, fields: RESULT_FIELDS[line.kind] });
       }
     }
   }

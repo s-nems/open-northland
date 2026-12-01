@@ -15,11 +15,11 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-const time = (seconds: number): GoalLine => ({ op: 'TimeGone', seconds });
-const seen: GoalLine = { op: 'PlayerSeen', player: 0, otherPlayer: 2 };
-const won: ResultLine = { op: 'MissionWon', player: 1 };
-const dead: GoalLine = { op: 'PlayerDied', player: 2 };
-const randomTime: GoalLine = { op: 'RandomTimeGone', seconds: 120 };
+const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
+const seen: GoalLine = { kind: 'seatMet', seer: 0, seen: 2 };
+const won: ResultLine = { kind: 'winMatch', seat: 1 };
+const dead: GoalLine = { kind: 'seatDefeated', seat: 2 };
+const randomTime: GoalLine = { kind: 'randomTimePassed', seconds: 120 };
 
 /** The fixture with `r3` repeating on its interval of 5 min. */
 const timedRepeating = () =>
@@ -27,9 +27,9 @@ const timedRepeating = () =>
 
 describe('rule lines', () => {
   it('starts a new line with its required fields empty and its optional parts at rest', () => {
-    expect(blankResult('SetHumanX')).toEqual({
-      op: 'SetHumanX',
-      player: null,
+    expect(blankResult('spawnPeople')).toEqual({
+      kind: 'spawnPeople',
+      seat: null,
       tribe: null,
       job: null,
       point: null,
@@ -37,8 +37,8 @@ describe('rule lines', () => {
       behaviour: 0,
       count: null,
     });
-    expect(blankResult('SetLandscape')).toMatchObject({ size: 1 });
-    expect(blankGoal('BuildHumans')).toMatchObject({ people: 'keep' });
+    expect(blankResult('placeObject')).toMatchObject({ size: 1 });
+    expect(blankGoal('personCount')).toMatchObject({ people: 'keep' });
   });
 
   it('adds a line last, before the pause of a repeating rule', () => {
@@ -102,10 +102,7 @@ describe('rule lines', () => {
 
   it('deletes an action', () => {
     const edit = deleteLine(rulesScript(), 'r1', 'actions', 1);
-    expect(ruleOf(edit.script, 'r1').actions.map((line) => line.op)).toEqual([
-      'PlayCutscene',
-      'ActivateMission',
-    ]);
+    expect(ruleOf(edit.script, 'r1').actions.map((line) => line.kind)).toEqual(['showPage', 'switchOnRule']);
     expect(edit.step.key).toBe('rules.steps.deleteAction');
     expect(edit.pause).toBeNull();
   });
@@ -122,37 +119,37 @@ describe('rule lines', () => {
   });
 
   it('writes what a picker entry stands for: a blank line, or both lines of a shortcut on by default', () => {
-    const condition = addEntry(timedRepeating(), 'r3', { table: 'goals', op: 'TimeGone' });
+    const condition = addEntry(timedRepeating(), 'r3', { table: 'goals', op: 'timePassed' });
     expect(condition.refused).toBe('oneInterval');
-    const action = addEntry(rulesScript(), 'r4', { table: 'results', op: 'AllowHouse' });
-    expect(ruleOf(action.script, 'r4').actions.slice(1)).toEqual([blankResult('AllowHouse')]);
-    const diplomacy = addEntry(rulesScript(), 'r4', { table: 'results', op: 'SetDiplomacy' });
+    const action = addEntry(rulesScript(), 'r4', { table: 'results', op: 'allowHouseType' });
+    expect(ruleOf(action.script, 'r4').actions.slice(1)).toEqual([blankResult('allowHouseType')]);
+    const diplomacy = addEntry(rulesScript(), 'r4', { table: 'results', op: 'setStance' });
     expect(ruleOf(diplomacy.script, 'r4').actions.slice(1)).toEqual([
-      blankResult('SetDiplomacy'),
-      blankResult('SetDiplomacy'),
+      blankResult('setStance'),
+      blankResult('setStance'),
     ]);
     const unlock = addEntry(rulesScript(), 'r4', { table: 'shortcuts', op: 'unlockHouse' });
     expect(
       ruleOf(unlock.script, 'r4')
         .actions.slice(1)
-        .map((line) => line.op),
-    ).toEqual(['AllowHouse', 'EnableHouse']);
+        .map((line) => line.kind),
+    ).toEqual(['allowHouseType', 'discoverHouseType']);
     expect(unlock.step.key).toBe('rules.steps.newAction');
   });
 
   it('moves an action to another place in the order', () => {
     const edit = moveAction(rulesScript(), 'r1', 2, 0);
-    expect(ruleOf(edit.script, 'r1').actions.map((line) => line.op)).toEqual([
-      'ActivateMission',
-      'PlayCutscene',
-      'ExploreArea',
+    expect(ruleOf(edit.script, 'r1').actions.map((line) => line.kind)).toEqual([
+      'switchOnRule',
+      'showPage',
+      'revealArea',
     ]);
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
   });
 
   it('writes a new rule, on at start, that holds one line for the author to finish, as one named step', () => {
     const script = rulesScript();
-    const paid: GoalLine = { op: 'PayTribute', tribute: 'tr1' };
+    const paid: GoalLine = { kind: 'tributePaid', tribute: 'tr1' };
     const edit = addRuleWith(
       script,
       { folder: 'f2', at: 2 },

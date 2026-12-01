@@ -24,19 +24,20 @@ import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
 const one: ResultLine = {
-  op: 'SetHuman',
-  player: 0,
+  kind: 'spawnPerson',
+  seat: 0,
   tribe: 'viking',
   job: 'soldier_sword_short',
   point: 'p1',
   people: 'none',
   behaviour: 0,
 };
-const ten = (people: string): ResultLine => ({ ...one, op: 'SetHumanX', people, count: 10 }) as ResultLine;
+const ten = (people: string): ResultLine =>
+  ({ ...one, kind: 'spawnPeople', people, count: 10 }) as ResultLine;
 const equip = (people: string, good: string): ResultLine =>
-  ({ op: 'EquipHumans', people, good }) as ResultLine;
-const won: ResultLine = { op: 'MissionWon', player: 0 };
-const named: ResultLine = { op: 'SetHumanName', people: 'g9', text: 't1' };
+  ({ kind: 'equipPeople', people, good }) as ResultLine;
+const won: ResultLine = { kind: 'winMatch', seat: 0 };
+const named: ResultLine = { kind: 'namePerson', people: 'g9', text: 't1' };
 
 /** The slots of the test's goods: mail and boots, two carried goods and a weapon. */
 const SLOTS: Readonly<Record<string, EquipCategory>> = {
@@ -66,7 +67,7 @@ const seatTribe = { seatTribe: () => 'viking' };
 describe('a line that gives people', () => {
   it('switches between one person and a count without losing its other slots', () => {
     const counted = filledSlot(slotOfLine(one), { count: 10 }, seatTribe).line;
-    expect(counted).toEqual({ ...one, op: 'SetHumanX', count: 10 });
+    expect(counted).toEqual({ ...one, kind: 'spawnPeople', count: 10 });
     expect(filledSlot(slotOfLine(counted), { count: 1 }, seatTribe).line).toEqual(one);
     // A map's counted line of one keeps its form until the author changes the count.
     const kept = { ...counted, count: 1 } as ResultLine;
@@ -154,12 +155,12 @@ describe('the equipment of a line that gives people', () => {
       named,
     ]);
     // „↓” on the second line puts it after the next row, counted without it; „↑” before the one above.
-    expect(actionsOf(moveAction(apart, 'r4', 1, 2).script).map((line) => line.op)).toEqual([
-      'SetHuman',
-      'EquipHumans',
-      'MissionWon',
-      'EquipHumans',
-      'SetHumanName',
+    expect(actionsOf(moveAction(apart, 'r4', 1, 2).script).map((line) => line.kind)).toEqual([
+      'spawnPerson',
+      'equipPeople',
+      'winMatch',
+      'equipPeople',
+      'namePerson',
     ]);
     expect(actionsOf(moveAction(apart, 'r4', 1, 0).script)[0]).toEqual(won);
   });

@@ -10,80 +10,84 @@ const names = { seatTribe: (seat: number) => ['viking', 'frank'][seat] };
 
 describe('what a slot takes', () => {
   it('reads a tribe beside a seat as a civilization and a tribe on its own as an animal species', () => {
-    expect(slotPick(action(blankResult('SetHumanX')), 'tribe')).toEqual({ kind: 'tribe' });
-    expect(slotPick(action(blankResult('SetAnimal')), 'species')).toEqual({ kind: 'species' });
-    expect(slotPick(action(blankResult('SetAnimal')), 'age')).toEqual({ kind: 'age' });
-    expect(slotPick(action(blankResult('SetHumanX')), 'job')).toEqual({ kind: 'content', content: 'job' });
+    expect(slotPick(action(blankResult('spawnPeople')), 'tribe')).toEqual({ kind: 'tribe' });
+    expect(slotPick(action(blankResult('spawnAnimal')), 'species')).toEqual({ kind: 'species' });
+    expect(slotPick(action(blankResult('spawnAnimal')), 'age')).toEqual({ kind: 'age' });
+    expect(slotPick(action(blankResult('spawnPeople')), 'job')).toEqual({ kind: 'content', content: 'job' });
   });
 
   it('counts a condition from one and an action from zero', () => {
-    expect(slotPick(condition(blankGoal('Population')), 'amount')).toMatchObject({ kind: 'number', min: 1 });
-    expect(slotPick(action(blankResult('AddGoodsToAnyStock')), 'amount')).toMatchObject({ min: 0 });
-    expect(slotPick(action(blankResult('SetHouseExtensionLevel')), 'level')).toMatchObject({ fromOne: true });
-    expect(slotPick(action(blankResult('SetLandscape')), 'size')).toMatchObject({
+    expect(slotPick(condition(blankGoal('inhabitantCount')), 'count')).toMatchObject({
+      kind: 'number',
+      min: 1,
+    });
+    expect(slotPick(action(blankResult('addGoodsToStock')), 'amount')).toMatchObject({ min: 0 });
+    expect(slotPick(action(blankResult('setBuildingLevel')), 'level')).toMatchObject({ fromOne: true });
+    expect(slotPick(action(blankResult('placeObject')), 'size')).toMatchObject({
       kind: 'size',
       min: 0,
       max: 255,
     });
-    expect(slotPick(action(blankResult('ChangeAnimalPlayerIdInArea')), 'limit')).toMatchObject({
+    expect(slotPick(action(blankResult('transferAnimalsInArea')), 'limit')).toMatchObject({
       kind: 'limit',
       min: 1,
     });
-    expect(slotPick(action(blankResult('SetWeather')), 'density')).toMatchObject({
-      kind: 'number',
-      max: 100,
+    expect(slotPick(action(blankResult('setWeather')), 'density')).toMatchObject({
+      kind: 'density',
+      max: 10000,
+      step: 100,
     });
-    expect(slotPick(action(blankResult('SetRandomChestOnRandomPos')), 'chestKinds')).toEqual({
+    expect(slotPick(action(blankResult('dropChestAnywhere')), 'chestContents')).toEqual({
       kind: 'chests',
     });
-    expect(slotPick(action(blankResult('SetGuiMarker')), 'marker')).toMatchObject({ min: 0, max: 9 });
+    expect(slotPick(action(blankResult('setScreenMarker')), 'marker')).toMatchObject({ min: 0, max: 9 });
   });
 
   it('reads the place, group and seat kinds the field holds', () => {
-    expect(slotPick(action(blankResult('ExploreArea')), 'area')).toEqual({
+    expect(slotPick(action(blankResult('revealArea')), 'area')).toEqual({
       kind: 'place',
       place: 'area',
       named: 'wholeMap',
     });
-    expect(slotPick(action(blankResult('SetGuiMarker')), 'point')).toEqual({
+    expect(slotPick(action(blankResult('setScreenMarker')), 'point')).toEqual({
       kind: 'place',
       place: 'point',
       named: 'clear',
     });
-    expect(slotPick(action(blankResult('SetWeather')), 'square')).toMatchObject({ place: 'square' });
-    expect(slotPick(condition(blankGoal('BuildHumans')), 'people')).toEqual({
+    expect(slotPick(action(blankResult('setWeather')), 'square')).toMatchObject({ place: 'square' });
+    expect(slotPick(condition(blankGoal('personCount')), 'people')).toEqual({
       kind: 'group',
       group: 'people',
       keep: true,
       noGroup: 'none',
     });
-    expect(slotPick(action(blankResult('RemoveHumans')), 'people')).toMatchObject({ noGroup: 'untagged' });
-    expect(slotPick(action(blankResult('InfoShowString')), 'player')).toEqual({
+    expect(slotPick(action(blankResult('removePeople')), 'people')).toMatchObject({ noGroup: 'untagged' });
+    expect(slotPick(action(blankResult('showInfoText')), 'seat')).toEqual({
       kind: 'seat',
       form: 'every',
     });
-    expect(slotPick(action(blankResult('SetAnimal')), 'behaviour')).toMatchObject({
+    expect(slotPick(action(blankResult('spawnAnimal')), 'behaviour')).toMatchObject({
       kind: 'number',
       max: 2 ** 32 - 1,
     });
-    expect(() => slotPick(action(blankResult('PlayCutscene')), 'replay')).toThrow('flag');
+    expect(() => slotPick(action(blankResult('showPage')), 'current')).toThrow('flag');
   });
 });
 
 describe('a slot edit', () => {
   it('gives a tribe left out the seat picked, and keeps one the author chose', () => {
-    const spawn = action(blankResult('SetHumanX'));
-    const seated = filledSlot(spawn, { player: 1 }, names);
-    expect(seated.line).toMatchObject({ player: 1, tribe: 'frank' });
-    expect(filledSlot(seated, { player: 0 }, names).line).toMatchObject({ player: 0, tribe: 'viking' });
+    const spawn = action(blankResult('spawnPeople'));
+    const seated = filledSlot(spawn, { seat: 1 }, names);
+    expect(seated.line).toMatchObject({ seat: 1, tribe: 'frank' });
+    expect(filledSlot(seated, { seat: 0 }, names).line).toMatchObject({ seat: 0, tribe: 'viking' });
     const chosen = filledSlot(seated, { tribe: 'viking' }, names);
-    expect(filledSlot(chosen, { player: 1 }, names).line).toMatchObject({ player: 1, tribe: 'viking' });
+    expect(filledSlot(chosen, { seat: 1 }, names).line).toMatchObject({ seat: 1, tribe: 'viking' });
   });
 
   it('leaves an optional part out at its neutral value, a tribe at the seat own one', () => {
     const spawn = action({
-      ...blankResult('SetHumanX'),
-      player: 1,
+      ...blankResult('spawnPeople'),
+      seat: 1,
       tribe: 'viking',
       people: 'g1',
     } as ResultLine);

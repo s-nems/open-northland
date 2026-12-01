@@ -315,7 +315,7 @@ describe('the Players stage', () => {
       active: true,
       visible: false,
       require: 'all',
-      conditions: [{ op: 'PlayerDied', player: 1 }],
+      conditions: [{ kind: 'seatDefeated', seat: 1 }],
       actions: [],
     };
     const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')];
@@ -822,7 +822,7 @@ describe('the Players stage', () => {
 
   it('the rules that count the start are linked beside the kit', async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
-    const counting = { op: 'BuildHouses', player: 0, houseType: 'house', amount: 3, buildings: 'none' };
+    const counting = { kind: 'buildingCount', seat: 0, houseType: 'house', count: 3, buildings: 'none' };
     const rule = {
       id: 'r1',
       active: true,

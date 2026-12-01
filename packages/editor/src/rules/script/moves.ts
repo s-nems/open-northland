@@ -72,7 +72,7 @@ export function moveActionRow(
  * Why a line does not move to another rule. `sameRule`: it is already there. `listFull`: the other
  * rule's list holds as many lines as a list can. `pace`: the move would change how a repeating rule
  * is paced: the line is the time that paces the rule it leaves, or in the rule it joins a time would
- * take the place of the pause the editor wrote, or a `TimeGone` would be a second interval. A time
+ * take the place of the pause the editor wrote, or a `timePassed` would be a second interval. A time
  * joining a repeating rule that nothing paces becomes its interval, as adding it there does.
  */
 export type LineTransferRefusal = 'sameRule' | 'listFull' | 'pace';
@@ -108,7 +108,7 @@ function transferred(
   const line = source.conditions[index];
   if (line === undefined) throw new RangeError(`rules: no condition ${index} in ${from}`);
   if (target.conditions.length >= MAX_LIST_ENTRIES) return 'listFull';
-  if (line.op === 'TimeGone' && takesNoSecondTime(target)) return 'pace';
+  if (line.kind === 'timePassed' && takesNoSecondTime(target)) return 'pace';
   const left = withoutLine(script, source, list, index);
   const added = withAdded(target, { list, line });
   if (left.pause !== null || added.pause !== null) return 'pace';

@@ -32,18 +32,18 @@ describe('„Skrzynia z własną nagrodą”', () => {
     expect(script.folders.at(-1)?.rules[0]).toMatchObject({
       active: true,
       require: 'none',
-      conditions: [{ op: 'ChestNearPos', area: area?.id }],
+      conditions: [{ kind: 'chestInArea', area: area?.id }],
       actions: [
         {
-          op: 'SetVehicle',
-          player: 0,
+          kind: 'spawnVehicle',
+          seat: 0,
           tribe: 'viking',
           vehicleType: 'catapult',
           point: point?.id,
           vehicles: 'none',
           withCaptain: true,
         },
-        { op: 'PlayCutscene', page: 'pg1', replay: false },
+        { kind: 'showPage', page: 'pg1', current: false },
       ],
     });
     const node = 2 * terrain.width * 2 + 2;

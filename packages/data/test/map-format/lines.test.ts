@@ -1,18 +1,21 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   GOAL_FIELDS,
+  GOAL_OPCODES,
   GoalLine,
   lineSchema,
   lineTable,
   RESULT_FIELDS,
+  RESULT_OPCODES,
   ResultLine,
   storedIn,
+  WEATHER_DENSITY_STEP,
 } from '../../src/map-format/lines.js';
 import { type LineScope, lowerFields, lowerGoal, lowerResult } from '../../src/map-format/lower/lines.js';
 import { decodeOriginalGoal, decodeOriginalResult } from '../../src/missions/decode.js';
 import { MISSION_GOALS, MISSION_RESULTS } from '../../src/missions/opcodes.js';
 
-type Line<Op> = Extract<GoalLine | ResultLine, { op: Op }>;
+type Line<Kind> = Extract<GoalLine | ResultLine, { kind: Kind }>;
 
 const NO_PARTS = { overrides: {}, names: {}, own: {}, added: {} };
 const NOTHING: LineScope = {
@@ -35,106 +38,120 @@ describe('typed-line table', () => {
       overrides: {
         SetWeather: {
           'point+range': { field: 'square', value: 'square' },
-          flag: { field: 'snow', value: 'flag' },
+          flag: { field: 'weather', value: 'weather' },
         },
       },
-      names: { SetWeather: 'Weather' },
+      names: { SetWeather: 'weather' },
     });
     expect(table.fields).toEqual({
       FindPosByHumans: [
         { name: 'people', value: 'people', into: ['humanId'] },
         { name: 'area', value: 'area', into: ['point', 'range'] },
       ],
-      Weather: [
+      weather: [
         { name: 'square', value: 'square', into: ['point', 'range'] },
-        { name: 'snow', value: 'flag', into: ['flag'] },
+        { name: 'weather', value: 'weather', into: ['flag'] },
         { name: 'amount', value: 'count', into: ['amount'] },
       ],
     });
-    expect(table.opcodes).toEqual({ FindPosByHumans: 'FindPosByHumans', Weather: 'SetWeather' });
+    expect(table.opcodes).toEqual({ FindPosByHumans: 'FindPosByHumans', weather: 'SetWeather' });
   });
 
   it("takes a kind of our own by its fields alone, which no row of the original's tables gives", () => {
     const table = lineTable([['None']], {
       ...NO_PARTS,
       own: { Praise: [{ field: 'people', value: 'people', into: 'humanId' }] },
+      names: { Praise: 'praisePeople' },
     });
     expect(table.fields).toEqual({
       None: [],
-      Praise: [{ name: 'people', value: 'people', into: ['humanId'] }],
+      praisePeople: [{ name: 'people', value: 'people', into: ['humanId'] }],
     });
-    expect(table.opcodes).toEqual({ None: 'None', Praise: 'Praise' });
+    expect(table.opcodes).toEqual({ None: 'None', praisePeople: 'Praise' });
   });
 
-  it('refuses a table it cannot store: two parameters under one name, half of a pair, a name twice', () => {
+  it('refuses a table it cannot store: two parameters under one name, half of a pair, a second seat without a role, a name twice', () => {
     expect(() =>
       lineTable([['Twice', 'player', 'otherPlayer']], {
         ...NO_PARTS,
-        overrides: { Twice: { otherPlayer: { field: 'player', value: 'seat' } } },
+        overrides: { Twice: { otherPlayer: { field: 'seat', value: 'seat' } } },
       }),
-    ).toThrow('Twice: two parameters store as player');
+    ).toThrow('Twice: two parameters store as seat');
     expect(() => lineTable([['Alone', 'mapId']], NO_PARTS)).toThrow('Alone: mapId stands without its pair');
+    expect(() => lineTable([['Pair', 'player', 'otherPlayer']], NO_PARTS)).toThrow(
+      'Pair: otherPlayer stands without its pair or its role',
+    );
     expect(() => lineTable([['None']], { ...NO_PARTS, own: { None: [] } })).toThrow(
       'two kinds are named None',
     );
   });
 
   it('holds every field of the kind, an unfilled one as null, and no other', () => {
-    expect(GoalLine.safeParse({ op: 'FindPosByHumans', people: null, area: 'a2' }).success).toBe(true);
-    expect(GoalLine.safeParse({ op: 'FindPosByHumans', area: 'a2' }).success).toBe(false);
-    expect(GoalLine.safeParse({ op: 'FindPosByHumans', people: 'g3', area: 'a2', range: 4 }).success).toBe(
+    expect(GoalLine.safeParse({ kind: 'peopleInArea', people: null, area: 'a2' }).success).toBe(true);
+    expect(GoalLine.safeParse({ kind: 'peopleInArea', area: 'a2' }).success).toBe(false);
+    expect(GoalLine.safeParse({ kind: 'peopleInArea', people: 'g3', area: 'a2', range: 4 }).success).toBe(
       false,
     );
-    expect(GoalLine.safeParse({ op: 'MissionWon', player: 0 }).success).toBe(false);
+    expect(GoalLine.safeParse({ kind: 'winMatch', seat: 0 }).success).toBe(false);
   });
 
   it('holds no line kept as written, and no kind under the name the original spells it by', () => {
-    const raw = { op: 'raw', tokens: ['NumberOfHumansNearPos', '0', '64'] };
+    const raw = { kind: 'raw', tokens: ['NumberOfHumansNearPos', '0', '64'] };
     expect(GoalLine.safeParse(raw).success).toBe(false);
     expect(ResultLine.safeParse(raw).success).toBe(false);
-    const gate = { player: 0, point: 'p1', open: true };
-    expect(ResultLine.safeParse({ op: 'SetWallGate', ...gate }).success).toBe(true);
-    expect(ResultLine.safeParse({ op: '1 Open/0 CloseWallGate', ...gate }).success).toBe(false);
-    expect(ResultLine.safeParse({ op: 'PlayVideoAndQuit', film: 0 }).success).toBe(true);
-    expect(ResultLine.safeParse({ op: 'Mission quit and play video', film: 0 }).success).toBe(false);
+    const gate = { seat: 0, point: 'p1', open: true };
+    expect(ResultLine.safeParse({ kind: 'setGateOpen', ...gate }).success).toBe(true);
+    expect(ResultLine.safeParse({ kind: '1 Open/0 CloseWallGate', ...gate }).success).toBe(false);
+    expect(ResultLine.safeParse({ op: 'setGateOpen', ...gate }).success).toBe(false);
+    expect(ResultLine.safeParse({ kind: 'endMapWithFilm', film: 0 }).success).toBe(true);
+    expect(ResultLine.safeParse({ kind: 'Mission quit and play video', film: 0 }).success).toBe(false);
+    expect(GoalLine.safeParse({ kind: 'True' }).success).toBe(false);
+    expect(GoalLine.safeParse({ kind: 'always' }).success).toBe(true);
   });
 
-  it('takes a square for SetWeather and refuses an area', () => {
-    const square = { op: 'SetWeather', square: 'sq1', snow: true, density: 50 };
+  it('takes a square for the weather, and its kind by name, and refuses an area or a flag', () => {
+    const square = { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 };
     expect(ResultLine.safeParse(square).success).toBe(true);
     expect(ResultLine.safeParse({ ...square, square: 'a1' }).success).toBe(false);
-    expect(ResultLine.safeParse({ op: 'SetWeather', area: 'a1', snow: true, density: 50 }).success).toBe(
-      false,
-    );
+    expect(ResultLine.safeParse({ ...square, weather: true }).success).toBe(false);
+    expect(
+      ResultLine.safeParse({ kind: 'setWeather', area: 'a1', weather: 'snow', density: 5000 }).success,
+    ).toBe(false);
   });
 
   it('types each typed line as its table stores it', () => {
-    expectTypeOf<Line<'SetWeather'>>().toEqualTypeOf<{
-      readonly op: 'SetWeather';
+    expectTypeOf<Line<'setWeather'>>().toEqualTypeOf<{
+      readonly kind: 'setWeather';
       readonly square: `sq${number}` | null;
-      readonly snow: boolean | null;
+      readonly weather: 'rain' | 'snow' | null;
       readonly density: number | null;
     }>();
-    expectTypeOf<Line<'MoveUnitsInArea'>>().toEqualTypeOf<{
-      readonly op: 'MoveUnitsInArea';
-      readonly player: number | 'wild' | null;
+    expectTypeOf<Line<'teleportSeatFromArea'>>().toEqualTypeOf<{
+      readonly kind: 'teleportSeatFromArea';
+      readonly seat: number | 'wild' | null;
       readonly area: `a${number}` | null;
       readonly destination: `p${number}` | null;
     }>();
-    expectTypeOf<Line<'EquipHumans'>>().toEqualTypeOf<{
-      readonly op: 'EquipHumans';
+    expectTypeOf<Line<'equipPeople'>>().toEqualTypeOf<{
+      readonly kind: 'equipPeople';
       readonly people: `g${number}` | 'untagged' | null;
       readonly good: string | null;
     }>();
-    expectTypeOf<Line<'False'>>().toEqualTypeOf<{ readonly op: 'False' }>();
-    expectTypeOf<Line<'StartSubMission'>['map']>().toEqualTypeOf<
+    expectTypeOf<Line<'never'>>().toEqualTypeOf<{ readonly kind: 'never' }>();
+    expectTypeOf<Line<'travelToMap'>['map']>().toEqualTypeOf<
       `s${number}` | { campaign: number; mission: number } | null
     >();
-    expectTypeOf<Line<'ExploreArea'>['area']>().toEqualTypeOf<`a${number}` | 'wholeMap' | null>();
-    expectTypeOf<Line<'BuildHumans'>['people']>().toEqualTypeOf<`g${number}` | 'none' | 'keep' | null>();
-    expectTypeOf<Line<'ChangeAnimalPlayerIdInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
-    expectTypeOf<Line<'PlayerAttackedByPlayer'>>().toEqualTypeOf<{
-      readonly op: 'PlayerAttackedByPlayer';
+    expectTypeOf<Line<'revealArea'>['area']>().toEqualTypeOf<`a${number}` | 'wholeMap' | null>();
+    expectTypeOf<Line<'personCount'>['people']>().toEqualTypeOf<`g${number}` | 'none' | 'keep' | null>();
+    expectTypeOf<Line<'transferAnimalsInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
+    expectTypeOf<Line<'setStanceLocked'>>().toEqualTypeOf<{
+      readonly kind: 'setStanceLocked';
+      readonly a: number | 'wild' | null;
+      readonly b: number | 'wild' | null;
+      readonly locked: boolean | null;
+    }>();
+    expectTypeOf<Line<'seatAttacked'>>().toEqualTypeOf<{
+      readonly kind: 'seatAttacked';
       readonly victim: number | 'wild' | null;
       readonly attacker: number | 'wild' | null;
     }>();
@@ -142,56 +159,71 @@ describe('typed-line table', () => {
 
   it('takes a named value only where its kind reads it', () => {
     const accepts = (line: object) => ResultLine.safeParse(line).success;
-    expect(accepts({ op: 'InfoClear', player: 'every', line: 4 })).toBe(true);
-    expect(accepts({ op: 'InfoClear', player: 'wild', line: 4 })).toBe(false);
-    expect(accepts({ op: 'MissionWon', player: 'every' })).toBe(false);
-    expect(accepts({ op: 'ExploreArea', player: 0, area: 'wholeMap' })).toBe(true);
-    expect(accepts({ op: 'HealHumansInArea', area: 'wholeMap' })).toBe(false);
-    expect(accepts({ op: 'SetGuiMarker', marker: 1, point: 'clear' })).toBe(true);
-    expect(accepts({ op: 'SetCameraPosition', point: 'clear' })).toBe(false);
-    expect(accepts({ op: 'StartSubMission', map: 's1' })).toBe(true);
-    expect(accepts({ op: 'AllowMap', map: 's1' })).toBe(false);
-    expect(accepts({ op: 'AllowMap', map: { campaign: 2, mission: 5 } })).toBe(true);
+    expect(accepts({ kind: 'clearInfoLine', seat: 'every', infoLine: 4 })).toBe(true);
+    expect(accepts({ kind: 'clearInfoLine', seat: 'wild', infoLine: 4 })).toBe(false);
+    expect(accepts({ kind: 'winMatch', seat: 'every' })).toBe(false);
+    expect(accepts({ kind: 'revealArea', seat: 0, area: 'wholeMap' })).toBe(true);
+    expect(accepts({ kind: 'healPeopleInArea', area: 'wholeMap' })).toBe(false);
+    expect(accepts({ kind: 'setScreenMarker', marker: 1, point: 'clear' })).toBe(true);
+    expect(accepts({ kind: 'moveCamera', point: 'clear' })).toBe(false);
+    expect(accepts({ kind: 'travelToMap', map: 's1' })).toBe(true);
+    expect(accepts({ kind: 'unlockMap', map: 's1' })).toBe(false);
+    expect(accepts({ kind: 'unlockMap', map: { campaign: 2, mission: 5 } })).toBe(true);
     expect(
-      GoalLine.safeParse({ op: 'BuildHumans', player: 0, job: 'carrier', amount: 3, people: 'keep' }).success,
+      GoalLine.safeParse({ kind: 'personCount', seat: 0, job: 'carrier', count: 3, people: 'keep' }).success,
     ).toBe(true);
-    expect(GoalLine.safeParse({ op: 'HumansDied', people: 'keep' }).success).toBe(false);
+    expect(GoalLine.safeParse({ kind: 'peopleGone', people: 'keep' }).success).toBe(false);
   });
 
   it('names no group by `none` where a line gives one, and by `untagged` where it picks by one', () => {
-    const spawn = { op: 'SetHuman', player: 0, tribe: 'viking', job: 'carrier', point: 'p1', behaviour: 0 };
+    const spawn = {
+      kind: 'spawnPerson',
+      seat: 0,
+      tribe: 'viking',
+      job: 'carrier',
+      point: 'p1',
+      behaviour: 0,
+    };
     expect(ResultLine.safeParse({ ...spawn, people: 'none' }).success).toBe(true);
     expect(ResultLine.safeParse({ ...spawn, people: 'untagged' }).success).toBe(false);
-    expect(ResultLine.safeParse({ op: 'RemoveHumans', people: 'untagged' }).success).toBe(true);
-    expect(ResultLine.safeParse({ op: 'RemoveHumans', people: 'none' }).success).toBe(false);
-    const renumber = { op: 'ChangeMissionIdOfVehicles', vehicles: 'untagged', toVehicles: 'none' };
+    expect(ResultLine.safeParse({ kind: 'removePeople', people: 'untagged' }).success).toBe(true);
+    expect(ResultLine.safeParse({ kind: 'removePeople', people: 'none' }).success).toBe(false);
+    const renumber = { kind: 'regroupVehicles', vehicles: 'untagged', toVehicles: 'none' };
     expect(ResultLine.safeParse(renumber).success).toBe(true);
     expect(ResultLine.safeParse({ ...renumber, toVehicles: 'untagged' }).success).toBe(false);
   });
 
   it('bounds each number as tightly as the game reads it', () => {
     const population = (amount: number) =>
-      GoalLine.safeParse({ op: 'Population', player: 0, amount }).success;
+      GoalLine.safeParse({ kind: 'inhabitantCount', seat: 0, count: amount }).success;
     // Original behavior: these conditions need one match even when asked for none.
     expect([population(0), population(1)]).toEqual([false, true]);
     const traded = (amount: number) =>
-      GoalLine.safeParse({ op: 'NumberOfGoodsTraded', player: 0, otherPlayer: 1, amount }).success;
+      GoalLine.safeParse({ kind: 'tradedGoodsAmount', seat: 0, partner: 1, amount }).success;
     expect([traded(-1), traded(0)]).toEqual([false, true]);
     const weather = (density: number) =>
-      ResultLine.safeParse({ op: 'SetWeather', square: 'sq1', snow: false, density }).success;
-    expect([weather(-1), weather(0), weather(100), weather(101)]).toEqual([false, true, true, false]);
+      ResultLine.safeParse({ kind: 'setWeather', square: 'sq1', weather: 'rain', density }).success;
+    // A density moves in hundredths of the full one, the grain the game's weather action has.
+    expect([weather(-100), weather(0), weather(100), weather(150), weather(10000), weather(10100)]).toEqual([
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+    ]);
     const handover = (limit: unknown) =>
       ResultLine.safeParse({
-        op: 'ChangeAnimalPlayerIdInArea',
-        player: 'wild',
+        kind: 'transferAnimalsInArea',
+        from: 'wild',
         species: 'wolves',
         area: 'a1',
         limit,
-        otherPlayer: 0,
+        to: 0,
       }).success;
     expect([handover(0), handover(1), handover('all')]).toEqual([false, true, true]);
-    const chest = (chestKinds: number) =>
-      ResultLine.safeParse({ op: 'SetRandomChestOnRandomPos', chestKinds }).success;
+    const chest = (chestContents: number) =>
+      ResultLine.safeParse({ kind: 'dropChestAnywhere', chestContents }).success;
     expect([chest(-1), chest(2 ** 32 - 1)]).toEqual([false, true]);
   });
 });
@@ -200,10 +232,11 @@ describe('a field added to a kind', () => {
   // No kind has one yet: a table of the test's own stands for a later release's.
   const table = lineTable([['ExploreArea', 'player', 'point', 'range']], {
     ...NO_PARTS,
-    added: { ExploreArea: [{ field: 'lasting', value: 'flag', into: 'lasting', default: true }] },
+    names: { ExploreArea: 'revealArea' },
+    added: { revealArea: [{ field: 'lasting', value: 'flag', into: 'lasting', default: true }] },
   });
   const schema = lineSchema(table.fields);
-  const before = { op: 'ExploreArea', player: 0, area: 'a1' };
+  const before = { kind: 'revealArea', seat: 0, area: 'a1' };
 
   it('reads a line written before the field as one written with its default', () => {
     expect(schema.parse(before)).toEqual(before);
@@ -215,7 +248,7 @@ describe('a field added to a kind', () => {
     expect(schema.parse({ ...before, lasting: false })).toEqual({ ...before, lasting: false });
     expect(schema.parse({ ...before, lasting: null })).toEqual({ ...before, lasting: null });
     expect(schema.safeParse({ ...before, lasting: 1 }).success).toBe(false);
-    expect(schema.safeParse({ op: 'ExploreArea', area: 'a1' }).success).toBe(false);
+    expect(schema.safeParse({ kind: 'revealArea', area: 'a1' }).success).toBe(false);
   });
 
   it('lowers the default for a line that leaves the field out', () => {
@@ -223,7 +256,7 @@ describe('a field added to a kind', () => {
       ...NOTHING,
       places: new Map([['a1', { id: 'a1', kind: 'area', hx: 3, hy: 4, range: 5 }]]),
     };
-    const fields = table.fields.ExploreArea ?? [];
+    const fields = table.fields.revealArea ?? [];
     // The test's table is not the game's, so the line is read as the fields say.
     const lower = (line: object) => lowerFields(scope, fields, line as ResultLine, 'line');
     expect(lower(before)).toEqual({ player: 0, point: { hx: 3, hy: 4 }, range: 5, lasting: true });
@@ -232,7 +265,7 @@ describe('a field added to a kind', () => {
   });
 
   it('is read by name with its default too', () => {
-    const [field] = (table.fields.ExploreArea ?? []).slice(-1);
+    const [field] = (table.fields.revealArea ?? []).slice(-1);
     if (field === undefined) throw new Error('the table lost its added field');
     expect(storedIn(before as ResultLine, field)).toBe(true);
     expect(storedIn({ ...before, lasting: false } as ResultLine, field)).toBe(false);
@@ -259,6 +292,7 @@ describe('lowering a typed line', () => {
     tributes: new Map([['tr1', { slot: 7 }]]),
     subMaps: [],
   };
+  const NUMBER = 7;
   const VALUES: Readonly<Record<string, unknown>> = {
     seat: 7,
     wildSeat: 7,
@@ -293,11 +327,20 @@ describe('lowering a typed line', () => {
     separateMap: { campaign: 7, mission: 7 },
     stance: 'enemy',
     flag: true,
+    weather: 'snow',
+    density: NUMBER * WEATHER_DENSITY_STEP,
   };
-  const NUMBER = 7;
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
-  const lineOf = (op: string, fields: readonly { readonly name: string; readonly value: string }[]) =>
-    Object.fromEntries([['op', op], ...fields.map(({ name, value }) => [name, VALUES[value] ?? NUMBER])]);
+  const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>
+    Object.fromEntries([['kind', kind], ...fields.map(({ name, value }) => [name, VALUES[value] ?? NUMBER])]);
+  /** The kind the document names each goal or result by. */
+  const kindsOf = <Kind extends string>(opcodes: Readonly<Record<Kind, string>>) =>
+    new Map((Object.keys(opcodes) as Kind[]).map((kind) => [opcodes[kind], kind]));
+  const kindOf = <Kind>(kinds: ReadonlyMap<string, Kind>, opcode: string): Kind => {
+    const kind = kinds.get(opcode);
+    if (kind === undefined) throw new Error(`no kind is stored for ${opcode}`);
+    return kind;
+  };
   /** The original's line of the row: sevens, a stance by its name, and a name where one is read. */
   const tokensOf = (row: readonly string[]) => [
     row[0] ?? '',
@@ -312,25 +355,25 @@ describe('lowering a typed line', () => {
     JSON.parse(JSON.stringify(decoded).replaceAll('{"ref":"id","id":7}', '{"ref":"name","name":"7"}'));
 
   it("gives every condition of the original the parameters the original's own line decodes to", () => {
+    const kinds = kindsOf(GOAL_OPCODES);
     for (const row of MISSION_GOALS) {
-      const [op] = row;
-      const lowered = lowerGoal(SCOPE, lineOf(op, GOAL_FIELDS[op]) as GoalLine, op);
+      const kind = kindOf(kinds, row[0]);
+      const lowered = lowerGoal(SCOPE, lineOf(kind, GOAL_FIELDS[kind]) as GoalLine, kind);
       expect(lowered).toEqual(named(decodeOriginalGoal({ key: 'goal', values: tokensOf(row) })));
     }
   });
 
   it("gives every action of the original the parameters the original's own line decodes to", () => {
-    const kinds = new Map(Object.keys(RESULT_FIELDS).map((kind) => [kind, kind]));
-    kinds.set('1 Open/0 CloseWallGate', 'SetWallGate').set('Mission quit and play video', 'PlayVideoAndQuit');
+    const kinds = kindsOf(RESULT_OPCODES);
     for (const row of MISSION_RESULTS) {
-      const op = (kinds.get(row[0]) ?? row[0]) as keyof typeof RESULT_FIELDS;
-      const lowered = lowerResult(SCOPE, lineOf(op, RESULT_FIELDS[op]) as ResultLine, op);
+      const kind = kindOf(kinds, row[0]);
+      const lowered = lowerResult(SCOPE, lineOf(kind, RESULT_FIELDS[kind]) as ResultLine, kind);
       expect(lowered).toEqual(named(decodeOriginalResult({ key: 'result', values: tokensOf(row) })));
     }
   });
 
   it('lowers a named form to what the game reads it as', () => {
-    const reveal = lowerResult(NOTHING, { op: 'ExploreArea', player: 0, area: 'wholeMap' }, 'line');
+    const reveal = lowerResult(NOTHING, { kind: 'revealArea', seat: 0, area: 'wholeMap' }, 'line');
     expect(reveal).toEqual({
       opcode: 'ExploreArea',
       player: 0,
@@ -338,22 +381,22 @@ describe('lowering a typed line', () => {
       range: 0,
       wholeMap: true,
     });
-    const marker = lowerResult(NOTHING, { op: 'SetGuiMarker', marker: 3, point: 'clear' }, 'line');
+    const marker = lowerResult(NOTHING, { kind: 'setScreenMarker', marker: 3, point: 'clear' }, 'line');
     expect(marker).toEqual({ opcode: 'SetGuiMarker', objectId: 3, point: { hx: 0, hy: 0 }, clear: true });
     const handover = lowerResult(
       SCOPE,
       {
-        op: 'ChangeAnimalPlayerIdInArea',
-        player: 'wild',
+        kind: 'transferAnimalsInArea',
+        from: 'wild',
         species: 'wolves',
         area: 'a1',
         limit: 'all',
-        otherPlayer: 2,
+        to: 2,
       },
       'line',
     );
     expect(handover).toMatchObject({ player: 20, amount: 0, otherPlayer: 2 });
-    expect(lowerGoal(NOTHING, { op: 'False' }, 'line')).toEqual({ opcode: 'False' });
+    expect(lowerGoal(NOTHING, { kind: 'never' }, 'line')).toEqual({ opcode: 'False' });
   });
 
   it('reveals an area that touches the map edge or has no range as that area, not the whole map', () => {
@@ -361,7 +404,7 @@ describe('lowering a typed line', () => {
       ...NOTHING,
       places: new Map([['a1', { id: 'a1', kind: 'area', hx: 0, hy: 12, range: 0 }]]),
     };
-    expect(lowerResult(scope, { op: 'ExploreArea', player: 0, area: 'a1' }, 'line')).toMatchObject({
+    expect(lowerResult(scope, { kind: 'revealArea', seat: 0, area: 'a1' }, 'line')).toMatchObject({
       point: { hx: 0, hy: 12 },
       range: 0,
       wholeMap: false,

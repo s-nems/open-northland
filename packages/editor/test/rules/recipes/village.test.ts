@@ -24,10 +24,10 @@ describe('„Wioska się przyłącza” and „Postać dołącza”', () => {
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       active: true,
-      conditions: [{ op: 'PlayerSeen', player: 0, otherPlayer: 2 }],
+      conditions: [{ kind: 'seatMet', seer: 0, seen: 2 }],
       actions: [
-        { op: 'ChangePlayerPlayerId', player: 2, otherPlayer: 0 },
-        { op: 'PlayCutscene', page: briefing.pages.at(-1)?.id, replay: false },
+        { kind: 'transferEverything', from: 2, to: 0 },
+        { kind: 'showPage', page: briefing.pages.at(-1)?.id, current: false },
       ],
     });
   });
@@ -46,12 +46,12 @@ describe('„Wioska się przyłącza” and „Postać dołącza”', () => {
     ].map((taken) => {
       const written = takeOver(model, null, values(taken as Takeover['taken']), NAMES);
       const rule = swapped(model, written).script.folders.at(-1)?.rules[0];
-      expect(rule?.conditions).toEqual([{ op: 'TimeGone', seconds: 300 }]);
+      expect(rule?.conditions).toEqual([{ kind: 'timePassed', seconds: 300 }]);
       return rule?.actions[0];
     });
     expect(lines).toEqual([
-      { op: 'ChangePlayerIdInArea', player: 1, otherPlayer: 0, area: 'a1' },
-      { op: 'ChangeHumanPlayerId', people: 'g1', player: 0 },
+      { kind: 'transferEverythingInArea', from: 1, to: 0, area: 'a1' },
+      { kind: 'transferPeople', people: 'g1', seat: 0 },
     ]);
     // A group of vehicles the map lacks is gone.
     expect(takeOver(model, null, values({ kind: 'vehicles', group: { held: 'g1' } }), NAMES).refused).toBe(

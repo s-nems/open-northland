@@ -467,7 +467,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
           visible: false,
           ...(text === undefined ? {} : { goalText: text }),
           require: 'all',
-          conditions: [{ op: 'TimeGone', seconds: TIMED_SECONDS }],
+          conditions: [{ kind: 'timePassed', seconds: TIMED_SECONDS }],
           actions: [],
         };
         const { script } = model.main;
@@ -557,7 +557,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
           active: true,
           visible: false,
           require: 'all',
-          conditions: [{ op: 'TimeGone', seconds: TIMED_SECONDS }],
+          conditions: [{ kind: 'timePassed', seconds: TIMED_SECONDS }],
           actions: [],
         };
         const { script } = model.main;

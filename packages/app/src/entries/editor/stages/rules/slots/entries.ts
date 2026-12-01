@@ -43,7 +43,7 @@ export interface ChoiceSource {
   readonly words: EditorMessages['rules'];
 }
 
-const SEAT_FIELD = 'player';
+const SEAT_FIELD = 'seat';
 const LEVEL_FIELD = 'level';
 
 /** A content list by name; a name two entries share shows the entry's own name in the content beside it. */
@@ -231,7 +231,7 @@ export function slotChoices(
       return [{ label: slots.all, value: 'all' }];
     case 'rule': {
       // „już zadziałała” holds from the start for a rule the game reads as done before it fires.
-      const waits = slot?.line.op === 'IsMissionDone';
+      const waits = slot?.line.kind === 'ruleFired';
       return source.script.folders.flatMap((folder) =>
         folder.rules.map((rule) => {
           const done = waits ? doneAtStart(rule) : null;
@@ -266,6 +266,7 @@ export function slotChoices(
       }));
     case 'size':
     case 'number':
+    case 'density':
     case 'range':
     case 'time':
     case 'text':

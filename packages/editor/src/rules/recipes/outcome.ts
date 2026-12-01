@@ -36,12 +36,12 @@ export function outcomeLines(
   return [
     ...(reveal === null || area === undefined
       ? []
-      : [{ op: 'ExploreArea', player: reveal.player, area } as const]),
+      : [{ kind: 'revealArea', seat: reveal.player, area } as const]),
     ...(next === undefined
       ? []
       : [
-          { op: 'ActivateMission', rule: next } as const,
-          { op: 'SetVisible', rule: next, visible: true } as const,
+          { kind: 'switchOnRule', rule: next } as const,
+          { kind: 'setRuleVisible', rule: next, visible: true } as const,
         ]),
     ...page,
   ];
@@ -56,7 +56,7 @@ export function pageLines(
 ): readonly ResultLine[] | null {
   if (page === null) return [];
   const id = writer.page(page, label);
-  return id === null ? null : [{ op: 'PlayCutscene', page: id, replay: false }];
+  return id === null ? null : [{ kind: 'showPage', page: id, current: false }];
 }
 
 /** The one rule of a recipe, on at the start: once `conditions` hold it runs `actions`, then

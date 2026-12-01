@@ -28,7 +28,7 @@ describe('a rule for when a chest is opened', () => {
       active: true,
       visible: false,
       require: 'none',
-      conditions: [{ op: 'ChestNearPos', area: 'a3' }],
+      conditions: [{ kind: 'chestInArea', area: 'a3' }],
       actions: [],
     });
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);

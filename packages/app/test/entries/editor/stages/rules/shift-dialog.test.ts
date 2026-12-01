@@ -58,15 +58,15 @@ describe('„Przesuń czasy” over a bulk selection', () => {
     type('2:30');
     expect(listed()).toEqual(['#5: 10:00 → 12:30']);
     click(primary() as HTMLButtonElement);
-    expect(rulesOf(model)[4]?.conditions[0]).toEqual({ op: 'TimeGone', seconds: 750 });
-    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 60 });
+    expect(rulesOf(model)[4]?.conditions[0]).toEqual({ kind: 'timePassed', seconds: 750 });
+    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 60 });
     // Both the toast and the step count the conditions moved.
     expect(toasts.at(-1)).toBe('Przesunięto 1 warunek czasu o 2:30 później.');
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 1 } });
     click(ruleRow(1));
     history.undo();
     stage.travelled();
-    expect(rulesOf(model)[4]?.conditions[0]).toEqual({ op: 'TimeGone', seconds: 600 });
+    expect(rulesOf(model)[4]?.conditions[0]).toEqual({ kind: 'timePassed', seconds: 600 });
     expect(picks()).toEqual(['r3', 'r5']);
     expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
   });
@@ -92,7 +92,7 @@ describe('„Przesuń czasy” over a bulk selection', () => {
     type('10:00');
     expect([refusal()?.hidden, primary()?.disabled]).toEqual([true, false]);
     click(primary() as HTMLButtonElement);
-    expect(rulesOf(model)[4]?.conditions[0]).toEqual({ op: 'TimeGone', seconds: 0 });
+    expect(rulesOf(model)[4]?.conditions[0]).toEqual({ kind: 'timePassed', seconds: 0 });
   });
 
   it('names the repeating rules whose interval it moves, and is unavailable while no time is selected', async () => {
@@ -106,8 +106,8 @@ describe('„Przesuń czasy” over a bulk selection', () => {
             ? {
                 ...rule,
                 conditions: [
-                  { op: 'TimeGone', seconds: 600 },
-                  { op: 'PlayerDied', player: 2 },
+                  { kind: 'timePassed', seconds: 600 },
+                  { kind: 'seatDefeated', seat: 2 },
                 ],
               }
             : rule,

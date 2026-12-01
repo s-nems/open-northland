@@ -13,7 +13,7 @@ import { canonicalScript } from '../../support/canonical-script.js';
 
 const order = (script: ReturnType<typeof rulesScript>) =>
   script.folders.map((folder) => folder.rules.map((rule) => rule.id));
-const time = (seconds: number): GoalLine => ({ op: 'TimeGone', seconds });
+const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
 
 describe('bulk edits', () => {
   it('moves rules in run order to the end of a folder, every other rule keeping its place', () => {
@@ -54,9 +54,9 @@ describe('bulk edits', () => {
 
   it('changes a seat in every field of the selected rules only', () => {
     const edit = replaceInRules(rulesScript(), ['r1', 'r2'], 0, 2);
-    expect(ruleOf(edit.script, 'r1').actions[1]).toEqual({ op: 'ExploreArea', player: 2, area: 'wholeMap' });
-    expect(ruleOf(edit.script, 'r2').actions[0]).toMatchObject({ player: 2, otherPlayer: 1 });
-    expect(ruleOf(edit.script, 'r4').actions[0]).toEqual({ op: 'MissionWon', player: 0 });
+    expect(ruleOf(edit.script, 'r1').actions[1]).toEqual({ kind: 'revealArea', seat: 2, area: 'wholeMap' });
+    expect(ruleOf(edit.script, 'r2').actions[0]).toMatchObject({ from: 2, to: 1 });
+    expect(ruleOf(edit.script, 'r4').actions[0]).toEqual({ kind: 'winMatch', seat: 0 });
     expect(edit.step).toEqual({ key: 'rules.steps.replaceSeat', params: { count: 2 } });
     expect(edit.replaced).toBe(2);
     expect(() => replaceInRules(rulesScript(), ['r1'], 0, 16)).toThrow('no seat');
@@ -65,8 +65,8 @@ describe('bulk edits', () => {
   it("gives a tribe left out beside a swapped seat the new seat's tribe, and keeps one the author chose", () => {
     const spawn = (tribe: string) =>
       ({
-        op: 'SetHumanX',
-        player: 1,
+        kind: 'spawnPeople',
+        seat: 1,
         tribe,
         job: 'carrier',
         point: 'p1',
@@ -81,15 +81,15 @@ describe('bulk edits', () => {
     // Seat 1 plays the vikings, seat 2 the franks.
     const edit = replaceInRules(script, ['r4'], 1, 2);
     expect(ruleOf(edit.script, 'r4').actions.slice(1)).toEqual([
-      { ...spawn('frank'), player: 2 },
-      { ...spawn('saracen'), player: 2 },
+      { ...spawn('frank'), seat: 2 },
+      { ...spawn('saracen'), seat: 2 },
     ]);
   });
 
   it('replaces a place or a group by one of its kind and refuses another kind', () => {
     const places = [...rulesScript().places, { id: 'p2', kind: 'point', hx: 1, hy: 1 } as const];
     const point = replaceInRules({ ...rulesScript(), places }, ['r3', 'r5'], 'p1', 'p2');
-    expect(ruleOf(point.script, 'r3').actions[0]).toEqual({ op: 'SendHuman', people: 'g1', point: 'p2' });
+    expect(ruleOf(point.script, 'r3').actions[0]).toEqual({ kind: 'sendPeople', people: 'g1', point: 'p2' });
     expect(point.script.computer).toEqual(rulesScript().computer);
     expect(point.step.key).toBe('rules.steps.replacePlace');
     const area = replaceInRules(rulesScript(), ['r2'], 'a1', 'a2');
@@ -104,10 +104,13 @@ describe('bulk edits', () => {
   it('shifts every time of the selected rules, leaving the pause, and names the rules it repaces', () => {
     const script = withRule(rulesScript(), 'r1', (rule) => ({
       ...rule,
-      conditions: [time(600), { op: 'RandomTimeGone', seconds: 120 }],
+      conditions: [time(600), { kind: 'randomTimePassed', seconds: 120 }],
     }));
     const edit = shiftTimes(script, ['r1', 'r3', 'r5'], 300);
-    expect(ruleOf(edit.script, 'r1').conditions).toEqual([time(900), { op: 'RandomTimeGone', seconds: 420 }]);
+    expect(ruleOf(edit.script, 'r1').conditions).toEqual([
+      time(900),
+      { kind: 'randomTimePassed', seconds: 420 },
+    ]);
     // r3 repeats with its pause last, which stays; r5 does not repeat (it switches itself on with an
     // ordinary line), so its time is a moment like any other.
     expect(ruleOf(edit.script, 'r3')).toBe(ruleOf(script, 'r3'));
@@ -116,7 +119,7 @@ describe('bulk edits', () => {
     expect(edit.refused).toBeNull();
     const interval = withRule(script, 'r3', (rule) => ({
       ...rule,
-      conditions: [time(600), { op: 'PlayerDied', player: 2 }],
+      conditions: [time(600), { kind: 'seatDefeated', seat: 2 }],
     }));
     expect(shiftTimes(interval, ['r3'], 60).paceChanged).toEqual(['r3']);
     expect(edit.step).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 3 } });
@@ -125,7 +128,7 @@ describe('bulk edits', () => {
   it('plans a shift: the times it moves in run order, the pauses it keeps, how far each way it may go', () => {
     const script = withRule(rulesScript(), 'r1', (rule) => ({
       ...rule,
-      conditions: [time(600), { op: 'RandomTimeGone', seconds: 120 }],
+      conditions: [time(600), { kind: 'randomTimePassed', seconds: 120 }],
     }));
     // The two times of r1 and r5's time; neither r3's pause nor a time left unset moves.
     const plan = shiftPlan(script, ['r5', 'r3', 'r1']);
@@ -141,7 +144,7 @@ describe('bulk edits', () => {
     });
     const unset = withRule(script, 'r2', (rule) => ({
       ...rule,
-      conditions: [{ op: 'TimeGone', seconds: null }],
+      conditions: [{ kind: 'timePassed', seconds: null }],
     }));
     expect(shiftPlan(unset, ['r2'])).toEqual({ times: [], paused: [], reach: null });
   });
@@ -152,10 +155,10 @@ describe('bulk edits', () => {
     const any = withRule(rulesScript(), 'r3', (rule) => ({
       ...rule,
       require: 'any',
-      conditions: [{ op: 'True' }, time(100)],
+      conditions: [{ kind: 'always' }, time(100)],
     }));
     const edit = shiftTimes(any, ['r3'], 60);
-    expect(ruleOf(edit.script, 'r3').conditions).toEqual([{ op: 'True' }, time(160)]);
+    expect(ruleOf(edit.script, 'r3').conditions).toEqual([{ kind: 'always' }, time(160)]);
     expect(edit.paceChanged).toEqual([]);
   });
 

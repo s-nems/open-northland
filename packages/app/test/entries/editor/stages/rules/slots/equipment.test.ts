@@ -59,8 +59,8 @@ const EQUIPMENT: EquipmentContent = {
 
 const spawn = (people: string): ResultLine =>
   ({
-    op: 'SetHuman',
-    player: 0,
+    kind: 'spawnPerson',
+    seat: 0,
     tribe: 'viking',
     job: SOLDIER,
     point: 'p1',
@@ -78,8 +78,8 @@ function soldiers() {
   const actions: ResultLine[] = [
     ...r1.actions,
     spawn('none'),
-    { ...spawn('g1'), op: 'SetHumanX', count: 10 } as ResultLine,
-    { op: 'EquipHumans', people: 'g1', good: 'mead' },
+    { ...spawn('g1'), kind: 'spawnPeople', count: 10 } as ResultLine,
+    { kind: 'equipPeople', people: 'g1', good: 'mead' },
   ];
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
 }
@@ -126,8 +126,8 @@ describe('the people a rule gives', () => {
     const group = model.main.script.groups.find((each) => each.label === 'Posiłki 1')?.id;
     expect([given, ...rest.slice(0, 2)]).toEqual([
       { ...spawn(group ?? ''), people: group },
-      { op: 'EquipHumans', people: group, good: 'armor_chain' },
-      { op: 'EquipHumans', people: group, good: 'mead' },
+      { kind: 'equipPeople', people: group, good: 'armor_chain' },
+      { kind: 'equipPeople', people: group, good: 'mead' },
     ]);
     expect(control('actions:3:slot:equipment')?.textContent).toBe('armor_chain, mead');
     expect(history.nextUndo?.name.key).toBe('rules.steps.equipment');
@@ -149,8 +149,8 @@ describe('the people a rule gives', () => {
     const group = model.main.script.groups.at(-1);
     expect(group?.label).toBe('Posiłki 1');
     expect(rulesOf(model)[0]?.actions.slice(4)).toEqual([
-      { ...spawn(group?.id ?? ''), op: 'SetHumanX', count: 10 },
-      { op: 'EquipHumans', people: 'g1', good: 'mead' },
+      { ...spawn(group?.id ?? ''), kind: 'spawnPeople', count: 10 },
+      { kind: 'equipPeople', people: 'g1', good: 'mead' },
     ]);
   });
 

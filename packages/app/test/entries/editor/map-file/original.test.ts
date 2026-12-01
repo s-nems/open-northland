@@ -170,7 +170,7 @@ describe('an original-format map loaded from disk', () => {
     const huge = encodeMapDat([
       { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 2000, height: 2000 }) },
     ]);
-    const endless = '[MissionData]\ngoal "TimeGone" 1\n'.repeat(70_000);
+    const endless = '[MissionData]\ngoal "timePassed" 1\n'.repeat(70_000);
     const declared = new Blob([new Uint8Array(1)]);
     Object.defineProperty(declared, 'size', { value: DEFAULT_IMPORT_LIMITS.archiveBytes + 1 });
     const cases: [string, LocalMapInput, MapImportFailure][] = [

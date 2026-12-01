@@ -14,11 +14,13 @@ import {
   actionRows,
   EQUIPMENT_FIELD,
   type EquipmentOffer,
+  flippedValue,
   goalSentence,
   isPeopleLine,
   NO_OWN_GROUPS,
   type PeopleLine,
   type RuleSituation,
+  readInWords,
   repeatTimes,
   resultSentence,
   runsInGame,
@@ -91,8 +93,8 @@ export interface LineMark {
   readonly go?: (from: HTMLButtonElement) => void;
 }
 
-/** A flag of a line, the sentence the line reads once the flag is flipped, and the words the flip
- *  changes: those of the line now and those it takes. */
+/** A field of a line its words read, a flag or a kind of weather, the sentence the line reads once it
+ *  is flipped, and the words the flip changes: those of the line now and those it takes. */
 export interface Flip {
   readonly field: string;
   readonly sentence: Sentence;
@@ -143,12 +145,10 @@ export function slotFields(parts: readonly SentencePart[]): string[] {
   return parts.flatMap(fieldsOf);
 }
 
-/** The fields of `fields` but the flags that `sentence` shows no slot of. */
+/** The fields of `fields` but those read in words that `sentence` shows no slot of. */
 function unshownOf(fields: readonly LineField[], sentence: Sentence): string[] {
   const shown = new Set(slotFields(sentence));
-  return fields
-    .filter((field) => field.value !== 'flag' && !shown.has(field.name))
-    .map((field) => field.name);
+  return fields.filter((field) => !readInWords(field) && !shown.has(field.name)).map((field) => field.name);
 }
 
 /** The fields of `fields` that name a briefing page the map has in `line`. */
@@ -166,22 +166,19 @@ function pagesOf(
     });
 }
 
-/** A flag reads on while it holds anything but false (`byFlag`). */
-export const flagOn = (line: GoalLine | ResultLine, field: string): boolean =>
-  storedIn(line, field) !== false;
-
 /** The flips of `line`, whose fields `fields` are, each sentence read by `read`. */
 function flipsOf<Line extends GoalLine | ResultLine>(
   line: Line,
   fields: readonly LineField[],
   read: (line: Line) => Sentence,
 ): Flip[] {
-  const flags = fields.filter((field) => field.value === 'flag');
+  const flags = fields.filter(readInWords);
   if (flags.length === 0) return [];
   const now = sentenceText(read(line), GAP);
-  return flags.map(({ name }) => {
-    // A flag of the line's own, flipped, keeps it a line of its opcode.
-    const flipped = { ...line, [name]: !flagOn(line, name) } as Line;
+  return flags.map((field) => {
+    const { name } = field;
+    // A field of the line's own, flipped, keeps it a line of its kind.
+    const flipped = { ...line, [name]: flippedValue(field, storedIn(line, field)) } as Line;
     const sentence = read(flipped);
     return { field: name, sentence, ...changedWords(now, sentenceText(sentence, GAP)) };
   });
@@ -196,8 +193,8 @@ export interface EmptySlot {
 }
 
 /** The name the original's script spells a line's kind by; a kind of our own keeps its name. */
-const goalName = (line: GoalLine): string => GOAL_OPCODES[line.op];
-const resultName = (line: ResultLine): string => RESULT_OPCODES[line.op];
+const goalName = (line: GoalLine): string => GOAL_OPCODES[line.kind];
+const resultName = (line: ResultLine): string => RESULT_OPCODES[line.kind];
 
 /** The rules a condition the game cannot check keeps from firing: one of them holds only while every
  *  condition is known. The game counts such a condition as unknown and fires a rule only when its other
@@ -205,12 +202,12 @@ const resultName = (line: ResultLine): string => RESULT_OPCODES[line.op];
 const BLOCKED_BY_UNKNOWN: ReadonlySet<Rule['require']> = new Set(['all', 'none']);
 
 function noteOf(line: GoalLine | ResultLine, list: LineList, require: Rule['require']): LineView['note'] {
-  if (runsInGame(list === 'conditions' ? 'goals' : 'results', line.op)) return null;
+  if (runsInGame(list === 'conditions' ? 'goals' : 'results', line.kind)) return null;
   if (list === 'actions') return 'skipped';
   return BLOCKED_BY_UNKNOWN.has(require) ? 'blocks' : 'undecided';
 }
 
-/** The conditions of `rule`, each `TimeGone` read in the role the rule gives it. */
+/** The conditions of `rule`, each `timePassed` read in the role the rule gives it. */
 export function conditionLines(rule: Rule, situation: RuleSituation, context: SentenceContext): LineView[] {
   const readings = timeReadings(rule, situation);
   const { pause } = repeatTimes(rule);
@@ -225,11 +222,11 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       note: noteOf(line, 'conditions', rule.require),
       pause: index === pause && reading === 'pause',
       shortcut: null,
-      flips: flipsOf(line, GOAL_FIELDS[line.op], (flipped) => goalSentence(flipped, context, reading)),
-      unshown: unshownOf(GOAL_FIELDS[line.op], sentence),
+      flips: flipsOf(line, GOAL_FIELDS[line.kind], (flipped) => goalSentence(flipped, context, reading)),
+      unshown: unshownOf(GOAL_FIELDS[line.kind], sentence),
       toggles: [],
       marks: [],
-      leads: pagesOf(line, GOAL_FIELDS[line.op], context),
+      leads: pagesOf(line, GOAL_FIELDS[line.kind], context),
       seat: (field) => seatIn(line, 'conditions', field),
       stored: (field) => storedIn(line, field),
     };
@@ -280,11 +277,11 @@ export function actionLines(
       note: noteOf(line, 'actions', rule.require),
       pause: false,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
-      flips: flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
-      unshown: unshownOf(RESULT_FIELDS[line.op], sentence),
+      flips: flipsOf(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),
+      unshown: unshownOf(RESULT_FIELDS[line.kind], sentence),
       toggles: [],
       marks,
-      leads: pagesOf(line, RESULT_FIELDS[line.op], context),
+      leads: pagesOf(line, RESULT_FIELDS[line.kind], context),
       seat: (field) => seatIn(line, 'actions', field),
       stored: (field) => storedIn(line, field),
     };

@@ -70,7 +70,7 @@ describe('the texts a rule names', () => {
     const { model } = openWithScript(rulesScript());
     const place = { rule: 'r2', at: 'line', list: 'actions', index: 0, field: 'text' } as const;
     const edit = ownText(model.main.script, model.main.strings, place);
-    expect(ruleOf(edit.script, 'r2').actions[0]).toMatchObject({ op: 'CreateTribute', text: 't2' });
+    expect(ruleOf(edit.script, 'r2').actions[0]).toMatchObject({ kind: 'openTribute', text: 't2' });
     expect(edit.records.get('t2')).toEqual({ before: undefined, after: { pol: 'Witaj' } });
     const full = {
       ...model.main.strings,

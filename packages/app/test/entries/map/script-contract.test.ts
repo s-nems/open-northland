@@ -117,8 +117,8 @@ describe('the rule semantics a map document relies on', () => {
             rules: [
               rule('r2', {
                 actions: [
-                  { op: 'ActivateMission', rule: 'r1' },
-                  { op: 'ActivateMission', rule: 'r3' },
+                  { kind: 'switchOnRule', rule: 'r1' },
+                  { kind: 'switchOnRule', rule: 'r3' },
                 ],
               }),
               rule('r3', { active: false }),
@@ -142,8 +142,8 @@ describe('the rule semantics a map document relies on', () => {
               // Its own action switches it off; the repeat after it switches it on again.
               rule('r1', {
                 repeat: true,
-                conditions: [{ op: 'TimeGone', seconds: SIX_SECONDS }],
-                actions: [{ op: 'DeactivateMission', rule: 'r1' }],
+                conditions: [{ kind: 'timePassed', seconds: SIX_SECONDS }],
+                actions: [{ kind: 'switchOffRule', rule: 'r1' }],
               }),
               rule('r2'),
             ],
@@ -171,14 +171,14 @@ describe('the rule semantics a map document relies on', () => {
               // Never fires, yet its count still puts the builder into g1.
               rule('r1', {
                 conditions: [
-                  { op: 'TimeGone', seconds: NEVER_SECONDS },
-                  { op: 'BuildHumans', player: 0, job: 'builder', amount: 1, people: 'g1' },
+                  { kind: 'timePassed', seconds: NEVER_SECONDS },
+                  { kind: 'personCount', seat: 0, job: 'builder', count: 1, people: 'g1' },
                 ],
               }),
               // Held while r3 is on; r4 switches r3 off after it, so it fires on the next pass.
-              rule('r2', { require: 'none', conditions: [{ op: 'IfMissionIsActive', rule: 'r3' }] }),
-              rule('r3', { conditions: [{ op: 'TimeGone', seconds: NEVER_SECONDS }] }),
-              rule('r4', { actions: [{ op: 'DeactivateMission', rule: 'r3' }] }),
+              rule('r2', { require: 'none', conditions: [{ kind: 'ruleActive', rule: 'r3' }] }),
+              rule('r3', { conditions: [{ kind: 'timePassed', seconds: NEVER_SECONDS }] }),
+              rule('r4', { actions: [{ kind: 'switchOffRule', rule: 'r3' }] }),
             ],
           },
         ],
@@ -200,8 +200,8 @@ describe('the rule semantics a map document relies on', () => {
             rules: [
               rule('r1', {
                 actions: [
-                  { op: 'PlayCutscene', page: 'pg1', replay: false },
-                  { op: 'ActivateMission', rule: 'r3' },
+                  { kind: 'showPage', page: 'pg1', current: false },
+                  { kind: 'switchOnRule', rule: 'r3' },
                 ],
               }),
               rule('r2'),
@@ -217,8 +217,8 @@ describe('the rule semantics a map document relies on', () => {
 
   it('reads groups and seats as they stand when a line runs', () => {
     const wave = (player: number, people: string) => ({
-      op: 'SetHumanX',
-      player,
+      kind: 'spawnPeople',
+      seat: player,
       tribe: 'viking',
       job: 'builder',
       point: 'p1',
@@ -246,17 +246,17 @@ describe('the rule semantics a map document relies on', () => {
             id: 'f1',
             rules: [
               // Nobody was ever put in g2, so nobody of it is alive.
-              rule('r1', { conditions: [{ op: 'HumansDied', people: 'g2' }] }),
-              rule('r2', { conditions: [{ op: 'HumansDied', people: 'g1' }] }),
+              rule('r1', { conditions: [{ kind: 'peopleGone', people: 'g2' }] }),
+              rule('r2', { conditions: [{ kind: 'peopleGone', people: 'g1' }] }),
               // The people of both seats without a group go; a wave for the closed seat places nobody.
               rule('r3', {
                 actions: [
-                  { op: 'RemoveHumans', people: 'untagged' },
+                  { kind: 'removePeople', people: 'untagged' },
                   wave(CLOSED_SEAT, 'g3'),
                   wave(OPEN_SEAT, 'g4'),
                 ],
               }),
-              rule('r4', { conditions: [{ op: 'HumansDied', people: 'untagged' }] }),
+              rule('r4', { conditions: [{ kind: 'peopleGone', people: 'untagged' }] }),
             ],
           },
         ],
@@ -270,7 +270,7 @@ describe('the rule semantics a map document relies on', () => {
 });
 
 describe('how a match ends', () => {
-  const WON = { op: 'MissionWon', player: 0 };
+  const WON = { kind: 'winMatch', seat: 0 };
   const ending = (fields: Fields) => {
     const world = mapScriptWorld(lowerScript(stored(fields), IR).script, IR);
     return { victory: world.victory, goals: world.goals?.map((goal) => goal.kind) };

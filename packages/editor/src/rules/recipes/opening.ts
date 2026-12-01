@@ -43,8 +43,8 @@ export function openingBriefing(
         id,
         label: names.rule,
         active: true,
-        conditions: [{ op: 'True' }],
-        actions: [{ op: 'PlayCutscene', page, replay: true }, ...after],
+        conditions: [{ kind: 'always' }],
+        actions: [{ kind: 'showPage', page, current: true }, ...after],
         ...(goal === undefined ? {} : { goal }),
       },
     ];

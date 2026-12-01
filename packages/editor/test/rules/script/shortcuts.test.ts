@@ -15,14 +15,14 @@ import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
 const stance = (player: number, otherPlayer: number, state: 'friend' | 'enemy' = 'friend'): ResultLine => ({
-  op: 'SetDiplomacy',
-  player,
-  otherPlayer,
+  kind: 'setStance',
+  from: player,
+  to: otherPlayer,
   stance: state,
 });
-const allow: ResultLine = { op: 'AllowHouse', player: 1, tribe: 'viking', houseType: 'barracks' };
-const enable: ResultLine = { ...allow, op: 'EnableHouse' };
-const won: ResultLine = { op: 'MissionWon', player: 0 };
+const allow: ResultLine = { kind: 'allowHouseType', seat: 1, tribe: 'viking', houseType: 'barracks' };
+const enable: ResultLine = { ...allow, kind: 'discoverHouseType' };
+const won: ResultLine = { kind: 'winMatch', seat: 0 };
 
 /** The rows of `actions`, each as its first line's index, its line count and the shortcut it makes. */
 const rows = (actions: readonly ResultLine[]) =>
@@ -76,18 +76,18 @@ describe('shortcuts', () => {
     expect(rows([allow, enable])).toEqual([[0, 2, 'unlockHouse']]);
     expect(rows([enable, allow]).map(([, count]) => count)).toEqual([1, 1]);
     expect(rows([allow, { ...enable, tribe: 'frank' }]).map(([, count]) => count)).toEqual([1, 1]);
-    expect(rows([allow, { ...enable, player: 2 }]).map(([, count]) => count)).toEqual([1, 1]);
-    const job: ResultLine = { op: 'AllowJob', player: 1, tribe: 'viking', job: 'carrier' };
-    expect(rows([job, { ...job, op: 'EnableJob' }])).toEqual([[0, 2, 'unlockJob']]);
+    expect(rows([allow, { ...enable, seat: 2 }]).map(([, count]) => count)).toEqual([1, 1]);
+    const job: ResultLine = { kind: 'allowJob', seat: 1, tribe: 'viking', job: 'carrier' };
+    expect(rows([job, { ...job, kind: 'discoverJob' }])).toEqual([[0, 2, 'unlockJob']]);
   });
 
   it('writes a shortcut as its two lines, blank ones reading as the shortcut too', () => {
     const edit = addShortcut(rulesScript(), 'r4', 'bothWays', stance(0, 2));
     expect(actionsOf(edit.script)).toEqual([won, stance(0, 2), stance(2, 0)]);
     expect(edit.step.key).toBe('rules.steps.newAction');
-    const blank = addShortcut(rulesScript(), 'r4', 'unlockGood', blankResult('AllowGood'));
+    const blank = addShortcut(rulesScript(), 'r4', 'unlockGood', blankResult('allowGood'));
     expect(rows(actionsOf(blank.script)).at(-1)).toEqual([1, 2, 'unlockGood']);
-    expect(() => addShortcut(rulesScript(), 'r4', 'bothWays', allow)).toThrow('SetDiplomacy');
+    expect(() => addShortcut(rulesScript(), 'r4', 'bothWays', allow)).toThrow('setStance');
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
   });
 

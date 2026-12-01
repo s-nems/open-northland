@@ -14,7 +14,7 @@ function allMustHold(rule: Rule): boolean {
 }
 
 /**
- * The role of each `TimeGone` condition, by index: the pause and the interval of a repeating rule
+ * The role of each `timePassed` condition, by index: the pause and the interval of a repeating rule
  * ({@link repeatTimes}) hold only where every condition must hold; a rule on at start that nothing
  * switches on again counts its time from the start.
  */
@@ -23,7 +23,7 @@ export function timeReadings(rule: Rule, situation: RuleSituation): readonly (Ti
   const fromStart = rule.repeat !== true && rule.active && !situation.switchedOnAgain;
   const plain = allMustHold(rule);
   return rule.conditions.map((line, index) => {
-    if (line.op !== 'TimeGone') return undefined;
+    if (line.kind !== 'timePassed') return undefined;
     if (index === pause) return plain ? 'pause' : undefined;
     if (index === interval) return plain ? 'every' : undefined;
     return fromStart ? 'afterStart' : undefined;
@@ -49,9 +49,9 @@ function conditionParts(listed: readonly Listed[], joiner: string, context: Sent
   );
 }
 
-/** The seconds slot of a lifted `TimeGone`, kept as that condition's line. */
+/** The seconds slot of a lifted `timePassed`, kept as that condition's line. */
 function timePart({ line, index }: Listed, context: SentenceContext): Sentence {
-  const seconds = line.op === 'TimeGone' ? line.seconds : null;
+  const seconds = line.kind === 'timePassed' ? line.seconds : null;
   const text = seconds === null ? null : duration(seconds, context);
   return [{ kind: 'line', list: 'conditions', index, parts: [{ kind: 'slot', field: 'seconds', text }] }];
 }
@@ -86,7 +86,7 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
     ]),
     vocabulary.joiners.next,
   );
-  const holds = rule.conditions.some((line) => line.op === 'True');
+  const holds = rule.conditions.some((line) => line.kind === 'always');
   // `any` of no conditions, or `none` beside one that always holds, can never be met.
   if ((rule.require === 'any' && rule.conditions.length === 0) || (rule.require === 'none' && holds)) {
     // A rule that never fires has no ending to tell.
@@ -99,7 +99,7 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   // A condition that always holds changes nothing when every condition must hold.
   let listed: readonly Listed[] = rule.conditions
     .map((line, index) => ({ line, index, reading: readings[index] }))
-    .filter(({ line }) => !(plain && line.op === 'True'));
+    .filter(({ line }) => !(plain && line.kind === 'always'));
   // Only a list that must hold whole can open on its time.
   let lead = plain
     ? listed.find(({ reading }) => reading === 'every' || reading === 'afterStart')
@@ -150,7 +150,7 @@ export function actionRowSentence(
   if (line === undefined) throw new RangeError(`rules: no action ${index}`);
   if (isPeopleLine(line)) {
     const goods = actions.slice(index + 1, index + count).flatMap((each) => {
-      const good = each.op === 'EquipHumans' ? each.good : null;
+      const good = each.kind === 'equipPeople' ? each.good : null;
       return good === null ? [] : [good];
     });
     return [...resultSentence(line, context), ...equipmentPart(goods, context)];

@@ -321,7 +321,7 @@ describe('the Rules stage', () => {
     click(buttonNamed('Usuń regułę, linie zostaw'));
     expect(document.querySelector('dialog.editor-dialog')).toBeNull();
     expect(rulesOf(model).map((rule) => rule.id)).toEqual(['r1', 'r3', 'r4', 'r5']);
-    expect(rulesOf(model)[0]?.actions[2]).toEqual({ op: 'ActivateMission', rule: null });
+    expect(rulesOf(model)[0]?.actions[2]).toEqual({ kind: 'switchOnRule', rule: null });
     expect(numbers()).toEqual(['1', '2', '3', '4']);
   });
 

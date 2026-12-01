@@ -5,6 +5,7 @@ import { BriefingDocument } from '../briefing.js';
 import type { MapDocuments, MapScope } from '../files.js';
 import type { SubMapId } from '../ids.js';
 import { LaneError } from '../lanes.js';
+import { RESULT_OPCODES } from '../lines.js';
 import { MetaDocument } from '../meta.js';
 import { ScriptDocument } from '../script.js';
 import { StringsDocument } from '../strings.js';
@@ -102,7 +103,7 @@ function editorOnlyRefusals(
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {
       for (const [lineAt, line] of rule.actions.entries()) {
-        if (OWN_RESULTS.has(line.op))
+        if (OWN_RESULTS.has(RESULT_OPCODES[line.kind]))
           refusals.push(
             refusal('shape.editorOnly', at, ['folders', folderAt, 'rules', ruleAt, 'actions', lineAt], {}),
           );

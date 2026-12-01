@@ -44,7 +44,7 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     commitScriptEdit(
       model,
       history,
-      addLine(scope.script, 'r3', { list: 'actions', line: { op: 'MissionWon', player: 0 } }),
+      addLine(scope.script, 'r3', { list: 'actions', line: { kind: 'winMatch', seat: 0 } }),
     );
     // A text-only step: r2 keeps its text id, its record changes.
     goal('r2', 'Zbuduj gród');
@@ -65,14 +65,14 @@ describe('what an undo or redo of the last step changed in the rules', () => {
   it('names the field of a line or the switch of the state row the step changed', () => {
     const { model, history, scope, changed } = watched();
     const line = scope.script.folders[0]?.rules[0]?.actions[0];
-    if (line?.op !== 'PlayCutscene') throw new Error('no briefing line');
+    if (line?.kind !== 'showPage') throw new Error('no briefing line');
     commitScriptEdit(
       model,
       history,
-      setLine(scope.script, 'r1', 0, { list: 'actions', line: { ...line, replay: true } }),
+      setLine(scope.script, 'r1', 0, { list: 'actions', line: { ...line, current: true } }),
     );
     history.undo();
-    expect(changed()).toEqual({ id: 'r1', focus: { list: 'actions', at: 0, field: 'replay' } });
+    expect(changed()).toEqual({ id: 'r1', focus: { list: 'actions', at: 0, field: 'current' } });
     commitScriptEdit(model, history, setRule(scope.script, 'r1', { setting: 'skip', value: true }));
     history.undo();
     expect(changed()).toEqual({ id: 'r1', focus: 'skip' });

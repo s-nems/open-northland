@@ -59,8 +59,8 @@ describe('deleting a sub-map', () => {
     expect(model.meta.subMaps.map(({ id }) => id)).toEqual([ADDED]);
     const actions = (subMap: typeof ADDED | null) =>
       startsOf(scopeOf(model, subMap).script.folders.flatMap((folder) => folder.rules));
-    expect(actions(null).at(-1)).toEqual({ op: 'StartSubMission', map: null });
-    expect(actions(ADDED)).toEqual([{ op: 'StartSubMission', map: null }]);
+    expect(actions(null).at(-1)).toEqual({ kind: 'travelToMap', map: null });
+    expect(actions(ADDED)).toEqual([{ kind: 'travelToMap', map: null }]);
     expect(history.nextUndo?.name).toEqual({
       key: 'rules.steps.deleteSubMap',
       params: { title: 'Jaskinia' },
@@ -68,8 +68,8 @@ describe('deleting a sub-map', () => {
 
     history.undo();
     expect(model.subMaps.get(SUB_MAP)).toBe(held);
-    expect(actions(null).at(-1)).toEqual({ op: 'StartSubMission', map: SUB_MAP });
-    expect(actions(ADDED)).toEqual([{ op: 'StartSubMission', map: SUB_MAP }]);
+    expect(actions(null).at(-1)).toEqual({ kind: 'travelToMap', map: SUB_MAP });
+    expect(actions(ADDED)).toEqual([{ kind: 'travelToMap', map: SUB_MAP }]);
     history.redo();
     expect(model.subMaps.has(SUB_MAP)).toBe(false);
   });

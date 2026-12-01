@@ -287,7 +287,7 @@ describe('map string corrections', () => {
     );
     const [rule] = script.folders[0]?.rules ?? [];
     expect(rule?.goalText).toBe('t5');
-    expect(rule?.conditions).toEqual([{ op: 'HumansWithHome', player: 0, amount: 2 }]);
+    expect(rule?.conditions).toEqual([{ kind: 'housedCount', seat: 0, count: 2 }]);
     const input = { 1: 'untouched' };
     expect(corrections.correct('pol', MAP_ID, input)).toEqual({ 1: 'untouched', 5: MAP_ENTRY.to });
     expect(input).toEqual({ 1: 'untouched' });

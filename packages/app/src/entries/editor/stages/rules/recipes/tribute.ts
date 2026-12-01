@@ -70,7 +70,7 @@ export function offerFields(
   const own = ctx.words.rules.recipes;
   const said = own.tribute;
   const { draft } = options;
-  const most = slotPick({ list: 'actions', line: blankResult('AddTributeGoods') }, 'amount');
+  const most = slotPick({ list: 'actions', line: blankResult('addTributeGoods') }, 'amount');
   const bounds = { min: LEAST_PRICE, max: most.kind === 'number' ? most.max : LEAST_PRICE };
   const text = textField(
     ctx,

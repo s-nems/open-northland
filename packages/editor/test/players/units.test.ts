@@ -155,10 +155,10 @@ describe('units of a seat', () => {
       actions: [],
     });
     const houses = (player: number, buildings: string) => ({
-      op: 'BuildHouses',
-      player,
+      kind: 'buildingCount',
+      seat: player,
       houseType: 'house',
-      amount: 3,
+      count: 3,
       buildings,
     });
     const script = scriptOf([], {
@@ -169,7 +169,7 @@ describe('units of a seat', () => {
             rule('r1', [houses(0, 'none')]),
             rule('r2', [houses(1, 'none')]),
             rule('r3', [houses(0, 'g1')]),
-            rule('r4', [{ op: 'FindPosByHumans', people: 'untagged', area: 'a1' }]),
+            rule('r4', [{ kind: 'peopleInArea', people: 'untagged', area: 'a1' }]),
           ],
         },
       ],

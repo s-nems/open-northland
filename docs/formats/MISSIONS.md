@@ -476,6 +476,188 @@ and the results `MissionMissionFailed` (8), `DisableMission` (4), `SetLandspace`
 (3), `AddGoodsToHouse` (2) and one mangled `'ExploreArea"`. Case and spacing variants
 (`timegone`, `EndSubmission`, `StartEarthQuake`) are not among them: matching ignores case.
 
+### Kinds of the map format
+
+A map document names every goal and result by a kind of its own
+([MAP-FORMAT.md](MAP-FORMAT.md) "Typed lines"), and a kind's fields by what they hold. The names
+below are the whole mapping (`packages/data/src/map-format/line-kinds.ts`): the importer reads the
+left column in an original script and writes the middle one, lowering turns it back, and the editor's
+picker finds a kind by either. The two lists end with the lines of our own.
+
+| Goal | Condition kind | Fields |
+| --- | --- | --- |
+| `True` | `always` |  |
+| `BuildVehicles` | `vehicleCount` | `seat`, `vehicleType`, `count`, `vehicles` |
+| `BuildHumans` | `personCount` | `seat`, `job`, `count`, `people` |
+| `BuildHouses` | `buildingCount` | `seat`, `houseType`, `count`, `buildings` |
+| `GoodsInVehicles` | `goodsAmountInVehicleGroup` | `vehicles`, `good`, `amount` |
+| `GoodsInHouses` | `goodsAmountInBuildingGroup` | `buildings`, `good`, `amount` |
+| `GoodsGlobal` | `goodsAmount` | `seat`, `good`, `amount` |
+| `FindPos` | `pointRevealed` | `seat`, `point` |
+| `FindHumans` | `peopleRevealed` | `seat`, `people` |
+| `FindVehicles` | `vehiclesRevealed` | `seat`, `vehicles` |
+| `FindHouses` | `buildingsRevealed` | `seat`, `buildings` |
+| `FindPosByHumans` | `peopleInArea` | `people`, `area` |
+| `FindPosByVehicles` | `vehiclesInArea` | `vehicles`, `area` |
+| `FindHumansByHumans` | `peopleNearPeople` | `people`, `otherPeople`, `range` |
+| `FindHumansByVehicles` | `vehiclesNearPeople` | `vehicles`, `people`, `range` |
+| `FindVehiclesByVehicles` | `vehiclesNearVehicles` | `vehicles`, `otherVehicles`, `range` |
+| `FindHousesByHumans` | `peopleNearBuildings` | `people`, `buildings`, `range` |
+| `FindHousesByVehicles` | `vehiclesNearBuildings` | `vehicles`, `buildings`, `range` |
+| `HumansDied` | `peopleGone` | `people` |
+| `VehiclesDied` | `vehiclesGone` | `vehicles` |
+| `HousesDied` | `buildingsGone` | `buildings` |
+| `PlayerDied` | `seatDefeated` | `seat` |
+| `FindPosByPlayersMapMoveable` | `seatInArea` | `seat`, `area` |
+| `BuildHouseOnContinent` | `buildingOnLand` | `seat`, `point`, `houseType` |
+| `DiplomacyState` | `stanceIs` | `from`, `to`, `stance` |
+| `HumansWithHome` | `housedCount` | `seat`, `count` |
+| `NumberOfSoldiers` | `soldierCount` | `seat`, `count` |
+| `DetectGuide` | `signpostInArea` | `seat`, `area` |
+| `TimeGone` | `timePassed` | `seconds` |
+| `CheckMission` | `ruleHolds` | `rule` |
+| `PayTribute` | `tributePaid` | `tribute` |
+| `Population` | `inhabitantCount` | `seat`, `count` |
+| `PlayerSeen` | `seatMet` | `seer`, `seen` |
+| `IsHumanInVehicle` | `peopleAboard` | `people`, `vehicles` |
+| `FindHumansByPlayersMM` | `seatNearPeople` | `people`, `seat`, `range` |
+| `SoldiersDied` | `soldierDeathCount` | `seat`, `count` |
+| `AnimalsDied` | `animalsGone` | `animals` |
+| `PlayerAttackedByPlayer` | `seatAttacked` | `victim`, `attacker` |
+| `JobEnabled` | `jobDiscovered` | `seat`, `tribe`, `job` |
+| `GoodProduceable` | `goodProducible` | `seat`, `tribe`, `good` |
+| `NumberOfHumansDied` | `deathCount` | `seat`, `count` |
+| `FindAnimals` | `animalsRevealed` | `seat`, `animals` |
+| `NumberOfGoodsTraded` | `tradedGoodsAmount` | `seat`, `partner`, `amount` |
+| `HumanAttachedToWorkHouse` | `workerCount` | `seat`, `job`, `count` |
+| `CheckNumberOfWildAnimals` | `wildAnimalCount` | `species`, `count` |
+| `RandomTimeGone` | `randomTimePassed` | `seconds` |
+| `IfMissionIsActive` | `ruleActive` | `rule` |
+| `NumberOfAnimals` | `animalCount` | `seat`, `species`, `count` |
+| `NumberOfHumansKilled` | `killCount` | `seat`, `count` |
+| `HumanIsOnContinent` | `peopleOnLand` | `people`, `point` |
+| `IsMissionDone` | `ruleFired` | `rule` |
+| `NumberOfSoldiersNearPos` | `soldierCountInArea` | `seat`, `area`, `count` |
+| `NumberOfCivilainsNearPos` | `civilianCountInArea` | `seat`, `area`, `count` |
+| `ChestNearPos` | `chestInArea` | `area` |
+| `NumberOfGoodsInArea` | `goodsAmountInArea` | `seat`, `good`, `amount`, `area` |
+| `NumberOfHousesInArea` | `buildingCountInArea` | `seat`, `houseType`, `count`, `area` |
+| `NumberOfGoodsInHousesInArea` | `goodsAmountInBuildingsInArea` | `seat`, `good`, `amount`, `area` |
+| `NumberOfVehiclesInArea` | `vehicleCountInArea` | `seat`, `vehicleType`, `count`, `area` |
+| `NumberOfAnimalsInArea` | `animalCountInArea` | `seat`, `species`, `count`, `area` |
+| `CheckHumanJob` | `peopleHaveJob` | `people`, `job` |
+| `NumberOfGoodsInVehiclesInArea` | `goodsAmountInVehiclesInArea` | `seat`, `vehicleType`, `good`, `amount`, `area` |
+| `IsAnyLandscapeOnPoint` | `objectAtPoint` | `point` |
+| `IsLandscapePlayer10ConstructionSignOnPoint` | `constructionSignAtPoint` | `point` |
+| `False` | `never` |  |
+
+| Result | Action kind | Fields |
+| --- | --- | --- |
+| `None` | `nothing` |  |
+| `SetHuman` | `spawnPerson` | `seat`, `tribe`, `job`, `point`, `people`, `behaviour` |
+| `SetVehicle` | `spawnVehicle` | `seat`, `tribe`, `vehicleType`, `point`, `vehicles`, `withCaptain` |
+| `SetHouse` | `spawnBuilding` | `seat`, `house`, `level`, `built`, `point`, `buildings` |
+| `SetLandscape` | `placeObject` | `point`, `object`, `size`, `force` |
+| `RemoveHumans` | `removePeople` | `people` |
+| `RemoveVehicles` | `removeVehicles` | `vehicles` |
+| `RemoveHouses` | `removeBuildings` | `buildings` |
+| `RemoveLandscape` | `removeObject` | `point` |
+| `PlayCutscene` | `showPage` | `page`, `current` |
+| `ActivateMission` | `switchOnRule` | `rule` |
+| `DeactivateMission` | `switchOffRule` | `rule` |
+| `MissionWon` | `winMatch` | `seat` |
+| `MissionFailed` | `loseMatch` | `seat` |
+| `AllowMap` | `unlockMap` | `map` |
+| `CloseMap` | `lockMap` | `map` |
+| `ExploreArea` | `revealArea` | `seat`, `area` |
+| `Exit` | `endMap` |  |
+| `SetExternalFlag` | `setSignal` | `seat`, `signal`, `raised` |
+| `SetDiplomacy` | `setStance` | `from`, `to`, `stance` |
+| `SetVisible` | `setRuleVisible` | `rule`, `visible` |
+| `ChangeHumanPlayerId` | `transferPeople` | `people`, `seat` |
+| `ChangePlayerPlayerId` | `transferEverything` | `from`, `to` |
+| `SendHuman` | `sendPeople` | `people`, `point` |
+| `SendVehicle` | `sendVehicles` | `vehicles`, `point` |
+| `DockVehicle` | `dockVehicles` | `vehicles`, `point` |
+| `PlaySound` | `playSound` | `sound`, `point` |
+| `CreateTribute` | `openTribute` | `tribute`, `from`, `to`, `text` |
+| `AddTributeGoods` | `addTributeGoods` | `tribute`, `good`, `amount` |
+| `AllowJob` | `allowJob` | `seat`, `tribe`, `job` |
+| `AllowHouse` | `allowHouseType` | `seat`, `tribe`, `houseType` |
+| `AddGoodsToHouses` | `addGoodsToBuildings` | `buildings`, `good`, `amount` |
+| `StartSubMission` | `travelToMap` | `map` |
+| `EndSubMission` | `returnToMainMap` |  |
+| `ChangeVehiclesPlayerId` | `transferVehicles` | `vehicles`, `seat` |
+| `ChangeHousesPlayerId` | `transferBuildings` | `buildings`, `seat` |
+| `SetImportHumanFlag` | `setPeopleMarked` | `people`, `on` |
+| `EnableJob` | `discoverJob` | `seat`, `tribe`, `job` |
+| `EnableHouse` | `discoverHouseType` | `seat`, `tribe`, `houseType` |
+| `DisableAll` | `switchOffAllRules` |  |
+| `AddGoodsToVehicle` | `addGoodsToVehicles` | `vehicles`, `good`, `amount` |
+| `AddGoodsToAnyStock` | `addGoodsToStock` | `seat`, `good`, `amount` |
+| `AllowGood` | `allowGood` | `seat`, `tribe`, `good` |
+| `EnableGood` | `discoverGood` | `seat`, `tribe`, `good` |
+| `ChangePlayerIdInArea` | `transferEverythingInArea` | `from`, `to`, `area` |
+| `SetDiplomacyNotChangeableFlag` | `setStanceLocked` | `a`, `b`, `locked` |
+| `RemoveFXWaveLandscapeInArea` | `removeWavesInArea` | `area` |
+| `1 Open/0 CloseWallGate` | `setGateOpen` | `seat`, `point`, `open` |
+| `Mission quit and play video` | `endMapWithFilm` | `film` |
+| `SetPlayerBehaviourFlag` | `setSeatPeopleBehavior` | `seat`, `behaviour`, `on` |
+| `SetHumanBehaviourFlag` | `setPeopleBehavior` | `people`, `behaviour`, `on` |
+| `SetRandomChestOnRandomPos` | `dropChestAnywhere` | `chestContents` |
+| `RemoveHumansNearPos` | `removePeopleInArea` | `area` |
+| `StopHumanByPlayerId` | `stopPeople` | `seat` |
+| `SetAnimal` | `spawnAnimal` | `seat`, `species`, `age`, `point`, `animals`, `behaviour` |
+| `RemoveAnimals` | `removeAnimals` | `animals` |
+| `ChangeHumanObjectIdInArea` | `groupPeopleInArea2` | `seat`, `area`, `people` |
+| `HealHumansInArea` | `healPeopleInArea` | `area` |
+| `ClearTribute` | `withdrawTribute` | `tribute` |
+| `SetGuiMarker` | `setScreenMarker` | `marker`, `point` |
+| `SetHumanName` | `namePerson` | `people`, `text` |
+| `SetWeather` | `setWeather` | `square`, `weather`, `density` |
+| `StartEarthQuake` | `startEarthquake` | `seconds` |
+| `SelectHuman` | `selectPerson` | `people`, `followOnly` |
+| `AddGoodsToMapArea` | `addGoodsInArea` | `good`, `amount`, `area`, `housesFirst`, `seat` |
+| `RemoveGoodsFromMapArea` | `removeGoodsInArea` | `good`, `amount`, `area`, `housesFirst`, `seat` |
+| `ChangeMissionIdOfHumanInRange` | `groupPeopleInArea` | `seat`, `people`, `area` |
+| `ChangeMissionIdOfPlayer` | `groupPeopleOfSeat` | `seat`, `people` |
+| `SetVertexColor` | `tintArea` | `area`, `tint` |
+| `RemoveLandscapesInArea` | `removeObjectsInArea` | `area` |
+| `MoveUnitsInArea` | `teleportSeatFromArea` | `seat`, `area`, `destination` |
+| `SetHouseExtensionLevel` | `setBuildingLevel` | `buildings`, `level` |
+| `InfoClear` | `clearInfoLine` | `seat`, `infoLine` |
+| `InfoShowString` | `showInfoText` | `seat`, `infoLine`, `text` |
+| `InfoCountGoodsInArea` | `showInfoGoodsAmountInArea` | `seat`, `infoLine`, `text`, `good`, `area`, `secondNumber` |
+| `InfoCountHousesInArea` | `showInfoBuildingCountInArea` | `seat`, `infoLine`, `text`, `houseType`, `area`, `secondNumber` |
+| `InfoCountHumenInArea` | `showInfoPersonCountInArea` | `seat`, `infoLine`, `text`, `area`, `secondNumber` |
+| `InfoCountSoldiersInArea` | `showInfoSoldierCountInArea` | `seat`, `infoLine`, `text`, `area`, `secondNumber` |
+| `InfoCountAnimalsInArea` | `showInfoAnimalCountInArea` | `seat`, `infoLine`, `text`, `species`, `area`, `secondNumber` |
+| `RemoveFXSmokeLandscapeInArea` | `removeSmokeInArea` | `area` |
+| `ChangeAnimalPlayerIdInArea` | `transferAnimalsInArea` | `from`, `species`, `area`, `limit`, `to` |
+| `RemoveHPsOfHousesInArea` | `damageBuildingsInArea` | `seat`, `area`, `hitpoints` |
+| `RemoveBlockerLandscapeInArea` | `removeBlockersInArea` | `area` |
+| `RemoveFX1LandscapeInArea` | `removeFogAndWaterfallsInArea` | `area` |
+| `RemoveFX2LandscapeInArea` | `removeFireAndSmokeInArea` | `area` |
+| `SetCameraPosition` | `moveCamera` | `point` |
+| `SetHumanX` | `spawnPeople` | `seat`, `tribe`, `job`, `point`, `people`, `behaviour`, `count` |
+| `RemoveHPsOfHousesInAreaX` | `damageBuildingsInAreaExcept` | `seat`, `area`, `hitpoints`, `buildings` |
+| `SetHouseOverlayState` | `setBuildingOverlay` | `buildings`, `overlay`, `on` |
+| `AttachHumanToVehicle` | `embarkPeople` | `people`, `vehicles` |
+| `DetachHumanFromVehicle` | `disembarkPeople` | `people` |
+| `SetHouseBuildForbiddenArea` | `setBuildBanInArea` | `area`, `forbidden` |
+| `MoveHuman` | `teleportPeople` | `people`, `point` |
+| `SetHouseBehaviourFlag` | `setBuildingBehavior` | `buildings`, `bit`, `on` |
+| `ChangeMissionIdOfVehiclesInRange` | `groupVehiclesInArea` | `seat`, `vehicles`, `area` |
+| `RemoveVehiclesWithMissionId` | `removeVehiclesCapped` | `vehicles`, `withCrew` |
+| `SetImportLandscapeMarker` | `setStorySign` | `point`, `place` |
+| `SetVertexColorOnLand` | `tintLandInArea` | `area`, `tint` |
+| `ChangeMissionIdOfPlayersVehiclesOnContinent` | `groupVehiclesOnLand` | `seat`, `point`, `vehicles` |
+| `ChangeMissionIdOfVehicles` | `regroupVehicles` | `vehicles`, `toVehicles` |
+| `SetRandomChestOnPosition` | `dropChest` | `chestContents`, `point` |
+| `SetMapAreaMarker` | `setAreaMarkers` | `area`, `place`, `step` |
+| `SetMapAreaMarkerMagic` | `setAreaMagicCircle` | `area`, `place`, `step` |
+| `EquipHumans` | `equipPeople` | `people`, `good` |
+
 ## Human behaviour flags
 
 `sethuman`'s last column, `SetHuman`'s seventh parameter, and the two `*BehaviourFlag` results share

@@ -11,7 +11,7 @@ import type { ScriptIndex } from './used-by.js';
 
 /** The condition about an unopened chest in an area, which a rule waiting for none of its conditions
  *  turns into „the chest there was opened”, as the original maps write it. */
-const CHEST_LIES = 'ChestNearPos' satisfies GoalOp;
+const CHEST_LIES = 'chestInArea' satisfies GoalOp;
 
 /** Hexes round the chest's node the new rule's area reaches: the chest's own node and its neighbours,
  *  so a chest nudged by one node still counts. An editor design value; the original maps use 0 or 1. */
@@ -57,7 +57,7 @@ export function addChestOpenedRule(
   const step = ruleStep('chestRule');
   const area = addPlace(script, { kind: 'area', hx: at.hx, hy: at.hy, range: CHEST_WATCH_RANGE }, names.area);
   if (area.id === null) return { ...ruleEdit(script, script, step), rule: null, refused: area.refused };
-  const line = { list: 'conditions', line: { op: CHEST_LIES, area: area.id as AreaId } } as const;
+  const line = { list: 'conditions', line: { kind: CHEST_LIES, area: area.id as AreaId } } as const;
   const made = addRuleWith(area.script, place, names.rule, line, 'chestRule');
   if (made.rule === null) return { ...ruleEdit(script, script, step), rule: null, refused: made.refused };
   const waiting = setRequire(made.script, made.rule, 'none');

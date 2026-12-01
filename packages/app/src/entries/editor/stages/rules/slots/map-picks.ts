@@ -28,7 +28,7 @@ export const DRAGS = { point: null, area: 'range', square: 'half' } as const sat
   PlaceKind,
   'range' | 'half' | null
 >;
-/** A new area or square covers at least the hexes round its centre: at 0 an area of `ExploreArea`
+/** A new area or square covers at least the hexes round its centre: at 0 an area of `revealArea`
  *  reveals the whole map. An editor design value. */
 export const MIN_SIZE = 1;
 

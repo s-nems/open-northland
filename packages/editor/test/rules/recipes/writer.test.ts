@@ -38,11 +38,11 @@ function everything(model: MapModel) {
         id,
         label: 'Wszystko naraz',
         active: true,
-        conditions: [{ op: 'FindPosByHumans', people: group, area: 'a1' }],
+        conditions: [{ kind: 'peopleInArea', people: group, area: 'a1' }],
         actions: [
-          { op: 'PlayCutscene', page, replay: false },
-          { op: 'SendHuman', people: group, point },
-          { op: 'ClearTribute', tribute },
+          { kind: 'showPage', page, current: false },
+          { kind: 'sendPeople', people: group, point },
+          { kind: 'withdrawTribute', tribute },
         ],
         goal: text,
       },
@@ -115,7 +115,7 @@ describe('a recipe', () => {
         const [id] = writer.ruleIds(1) ?? [];
         return id === undefined
           ? []
-          : [{ id, label: 'Stare', active: true, conditions: [], actions: [{ op: 'DisableAll' }] }];
+          : [{ id, label: 'Stare', active: true, conditions: [], actions: [{ kind: 'switchOffAllRules' }] }];
       }).refused;
     expect(naming((writer) => writer.place({ held: 'p9' }))).toBe('gone');
     expect(naming((writer) => writer.group({ held: 'g9' }, 'people'))).toBe('gone');
@@ -145,7 +145,7 @@ describe('a recipe', () => {
             label: 'Dziura',
             active: true,
             conditions: [],
-            actions: [{ op: 'SendHuman', people: 'g1', point: null }],
+            actions: [{ kind: 'sendPeople', people: 'g1', point: null }],
           },
         ];
       }),

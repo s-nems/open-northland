@@ -96,7 +96,7 @@ export interface ResolvedLine {
   /** The line's first {@link RESOLVED_LINE_TOKENS} tokens as written, its name first. */
   readonly tokens: readonly string[];
   readonly reason: UntypedReason;
-  readonly became: 'dropped' | 'True' | 'False';
+  readonly became: 'dropped' | 'always' | 'never';
 }
 
 /** What a typed row holds differently from its source. Only `roundedTime` changes play. */

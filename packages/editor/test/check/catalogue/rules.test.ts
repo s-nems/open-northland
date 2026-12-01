@@ -47,13 +47,13 @@ describe('the rule traps', () => {
   });
 
   it('names a rule off at the start that no other rule the game plays switches on', () => {
-    const on = { op: 'ActivateMission', rule: 'r2' };
+    const on = { kind: 'switchOnRule', rule: 'r2' };
     const rows = ruleRows([
       rule('r1', { actions: [on] }),
       rule('r2', { active: false }),
-      rule('r3', { active: false, actions: [{ op: 'ActivateMission', rule: 'r3' }] }),
+      rule('r3', { active: false, actions: [{ kind: 'switchOnRule', rule: 'r3' }] }),
       rule('r4', { active: false, skip: true }),
-      rule('r5', { skip: true, actions: [{ op: 'ActivateMission', rule: 'r6' }] }),
+      rule('r5', { skip: true, actions: [{ kind: 'switchOnRule', rule: 'r6' }] }),
       rule('r6', { active: false }),
     ]).filter((row) => row.check === 'rules.neverSwitchedOn');
     expect(rows.map((row) => [row.subject, row.to])).toEqual([
@@ -63,11 +63,11 @@ describe('the rule traps', () => {
   });
 
   it('leaves out a rule without actions whose conditions another rule the game plays asks after', () => {
-    const ask = (id: string) => ({ op: 'CheckMission', rule: id });
+    const ask = (id: string) => ({ kind: 'ruleHolds', rule: id });
     const rows = ruleRows([
       rule('r1', { conditions: [ask('r2'), ask('r3')] }),
       rule('r2', { active: false, require: 'none' }),
-      rule('r3', { active: false, actions: [{ op: 'ActivateMission', rule: 'r1' }] }),
+      rule('r3', { active: false, actions: [{ kind: 'switchOnRule', rule: 'r1' }] }),
       rule('r4', { active: false }),
       rule('r5', { skip: true, conditions: [ask('r4')] }),
     ]).filter((row) => row.check === 'rules.neverSwitchedOn');
@@ -76,8 +76,8 @@ describe('the rule traps', () => {
   });
 
   it('names a rule that waits for any of no conditions, and a pause that paces nothing', () => {
-    const seen = { op: 'PlayerDied', player: 0 };
-    const pause = { op: 'TimeGone', seconds: 60 };
+    const seen = { kind: 'seatDefeated', seat: 0 };
+    const pause = { kind: 'timePassed', seconds: 60 };
     const rows = trapRows([
       rule('r1', { require: 'any' }),
       rule('r2', { require: 'none' }),
@@ -103,17 +103,17 @@ describe('the rule traps', () => {
       [
         rule('r1', {
           conditions: [
-            { op: 'HumansDied', people: 'g1' },
-            { op: 'HumansDied', people: 'g2' },
-            { op: 'HumansDied', people: 'g3' },
+            { kind: 'peopleGone', people: 'g1' },
+            { kind: 'peopleGone', people: 'g2' },
+            { kind: 'peopleGone', people: 'g3' },
           ],
-          actions: [{ op: 'RemoveHumans', people: 'untagged' }],
+          actions: [{ kind: 'removePeople', people: 'untagged' }],
         }),
         rule('r2', {
           actions: [
             {
-              op: 'SetHuman',
-              player: 0,
+              kind: 'spawnPerson',
+              seat: 0,
               tribe: 'viking',
               job: 'carrier',
               point: 'p1',
@@ -180,7 +180,7 @@ describe('a check run again', () => {
 });
 
 describe('the way to win', () => {
-  const won = { op: 'MissionWon', player: 0 };
+  const won = { kind: 'winMatch', seat: 0 };
 
   it('needs a rule the game plays that gives a win under the own rules of a scenario', () => {
     const noWin = (rules: readonly Record<string, unknown>[]) =>

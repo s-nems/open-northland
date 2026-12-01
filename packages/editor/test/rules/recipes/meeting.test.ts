@@ -33,21 +33,21 @@ describe('„Spotkanie plemienia”', () => {
     const { script } = swapped(model, written);
     const tribute = script.tributes.at(-1)?.id;
     const [met, paid] = script.folders.at(-1)?.rules ?? [];
-    expect(met?.conditions).toEqual([{ op: 'PlayerSeen', player: 0, otherPlayer: 2 }]);
-    expect(met?.actions.map((line) => line.op)).toEqual([
-      'ExploreArea',
-      'PlayCutscene',
-      'CreateTribute',
-      'AddTributeGoods',
-      'ActivateMission',
+    expect(met?.conditions).toEqual([{ kind: 'seatMet', seer: 0, seen: 2 }]);
+    expect(met?.actions.map((line) => line.kind)).toEqual([
+      'revealArea',
+      'showPage',
+      'openTribute',
+      'addTributeGoods',
+      'switchOnRule',
     ]);
-    expect(met?.actions[2]).toMatchObject({ tribute, player: 0, otherPlayer: 2 });
+    expect(met?.actions[2]).toMatchObject({ tribute, from: 0, to: 2 });
     expect(paid).toMatchObject({
       active: false,
-      conditions: [{ op: 'PayTribute', tribute }],
+      conditions: [{ kind: 'tributePaid', tribute }],
       actions: [
-        { op: 'SetDiplomacy', player: 0, otherPlayer: 2, stance: 'friend' },
-        { op: 'SetDiplomacy', player: 2, otherPlayer: 0, stance: 'friend' },
+        { kind: 'setStance', from: 0, to: 2, stance: 'friend' },
+        { kind: 'setStance', from: 2, to: 0, stance: 'friend' },
       ],
     });
   });

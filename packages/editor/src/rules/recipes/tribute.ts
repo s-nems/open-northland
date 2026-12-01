@@ -61,7 +61,7 @@ export function tributeOffer(
   const text = writer.text(offer.text);
   const reward = rewardLines(writer, offer.buyer, offer.reward);
   if (tribute === null || text === null || reward === null) return null;
-  const opened: ResultLine[] = [...openingLines(tribute, text, offer), { op: 'ActivateMission', rule: paid }];
+  const opened: ResultLine[] = [...openingLines(tribute, text, offer), { kind: 'switchOnRule', rule: paid }];
   return {
     opened,
     // An offer that opens again switches its own rule on as its last line, as the opening rule does:
@@ -70,7 +70,7 @@ export function tributeOffer(
       id: paid,
       label: names.paid,
       active: false,
-      conditions: [{ op: 'PayTribute', tribute }],
+      conditions: [{ kind: 'tributePaid', tribute }],
       actions: offer.repeat ? [...reward, ...opened] : reward,
     },
   };
@@ -100,7 +100,9 @@ export function tributeReward(
 /** The lines that open the tribute and ask each good of its price. */
 function openingLines(tribute: TributeId, text: TextId, offer: TributeOffer): ResultLine[] {
   return [
-    { op: 'CreateTribute', tribute, player: offer.buyer, otherPlayer: offer.seller, text },
-    ...offer.price.map(({ good, amount }): ResultLine => ({ op: 'AddTributeGoods', tribute, good, amount })),
+    { kind: 'openTribute', tribute, from: offer.buyer, to: offer.seller, text },
+    ...offer.price.map(
+      ({ good, amount }): ResultLine => ({ kind: 'addTributeGoods', tribute, good, amount }),
+    ),
   ];
 }

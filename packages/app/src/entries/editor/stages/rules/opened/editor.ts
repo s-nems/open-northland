@@ -4,8 +4,8 @@ import {
   addPause,
   deleteLine,
   duplicateLine,
-  filledSlot,
   firesAtStart,
+  flippedSlot,
   lineCopyRefused,
   moveActionRow,
   moveCondition,
@@ -34,14 +34,7 @@ import { refusalText } from '../things/tab.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
-import {
-  actionLines,
-  conditionLines,
-  type EquipmentLines,
-  flagOn,
-  type LineList,
-  type LineView,
-} from './lines.js';
+import { actionLines, conditionLines, type EquipmentLines, type LineList, type LineView } from './lines.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import './editor.css';
 
@@ -150,7 +143,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       rule: id,
       list: line.list,
       index: line.index,
-      op: held.op,
+      op: held.kind,
       field,
       anchor,
       host: root,
@@ -213,10 +206,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       if (rule === undefined || flipped === undefined) return;
       // The line stands in the list it was read from.
       const slot = { list: line.list, line: flipped } as SlotLine;
-      const on = flagOn(flipped, field);
-      deps.commit(
-        setLine(deps.script(), rule.id, line.index, filledSlot(slot, { [field]: !on }, reading.names)),
-      );
+      deps.commit(setLine(deps.script(), rule.id, line.index, flippedSlot(slot, field, reading.names)));
       // A press changes the line at once, so it says how the line reads now; Ctrl + Z takes it back.
       const change = line.flips.find((flip) => flip.field === field);
       if (change !== undefined)

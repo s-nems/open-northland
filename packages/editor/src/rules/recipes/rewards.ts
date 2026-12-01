@@ -50,13 +50,22 @@ export function rewardLines(
 ): readonly ResultLine[] | null {
   switch (reward.kind) {
     case 'goods':
-      return [{ op: 'AddGoodsToAnyStock', player, good: reward.good, amount: reward.amount }];
+      return [{ kind: 'addGoodsToStock', seat: player, good: reward.good, amount: reward.amount }];
     case 'units': {
       const point = writer.place(reward.point);
       if (point === null) return null;
       const { tribe, job, amount } = reward;
       return [
-        { op: 'SetHumanX', player, tribe, job, point, people: NO_GROUP, behaviour: NO_TRAITS, count: amount },
+        {
+          kind: 'spawnPeople',
+          seat: player,
+          tribe,
+          job,
+          point,
+          people: NO_GROUP,
+          behaviour: NO_TRAITS,
+          count: amount,
+        },
       ];
     }
     case 'vehicle': {
@@ -65,8 +74,8 @@ export function rewardLines(
       const { tribe, vehicleType } = reward;
       return [
         {
-          op: 'SetVehicle',
-          player,
+          kind: 'spawnVehicle',
+          seat: player,
           tribe,
           vehicleType,
           point,
@@ -79,15 +88,15 @@ export function rewardLines(
       return unlockLines(player, reward.tribe, reward.thing);
     case 'reveal': {
       const area = revealedArea(writer, reward.area);
-      return area === null ? null : [{ op: 'ExploreArea', player, area }];
+      return area === null ? null : [{ kind: 'revealArea', seat: player, area }];
     }
     case 'attitude':
       if (reward.other === player)
         throw new RangeError(`rules: an attitude names two seats, not ${player} twice`);
       return shortcutLines('bothWays', {
-        op: 'SetDiplomacy',
-        player,
-        otherPlayer: reward.other,
+        kind: 'setStance',
+        from: player,
+        to: reward.other,
         stance: reward.stance,
       });
   }
@@ -97,11 +106,16 @@ export function rewardLines(
 function unlockLines(player: Seat, tribe: string, thing: Unlockable): readonly ResultLine[] {
   switch (thing.kind) {
     case 'house':
-      return shortcutLines('unlockHouse', { op: 'AllowHouse', player, tribe, houseType: thing.houseType });
+      return shortcutLines('unlockHouse', {
+        kind: 'allowHouseType',
+        seat: player,
+        tribe,
+        houseType: thing.houseType,
+      });
     case 'job':
-      return shortcutLines('unlockJob', { op: 'AllowJob', player, tribe, job: thing.job });
+      return shortcutLines('unlockJob', { kind: 'allowJob', seat: player, tribe, job: thing.job });
     case 'good':
-      return shortcutLines('unlockGood', { op: 'AllowGood', player, tribe, good: thing.good });
+      return shortcutLines('unlockGood', { kind: 'allowGood', seat: player, tribe, good: thing.good });
   }
 }
 

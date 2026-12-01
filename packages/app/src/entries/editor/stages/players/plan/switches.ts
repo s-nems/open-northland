@@ -64,7 +64,7 @@ const EMPTY_POST = 'empty';
 /** A step of a count: one person. */
 const PERSON = 1;
 /** The action that sends a signal to a seat's computer. */
-const SEND_SIGNAL = 'SetExternalFlag';
+const SEND_SIGNAL = 'setSignal';
 
 export interface SwitchesDeps {
   readonly ctx: PlayersContext;
@@ -261,7 +261,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
       const rules = script.folders
         .flatMap((folder) => folder.rules)
         .filter((rule) =>
-          rule.actions.some((line) => line.op === SEND_SIGNAL && line.player === plan.seat),
+          rule.actions.some((line) => line.kind === SEND_SIGNAL && line.seat === plan.seat),
         ).length;
       write(signalsNote, formatMessage(pluralForm(rules, own.signalsNote, bcp47Tag()), { count: rules }));
     },

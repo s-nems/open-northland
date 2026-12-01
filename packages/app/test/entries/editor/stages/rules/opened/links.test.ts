@@ -20,11 +20,11 @@ function linked(): ScriptDocument {
           ...rule,
           actions: [
             ...rule.actions,
-            { op: 'DeactivateMission', rule: 'r2' },
-            { op: 'SetVisible', rule: 'r2', visible: true },
-            { op: 'ActivateMission', rule: 'r2' },
+            { kind: 'switchOffRule', rule: 'r2' },
+            { kind: 'setRuleVisible', rule: 'r2', visible: true },
+            { kind: 'switchOnRule', rule: 'r2' },
           ],
-          conditions: [...rule.conditions, { op: 'IfMissionIsActive', rule: 'r2' }],
+          conditions: [...rule.conditions, { kind: 'ruleActive', rule: 'r2' }],
         };
       }),
     })),

@@ -16,8 +16,8 @@ export function startRule(id: Rule['id'], to: SubMapId): Rule {
     active: true,
     visible: false,
     require: 'all',
-    conditions: [{ op: 'True' }],
-    actions: [{ op: 'StartSubMission', map: to }],
+    conditions: [{ kind: 'always' }],
+    actions: [{ kind: 'travelToMap', map: to }],
   };
 }
 

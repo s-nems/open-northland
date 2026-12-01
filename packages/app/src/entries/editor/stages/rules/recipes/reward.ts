@@ -109,7 +109,7 @@ export function rewardFields(
   const said = ctx.words.rules.recipes.reward;
   const { choices } = ctx;
   const { draft } = options;
-  const most = slotPick({ list: 'actions', line: blankResult('AddGoodsToAnyStock') }, 'amount');
+  const most = slotPick({ list: 'actions', line: blankResult('addGoodsToStock') }, 'amount');
   const max = most.kind === 'number' ? most.max : LEAST_AMOUNT;
   const offered = options.kinds ?? KINDS;
   const kinds: readonly (RewardKind | typeof NONE)[] =

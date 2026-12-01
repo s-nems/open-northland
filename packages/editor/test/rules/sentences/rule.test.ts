@@ -7,11 +7,11 @@ import { sentenceText } from '../../../src/rules/sentences/sentence.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
 const context = testContext();
-const time = (seconds: number): GoalLine => ({ op: 'TimeGone', seconds });
-const dead: GoalLine = { op: 'PlayerDied', player: 3 };
-const seen: GoalLine = { op: 'PlayerSeen', player: 2, otherPlayer: 3 };
-const win: ResultLine = { op: 'MissionWon', player: 2 };
-const stop: ResultLine = { op: 'DisableAll' };
+const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
+const dead: GoalLine = { kind: 'seatDefeated', seat: 3 };
+const seen: GoalLine = { kind: 'seatMet', seer: 2, seen: 3 };
+const win: ResultLine = { kind: 'winMatch', seat: 2 };
+const stop: ResultLine = { kind: 'switchOffAllRules' };
 
 function rule(overrides: Partial<Rule>): Rule {
   return {
@@ -30,81 +30,81 @@ const read = (shape: Partial<Rule>, switchedOnAgain = false) =>
 
 describe('rule sentences', () => {
   it('opens a rule without conditions at the start, or when a rule switches it on again', () => {
-    expect(read({})).toBe('At start: MissionWon player=2 (red). Once.');
-    expect(read({}, true)).toBe('On switch: MissionWon player=2 (red). Once.');
-    expect(read({ active: false })).toBe('On switch: MissionWon player=2 (red). Once.');
-    expect(read({ repeat: true })).toBe('On switch: MissionWon player=2 (red). Repeat every 3 s.');
+    expect(read({})).toBe('At start: winMatch seat=2 (red). Once.');
+    expect(read({}, true)).toBe('On switch: winMatch seat=2 (red). Once.');
+    expect(read({ active: false })).toBe('On switch: winMatch seat=2 (red). Once.');
+    expect(read({ repeat: true })).toBe('On switch: winMatch seat=2 (red). Repeat every 3 s.');
   });
 
   it('counts a time from the start only in a rule on at start that nothing switches on again', () => {
-    expect(read({ conditions: [time(600)] })).toBe('After 10 min: MissionWon player=2 (red). Once.');
+    expect(read({ conditions: [time(600)] })).toBe('After 10 min: winMatch seat=2 (red). Once.');
     expect(read({ conditions: [time(600), dead] })).toBe(
-      'After 10 min, when PlayerDied player=3 (yellow): MissionWon player=2 (red). Once.',
+      'After 10 min, when seatDefeated seat=3 (yellow): winMatch seat=2 (red). Once.',
     );
     expect(read({ conditions: [time(600)] }, true)).toBe(
-      'When TimeGone seconds=10 min: MissionWon player=2 (red). Once.',
+      'When timePassed seconds=10 min: winMatch seat=2 (red). Once.',
     );
   });
 
   it('opens a repeating rule on its interval, or ends its conditions with the pause', () => {
     expect(read({ repeat: true, conditions: [time(300)] })).toBe(
-      'Every 5 min: MissionWon player=2 (red). Repeat.',
+      'Every 5 min: winMatch seat=2 (red). Repeat.',
     );
     expect(read({ repeat: true, conditions: [time(300), dead] })).toBe(
-      'Every 5 min, when PlayerDied player=3 (yellow): MissionWon player=2 (red). Repeat.',
+      'Every 5 min, when seatDefeated seat=3 (yellow): winMatch seat=2 (red). Repeat.',
     );
     expect(read({ repeat: true, conditions: [dead, time(60)] })).toBe(
-      'When PlayerDied player=3 (yellow), at most every 1 min: MissionWon player=2 (red). Repeat.',
+      'When seatDefeated seat=3 (yellow), at most every 1 min: winMatch seat=2 (red). Repeat.',
     );
-    expect(read({ repeat: true, conditions: [{ op: 'True' }, time(60)] })).toBe(
-      'Every 1 min: MissionWon player=2 (red). Repeat.',
+    expect(read({ repeat: true, conditions: [{ kind: 'always' }, time(60)] })).toBe(
+      'Every 1 min: winMatch seat=2 (red). Repeat.',
     );
   });
 
   it('says a repeating rule without a time fires at every check', () => {
     expect(read({ repeat: true, conditions: [dead] })).toBe(
-      'When PlayerDied player=3 (yellow): MissionWon player=2 (red). Repeat every 3 s.',
+      'When seatDefeated seat=3 (yellow): winMatch seat=2 (red). Repeat every 3 s.',
     );
   });
 
   it('reads a shortcut row as the shortcut, or as its first line where the switch shows beside it', () => {
     const actions: ResultLine[] = [
-      { op: 'SetDiplomacy', player: 2, otherPlayer: 3, stance: 'friend' },
-      { op: 'SetDiplomacy', player: 3, otherPlayer: 2, stance: 'friend' },
+      { kind: 'setStance', from: 2, to: 3, stance: 'friend' },
+      { kind: 'setStance', from: 3, to: 2, stance: 'friend' },
     ];
     const [row] = actionRows(actions, NO_OWN_GROUPS);
     if (row === undefined) throw new Error('one row');
     expect(sentenceText(actionRowSentence(actions, row, context))).toMatch(/^bothWays /);
-    expect(sentenceText(actionRowSentence(actions, row, context, true))).toMatch(/^SetDiplomacy /);
+    expect(sentenceText(actionRowSentence(actions, row, context, true))).toMatch(/^setStance /);
   });
 
   it('joins conditions by how many must hold and actions in their order', () => {
     const conditions = [dead, seen];
     const actions = [win, stop];
     expect(read({ conditions, actions })).toBe(
-      'When PlayerDied player=3 (yellow) and PlayerSeen player=2 (red) otherPlayer=3 (yellow): MissionWon player=2 (red), then DisableAll. Once.',
+      'When seatDefeated seat=3 (yellow) and seatMet seer=2 (red) seen=3 (yellow): winMatch seat=2 (red), then switchOffAllRules. Once.',
     );
-    expect(read({ require: 'any', conditions })).toContain('player=3 (yellow) or PlayerSeen');
+    expect(read({ require: 'any', conditions })).toContain('seat=3 (yellow) or seatMet');
     expect(read({ require: 'half', conditions })).toBe(
-      'When half of: PlayerDied player=3 (yellow); PlayerSeen player=2 (red) otherPlayer=3 (yellow); then MissionWon player=2 (red). Once.',
+      'When half of: seatDefeated seat=3 (yellow); seatMet seer=2 (red) seen=3 (yellow); then winMatch seat=2 (red). Once.',
     );
-    expect(read({ require: 'none', conditions })).toMatch(/^When none of: PlayerDied/);
+    expect(read({ require: 'none', conditions })).toMatch(/^When none of: seatDefeated/);
   });
 
   it('leaves out a condition that always holds, which makes any of them hold and none of them fail', () => {
-    expect(read({ conditions: [{ op: 'True' }, dead] })).toBe(
-      'When PlayerDied player=3 (yellow): MissionWon player=2 (red). Once.',
+    expect(read({ conditions: [{ kind: 'always' }, dead] })).toBe(
+      'When seatDefeated seat=3 (yellow): winMatch seat=2 (red). Once.',
     );
-    expect(read({ require: 'any', conditions: [{ op: 'True' }, dead] })).toBe(
-      'At start: MissionWon player=2 (red). Once.',
+    expect(read({ require: 'any', conditions: [{ kind: 'always' }, dead] })).toBe(
+      'At start: winMatch seat=2 (red). Once.',
     );
-    expect(read({ require: 'none', conditions: [{ op: 'True' }, dead] })).toBe(
-      'Never: MissionWon player=2 (red).',
+    expect(read({ require: 'none', conditions: [{ kind: 'always' }, dead] })).toBe(
+      'Never: winMatch seat=2 (red).',
     );
   });
 
   it('says that a rule waiting for any of no conditions never fires', () => {
-    expect(read({ require: 'any' })).toBe('Never: MissionWon player=2 (red).');
+    expect(read({ require: 'any' })).toBe('Never: winMatch seat=2 (red).');
   });
 
   it('lets a time pace the repeats only where every condition must hold', () => {
@@ -129,14 +129,14 @@ describe('rule sentences', () => {
 
   it('reads the two lines of a shortcut as one action, addressed by the first', () => {
     const toward = (player: number, otherPlayer: number): ResultLine => ({
-      op: 'SetDiplomacy',
-      player,
-      otherPlayer,
+      kind: 'setStance',
+      from: player,
+      to: otherPlayer,
       stance: 'friend',
     });
     const shape = { conditions: [dead], actions: [toward(2, 3), toward(3, 2), win] };
     expect(read(shape)).toBe(
-      'When PlayerDied player=3 (yellow): bothWays player=2 (red) otherPlayer=3 (yellow) stance=friend, then MissionWon player=2 (red). Once.',
+      'When seatDefeated seat=3 (yellow): bothWays from=2 (red) to=3 (yellow) stance=friend, then winMatch seat=2 (red). Once.',
     );
     const sentence = ruleSentence(rule(shape), { switchedOnAgain: false }, context);
     const lines = sentence.flatMap((part) => (part.kind === 'line' ? [`${part.list} ${part.index}`] : []));

@@ -29,12 +29,12 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
     const [rule] = swapped(model, followUp(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       active: true,
-      conditions: [{ op: 'PlayerDied', player: 2 }],
+      conditions: [{ kind: 'seatDefeated', seat: 2 }],
       actions: [
-        { op: 'ExploreArea', player: 0, area: 'a2' },
-        { op: 'ActivateMission', rule: 'r2' },
-        { op: 'SetVisible', rule: 'r2', visible: true },
-        { op: 'PlayCutscene', page: 'pg1', replay: false },
+        { kind: 'revealArea', seat: 0, area: 'a2' },
+        { kind: 'switchOnRule', rule: 'r2' },
+        { kind: 'setRuleVisible', rule: 'r2', visible: true },
+        { kind: 'showPage', page: 'pg1', current: false },
       ],
     });
   });
@@ -52,7 +52,7 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
       const rule = script.folders.at(-1)?.rules[0];
       // The rule shows the new page, which holds the typed title and text in the map's language.
       const made = briefing.pages.at(-1);
-      expect(rule?.actions).toEqual([{ op: 'PlayCutscene', page: made?.id, replay: false }]);
+      expect(rule?.actions).toEqual([{ kind: 'showPage', page: made?.id, current: false }]);
       const layout = made !== undefined && 'layout' in made ? made.layout : [];
       const words = (kind: string) =>
         layout.flatMap((block) =>
@@ -62,8 +62,8 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
       return rule;
     });
     expect(rules.map((rule) => rule?.conditions)).toEqual([
-      [{ op: 'HumansDied', people: 'g1' }],
-      [{ op: 'TimeGone', seconds: 900 }],
+      [{ kind: 'peopleGone', people: 'g1' }],
+      [{ kind: 'timePassed', seconds: 900 }],
     ]);
     expect(() => followUp(model, null, { trigger: { kind: 'start' }, after: NO_OUTCOME }, NAMES)).toThrow(
       RangeError,

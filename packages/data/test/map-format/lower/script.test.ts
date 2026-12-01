@@ -67,16 +67,16 @@ describe('lowerScript, rules', () => {
         rule(
           'r0',
           [
-            { op: 'FindPosByHumans', people: 'g1', area: 'a1' },
-            { op: 'BuildHumans', player: 0, job: 'soldier', amount: 4, people: 'keep' },
-            { op: 'NumberOfAnimals', player: 'wild', species: 'bears', amount: 2 },
-            { op: 'PlayerAttackedByPlayer', victim: 1, attacker: 2 },
-            { op: 'False' },
+            { kind: 'peopleInArea', people: 'g1', area: 'a1' },
+            { kind: 'personCount', seat: 0, job: 'soldier', count: 4, people: 'keep' },
+            { kind: 'animalCount', seat: 'wild', species: 'bears', count: 2 },
+            { kind: 'seatAttacked', victim: 1, attacker: 2 },
+            { kind: 'never' },
           ],
           [
             {
-              op: 'SetHumanX',
-              player: 3,
+              kind: 'spawnPeople',
+              seat: 3,
               tribe: 'viking',
               job: 'soldier',
               point: 'p1',
@@ -84,16 +84,16 @@ describe('lowerScript, rules', () => {
               behaviour: 0,
               count: 8,
             },
-            { op: 'ExploreArea', player: 0, area: 'wholeMap' },
-            { op: 'SetWeather', square: 'sq1', snow: true, density: 40 },
-            { op: 'InfoClear', player: 'every', line: 2 },
-            { op: 'ActivateMission', rule: 'r1' },
-            { op: 'SetHumanName', people: 'g1', text: 't12' },
-            { op: 'PlayCutscene', page: 'pg3', replay: false },
-            { op: 'StartSubMission', map: 's2' },
-            { op: 'StartSubMission', map: { campaign: 0, mission: 52190 } },
-            { op: 'SetWallGate', player: 1, point: 'p1', open: true },
-            { op: 'EquipHumans', people: 'g1', good: 'mead' },
+            { kind: 'revealArea', seat: 0, area: 'wholeMap' },
+            { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 4000 },
+            { kind: 'clearInfoLine', seat: 'every', infoLine: 2 },
+            { kind: 'switchOnRule', rule: 'r1' },
+            { kind: 'namePerson', people: 'g1', text: 't12' },
+            { kind: 'showPage', page: 'pg3', current: false },
+            { kind: 'travelToMap', map: 's2' },
+            { kind: 'travelToMap', map: { campaign: 0, mission: 52190 } },
+            { kind: 'setGateOpen', seat: 1, point: 'p1', open: true },
+            { kind: 'equipPeople', people: 'g1', good: 'mead' },
           ],
         ),
         rule('r1', [], []),
@@ -136,7 +136,7 @@ describe('lowerScript, rules', () => {
   });
 
   it('numbers rules in run order across folders, and a repeating rule names itself last', () => {
-    const repeating = rule('r7', [], [{ op: 'ActivateMission', rule: 'r3' }], { repeat: true });
+    const repeating = rule('r7', [], [{ kind: 'switchOnRule', rule: 'r3' }], { repeat: true });
     const document = script({
       folders: [
         { id: 'f1', rules: [rule('r3', [], [])] },
@@ -150,12 +150,12 @@ describe('lowerScript, rules', () => {
   });
 
   it('lowers a skipped rule to one that does nothing and keeps the index of the next', () => {
-    const skipped = rule('r0', [{ op: 'TimeGone', seconds: 5 }], [{ op: 'MissionWon', player: 0 }], {
+    const skipped = rule('r0', [{ kind: 'timePassed', seconds: 5 }], [{ kind: 'winMatch', seat: 0 }], {
       skip: true,
       goalText: 't4',
     });
     const { missions } = lowered(
-      scriptWithRules([skipped, rule('r1', [], [{ op: 'ActivateMission', rule: 'r1' }])]),
+      scriptWithRules([skipped, rule('r1', [], [{ kind: 'switchOnRule', rule: 'r1' }])]),
     ).script;
     expect(missions[0]).toEqual({
       descriptionStringId: -1,
@@ -687,16 +687,16 @@ describe('lowerScript, refusals', () => {
     scriptWithRules([rule('r0', [], [action])], fields);
 
   it('refuses a document it cannot lower with a reason and the path of the value', () => {
-    expect(refusal(withAction({ op: 'SetHumanName', people: 'untagged', text: null }))).toBe(
+    expect(refusal(withAction({ kind: 'namePerson', people: 'untagged', text: null }))).toBe(
       'emptyField rules.r0.actions.0.text',
     );
-    expect(refusal(withAction({ op: 'ActivateMission', rule: 'r9' }))).toBe(
+    expect(refusal(withAction({ kind: 'switchOnRule', rule: 'r9' }))).toBe(
       'danglingReference rules.r0.actions.0.rule (r9)',
     );
-    expect(refusal(withAction({ op: 'StartSubMission', map: 's1' }))).toBe(
+    expect(refusal(withAction({ kind: 'travelToMap', map: 's1' }))).toBe(
       'danglingReference rules.r0.actions.0.map (s1)',
     );
-    expect(refusal(withAction({ op: 'ExploreArea', player: 0, area: 'a7' }, { places: PLACES }))).toBe(
+    expect(refusal(withAction({ kind: 'revealArea', seat: 0, area: 'a7' }, { places: PLACES }))).toBe(
       'danglingReference rules.r0.actions.0.area (a7)',
     );
     expect(refusal(script({ seats: [{ seat: 0, type: 'human', tribe: 'goths', colour: 'blue' }] }))).toBe(

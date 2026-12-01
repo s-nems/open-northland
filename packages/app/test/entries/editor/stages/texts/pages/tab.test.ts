@@ -27,8 +27,8 @@ const showsPage = (id: Rule['id'], label: string, pages: readonly PageId[]): Rul
   active: true,
   visible: false,
   require: 'all',
-  conditions: [{ op: 'True' }],
-  actions: pages.map((page) => ({ op: 'PlayCutscene', page, replay: true })),
+  conditions: [{ kind: 'always' }],
+  actions: pages.map((page) => ({ kind: 'showPage', page, current: true })),
 });
 
 /** The texts fixture, whose main map holds the editor page „Wstęp” (`pg1`, its text not in English)
@@ -197,7 +197,7 @@ const shownPages = (script: { folders: readonly { rules: readonly Rule[] }[] }) 
   script.folders
     .flatMap((folder) => folder.rules)
     .flatMap((rule) => rule.actions)
-    .flatMap((line) => (line.op === 'PlayCutscene' ? [line.page] : []));
+    .flatMap((line) => (line.kind === 'showPage' ? [line.page] : []));
 
 beforeEach(stubTextsLayout);
 afterEach(() => {

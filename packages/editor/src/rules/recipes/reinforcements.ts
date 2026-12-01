@@ -136,18 +136,18 @@ function bySea(
   const sailing: ResultLine[] = [
     ...menAt(values, board, people),
     {
-      op: 'SetVehicle',
-      player: values.player,
+      kind: 'spawnVehicle',
+      seat: values.player,
       tribe: values.tribe,
       vehicleType: ship.vehicleType,
       point: at,
       vehicles,
       withCaptain: true,
     },
-    { op: 'AttachHumanToVehicle', people, vehicles },
-    { op: 'DockVehicle', vehicles, point: arrival },
-    { op: 'ActivateMission', rule: ashore },
-    ...(seen === undefined ? [] : [{ op: 'ActivateMission', rule: seen } as const]),
+    { kind: 'embarkPeople', people, vehicles },
+    { kind: 'dockVehicles', vehicles, point: arrival },
+    { kind: 'switchOnRule', rule: ashore },
+    ...(seen === undefined ? [] : [{ kind: 'switchOnRule', rule: seen } as const]),
   ];
   const rules: RecipeRule[] = [
     { id: sail, label: names.rule, active: true, conditions, actions: sailing },
@@ -155,8 +155,8 @@ function bySea(
       id: ashore,
       label: names.ashore,
       active: false,
-      conditions: [{ op: 'IsHumanInVehicle', people, vehicles }],
-      actions: [{ op: 'DetachHumanFromVehicle', people }],
+      conditions: [{ kind: 'peopleAboard', people, vehicles }],
+      actions: [{ kind: 'disembarkPeople', people }],
     },
   ];
   if (seen === undefined || landing === undefined) return rules;
@@ -166,7 +166,7 @@ function bySea(
       id: seen,
       label: names.arrived,
       active: false,
-      conditions: [{ op: 'FindPosByHumans', people, area: landing }],
+      conditions: [{ kind: 'peopleInArea', people, area: landing }],
       actions: arrivedLines(values, arrival, page),
     },
   ];
@@ -180,8 +180,8 @@ const SEEN_RULES = 3;
 /** The men of each profession at `point`, into `people`. */
 function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof NO_GROUP): ResultLine[] {
   return values.troops.map(({ job, amount }) => ({
-    op: 'SetHumanX',
-    player: values.player,
+    kind: 'spawnPeople',
+    seat: values.player,
     tribe: values.tribe,
     job,
     point,
@@ -194,8 +194,8 @@ function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof 
 /** The camera at the arrival point and the page, as asked. */
 function arrivedLines(values: Reinforcements, arrival: PointId, page: PageId | undefined): ResultLine[] {
   return [
-    ...(values.camera ? [{ op: 'SetCameraPosition', point: arrival } as const] : []),
-    ...(page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false } as const]),
+    ...(values.camera ? [{ kind: 'moveCamera', point: arrival } as const] : []),
+    ...(page === undefined ? [] : [{ kind: 'showPage', page, current: false } as const]),
   ];
 }
 

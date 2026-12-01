@@ -70,7 +70,7 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
           const value = storedIn(line, field);
           if (LINE_TARGETS[field.value] !== 'text' || typeof value !== 'string') continue;
           // A text field holds a text id, or null while unfilled.
-          add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, op: line.op });
+          add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, op: line.kind });
         }
       });
       add(rule.goalText, { kind: 'goalText', rule: rule.id, skipped });

@@ -61,12 +61,12 @@ export function entryWrites(entry: CatalogueEntry): EntryWrites {
  */
 export function shortcutLines(shortcut: Shortcut, first: ResultLine): readonly [ResultLine, ResultLine] {
   const { first: op, second } = SHORTCUT_ROWS[shortcut];
-  if (first.op !== op) throw new Error(`rules: ${shortcut} starts with a ${op} line, not ${first.op}`);
-  if (first.op === 'SetDiplomacy') {
-    return [first, { ...first, player: first.otherPlayer, otherPlayer: first.player }];
+  if (first.kind !== op) throw new Error(`rules: ${shortcut} starts with a ${op} line, not ${first.kind}`);
+  if (first.kind === 'setStance') {
+    return [first, { ...first, from: first.to, to: first.from }];
   }
   // An unlock's second line holds the fields of its first, of the Enable opcode that shares them.
-  return [first, { ...first, op: second } as ResultLine];
+  return [first, { ...first, kind: second } as ResultLine];
 }
 
 /** The row of `actions` that starts at line `index`, with the line after it where they pair, or the
@@ -74,14 +74,14 @@ export function shortcutLines(shortcut: Shortcut, first: ResultLine): readonly [
 function rowFrom(actions: readonly ResultLine[], index: number, own: ReadonlySet<GroupId>): ActionRow {
   const first = actions[index];
   if (first === undefined) return { index, count: 1, shortcut: null, equips: 0 };
-  const shortcut = shortcutStartedBy(first.op);
+  const shortcut = shortcutStartedBy(first.kind);
   if (shortcut === null) {
     const equips = equipLinesAfter(actions, index, own);
     return { index, count: 1 + equips, shortcut, equips };
   }
   const [, second] = shortcutLines(shortcut, first);
   const next = actions[index + 1];
-  const pairs = next !== undefined && sameLine(second, next, RESULT_FIELDS[second.op]);
+  const pairs = next !== undefined && sameLine(second, next, RESULT_FIELDS[second.kind]);
   return { index, count: pairs ? 2 : 1, shortcut, equips: 0 };
 }
 

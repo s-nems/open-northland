@@ -14,9 +14,9 @@ export interface RuleLink {
 
 /** The actions that name a rule; every condition that names one waits for it. */
 const ACTION_LINKS: Readonly<Record<string, LinkKind>> = {
-  ActivateMission: 'on',
-  DeactivateMission: 'off',
-  SetVisible: 'shown',
+  switchOnRule: 'on',
+  switchOffRule: 'off',
+  setRuleVisible: 'shown',
 };
 
 /** The rules whose lines name rule `id`, by how they name it, each
@@ -41,7 +41,7 @@ export function shownBy(index: ScriptIndex, id: RuleId): readonly RuleId[] {
   for (const use of index.usesOf(id)) {
     if (use.where !== 'line' || use.rule === id || use.skipped || use.list !== 'actions') continue;
     const line = index.rule(use.rule)?.rule.actions[use.index];
-    if (line?.op === 'SetVisible' && line.visible && !rules.includes(use.rule)) rules.push(use.rule);
+    if (line?.kind === 'setRuleVisible' && line.visible && !rules.includes(use.rule)) rules.push(use.rule);
   }
   return rules;
 }

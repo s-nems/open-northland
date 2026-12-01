@@ -41,13 +41,13 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly G
     case 'start':
       return [];
     case 'time':
-      return [{ op: 'TimeGone', seconds: trigger.seconds }];
+      return [{ kind: 'timePassed', seconds: trigger.seconds }];
     case 'rule': {
       const rule = writer.rule(trigger.rule, (held) => doneAtStart(held) === null);
-      return rule === null ? null : [{ op: 'IsMissionDone', rule }];
+      return rule === null ? null : [{ kind: 'ruleFired', rule }];
     }
     case 'met':
-      return [{ op: 'PlayerSeen', player: trigger.player, otherPlayer: trigger.other }];
+      return [{ kind: 'seatMet', seer: trigger.player, seen: trigger.other }];
     case 'reached': {
       const area = writer.place(trigger.area);
       const line = area === null ? null : reachedLine(writer, trigger.who, area);
@@ -55,21 +55,21 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly G
     }
     case 'tribute': {
       const tribute = writer.heldTribute(trigger.tribute);
-      return tribute === null ? null : [{ op: 'PayTribute', tribute }];
+      return tribute === null ? null : [{ kind: 'tributePaid', tribute }];
     }
     case 'died': {
       const people = writer.group(trigger.people, 'people');
-      return people === null ? null : [{ op: 'HumansDied', people }];
+      return people === null ? null : [{ kind: 'peopleGone', people }];
     }
     case 'defeated':
-      return [{ op: 'PlayerDied', player: trigger.player }];
+      return [{ kind: 'seatDefeated', seat: trigger.player }];
   }
 }
 
 /** „gracz … ma kogoś w obszarze …” or „ktoś z grupy … jest w obszarze …”; null once the group is gone
  *  or the map ran out of room for it. */
 export function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): GoalLine | null {
-  if ('seat' in who) return { op: 'FindPosByPlayersMapMoveable', player: who.seat, area };
+  if ('seat' in who) return { kind: 'seatInArea', seat: who.seat, area };
   const people = writer.group(who.group, 'people');
-  return people === null ? null : { op: 'FindPosByHumans', people, area };
+  return people === null ? null : { kind: 'peopleInArea', people, area };
 }

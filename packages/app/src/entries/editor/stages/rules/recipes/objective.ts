@@ -55,7 +55,7 @@ const asksTrigger = (kind: AskKind): kind is (typeof TRIGGER_ASKS)[number] =>
 export function createObjectiveForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;
   const said = own.objective;
-  const most = slotPick({ list: 'conditions', line: blankGoal('Population') }, 'amount');
+  const most = slotPick({ list: 'conditions', line: blankGoal('inhabitantCount') }, 'count');
   const max = most.kind === 'number' ? most.max : LEAST_AMOUNT;
   const blank = (): Draft => ({
     ...blankOutcome(said.pageLabel),

@@ -56,12 +56,20 @@ function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly GoalLi
       const area = writer.place(ask.area);
       return area === null
         ? null
-        : [{ op: 'NumberOfGoodsInArea', player, good: ask.good, amount: ask.amount, area }];
+        : [{ kind: 'goodsAmountInArea', seat: player, good: ask.good, amount: ask.amount, area }];
     }
     case 'build':
-      return [{ op: 'BuildHouses', player, houseType: ask.houseType, amount: ask.amount, buildings: 'none' }];
+      return [
+        {
+          kind: 'buildingCount',
+          seat: player,
+          houseType: ask.houseType,
+          count: ask.amount,
+          buildings: 'none',
+        },
+      ];
     case 'people':
-      return [{ op: 'Population', player, amount: ask.amount }];
+      return [{ kind: 'inhabitantCount', seat: player, count: ask.amount }];
     default:
       return triggerLines(writer, ask);
   }
@@ -71,7 +79,7 @@ function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly GoalLi
  * „Cel do wykonania”: one rule, on at the start or switched on later by another rule, and listed in the
  * mission objectives with its text where it has one: once the seat does what is asked, it gets the
  * reward, switches on and shows the next objective, then the page shows. The usual asks of the corpus
- * are `NumberOfGoodsInArea`, `FindPosByHumans`, `BuildHouses` and `PayTribute`.
+ * are `goodsAmountInArea`, `peopleInArea`, `buildingCount` and `tributePaid`.
  */
 export function objective(
   map: MapContent,

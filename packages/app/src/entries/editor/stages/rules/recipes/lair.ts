@@ -41,8 +41,8 @@ interface Draft {
 export function createLairForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;
   const said = own.lair;
-  const time = slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds');
-  const count = slotPick({ list: 'conditions', line: blankGoal('NumberOfAnimalsInArea') }, 'amount');
+  const time = slotPick({ list: 'conditions', line: blankGoal('timePassed') }, 'seconds');
+  const count = slotPick({ list: 'conditions', line: blankGoal('animalCountInArea') }, 'count');
   const blank = (): Draft => ({
     point: null,
     species: null,

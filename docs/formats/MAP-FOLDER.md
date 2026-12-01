@@ -55,8 +55,8 @@ is stored as that one. Each line ends in one of four places.
 **A typed row.** Seats, the lobby table, relations and their locks, starting papers, permissions,
 weather, the names, palettes and trades of numbered groups, the placed units, the rules and the
 computer programs. The `[MissionData]` sections become the rules `r0`, `r1` and so on of one folder
-`f1`, and each `goal` or `result` line a typed line of its opcode. Some rows change form without a
-change in play:
+`f1`, and each `goal` or `result` line a typed line of the kind the format names its opcode by
+([MISSIONS.md](MISSIONS.md) "Kinds of the map format"). Some rows change form without a change in play:
 
 - a `#NAME` macro in a `goal` or `result` line is read as its `#define` value, as the original's
   reader replaces it before the line is read (`#DIPLOMACY_STATE_FRIEND` is 1);
@@ -67,8 +67,10 @@ change in play:
   a `ChangeAnimalPlayerIdInArea` of an amount below 1 as handing over `'all'`, as the game reads each;
 - a group number 0 is stored as `'none'` on a line that gives a group to what it makes, counts or
   renumbers, and as `'untagged'` on a line that picks by a group;
+- a `SetWeather` line's density, hundredths of the full one, is stored times 100 on the scale of the
+  start weather, and its flag as `'snow'` or `'rain'`;
 - a number the game reads no further is stored as the last value it tells apart: a weather density
-  past 100 as 100, a counting condition asked for fewer than the game needs as that count, a negative
+  past the full one as the full one, a counting condition asked for fewer than the game needs as that count, a negative
   time or count of a condition as 0, a mask written as a negative number as the unsigned number of
   the same bits;
 - a rule whose `successfullif` is none of 0..3, which holds in the game for no count of conditions,
@@ -89,11 +91,11 @@ group, signal or tribute.
   script, a name of no record, a stance it cannot read, a number outside its field); what the original
   does with those is unconfirmed.
 - A condition stays, because a rule that needs `any`, `half` or `none` of its conditions counts them.
-  It becomes `True` where the game always meets it: a name it does not know, a wait for nothing of a
+  It becomes `always` where the game always meets it: a name it does not know, a wait for nothing of a
   group to be left (`HumansDied`, `VehiclesDied`, `HousesDied`, `AnimalsDied`) whose group no line can
   name, and a count that compares once after counting and is asked for none or fewer (the eleven of
   [MAP-FORMAT.md "Rule semantics"](MAP-FORMAT.md#rule-semantics) clause 15). Any other known
-  condition becomes `False`: it counts or finds something, and finds nothing with such a value. Two
+  condition becomes `never`: it counts or finds something, and finds nothing with such a value. Two
   cases of that are approximations, with none in the shipped maps: `GoodsInHouses` and
   `GoodsInVehicles` asked for none of a good without a record hold once their group has a member, and
   `BuildHouses` stamping the number of an animals group holds once enough houses stand.

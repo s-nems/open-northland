@@ -135,7 +135,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.level);
     // The rule that raises or lowers a wonder in the game, as „Skrypty” offers it.
     if (wonder) {
-      const rule = formatMessage(deps.words.rules.vocabulary.results.SetHouseExtensionLevel, {
+      const rule = formatMessage(deps.words.rules.vocabulary.results.setBuildingLevel, {
         buildings: RULE_GAP,
         level: RULE_GAP,
       });

@@ -84,8 +84,8 @@ export const mapFile = {
     resolved: 'Linie reguł pominięte albo zastąpione',
     resolvedLine: {
       dropped: 'Reguła {rule}, skutek {line}: pominięty, bo gra nie może go wykonać.',
-      True: 'Reguła {rule}, warunek {line}: zapisany jako „od razu”, bo gra zawsze uznaje go za spełniony.',
-      False: 'Reguła {rule}, warunek {line}: zapisany jako „nigdy”, bo gra nigdy nie uznaje go za spełniony.',
+      always: 'Reguła {rule}, warunek {line}: zapisany jako „od razu”, bo gra zawsze uznaje go za spełniony.',
+      never: 'Reguła {rule}, warunek {line}: zapisany jako „nigdy”, bo gra nigdy nie uznaje go za spełniony.',
     },
     kept: 'Zachowano jako tekst',
     keptWhere: 'Edytor przechowuje te wiersze bez zmian, choć ich nie pokazuje. „{check}” je wymienia.',

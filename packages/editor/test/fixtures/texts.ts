@@ -64,11 +64,11 @@ function scriptDocument(): ScriptDocument {
             visible: true,
             goalText: 't1',
             require: 'all',
-            conditions: [{ op: 'True' }],
+            conditions: [{ kind: 'always' }],
             actions: [
-              { op: 'InfoShowString', player: 'every', line: 1, text: 't6' },
-              { op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 1, text: 't7' },
-              { op: 'SetHumanName', people: 'g1', text: 't5' },
+              { kind: 'showInfoText', seat: 'every', infoLine: 1, text: 't6' },
+              { kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: 't7' },
+              { kind: 'namePerson', people: 'g1', text: 't5' },
             ],
           },
           {

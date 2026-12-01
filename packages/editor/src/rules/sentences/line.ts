@@ -27,7 +27,7 @@ import type { CountForms } from './vocabulary.js';
 
 type TypedLine = GoalLine | ResultLine;
 /** The field of the seat a tribe beside it belongs to, and of the level beside a building. */
-const SEAT_FIELD = 'player';
+const SEAT_FIELD = 'seat';
 const HOUSE_LEVEL_FIELD = 'level';
 
 /** A catalogue row as the renderer reads it; a row is only ever read with a line of its own opcode. */
@@ -43,7 +43,7 @@ export interface RowView {
 /** A template as one language's vocabulary writes it: one text, its plural forms, or its readings. */
 export type TemplateEntry = string | CountForms | { readonly [reading: string]: string | CountForms };
 
-/** How `TimeGone` reads by its role in a rule; without one it reads the time since the rule was
+/** How `timePassed` reads by its role in a rule; without one it reads the time since the rule was
  *  switched on. */
 export type TimeReading = 'afterStart' | 'every' | 'pause';
 
@@ -57,9 +57,9 @@ export function isCountForms(entry: TemplateEntry | undefined): entry is CountFo
 /** The text a line reads in: its reading, then the plural form of its counted field; an unfilled count
  *  reads in the many form. */
 function templateFor(entry: TemplateEntry, { row, line, context }: Rendering): string {
-  const form = row.readings === undefined ? entry : readingOf(entry, row.readings.pick(line), line.op);
+  const form = row.readings === undefined ? entry : readingOf(entry, row.readings.pick(line), line.kind);
   if (typeof form === 'string') return form;
-  if (row.counted === undefined || !isCountForms(form)) throw new Error(`${line.op} reads one form`);
+  if (row.counted === undefined || !isCountForms(form)) throw new Error(`${line.kind} reads one form`);
   const figure = row.figures?.[row.counted]?.(line);
   const count = figure?.kind === 'count' ? figure.count : storedIn(line, row.counted);
   return typeof count === 'number' ? context.plural(count, form) : form.many;
@@ -104,7 +104,7 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
     return { kind: 'slot', field: name, text };
   }
   const figure = row.figures?.[name]?.(line);
-  if (figure === undefined) throw new Error(`${line.op} has no field ${name}`);
+  if (figure === undefined) throw new Error(`${line.kind} has no field ${name}`);
   if (figure.kind === 'count') return { kind: 'text', text: String(figure.count) };
   if (figure.kind === 'implied') return { kind: 'slot', field: name, text: String(figure.count) };
   const text = figure.seconds === null ? null : duration(figure.seconds, context);
@@ -133,33 +133,33 @@ function render(template: string, rendering: Rendering): Sentence {
 }
 
 function goalRendering(line: GoalLine, context: SentenceContext): Rendering {
-  return { line, fields: GOAL_FIELDS[line.op], row: goalRow(line.op), context };
+  return { line, fields: GOAL_FIELDS[line.kind], row: goalRow(line.kind), context };
 }
 
 function resultRendering(line: ResultLine, context: SentenceContext): Rendering {
-  return { line, fields: RESULT_FIELDS[line.op], row: resultRow(line.op), context };
+  return { line, fields: RESULT_FIELDS[line.kind], row: resultRow(line.kind), context };
 }
 
-/** A condition as a sentence; `reading` gives `TimeGone` its role in its rule. */
+/** A condition as a sentence; `reading` gives `timePassed` its role in its rule. */
 export function goalSentence(line: GoalLine, context: SentenceContext, reading?: TimeReading): Sentence {
   const rendering = goalRendering(line, context);
   const template =
-    line.op === 'TimeGone' && reading !== undefined
+    line.kind === 'timePassed' && reading !== undefined
       ? context.vocabulary.time[reading]
-      : templateFor(context.vocabulary.goals[line.op], rendering);
+      : templateFor(context.vocabulary.goals[line.kind], rendering);
   return render(template, rendering);
 }
 
 /** An action as a sentence. */
 export function resultSentence(line: ResultLine, context: SentenceContext): Sentence {
   const rendering = resultRendering(line, context);
-  return render(templateFor(context.vocabulary.results[line.op], rendering), rendering);
+  return render(templateFor(context.vocabulary.results[line.kind], rendering), rendering);
 }
 
 /** Two lines a shortcut writes, read as one sentence from the fields of the first. */
 export function shortcutSentence(shortcut: Shortcut, line: ResultLine, context: SentenceContext): Sentence {
   const { first } = SHORTCUT_ROWS[shortcut];
-  if (line.op !== first) throw new Error(`${shortcut} reads a ${first} line, not ${line.op}`);
+  if (line.kind !== first) throw new Error(`${shortcut} reads a ${first} line, not ${line.kind}`);
   return render(context.vocabulary.shortcuts[shortcut], resultRendering(line, context));
 }
 

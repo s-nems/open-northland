@@ -51,21 +51,23 @@ describe('the picker', () => {
     expect(document.querySelector('.editor-picker__about .editor-picker__example')?.textContent).toBe(
       'np. włącz regułę „Fala 1”',
     );
-    expect(document.querySelector('.editor-picker__about code')?.textContent).toBe('result ActivateMission');
+    expect(document.querySelector('.editor-picker__about code')?.textContent).toBe(
+      'switchOnRule, result ActivateMission',
+    );
   });
 
-  it('adds the chosen entry with Enter as one step, SetDiplomacy both ways in one row', async () => {
+  it('adds the chosen entry with Enter as one step, setStance both ways in one row', async () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(4));
     click(addButton('actions'));
-    findIn('SetDiplomacy');
+    findIn('setStance');
     expect(chosen()).toBe('ustaw stosunek gracza … wobec gracza …: …, w obie strony');
     key(field(), { key: 'Enter' });
     expect(picker()).toBeNull();
-    expect(rulesOf(model)[3]?.actions.map((line) => line.op)).toEqual([
-      'MissionWon',
-      'SetDiplomacy',
-      'SetDiplomacy',
+    expect(rulesOf(model)[3]?.actions.map((line) => line.kind)).toEqual([
+      'winMatch',
+      'setStance',
+      'setStance',
     ]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.newAction');
     expect(document.querySelectorAll('.editor-rule__line[data-line^="actions:"]')).toHaveLength(2);
@@ -75,11 +77,11 @@ describe('the picker', () => {
     const { model, toasts } = await openRulesStage();
     click(ruleRow(3));
     click(addButton('conditions'));
-    findIn('TimeGone');
+    findIn('timePassed');
     key(field(), { key: 'Enter' });
     expect(rulesOf(model)[2]?.conditions).toEqual([
-      { op: 'TimeGone', seconds: null },
-      { op: 'PlayerDied', player: 2 },
+      { kind: 'timePassed', seconds: null },
+      { kind: 'seatDefeated', seat: 2 },
     ]);
     expect(toasts.at(-1)).toBe('Edytor usunął linię „nie częściej niż co 1 min”, którą sam dopisał.');
   });
@@ -95,8 +97,8 @@ describe('the picker', () => {
             ? {
                 ...rule,
                 conditions: [
-                  { op: 'TimeGone', seconds: 300 },
-                  { op: 'PlayerDied', player: 2 },
+                  { kind: 'timePassed', seconds: 300 },
+                  { kind: 'seatDefeated', seat: 2 },
                 ],
               }
             : rule,
@@ -106,7 +108,7 @@ describe('the picker', () => {
     const { model, words } = await openRulesStage(script);
     click(ruleRow(3));
     click(addButton('conditions'));
-    findIn('TimeGone');
+    findIn('timePassed');
     expect(picker()?.textContent).toContain('Ta reguła powtarza się już co 5 min.');
     click(buttonNamed(words.rules.picker.changeInterval));
     expect(rulesOf(model)[2]?.conditions).toHaveLength(2);
@@ -142,7 +144,7 @@ describe('the picker', () => {
     const { model } = await openRulesStage();
     click(ruleRow(4));
     click(addButton('actions'));
-    findIn('SetDiplomacy');
+    findIn('setStance');
     key(field(), { key: 'Enter', isComposing: true });
     expect(picker()).not.toBeNull();
     const first = chosen();

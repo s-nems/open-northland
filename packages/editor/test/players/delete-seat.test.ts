@@ -43,11 +43,11 @@ describe('deleteSeat', () => {
     expect(next.groups.map((group) => group.id)).toEqual(['g1', 'g2']);
     const r2 = next.folders[0]?.rules[1];
     expect(r2?.actions.slice(0, 2)).toEqual([
-      { op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: null, text: 't1' },
-      { op: 'SetExternalFlag', player: null, signal: 'sg1', raised: true },
+      { kind: 'openTribute', tribute: 'tr1', from: 0, to: null, text: 't1' },
+      { kind: 'setSignal', seat: null, signal: 'sg1', raised: true },
     ]);
     // No other seat's number changes: a line naming seat 2 still does.
-    expect(next.folders[0]?.rules[2]?.conditions[0]).toEqual({ op: 'PlayerDied', player: 2 });
+    expect(next.folders[0]?.rules[2]?.conditions[0]).toEqual({ kind: 'seatDefeated', seat: 2 });
     expect(canonicalScript(next)).toEqual(next);
   });
 

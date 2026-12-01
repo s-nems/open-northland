@@ -39,13 +39,13 @@ export function attitudeChange(
   if (player === other) throw new RangeError(`rules: an attitude names two seats, not ${player} twice`);
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const set = shortcutLines('bothWays', {
-      op: 'SetDiplomacy',
-      player,
-      otherPlayer: other,
+      kind: 'setStance',
+      from: player,
+      to: other,
       stance: values.stance,
     });
     const locked: ResultLine[] = values.lock
-      ? [{ op: 'SetDiplomacyNotChangeableFlag', player, otherPlayer: other, locked: true }]
+      ? [{ kind: 'setStanceLocked', a: player, b: other, locked: true }]
       : [];
     const conditions = triggerLines(writer, values.trigger);
     return oneRule(writer, names, conditions, [...set, ...locked], { ...NO_OUTCOME, page: values.page });

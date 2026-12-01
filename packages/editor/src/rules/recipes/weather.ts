@@ -27,7 +27,7 @@ export const LIGHT_MOODS = {
 } as const;
 export type LightMood = keyof typeof LIGHT_MOODS;
 
-/** The weather a square takes: rain or snow at a density, or none. */
+/** The weather a square takes: rain or snow at a density as the line stores it, or none. */
 export type Sky = { readonly kind: 'rain' | 'snow'; readonly density: number } | { readonly kind: 'clear' };
 
 /** What „Pogoda i światło” asks. */
@@ -88,7 +88,7 @@ function wholeMapPlace<Kind extends 'square' | 'area'>(
 
 /**
  * „Pogoda i światło”: once the trigger holds, the square or the whole map takes the weather and the
- * whole map the light, the corpus's 306 rules of `SetWeather` and `SetVertexColor`; for a time, the rule
+ * whole map the light, the corpus's 306 rules of `setWeather` and `tintArea`; for a time, the rule
  * switches on a second one that clears the weather and turns the light normal once the time is gone.
  */
 export function weatherChange(
@@ -119,11 +119,11 @@ export function weatherChange(
         ? []
         : [
             to.kind === 'clear'
-              ? { op: 'SetWeather', square, snow: false, density: 0 }
-              : { op: 'SetWeather', square, snow: to.kind === 'snow', density: to.density },
+              ? { kind: 'setWeather', square, weather: 'rain', density: 0 }
+              : { kind: 'setWeather', square, weather: to.kind, density: to.density },
           ];
     const tint = (entry: number): ResultLine[] =>
-      area === undefined ? [] : [{ op: 'SetVertexColor', area, tint: entry }];
+      area === undefined ? [] : [{ kind: 'tintArea', area, tint: entry }];
     const changed: ResultLine[] = [
       ...(sky === null ? [] : weather(sky)),
       ...(light === null ? [] : tint(LIGHT_MOODS[light])),
@@ -134,7 +134,7 @@ export function weatherChange(
         label: names.rule,
         active: true,
         conditions,
-        actions: back === undefined ? changed : [...changed, { op: 'ActivateMission', rule: back }],
+        actions: back === undefined ? changed : [...changed, { kind: 'switchOnRule', rule: back }],
       },
     ];
     if (back === undefined || seconds === null) return rules;
@@ -145,7 +145,7 @@ export function weatherChange(
         id: back,
         label: names.back,
         active: false,
-        conditions: [{ op: 'TimeGone', seconds }],
+        conditions: [{ kind: 'timePassed', seconds }],
         actions: restored,
       },
     ];

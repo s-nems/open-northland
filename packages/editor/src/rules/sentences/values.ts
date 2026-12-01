@@ -3,10 +3,12 @@ import {
   type GoalLine,
   type Group,
   type LineField,
+  type LineWeather,
   NAMED_SEAT_PLAYER,
   type Place,
   type ResultLine,
   UNTAGGED_GROUP_NUMBER,
+  WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { TRAIT_PRESETS } from '../catalogue.js';
@@ -17,15 +19,15 @@ export type ContentKind = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType'
 
 type SlotsOf<Line> = Line extends unknown
   ? {
-      [Field in keyof Line]-?: Field extends 'op'
+      [Field in keyof Line]-?: Field extends 'kind'
         ? never
-        : NonNullable<Line[Field]> extends boolean
+        : NonNullable<Line[Field]> extends boolean | LineWeather
           ? never
           : Field;
     }[keyof Line]
   : never;
-/** A field a sentence shows as a slot, by name: every field of a typed line but a flag, which its
- *  template reads. */
+/** A field a sentence shows as a slot, by name: every field of a typed line but a flag or a kind of
+ *  weather, which its template reads. */
 export type SlotName = SlotsOf<GoalLine | ResultLine>;
 
 /** A thing of the script with a number of its own beside its optional name. */
@@ -200,7 +202,7 @@ function mapText(value: unknown, context: SentenceContext): string {
 }
 
 /** The mask field that names chest kinds. */
-const CHESTS_FIELD = 'chestKinds';
+const CHESTS_FIELD = 'chestContents';
 
 function countText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
   const { values } = context.vocabulary;
@@ -234,8 +236,7 @@ export function slotText(
       case 'limit':
         return fill(context.vocabulary.values.limit, { count: value });
       case 'density':
-        // A density counts hundredths of the full one, so it reads as its percent.
-        return fill(context.vocabulary.values.density, { percent: value });
+        return fill(context.vocabulary.values.density, { percent: value / WEATHER_DENSITY_STEP });
       case 'infoLine':
         return String(value + FIRST_INFO_LINE);
       case 'count':

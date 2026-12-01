@@ -139,7 +139,7 @@ export function ruleReading(
   const pauseOf = (rule: Rule): string | null => {
     const last = rule.conditions.length - 1;
     const line = rule.conditions[last];
-    if (last < 1 || line?.op !== 'TimeGone') return null;
+    if (last < 1 || line?.kind !== 'timePassed') return null;
     return sentenceText(goalSentence(line, context, 'pause'), GAP);
   };
   const repeatTip = (rule: Rule): string | null => {

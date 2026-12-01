@@ -17,17 +17,17 @@ describe("a rule's kinds", () => {
   it("are the picker's groups of its lines: what it waits for, and each group of what it does once", () => {
     const kinds = ruleKinds(
       rule({
-        conditions: [{ op: 'PlayerDied', player: 2 }],
+        conditions: [{ kind: 'seatDefeated', seat: 2 }],
         actions: [
-          { op: 'PlayCutscene', page: 'pg1', replay: false },
-          { op: 'PlayCutscene', page: 'pg2', replay: false },
-          { op: 'MissionWon', player: 0 },
+          { kind: 'showPage', page: 'pg1', current: false },
+          { kind: 'showPage', page: 'pg2', current: false },
+          { kind: 'winMatch', seat: 0 },
         ],
       }),
     );
     expect(kinds).toEqual({
-      trigger: GOAL_ROWS.PlayerDied.category,
-      results: [RESULT_ROWS.PlayCutscene.category, RESULT_ROWS.MissionWon.category],
+      trigger: GOAL_ROWS.seatDefeated.category,
+      results: [RESULT_ROWS.showPage.category, RESULT_ROWS.winMatch.category],
     });
   });
 
@@ -35,18 +35,18 @@ describe("a rule's kinds", () => {
     const kinds = ruleKinds(
       rule({
         conditions: [
-          { op: 'TimeGone', seconds: 60 },
-          { op: 'PlayerDied', player: 2 },
+          { kind: 'timePassed', seconds: 60 },
+          { kind: 'seatDefeated', seat: 2 },
         ],
         actions: [
-          { op: 'ActivateMission', rule: 'r2' },
-          { op: 'MissionWon', player: 0 },
+          { kind: 'switchOnRule', rule: 'r2' },
+          { kind: 'winMatch', seat: 0 },
         ],
       }),
     );
     expect(kinds).toEqual({ trigger: 'players', results: ['ending', 'flow'] });
     // A rule that waits for a time alone, or for nothing, is of the waiting group.
-    expect(ruleKinds(rule({ conditions: [{ op: 'TimeGone', seconds: 60 }] })).trigger).toBe('flow');
+    expect(ruleKinds(rule({ conditions: [{ kind: 'timePassed', seconds: 60 }] })).trigger).toBe('flow');
     expect(ruleKinds(rule({})).trigger).toBe('flow');
   });
 });

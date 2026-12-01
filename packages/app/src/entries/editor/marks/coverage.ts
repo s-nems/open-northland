@@ -25,7 +25,7 @@ export function areaRuns(centre: HalfCellNode, range: number, nodes: NodeGrid): 
 
 /**
  * The nodes of the `nodes` lattice a square of half side `half` round `centre` covers: `half` nodes
- * either way on both axes, as the game lays a `SetWeather` rectangle.
+ * either way on both axes, as the game lays a `setWeather` rectangle.
  */
 export function squareRuns(centre: HalfCellNode, half: number, nodes: NodeGrid): NodeRun[] {
   const from = Math.max(0, centre.hx - half);

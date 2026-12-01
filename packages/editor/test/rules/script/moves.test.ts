@@ -19,13 +19,13 @@ import {
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 
-const died: GoalLine = { op: 'PlayerDied', player: 2 };
-const always: GoalLine = { op: 'True' };
-const pause: GoalLine = { op: 'TimeGone', seconds: 60 };
-const won: ResultLine = { op: 'MissionWon', player: 0 };
+const died: GoalLine = { kind: 'seatDefeated', seat: 2 };
+const always: GoalLine = { kind: 'always' };
+const pause: GoalLine = { kind: 'timePassed', seconds: 60 };
+const won: ResultLine = { kind: 'winMatch', seat: 0 };
 const people = ResultLine.parse({
-  op: 'SetHumanX',
-  player: 0,
+  kind: 'spawnPeople',
+  seat: 0,
   tribe: 'viking',
   job: 'soldier_sword_short',
   point: 'p1',
@@ -33,23 +33,23 @@ const people = ResultLine.parse({
   count: 10,
   behaviour: 0,
 });
-const mead = ResultLine.parse({ op: 'EquipHumans', people: 'g9', good: 'mead' });
+const mead = ResultLine.parse({ kind: 'equipPeople', people: 'g9', good: 'mead' });
 
 /** A repeating rule whose every condition must hold, with `conditions`. */
 const repeating = (conditions: readonly GoalLine[]): Rule => ({
   ...ruleOf(rulesScript(), 'r3'),
   conditions: [...conditions],
 });
-const ops = (lines: readonly { readonly op: string }[] | null) => lines?.map((line) => line.op) ?? null;
+const kinds = (lines: readonly { readonly kind: string }[] | null) => lines?.map((line) => line.kind) ?? null;
 
 describe('moving a condition within its rule', () => {
   it('moves it to the place it is dropped at, counted without it, as one named step', () => {
     const script = withRule(rulesScript(), 'r4', (rule) => ({ ...rule, conditions: [always, died, pause] }));
     const edit = moveCondition(script, 'r4', 0, 2);
-    expect(ops(edit === null ? null : ruleOf(edit.script, 'r4').conditions)).toEqual([
-      'PlayerDied',
-      'TimeGone',
-      'True',
+    expect(kinds(edit === null ? null : ruleOf(edit.script, 'r4').conditions)).toEqual([
+      'seatDefeated',
+      'timePassed',
+      'always',
     ]);
     expect(edit?.at).toBe(2);
     expect(edit?.step.key).toBe('rules.steps.moveCondition');
@@ -60,23 +60,23 @@ describe('moving a condition within its rule', () => {
     // The pause neither moves nor lets a line past it.
     expect(movedConditions(repeating([died, always, pause]), 2, 0)).toBe(null);
     expect(movedConditions(repeating([died, always, pause]), 0, 2)).toBe(null);
-    expect(ops(movedConditions(repeating([died, always, pause]), 0, 1))).toEqual([
-      'True',
-      'PlayerDied',
-      'TimeGone',
+    expect(kinds(movedConditions(repeating([died, always, pause]), 0, 1))).toEqual([
+      'always',
+      'seatDefeated',
+      'timePassed',
     ]);
     // The interval stays one: it never lands last, and no line leaves it last.
     expect(movedConditions(repeating([pause, died, always]), 0, 2)).toBe(null);
     expect(movedConditions(repeating([died, pause, always]), 2, 0)).toBe(null);
-    expect(ops(movedConditions(repeating([pause, died, always]), 0, 1))).toEqual([
-      'PlayerDied',
-      'TimeGone',
-      'True',
+    expect(kinds(movedConditions(repeating([pause, died, always]), 0, 1))).toEqual([
+      'seatDefeated',
+      'timePassed',
+      'always',
     ]);
     // A rule that fires once has no pause to keep.
-    expect(ops(movedConditions({ ...ruleOf(rulesScript(), 'r4'), conditions: [died, pause] }, 1, 0))).toEqual(
-      ['TimeGone', 'PlayerDied'],
-    );
+    expect(
+      kinds(movedConditions({ ...ruleOf(rulesScript(), 'r4'), conditions: [died, pause] }, 1, 0)),
+    ).toEqual(['timePassed', 'seatDefeated']);
   });
 });
 
@@ -94,17 +94,17 @@ describe('moving an action row within its rule', () => {
   it('moves people with their equipment whole, to a place among the other rows', () => {
     const script = withActions([people, mead, won]);
     const down = moveActionRow(script, 'r4', 0, 1);
-    expect(ops(down === null ? null : ruleOf(down.script, 'r4').actions)).toEqual([
-      'MissionWon',
-      'SetHumanX',
-      'EquipHumans',
+    expect(kinds(down === null ? null : ruleOf(down.script, 'r4').actions)).toEqual([
+      'winMatch',
+      'spawnPeople',
+      'equipPeople',
     ]);
     expect(down?.at).toBe(1);
     const up = moveActionRow(script, 'r4', 2, 0);
-    expect(ops(up === null ? null : ruleOf(up.script, 'r4').actions)).toEqual([
-      'MissionWon',
-      'SetHumanX',
-      'EquipHumans',
+    expect(kinds(up === null ? null : ruleOf(up.script, 'r4').actions)).toEqual([
+      'winMatch',
+      'spawnPeople',
+      'equipPeople',
     ]);
     expect(up?.at).toBe(0);
     expect(moveActionRow(script, 'r4', 0, 0)).toBe(null);
@@ -121,13 +121,13 @@ describe('moving a line to another rule', () => {
     const edit = moveLineToRule(model.main.script, 'r4', 'actions', 0, 'r1');
     expect(edit.refused).toBe(null);
     expect(edit.step.key).toBe('rules.steps.actionToRule');
-    expect(ops(ruleOf(edit.script, 'r4').actions)).toEqual(['MissionWon']);
-    expect(ops(ruleOf(edit.script, 'r1').actions)).toEqual([
-      'PlayCutscene',
-      'ExploreArea',
-      'ActivateMission',
-      'SetHumanX',
-      'EquipHumans',
+    expect(kinds(ruleOf(edit.script, 'r4').actions)).toEqual(['winMatch']);
+    expect(kinds(ruleOf(edit.script, 'r1').actions)).toEqual([
+      'showPage',
+      'revealArea',
+      'switchOnRule',
+      'spawnPeople',
+      'equipPeople',
     ]);
     commitScriptEdit(model, history, edit);
     expect(model.main.script).toBe(edit.script);
@@ -140,7 +140,7 @@ describe('moving a line to another rule', () => {
     const edit = moveLineToRule(rulesScript(), 'r4', 'conditions', 0, 'r3');
     expect(edit.step.key).toBe('rules.steps.conditionToRule');
     expect(ruleOf(edit.script, 'r4').conditions).toEqual([]);
-    expect(ops(ruleOf(edit.script, 'r3').conditions)).toEqual(['PlayerDied', 'IsMissionDone', 'TimeGone']);
+    expect(kinds(ruleOf(edit.script, 'r3').conditions)).toEqual(['seatDefeated', 'ruleFired', 'timePassed']);
   });
 
   it('makes a time the interval of a repeating rule nothing paced, as adding it there does', () => {
@@ -151,7 +151,7 @@ describe('moving a line to another rule', () => {
     );
     const edit = moveLineToRule(script, 'r4', 'conditions', 0, 'r1');
     expect(edit.refused).toBe(null);
-    expect(ops(ruleOf(edit.script, 'r1').conditions)).toEqual(['TimeGone', 'True']);
+    expect(kinds(ruleOf(edit.script, 'r1').conditions)).toEqual(['timePassed', 'always']);
   });
 
   it('refuses the rule it is in, a full list, and a time that would change how often a rule repeats', () => {

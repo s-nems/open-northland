@@ -34,10 +34,10 @@ describe('how the match ends', () => {
       visible: false,
       require: 'all',
       conditions: [
-        { op: 'PlayerDied', player: 1 },
-        { op: 'PlayerDied', player: 2 },
+        { kind: 'seatDefeated', seat: 1 },
+        { kind: 'seatDefeated', seat: 2 },
       ],
-      actions: [{ op: 'MissionWon', player: 0 }],
+      actions: [{ kind: 'winMatch', seat: 0 }],
     });
     expect(edit.meta.ending).toEqual({ choice: 'eliminate', folder: 'f3' });
     expect(edit.step.key).toBe('rules.steps.ending');
@@ -55,7 +55,7 @@ describe('how the match ends', () => {
       row.seat === 2 ? { ...row, neverDies: true as const } : row,
     );
     const edit = setEnding(scenario(), withSeats(seats), { choice: 'eliminate' }, LABEL);
-    expect(ruleOf(edit.script, 'r6').conditions).toEqual([{ op: 'PlayerDied', player: 1 }]);
+    expect(ruleOf(edit.script, 'r6').conditions).toEqual([{ kind: 'seatDefeated', seat: 1 }]);
   });
 
   it('writes the human player winning on goods, people or soldiers, and losing at a deadline', () => {
@@ -70,8 +70,8 @@ describe('how the match ends', () => {
     expect(ruleOf(goods.script, 'r6')).toMatchObject({
       require: 'all',
       conditions: [
-        { op: 'GoodsGlobal', player: 0, good: 'wood', amount: 200 },
-        { op: 'GoodsGlobal', player: 0, good: 'stone', amount: 50 },
+        { kind: 'goodsAmount', seat: 0, good: 'wood', amount: 200 },
+        { kind: 'goodsAmount', seat: 0, good: 'stone', amount: 50 },
       ],
     });
     expect(readEnding(goods.meta, goods.script)).toMatchObject({ written: 'current', setting: several });
@@ -79,21 +79,19 @@ describe('how the match ends', () => {
     const more = withRule(goods.script, 'r6', (rule) => ({
       ...rule,
       conditions: Array.from({ length: MAP_GOAL_GOODS_MAX + 1 }, () => ({
-        op: 'GoodsGlobal' as const,
-        player: 0,
+        kind: 'goodsAmount' as const,
+        seat: 0,
         good: 'wood',
         amount: 1,
       })),
     }));
     expect(readEnding(goods.meta, more)).toMatchObject({ written: 'edited', setting: null });
     const soldiers = setEnding(scenario(), rulesScript(), { choice: 'soldiers', amount: 50 }, LABEL);
-    expect(ruleOf(soldiers.script, 'r6').conditions).toEqual([
-      { op: 'NumberOfSoldiers', player: 0, amount: 50 },
-    ]);
+    expect(ruleOf(soldiers.script, 'r6').conditions).toEqual([{ kind: 'soldierCount', seat: 0, count: 50 }]);
     const deadline = setEnding(scenario(), rulesScript(), timeLimit(3600, 'lost'), LABEL);
     expect(ruleOf(deadline.script, 'r6')).toMatchObject({
-      conditions: [{ op: 'TimeGone', seconds: 3600 }],
-      actions: [{ op: 'MissionFailed', player: 0 }, { op: 'DisableAll' }],
+      conditions: [{ kind: 'timePassed', seconds: 3600 }],
+      actions: [{ kind: 'loseMatch', seat: 0 }, { kind: 'switchOffAllRules' }],
     });
     expect(readEnding(deadline.meta, deadline.script).setting).toEqual(timeLimit(3600, 'lost'));
     expect(() => setEnding(scenario(), rulesScript(), { choice: 'inhabitants', amount: 0 }, LABEL)).toThrow(
@@ -105,7 +103,7 @@ describe('how the match ends', () => {
     const first = setEnding(scenario(), rulesScript(), timeLimit(3600), LABEL);
     const shorter = setEnding(first.meta, first.script, timeLimit(1800, 'lost'), 'Limit czasu');
     expect(folders(shorter.script).at(-1)).toEqual(['f3', LABEL, ['r6']]);
-    expect(ruleOf(shorter.script, 'r6').conditions).toEqual([{ op: 'TimeGone', seconds: 1800 }]);
+    expect(ruleOf(shorter.script, 'r6').conditions).toEqual([{ kind: 'timePassed', seconds: 1800 }]);
     expect(shorter.meta.ending).toEqual({ choice: 'timeLimit', folder: 'f3' });
     expect(shorter.removed).toEqual({ folder: null, rows: 0 });
     const goods = setEnding(
@@ -125,7 +123,7 @@ describe('how the match ends', () => {
     const written = setEnding(scenario(), rulesScript(), timeLimit(3600), LABEL);
     const edited = addLine(written.script, 'r6', {
       list: 'conditions',
-      line: { op: 'PlayerDied', player: 2 },
+      line: { kind: 'seatDefeated', seat: 2 },
     });
     expect(readEnding(written.meta, edited.script)).toMatchObject({ written: 'edited', setting: null });
     expect(() => setEnding(written.meta, edited.script, timeLimit(600), LABEL)).toThrow('say whether');
@@ -145,11 +143,11 @@ describe('how the match ends', () => {
     const written = setEnding(scenario(), rulesScript(), timeLimit(3600), LABEL);
     const named = setLine(written.script, 'r4', 0, {
       list: 'conditions',
-      line: { op: 'IsMissionDone', rule: 'r6' },
+      line: { kind: 'ruleFired', rule: 'r6' },
     });
     const own = setEnding(written.meta, named.script, { choice: 'ownRules' }, LABEL);
     expect(folders(own.script)).toEqual(folders(rulesScript()));
-    expect(ruleOf(own.script, 'r4').conditions).toEqual([{ op: 'IsMissionDone', rule: null }]);
+    expect(ruleOf(own.script, 'r4').conditions).toEqual([{ kind: 'ruleFired', rule: null }]);
     expect(own.removed).toEqual({ folder: 'f3', rows: 0 });
     expect(own.meta.ending).toEqual({ choice: 'ownRules' });
   });
@@ -197,7 +195,7 @@ describe('how the match ends', () => {
     expect(readEnding(written.meta, joined).written).toBe('edited');
     const again = setEnding(written.meta, joined, { choice: 'eliminate' }, LABEL, 'remove');
     expect(
-      ruleOf(again.script, 'r7').conditions.map((line) => line.op === 'PlayerDied' && line.player),
+      ruleOf(again.script, 'r7').conditions.map((line) => line.kind === 'seatDefeated' && line.seat),
     ).toEqual([1, 2, 3]);
     // A map that lost the players the choice names reads the rule as written for others, and waits.
     const alone = { ...written.script, seats: written.script.seats.slice(0, 1) };
@@ -214,7 +212,7 @@ describe('how the match ends', () => {
     };
     expect(endingSeats(allied)).toEqual({ human: 0, rivals: [1], allies: [2] });
     const edit = setEnding(scenario(), allied, { choice: 'eliminate' }, LABEL);
-    expect(ruleOf(edit.script, 'r6').conditions).toEqual([{ op: 'PlayerDied', player: 1 }]);
+    expect(ruleOf(edit.script, 'r6').conditions).toEqual([{ kind: 'seatDefeated', seat: 1 }]);
     expect(readEnding(edit.meta, edit.script).written).toBe('current');
   });
 
@@ -324,7 +322,7 @@ describe('how the match ends', () => {
     expect(last.removed).toEqual({ folder: 'f3', rows: 0 });
     expect(last.meta.ending).toEqual({ choice: 'eliminate' });
     expect(readEnding(last.meta, last.script).written).toBe('current');
-    const changed = addLine(written.script, 'r6', { list: 'actions', line: { op: 'MissionWon', player: 1 } });
+    const changed = addLine(written.script, 'r6', { list: 'actions', line: { kind: 'winMatch', seat: 1 } });
     expect(() => setEnding(turned, changed.script, { choice: 'eliminate' }, LABEL)).toThrow('say whether');
     const kept = setEnding(turned, changed.script, { choice: 'eliminate' }, LABEL, 'keep');
     expect(ruleOf(kept.script, 'r6')).toBe(ruleOf(changed.script, 'r6'));
@@ -340,7 +338,7 @@ describe('how the match ends', () => {
     const rule = setEnding(turned, row.script, goods, LABEL);
     expect(rule.script.goals).toEqual([{ kind: 'wonByMission' }]);
     expect(ruleOf(rule.script, 'r6').conditions).toEqual([
-      { op: 'GoodsGlobal', player: 0, good: 'wood', amount: 200 },
+      { kind: 'goodsAmount', seat: 0, good: 'wood', amount: 200 },
     ]);
     expect(rule.removed).toEqual({ folder: null, rows: 1 });
     expect(rule.parts).toEqual(['rules', 'seats']);

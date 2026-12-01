@@ -25,11 +25,11 @@ describe('„Porażka po śmierci postaci”', () => {
         active: true,
         visible: false,
         require: 'all',
-        conditions: [{ op: 'HumansDied', people: group?.id }],
+        conditions: [{ kind: 'peopleGone', people: group?.id }],
         actions: [
-          { op: 'PlayCutscene', page: briefing.pages.at(-1)?.id, replay: false },
-          { op: 'MissionFailed', player: 0 },
-          { op: 'DisableAll' },
+          { kind: 'showPage', page: briefing.pages.at(-1)?.id, current: false },
+          { kind: 'loseMatch', seat: 0 },
+          { kind: 'switchOffAllRules' },
         ],
       },
     ]);
@@ -41,8 +41,8 @@ describe('„Porażka po śmierci postaci”', () => {
     const { script } = swapped(model, written);
     expect(script.groups).toBe(model.main.script.groups);
     expect(script.folders.at(-1)?.rules[0]?.actions).toEqual([
-      { op: 'MissionFailed', player: 0 },
-      { op: 'DisableAll' },
+      { kind: 'loseMatch', seat: 0 },
+      { kind: 'switchOffAllRules' },
     ]);
   });
 });

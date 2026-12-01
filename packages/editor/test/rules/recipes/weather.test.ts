@@ -7,7 +7,7 @@ import { swapped } from '../../support/recipes.js';
 
 const NAMES = { folder: 'Pogoda i światło', rule: 'Pogoda', back: 'Pogoda wraca', wholeMap: 'Cała mapa' };
 const SNOW: WeatherChange = {
-  sky: { kind: 'snow', density: 40 },
+  sky: { kind: 'snow', density: 4000 },
   where: 'wholeMap',
   light: 'night',
   trigger: { kind: 'time', seconds: 600 },
@@ -28,19 +28,19 @@ describe('„Pogoda i światło”', () => {
     const [change, back] = script.folders.at(-1)?.rules ?? [];
     expect(change).toMatchObject({
       active: true,
-      conditions: [{ op: 'TimeGone', seconds: 600 }],
+      conditions: [{ kind: 'timePassed', seconds: 600 }],
       actions: [
-        { op: 'SetWeather', square: square?.id, snow: true, density: 40 },
-        { op: 'SetVertexColor', area: area?.id, tint: LIGHT_MOODS.night },
-        { op: 'ActivateMission', rule: back?.id },
+        { kind: 'setWeather', square: square?.id, weather: 'snow', density: 4000 },
+        { kind: 'tintArea', area: area?.id, tint: LIGHT_MOODS.night },
+        { kind: 'switchOnRule', rule: back?.id },
       ],
     });
     expect(back).toMatchObject({
       active: false,
-      conditions: [{ op: 'TimeGone', seconds: 300 }],
+      conditions: [{ kind: 'timePassed', seconds: 300 }],
       actions: [
-        { op: 'SetWeather', square: square?.id, snow: false, density: 0 },
-        { op: 'SetVertexColor', area: area?.id, tint: NO_TINT },
+        { kind: 'setWeather', square: square?.id, weather: 'rain', density: 0 },
+        { kind: 'tintArea', area: area?.id, tint: NO_TINT },
       ],
     });
     // A second change over the whole map takes the places it made the first time.
@@ -52,7 +52,7 @@ describe('„Pogoda i światło”', () => {
     const { model } = openWithScript(rulesScript());
     const values: WeatherChange = {
       ...SNOW,
-      sky: { kind: 'rain', density: 10 },
+      sky: { kind: 'rain', density: 1000 },
       where: { held: 'sq1' },
       light: null,
       seconds: null,
@@ -60,7 +60,7 @@ describe('„Pogoda i światło”', () => {
     const rules =
       swapped(model, weatherChange(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => rule.actions)).toEqual([
-      [{ op: 'SetWeather', square: 'sq1', snow: false, density: 10 }],
+      [{ kind: 'setWeather', square: 'sq1', weather: 'rain', density: 1000 }],
     ]);
     expect(() => weatherChange(model, null, { ...values, sky: null }, NAMES)).toThrow(RangeError);
   });

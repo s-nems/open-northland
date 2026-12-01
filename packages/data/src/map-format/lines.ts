@@ -26,13 +26,20 @@ import {
   TextId,
   TributeId,
 } from './ids.js';
+import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';
 import { Amount, ContentName, Count, Int32, Mask, Stance } from './values.js';
 
 const MASK_BITS = 32;
 /** The largest size a landscape object is placed at: the format's own bound, above every size in use. */
 export const LANDSCAPE_SIZE_MAX = 255;
-/** The density the game reads as full: a larger one falls just as thick. */
-export const WEATHER_DENSITY_MAX = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
+/** The density the game reads as full, on the scale of the start table's weather: a larger one falls
+ *  just as thick. */
+export const WEATHER_DENSITY_MAX = MAP_WEATHER_DENSITY_FULL;
+/** The grain of a line's density: the game's weather action reads whole hundredths of the full one. */
+export const WEATHER_DENSITY_STEP = MISSION_WEATHER_DENSITY_SCALE;
+/** What a weather line lets fall. */
+export const LINE_WEATHERS = ['rain', 'snow'] as const;
+export type LineWeather = (typeof LINE_WEATHERS)[number];
 
 /** A group, or `untagged`: everything of the group's kind never given a group, of every player. */
 const GroupRef = z.union([GroupId, z.literal('untagged')]);
@@ -96,8 +103,9 @@ const LINE_VALUES = {
   atLeastOne: Amount,
   /** The most a line takes, or `all`. */
   limit: z.union([Amount, z.literal('all')]),
-  /** Hundredths of the full weather density; 0 clears the weather. */
-  density: z.number().int().min(0).max(WEATHER_DENSITY_MAX),
+  weather: z.enum(LINE_WEATHERS),
+  /** A weather density from none to the full one, in steps of a hundredth; 0 clears the weather. */
+  density: z.number().int().min(0).max(WEATHER_DENSITY_MAX).multipleOf(WEATHER_DENSITY_STEP),
   /** The size a landscape object is placed at; 0 clears the point. */
   landscapeSize: z.number().int().min(0).max(LANDSCAPE_SIZE_MAX),
   /** A screen marker slot. */
@@ -173,20 +181,20 @@ interface FieldSpec {
   readonly value: LineValue;
 }
 
-/** The parameter kinds that only ever come as a pair, so they have no field of their own. */
-type PairedKind = 'campaignId' | 'mapId';
+/** The parameter kinds without a field of their own: the two that only ever come as a pair, and a
+ *  line's second seat, which every opcode names by its role. */
+type UnnamedKind = 'campaignId' | 'mapId' | 'otherPlayer';
 
 /** Each parameter kind's field, where neither a pair nor an override of the opcode applies. */
 const KIND_FIELDS = {
-  player: { field: 'player', value: 'seat' },
-  otherPlayer: { field: 'otherPlayer', value: 'seat' },
+  player: { field: 'seat', value: 'seat' },
   tribeName: { field: 'tribe', value: 'tribe' },
   jobName: { field: 'job', value: 'job' },
   vehicleTypeName: { field: 'vehicleType', value: 'vehicleType' },
   goodName: { field: 'good', value: 'good' },
   houseTypeName: { field: 'houseType', value: 'houseType' },
   houseName: { field: 'house', value: 'house' },
-  landscapeName: { field: 'landscape', value: 'landscape' },
+  landscapeName: { field: 'object', value: 'landscape' },
   point: { field: 'point', value: 'point' },
   range: { field: 'range', value: 'range' },
   humanId: { field: 'people', value: 'people' },
@@ -203,7 +211,8 @@ const KIND_FIELDS = {
   behaviourFlags: { field: 'behaviour', value: 'mask' },
   builtFlag: { field: 'built', value: 'flag' },
   captainFlag: { field: 'withCaptain', value: 'flag' },
-  replayFlag: { field: 'replay', value: 'flag' },
+  /** Whether the page becomes the mission book's current page. */
+  replayFlag: { field: 'current', value: 'flag' },
   flag: { field: 'flag', value: 'flag' },
   seconds: { field: 'seconds', value: 'seconds' },
   amount: { field: 'amount', value: 'count' },
@@ -212,7 +221,7 @@ const KIND_FIELDS = {
   soundId: { field: 'sound', value: 'count' },
   index: { field: 'index', value: 'integer' },
   extra: { field: 'extra', value: 'integer' },
-} as const satisfies Record<Exclude<MissionParamKind, PairedKind>, FieldSpec>;
+} as const satisfies Record<Exclude<MissionParamKind, UnnamedKind>, FieldSpec>;
 
 /** Two adjacent parameters that one field stands for, in every opcode. */
 const PAIR_FIELDS = {
@@ -245,15 +254,21 @@ const ANIMALS = { field: 'animals', value: 'animals' } as const;
 const NEW_PEOPLE = { field: 'people', value: 'newPeople' } as const;
 const NEW_VEHICLES = { field: 'vehicles', value: 'newVehicles' } as const;
 const NEW_BUILDINGS = { field: 'buildings', value: 'newBuildings' } as const;
-const WILD_PLAYER = { field: 'player', value: 'wildSeat' } as const;
-const EVERY_PLAYER = { field: 'player', value: 'everySeat' } as const;
+const WILD_SEAT = { field: 'seat', value: 'wildSeat' } as const;
+const EVERY_SEAT = { field: 'seat', value: 'everySeat' } as const;
+/** The seat a stance, a tribute or a handover goes from, and the one it goes to. */
+const FROM = { field: 'from', value: 'seat' } as const;
+const TO = { field: 'to', value: 'seat' } as const;
+const SEAT_PAIR = { player: FROM, otherPlayer: TO } as const;
+/** How many heads or things a counting line asks for or makes. */
+const COUNT = { field: 'count', value: 'count' } as const;
 /** An animal species, which the original's row holds under its tribe kind. */
 const SPECIES = { field: 'species', value: 'tribe' } as const;
 /** A count a condition waits for, where the original needs one match even when asked for none. */
-const AT_LEAST_ONE = { field: 'amount', value: 'atLeastOne' } as const;
-const INFO_LINE = { field: 'line', value: 'infoLine' } as const;
+const AT_LEAST_ONE = { field: 'count', value: 'atLeastOne' } as const;
+const INFO_LINE = { field: 'infoLine', value: 'infoLine' } as const;
 /** The formatter's second argument after the live count, printed where the text has a second `%d`. */
-const SECOND = { field: 'second', value: 'integer' } as const;
+const SECOND_NUMBER = { field: 'secondNumber', value: 'integer' } as const;
 const BEHAVIOUR = { field: 'behaviour', value: 'mask' } as const;
 /** Whether a line switches its trait, state or overlay on. */
 const ON = { field: 'on', value: 'flag' } as const;
@@ -262,10 +277,10 @@ const PLACE = { field: 'place', value: 'flag' } as const;
 /** A `vertexcolors` palette row of the data pack. */
 const TINT = { field: 'tint', value: 'count' } as const;
 /** The reward categories a chest draws from, a bit each (`MISSION_CHEST_KINDS`). */
-const CHEST_KINDS = { field: 'chestKinds', value: 'mask' } as const;
+const CHEST_CONTENTS = { field: 'chestContents', value: 'mask' } as const;
 const STEP = { field: 'step', value: 'count' } as const;
 const HITPOINTS = { field: 'hitpoints', value: 'count' } as const;
-/** Whether the goods go to the player's houses first; the line's `player` matters only then. */
+/** Whether the goods go to the seat's houses first; the line's `seat` matters only then. */
 const HOUSES_FIRST = { field: 'housesFirst', value: 'flag' } as const;
 const SEPARATE_MAP = { field: 'map', value: 'separateMap' } as const;
 
@@ -287,11 +302,24 @@ const LINE_OVERRIDES = {
     otherPlayer: { field: 'victim', value: 'seat' },
     player: { field: 'attacker', value: 'seat' },
   },
+  DiplomacyState: SEAT_PAIR,
+  PlayerSeen: {
+    player: { field: 'seer', value: 'seat' },
+    otherPlayer: { field: 'seen', value: 'seat' },
+  },
+  SoldiersDied: { amount: COUNT },
+  NumberOfHumansDied: { amount: COUNT },
+  NumberOfHumansKilled: { amount: COUNT },
+  NumberOfGoodsTraded: { otherPlayer: { field: 'partner', value: 'seat' } },
+  NumberOfSoldiersNearPos: { amount: COUNT },
+  NumberOfCivilainsNearPos: { amount: COUNT },
+  NumberOfHousesInArea: { amount: COUNT },
+  NumberOfVehiclesInArea: { amount: COUNT },
   FindAnimals: { objectId: ANIMALS },
   HumanAttachedToWorkHouse: { amount: AT_LEAST_ONE },
   CheckNumberOfWildAnimals: { tribeName: SPECIES, amount: AT_LEAST_ONE },
-  NumberOfAnimals: { player: WILD_PLAYER, tribeName: SPECIES, amount: AT_LEAST_ONE },
-  NumberOfAnimalsInArea: { player: WILD_PLAYER, tribeName: SPECIES, amount: AT_LEAST_ONE },
+  NumberOfAnimals: { player: WILD_SEAT, tribeName: SPECIES, amount: AT_LEAST_ONE },
+  NumberOfAnimalsInArea: { player: WILD_SEAT, tribeName: SPECIES, amount: AT_LEAST_ONE },
 
   SetHuman: { humanId: NEW_PEOPLE },
   SetVehicle: { vehicleId: NEW_VEHICLES },
@@ -304,17 +332,25 @@ const LINE_OVERRIDES = {
   CloseMap: { 'campaignId+mapId': SEPARATE_MAP },
   ExploreArea: { 'point+range': { field: 'area', value: 'areaOrWholeMap' } },
   SetExternalFlag: { flag: { field: 'raised', value: 'flag' } },
+  SetDiplomacy: SEAT_PAIR,
+  ChangePlayerPlayerId: SEAT_PAIR,
+  CreateTribute: SEAT_PAIR,
+  ChangePlayerIdInArea: SEAT_PAIR,
   SetVisible: { flag: { field: 'visible', value: 'flag' } },
   SetImportHumanFlag: { flag: ON },
-  SetDiplomacyNotChangeableFlag: { flag: { field: 'locked', value: 'flag' } },
+  SetDiplomacyNotChangeableFlag: {
+    player: { field: 'a', value: 'seat' },
+    otherPlayer: { field: 'b', value: 'seat' },
+    flag: { field: 'locked', value: 'flag' },
+  },
   '1 Open/0 CloseWallGate': { flag: { field: 'open', value: 'flag' } },
   /** A campaign film by its number. */
   'Mission quit and play video': { amount: { field: 'film', value: 'count' } },
   SetPlayerBehaviourFlag: { amount: BEHAVIOUR, flag: ON },
   SetHumanBehaviourFlag: { amount: BEHAVIOUR, flag: ON },
-  SetRandomChestOnRandomPos: { amount: CHEST_KINDS },
+  SetRandomChestOnRandomPos: { amount: CHEST_CONTENTS },
   SetAnimal: {
-    player: WILD_PLAYER,
+    player: WILD_SEAT,
     tribeName: SPECIES,
     /** The original's row holds the animal's age under its job kind. */
     jobName: { field: 'age', value: 'job' },
@@ -328,7 +364,7 @@ const LINE_OVERRIDES = {
   },
   SetWeather: {
     'point+range': { field: 'square', value: 'square' },
-    flag: { field: 'snow', value: 'flag' },
+    flag: { field: 'weather', value: 'weather' },
     amount: { field: 'density', value: 'density' },
   },
   /** True follows the person with the camera without selecting them. */
@@ -340,24 +376,24 @@ const LINE_OVERRIDES = {
   SetVertexColor: { amount: TINT },
   MoveUnitsInArea: { 'index+extra': { field: 'destination', value: 'point' } },
   SetHouseExtensionLevel: { amount: { field: 'level', value: 'count' } },
-  InfoClear: { player: EVERY_PLAYER, index: INFO_LINE },
-  InfoShowString: { player: EVERY_PLAYER, index: INFO_LINE },
-  InfoCountGoodsInArea: { player: EVERY_PLAYER, index: INFO_LINE, extra: SECOND },
-  InfoCountHousesInArea: { player: EVERY_PLAYER, index: INFO_LINE, extra: SECOND },
-  InfoCountHumenInArea: { player: EVERY_PLAYER, index: INFO_LINE, extra: SECOND },
-  InfoCountSoldiersInArea: { player: EVERY_PLAYER, index: INFO_LINE, extra: SECOND },
-  InfoCountAnimalsInArea: { player: EVERY_PLAYER, index: INFO_LINE, tribeName: SPECIES, extra: SECOND },
+  InfoClear: { player: EVERY_SEAT, index: INFO_LINE },
+  InfoShowString: { player: EVERY_SEAT, index: INFO_LINE },
+  InfoCountGoodsInArea: { player: EVERY_SEAT, index: INFO_LINE, extra: SECOND_NUMBER },
+  InfoCountHousesInArea: { player: EVERY_SEAT, index: INFO_LINE, extra: SECOND_NUMBER },
+  InfoCountHumenInArea: { player: EVERY_SEAT, index: INFO_LINE, extra: SECOND_NUMBER },
+  InfoCountSoldiersInArea: { player: EVERY_SEAT, index: INFO_LINE, extra: SECOND_NUMBER },
+  InfoCountAnimalsInArea: { player: EVERY_SEAT, index: INFO_LINE, tribeName: SPECIES, extra: SECOND_NUMBER },
   ChangeAnimalPlayerIdInArea: {
-    player: WILD_PLAYER,
+    player: { field: 'from', value: 'wildSeat' },
     tribeName: SPECIES,
     amount: { field: 'limit', value: 'limit' },
-    otherPlayer: { field: 'otherPlayer', value: 'wildSeat' },
+    otherPlayer: { field: 'to', value: 'wildSeat' },
   },
   RemoveHPsOfHousesInArea: { amount: HITPOINTS },
-  SetHumanX: { humanId: NEW_PEOPLE, amount: { field: 'count', value: 'count' } },
+  SetHumanX: { humanId: NEW_PEOPLE, amount: COUNT },
   RemoveHPsOfHousesInAreaX: { amount: HITPOINTS },
   /** An overlay slot of the house's graphics. */
-  SetHouseOverlayState: { extra: { field: 'slot', value: 'count' }, flag: ON },
+  SetHouseOverlayState: { extra: { field: 'overlay', value: 'count' }, flag: ON },
   SetHouseBuildForbiddenArea: { flag: { field: 'forbidden', value: 'flag' } },
   SetHouseBehaviourFlag: { index: { field: 'bit', value: 'bit' }, flag: ON },
   ChangeMissionIdOfVehiclesInRange: { vehicleId: NEW_VEHICLES },
@@ -366,17 +402,14 @@ const LINE_OVERRIDES = {
   SetVertexColorOnLand: { amount: TINT },
   ChangeMissionIdOfPlayersVehiclesOnContinent: { vehicleId: NEW_VEHICLES },
   ChangeMissionIdOfVehicles: { index: { field: 'toVehicles', value: 'newVehicles' } },
-  SetRandomChestOnPosition: { amount: CHEST_KINDS },
+  SetRandomChestOnPosition: { amount: CHEST_CONTENTS },
   SetMapAreaMarker: { flag: PLACE, index: STEP },
   SetMapAreaMarkerMagic: { flag: PLACE, index: STEP },
 } as const satisfies Overrides;
 
-/** The kinds the document names otherwise than the original spells them. */
-const TYPED_NAMES = {
-  '1 Open/0 CloseWallGate': 'SetWallGate',
-  'Mission quit and play video': 'PlayVideoAndQuit',
-} as const satisfies { readonly [Op in OpcodeName]?: string };
-type TypedName<N extends string> = N extends keyof typeof TYPED_NAMES ? (typeof TYPED_NAMES)[N] : N;
+/** The kind the document names each goal and result by; none shares the original's spelling. */
+const KIND_NAMES = { ...CONDITION_KINDS, ...ACTION_KINDS } as const;
+type KindName<N> = N extends keyof typeof KIND_NAMES ? (typeof KIND_NAMES)[N] : never;
 
 /** A field of a line of our own, or one we add to a kind: it names the parameter the game reads it as. */
 interface OwnField extends FieldSpec {
@@ -431,6 +464,7 @@ export interface LineTableParts {
   readonly overrides: {
     readonly [op: string]: { readonly [slot: string]: FieldSpec | undefined } | undefined;
   };
+  /** The kind each opcode is stored as; an opcode without one keeps its name. */
   readonly names: { readonly [op: string]: string | undefined };
   readonly own: { readonly [name: string]: readonly OwnField[] };
   readonly added: { readonly [name: string]: readonly AddedField[] | undefined };
@@ -444,8 +478,8 @@ function ownField({ field, value, into, ...rest }: OwnField & { readonly default
  * The stored fields of every kind: those of the original's `rows` in parameter order, where a pair
  * the opcode's overrides or {@link PAIR_FIELDS} name becomes one field and every other parameter takes
  * its override or its kind's field; then the kinds of our own; each kind followed by the fields added
- * to it. Throws when two fields of one kind share a name, a paired parameter stands alone, or two
- * kinds share a name.
+ * to it. Throws when two fields of one kind share a name, a paired parameter stands alone, a second
+ * seat has no role, or two kinds share a name.
  */
 export function lineTable<Name extends string, Opcode extends string>(
   rows: readonly OpcodeRow[],
@@ -476,7 +510,7 @@ export function lineTable<Name extends string, Opcode extends string>(
       const pair = next === undefined ? undefined : `${kind}+${next}`;
       const paired = pair === undefined ? undefined : (own[pair] ?? pairs[pair]);
       const spec = paired ?? own[kind] ?? kinds[kind];
-      if (spec === undefined) throw new Error(`${op}: ${kind} stands without its pair`);
+      if (spec === undefined) throw new Error(`${op}: ${kind} stands without its pair or its role`);
       const taken = paired === undefined || next === undefined ? [kind] : [kind, next];
       const into = taken.map((each) => params[each]?.field ?? each);
       list.push({ name: spec.field, value: spec.value, into });
@@ -484,7 +518,7 @@ export function lineTable<Name extends string, Opcode extends string>(
     }
     put(parts.names[op] ?? op, op, list);
   }
-  for (const [name, list] of Object.entries(parts.own)) put(name, name, list.map(ownField));
+  for (const [op, list] of Object.entries(parts.own)) put(parts.names[op] ?? op, op, list.map(ownField));
   // Every row and every kind of our own wrote the entry of its name.
   return { fields, opcodes } as LineTable<Name, Opcode>;
 }
@@ -525,16 +559,16 @@ type FieldValues<S extends readonly unknown[]> = {
 type AddedTo<N> = N extends keyof typeof ADDED_FIELDS ? FieldValues<(typeof ADDED_FIELDS)[N]> : object;
 type Flat<T> = { [K in keyof T]: T[K] };
 
-/** The typed lines of the original's table `R`: an `op`-tagged union of every kind's fields. */
+/** The typed lines of the original's table `R`: a `kind`-tagged union of every kind's fields. */
 type OriginalLines<R extends readonly OpcodeRow[]> = {
   [N in NameOf<R>]: Flat<
-    { readonly op: TypedName<N> } & FieldValues<Specs<OverridesOf<N>, ParamsOf<RowOf<R, N>>>> &
-      AddedTo<TypedName<N>>
+    { readonly kind: KindName<N> } & FieldValues<Specs<OverridesOf<N>, ParamsOf<RowOf<R, N>>>> &
+      AddedTo<KindName<N>>
   >;
 }[NameOf<R>];
-/** The typed lines of our own kinds `T`. */
+/** The typed lines of our own kinds, by the goal or result `T` holds each under. */
 type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>> = {
-  [N in keyof T]: Flat<{ readonly op: N } & FieldValues<T[N]> & AddedTo<N>>;
+  [N in keyof T]: Flat<{ readonly kind: KindName<N> } & FieldValues<T[N]> & AddedTo<KindName<N>>>;
 }[keyof T];
 
 /** A condition of a rule. */
@@ -542,15 +576,15 @@ export type GoalLine = OriginalLines<typeof MISSION_GOALS> | OwnLines<typeof OWN
 /** An action of a rule. */
 export type ResultLine = OriginalLines<typeof MISSION_RESULTS> | OwnLines<typeof OWN_RESULT_FIELDS>;
 
-const GOALS = lineTable<GoalLine['op'], MissionGoalName>(MISSION_GOALS, {
+const GOALS = lineTable<GoalLine['kind'], MissionGoalName>(MISSION_GOALS, {
   overrides: LINE_OVERRIDES,
-  names: TYPED_NAMES,
+  names: KIND_NAMES,
   own: OWN_GOAL_FIELDS,
   added: ADDED_FIELDS,
 });
-const RESULTS = lineTable<ResultLine['op'], MissionResultName>(MISSION_RESULTS, {
+const RESULTS = lineTable<ResultLine['kind'], MissionResultName>(MISSION_RESULTS, {
   overrides: LINE_OVERRIDES,
-  names: TYPED_NAMES,
+  names: KIND_NAMES,
   own: OWN_RESULT_FIELDS,
   added: ADDED_FIELDS,
 });
@@ -558,7 +592,8 @@ const RESULTS = lineTable<ResultLine['op'], MissionResultName>(MISSION_RESULTS, 
 export const GOAL_FIELDS = GOALS.fields;
 /** The stored fields of every action, ours among them, by kind. */
 export const RESULT_FIELDS = RESULTS.fields;
-/** The goal or result the game runs each kind as: the original's opcode, or one of ours. */
+/** The goal or result the game runs each kind as: for a kind the original has, the name its script
+ *  spells the line by. */
 export const GOAL_OPCODES = GOALS.opcodes;
 export const RESULT_OPCODES = RESULTS.opcodes;
 
@@ -581,9 +616,9 @@ type Line = Readonly<Record<string, unknown>>;
  * its default, so a line written before the field and one written with the default are one text.
  */
 export function lineSchema(fields: Readonly<Record<string, readonly LineField[]>>) {
-  const shapes = Object.entries(fields).map(([op, list]) =>
+  const shapes = Object.entries(fields).map(([kind, list]) =>
     z.strictObject({
-      op: z.literal(op),
+      kind: z.literal(kind),
       ...Object.fromEntries(
         list.map((field) => {
           const value = LINE_VALUES[field.value].nullable();
@@ -594,16 +629,16 @@ export function lineSchema(fields: Readonly<Record<string, readonly LineField[]>
   );
   const [first, ...others] = shapes;
   if (first === undefined) throw new Error('a list of lines has no kind');
-  const lines = z.discriminatedUnion('op', [first, ...others]);
+  const lines = z.discriminatedUnion('kind', [first, ...others]);
   const defaulted = Object.values(fields).some((list) => list.some((field) => 'default' in field));
   if (!defaulted) return lines;
   return lines.transform((line: Line): Line => {
-    const kept = (fields[String(line.op)] ?? []).filter((field) => {
+    const kept = (fields[String(line.kind)] ?? []).filter((field) => {
       const stored = line[field.name];
       if (!('default' in field)) return true;
       return stored !== undefined && !sameValue(stored, field.default);
     });
-    return { op: line.op, ...Object.fromEntries(kept.map((field) => [field.name, line[field.name]])) };
+    return { kind: line.kind, ...Object.fromEntries(kept.map((field) => [field.name, line[field.name]])) };
   });
 }
 
@@ -618,7 +653,7 @@ export const ResultLine = lineSchema(RESULT_FIELDS) as unknown as z.ZodType<Resu
 
 /** Whether a condition among `conditions` holds a time. */
 export function holdsTime(conditions: readonly GoalLine[]): boolean {
-  return conditions.some((line) => GOAL_FIELDS[line.op].some((field) => field.value === TIME));
+  return conditions.some((line) => GOAL_FIELDS[line.kind].some((field) => field.value === TIME));
 }
 
 const BOTH_LISTS: Readonly<Record<string, readonly LineField[] | undefined>> = (() => {
@@ -634,7 +669,8 @@ const BOTH_LISTS: Readonly<Record<string, readonly LineField[] | undefined>> = (
  */
 export function storedIn(line: GoalLine | ResultLine, field: LineField | string): unknown {
   const stored: Line = line;
-  const known = typeof field === 'string' ? BOTH_LISTS[line.op]?.find((each) => each.name === field) : field;
+  const known =
+    typeof field === 'string' ? BOTH_LISTS[line.kind]?.find((each) => each.name === field) : field;
   if (known === undefined) return undefined;
   const value = stored[known.name];
   return value === undefined ? (known.default ?? null) : value;

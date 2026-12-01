@@ -199,7 +199,7 @@ describe('the Grupy tab', () => {
     expect(model.main.script.groups.map((group) => group.id)).toEqual(['g2', 'g3', 'g4']);
     expect(groupOf(model.main.script, 'u1')).toBeUndefined();
     expect(rulesOf(model).find((rule) => rule.id === 'r3')?.actions[0]).toEqual({
-      op: 'SendHuman',
+      kind: 'sendPeople',
       people: null,
       point: 'p1',
     });

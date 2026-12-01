@@ -37,8 +37,8 @@ describe('„Posiłki”', () => {
     const [rule] =
       swapped(model, reinforcements(model, null, BY_LAND, NAMES)).script.folders.at(-1)?.rules ?? [];
     const man = {
-      op: 'SetHumanX',
-      player: 0,
+      kind: 'spawnPeople',
+      seat: 0,
       tribe: 'viking',
       point: 'p1',
       people: 'none',
@@ -46,11 +46,11 @@ describe('„Posiłki”', () => {
     };
     expect(rule).toMatchObject({
       active: true,
-      conditions: [{ op: 'TimeGone', seconds: 900 }],
+      conditions: [{ kind: 'timePassed', seconds: 900 }],
       actions: [
         { ...man, job: 'soldier_sword_long', count: 6 },
         { ...man, job: 'soldier_bow_long', count: 4 },
-        { op: 'SetCameraPosition', point: 'p1' },
+        { kind: 'moveCamera', point: 'p1' },
       ],
     });
   });
@@ -89,12 +89,12 @@ describe('„Posiłki”', () => {
     expect(sail).toMatchObject({
       label: 'Posiłki',
       active: true,
-      conditions: [{ op: 'TimeGone', seconds: 900 }],
+      conditions: [{ kind: 'timePassed', seconds: 900 }],
     });
     expect(sail?.actions).toEqual([
       {
-        op: 'SetHumanX',
-        player: 0,
+        kind: 'spawnPeople',
+        seat: 0,
         tribe: 'viking',
         job: 'soldier_sword_long',
         point: board?.id,
@@ -103,32 +103,32 @@ describe('„Posiłki”', () => {
         count: 5,
       },
       {
-        op: 'SetVehicle',
-        player: 0,
+        kind: 'spawnVehicle',
+        seat: 0,
         tribe: 'viking',
         vehicleType: 'ship_small',
         point: at?.id,
         vehicles: ship?.id,
         withCaptain: true,
       },
-      { op: 'AttachHumanToVehicle', people: men?.id, vehicles: ship?.id },
-      { op: 'DockVehicle', vehicles: ship?.id, point: 'p1' },
-      { op: 'ActivateMission', rule: ashore?.id },
-      { op: 'ActivateMission', rule: seen?.id },
+      { kind: 'embarkPeople', people: men?.id, vehicles: ship?.id },
+      { kind: 'dockVehicles', vehicles: ship?.id, point: 'p1' },
+      { kind: 'switchOnRule', rule: ashore?.id },
+      { kind: 'switchOnRule', rule: seen?.id },
     ]);
     expect(ashore).toMatchObject({
       label: 'Posiłki wysiadają',
       active: false,
-      conditions: [{ op: 'IsHumanInVehicle', people: men?.id, vehicles: ship?.id }],
-      actions: [{ op: 'DetachHumanFromVehicle', people: men?.id }],
+      conditions: [{ kind: 'peopleAboard', people: men?.id, vehicles: ship?.id }],
+      actions: [{ kind: 'disembarkPeople', people: men?.id }],
     });
     expect(seen).toMatchObject({
       label: 'Posiłki przybyły',
       active: false,
-      conditions: [{ op: 'FindPosByHumans', people: men?.id, area: landing?.id }],
+      conditions: [{ kind: 'peopleInArea', people: men?.id, area: landing?.id }],
       actions: [
-        { op: 'SetCameraPosition', point: 'p1' },
-        { op: 'PlayCutscene', page: 'pg1', replay: false },
+        { kind: 'moveCamera', point: 'p1' },
+        { kind: 'showPage', page: 'pg1', current: false },
       ],
     });
   });

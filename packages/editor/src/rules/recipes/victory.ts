@@ -21,7 +21,7 @@ export interface VictoryNames {
 
 /**
  * „Wygrana po celu”: one rule, on at start: once the trigger holds, the page shows, the seat wins and
- * every rule switches off, the corpus's 198 rules of `MissionWon`, most of them after another rule fired
+ * every rule switches off, the corpus's 198 rules of `winMatch`, most of them after another rule fired
  * or someone reached a place, and the pairing „Porażka po śmierci postaci” writes for a defeat.
  */
 export function victory(
@@ -33,7 +33,7 @@ export function victory(
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
     const page = pageLines(writer, values.page, names.page);
-    const won: ResultLine[] = [{ op: 'MissionWon', player: values.winner }, { op: 'DisableAll' }];
+    const won: ResultLine[] = [{ kind: 'winMatch', seat: values.winner }, { kind: 'switchOffAllRules' }];
     return oneRule(writer, names, conditions, page === null ? null : [...page, ...won], NO_OUTCOME);
   });
 }

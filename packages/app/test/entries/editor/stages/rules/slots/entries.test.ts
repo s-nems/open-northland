@@ -39,7 +39,7 @@ describe('the entries of a slot list', () => {
     const from = await source(ScriptDocument.parse({ ...script, folders }));
     const done = slotChoices({ kind: 'rule' }, from, {
       list: 'conditions',
-      line: blankGoal('IsMissionDone'),
+      line: blankGoal('ruleFired'),
     });
     expect(done?.map((entry) => [entry.value, entry.refused])).toEqual([
       ['r1', undefined],
@@ -49,7 +49,7 @@ describe('the entries of a slot list', () => {
       ['r5', undefined],
     ]);
     // Switching such a rule on is another matter: every rule is offered.
-    const on = slotChoices({ kind: 'rule' }, from, { list: 'actions', line: blankResult('ActivateMission') });
+    const on = slotChoices({ kind: 'rule' }, from, { list: 'actions', line: blankResult('switchOnRule') });
     expect(on?.every((entry) => entry.refused === undefined)).toBe(true);
   });
 
@@ -60,7 +60,7 @@ describe('the entries of a slot list', () => {
     };
     const maps = slotChoices({ kind: 'map', separate: false, min: 0, max: 1 }, from, {
       list: 'actions',
-      line: blankResult('StartSubMission'),
+      line: blankResult('travelToMap'),
     });
     expect(maps?.map((entry) => [entry.value, entry.refused])).toEqual([
       ['s1', undefined],
@@ -70,10 +70,10 @@ describe('the entries of a slot list', () => {
 
   it('offers the buildings of the tribe the seat plays, each with its level, and every one without a seat', async () => {
     const from = await source();
-    const house = (player: number | null) =>
+    const house = (seat: number | null) =>
       slotChoices({ kind: 'house' }, from, {
         list: 'actions',
-        line: { ...blankResult('SetHouse'), player } as ResultLine,
+        line: { ...blankResult('spawnBuilding'), seat } as ResultLine,
       });
     expect(house(2)).toEqual([
       { label: 'Zamek', value: 'frank hq', with: { level: 0 } },
@@ -139,7 +139,12 @@ describe('the entries of a slot list', () => {
     ]);
     // Asked for goods, the tribute without a name is titled by them, each good once.
     const base = rulesScript();
-    const asks = (good: string, amount: number) => ({ op: 'AddTributeGoods', tribute: 'tr1', good, amount });
+    const asks = (good: string, amount: number) => ({
+      kind: 'addTributeGoods',
+      tribute: 'tr1',
+      good,
+      amount,
+    });
     const [first, ...rest] = base.folders;
     const [rule, ...others] = first?.rules ?? [];
     if (first === undefined || rule === undefined) throw new Error('no rule');

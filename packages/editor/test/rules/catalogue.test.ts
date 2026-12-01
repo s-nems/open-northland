@@ -26,11 +26,13 @@ describe('rule catalogue', () => {
   it('names the category and the original names of an entry, a shortcut by both of its lines', () => {
     expect(entryFacts({ table: 'shortcuts', op: 'unlockHouse' })).toMatchObject({
       category: 'goods',
-      names: ['AllowHouse', 'EnableHouse'],
+      kinds: ['allowHouseType', 'discoverHouseType'],
+      originals: ['AllowHouse', 'EnableHouse'],
     });
-    expect(entryFacts({ table: 'goals', op: 'TimeGone' })).toMatchObject({
+    expect(entryFacts({ table: 'goals', op: 'timePassed' })).toMatchObject({
       category: 'flow',
-      names: ['TimeGone'],
+      kinds: ['timePassed'],
+      originals: ['TimeGone'],
     });
   });
 

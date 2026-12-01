@@ -186,7 +186,7 @@ export function triggerFields(
     const why = doneAtStart(held);
     return why === null ? null : done[why];
   };
-  const time = slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds');
+  const time = slotPick({ list: 'conditions', line: blankGoal('timePassed') }, 'seconds');
   const seatOf = (seat: Seat | null): Seat | null => (seated(ctx.scope, seat) ? seat : null);
   const player = (): Seat | null => seatOf(draft().player ?? options.seats.player());
   const other = (): Seat | null => seatOf(draft().other ?? options.seats.other());

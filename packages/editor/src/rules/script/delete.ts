@@ -196,8 +196,8 @@ function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: Delet
     const names = fields.some((field) => isGone(referentIn(field, storedIn(line, field)), gone));
     return names ? null : line;
   };
-  const conditions = rewritten(rule.conditions, (line) => rewrite(line, GOAL_FIELDS[line.op]));
-  const actions = rewritten(rule.actions, (line) => rewrite(line, RESULT_FIELDS[line.op]));
+  const conditions = rewritten(rule.conditions, (line) => rewrite(line, GOAL_FIELDS[line.kind]));
+  const actions = rewritten(rule.actions, (line) => rewrite(line, RESULT_FIELDS[line.kind]));
   return conditions === rule.conditions && actions === rule.actions ? rule : { ...rule, conditions, actions };
 }
 

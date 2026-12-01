@@ -39,11 +39,11 @@ const SHOWS_PAGES: Rule = {
   active: true,
   visible: false,
   require: 'all',
-  conditions: [{ op: 'True' }],
+  conditions: [{ kind: 'always' }],
   actions: [
-    { op: 'PlayCutscene', page: 'pg1', replay: false },
-    { op: 'PlayCutscene', page: 'pg2', replay: true },
-    { op: 'PlayCutscene', page: 'pg1', replay: true },
+    { kind: 'showPage', page: 'pg1', current: false },
+    { kind: 'showPage', page: 'pg2', current: true },
+    { kind: 'showPage', page: 'pg1', current: true },
   ],
 };
 
@@ -82,7 +82,7 @@ const shownPages = (model: MapModel) =>
   model.main.script.folders
     .flatMap((folder) => folder.rules)
     .flatMap((rule) => rule.actions)
-    .flatMap((line) => (line.op === 'PlayCutscene' ? [line.page] : []));
+    .flatMap((line) => (line.kind === 'showPage' ? [line.page] : []));
 
 /** What an edit made, which a map with ids left always makes. */
 function made<Made>(edit: Made | string | null): Made {

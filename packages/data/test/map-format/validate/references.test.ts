@@ -29,9 +29,12 @@ const HOUSE = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Vikin
 describe('references stage', () => {
   it('refuses a typed line with a field the author has not filled', () => {
     expect(
-      refusedRule([{ op: 'FindPos', player: null, point: null }], [{ op: 'ActivateMission', rule: 'r1' }]),
+      refusedRule(
+        [{ kind: 'pointRevealed', seat: null, point: null }],
+        [{ kind: 'switchOnRule', rule: 'r1' }],
+      ),
     ).toEqual([
-      'references.emptyField @ script folders.0.rules.0.conditions.0.player',
+      'references.emptyField @ script folders.0.rules.0.conditions.0.seat',
       'references.emptyField @ script folders.0.rules.0.conditions.0.point',
     ]);
   });
@@ -88,20 +91,20 @@ describe('references stage', () => {
 
   it('resolves every id a line names in its own script, strings and briefing', () => {
     const conditions = [
-      { op: 'FindPos', player: 0, point: 'p9' },
-      { op: 'FindPosByHumans', people: 'g9', area: 'a9' },
-      { op: 'CheckMission', rule: 'r9' },
-      { op: 'PayTribute', tribute: 'tr9' },
-      { op: 'HumansDied', people: 'untagged' },
+      { kind: 'pointRevealed', seat: 0, point: 'p9' },
+      { kind: 'peopleInArea', people: 'g9', area: 'a9' },
+      { kind: 'ruleHolds', rule: 'r9' },
+      { kind: 'tributePaid', tribute: 'tr9' },
+      { kind: 'peopleGone', people: 'untagged' },
     ];
     const actions = [
-      { op: 'SetExternalFlag', player: 0, signal: 'sg9', raised: true },
-      { op: 'InfoShowString', player: 'every', line: 0, text: 't9' },
-      { op: 'PlayCutscene', page: 'pg9', replay: false },
-      { op: 'SetWeather', square: 'sq9', snow: true, density: 5 },
-      { op: 'StartSubMission', map: 's9' },
-      { op: 'StartSubMission', map: { campaign: 2, mission: 3 } },
-      { op: 'ExploreArea', player: 0, area: 'wholeMap' },
+      { kind: 'setSignal', seat: 0, signal: 'sg9', raised: true },
+      { kind: 'showInfoText', seat: 'every', infoLine: 0, text: 't9' },
+      { kind: 'showPage', page: 'pg9', current: false },
+      { kind: 'setWeather', square: 'sq9', weather: 'snow', density: 500 },
+      { kind: 'travelToMap', map: 's9' },
+      { kind: 'travelToMap', map: { campaign: 2, mission: 3 } },
+      { kind: 'revealArea', seat: 0, area: 'wholeMap' },
     ];
     const path = (list: string, at: number, field: string) =>
       `script folders.0.rules.0.${list}.${at}.${field}`;
@@ -122,9 +125,9 @@ describe('references stage', () => {
   it('takes a group only in a slot of its kind, except a buildings group read as animals, which warns', () => {
     const groups = [group('g1', 'people', 1), group('g2', 'buildings', 2), group('g3', 'animals', 3)];
     const conditions = [
-      { op: 'FindHouses', player: 0, buildings: 'g1' },
-      { op: 'FindHouses', player: 0, buildings: 'g3' },
-      { op: 'FindAnimals', player: 0, animals: 'g2' },
+      { kind: 'buildingsRevealed', seat: 0, buildings: 'g1' },
+      { kind: 'buildingsRevealed', seat: 0, buildings: 'g3' },
+      { kind: 'animalsRevealed', seat: 0, animals: 'g2' },
     ];
     expect(refusedRule(conditions, [], { groups })).toEqual([
       'references.wrongKind @ script folders.0.rules.0.conditions.0.buildings',
@@ -204,7 +207,7 @@ describe('references stage', () => {
       rule(
         'r1',
         [],
-        targets.map((map) => ({ op: 'StartSubMission', map })),
+        targets.map((map) => ({ kind: 'travelToMap', map })),
       ),
     ];
     /** The map whose main script starts `s1` and whose sub-maps start the targets `starts` names. */

@@ -16,19 +16,19 @@ export interface RepeatTimes {
 }
 
 /**
- * MAP-FORMAT.md "Interval and pause": in a repeating rule a `TimeGone` that is the last condition and not
- * the only one is the pause; otherwise the rule's first `TimeGone`, if any, is its interval.
+ * MAP-FORMAT.md "Interval and pause": in a repeating rule a `timePassed` that is the last condition and not
+ * the only one is the pause; otherwise the rule's first `timePassed`, if any, is its interval.
  */
 export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {
   if (repeat !== true) return { pause: undefined, interval: undefined };
   const last = conditions.length - 1;
-  if (last > 0 && conditions[last]?.op === 'TimeGone') return { pause: last, interval: undefined };
-  const first = conditions.findIndex((line) => line.op === 'TimeGone');
+  if (last > 0 && conditions[last]?.kind === 'timePassed') return { pause: last, interval: undefined };
+  const first = conditions.findIndex((line) => line.kind === 'timePassed');
   return { pause: undefined, interval: first < 0 ? undefined : first };
 }
 
 /** Whether `rule` takes no second time condition: it repeats on its interval where every condition
- *  must hold, so a second `TimeGone` would turn the interval into a plain condition (one interval per
+ *  must hold, so a second `timePassed` would turn the interval into a plain condition (one interval per
  * repeating rule). */
 export const takesNoSecondTime = (rule: Rule): boolean =>
   pausable(rule) && repeatTimes(rule).interval !== undefined;
@@ -62,7 +62,7 @@ const DEFAULT_PAUSE_SECONDS = 60;
 
 /** `rule` with the pause the editor writes as its last condition: „nie częściej niż co 1 min”. */
 export function withPause(rule: Rule): Rule {
-  const pause: GoalLine = { op: 'TimeGone', seconds: DEFAULT_PAUSE_SECONDS };
+  const pause: GoalLine = { kind: 'timePassed', seconds: DEFAULT_PAUSE_SECONDS };
   return { ...rule, conditions: inserted(rule.conditions, rule.conditions.length, pause, MAX_LIST_ENTRIES) };
 }
 
@@ -79,18 +79,18 @@ export const pausedLast = (rule: Rule): boolean => pausable(rule) && repeatTimes
 
 /**
  * The index of the pause the editor writes, where it stands as the editor wrote it: the last condition,
- * a `TimeGone` of the default time, read as the pause or alone (a rule with no other condition gets it
+ * a `timePassed` of the default time, read as the pause or alone (a rule with no other condition gets it
  * alone). Any other time condition is the author's.
  */
 export function editorPause({ conditions }: Rule): number | undefined {
   const last = conditions.length - 1;
   const line = conditions[last];
-  return line?.op === 'TimeGone' && line.seconds === DEFAULT_PAUSE_SECONDS ? last : undefined;
+  return line?.kind === 'timePassed' && line.seconds === DEFAULT_PAUSE_SECONDS ? last : undefined;
 }
 
 /**
  * Rule `id` switched to „Powtarzaj” or „Raz”. A rule that starts to repeat keeps its time conditions
- * as its interval, its `TimeGone` lines moved to the front so none reads as the pause; without a time
+ * as its interval, its `timePassed` lines moved to the front so none reads as the pause; without a time
  * it gets the default pause where every condition must hold, and stays unpaced otherwise. A rule that
  * stops repeating loses the pause the editor wrote, so switching there and back leaves it as it was,
  * and keeps every other condition.
@@ -126,7 +126,7 @@ function repeating(rule: Rule, repeat: boolean): Paced {
       ? { rule: withPause(repeats), pause: 'added' }
       : { rule: repeats, pause: 'unpaced' };
   }
-  const timeGone = (line: GoalLine) => line.op === 'TimeGone';
+  const timeGone = (line: GoalLine) => line.kind === 'timePassed';
   const ordered = [...conditions.filter(timeGone), ...conditions.filter((line) => !timeGone(line))];
   const moved = ordered.some((line, at) => line !== conditions[at]);
   return { rule: { ...repeats, conditions: moved ? ordered : conditions }, pause: null };

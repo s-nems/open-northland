@@ -56,9 +56,9 @@ export interface ScriptIndex {
 }
 
 /** The action that switches a rule on. */
-const SWITCH_ON: ResultOp = 'ActivateMission';
+const SWITCH_ON: ResultOp = 'switchOnRule';
 /** The condition that judges another rule's conditions whether that rule is on or not. */
-const ASK: GoalOp = 'CheckMission';
+const ASK: GoalOp = 'ruleHolds';
 /** The holder of every use in the computer seats. */
 const COMPUTER = Symbol('computer seats');
 type Holder = RuleId | typeof COMPUTER;
@@ -199,7 +199,7 @@ function ruleUses(rule: Rule): Held {
         skipped,
         list,
         index,
-        op: line.op,
+        op: line.kind,
         field: field.name,
       } as const;
       held.push([referent, use]);

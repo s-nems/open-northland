@@ -195,7 +195,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       addWaiting: (tribute) =>
         addLinedRule(
           formatMessage(own.paidRuleName, { name: nameOf(tribute) }),
-          { list: 'conditions', line: { op: 'PayTribute', tribute: tribute.id } },
+          { list: 'conditions', line: { kind: 'tributePaid', tribute: tribute.id } },
           'paidRule',
         ),
     });
@@ -212,7 +212,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       addSending: (signal) =>
         addLinedRule(
           formatMessage(own.sendingRuleName, { name: nameOf(signal) }),
-          { list: 'actions', line: { op: 'SetExternalFlag', player: null, signal: signal.id, raised: true } },
+          { list: 'actions', line: { kind: 'setSignal', seat: null, signal: signal.id, raised: true } },
           'sendingRule',
         ),
     });

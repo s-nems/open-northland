@@ -28,10 +28,10 @@ export interface RuleLine {
 /** Calls `visit` with each line of `rule`, its conditions first. */
 export function forEachTypedLine(rule: Rule, visit: (line: RuleLine) => void): void {
   for (const [index, line] of rule.conditions.entries()) {
-    visit({ list: 'conditions', index, line, fields: GOAL_FIELDS[line.op] });
+    visit({ list: 'conditions', index, line, fields: GOAL_FIELDS[line.kind] });
   }
   for (const [index, line] of rule.actions.entries()) {
-    visit({ list: 'actions', index, line, fields: RESULT_FIELDS[line.op] });
+    visit({ list: 'actions', index, line, fields: RESULT_FIELDS[line.kind] });
   }
 }
 
@@ -80,7 +80,7 @@ export function replaceReferents<Line extends TypedLine>(
 /** Whether `b` is a typed line of the opcode of `a`, whose fields are `fields`, holding the same value
  *  in every field. */
 export function sameLine(a: TypedLine, b: GoalLine | ResultLine, fields: readonly LineField[]): boolean {
-  return b.op === a.op && fields.every(({ name }) => sameValue(storedIn(a, name), storedIn(b, name)));
+  return b.kind === a.kind && fields.every(({ name }) => sameValue(storedIn(a, name), storedIn(b, name)));
 }
 
 /** A field holds a number, text, boolean or null, or a separate map's pair of numbers. */

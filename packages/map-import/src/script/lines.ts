@@ -22,6 +22,7 @@ import {
   TextId,
   UNTAGGED_GROUP_NUMBER,
   WEATHER_DENSITY_MAX,
+  WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';
 import type { NameTable, ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
@@ -105,7 +106,7 @@ function alwaysMet(decoded: Decoded | null): boolean {
   return HOLD_FOR_NO_AMOUNT.has(opcode) && typeof amount === 'number' && amount <= 0;
 }
 
-/** The kind the document names each of the original's opcodes by. */
+/** The kind the document names each of the original's goals or results by: the importer's key. */
 function kindsByOpcode(opcodes: Readonly<Record<string, string>>): ReadonlyMap<string, string> {
   return new Map(Object.entries(opcodes).map(([kind, opcode]) => [opcode, kind]));
 }
@@ -292,9 +293,14 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       draft.changes.push('namedForm');
       return 'all';
     }
+    case 'weather':
+      return value === true ? 'snow' : 'rain';
     case 'density':
-      // Original behavior: the density is clamped to the full one, and below 0 to none.
-      return clamped(draft, numberOf(value), 0, WEATHER_DENSITY_MAX);
+      // Original behavior: a line gives hundredths of the full density, clamped to it and below 0 to
+      // none.
+      return (
+        clamped(draft, numberOf(value), 0, WEATHER_DENSITY_MAX / WEATHER_DENSITY_STEP) * WEATHER_DENSITY_STEP
+      );
     case 'landscapeSize': {
       // Original behavior: a size below 0 reads as the largest the object has.
       const size = numberOf(value);
@@ -350,10 +356,11 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   if (mismatches.some((warning) => warning.reason === 'unknownOpcode')) throw new Unstorable('unknownOpcode');
   const opcode = String(decoded.opcode);
   draft.decoded = decoded;
-  const op = (goal ? GOAL_KINDS : RESULT_KINDS).get(opcode) ?? opcode;
+  const kind = (goal ? GOAL_KINDS : RESULT_KINDS).get(opcode);
+  if (kind === undefined) throw new Unstorable('unknownOpcode');
   const fields: Readonly<Record<string, readonly LineField[]>> = goal ? GOAL_FIELDS : RESULT_FIELDS;
-  const stored: Record<string, unknown> = { op };
-  for (const field of fields[op] ?? []) stored[field.name] = storedValue(context, draft, field, decoded);
+  const stored: Record<string, unknown> = { kind };
+  for (const field of fields[kind] ?? []) stored[field.name] = storedValue(context, draft, field, decoded);
   Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
   const parsed = (goal ? GoalLine : ResultLine).safeParse(stored);
   if (!parsed.success) throw new Unstorable('valueOutOfRange');
@@ -364,8 +371,8 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
 /**
  * One `goal` or `result` line of rule `rule` as the document stores it: typed over its kind's field
  * table. A line no typed line holds is resolved and named in the report ({@link ResolvedLine}): an
- * action is left out, null here, and a condition becomes `True` where the game always meets it
- * ({@link alwaysMet}), else `False`. Such a line registers no
+ * action is left out, null here, and a condition becomes `always` where the game always meets it
+ * ({@link alwaysMet}), else `never`. Such a line registers no
  * place, group, signal or tribute.
  */
 export function liftLine(context: LineContext, key: 'goal', line: MapScriptLine, rule: number): GoalLine;
@@ -396,8 +403,8 @@ export function liftLine(
       resolved('actions', 'dropped');
       return null;
     }
-    const became = alwaysMet(draft.decoded) ? 'True' : 'False';
+    const became = alwaysMet(draft.decoded) ? 'always' : 'never';
     resolved('conditions', became);
-    return { op: became };
+    return { kind: became };
   }
 }

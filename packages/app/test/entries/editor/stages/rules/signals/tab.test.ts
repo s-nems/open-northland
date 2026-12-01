@@ -42,7 +42,7 @@ function tributes(): ScriptDocument {
       ...folder,
       rules: folder.rules.map((rule) =>
         rule.id === 'r5'
-          ? { ...rule, conditions: [...rule.conditions, { op: 'PayTribute', tribute: 'tr1' }] }
+          ? { ...rule, conditions: [...rule.conditions, { kind: 'tributePaid', tribute: 'tr1' }] }
           : rule,
       ),
     })),
@@ -186,7 +186,7 @@ describe('the Trybuty i sygnały tab', () => {
         ...folder,
         rules: folder.rules.map((rule) =>
           rule.id === 'r2'
-            ? { ...rule, actions: rule.actions.filter((line) => line.op !== 'CreateTribute') }
+            ? { ...rule, actions: rule.actions.filter((line) => line.kind !== 'openTribute') }
             : rule,
         ),
       })),
@@ -232,8 +232,8 @@ describe('the Trybuty i sygnały tab', () => {
       active: true,
       conditions: [],
       actions: [
-        { op: 'CreateTribute', tribute: 'tr2', player: 0, otherPlayer: 2 },
-        { op: 'AddTributeGoods', tribute: 'tr2', good: 'wood', amount: 40 },
+        { kind: 'openTribute', tribute: 'tr2', from: 0, to: 2 },
+        { kind: 'addTributeGoods', tribute: 'tr2', good: 'wood', amount: 40 },
       ],
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.openTribute');
@@ -342,7 +342,7 @@ describe('the Trybuty i sygnały tab', () => {
     click(buttonNamed('Dodaj regułę, która czeka na zapłatę'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Po zapłacie trybutu „Myto”',
-      conditions: [{ op: 'PayTribute', tribute: 'tr2' }],
+      conditions: [{ kind: 'tributePaid', tribute: 'tr2' }],
       actions: [],
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.paidRule');
@@ -357,7 +357,7 @@ describe('the Trybuty i sygnały tab', () => {
     click(buttonNamed('Dodaj regułę, która go nadaje'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Nadaj sygnał „Sygnał 2”',
-      actions: [{ op: 'SetExternalFlag', signal: 'sg2', player: null, raised: true }],
+      actions: [{ kind: 'setSignal', signal: 'sg2', seat: null, raised: true }],
     });
   });
 
@@ -431,7 +431,7 @@ describe('the Trybuty i sygnały tab', () => {
     ]);
     click(buttonNamed('Usuń trybut'));
     expect(model.main.script.tributes.map((each) => each.id)).toEqual(['tr2']);
-    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ op: 'CreateTribute', tribute: null });
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ kind: 'openTribute', tribute: null });
     expect(toasts.at(-1)).toBe('Usunięto trybut „Okup”.');
     expect(document.activeElement).toBe(row('Myto'));
     click(deleteButton());
@@ -536,7 +536,7 @@ describe('the Trybuty i sygnały tab', () => {
     click(buttonNamed('Nowy trybut'));
     name('Danina');
     expect(model.main.script.tributes.at(-1)).toMatchObject({ id: 'tr3', label: 'Danina' });
-    expect(rulesOf(model)[4]?.conditions[2]).toEqual({ op: 'PayTribute', tribute: 'tr3' });
+    expect(rulesOf(model)[4]?.conditions[2]).toEqual({ kind: 'tributePaid', tribute: 'tr3' });
     expect(nameField().value).toBe('Danina');
     expect(document.activeElement).toBe(keyed('opening.payer'));
 
@@ -565,7 +565,7 @@ describe('the Trybuty i sygnały tab', () => {
 
   it('counts the lines past those a group lists, and reads a hostile name as text', async () => {
     const base = tributes();
-    const many = Array.from({ length: SHOWN_LINES + 3 }, () => ({ op: 'ClearTribute', tribute: 'tr1' }));
+    const many = Array.from({ length: SHOWN_LINES + 3 }, () => ({ kind: 'withdrawTribute', tribute: 'tr1' }));
     await openTab(
       ScriptSchema.parse({
         ...base,

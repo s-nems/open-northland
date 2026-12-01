@@ -45,9 +45,9 @@ describe('the lines of the opened rule', () => {
     const lines = actionLines(
       rule({
         actions: [
-          { op: 'SetDiplomacy', player: 2, otherPlayer: 3, stance: 'friend' },
-          { op: 'SetDiplomacy', player: 3, otherPlayer: 2, stance: 'friend' },
-          { op: 'AllowHouse', player: 2, tribe: 'viking', houseType: 'barracks' },
+          { kind: 'setStance', from: 2, to: 3, stance: 'friend' },
+          { kind: 'setStance', from: 3, to: 2, stance: 'friend' },
+          { kind: 'allowHouseType', seat: 2, tribe: 'viking', houseType: 'barracks' },
         ],
       }),
       ONCE,
@@ -61,7 +61,7 @@ describe('the lines of the opened rule', () => {
     expect(sentenceText(lines[0]?.sentence ?? [])).toBe(
       'ustaw stosunek gracza 2 (red) wobec gracza 3 (yellow): friend',
     );
-    expect(lines[0]?.seat('player')).toBe(2);
+    expect(lines[0]?.seat('from')).toBe(2);
     expect(lines[0]?.seat('stance')).toBeUndefined();
   });
 
@@ -70,8 +70,8 @@ describe('the lines of the opened rule', () => {
       rule({
         repeat: true,
         conditions: [
-          { op: 'PlayerDied', player: 2 },
-          { op: 'TimeGone', seconds: 60 },
+          { kind: 'seatDefeated', seat: 2 },
+          { kind: 'timePassed', seconds: 60 },
         ],
       }),
       ONCE,
@@ -83,8 +83,8 @@ describe('the lines of the opened rule', () => {
 
   it('says why the game reads a line otherwise than its sentence', () => {
     const conditions: Rule['conditions'] = [
-      { op: 'IsLandscapePlayer10ConstructionSignOnPoint', point: 'p1' },
-      { op: 'PlayerDied', player: 2 },
+      { kind: 'constructionSignAtPoint', point: 'p1' },
+      { kind: 'seatDefeated', seat: 2 },
     ];
     const notes = (require: Rule['require']) =>
       conditionLines(rule({ require, conditions }), ONCE, context).map((line) => line.note);
@@ -99,8 +99,8 @@ describe('the lines of the opened rule', () => {
       actionLines(
         rule({
           actions: [
-            { op: 'MissionWon', player: null },
-            { op: 'AllowHouse', player: 2, tribe: null, houseType: null },
+            { kind: 'winMatch', seat: null },
+            { kind: 'allowHouseType', seat: 2, tribe: null, houseType: null },
           ],
         }),
         ONCE,
@@ -109,7 +109,7 @@ describe('the lines of the opened rule', () => {
       ),
     );
     expect(empty.map(({ index, field }) => [index, field])).toEqual([
-      [0, 'player'],
+      [0, 'seat'],
       [1, 'houseType'],
       [1, 'tribe'],
     ]);

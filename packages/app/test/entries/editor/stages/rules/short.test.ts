@@ -31,7 +31,7 @@ const rule = (fields: Partial<Rule>): Rule => ({
   visible: false,
   require: 'all',
   conditions: [],
-  actions: [{ op: 'MissionWon', player: 3 }],
+  actions: [{ kind: 'winMatch', seat: 3 }],
   ...fields,
 });
 /** A seat chip reads `[n]`. */
@@ -46,13 +46,13 @@ describe("a rule row's short form", () => {
     const form = short(
       rule({
         conditions: [
-          { op: 'PlayerDied', player: 2 },
-          { op: 'Population', player: 3, amount: 50 },
+          { kind: 'seatDefeated', seat: 2 },
+          { kind: 'inhabitantCount', seat: 3, count: 50 },
         ],
         actions: [
-          { op: 'MissionWon', player: 3 },
-          { op: 'ActivateMission', rule: 'r1' },
-          { op: 'ActivateMission', rule: 'r2' },
+          { kind: 'winMatch', seat: 3 },
+          { kind: 'switchOnRule', rule: 'r1' },
+          { kind: 'switchOnRule', rule: 'r2' },
         ],
       }),
     );
@@ -64,24 +64,27 @@ describe("a rule row's short form", () => {
     // Switched on by another rule, it fires whenever that happens.
     expect(text(short(rule({}), { switchedOnAgain: true }).lead)).toBe('Od razu po włączeniu');
     // A condition that always holds under „którykolwiek” fires it at once whatever the others say.
-    const any = rule({ require: 'any', conditions: [{ op: 'PlayerDied', player: 2 }, { op: 'True' }] });
+    const any = rule({ require: 'any', conditions: [{ kind: 'seatDefeated', seat: 2 }, { kind: 'always' }] });
     expect(text(short(any).lead)).toBe('Na początku gry');
   });
 
   it("reads a time in the role the rule's sentence gives it", () => {
-    const time = { op: 'TimeGone', seconds: 600 } as const;
+    const time = { kind: 'timePassed', seconds: 600 } as const;
     expect(text(short(rule({ conditions: [time] })).lead)).toBe('Po 10 min gry');
     expect(text(short(rule({ conditions: [time], repeat: true })).lead)).toBe('Co 10 min');
     expect(text(short(rule({ conditions: [time] }), { switchedOnAgain: true }).lead)).toBe(
       'Minęło 10 min, odkąd tę regułę włączono',
     );
     // A pause beside a condition that always holds is all the rule waits for: its interval.
-    const paused = rule({ repeat: true, conditions: [{ op: 'True' }, { op: 'TimeGone', seconds: 60 }] });
+    const paused = rule({
+      repeat: true,
+      conditions: [{ kind: 'always' }, { kind: 'timePassed', seconds: 60 }],
+    });
     expect(text(short(paused).lead)).toBe('Co 1 min');
   });
 
   it('is the whole sentence for a rule without an action', () => {
-    const form = short(rule({ conditions: [{ op: 'PlayerDied', player: 2 }], actions: [] }));
+    const form = short(rule({ conditions: [{ kind: 'seatDefeated', seat: 2 }], actions: [] }));
     expect(read(form)).toEqual({ lead: 'Ta reguła jeszcze nic nie robi.', action: null });
   });
 
@@ -89,9 +92,9 @@ describe("a rule row's short form", () => {
     const form = short(
       rule({
         actions: [
-          { op: 'SetDiplomacy', player: 2, otherPlayer: 3, stance: 'friend' },
-          { op: 'SetDiplomacy', player: 3, otherPlayer: 2, stance: 'friend' },
-          { op: 'MissionWon', player: 3 },
+          { kind: 'setStance', from: 2, to: 3, stance: 'friend' },
+          { kind: 'setStance', from: 3, to: 2, stance: 'friend' },
+          { kind: 'winMatch', seat: 3 },
         ],
       }),
     );

@@ -117,7 +117,7 @@ describe('map validation', () => {
   });
 
   it('gives the editor the warnings of a parsed map whatever stage refuses it', () => {
-    const unread = { op: 'MissionWon', player: 'wild' };
+    const unread = { kind: 'winMatch', seat: 'wild' };
     const rules = { folders: [{ id: 'f1', rules: [{ ...RULE, actions: [unread] }] }] };
     const result = validate(draft({ script: script({ ...rules, units: [{ ...PERSON, hx: 99 }] }) }));
     expect(result).toMatchObject({ ok: false, stage: 'fit' });

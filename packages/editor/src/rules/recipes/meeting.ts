@@ -25,7 +25,7 @@ export interface MeetingNames {
 
 /**
  * „Spotkanie plemienia”: one rule, on at start: once the player met the tribe, the area is revealed, the
- * next objective switched on and shown and the page shows, as the corpus's 238 rules of `PlayerSeen`
+ * next objective switched on and shown and the page shows, as the corpus's 238 rules of `seatMet`
  * mostly do; where asked it also opens a tribute, whose payment a second rule rewards (`tributeOffer`).
  */
 export function meeting(
@@ -49,7 +49,7 @@ export function meeting(
       id,
       label: names.rule,
       active: true,
-      conditions: [{ op: 'PlayerSeen', player, otherPlayer: other }],
+      conditions: [{ kind: 'seatMet', seer: player, seen: other }],
       actions: [...after, ...(offer?.opened ?? [])],
     };
     return offer === undefined ? [met] : [met, offer.rule];

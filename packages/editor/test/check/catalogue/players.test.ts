@@ -35,7 +35,7 @@ describe('the seat checks', () => {
                 visible: false,
                 require: 'all',
                 conditions: [],
-                actions: [{ op: 'MissionFailed', player: 1 }],
+                actions: [{ kind: 'loseMatch', seat: 1 }],
               },
             ],
           },
@@ -77,7 +77,7 @@ describe('the seat checks', () => {
       active: true,
       visible: false,
       require: 'all',
-      conditions: [{ op: 'PlayerDied', player: 1 }],
+      conditions: [{ kind: 'seatDefeated', seat: 1 }],
       actions: [],
       ...(skip ? { skip: true } : {}),
     });

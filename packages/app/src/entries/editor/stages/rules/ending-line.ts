@@ -166,8 +166,8 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   const counted = (forms: PluralForms, count: number): string =>
     formatMessage(pluralForm(count, forms, tag()), { count });
   const quoted = (text: string): string => formatMessage(words.rules.vocabulary.values.quoted, { text });
-  const amounts = boundsOf(slotPick({ list: 'conditions', line: blankGoal('GoodsGlobal') }, 'amount'));
-  const timeBounds = boundsOf(slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds'));
+  const amounts = boundsOf(slotPick({ list: 'conditions', line: blankGoal('goodsAmount') }, 'amount'));
+  const timeBounds = boundsOf(slotPick({ list: 'conditions', line: blankGoal('timePassed') }, 'seconds'));
   const seconds = { min: Math.max(LEAST_LIMIT_SECONDS, timeBounds.min), max: timeBounds.max };
   const draft: EndingDraft = {
     amount: DEFAULT_AMOUNT,

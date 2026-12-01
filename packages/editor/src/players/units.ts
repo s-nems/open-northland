@@ -132,8 +132,8 @@ export function namedUnits(script: ScriptDocument): Set<string> {
 /** The values a group field holds in place of a group: a line with one counts whatever group a unit
  *  is in. */
 const NO_GROUP_FORMS: ReadonlySet<unknown> = new Set(['untagged', 'none']);
-/** A goal's seat field. */
-const PLAYER_FIELD = 'player';
+/** A condition's seat field. */
+const SEAT_FIELD = 'seat';
 
 /**
  * The rules with a condition that counts or finds the units of `seat` no group holds: a group field set
@@ -145,10 +145,10 @@ export function untaggedCounters(script: ScriptDocument, seat: Unit['seat']): Ru
     folder.rules
       .filter((rule) =>
         rule.conditions.some((line) => {
-          const fields = GOAL_FIELDS[line.op];
+          const fields = GOAL_FIELDS[line.kind];
           if (!fields.some((field) => NO_GROUP_FORMS.has(storedIn(line, field)))) return false;
-          if (!fields.some((field) => field.name === PLAYER_FIELD)) return true;
-          return storedIn(line, PLAYER_FIELD) === seat;
+          if (!fields.some((field) => field.name === SEAT_FIELD)) return true;
+          return storedIn(line, SEAT_FIELD) === seat;
         }),
       )
       .map((rule) => rule.id),

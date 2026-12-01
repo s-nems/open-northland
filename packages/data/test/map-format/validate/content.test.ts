@@ -133,8 +133,8 @@ describe('content name stage', () => {
   it('checks the names a typed line holds, and a house with the level beside it', () => {
     const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
     const house = (name: string, level: number) => ({
-      op: 'SetHouse',
-      player: 0,
+      kind: 'spawnBuilding',
+      seat: 0,
       house: name,
       level,
       built: true,
@@ -142,16 +142,16 @@ describe('content name stage', () => {
       buildings: 'none',
     });
     const actions = [
-      { op: 'SetLandscape', point: 'p1', landscape: 'palm 03', size: 0, force: false },
+      { kind: 'placeObject', point: 'p1', object: 'palm 03', size: 0, force: false },
       house('Viking HQ', 1),
       house('Viking HQ', 4),
       house('Igloo', 0),
     ];
-    const conditions = [{ op: 'BuildHouses', player: 0, houseType: 'bakery', amount: 1, buildings: 'none' }];
+    const conditions = [{ kind: 'buildingCount', seat: 0, houseType: 'bakery', count: 1, buildings: 'none' }];
     const rules = scriptWithRules([rule('r1', conditions, actions)], { places: [point] });
     expect(refusalsOf(draft({ script: rules }))).toEqual([
       'contentNames.missing @ script folders.0.rules.0.conditions.0.houseType',
-      'contentNames.missing @ script folders.0.rules.0.actions.0.landscape',
+      'contentNames.missing @ script folders.0.rules.0.actions.0.object',
       'contentNames.missingHouseLevel @ script folders.0.rules.0.actions.2.house',
       'contentNames.missing @ script folders.0.rules.0.actions.3.house',
     ]);
@@ -201,8 +201,8 @@ describe('content name stage', () => {
 
   it('refuses a line that gives people a good no slot takes', () => {
     const actions = [
-      { op: 'EquipHumans', people: 'untagged', good: 'wood' },
-      { op: 'EquipHumans', people: 'untagged', good: 'mead' },
+      { kind: 'equipPeople', people: 'untagged', good: 'wood' },
+      { kind: 'equipPeople', people: 'untagged', good: 'mead' },
     ];
     expect(refusalsOf(draft({ script: scriptWithRules([rule('r1', [], actions)]) }))).toEqual([
       'contentNames.notEquipment @ script folders.0.rules.0.actions.0.good',

@@ -45,8 +45,8 @@ describe('„Fale ataków”', () => {
     expect(spawn).toMatchObject({ kind: 'point', hx: 50, hy: 60, label: 'Przystań' });
     expect(group).toMatchObject({ kind: 'people', label: 'Fala' });
     const spawned = {
-      op: 'SetHumanX',
-      player: 1,
+      kind: 'spawnPeople',
+      seat: 1,
       tribe: 'viking',
       point: spawn?.id,
       people: group?.id,
@@ -60,11 +60,11 @@ describe('„Fale ataków”', () => {
         visible: false,
         require: 'all',
         repeat: true,
-        conditions: [{ op: 'TimeGone', seconds: TEN_MINUTES }],
+        conditions: [{ kind: 'timePassed', seconds: TEN_MINUTES }],
         actions: [
           { ...spawned, job: 'swordsman', count: 8 },
           { ...spawned, job: 'archer', count: 4 },
-          { op: 'SendHuman', people: group?.id, point: 'p1' },
+          { kind: 'sendPeople', people: group?.id, point: 'p1' },
         ],
       },
     ]);
@@ -82,15 +82,15 @@ describe('„Fale ataków”', () => {
     const actions = script.folders.at(-1)?.rules[0]?.actions ?? [];
     // Read back: the goods follow their troop's spawn line, each line naming the troop's own group.
     const arming = (people: string | undefined) =>
-      actions.flatMap((line) => (line.op === 'EquipHumans' && line.people === people ? [line.good] : []));
-    expect(actions.map((line) => line.op)).toEqual([
-      'SetHumanX',
-      'EquipHumans',
-      'EquipHumans',
-      'EquipHumans',
-      'SetHumanX',
-      'SendHuman',
-      'SendHuman',
+      actions.flatMap((line) => (line.kind === 'equipPeople' && line.people === people ? [line.good] : []));
+    expect(actions.map((line) => line.kind)).toEqual([
+      'spawnPeople',
+      'equipPeople',
+      'equipPeople',
+      'equipPeople',
+      'spawnPeople',
+      'sendPeople',
+      'sendPeople',
     ]);
     expect(arming(armed?.id)).toEqual(troops[0]?.arming);
     expect(arming(wave?.id)).toEqual([]);
@@ -101,7 +101,7 @@ describe('„Fale ataków”', () => {
       [5, 1],
       [6, 1],
     ]);
-    expect(actions.filter((line) => line.op === 'SendHuman').map((line) => line.people)).toEqual([
+    expect(actions.filter((line) => line.kind === 'sendPeople').map((line) => line.people)).toEqual([
       armed?.id,
       wave?.id,
     ]);
@@ -114,14 +114,14 @@ describe('„Fale ataków”', () => {
     expect(first).toMatchObject({
       label: 'Pierwsza fala',
       active: true,
-      conditions: [{ op: 'TimeGone', seconds: FIVE_MINUTES }],
+      conditions: [{ kind: 'timePassed', seconds: FIVE_MINUTES }],
     });
-    expect(first?.actions.at(-1)).toEqual({ op: 'ActivateMission', rule: wave?.id });
+    expect(first?.actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: wave?.id });
     expect(wave).toMatchObject({
       label: 'Fala',
       active: false,
       repeat: true,
-      conditions: [{ op: 'TimeGone', seconds: TEN_MINUTES }],
+      conditions: [{ kind: 'timePassed', seconds: TEN_MINUTES }],
     });
   });
 
@@ -133,14 +133,14 @@ describe('„Fale ataków”', () => {
     );
     const rules = script.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => [rule.label, rule.active, rule.repeat, rule.conditions])).toEqual([
-      ['Fala 1', true, undefined, [{ op: 'TimeGone', seconds: FIVE_MINUTES }]],
-      ['Fala 2', false, undefined, [{ op: 'TimeGone', seconds: TEN_MINUTES }]],
-      ['Fala 3', false, undefined, [{ op: 'TimeGone', seconds: TEN_MINUTES }]],
+      ['Fala 1', true, undefined, [{ kind: 'timePassed', seconds: FIVE_MINUTES }]],
+      ['Fala 2', false, undefined, [{ kind: 'timePassed', seconds: TEN_MINUTES }]],
+      ['Fala 3', false, undefined, [{ kind: 'timePassed', seconds: TEN_MINUTES }]],
     ]);
     expect(rules.map((rule) => rule.actions.at(-1))).toEqual([
-      { op: 'ActivateMission', rule: rules[1]?.id },
-      { op: 'ActivateMission', rule: rules[2]?.id },
-      { op: 'SendHuman', people: script.groups.at(-1)?.id, point: 'p1' },
+      { kind: 'switchOnRule', rule: rules[1]?.id },
+      { kind: 'switchOnRule', rule: rules[2]?.id },
+      { kind: 'sendPeople', people: script.groups.at(-1)?.id, point: 'p1' },
     ]);
     expect(() => attackWaves(model, null, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES)).toThrow(RangeError);
   });
@@ -164,22 +164,22 @@ describe('„Fale ataków”', () => {
     const { script } = swapped(model, attackWaves(model, null, values, NAMES));
     const group = script.groups.at(-1)?.id;
     const [first, wave] = script.folders.at(-1)?.rules ?? [];
-    expect(first?.actions.map((line) => line.op)).toEqual(['SetHumanX', 'SetHumanX', 'ActivateMission']);
-    expect(first?.conditions).toEqual([{ op: 'TimeGone', seconds: TEN_MINUTES }]);
+    expect(first?.actions.map((line) => line.kind)).toEqual(['spawnPeople', 'spawnPeople', 'switchOnRule']);
+    expect(first?.conditions).toEqual([{ kind: 'timePassed', seconds: TEN_MINUTES }]);
     // The repeating rule waits for the wave's group to die, paced by the editor's pause.
     expect(wave).toMatchObject({
       active: false,
       repeat: true,
       conditions: [
-        { op: 'HumansDied', people: group },
-        { op: 'TimeGone', seconds: 60 },
+        { kind: 'peopleGone', people: group },
+        { kind: 'timePassed', seconds: 60 },
       ],
     });
     const counted = swapped(model, attackWaves(model, null, { ...values, waves: 2 }, NAMES)).script;
     const rules = counted.folders.at(-1)?.rules ?? [];
-    expect(rules.map((rule) => [rule.active, rule.repeat, rule.conditions[0]?.op])).toEqual([
-      [true, undefined, 'TimeGone'],
-      [false, undefined, 'HumansDied'],
+    expect(rules.map((rule) => [rule.active, rule.repeat, rule.conditions[0]?.kind])).toEqual([
+      [true, undefined, 'timePassed'],
+      [false, undefined, 'peopleGone'],
     ]);
   });
 });

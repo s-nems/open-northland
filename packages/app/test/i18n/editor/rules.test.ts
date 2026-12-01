@@ -42,19 +42,19 @@ describe("the picker's search words", () => {
 
   it('finds the conditions an author names in plain words, a keyword ahead of the rest', async () => {
     const found = await searching();
-    expect(found('goals', 'gracz ginie')[0]).toBe('PlayerDied');
-    expect(found('goals', 'umiera')[0]).toBe('HumansDied');
-    expect(found('goals', 'przegral')[0]).toBe('PlayerDied');
-    expect(found('goals', 'player dies')[0]).toBe('PlayerDied');
+    expect(found('goals', 'gracz ginie')[0]).toBe('seatDefeated');
+    expect(found('goals', 'umiera')[0]).toBe('peopleGone');
+    expect(found('goals', 'przegral')[0]).toBe('seatDefeated');
+    expect(found('goals', 'player dies')[0]).toBe('seatDefeated');
     for (const query of ['po 10 minutach', 'po czasie', 'uplynelo'])
-      expect(found('goals', query)[0]).toBe('TimeGone');
+      expect(found('goals', query)[0]).toBe('timePassed');
   });
 
   it('finds the actions an author names in plain words, a keyword ahead of the rest', async () => {
     const found = await searching();
     for (const query of ['daj towary', 'drewno', 'surowce'])
-      expect(found('results', query)[0]).toBe('AddGoodsToAnyStock');
-    expect(found('results', 'koniec gry').slice(0, 2)).toEqual(['MissionWon', 'MissionFailed']);
-    expect(found('results', 'wróg')[0]).toBe('SetDiplomacy');
+      expect(found('results', query)[0]).toBe('addGoodsToStock');
+    expect(found('results', 'koniec gry').slice(0, 2)).toEqual(['winMatch', 'loseMatch']);
+    expect(found('results', 'wróg')[0]).toBe('setStance');
   });
 });

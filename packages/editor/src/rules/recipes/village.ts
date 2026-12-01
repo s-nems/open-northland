@@ -40,20 +40,20 @@ export interface TakeoverNames {
 function takenLine(writer: RecipeWriter, player: Seat, taken: Taken): ResultLine | null {
   switch (taken.kind) {
     case 'all':
-      return { op: 'ChangePlayerPlayerId', player: taken.village, otherPlayer: player };
+      return { kind: 'transferEverything', from: taken.village, to: player };
     case 'area': {
       const area = writer.place(taken.area);
       return area === null
         ? null
-        : { op: 'ChangePlayerIdInArea', player: taken.village, otherPlayer: player, area };
+        : { kind: 'transferEverythingInArea', from: taken.village, to: player, area };
     }
     case 'people': {
       const people = writer.group(taken.group, 'people');
-      return people === null ? null : { op: 'ChangeHumanPlayerId', people, player };
+      return people === null ? null : { kind: 'transferPeople', people, seat: player };
     }
     case 'vehicles': {
       const vehicles = writer.group(taken.group, 'vehicles');
-      return vehicles === null ? null : { op: 'ChangeVehiclesPlayerId', vehicles, player };
+      return vehicles === null ? null : { kind: 'transferVehicles', vehicles, seat: player };
     }
   }
 }

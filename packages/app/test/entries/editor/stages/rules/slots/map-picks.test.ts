@@ -36,7 +36,7 @@ function measuring() {
   if (start === undefined || end === undefined) throw new Error('no folders');
   const [r1, ...rest] = start.rules;
   if (r1 === undefined) throw new Error('no rule');
-  const near = { op: 'FindHumansByHumans', people: 'g1', otherPeople: 'g1', range: 5 } as const;
+  const near = { kind: 'peopleNearPeople', people: 'g1', otherPeople: 'g1', range: 5 } as const;
   return { ...script, folders: [{ ...start, rules: [{ ...r1, conditions: [near] }, ...rest] }, end] };
 }
 

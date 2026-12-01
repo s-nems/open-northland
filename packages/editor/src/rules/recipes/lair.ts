@@ -66,7 +66,7 @@ export function animalLair(
         label: names.full,
         active: false,
         require: 'none',
-        conditions: [{ op: 'NumberOfAnimalsInArea', player: 'wild', species, amount: values.most, area }],
+        conditions: [{ kind: 'animalCountInArea', seat: 'wild', species, count: values.most, area }],
         actions: [],
       },
       {
@@ -75,13 +75,13 @@ export function animalLair(
         active: true,
         repeat: true,
         conditions: [
-          { op: 'CheckMission', rule: full },
-          { op: 'TimeGone', seconds: values.seconds },
+          { kind: 'ruleHolds', rule: full },
+          { kind: 'timePassed', seconds: values.seconds },
         ],
         actions: [
           {
-            op: 'SetAnimal',
-            player: 'wild',
+            kind: 'spawnAnimal',
+            seat: 'wild',
             species,
             age: GROWN,
             point,

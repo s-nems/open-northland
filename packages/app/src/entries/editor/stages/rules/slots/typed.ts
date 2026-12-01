@@ -16,6 +16,8 @@ type TypedDeps = Pick<SlotMenuDeps, 'words' | 'scope' | 'reading' | 'choices' | 
 interface TypedLook {
   readonly clock?: boolean;
   readonly shift?: number;
+  /** How many of the field's units one typed unit stands for. */
+  readonly step?: number;
   readonly hint?: string;
   readonly typing?: (value: number | null) => void;
 }
@@ -49,17 +51,17 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
   const { target, slot, value } = editing;
   const slots = deps.words.rules.slots;
   const held = typeof value === 'number' ? value : null;
-  const spec = (bounds: Bounds, { clock = false, shift = 0, hint, typing }: TypedLook = {}) => {
+  const spec = (bounds: Bounds, { clock = false, shift = 0, step = 1, hint, typing }: TypedLook = {}) => {
     const field = typedValue({
       label: target.noun,
-      value: held === null ? null : held + shift,
-      min: bounds.min + shift,
-      max: bounds.max + shift,
+      value: held === null ? null : held / step + shift,
+      min: bounds.min / step + shift,
+      max: bounds.max / step + shift,
       clock,
       words: slots.typed,
       ...(hint === undefined ? {} : { hint }),
       ...(typing === undefined ? {} : { typing }),
-      done: (typed) => editing.put({ [target.field]: typed - shift }),
+      done: (typed) => editing.put({ [target.field]: (typed - shift) * step }),
       leave: editing.leave,
     });
     editing.typing(field);
@@ -69,7 +71,7 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
     case 'number':
       return spec(pick, { shift: pick.fromOne ? 1 : 0 }).element;
     case 'size': {
-      const graphic = storedIn(slot.line, 'landscape');
+      const graphic = storedIn(slot.line, 'object');
       const largest = deps.choices.landscapes.find((each) => each.slug === graphic)?.largest ?? pick.max;
       return spec({ min: pick.min, max: Math.min(pick.max, largest) }).element;
     }
@@ -85,6 +87,8 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
     case 'sound':
     case 'limit':
       return spec(pick).element;
+    case 'density':
+      return spec(pick, { step: pick.step }).element;
     case 'map':
       return pairPart(deps, editing, pick);
     default:

@@ -36,7 +36,7 @@ export interface ChestNames {
 
 /**
  * „Skrzynia z własną nagrodą”: one rule, on at start, that holds once no closed chest lies within
- * {@link CHEST_WATCH_RANGE} of the chest, the corpus's 34 rules of `ChestNearPos` read with „żaden z
+ * {@link CHEST_WATCH_RANGE} of the chest, the corpus's 34 rules of `chestInArea` read with „żaden z
  * warunków”: once the chest is opened the seat gets the reward, the next objective is switched on and the
  * page shows. Where no chest stands there the recipe lays an empty one, and it empties a chest standing
  * there whose contents hand out something, both in the same step.
@@ -63,7 +63,7 @@ export function chestReward(
         label: names.rule,
         active: true,
         require: 'none',
-        conditions: [{ op: 'ChestNearPos', area }],
+        conditions: [{ kind: 'chestInArea', area }],
         actions: [...reward, ...after],
       },
     ];

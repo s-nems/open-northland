@@ -11,10 +11,10 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-const time = (seconds: number): GoalLine => ({ op: 'TimeGone', seconds });
-const dead: GoalLine = { op: 'PlayerDied', player: 2 };
-const done: GoalLine = { op: 'IsMissionDone', rule: 'r3' };
-const random: GoalLine = { op: 'RandomTimeGone', seconds: 120 };
+const time = (seconds: number): GoalLine => ({ kind: 'timePassed', seconds });
+const dead: GoalLine = { kind: 'seatDefeated', seat: 2 };
+const done: GoalLine = { kind: 'ruleFired', rule: 'r3' };
+const random: GoalLine = { kind: 'randomTimePassed', seconds: 120 };
 const PAUSE = time(60);
 
 function rule(conditions: GoalLine[], repeat?: true): Rule {
@@ -34,7 +34,7 @@ const scriptWith = (conditions: GoalLine[], require: Rule['require'] = 'all'): S
   withRule(rulesScript(), 'r1', (one) => ({ ...one, require, conditions }));
 
 describe('repeating rules', () => {
-  it('reads a last TimeGone of a repeating rule as its pause, else its first TimeGone as its interval', () => {
+  it('reads a last timePassed of a repeating rule as its pause, else its first timePassed as its interval', () => {
     expect(repeatTimes(rule([dead, PAUSE], true))).toEqual({ pause: 1, interval: undefined });
     expect(repeatTimes(rule([dead, time(600), dead], true))).toEqual({ pause: undefined, interval: 1 });
     expect(repeatTimes(rule([time(600)], true))).toEqual({ pause: undefined, interval: 0 });

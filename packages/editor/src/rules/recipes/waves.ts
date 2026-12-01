@@ -114,8 +114,8 @@ export function attackWaves(
       marching.add(people);
       return [
         {
-          op: 'SetHumanX',
-          player: values.attacker,
+          kind: 'spawnPeople',
+          seat: values.attacker,
           tribe: values.tribe,
           job,
           point: spawn,
@@ -123,22 +123,24 @@ export function attackWaves(
           behaviour: NO_TRAITS,
           count: amount,
         },
-        ...arming.map((good): ResultLine => ({ op: 'EquipHumans', people, good })),
+        ...arming.map((good): ResultLine => ({ kind: 'equipPeople', people, good })),
       ];
     });
     if (target !== undefined)
-      wave.push(...[...marching].map((people): ResultLine => ({ op: 'SendHuman', people, point: target })));
+      wave.push(
+        ...[...marching].map((people): ResultLine => ({ kind: 'sendPeople', people, point: target })),
+      );
     /** What a wave after the first waits for: its time, or nobody of the wave's groups alive. */
     const waits = (seconds: number): GoalLine[] =>
       died
-        ? [...marching].map((people): GoalLine => ({ op: 'HumansDied', people }))
-        : [{ op: 'TimeGone', seconds }];
+        ? [...marching].map((people): GoalLine => ({ kind: 'peopleGone', people }))
+        : [{ kind: 'timePassed', seconds }];
     const rule = (id: RuleId, at: number, label: string, next?: RuleId): RecipeRule => ({
       id,
       label,
       active: at === 0,
-      conditions: at === 0 ? [{ op: 'TimeGone', seconds: values.first }] : waits(values.interval),
-      actions: next === undefined ? wave : [...wave, { op: 'ActivateMission', rule: next }],
+      conditions: at === 0 ? [{ kind: 'timePassed', seconds: values.first }] : waits(values.interval),
+      actions: next === undefined ? wave : [...wave, { kind: 'switchOnRule', rule: next }],
     });
     const [lead, repeating] = ids;
     if (endless && lead !== undefined && !leads) return [{ ...rule(lead, 0, names.wave), repeat: true }];

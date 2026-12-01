@@ -67,20 +67,28 @@ const EXAMPLE_VALUES = {
   stance: 'enemy',
   mask: MISSION_BEHAVIOUR.INVULNERABLE,
   flag: true,
+  weather: 'rain',
   integer: 8,
   count: 8,
   atLeastOne: 8,
   limit: 8,
-  density: 8,
+  density: 800,
   landscapeSize: 8,
   marker: 3,
   bit: 0,
   infoLine: 0,
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';
-/** Fields the example fills otherwise than by their kind: a level the game counts, a second player
+/** Fields the example fills otherwise than by their kind: a level the game counts, a second seat
  *  apart from the first. */
-const FIELD_EXAMPLES: Readonly<Record<string, unknown>> = { level: 1, otherPlayer: 0 };
+const SECOND_SEAT = 0;
+const FIELD_EXAMPLES: Readonly<Record<string, unknown>> = {
+  level: 1,
+  to: SECOND_SEAT,
+  b: SECOND_SEAT,
+  seen: SECOND_SEAT,
+  partner: SECOND_SEAT,
+};
 
 /** The example's value of a required field. */
 function exampleValue({ name, value }: LineField): unknown {

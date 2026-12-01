@@ -17,17 +17,17 @@ import { rulesNaming } from '../../../../../../src/entries/editor/stages/rules/t
 function named(): ScriptDocument {
   const base = rulesScript();
   const lines: Readonly<Record<string, { conditions?: readonly object[]; actions?: readonly object[] }>> = {
-    r3: { actions: [{ op: 'SetExternalFlag', player: 0, signal: 'sg1', raised: true }] },
+    r3: { actions: [{ kind: 'setSignal', seat: 0, signal: 'sg1', raised: true }] },
     r4: {
       actions: [
-        { op: 'AddTributeGoods', tribute: 'tr1', good: 'wood', amount: 20 },
-        { op: 'ClearTribute', tribute: 'tr1' },
-        { op: 'SetExternalFlag', player: 1, signal: 'sg1', raised: false },
+        { kind: 'addTributeGoods', tribute: 'tr1', good: 'wood', amount: 20 },
+        { kind: 'withdrawTribute', tribute: 'tr1' },
+        { kind: 'setSignal', seat: 1, signal: 'sg1', raised: false },
       ],
     },
     r5: {
-      conditions: [{ op: 'PayTribute', tribute: 'tr1' }],
-      actions: [{ op: 'SetExternalFlag', player: 2, signal: 'sg1', raised: null }],
+      conditions: [{ kind: 'tributePaid', tribute: 'tr1' }],
+      actions: [{ kind: 'setSignal', seat: 2, signal: 'sg1', raised: null }],
     },
   };
   const computer = base.computer[0];
@@ -98,7 +98,7 @@ describe('what the rules and the computers do with a tribute or a signal', () =>
   it('titles a tribute by its first three goods and counts the rest in words', () => {
     const base = named();
     const goods = ['stone', 'food', 'water', 'iron'].map((good) => ({
-      op: 'AddTributeGoods',
+      kind: 'addTributeGoods',
       tribute: 'tr1',
       good,
       amount: 5,

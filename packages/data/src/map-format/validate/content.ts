@@ -124,7 +124,7 @@ const PERMISSION_NAMES = {
 /** The field of a line that picks the building on a `house` field's chain. */
 const HOUSE_LEVEL_FIELD = 'level';
 /** The line that gives people a good, which must be one a slot takes. */
-const EQUIPPING = { op: 'EquipHumans', field: 'good' } as const;
+const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
 /** `onHouseInRange` takes this in place of a house type. */
 const ANY_HOUSE_TYPE = 'any';
 
@@ -282,7 +282,7 @@ export function contentNameRefusals(
       name([...path, 'name'], PERMISSION_NAMES[permission.kind], permission.name);
     }
     forEachRuleLine(script, ({ path, line, fields }) => {
-      const good = line.op === EQUIPPING.op ? line[EQUIPPING.field] : undefined;
+      const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;
       if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
         refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
       const level = fields.find((field) => field.name === HOUSE_LEVEL_FIELD);

@@ -171,7 +171,7 @@ describe('„Gotowe reguły”', () => {
     const folder = model.main.script.folders.at(-1);
     expect(folder?.label).toBe('Odprawa na start');
     const rule = folder?.rules[0];
-    expect(rule).toMatchObject({ visible: true, conditions: [{ op: 'True' }] });
+    expect(rule).toMatchObject({ visible: true, conditions: [{ kind: 'always' }] });
     expect(document.querySelector<HTMLInputElement>('.editor-rule__name')?.value).toBe('Odprawa na start');
     expect(document.activeElement?.classList.contains('editor-rule__name')).toBe(true);
     expect(panel().hidden).toBe(true);
@@ -242,8 +242,8 @@ describe('„Gotowe reguły”', () => {
     click(buttonNamed('Utwórz reguły'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       visible: true,
-      conditions: [{ op: 'Population', player: 0, amount: 50 }],
-      actions: [{ op: 'AddGoodsToAnyStock', player: 0, good: 'gold', amount: 20 }],
+      conditions: [{ kind: 'inhabitantCount', seat: 0, count: 50 }],
+      actions: [{ kind: 'addGoodsToStock', seat: 0, good: 'gold', amount: 20 }],
     });
   });
 
@@ -257,16 +257,16 @@ describe('„Gotowe reguły”', () => {
     click(buttonNamed('Utwórz reguły'));
     const [opening, paid] = model.main.script.folders.at(-1)?.rules ?? [];
     const tribute = model.main.script.tributes.at(-1)?.id;
-    expect(opening?.conditions).toEqual([{ op: 'PlayerSeen', player: 0, otherPlayer: 1 }]);
+    expect(opening?.conditions).toEqual([{ kind: 'seatMet', seer: 0, seen: 1 }]);
     expect(opening?.actions.slice(1)).toEqual([
-      { op: 'AddTributeGoods', tribute, good: 'wood', amount: 50 },
-      { op: 'ActivateMission', rule: paid?.id },
+      { kind: 'addTributeGoods', tribute, good: 'wood', amount: 50 },
+      { kind: 'switchOnRule', rule: paid?.id },
     ]);
     expect(paid).toMatchObject({
-      conditions: [{ op: 'PayTribute', tribute }],
+      conditions: [{ kind: 'tributePaid', tribute }],
       actions: [
-        { op: 'SetDiplomacy', player: 0, otherPlayer: 1, stance: 'neutral' },
-        { op: 'SetDiplomacy', player: 1, otherPlayer: 0, stance: 'neutral' },
+        { kind: 'setStance', from: 0, to: 1, stance: 'neutral' },
+        { kind: 'setStance', from: 1, to: 0, stance: 'neutral' },
       ],
     });
   });
@@ -377,8 +377,8 @@ describe('„Gotowe reguły”', () => {
     expect(friends()).toBe(false);
     click(buttonNamed('Utwórz reguły'));
     expect(rulesOf(model).at(-1)?.actions).toEqual([
-      { op: 'SetDiplomacy', player: 0, otherPlayer: 2, stance: 'enemy' },
-      { op: 'SetDiplomacy', player: 2, otherPlayer: 0, stance: 'enemy' },
+      { kind: 'setStance', from: 0, to: 2, stance: 'enemy' },
+      { kind: 'setStance', from: 2, to: 0, stance: 'enemy' },
     ]);
   });
 
@@ -437,7 +437,7 @@ describe('„Gotowe reguły”', () => {
     click(buttonNamed('Utwórz reguły'));
     const point = model.main.script.places.at(-1);
     expect(point).toMatchObject({ kind: 'point', hx: 0, hy: 0, label: 'tree' });
-    expect(rulesOf(model).at(-1)?.actions).toEqual([{ op: 'RemoveLandscape', point: point?.id }]);
+    expect(rulesOf(model).at(-1)?.actions).toEqual([{ kind: 'removeObject', point: point?.id }]);
   });
 
   it('bound reinforcements by ship to its seats, its trades and a shore, and let the men ashore', async () => {
@@ -492,21 +492,21 @@ describe('„Gotowe reguły”', () => {
     click(buttonNamed('Utwórz reguły'));
     // The ship sails them; once all are aboard a second rule lets them ashore, and a third sees them arrive.
     const [sail, ashore, seen] = rulesOf(model).slice(-3);
-    expect(sail?.actions.map((line) => line.op)).toEqual([
-      'SetHumanX',
-      'SetVehicle',
-      'AttachHumanToVehicle',
-      'DockVehicle',
-      'ActivateMission',
-      'ActivateMission',
+    expect(sail?.actions.map((line) => line.kind)).toEqual([
+      'spawnPeople',
+      'spawnVehicle',
+      'embarkPeople',
+      'dockVehicles',
+      'switchOnRule',
+      'switchOnRule',
     ]);
-    expect([ashore?.conditions[0]?.op, ashore?.actions]).toEqual([
-      'IsHumanInVehicle',
-      [{ op: 'DetachHumanFromVehicle', people: model.main.script.groups.at(-2)?.id }],
+    expect([ashore?.conditions[0]?.kind, ashore?.actions]).toEqual([
+      'peopleAboard',
+      [{ kind: 'disembarkPeople', people: model.main.script.groups.at(-2)?.id }],
     ]);
-    expect([seen?.conditions[0]?.op, seen?.actions.map((line) => line.op)]).toEqual([
-      'FindPosByHumans',
-      ['SetCameraPosition'],
+    expect([seen?.conditions[0]?.kind, seen?.actions.map((line) => line.kind)]).toEqual([
+      'peopleInArea',
+      ['moveCamera'],
     ]);
   });
 
@@ -549,10 +549,10 @@ describe('„Gotowe reguły”', () => {
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Cel',
       visible: false,
-      conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
+      conditions: [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
       actions: [
-        { op: 'ActivateMission', rule: 'r2' },
-        { op: 'SetVisible', rule: 'r2', visible: true },
+        { kind: 'switchOnRule', rule: 'r2' },
+        { kind: 'setRuleVisible', rule: 'r2', visible: true },
       ],
     });
   });
@@ -577,8 +577,8 @@ describe('„Gotowe reguły”', () => {
     const area = model.main.script.places.at(-1);
     expect(rulesOf(model).at(-1)).toMatchObject({
       require: 'none',
-      conditions: [{ op: 'ChestNearPos', area: area?.id }],
-      actions: [{ op: 'AddGoodsToAnyStock', player: 0, good: 'gold', amount: 20 }],
+      conditions: [{ kind: 'chestInArea', area: area?.id }],
+      actions: [{ kind: 'addGoodsToStock', seat: 0, good: 'gold', amount: 20 }],
     });
     const { terrain } = model.main;
     const node = terrain.width * 2 + 1;
@@ -598,12 +598,8 @@ describe('„Gotowe reguły”', () => {
     expect(preview()).toHaveLength(2);
     click(buttonNamed('Utwórz reguły'));
     const [change, back] = model.main.script.folders.at(-1)?.rules ?? [];
-    expect(change?.actions.map((line) => line.op)).toEqual([
-      'SetWeather',
-      'SetVertexColor',
-      'ActivateMission',
-    ]);
-    expect(back).toMatchObject({ active: false, conditions: [{ op: 'TimeGone', seconds: 300 }] });
+    expect(change?.actions.map((line) => line.kind)).toEqual(['setWeather', 'tintArea', 'switchOnRule']);
+    expect(back).toMatchObject({ active: false, conditions: [{ kind: 'timePassed', seconds: 300 }] });
     expect(model.main.script.places.slice(-2).map((place) => [place.kind, place.label])).toEqual([
       ['square', 'Cała mapa'],
       ['area', 'Cała mapa'],

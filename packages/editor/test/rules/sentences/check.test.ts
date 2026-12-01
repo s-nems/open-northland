@@ -15,25 +15,25 @@ describe('vocabulary problems', () => {
   });
 
   it('names a template that drops, invents or misplaces a field', () => {
-    expect(problemsWith((words) => ({ ...words, goals: { ...words.goals, PlayerDied: 'out' } }))).toEqual([
-      'goals.PlayerDied: shows  where the reference shows player',
-      'goals.PlayerDied: never shows player',
+    expect(problemsWith((words) => ({ ...words, goals: { ...words.goals, seatDefeated: 'out' } }))).toEqual([
+      'goals.seatDefeated: shows  where the reference shows seat',
+      'goals.seatDefeated: never shows seat',
     ]);
     expect(
-      problemsWith((words) => ({ ...words, goals: { ...words.goals, PlayerDied: '{player} {team}' } })),
-    ).toContain('goals.PlayerDied: names team');
+      problemsWith((words) => ({ ...words, goals: { ...words.goals, seatDefeated: '{seat} {team}' } })),
+    ).toContain('goals.seatDefeated: names team');
     expect(
       problemsWith((words) => ({
         ...words,
-        results: { ...words.results, SetHuman: '{player} {job} {point} {tribe} {people} {behaviour}' },
+        results: { ...words.results, spawnPerson: '{seat} {job} {point} {tribe} {people} {behaviour}' },
       })),
-    ).toContain('results.SetHuman: tribe is optional');
+    ).toContain('results.spawnPerson: tribe is optional');
     expect(
       problemsWith((words) => ({
         ...words,
-        results: { ...words.results, ClearTribute: 'withdraw[ {tribute}]' },
+        results: { ...words.results, withdrawTribute: 'withdraw[ {tribute}]' },
       })),
-    ).toContain('results.ClearTribute: tribute is not optional');
+    ).toContain('results.withdrawTribute: tribute is not optional');
   });
 
   it('refuses a flag or a level beside its building in the text', () => {
@@ -41,21 +41,21 @@ describe('vocabulary problems', () => {
       ...words,
       results: {
         ...words.results,
-        SetVisible: { on: '{rule} {visible}', off: '{rule}' },
-        SetHouse: {
-          on: '{player} {house} {level} {point}[ {buildings}]',
-          off: '{player} {house} {point}[ {buildings}]',
+        setRuleVisible: { on: '{rule} {visible}', off: '{rule}' },
+        spawnBuilding: {
+          on: '{seat} {house} {level} {point}[ {buildings}]',
+          off: '{seat} {house} {point}[ {buildings}]',
         },
       },
     }));
-    expect(shown).toContain('results.SetVisible (on): shows visible');
-    expect(shown).toContain('results.SetHouse (on): shows level');
+    expect(shown).toContain('results.setRuleVisible (on): shows visible');
+    expect(shown).toContain('results.spawnBuilding (on): shows level');
   });
 
   it('names a template that does not parse, and a rule frame naming other parts', () => {
     expect(
-      problemsWith((words) => ({ ...words, goals: { ...words.goals, PlayerDied: '[{player}' } }))[0],
-    ).toMatch(/goals\.PlayerDied: a part left open/);
+      problemsWith((words) => ({ ...words, goals: { ...words.goals, seatDefeated: '[{seat}' } }))[0],
+    ).toMatch(/goals\.seatDefeated: a part left open/);
     expect(
       problemsWith((words) => ({ ...words, rule: { ...words.rule, all: 'When {conditions}: {actions}.' } })),
     ).toEqual(['rule.all: names actions conditions']);
@@ -72,23 +72,23 @@ describe('vocabulary problems', () => {
 
   it('names a template whose forms are not the readings and plural forms its row asks for', () => {
     // A catalogue built outside the type system can give a counted line one text.
-    const single = '{player} {amount}' as unknown as RuleVocabulary['goals']['Population'];
-    expect(problemsWith((words) => ({ ...words, goals: { ...words.goals, Population: single } }))).toEqual([
-      'goals.Population: other forms than its row asks for',
-    ]);
+    const single = '{seat} {count}' as unknown as RuleVocabulary['goals']['inhabitantCount'];
+    expect(
+      problemsWith((words) => ({ ...words, goals: { ...words.goals, inhabitantCount: single } })),
+    ).toEqual(['goals.inhabitantCount: other forms than its row asks for']);
   });
 
   it('accepts the readings of an entry in any order', () => {
-    const { on, off } = reference.results.SetVisible as { readonly on: string; readonly off: string };
+    const { on, off } = reference.results.setRuleVisible as { readonly on: string; readonly off: string };
     expect(
-      problemsWith((words) => ({ ...words, results: { ...words.results, SetVisible: { off, on } } })),
+      problemsWith((words) => ({ ...words, results: { ...words.results, setRuleVisible: { off, on } } })),
     ).toEqual([]);
   });
 
   it('names a missing entry of a catalogue that does not type-check', () => {
-    const { PlayerDied: _dropped, ...goals } = reference.goals;
+    const { seatDefeated: _dropped, ...goals } = reference.goals;
     expect(problemsWith((words) => ({ ...words, goals: goals as RuleVocabulary['goals'] }))).toEqual([
-      'goals.PlayerDied: missing',
+      'goals.seatDefeated: missing',
     ]);
   });
 });

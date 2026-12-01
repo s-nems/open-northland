@@ -9,7 +9,7 @@ const SEATS = { number: (seat: number) => seat, name: () => undefined, editor: f
 it('names the kind of an emptied field, and counts the fields and the rules that hold them apart', async () => {
   setActiveLocale('pol');
   const words = await loadEditorMessages('pol');
-  const message = { key: 'check.problems.blocks.emptyField', params: { field: 'player' } };
+  const message = { key: 'check.problems.blocks.emptyField', params: { field: 'seat' } };
   const empty = (rule: `r${number}`): Finding => ({
     check: 'references.emptyField',
     subject: { subMap: null, thing: { kind: 'id', id: rule } },

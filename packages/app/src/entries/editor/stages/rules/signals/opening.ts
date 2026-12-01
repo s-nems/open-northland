@@ -39,9 +39,9 @@ type Tribute = ScriptDocument['tributes'][number];
 const LEAST_AMOUNT = 1;
 const NO_CHOICE = '';
 
-/** The amounts a tribute asks of a good: from one up to the most an `AddTributeGoods` line holds. */
+/** The amounts a tribute asks of a good: from one up to the most an `addTributeGoods` line holds. */
 function amountBounds(): Bounds {
-  const pick = slotPick({ list: 'actions', line: blankResult('AddTributeGoods') }, 'amount');
+  const pick = slotPick({ list: 'actions', line: blankResult('addTributeGoods') }, 'amount');
   if (pick.kind !== 'number') throw new Error('rules: a tribute good asks for a number');
   return { min: Math.max(LEAST_AMOUNT, pick.min), max: pick.max };
 }

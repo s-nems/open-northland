@@ -21,7 +21,7 @@ export interface TintStroke {
 
 /**
  * „Barwa” over one terrain edit: each covered cell takes the entry. With „Tylko ląd” a cell whose
- * vertex node the ground lattice does not give the land kind is left, as `SetVertexColorOnLand` reads
+ * vertex node the ground lattice does not give the land kind is left, as `tintLandInArea` reads
  * the kind of a cell's vertex node. Throws for an entry the table does not hold.
  */
 export function tintStroke(

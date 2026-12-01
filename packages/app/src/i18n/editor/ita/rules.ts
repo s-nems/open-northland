@@ -15,7 +15,7 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 const hexes = (before: string, after: string) =>
   counted(`${before} {range} esagono ${after}`, `${before} {range} esagoni ${after}`);
 
-const SECOND = '[, secondo %d nel testo: {second}]';
+const SECOND = '[, secondo %d nel testo: {secondNumber}]';
 
 export const rules = {
   name: 'Script',
@@ -495,7 +495,7 @@ export const rules = {
       behaviour: 'comportamento',
       bit: "caratteristica dell'edificio",
       buildings: 'gruppo di edifici',
-      chestKinds: 'contenuto della cassa',
+      chestContents: 'contenuto della cassa',
       density: 'intensità',
       destination: 'destinazione',
       film: 'filmato',
@@ -503,24 +503,23 @@ export const rules = {
       house: 'edificio',
       houseType: 'tipo di edificio',
       job: 'professione',
-      landscape: 'oggetto del paesaggio',
+      object: 'oggetto del paesaggio',
       level: 'livello',
-      line: 'riga informativa',
+      infoLine: 'riga informativa',
       map: 'mappa',
       marker: 'segnalino',
       otherPeople: 'secondo gruppo',
-      otherPlayer: 'secondo giocatore',
       otherVehicles: 'secondo gruppo di veicoli',
       page: 'briefing',
       people: 'gruppo',
-      player: 'giocatore',
+      seat: 'giocatore',
       point: 'punto',
       range: 'quanti esagoni',
       rule: 'regola',
-      second: 'secondo numero',
+      secondNumber: 'secondo numero',
       seconds: 'tempo',
       signal: 'segnale',
-      slot: 'sovrapposizione',
+      overlay: 'sovrapposizione',
       sound: 'suono',
       square: 'quadrato',
       stance: 'atteggiamento',
@@ -540,6 +539,13 @@ export const rules = {
       size: 'size',
       victim: 'attacked player',
       attacker: 'attacking player',
+      from: 'giocatore',
+      to: 'secondo giocatore',
+      a: 'giocatore',
+      b: 'secondo giocatore',
+      seer: 'giocatore',
+      seen: 'secondo giocatore',
+      partner: 'secondo giocatore',
     },
   },
   picker: {
@@ -578,376 +584,370 @@ export const rules = {
   },
   vocabulary: {
     goals: {
-      True: 'subito (nessuna condizione)',
-      False: 'never (a condition that is never met)',
-      BuildVehicles: counted(
-        'il giocatore {player} possiede almeno {amount} veicolo del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {vehicles})]',
-        'il giocatore {player} possiede almeno {amount} veicoli del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {vehicles})]',
+      always: 'subito (nessuna condizione)',
+      never: 'never (a condition that is never met)',
+      vehicleCount: counted(
+        'il giocatore {seat} possiede almeno {count} veicolo del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {vehicles})]',
+        'il giocatore {seat} possiede almeno {count} veicoli del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {vehicles})]',
       ),
-      BuildHumans: counted(
-        'il giocatore {player} ha almeno {amount} persona con la professione {job}[ (le persone contate entrano nel gruppo {people})]',
-        'il giocatore {player} ha almeno {amount} persone con la professione {job}[ (le persone contate entrano nel gruppo {people})]',
+      personCount: counted(
+        'il giocatore {seat} ha almeno {count} persona con la professione {job}[ (le persone contate entrano nel gruppo {people})]',
+        'il giocatore {seat} ha almeno {count} persone con la professione {job}[ (le persone contate entrano nel gruppo {people})]',
       ),
-      BuildHouses:
-        'il giocatore {player} ha almeno {amount} × {houseType} (cantieri esclusi[, gli edifici contati entrano nel gruppo {buildings}])',
-      GoodsInVehicles: 'i veicoli del gruppo {vehicles} trasportano in tutto almeno {amount} × {good}',
-      GoodsInHouses:
+      buildingCount:
+        'il giocatore {seat} ha almeno {count} × {houseType} (cantieri esclusi[, gli edifici contati entrano nel gruppo {buildings}])',
+      goodsAmountInVehicleGroup:
+        'i veicoli del gruppo {vehicles} trasportano in tutto almeno {amount} × {good}',
+      goodsAmountInBuildingGroup:
         'gli edifici del gruppo {buildings} hanno nelle scorte in tutto almeno {amount} × {good}',
-      GoodsGlobal: 'il giocatore {player} ha nelle scorte almeno {amount} × {good}',
-      FindPos: 'il giocatore {player} ha già esplorato il punto {point}',
-      FindHumans: 'qualcuno del gruppo {people} si trova su terreno esplorato dal giocatore {player}',
-      FindVehicles: 'un veicolo del gruppo {vehicles} si trova su terreno esplorato dal giocatore {player}',
-      FindHouses: 'un edificio del gruppo {buildings} si trova su terreno esplorato dal giocatore {player}',
-      FindPosByHumans: "qualcuno del gruppo {people} è nell'area {area}",
-      FindPosByVehicles: "un veicolo del gruppo {vehicles} è nell'area {area}",
-      FindHumansByHumans: hexes(
+      goodsAmount: 'il giocatore {seat} ha nelle scorte almeno {amount} × {good}',
+      pointRevealed: 'il giocatore {seat} ha già esplorato il punto {point}',
+      peopleRevealed: 'qualcuno del gruppo {people} si trova su terreno esplorato dal giocatore {seat}',
+      vehiclesRevealed: 'un veicolo del gruppo {vehicles} si trova su terreno esplorato dal giocatore {seat}',
+      buildingsRevealed:
+        'un edificio del gruppo {buildings} si trova su terreno esplorato dal giocatore {seat}',
+      peopleInArea: "qualcuno del gruppo {people} è nell'area {area}",
+      vehiclesInArea: "un veicolo del gruppo {vehicles} è nell'area {area}",
+      peopleNearPeople: hexes(
         'qualcuno del gruppo {people} è a non più di',
         'da qualcuno del gruppo {otherPeople}',
       ),
-      FindHumansByVehicles: hexes(
+      vehiclesNearPeople: hexes(
         'un veicolo del gruppo {vehicles} è a non più di',
         'da qualcuno del gruppo {people}',
       ),
-      FindVehiclesByVehicles: hexes(
+      vehiclesNearVehicles: hexes(
         'un veicolo del gruppo {vehicles} è a non più di',
         'da un veicolo del gruppo {otherVehicles}',
       ),
-      FindHousesByHumans: hexes(
+      peopleNearBuildings: hexes(
         'qualcuno del gruppo {people} è a non più di',
         'da un edificio del gruppo {buildings}',
       ),
-      FindHousesByVehicles: hexes(
+      vehiclesNearBuildings: hexes(
         'un veicolo del gruppo {vehicles} è a non più di',
         'da un edificio del gruppo {buildings}',
       ),
-      HumansDied: 'nessuno del gruppo {people} è ancora vivo',
-      VehiclesDied: 'non resta nessun veicolo del gruppo {vehicles}',
-      HousesDied: 'non resta in piedi nessun edificio del gruppo {buildings}',
-      PlayerDied: 'il giocatore {player} è stato eliminato',
-      FindPosByPlayersMapMoveable:
-        "il giocatore {player} ha qualcuno nell'area {area} (una persona oppure un veicolo)",
-      BuildHouseOnContinent:
-        'il giocatore {player} ha un edificio {houseType} sulla stessa terraferma del punto {point} (cantieri esclusi)',
-      DiplomacyState: 'il giocatore {player} ha un atteggiamento {stance} verso il giocatore {otherPlayer}',
-      HumansWithHome: counted(
-        "il giocatore {player} ha almeno {amount} adulto che vive in un'abitazione",
-        "il giocatore {player} ha almeno {amount} adulti che vivono in un'abitazione",
+      peopleGone: 'nessuno del gruppo {people} è ancora vivo',
+      vehiclesGone: 'non resta nessun veicolo del gruppo {vehicles}',
+      buildingsGone: 'non resta in piedi nessun edificio del gruppo {buildings}',
+      seatDefeated: 'il giocatore {seat} è stato eliminato',
+      seatInArea: "il giocatore {seat} ha qualcuno nell'area {area} (una persona oppure un veicolo)",
+      buildingOnLand:
+        'il giocatore {seat} ha un edificio {houseType} sulla stessa terraferma del punto {point} (cantieri esclusi)',
+      stanceIs: 'il giocatore {from} ha un atteggiamento {stance} verso il giocatore {to}',
+      housedCount: counted(
+        "il giocatore {seat} ha almeno {count} adulto che vive in un'abitazione",
+        "il giocatore {seat} ha almeno {count} adulti che vivono in un'abitazione",
       ),
-      NumberOfSoldiers: counted(
-        'il giocatore {player} ha almeno {amount} soldato',
-        'il giocatore {player} ha almeno {amount} soldati',
+      soldierCount: counted(
+        'il giocatore {seat} ha almeno {count} soldato',
+        'il giocatore {seat} ha almeno {count} soldati',
       ),
-      DetectGuide: "il giocatore {player} ha un cartello indicatore nell'area {area}",
-      TimeGone: 'sono trascorsi {seconds} da quando questa regola è stata attivata',
-      CheckMission: 'le condizioni della regola {rule} sono soddisfatte in questo momento',
-      PayTribute: 'il tributo {tribute} è stato pagato',
-      Population: counted(
-        'il giocatore {player} ha almeno {amount} abitante',
-        'il giocatore {player} ha almeno {amount} abitanti',
+      signpostInArea: "il giocatore {seat} ha un cartello indicatore nell'area {area}",
+      timePassed: 'sono trascorsi {seconds} da quando questa regola è stata attivata',
+      ruleHolds: 'le condizioni della regola {rule} sono soddisfatte in questo momento',
+      tributePaid: 'il tributo {tribute} è stato pagato',
+      inhabitantCount: counted(
+        'il giocatore {seat} ha almeno {count} abitante',
+        'il giocatore {seat} ha almeno {count} abitanti',
       ),
-      PlayerSeen: 'il giocatore {player} ha già incontrato il giocatore {otherPlayer}',
-      IsHumanInVehicle: 'tutto il gruppo {people} è a bordo di un veicolo del gruppo {vehicles}',
-      FindHumansByPlayersMM: hexes(
-        'una persona oppure un veicolo del giocatore {player} è a non più di',
+      seatMet: 'il giocatore {seer} ha già incontrato il giocatore {seen}',
+      peopleAboard: 'tutto il gruppo {people} è a bordo di un veicolo del gruppo {vehicles}',
+      seatNearPeople: hexes(
+        'una persona oppure un veicolo del giocatore {seat} è a non più di',
         'da qualcuno del gruppo {people}',
       ),
-      SoldiersDied: counted(
-        'è già morto almeno {amount} soldato del giocatore {player}',
-        'sono già morti almeno {amount} soldati del giocatore {player}',
+      soldierDeathCount: counted(
+        'è già morto almeno {count} soldato del giocatore {seat}',
+        'sono già morti almeno {count} soldati del giocatore {seat}',
       ),
-      AnimalsDied: 'nessun animale del gruppo {animals} è ancora vivo',
-      PlayerAttackedByPlayer: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
-      JobEnabled: 'il giocatore {player} ha scoperto la professione {job}[ (tribù: {tribe})]',
-      GoodProduceable: 'il giocatore {player} può produrre la merce {good}[ (tribù: {tribe})]',
-      NumberOfHumansDied: counted(
-        'è già morta almeno {amount} persona del giocatore {player}',
-        'sono già morte almeno {amount} persone del giocatore {player}',
+      animalsGone: 'nessun animale del gruppo {animals} è ancora vivo',
+      seatAttacked: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
+      jobDiscovered: 'il giocatore {seat} ha scoperto la professione {job}[ (tribù: {tribe})]',
+      goodProducible: 'il giocatore {seat} può produrre la merce {good}[ (tribù: {tribe})]',
+      deathCount: counted(
+        'è già morta almeno {count} persona del giocatore {seat}',
+        'sono già morte almeno {count} persone del giocatore {seat}',
       ),
-      FindAnimals: 'un animale del gruppo {animals} si trova su terreno esplorato dal giocatore {player}',
-      NumberOfGoodsTraded: counted(
-        'i mercanti del giocatore {player} hanno già preso almeno {amount} pezzo di merce dal giocatore {otherPlayer}',
-        'i mercanti del giocatore {player} hanno già preso almeno {amount} pezzi di merce dal giocatore {otherPlayer}',
+      animalsRevealed: 'un animale del gruppo {animals} si trova su terreno esplorato dal giocatore {seat}',
+      tradedGoodsAmount: counted(
+        'i mercanti del giocatore {seat} hanno già preso almeno {amount} pezzo di merce dal giocatore {partner}',
+        'i mercanti del giocatore {seat} hanno già preso almeno {amount} pezzi di merce dal giocatore {partner}',
       ),
-      HumanAttachedToWorkHouse: counted(
-        'il giocatore {player} ha almeno {amount} persona con la professione {job} che ha un luogo di lavoro',
-        'il giocatore {player} ha almeno {amount} persone con la professione {job} che hanno un luogo di lavoro',
+      workerCount: counted(
+        'il giocatore {seat} ha almeno {count} persona con la professione {job} che ha un luogo di lavoro',
+        'il giocatore {seat} ha almeno {count} persone con la professione {job} che hanno un luogo di lavoro',
       ),
-      CheckNumberOfWildAnimals: counted(
-        'sulla mappa vive allo stato selvatico almeno {amount} animale della specie {species}',
-        'sulla mappa vivono allo stato selvatico almeno {amount} animali della specie {species}',
+      wildAnimalCount: counted(
+        'sulla mappa vive allo stato selvatico almeno {count} animale della specie {species}',
+        'sulla mappa vivono allo stato selvatico almeno {count} animali della specie {species}',
       ),
-      RandomTimeGone:
+      randomTimePassed:
         'è trascorso un tempo casuale (da {half} a poco meno di {seconds}) da quando questa regola è stata attivata',
-      IfMissionIsActive: 'la regola {rule} è attiva (attende le sue condizioni)',
-      NumberOfAnimals: {
+      ruleActive: 'la regola {rule} è attiva (attende le sue condizioni)',
+      animalCount: {
         seat: counted(
-          'il giocatore {player} possiede almeno {amount} animale della specie {species}',
-          'il giocatore {player} possiede almeno {amount} animali della specie {species}',
+          'il giocatore {seat} possiede almeno {count} animale della specie {species}',
+          'il giocatore {seat} possiede almeno {count} animali della specie {species}',
         ),
         wild: counted(
-          'sulla mappa vive allo stato selvatico almeno {amount} animale della specie {species}',
-          'sulla mappa vivono allo stato selvatico almeno {amount} animali della specie {species}',
+          'sulla mappa vive allo stato selvatico almeno {count} animale della specie {species}',
+          'sulla mappa vivono allo stato selvatico almeno {count} animali della specie {species}',
         ),
       },
-      NumberOfHumansKilled: counted(
-        'il giocatore {player} ha già ucciso almeno {amount} persona',
-        'il giocatore {player} ha già ucciso almeno {amount} persone',
+      killCount: counted(
+        'il giocatore {seat} ha già ucciso almeno {count} persona',
+        'il giocatore {seat} ha già ucciso almeno {count} persone',
       ),
-      HumanIsOnContinent: 'qualcuno del gruppo {people} è sulla stessa terraferma del punto {point}',
-      IsMissionDone: 'la regola {rule} è già scattata',
-      NumberOfSoldiersNearPos: counted(
-        "il giocatore {player} ha almeno {amount} soldato nell'area {area} (eroi esclusi)",
-        "il giocatore {player} ha almeno {amount} soldati nell'area {area} (eroi esclusi)",
+      peopleOnLand: 'qualcuno del gruppo {people} è sulla stessa terraferma del punto {point}',
+      ruleFired: 'la regola {rule} è già scattata',
+      soldierCountInArea: counted(
+        "il giocatore {seat} ha almeno {count} soldato nell'area {area} (eroi esclusi)",
+        "il giocatore {seat} ha almeno {count} soldati nell'area {area} (eroi esclusi)",
       ),
-      NumberOfCivilainsNearPos: counted(
-        "il giocatore {player} ha almeno {amount} civile nell'area {area} (eroi esclusi)",
-        "il giocatore {player} ha almeno {amount} civili nell'area {area} (eroi esclusi)",
+      civilianCountInArea: counted(
+        "il giocatore {seat} ha almeno {count} civile nell'area {area} (eroi esclusi)",
+        "il giocatore {seat} ha almeno {count} civili nell'area {area} (eroi esclusi)",
       ),
-      ChestNearPos: "nell'area {area} c'è una cassa ancora chiusa",
-      NumberOfGoodsInArea:
-        "l'area {area} contiene almeno {amount} × {good} (contano sia la merce a terra sia le scorte degli edifici del giocatore {player})",
-      NumberOfHousesInArea:
-        "il giocatore {player} ha almeno {amount} × {houseType} nell'area {area} (cantieri esclusi)",
-      NumberOfGoodsInHousesInArea:
-        "gli edifici del giocatore {player} nell'area {area} hanno nelle scorte in tutto almeno {amount} × {good}",
-      NumberOfVehiclesInArea: counted(
-        "il giocatore {player} ha almeno {amount} veicolo del tipo {vehicleType} nell'area {area}",
-        "il giocatore {player} ha almeno {amount} veicoli del tipo {vehicleType} nell'area {area}",
+      chestInArea: "nell'area {area} c'è una cassa ancora chiusa",
+      goodsAmountInArea:
+        "l'area {area} contiene almeno {amount} × {good} (contano sia la merce a terra sia le scorte degli edifici del giocatore {seat})",
+      buildingCountInArea:
+        "il giocatore {seat} ha almeno {count} × {houseType} nell'area {area} (cantieri esclusi)",
+      goodsAmountInBuildingsInArea:
+        "gli edifici del giocatore {seat} nell'area {area} hanno nelle scorte in tutto almeno {amount} × {good}",
+      vehicleCountInArea: counted(
+        "il giocatore {seat} ha almeno {count} veicolo del tipo {vehicleType} nell'area {area}",
+        "il giocatore {seat} ha almeno {count} veicoli del tipo {vehicleType} nell'area {area}",
       ),
-      NumberOfAnimalsInArea: {
+      animalCountInArea: {
         seat: counted(
-          "il giocatore {player} ha almeno {amount} animale della specie {species} nell'area {area}",
-          "il giocatore {player} ha almeno {amount} animali della specie {species} nell'area {area}",
+          "il giocatore {seat} ha almeno {count} animale della specie {species} nell'area {area}",
+          "il giocatore {seat} ha almeno {count} animali della specie {species} nell'area {area}",
         ),
         wild: counted(
-          "nell'area {area} vive allo stato selvatico almeno {amount} animale della specie {species}",
-          "nell'area {area} vivono allo stato selvatico almeno {amount} animali della specie {species}",
+          "nell'area {area} vive allo stato selvatico almeno {count} animale della specie {species}",
+          "nell'area {area} vivono allo stato selvatico almeno {count} animali della specie {species}",
         ),
       },
-      CheckHumanJob: 'qualcuno del gruppo {people} ha la professione {job}',
-      NumberOfGoodsInVehiclesInArea:
-        "i veicoli del tipo {vehicleType} del giocatore {player} nell'area {area} trasportano in tutto almeno {amount} × {good}",
-      IsAnyLandscapeOnPoint: "nel punto {point} c'è un oggetto",
-      IsLandscapePlayer10ConstructionSignOnPoint:
+      peopleHaveJob: 'qualcuno del gruppo {people} ha la professione {job}',
+      goodsAmountInVehiclesInArea:
+        "i veicoli del tipo {vehicleType} del giocatore {seat} nell'area {area} trasportano in tutto almeno {amount} × {good}",
+      objectAtPoint: "nel punto {point} c'è un oggetto",
+      constructionSignAtPoint:
         "nel punto {point} c'è un cartello di cantiere del giocatore 10 (il gioco non lo controlla)",
     },
     results: {
-      None: 'non fare nulla',
-      SetHuman:
-        'il giocatore {player} riceve: {count} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behaviour}]',
-      SetVehicle: {
-        on: 'il giocatore {player} riceve: {vehicleType} con il suo comandante nel punto {point}[, tribù: {tribe}][, gruppo: {vehicles}]',
-        off: 'il giocatore {player} riceve: {vehicleType} nel punto {point}[, tribù: {tribe}][, gruppo: {vehicles}]',
+      nothing: 'non fare nulla',
+      spawnPerson:
+        'il giocatore {seat} riceve: {count} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behaviour}]',
+      spawnVehicle: {
+        on: 'il giocatore {seat} riceve: {vehicleType} con il suo comandante nel punto {point}[, tribù: {tribe}][, gruppo: {vehicles}]',
+        off: 'il giocatore {seat} riceve: {vehicleType} nel punto {point}[, tribù: {tribe}][, gruppo: {vehicles}]',
       },
-      SetHouse: {
-        on: 'il giocatore {player} riceve: {house} vicino al punto {point}[, gruppo: {buildings}]',
-        off: 'il giocatore {player} riceve: {house} vicino al punto {point}, come cantiere[, gruppo: {buildings}]',
+      spawnBuilding: {
+        on: 'il giocatore {seat} riceve: {house} vicino al punto {point}[, gruppo: {buildings}]',
+        off: 'il giocatore {seat} riceve: {house} vicino al punto {point}, come cantiere[, gruppo: {buildings}]',
       },
-      SetLandscape: {
-        place: "piazza l'oggetto {landscape} nel punto {point}[, dimensione {size}]",
-        force:
-          "piazza l'oggetto {landscape} nel punto {point}[, dimensione {size}], anche su un posto occupato",
+      placeObject: {
+        place: "piazza l'oggetto {object} nel punto {point}[, dimensione {size}]",
+        force: "piazza l'oggetto {object} nel punto {point}[, dimensione {size}], anche su un posto occupato",
         clear: "togli l'oggetto dal punto {point} (dimensione 0)",
       },
-      RemoveHumans: 'le persone del gruppo {people} spariscono dalla mappa (non contano come uccise)',
-      RemoveVehicles: 'i veicoli del gruppo {vehicles} spariscono dalla mappa',
-      RemoveHouses: 'gli edifici del gruppo {buildings} spariscono dalla mappa',
-      RemoveLandscape: "togli l'oggetto dal punto {point}",
-      PlayCutscene: {
+      removePeople: 'le persone del gruppo {people} spariscono dalla mappa (non contano come uccise)',
+      removeVehicles: 'i veicoli del gruppo {vehicles} spariscono dalla mappa',
+      removeBuildings: 'gli edifici del gruppo {buildings} spariscono dalla mappa',
+      removeObject: "togli l'oggetto dal punto {point}",
+      showPage: {
         on: 'mostra il briefing {page} (il libro delle missioni si aprirà su di esso)',
         off: 'mostra il briefing {page}',
       },
-      ActivateMission: 'attiva la regola {rule}',
-      DeactivateMission: 'disattiva la regola {rule}',
-      MissionWon: 'il giocatore {player} vince',
-      MissionFailed: 'il giocatore {player} perde',
-      AllowMap: 'sblocca la mappa {map}',
-      CloseMap: 'blocca la mappa {map} (il gioco non lo esegue)',
-      ExploreArea: {
-        area: "rivela al giocatore {player} l'area {area}",
-        wholeMap: 'rivela al giocatore {player} tutta la mappa',
+      switchOnRule: 'attiva la regola {rule}',
+      switchOffRule: 'disattiva la regola {rule}',
+      winMatch: 'il giocatore {seat} vince',
+      loseMatch: 'il giocatore {seat} perde',
+      unlockMap: 'sblocca la mappa {map}',
+      lockMap: 'blocca la mappa {map} (il gioco non lo esegue)',
+      revealArea: {
+        area: "rivela al giocatore {seat} l'area {area}",
+        wholeMap: 'rivela al giocatore {seat} tutta la mappa',
       },
-      Exit: 'termina la mappa',
-      SetExternalFlag: {
-        on: 'invia il segnale {signal} al computer del giocatore {player}',
-        off: 'ritira il segnale {signal} dal computer del giocatore {player}',
+      endMap: 'termina la mappa',
+      setSignal: {
+        on: 'invia il segnale {signal} al computer del giocatore {seat}',
+        off: 'ritira il segnale {signal} dal computer del giocatore {seat}',
       },
-      SetDiplomacy:
-        "imposta l'atteggiamento del giocatore {player} verso il giocatore {otherPlayer}: {stance}",
-      SetVisible: {
+      setStance: "imposta l'atteggiamento del giocatore {from} verso il giocatore {to}: {stance}",
+      setRuleVisible: {
         on: 'mostra la regola {rule} negli obiettivi della missione',
         off: 'nascondi la regola {rule} dagli obiettivi della missione',
       },
-      ChangeHumanPlayerId: 'il giocatore {player} prende il controllo del gruppo {people}',
-      ChangePlayerPlayerId:
-        'il giocatore {otherPlayer} prende il controllo di tutto ciò che ha il giocatore {player}',
-      SendHuman: 'manda il gruppo {people} al punto {point}',
-      SendVehicle: 'manda i veicoli del gruppo {vehicles} al punto {point}',
-      DockVehicle: 'le navi del gruppo {vehicles} attraccano alla riva nel punto {point}',
-      PlaySound: 'riproduci il suono {sound} nel punto {point}',
-      CreateTribute:
-        'apri il tributo {tribute} dal giocatore {player} al giocatore {otherPlayer}, descrizione: {text}',
-      AddTributeGoods: 'aggiungi al tributo {tribute}: {amount} × {good}',
-      AllowJob: 'togli al giocatore {player} il divieto della mappa, professione: {job}[, tribù: {tribe}]',
-      AllowHouse:
-        'togli al giocatore {player} il divieto della mappa, edificio: {houseType}[, tribù: {tribe}]',
-      AddGoodsToHouses: 'metti negli edifici del gruppo {buildings}: {amount} × {good}',
-      StartSubMission: {
+      transferPeople: 'il giocatore {seat} prende il controllo del gruppo {people}',
+      transferEverything: 'il giocatore {to} prende il controllo di tutto ciò che ha il giocatore {from}',
+      sendPeople: 'manda il gruppo {people} al punto {point}',
+      sendVehicles: 'manda i veicoli del gruppo {vehicles} al punto {point}',
+      dockVehicles: 'le navi del gruppo {vehicles} attraccano alla riva nel punto {point}',
+      playSound: 'riproduci il suono {sound} nel punto {point}',
+      openTribute: 'apri il tributo {tribute} dal giocatore {from} al giocatore {to}, descrizione: {text}',
+      addTributeGoods: 'aggiungi al tributo {tribute}: {amount} × {good}',
+      allowJob: 'togli al giocatore {seat} il divieto della mappa, professione: {job}[, tribù: {tribe}]',
+      allowHouseType:
+        'togli al giocatore {seat} il divieto della mappa, edificio: {houseType}[, tribù: {tribe}]',
+      addGoodsToBuildings: 'metti negli edifici del gruppo {buildings}: {amount} × {good}',
+      travelToMap: {
         subMap: 'passa alla sottomappa {map}',
         separate: 'passa alla mappa {map}',
       },
-      EndSubMission: 'torna alla mappa principale',
-      ChangeVehiclesPlayerId:
-        'il giocatore {player} prende il controllo dei veicoli del gruppo {vehicles}, mentre gli equipaggi restano al proprietario di prima',
-      ChangeHousesPlayerId: 'il giocatore {player} prende il controllo degli edifici del gruppo {buildings}',
-      SetImportHumanFlag: {
+      returnToMainMap: 'torna alla mappa principale',
+      transferVehicles:
+        'il giocatore {seat} prende il controllo dei veicoli del gruppo {vehicles}, mentre gli equipaggi restano al proprietario di prima',
+      transferBuildings: 'il giocatore {seat} prende il controllo degli edifici del gruppo {buildings}',
+      setPeopleMarked: {
         on: 'mostra il segnalino sopra le teste delle persone del gruppo {people}',
         off: 'nascondi il segnalino sopra le teste delle persone del gruppo {people}',
       },
-      EnableJob: 'il giocatore {player} riceve la scoperta della professione: {job}[, tribù: {tribe}]',
-      EnableHouse: "il giocatore {player} riceve la scoperta dell'edificio: {houseType}[, tribù: {tribe}]",
-      DisableAll: 'disattiva tutte le regole',
-      AddGoodsToVehicle: 'carica sui veicoli del gruppo {vehicles}: {amount} × {good}',
-      AddGoodsToAnyStock: 'metti nei magazzini del giocatore {player}: {amount} × {good}',
-      AllowGood: 'togli al giocatore {player} il divieto della mappa, prodotto: {good}[, tribù: {tribe}]',
-      EnableGood: 'il giocatore {player} riceve la scoperta del prodotto: {good}[, tribù: {tribe}]',
-      ChangePlayerIdInArea:
-        "il giocatore {otherPlayer} prende il controllo di tutto ciò che il giocatore {player} ha nell'area {area}",
-      SetDiplomacyNotChangeableFlag: {
-        on: "blocca le modifiche all'atteggiamento tra i giocatori {player} e {otherPlayer}",
-        off: "sblocca le modifiche all'atteggiamento tra i giocatori {player} e {otherPlayer}",
+      discoverJob: 'il giocatore {seat} riceve la scoperta della professione: {job}[, tribù: {tribe}]',
+      discoverHouseType:
+        "il giocatore {seat} riceve la scoperta dell'edificio: {houseType}[, tribù: {tribe}]",
+      switchOffAllRules: 'disattiva tutte le regole',
+      addGoodsToVehicles: 'carica sui veicoli del gruppo {vehicles}: {amount} × {good}',
+      addGoodsToStock: 'metti nei magazzini del giocatore {seat}: {amount} × {good}',
+      allowGood: 'togli al giocatore {seat} il divieto della mappa, prodotto: {good}[, tribù: {tribe}]',
+      discoverGood: 'il giocatore {seat} riceve la scoperta del prodotto: {good}[, tribù: {tribe}]',
+      transferEverythingInArea:
+        "il giocatore {to} prende il controllo di tutto ciò che il giocatore {from} ha nell'area {area}",
+      setStanceLocked: {
+        on: "blocca le modifiche all'atteggiamento tra i giocatori {a} e {b}",
+        off: "sblocca le modifiche all'atteggiamento tra i giocatori {a} e {b}",
       },
-      RemoveFXWaveLandscapeInArea: "togli le onde dall'area {area}",
-      SetWallGate: {
-        on: 'apri la porta del giocatore {player} nel punto {point}',
-        off: 'chiudi la porta del giocatore {player} nel punto {point}',
+      removeWavesInArea: "togli le onde dall'area {area}",
+      setGateOpen: {
+        on: 'apri la porta del giocatore {seat} nel punto {point}',
+        off: 'chiudi la porta del giocatore {seat} nel punto {point}',
       },
-      PlayVideoAndQuit: 'termina la mappa e riproduci il filmato {film}',
-      SetPlayerBehaviourFlag: {
-        on: 'le persone che il giocatore {player} ha ora sulla mappa ricevono il comportamento: {behaviour}',
-        off: 'le persone che il giocatore {player} ha ora sulla mappa perdono il comportamento: {behaviour}',
+      endMapWithFilm: 'termina la mappa e riproduci il filmato {film}',
+      setSeatPeopleBehavior: {
+        on: 'le persone che il giocatore {seat} ha ora sulla mappa ricevono il comportamento: {behaviour}',
+        off: 'le persone che il giocatore {seat} ha ora sulla mappa perdono il comportamento: {behaviour}',
       },
-      SetHumanBehaviourFlag: {
+      setPeopleBehavior: {
         on: 'il gruppo {people} riceve il comportamento: {behaviour}',
         off: 'il gruppo {people} perde il comportamento: {behaviour}',
       },
-      SetRandomChestOnRandomPos:
-        'metti una cassa in un luogo a caso della mappa, contenuto, uno tra: {chestKinds}',
-      RemoveHumansNearPos: "togli tutte le persone dall'area {area}",
-      StopHumanByPlayerId: 'ferma tutte le persone in cammino del giocatore {player}',
-      SetAnimal:
-        'nel punto {point} compare un animale: {species}[, proprietario: giocatore {player}][, gruppo: {animals}][, età: {age}][, comportamento: {behaviour}]',
-      RemoveAnimals: 'il gruppo di animali {animals} sparisce dalla mappa',
-      ChangeHumanObjectIdInArea:
-        "le persone del giocatore {player} nell'area {area} entrano nel gruppo {people}",
-      EquipHumans: 'equipaggia il gruppo {people} con: {good}',
-      HealHumansInArea: "cura tutti nell'area {area}",
-      ClearTribute: 'ritira il tributo {tribute}',
-      SetGuiMarker: {
+      dropChestAnywhere:
+        'metti una cassa in un luogo a caso della mappa, contenuto, uno tra: {chestContents}',
+      removePeopleInArea: "togli tutte le persone dall'area {area}",
+      stopPeople: 'ferma tutte le persone in cammino del giocatore {seat}',
+      spawnAnimal:
+        'nel punto {point} compare un animale: {species}[, proprietario: giocatore {seat}][, gruppo: {animals}][, età: {age}][, comportamento: {behaviour}]',
+      removeAnimals: 'il gruppo di animali {animals} sparisce dalla mappa',
+      groupPeopleInArea2: "le persone del giocatore {seat} nell'area {area} entrano nel gruppo {people}",
+      equipPeople: 'equipaggia il gruppo {people} con: {good}',
+      healPeopleInArea: "cura tutti nell'area {area}",
+      withdrawTribute: 'ritira il tributo {tribute}',
+      setScreenMarker: {
         place: 'metti il segnalino {marker} nel punto {point}',
         clear: 'take marker {marker} away',
       },
-      SetHumanName: 'dai alla prima persona del gruppo {people} il nome {text}',
-      SetWeather: {
+      namePerson: 'dai alla prima persona del gruppo {people} il nome {text}',
+      setWeather: {
         rain: 'imposta il meteo nel quadrato {square}: pioggia, intensità {density}',
         snow: 'imposta il meteo nel quadrato {square}: neve, intensità {density}',
         clear: 'imposta il meteo nel quadrato {square}: senza precipitazioni',
       },
-      StartEarthQuake: 'avvia un terremoto per {seconds}',
-      SelectHuman: {
+      startEarthquake: 'avvia un terremoto per {seconds}',
+      selectPerson: {
         on: 'segui con la telecamera la prima persona del gruppo {people}, senza selezionarla',
         off: 'seleziona la prima persona del gruppo {people} e seguila con la telecamera',
       },
-      AddGoodsToMapArea: {
-        on: "distribuisci nell'area {area}: {amount} × {good}, a terra e negli edifici del giocatore {player}",
+      addGoodsInArea: {
+        on: "distribuisci nell'area {area}: {amount} × {good}, a terra e negli edifici del giocatore {seat}",
         off: "distribuisci a terra nell'area {area}: {amount} × {good}",
       },
-      RemoveGoodsFromMapArea: {
-        on: "togli dall'area {area}: {amount} × {good}, da terra e dalle scorte degli edifici del giocatore {player}",
+      removeGoodsInArea: {
+        on: "togli dall'area {area}: {amount} × {good}, da terra e dalle scorte degli edifici del giocatore {seat}",
         off: "togli da terra nell'area {area}: {amount} × {good}",
       },
-      ChangeMissionIdOfHumanInRange:
-        "le persone del giocatore {player} nell'area {area} entrano nel gruppo {people}",
-      ChangeMissionIdOfPlayer: 'tutte le persone del giocatore {player} entrano nel gruppo {people}',
-      SetVertexColor: "tingi il terreno nell'area {area}, tinta: {tint}",
-      RemoveLandscapesInArea: "togli tutti gli oggetti dall'area {area}",
-      MoveUnitsInArea:
-        "sposta subito, senza farli camminare, le persone e i veicoli del giocatore {player} dall'area {area} al punto {destination}, al massimo: persone {mostPeople}, veicoli {mostVehicles}",
-      SetHouseExtensionLevel:
+      groupPeopleInArea: "le persone del giocatore {seat} nell'area {area} entrano nel gruppo {people}",
+      groupPeopleOfSeat: 'tutte le persone del giocatore {seat} entrano nel gruppo {people}',
+      tintArea: "tingi il terreno nell'area {area}, tinta: {tint}",
+      removeObjectsInArea: "togli tutti gli oggetti dall'area {area}",
+      teleportSeatFromArea:
+        "sposta subito, senza farli camminare, le persone e i veicoli del giocatore {seat} dall'area {area} al punto {destination}, al massimo: persone {mostPeople}, veicoli {mostVehicles}",
+      setBuildingLevel:
         'ricostruisci gli edifici del gruppo {buildings} al livello {level} (lavoratori, residenti e scorte vanno persi)',
-      InfoClear: {
-        seat: 'cancella la riga informativa {line} del giocatore {player}',
-        every: 'cancella la riga informativa {line} di tutti i giocatori',
+      clearInfoLine: {
+        seat: 'cancella la riga informativa {infoLine} del giocatore {seat}',
+        every: 'cancella la riga informativa {infoLine} di tutti i giocatori',
       },
-      InfoShowString: {
-        seat: 'il giocatore {player} vede nella riga informativa {line}: {text}',
-        every: 'ogni giocatore vede nella riga informativa {line}: {text}',
+      showInfoText: {
+        seat: 'il giocatore {seat} vede nella riga informativa {infoLine}: {text}',
+        every: 'ogni giocatore vede nella riga informativa {infoLine}: {text}',
       },
-      InfoCountGoodsInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
+      showInfoGoodsAmountInArea: {
+        seat: `il giocatore {seat} vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
       },
-      InfoCountHousesInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
+      showInfoBuildingCountInArea: {
+        seat: `il giocatore {seat} vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
       },
-      InfoCountHumenInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
+      showInfoPersonCountInArea: {
+        seat: `il giocatore {seat} vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
       },
-      InfoCountSoldiersInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
+      showInfoSoldierCountInArea: {
+        seat: `il giocatore {seat} vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
       },
-      InfoCountAnimalsInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli animali della specie {species} nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli animali della specie {species} nell'area {area}${SECOND}`,
+      showInfoAnimalCountInArea: {
+        seat: `il giocatore {seat} vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato degli animali della specie {species} nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {infoLine}: {text}, dove %d è il conteggio aggiornato degli animali della specie {species} nell'area {area}${SECOND}`,
       },
-      RemoveFXSmokeLandscapeInArea: "togli il fumo dall'area {area}",
-      ChangeAnimalPlayerIdInArea: {
+      removeSmokeInArea: "togli il fumo dall'area {area}",
+      transferAnimalsInArea: {
         seats:
-          "il giocatore {otherPlayer} prende il controllo degli animali del giocatore {player} nell'area {area}: {limit} {species}",
-        fromWild:
-          "il giocatore {otherPlayer} addomestica gli animali selvatici nell'area {area}: {limit} {species}",
-        toWild: "gli animali del giocatore {player} nell'area {area} tornano selvatici: {limit} {species}",
+          "il giocatore {to} prende il controllo degli animali del giocatore {from} nell'area {area}: {limit} {species}",
+        fromWild: "il giocatore {to} addomestica gli animali selvatici nell'area {area}: {limit} {species}",
+        toWild: "gli animali del giocatore {from} nell'area {area} tornano selvatici: {limit} {species}",
       },
-      RemoveHPsOfHousesInArea: counted(
-        "togli {hitpoints} punto di salute agli edifici del giocatore {player} nell'area {area}",
-        "togli {hitpoints} punti di salute agli edifici del giocatore {player} nell'area {area}",
+      damageBuildingsInArea: counted(
+        "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}",
+        "togli {hitpoints} punti di salute agli edifici del giocatore {seat} nell'area {area}",
       ),
-      RemoveBlockerLandscapeInArea: "togli i blocchi invisibili dall'area {area}",
-      RemoveFX1LandscapeInArea: "togli nebbia e cascate dall'area {area}",
-      RemoveFX2LandscapeInArea: "togli fuoco e fumo dall'area {area}",
-      SetCameraPosition: 'sposta la telecamera sul punto {point}',
-      SetHumanX:
-        'il giocatore {player} riceve: {count} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behaviour}]',
-      RemoveHPsOfHousesInAreaX: counted(
-        "togli {hitpoints} punto di salute agli edifici del giocatore {player} nell'area {area}, tranne il gruppo {buildings}",
-        "togli {hitpoints} punti di salute agli edifici del giocatore {player} nell'area {area}, tranne il gruppo {buildings}",
+      removeBlockersInArea: "togli i blocchi invisibili dall'area {area}",
+      removeFogAndWaterfallsInArea: "togli nebbia e cascate dall'area {area}",
+      removeFireAndSmokeInArea: "togli fuoco e fumo dall'area {area}",
+      moveCamera: 'sposta la telecamera sul punto {point}',
+      spawnPeople:
+        'il giocatore {seat} riceve: {count} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behaviour}]',
+      damageBuildingsInAreaExcept: counted(
+        "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}, tranne il gruppo {buildings}",
+        "togli {hitpoints} punti di salute agli edifici del giocatore {seat} nell'area {area}, tranne il gruppo {buildings}",
       ),
-      SetHouseOverlayState: {
-        on: 'mostra la sovrapposizione {slot} sugli edifici del gruppo {buildings}',
-        off: 'nascondi la sovrapposizione {slot} sugli edifici del gruppo {buildings}',
+      setBuildingOverlay: {
+        on: 'mostra la sovrapposizione {overlay} sugli edifici del gruppo {buildings}',
+        off: 'nascondi la sovrapposizione {overlay} sugli edifici del gruppo {buildings}',
       },
-      AttachHumanToVehicle: 'fai salire il gruppo {people} a bordo di un veicolo del gruppo {vehicles}',
-      DetachHumanFromVehicle: 'il gruppo {people} scende dal suo veicolo',
-      SetHouseBuildForbiddenArea: {
+      embarkPeople: 'fai salire il gruppo {people} a bordo di un veicolo del gruppo {vehicles}',
+      disembarkPeople: 'il gruppo {people} scende dal suo veicolo',
+      setBuildBanInArea: {
         on: "vieta di costruire nell'area {area}",
         off: "consenti di costruire nell'area {area}",
       },
-      MoveHuman: counted(
+      teleportPeople: counted(
         'sposta subito, senza farla camminare, fino a {most} persona del gruppo {people} al punto {point}',
         'sposta subito, senza farle camminare, fino a {most} persone del gruppo {people} al punto {point}',
       ),
-      SetHouseBehaviourFlag: {
+      setBuildingBehavior: {
         shielded: 'gli edifici del gruppo {buildings} non possono essere distrutti',
         exposed: 'gli edifici del gruppo {buildings} possono essere distrutti',
         otherOn: 'gli edifici del gruppo {buildings} ricevono la caratteristica sconosciuta n. {bit}',
         otherOff: 'gli edifici del gruppo {buildings} perdono la caratteristica sconosciuta n. {bit}',
       },
-      ChangeMissionIdOfVehiclesInRange:
-        "i veicoli del giocatore {player} nell'area {area} entrano nel gruppo {vehicles}",
-      RemoveVehiclesWithMissionId: {
+      groupVehiclesInArea: "i veicoli del giocatore {seat} nell'area {area} entrano nel gruppo {vehicles}",
+      removeVehiclesCapped: {
         on: counted(
           'togli fino a {most} veicolo del gruppo {vehicles} con il suo equipaggio',
           'togli fino a {most} veicoli del gruppo {vehicles} con i loro equipaggi',
@@ -957,33 +957,33 @@ export const rules = {
           'togli fino a {most} veicoli del gruppo {vehicles}',
         ),
       },
-      SetImportLandscapeMarker: {
+      setStorySign: {
         on: 'metti un segno narrativo nel punto {point}',
         off: 'togli i segni narrativi dal punto {point}',
       },
-      SetVertexColorOnLand: "tingi solo la terraferma (acqua esclusa) nell'area {area}, tinta: {tint}",
-      ChangeMissionIdOfPlayersVehiclesOnContinent:
-        'i veicoli del giocatore {player} sulla stessa terraferma del punto {point} entrano nel gruppo {vehicles}',
-      ChangeMissionIdOfVehicles: {
+      tintLandInArea: "tingi solo la terraferma (acqua esclusa) nell'area {area}, tinta: {tint}",
+      groupVehiclesOnLand:
+        'i veicoli del giocatore {seat} sulla stessa terraferma del punto {point} entrano nel gruppo {vehicles}',
+      regroupVehicles: {
         group: 'i veicoli del gruppo {vehicles} passano al gruppo {toVehicles}',
         leave: 'i veicoli del gruppo {vehicles} lasciano il loro gruppo',
       },
-      SetRandomChestOnPosition: 'metti una cassa vicino al punto {point}, contenuto, uno tra: {chestKinds}',
-      SetMapAreaMarker: {
+      dropChest: 'metti una cassa vicino al punto {point}, contenuto, uno tra: {chestContents}',
+      setAreaMarkers: {
         on: "metti un anello di segnalini intorno all'area {area}[, un segnalino su {step}]",
         off: "togli l'anello di segnalini intorno all'area {area}[, un segnalino su {step}]",
       },
-      SetMapAreaMarkerMagic: {
+      setAreaMagicCircle: {
         on: "metti un anello magico intorno all'area {area}[, un segnalino su {step}]",
         off: "togli l'anello magico intorno all'area {area}[, un segnalino su {step}]",
       },
     },
     shortcuts: {
       bothWays:
-        "imposta l'atteggiamento del giocatore {player} verso il giocatore {otherPlayer}: {stance}, in entrambi i sensi",
-      unlockHouse: "sblocca per il giocatore {player} l'edificio: {houseType}[, tribù: {tribe}]",
-      unlockJob: 'sblocca per il giocatore {player} la professione: {job}[, tribù: {tribe}]',
-      unlockGood: 'sblocca per il giocatore {player} il prodotto: {good}[, tribù: {tribe}]',
+        "imposta l'atteggiamento del giocatore {from} verso il giocatore {to}: {stance}, in entrambi i sensi",
+      unlockHouse: "sblocca per il giocatore {seat} l'edificio: {houseType}[, tribù: {tribe}]",
+      unlockJob: 'sblocca per il giocatore {seat} la professione: {job}[, tribù: {tribe}]',
+      unlockGood: 'sblocca per il giocatore {seat} il prodotto: {good}[, tribù: {tribe}]',
     },
     time: {
       afterStart: 'dopo {seconds} di gioco',
@@ -1113,55 +1113,55 @@ export const rules = {
       kindWords:
         'condizione condizioni azione azioni effetto effetti obiettivo obiettivi risultato risultati',
       goals: {
-        True: 'sempre subito immediatamente',
-        TimeGone: 'dopo minuti minuto timer conto alla rovescia tempo trascorsi passati secondi attesa',
-        PlayerDied: 'sconfitto eliminato distrutto perso muore fuori fine',
-        DiplomacyState: 'alleanza alleato nemico ostile guerra pace diplomazia amico',
-        PlayerSeen: 'contatto trovato incontrato',
-        Population: 'popolazione coloni abitanti',
-        NumberOfSoldiers: 'esercito guerrieri truppe soldati',
-        HumansDied: 'morto ucciso muore eroe morte',
-        NumberOfHumansDied: 'perdite caduti morti',
-        FindPosByPlayersMapMoveable: 'arriva entra raggiunge',
-        FindPosByHumans: 'arriva entra raggiunge scorta',
-        BuildHouses: 'costruito costruire',
-        PayTribute: 'pagamento prezzo paga',
-        NumberOfGoodsInArea: 'consegna porta raccogli merci risorse legno',
-        GoodsGlobal: 'scorte magazzino merci risorse legno',
-        GoodProduceable: 'tecnologia produzione',
-        IsMissionDone: 'finita completata conclusa',
-        IfMissionIsActive: 'attiva attesa',
+        always: 'sempre subito immediatamente',
+        timePassed: 'dopo minuti minuto timer conto alla rovescia tempo trascorsi passati secondi attesa',
+        seatDefeated: 'sconfitto eliminato distrutto perso muore fuori fine',
+        stanceIs: 'alleanza alleato nemico ostile guerra pace diplomazia amico',
+        seatMet: 'contatto trovato incontrato',
+        inhabitantCount: 'popolazione coloni abitanti',
+        soldierCount: 'esercito guerrieri truppe soldati',
+        peopleGone: 'morto ucciso muore eroe morte',
+        deathCount: 'perdite caduti morti',
+        seatInArea: 'arriva entra raggiunge',
+        peopleInArea: 'arriva entra raggiunge scorta',
+        buildingCount: 'costruito costruire',
+        tributePaid: 'pagamento prezzo paga',
+        goodsAmountInArea: 'consegna porta raccogli merci risorse legno',
+        goodsAmount: 'scorte magazzino merci risorse legno',
+        goodProducible: 'tecnologia produzione',
+        ruleFired: 'finita completata conclusa',
+        ruleActive: 'attiva attesa',
       },
       results: {
-        ActivateMission: 'attiva avvia',
-        DeactivateMission: 'disattiva ferma',
-        EquipHumans: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
-        SetHumanX: 'crea guerrieri esercito rinforzi soldati',
-        SendHuman: 'marcia attacco vai manda',
-        MoveHuman: 'teletrasporto',
-        MoveUnitsInArea: 'teletrasporto',
-        ExploreArea: 'scopri svela esplora nebbia',
-        MissionWon: 'vittoria vince fine partita',
-        MissionFailed: 'sconfitta perde fine partita',
-        Exit: 'fine esci',
-        AddTributeGoods: 'tributo prezzo',
-        CreateTribute: 'pagamento prezzo negozio tributo',
-        ClearTribute: 'tributo rimuovi',
-        AddGoodsToHouses: 'ricompensa premio dai edificio',
-        AddGoodsToAnyStock: 'ricompensa premio dai merci risorse legno magazzino',
-        EnableHouse: 'sblocca tecnologia scoperta',
-        AllowHouse: 'sblocca divieto',
-        PlayCutscene: 'filmato storia testo intermezzo briefing',
-        SetDiplomacy: 'alleanza guerra pace diplomazia nemico ostile amico',
-        SetAnimal: 'animale animali lupo selvatico',
-        SetVisible: 'mostra nascondi obiettivo',
-        PlaySound: 'suono musica',
-        RemoveLandscape: 'apri passaggio masso rimuovi',
-        ChangeHumanPlayerId: 'passa tradimento',
-        SetWeather: 'meteo pioggia neve',
-        SetCameraPosition: 'telecamera visuale vista',
-        StartEarthQuake: 'terremoto scossa',
-        InfoShowString: 'messaggio scritta testo sullo schermo',
+        switchOnRule: 'attiva avvia',
+        switchOffRule: 'disattiva ferma',
+        equipPeople: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
+        spawnPeople: 'crea guerrieri esercito rinforzi soldati',
+        sendPeople: 'marcia attacco vai manda',
+        teleportPeople: 'teletrasporto',
+        teleportSeatFromArea: 'teletrasporto',
+        revealArea: 'scopri svela esplora nebbia',
+        winMatch: 'vittoria vince fine partita',
+        loseMatch: 'sconfitta perde fine partita',
+        endMap: 'fine esci',
+        addTributeGoods: 'tributo prezzo',
+        openTribute: 'pagamento prezzo negozio tributo',
+        withdrawTribute: 'tributo rimuovi',
+        addGoodsToBuildings: 'ricompensa premio dai edificio',
+        addGoodsToStock: 'ricompensa premio dai merci risorse legno magazzino',
+        discoverHouseType: 'sblocca tecnologia scoperta',
+        allowHouseType: 'sblocca divieto',
+        showPage: 'filmato storia testo intermezzo briefing',
+        setStance: 'alleanza guerra pace diplomazia nemico ostile amico',
+        spawnAnimal: 'animale animali lupo selvatico',
+        setRuleVisible: 'mostra nascondi obiettivo',
+        playSound: 'suono musica',
+        removeObject: 'apri passaggio masso rimuovi',
+        transferPeople: 'passa tradimento',
+        setWeather: 'meteo pioggia neve',
+        moveCamera: 'telecamera visuale vista',
+        startEarthquake: 'terremoto scossa',
+        showInfoText: 'messaggio scritta testo sullo schermo',
       },
     },
   },

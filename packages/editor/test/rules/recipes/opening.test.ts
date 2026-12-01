@@ -25,8 +25,8 @@ describe('„Odprawa na start”', () => {
       visible: true,
       goalText: rule?.goalText,
       require: 'all',
-      conditions: [{ op: 'True' }],
-      actions: [{ op: 'PlayCutscene', page: made?.id, replay: true }],
+      conditions: [{ kind: 'always' }],
+      actions: [{ kind: 'showPage', page: made?.id, current: true }],
     });
     expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: 'Przetrwaj do wiosny' });
     expect(made?.label).toBe('Odprawa');
@@ -40,7 +40,7 @@ describe('„Odprawa na start”', () => {
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       visible: false,
-      actions: [{ op: 'PlayCutscene', page: 'pg1', replay: true }],
+      actions: [{ kind: 'showPage', page: 'pg1', current: true }],
     });
     expect(rule?.goalText).toBeUndefined();
     expect(briefing).toBe(model.main.briefing);
@@ -60,10 +60,10 @@ describe('„Odprawa na start”', () => {
     const written = openingBriefing(model, null, { page: { held: 'pg1' }, objective: '', after }, NAMES);
     const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
     expect(rule?.actions).toEqual([
-      { op: 'PlayCutscene', page: 'pg1', replay: true },
-      { op: 'ExploreArea', player: 0, area: 'a1' },
-      { op: 'ActivateMission', rule: 'r2' },
-      { op: 'SetVisible', rule: 'r2', visible: true },
+      { kind: 'showPage', page: 'pg1', current: true },
+      { kind: 'revealArea', seat: 0, area: 'a1' },
+      { kind: 'switchOnRule', rule: 'r2' },
+      { kind: 'setRuleVisible', rule: 'r2', visible: true },
     ]);
   });
 });

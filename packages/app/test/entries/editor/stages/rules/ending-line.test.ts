@@ -65,10 +65,10 @@ describe('the ending line', () => {
     expect(folder?.rules[0]).toMatchObject({
       active: true,
       conditions: [
-        { op: 'PlayerDied', player: 1 },
-        { op: 'PlayerDied', player: 2 },
+        { kind: 'seatDefeated', seat: 1 },
+        { kind: 'seatDefeated', seat: 2 },
       ],
-      actions: [{ op: 'MissionWon', player: 0 }],
+      actions: [{ kind: 'winMatch', seat: 0 }],
     });
     // The detail opens by itself and says who wins once whom is out.
     expect(detail()?.hidden).toBe(false);
@@ -95,8 +95,8 @@ describe('the ending line', () => {
     expect(folder?.rules).toHaveLength(1);
     expect(folder?.rules[0]).toMatchObject({
       id: rule,
-      conditions: [{ op: 'TimeGone', seconds: 1800 }],
-      actions: [{ op: 'MissionFailed', player: 0 }, { op: 'DisableAll' }],
+      conditions: [{ kind: 'timePassed', seconds: 1800 }],
+      actions: [{ kind: 'loseMatch', seat: 0 }, { kind: 'switchOffAllRules' }],
     });
     expect(detail()?.textContent).toContain(
       'Po 30 min gry gracz 0 (niebieski) przegrywa i wszystkie reguły się wyłączają.',
@@ -157,7 +157,7 @@ describe('the ending line', () => {
     // The Gracze stage adds a rival; back on Reguły the rule is written.
     model.setDocument(null, 'script', { ...model.main.script, seats: rulesScript().seats }, ['seats']);
     stage.opened();
-    expect(endingFolder(model)?.rules[0]?.actions).toEqual([{ op: 'MissionWon', player: 0 }]);
+    expect(endingFolder(model)?.rules[0]?.actions).toEqual([{ kind: 'winMatch', seat: 0 }]);
     expect(toasts.at(-1)).toBe(
       'Na mapie są już gracze, więc edytor zapisał regułę zakończenia w folderze „Pokonanie rywali”.',
     );
@@ -210,7 +210,7 @@ describe('the ending line', () => {
     });
     const { model } = await openRulesStage(script, GOODS);
     choose('Pokonanie rywali');
-    expect(endingFolder(model)?.rules[0]?.conditions).toEqual([{ op: 'PlayerDied', player: 1 }]);
+    expect(endingFolder(model)?.rules[0]?.conditions).toEqual([{ kind: 'seatDefeated', seat: 1 }]);
     expect(detail()?.textContent).toContain('Wygrywa tylko gracz 0 (niebieski).');
     expect(detail()?.textContent).toContain('w przyjaźni z gracz 0 (niebieski): gracz 2 (żółty)');
     choose('Limit czasu');

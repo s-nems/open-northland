@@ -36,9 +36,9 @@ describe('duplicating rules', () => {
     ]);
     expect(edit.script.folders[1]?.label).toBe('Start');
     // r1 switches r2 on, r2 switches r3 on and r3 switches r2 off: the copies do so among themselves.
-    expect(ruleOf(edit.script, 'r6').actions.at(-1)).toEqual({ op: 'ActivateMission', rule: 'r7' });
-    expect(ruleOf(edit.script, 'r7').actions.at(-1)).toEqual({ op: 'ActivateMission', rule: 'r8' });
-    expect(ruleOf(edit.script, 'r8').actions.at(-1)).toEqual({ op: 'DeactivateMission', rule: 'r7' });
+    expect(ruleOf(edit.script, 'r6').actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: 'r7' });
+    expect(ruleOf(edit.script, 'r7').actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: 'r8' });
+    expect(ruleOf(edit.script, 'r8').actions.at(-1)).toEqual({ kind: 'switchOffRule', rule: 'r7' });
     expect(edit.step.key).toBe('rules.steps.duplicateFolder');
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
   });
@@ -51,7 +51,7 @@ describe('duplicating rules', () => {
     // r4 waits for r3, outside the copied folder.
     expect(copy).toEqual(original);
     // r5 switches itself on mid-way, so its copy switches the copy on.
-    expect(ruleOf(edit.script, 'r7').actions[1]).toEqual({ op: 'ActivateMission', rule: 'r7' });
+    expect(ruleOf(edit.script, 'r7').actions[1]).toEqual({ kind: 'switchOnRule', rule: 'r7' });
     expect(ruleOf(edit.script, 'r5')).toBe(ruleOf(base, 'r5'));
   });
 
@@ -61,7 +61,7 @@ describe('duplicating rules', () => {
     expect(order(edit.script)[0]).toEqual(['f1', ['r1', 'r2', 'r6', 'r3']]);
     expect(ruleOf(edit.script, 'r6')).toEqual({ ...ruleOf(rulesScript(), 'r2'), id: 'r6' });
     const repeating = duplicateRules(rulesScript(), ['r5']);
-    expect(ruleOf(repeating.script, 'r6').actions[1]).toEqual({ op: 'ActivateMission', rule: 'r6' });
+    expect(ruleOf(repeating.script, 'r6').actions[1]).toEqual({ kind: 'switchOnRule', rule: 'r6' });
     expect(repeating.step.key).toBe('rules.steps.duplicateRule');
     expect(canonicalScript(repeating.script)).toStrictEqual(repeating.script);
   });
@@ -79,9 +79,9 @@ describe('duplicating rules', () => {
       ['f2', ['r4', 'r8', 'r5']],
     ]);
     // r4 waits for r3, which was copied too: r4's copy waits for r3's copy.
-    expect(ruleOf(edit.script, 'r8').conditions).toEqual([{ op: 'IsMissionDone', rule: 'r7' }]);
+    expect(ruleOf(edit.script, 'r8').conditions).toEqual([{ kind: 'ruleFired', rule: 'r7' }]);
     // r1 switches r2 on, which was not copied.
-    expect(ruleOf(edit.script, 'r6').actions.at(-1)).toEqual({ op: 'ActivateMission', rule: 'r2' });
+    expect(ruleOf(edit.script, 'r6').actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: 'r2' });
     expect(edit.step).toEqual({ key: 'rules.steps.duplicateRules', params: { count: 3 } });
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
   });
@@ -122,11 +122,11 @@ function withActions(actions: readonly ResultLine[]): ScriptDocument {
   const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
   return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
 }
-const won: ResultLine = { op: 'MissionWon', player: 0 };
+const won: ResultLine = { kind: 'winMatch', seat: 0 };
 const squad = (people: string): ResultLine =>
   ({
-    op: 'SetHumanX',
-    player: 0,
+    kind: 'spawnPeople',
+    seat: 0,
     tribe: 'viking',
     job: 'soldier_sword_short',
     point: 'p1',
@@ -135,11 +135,11 @@ const squad = (people: string): ResultLine =>
     count: 10,
   }) as ResultLine;
 const equip = (people: string, good: string): ResultLine =>
-  ({ op: 'EquipHumans', people, good }) as ResultLine;
+  ({ kind: 'equipPeople', people, good }) as ResultLine;
 const stance = (player: number, otherPlayer: number): ResultLine => ({
-  op: 'SetDiplomacy',
-  player,
-  otherPlayer,
+  kind: 'setStance',
+  from: player,
+  to: otherPlayer,
   stance: 'friend',
 });
 
@@ -147,13 +147,17 @@ describe('duplicating a line', () => {
   it('copies a condition right below it as one step', () => {
     const edit = duplicateLine(rulesScript(), 'r5', 'conditions', 1, 'unused');
     const conditions = ruleOf(edit.script, 'r5').conditions;
-    expect(conditions).toEqual([{ op: 'TimeGone', seconds: 600 }, { op: 'True' }, { op: 'True' }]);
+    expect(conditions).toEqual([
+      { kind: 'timePassed', seconds: 600 },
+      { kind: 'always' },
+      { kind: 'always' },
+    ]);
     expect(edit).toMatchObject({ at: 2, group: null, refused: null });
     expect(edit.step.key).toBe('rules.steps.duplicateCondition');
     // In a rule that does not repeat, a time is a condition like any other.
     expect(
       ruleOf(duplicateLine(rulesScript(), 'r5', 'conditions', 0, '').script, 'r5').conditions[1],
-    ).toEqual({ op: 'TimeGone', seconds: 600 });
+    ).toEqual({ kind: 'timePassed', seconds: 600 });
   });
 
   it('refuses a second time in a repeating rule, which would change what paces it', () => {

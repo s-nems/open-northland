@@ -72,7 +72,7 @@ describe('the rule list query', () => {
     expect(matchesQuery(query('', ['warnings']), facts(2, {}, { warnings: 1 }))).toBe(true);
     expect(matchesQuery(query('', ['unfilled']), facts(2, {}, { unfilled: () => true }))).toBe(true);
     expect(matchesQuery(query('', ['unfilled']), facts(2))).toBe(false);
-    const defeat = facts(2, { actions: [{ op: 'MissionFailed', player: 0 }] });
+    const defeat = facts(2, { actions: [{ kind: 'loseMatch', seat: 0 }] });
     expect([
       matchesQuery(query('', ['ending']), defeat),
       matchesQuery(query('', ['ending']), facts(2)),

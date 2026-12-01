@@ -138,10 +138,10 @@ type LineTable =
 function fieldsAt(table: LineTable, at: number): readonly LineField[] {
   if (table.list === 'conditions') {
     const line = table.now[at];
-    return line === undefined ? [] : GOAL_FIELDS[line.op];
+    return line === undefined ? [] : GOAL_FIELDS[line.kind];
   }
   const line = table.now[at];
-  return line === undefined ? [] : RESULT_FIELDS[line.op];
+  return line === undefined ? [] : RESULT_FIELDS[line.kind];
 }
 
 /** The first field line `at` of `table` holds otherwise than it did, both lines of one opcode; null for
@@ -149,7 +149,7 @@ function fieldsAt(table: LineTable, at: number): readonly LineField[] {
 function changedField(table: LineTable, at: number): string | null {
   const was = table.was[at];
   const now = table.now[at];
-  if (was === undefined || now === undefined || was.op !== now.op) return null;
+  if (was === undefined || now === undefined || was.kind !== now.kind) return null;
   const field = fieldsAt(table, at).find(
     ({ name }) => JSON.stringify(storedIn(was, name)) !== JSON.stringify(storedIn(now, name)),
   );
