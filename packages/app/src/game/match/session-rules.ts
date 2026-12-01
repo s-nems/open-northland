@@ -70,9 +70,12 @@ export function resourceYieldParam(
 /** The factor of the authored stock, which a session names as null. */
 const AUTHORED_YIELD = 1;
 
+/** The room defaults whose unmet wish the log has said, so each map's listing says it once. */
+const toldWishes = new WeakSet<MapRoomDefaults>();
+
 /** The ore richness a lobby starts at for a map with these room defaults, and counts as its standard:
  *  of the room's offers and the authored stock the one nearest the map's wish, the smaller of two as
- *  near. A wish no offer meets is said in the log, never refused. Null keeps the authored stock. */
+ *  near. A wish no offer meets is said in the log once, never refused. Null keeps the authored stock. */
 export function mapOreYield(defaults: MapRoomDefaults | undefined): ResourceYieldFactor | null {
   const wish = defaults?.oreYield;
   if (wish === undefined) return null;
@@ -80,8 +83,10 @@ export function mapOreYield(defaults: MapRoomDefaults | undefined): ResourceYiel
   for (const offer of RESOURCE_YIELD_FACTORS) {
     if (Math.abs(offer - wish) < Math.abs((nearest ?? AUTHORED_YIELD) - wish)) nearest = offer;
   }
-  if ((nearest ?? AUTHORED_YIELD) !== wish)
+  if (defaults !== undefined && (nearest ?? AUTHORED_YIELD) !== wish && !toldWishes.has(defaults)) {
+    toldWishes.add(defaults);
     diag.info('lobby', `the map's ore yield ${wish} starts the room at ${nearest ?? AUTHORED_YIELD}`);
+  }
   return nearest;
 }
 

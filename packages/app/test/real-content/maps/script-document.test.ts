@@ -9,6 +9,7 @@ import {
   signalSlots,
 } from '@open-northland/data/map-format';
 import {
+  heldSlots,
   isPlanCondition,
   type PlanCondition,
   type PlanTask,
@@ -70,7 +71,11 @@ interface ServedMap {
 /** A plan in its canonical form, as a save writes it. */
 const planText = (plan: ComputerSeat): string => JSON.stringify(ComputerSeat.parse(plan));
 
-/** `plan` with field `field` of row `at` written back as its slot's popover writes what it shows. */
+/**
+ * `plan` with field `field` of row `at` written back as its slot's popover writes what it shows; a
+ * signal's condition moved to a signal whose slot no condition holds and back, which a plan holding
+ * every free signal's slot leaves as it is.
+ */
 function writtenBack(
   plan: ComputerSeat,
   row: PlanCondition | PlanTask,
@@ -79,7 +84,12 @@ function writtenBack(
   script: ScriptDocument,
 ): ComputerSeat | null {
   if (field === SIGNAL_FIELD && row.kind === 'onExternal') {
-    const back = setSignal(plan, at, row.signal, signalSlots(script.signals));
+    const signals = signalSlots(script.signals);
+    const held = heldSlots(plan, signals);
+    const free = script.signals.find((signal) => !held.has(signal.slot));
+    if (free === undefined) return plan;
+    const away = setSignal(plan, at, free.id, signals);
+    const back = 'plan' in away ? setSignal(away.plan, at, row.signal, signals) : away;
     return 'plan' in back ? back.plan : null;
   }
   const value = heldValue(row, field);
