@@ -55,8 +55,7 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
       const hidden = (await catalogueOf(locale))
         .filter((entry) => !offered(entry))
         .map(({ kind }) => kind.name);
-      // The stamina amulet draws as the food amulet's.
-      expect(hidden).toEqual(['amulett stamina']);
+      expect(hidden).toEqual([]);
     },
   );
 
